@@ -1,0 +1,175 @@
+using System;
+using System.Numerics;
+using System.Threading.Tasks;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
+using Serilog;
+using Windows.UI.ViewManagement;
+using Wino.Mail.ViewModels.Shell;
+
+namespace Wino.Mail.WinUI.Controls;
+
+/// <summary>
+/// Slides one side pane at a time over the shell, without a scrim, so the page underneath stays interactive.
+/// A new pane is a <see cref="ShellSidePaneKind"/> value, an <see cref="IShellSidePane"/> child in the XAML and a
+/// case in <see cref="GetPane"/>.
+/// </summary>
+public sealed partial class ShellSidePaneHost : UserControl
+{
+    private const double SlideDurationMilliseconds = 300;
+
+    // Height above the shell, so the ThemeShadow actually casts.
+    private const float PanelElevation = 32;
+
+    private static readonly ShellSidePaneKind[] Kinds = Enum.GetValues<ShellSidePaneKind>();
+
+    private readonly UISettings _uiSettings = new();
+    private CompositionScopedBatch? _closingBatch;
+
+    public ShellSidePaneHost()
+    {
+        InitializeComponent();
+        Visibility = Visibility.Collapsed;
+    }
+
+    public ShellSidePaneKind? ActivePane { get; private set; }
+
+    public event EventHandler? ActivePaneChanged;
+
+    public event EventHandler? PaneAvailabilityChanged;
+
+    public bool IsAvailable(ShellSidePaneKind kind)
+        => kind != ShellSidePaneKind.UpcomingEvents || UpcomingEventsPane.ViewModel.IsAvailable;
+
+    public async Task OpenAsync(ShellSidePaneKind kind)
+    {
+        if (ActivePane == kind) return;
+
+        var wasOpen = ActivePane is not null;
+        if (ActivePane is { } previous)
+            GetPane(previous).OnPaneClosed();
+
+        ActivePane = kind;
+        _closingBatch = null;
+        ShowOnly(kind);
+        ActivePaneChanged?.Invoke(this, EventArgs.Empty);
+
+        if (!wasOpen)
+        {
+            Visibility = Visibility.Visible;
+            UpdateLayout();
+            AnimateTranslation(0);
+        }
+
+        try
+        {
+            await GetPane(kind).OnPaneOpenedAsync();
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Failed to open the {Pane} side pane.", kind);
+        }
+    }
+
+    public void Close(ShellSidePaneKind kind)
+    {
+        if (ActivePane == kind) Close();
+    }
+
+    public void Close()
+    {
+        if (ActivePane is not { } closing) return;
+
+        ActivePane = null;
+        GetPane(closing).OnPaneClosed();
+        ActivePaneChanged?.Invoke(this, EventArgs.Empty);
+
+        var visual = GetVisual();
+        if (!_uiSettings.AnimationsEnabled)
+        {
+            SetTranslation(PanelWidth());
+            Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var closingBatch = visual.Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+        _closingBatch = closingBatch;
+        closingBatch.Completed += (_, _) =>
+        {
+            if (ReferenceEquals(_closingBatch, closingBatch))
+                _closingBatch = null;
+            if (ActivePane is null) Visibility = Visibility.Collapsed;
+        };
+        AnimateTranslation(PanelWidth());
+        closingBatch.End();
+    }
+
+    public Task ToggleAsync(ShellSidePaneKind kind)
+    {
+        if (ActivePane != kind) return OpenAsync(kind);
+
+        Close();
+        return Task.CompletedTask;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ElementCompositionPreview.SetIsTranslationEnabled(PanelRoot, true);
+        if (ActivePane is null) SetTranslation(PanelWidth());
+    }
+
+    private void PaneCloseRequested(object? sender, EventArgs e)
+    {
+        foreach (var kind in Kinds)
+        {
+            if (ReferenceEquals(GetPane(kind), sender))
+                Close(kind);
+        }
+    }
+
+    private void PaneAvailabilityChangedInternal(object? sender, EventArgs e)
+        => PaneAvailabilityChanged?.Invoke(this, EventArgs.Empty);
+
+    private IShellSidePane GetPane(ShellSidePaneKind kind) => kind switch
+    {
+        ShellSidePaneKind.DailyBriefing => DailyBriefingPane,
+        ShellSidePaneKind.UpcomingEvents => UpcomingEventsPane,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    private void ShowOnly(ShellSidePaneKind kind)
+    {
+        DailyBriefingPane.Visibility = kind == ShellSidePaneKind.DailyBriefing ? Visibility.Visible : Visibility.Collapsed;
+        UpcomingEventsPane.Visibility = kind == ShellSidePaneKind.UpcomingEvents ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private float PanelWidth() => (float)(ActualWidth > 0 ? ActualWidth : Width);
+
+    private Visual GetVisual() => ElementCompositionPreview.GetElementVisual(PanelRoot);
+
+    private void SetTranslation(float x)
+    {
+        var visual = GetVisual();
+        visual.Properties.StopAnimation("Translation");
+        visual.Properties.InsertVector3("Translation", new Vector3(x, 0, PanelElevation));
+    }
+
+    private void AnimateTranslation(float targetX)
+    {
+        if (!_uiSettings.AnimationsEnabled)
+        {
+            SetTranslation(targetX);
+            return;
+        }
+
+        var visual = GetVisual();
+        var compositor = visual.Compositor;
+        var animation = compositor.CreateVector3KeyFrameAnimation();
+        animation.InsertKeyFrame(1, new Vector3(targetX, 0, PanelElevation),
+            compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1f)));
+        animation.Duration = TimeSpan.FromMilliseconds(SlideDurationMilliseconds);
+        visual.Properties.StartAnimation("Translation", animation);
+    }
+}

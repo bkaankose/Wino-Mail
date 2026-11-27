@@ -205,6 +205,22 @@
                                         Visibility="Collapsed" />
                                 </Grid>
                             </ToggleButton>
+                            <ToggleButton
+                                x:Name="UpcomingEventsToggleButton"
+                                Width="38"
+                                Height="38"
+                                Padding="0"
+                                AutomationProperties.AutomationId="ShellUpcomingEventsToggleButton"
+                                AutomationProperties.Name="{x:Bind domain:Translator.UpcomingEvents_Title, Mode=OneTime}"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                Click="UpcomingEventsToggleButtonClicked"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.UpcomingEvents_Title, Mode=OneTime}"
+                                Visibility="Collapsed">
+                                <Viewbox Width="22" Height="22">
+                                    <coreControls:WinoFontIcon Icon="CalendarAgenda" />
+                                </Viewbox>
+                            </ToggleButton>
                             <Button
                                 x:Name="WhatsNewButton"
                                 Width="38"
@@ -484,11 +500,13 @@
             Navigated="MainFrameNavigated" />
 
         <!--  Overlays the navigated frame without a scrim, so the shell underneath stays interactive.  -->
-        <coreControls:DailyBriefingPanel
-            x:Name="DailyBriefingPanelControl"
+        <coreControls:ShellSidePaneHost
+            x:Name="SidePaneHost"
             Grid.Row="1"
             HorizontalAlignment="Right"
-            Canvas.ZIndex="2000" />
+            ActivePaneChanged="SidePaneHostActivePaneChanged"
+            Canvas.ZIndex="2000"
+            PaneAvailabilityChanged="SidePaneHostPaneAvailabilityChanged" />
 
         <coreControls:WinoInfoBar
             x:Name="ShellInfoBar"

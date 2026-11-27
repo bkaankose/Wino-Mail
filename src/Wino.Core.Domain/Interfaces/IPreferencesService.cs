@@ -337,6 +337,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     bool IsDailyBriefingShowingIgnored { get; set; }
 
     /// <summary>
+    /// Setting: Offer the Upcoming events side pane in Mail. Off by default.
+    /// </summary>
+    bool IsUpcomingEventsPaneEnabled { get; set; }
+
+    /// <summary>
     /// Setting: Marking the item as read preference mode.
     /// </summary>
     MailMarkAsOption MarkAsPreference { get; set; }

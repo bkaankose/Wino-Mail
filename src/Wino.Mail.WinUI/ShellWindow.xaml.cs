@@ -31,6 +31,7 @@ using Wino.Mail.WinUI.Views;
 using Wino.Core.Domain.Messaging.Client.Mails;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Mail.ViewModels.Shell;
 using Wino.Mail.ViewModels.Shell.Contracts;
 using Wino.Mail.WinUI.Views.Mail;
 using Wino.Platform.Windows.Services;
@@ -103,7 +104,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         RegisterRecipients();
         StatePersistanceService.StatePropertyChanged += StatePersistenceServiceChanged;
         PreferencesService.PreferenceChanged += PreferencesServiceChanged;
-        DailyBriefingPanelControl.IsOpenChanged += DailyBriefingPanelIsOpenChanged;
 
         // A lock session lasts as long as this window. Decided before any shell content can load.
         _isAppLocked = AppLockService.IsLocked;
@@ -284,10 +284,10 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         ShellSubtitleText.Visibility = unlockedVisibility;
         ShellTitleText.Margin = new Thickness(_isAppLocked ? 16 : 0, 0, 0, 0);
 
-        // The briefing panel manages its own visibility; it stays closed because nothing can open it while locked.
+        // The side pane manages its own visibility; it stays closed because nothing can open it while locked.
         if (_isAppLocked)
         {
-            DailyBriefingPanelControl.Close();
+            SidePaneHost.Close();
             RelayIntroductionTip.IsOpen = false;
         }
 
@@ -499,8 +499,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             // The mode switch closes the panel from its property-changed handler, so the panel opens after that work runs.
             DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
             {
-                await DailyBriefingPanelControl.OpenAsync();
-                DailyBriefingToggleButton.IsChecked = DailyBriefingPanelControl.IsOpen;
+                await SidePaneHost.OpenAsync(ShellSidePaneKind.DailyBriefing);
+                SyncSidePaneToggleButtons();
             });
         });
     }
@@ -517,7 +517,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             _hasDailyBriefingAccess = message.Entitlement.CanAccessSurfaces;
             if (!_hasDailyBriefingAccess)
             {
-                DailyBriefingPanelControl.Close();
+                SidePaneHost.Close(ShellSidePaneKind.DailyBriefing);
                 DailyBriefingUnseenBadge.Visibility = Visibility.Collapsed;
             }
 
@@ -663,12 +663,35 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     private async void DailyBriefingToggleButtonClicked(object sender, RoutedEventArgs e)
     {
-        await DailyBriefingPanelControl.ToggleAsync();
-        DailyBriefingToggleButton.IsChecked = DailyBriefingPanelControl.IsOpen;
+        await SidePaneHost.ToggleAsync(ShellSidePaneKind.DailyBriefing);
+        SyncSidePaneToggleButtons();
     }
 
-    private void DailyBriefingPanelIsOpenChanged(object? sender, bool isOpen)
-        => DailyBriefingToggleButton.IsChecked = isOpen;
+    private async void UpcomingEventsToggleButtonClicked(object sender, RoutedEventArgs e)
+    {
+        await SidePaneHost.ToggleAsync(ShellSidePaneKind.UpcomingEvents);
+        SyncSidePaneToggleButtons();
+    }
+
+    private void SidePaneHostActivePaneChanged(object? sender, EventArgs e) => SyncSidePaneToggleButtons();
+
+    private void SidePaneHostPaneAvailabilityChanged(object? sender, EventArgs e) => RefreshUpcomingEventsButtonVisibility();
+
+    private void SyncSidePaneToggleButtons()
+    {
+        DailyBriefingToggleButton.IsChecked = SidePaneHost.ActivePane == ShellSidePaneKind.DailyBriefing;
+        UpcomingEventsToggleButton.IsChecked = SidePaneHost.ActivePane == ShellSidePaneKind.UpcomingEvents;
+    }
+
+    private void RefreshUpcomingEventsButtonVisibility()
+    {
+        var isOffered = StatePersistanceService.ApplicationMode == WinoApplicationMode.Mail
+                        && SidePaneHost.IsAvailable(ShellSidePaneKind.UpcomingEvents);
+
+        UpcomingEventsToggleButton.Visibility = isOffered ? Visibility.Visible : Visibility.Collapsed;
+        if (!isOffered)
+            SidePaneHost.Close(ShellSidePaneKind.UpcomingEvents);
+    }
 
     private async Task RefreshDailyBriefingStateAsync()
     {
@@ -766,12 +789,13 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             UpdateShellTitles();
         }
 
-        // The briefing panel belongs to the mail surface it was opened over. A mode switch replaces
-        // that surface, so the panel goes with it instead of hanging over the new one.
+        // A side pane belongs to the mail surface it was opened over. A mode switch replaces
+        // that surface, so the pane goes with it instead of hanging over the new one.
         if (propertyName == nameof(IStatePersistanceService.ApplicationMode))
         {
-            DailyBriefingPanelControl.Close();
+            SidePaneHost.Close();
             RefreshDailyBriefingButtonVisibility();
+            RefreshUpcomingEventsButtonVisibility();
 
             var applicationMode = StatePersistanceService.ApplicationMode;
 
@@ -990,7 +1014,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         AppWindow.Closing -= OnAppWindowClosing;
         StatePersistanceService.StatePropertyChanged -= StatePersistenceServiceChanged;
         PreferencesService.PreferenceChanged -= PreferencesServiceChanged;
-        DailyBriefingPanelControl.IsOpenChanged -= DailyBriefingPanelIsOpenChanged;
         AppLockService.StateChanged -= AppLockServiceStateChanged;
         UnregisterRecipients();
 
