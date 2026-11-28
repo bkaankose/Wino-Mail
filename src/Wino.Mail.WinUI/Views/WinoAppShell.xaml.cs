@@ -58,9 +58,9 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
 
     private const double MinimumPaneLength = 160;
 
-    // The month picker does not shrink below seven day cells (296) and sits in 12 px side margins;
-    // a narrower pane cuts its last columns off.
-    private const double CalendarMinimumPaneLength = 320;
+    // The month picker does not shrink below seven day cells and its own padding (300) and sits in
+    // 14 px of side margins and pane inset on each side; a narrower pane cuts its last column off.
+    private const double CalendarMinimumPaneLength = 328;
 
     private readonly long _openPaneLengthCallbackToken;
     private bool _isApplyingPaneLength;
