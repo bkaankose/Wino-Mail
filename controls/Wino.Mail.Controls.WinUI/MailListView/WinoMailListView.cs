@@ -82,6 +82,13 @@ public partial class WinoMailListView : ListView, IDisposable
 
     public event EventHandler? LoadMoreRequested;
 
+    /// <summary>
+    /// Raised after the list switched to a new collection view of its groups. Every wholesale
+    /// group replacement builds a new view, so a host that shows the view's groups elsewhere,
+    /// such as a semantic zoom navigator, has to take them from the new view.
+    /// </summary>
+    public event EventHandler? GroupedViewChanged;
+
     public static readonly DependencyProperty SingleItemTemplateProperty = DependencyProperty.Register(
         nameof(SingleItemTemplate),
         typeof(DataTemplate),
@@ -718,6 +725,7 @@ public partial class WinoMailListView : ListView, IDisposable
         var viewSource = GetViewSource();
         viewSource.Source = _projection.Groups;
         ItemsSource = DetachCurrency(viewSource.View);
+        GroupedViewChanged?.Invoke(this, EventArgs.Empty);
 
         SynchronizeExpandedThreadKeys();
         QueueSelectionRestore();
@@ -784,6 +792,7 @@ public partial class WinoMailListView : ListView, IDisposable
         var viewSource = GetViewSource();
         viewSource.Source = _projection.Groups;
         ItemsSource = DetachCurrency(viewSource.View);
+        GroupedViewChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

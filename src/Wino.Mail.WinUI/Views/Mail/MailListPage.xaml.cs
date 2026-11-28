@@ -130,8 +130,12 @@ public sealed partial class MailListPage : MailListPageAbstract,
     {
         InitializeComponent();
         MailListView.GroupedViewSource = MailCollectionViewSource;
+        MailListView.GroupedViewChanged += MailListViewGroupedViewChanged;
         RenderingFrame.Navigated += RenderingFrame_Navigated;
     }
+
+    private void MailListViewGroupedViewChanged(object? sender, EventArgs e)
+        => MailGroupNavigator.ItemsSource = MailCollectionViewSource.View?.CollectionGroups;
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -158,7 +162,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
 
     private void MailListPageLoaded(object sender, RoutedEventArgs e)
     {
-        MailGroupNavigator.ItemsSource = MailCollectionViewSource.View?.CollectionGroups;
+        MailListViewGroupedViewChanged(this, EventArgs.Empty);
 
         // GoToState is a no-op until the page is in the live tree. A protocol launch from a toast
         // navigates and selects the mail before the window shows the page, so apply the layout again.
