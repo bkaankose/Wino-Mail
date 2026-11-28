@@ -76,6 +76,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     // until the list reloads. Removing them would select the next row and read the whole list (#162, #1222).
     private readonly HashSet<Guid> readWhileSelectedUniqueIds = [];
 
+    // Conversation siblings removed together with the last folder mail of an optimistic move or
+    // delete. Reverting that change re-adds the mail and needs its conversation back.
+    private readonly Dictionary<Guid, MailCopy[]> prunedSiblingsByRemovedId = [];
+
     public MailListStore MailCollection { get; } = new();
     private readonly IWinoAccountIntelligenceSnapshotService? _entitlementService;
 
@@ -1183,6 +1187,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     {
         SelectedFilterOption = option;
         readWhileSelectedUniqueIds.Clear();
+        ClearPrunedSiblings();
 
         await InitializeFolderAsync();
     }
@@ -1811,10 +1816,14 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     private bool BelongsToActiveFolder(MailCopy mailItem)
         => !IsCategoryView && mailItem?.AssignedFolder != null && ActiveFolder?.HandlingFolders?.Any(a => a.Id == mailItem.AssignedFolder.Id) == true;
 
+    // A conversation is listed for the mails it has in the viewed folder. Mails from other folders
+    // join it only while one of those is still listed (#1064).
     private bool ShouldIncludeByThread(MailCopy mailItem)
         => PreferencesService.IsThreadingEnabled
            && !string.IsNullOrEmpty(mailItem?.ThreadId)
-           && ThreadIdExistsInCollection(mailItem);
+           && ThreadIdExistsInCollection(mailItem)
+           && (!CanPruneThreadsWithoutActiveSeed() ||
+               ThreadKeyHasMailInActiveScope(MailConversationIdentity.ThreadKey(mailItem)));
 
     private bool ShouldIncludeAddedMailInCurrentList(MailCopy addedMail)
     {
@@ -1999,6 +2008,109 @@ public partial class MailListPageViewModel : MailBaseViewModel,
              item.IsDraft ||
              readWhileSelectedUniqueIds.Contains(item.UniqueId)));
 
+    // Unlike ThreadHasActiveSeed this ignores the filter: a mail kept after it stopped matching
+    // the filter still holds its conversation in the folder.
+    private bool ThreadKeyHasMailInActiveScope(string threadKey) =>
+        !string.IsNullOrWhiteSpace(threadKey) &&
+        ((IEnumerable<MailItemViewModel>)MailCollection.Items).Any(item =>
+            string.Equals(item.ThreadKey, threadKey, StringComparison.Ordinal) &&
+            (MatchesActiveListScope(item.MailCopy) ||
+             item.IsDraft ||
+             readWhileSelectedUniqueIds.Contains(item.UniqueId)));
+
+    // Online search results do not come from the viewed folder, so no listed mail is in scope there.
+    private bool CanPruneThreadsWithoutActiveSeed()
+        => PreferencesService.IsThreadingEnabled &&
+           ActiveFolder != null &&
+           SelectedFolderPivot != null &&
+           !(IsInSearchMode && (IsOnlineSearchEnabled || AreSearchResultsOnline));
+
+    /// <summary>
+    /// Removes the conversations of <paramref name="removedMails"/> that have no mail left in the
+    /// viewed folder, so a thread does not stay listed with only its Sent or Trash copies.
+    /// </summary>
+    private async Task PruneThreadsWithoutActiveSeedAsync(IEnumerable<MailCopy> removedMails, EntityUpdateSource source)
+    {
+        if (!CanPruneThreadsWithoutActiveSeed())
+            return;
+
+        var idsToRemove = new HashSet<Guid>();
+
+        foreach (var thread in removedMails
+                     .Where(mail => mail != null && !string.IsNullOrWhiteSpace(mail.ThreadId))
+                     .GroupBy(MailConversationIdentity.ThreadKey, StringComparer.Ordinal))
+        {
+            var threadKey = thread.Key;
+            if (string.IsNullOrWhiteSpace(threadKey) ||
+                !MailCollection.ContainsThreadKey(threadKey) ||
+                ThreadKeyHasMailInActiveScope(threadKey))
+            {
+                continue;
+            }
+
+            var siblings = ((IEnumerable<MailItemViewModel>)MailCollection.Items)
+                .Where(item => string.Equals(item.ThreadKey, threadKey, StringComparison.Ordinal))
+                .ToArray();
+            if (siblings.Length == 0)
+                continue;
+
+            idsToRemove.UnionWith(siblings.Select(static item => item.UniqueId));
+
+            if (source == EntityUpdateSource.ClientUpdated)
+            {
+                var siblingCopies = siblings.Select(static item => item.MailCopy).ToArray();
+                lock (prunedSiblingsByRemovedId)
+                {
+                    foreach (var removedMail in thread)
+                    {
+                        prunedSiblingsByRemovedId[removedMail.UniqueId] = siblingCopies;
+                    }
+                }
+            }
+        }
+
+        if (idsToRemove.Count > 0)
+        {
+            await MailCollection.RemoveRangeByIdAsync(idsToRemove);
+        }
+    }
+
+    private async Task RestorePrunedSiblingsAsync(IEnumerable<MailCopy> revertedMails)
+    {
+        var siblings = new List<MailCopy>();
+        lock (prunedSiblingsByRemovedId)
+        {
+            foreach (var mail in revertedMails)
+            {
+                if (mail != null && prunedSiblingsByRemovedId.Remove(mail.UniqueId, out var pruned))
+                {
+                    siblings.AddRange(pruned);
+                }
+            }
+        }
+
+        var seenIds = new HashSet<Guid>();
+        var additions = siblings
+            .Where(mail => seenIds.Add(mail.UniqueId) &&
+                           !MailCollection.ContainsMailUniqueId(mail.UniqueId) &&
+                           !ShouldSuppressDraftAdd(mail) &&
+                           ShouldIncludeLiveMail(mail))
+            .ToList();
+
+        if (additions.Count > 0)
+        {
+            await MailCollection.AddLiveRangeAsync(additions, EntityUpdateSource.ClientReverted, MatchesActiveListSeed);
+        }
+    }
+
+    private void ClearPrunedSiblings()
+    {
+        lock (prunedSiblingsByRemovedId)
+        {
+            prunedSiblingsByRemovedId.Clear();
+        }
+    }
+
     [RelayCommand]
     public void RemoveFirst()
     {
@@ -2082,6 +2194,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             // AddAsync already handles UI threading internally, no need to wrap it
             await MailCollection.AddLiveAsync(addedMail, source, MatchesActiveListSeed);
 
+            if (source == EntityUpdateSource.ClientReverted)
+            {
+                await RestorePrunedSiblingsAsync([addedMail]);
+            }
+
             if (source == EntityUpdateSource.ClientUpdated)
             {
                 await ExecuteUIThread(() =>
@@ -2150,6 +2267,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             if (!ShouldIncludeAddedMailInCurrentList(listedItem.MailCopy))
             {
                 await MailCollection.RemoveAsync(listedItem.MailCopy);
+                await PruneThreadsWithoutActiveSeedAsync([listedItem.MailCopy], source);
                 await ExecuteUIThread(NotifyItemFoundState);
                 return;
             }
@@ -2381,12 +2499,14 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             .Where(item => item != null)
             .ToList();
         var idsToRemove = new HashSet<Guid>();
+        var excludedMails = new List<MailCopy>();
 
         foreach (var item in candidates)
         {
             if (!ShouldIncludeAddedMailInCurrentList(item.MailCopy))
             {
                 idsToRemove.Add(item.UniqueId);
+                excludedMails.Add(item.MailCopy);
                 continue;
             }
 
@@ -2416,6 +2536,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         if (idsToRemove.Count > 0)
         {
             await MailCollection.RemoveRangeByIdAsync(idsToRemove);
+        }
+
+        if (excludedMails.Count > 0)
+        {
+            await PruneThreadsWithoutActiveSeedAsync(excludedMails, EntityUpdateSource.Server);
         }
     }
 
@@ -2516,6 +2641,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 if (survivors.Count > 0)
                 {
                     await MailCollection.RemoveLiveRangeAsync(new[] { removedMail }, survivors, MatchesActiveListSeed);
+                    await PruneThreadsWithoutActiveSeedAsync([removedMail], source);
                     await ExecuteUIThread(NotifyItemFoundState);
                     return;
                 }
@@ -2526,6 +2652,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 // it publishes a snapshot, so no empty selection reaches the reader.
                 await MailCollection.RemoveAsync(removedMail);
                 await PruneDraftThreadOrphansAsync(removedMail.ThreadId);
+                await PruneThreadsWithoutActiveSeedAsync([removedMail], source);
 
                 await ExecuteUIThread(() => { NotifyItemFoundState(); });
             }
@@ -2575,6 +2702,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
             var survivors = await GetSurvivingLabelCopiesAsync(targetMails);
             await MailCollection.RemoveLiveRangeAsync(existingMails, survivors, MatchesActiveListSeed);
+            await PruneThreadsWithoutActiveSeedAsync(existingMails, source);
 
             await ExecuteUIThread(() =>
             {
@@ -2630,6 +2758,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 return;
 
             await MailCollection.AddLiveRangeAsync(mailsToAdd, source, MatchesActiveListSeed);
+
+            if (source == EntityUpdateSource.ClientReverted)
+            {
+                await RestorePrunedSiblingsAsync(mailsToAdd);
+            }
 
             await ExecuteUIThread(() =>
             {
@@ -3400,6 +3533,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 NotifyItemSelected();
                 ActiveFolder = message.BaseFolderMenuItem;
                 readWhileSelectedUniqueIds.Clear();
+                ClearPrunedSiblings();
                 trackingSynchronizationId = null;
                 completedTrackingSynchronizationCount = 0;
                 OnPropertyChanged(nameof(IsArchiveSpecialFolder));
