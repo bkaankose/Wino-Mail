@@ -5,7 +5,13 @@
     xmlns:controls="using:Wino.Mail.WinUI.Controls"
     xmlns:local="using:Wino.Mail.WinUI.Styles">
 
+    <Style x:Key="WinoCalendarViewDayItemStyle" TargetType="CalendarViewDayItem">
+        <Setter Property="MinWidth" Value="36" />
+        <Setter Property="MinHeight" Value="36" />
+    </Style>
+
     <Style x:Key="WinoCalendarViewStyle" TargetType="controls:ShellCalendarView">
+        <Setter Property="CalendarViewDayItemStyle" Value="{StaticResource WinoCalendarViewDayItemStyle}" />
         <Setter Property="BlackoutStrikethroughBrush" Value="{ThemeResource CalendarViewBlackoutStrikethroughBrush}" />
         <Setter Property="SelectedHoverBorderBrush" Value="{ThemeResource AccentFillColorSecondaryBrush}" />
         <Setter Property="SelectedPressedBorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
