@@ -62,6 +62,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     private readonly IWinoRequestDelegator _requestDelegator;
     private readonly WinoRequestCoordinator _requestCoordinator;
     private readonly IContactService _contactService;
+    private readonly IAccountService _accountService;
     private readonly IUnsubscriptionService _unsubscriptionService;
     private readonly IApplicationConfiguration _applicationConfiguration;
     private readonly IAttachmentFileService _attachmentFileService;
@@ -293,6 +294,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         WinoRequestCoordinator requestCoordinator,
         IStatePersistanceService statePersistenceService,
         IContactService contactService,
+        IAccountService accountService,
         IUnsubscriptionService unsubscriptionService,
         IPreferencesService preferencesService,
         IPlatformCapabilities platformCapabilities,
@@ -316,6 +318,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         _clipboardService = clipboardService;
         StatePersistenceService = statePersistenceService;
         _contactService = contactService;
+        _accountService = accountService;
         PreferencesService = preferencesService;
         PlatformCapabilities = platformCapabilities;
         _applicationConfiguration = applicationConfiguration;
@@ -898,9 +901,10 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         renderingOptions.RemoteContent = decision.EffectiveMode;
 
         // Prepare account contacts info in advance, to avoid UI shifts after clearing collections.
-        var toAccountContacts = await GetAccountContacts(message.To);
-        var ccAccountContacts = await GetAccountContacts(message.Cc);
-        var bccAccountContacts = await GetAccountContacts(message.Bcc);
+        var ownAddresses = await GetOwnAddressesAsync(mailCopy?.AssignedAccount);
+        var toAccountContacts = await GetAccountContacts(message.To, ownAddresses);
+        var ccAccountContacts = await GetAccountContacts(message.Cc, ownAddresses);
+        var bccAccountContacts = await GetAccountContacts(message.Bcc, ownAddresses);
 
         var messageReader = MessageReader;
         var cancellationToken = renderCancellationTokenSource.Token;
@@ -999,7 +1003,29 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         StatePersistenceService.IsReadingMail = true;
     }
 
-    private async Task<List<AccountContactViewModel>> GetAccountContacts(InternetAddressList internetAddresses)
+    private async Task<HashSet<string>> GetOwnAddressesAsync(MailAccount? account)
+    {
+        var ownAddresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (account == null)
+            return ownAddresses;
+
+        if (!string.IsNullOrWhiteSpace(account.Address))
+            ownAddresses.Add(account.Address.Trim());
+
+        // Every stored alias counts as the user's own address, whatever its verification or send capability.
+        var aliases = await _accountService.GetAccountAliasesAsync(account.Id).ConfigureAwait(false);
+
+        foreach (var alias in aliases ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(alias.AliasAddress))
+                ownAddresses.Add(alias.AliasAddress.Trim());
+        }
+
+        return ownAddresses;
+    }
+
+    private async Task<List<AccountContactViewModel>> GetAccountContacts(InternetAddressList internetAddresses, HashSet<string> ownAddresses)
     {
         List<AccountContactViewModel> accounts = [];
         foreach (var item in internetAddresses)
@@ -1012,7 +1038,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
                 var contactViewModel = new AccountContactViewModel(foundContact);
 
                 // Make sure that user account first in the list.
-                if (string.Equals(contactViewModel.Address, initializedMailItemViewModel?.MailCopy.AssignedAccount?.Address, StringComparison.OrdinalIgnoreCase))
+                if (!string.IsNullOrWhiteSpace(contactViewModel.Address) && ownAddresses.Contains(contactViewModel.Address.Trim()))
                 {
                     contactViewModel.IsMe = true;
                     accounts.Insert(0, contactViewModel);
@@ -1024,7 +1050,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             }
             else if (item is GroupAddress groupAddress)
             {
-                accounts.AddRange(await GetAccountContacts(groupAddress.Members));
+                accounts.AddRange(await GetAccountContacts(groupAddress.Members, ownAddresses));
             }
         }
 
