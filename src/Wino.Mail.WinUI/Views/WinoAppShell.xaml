@@ -93,7 +93,6 @@
             ItemInvoked="NavigationViewItemInvoked"
             MenuItemTemplateSelector="{StaticResource ShellMenuTemplateSelector}"
             MenuItemsSource="{x:Bind ViewModel.CurrentMenu.Items, Mode=OneWay}"
-            OpenPaneLength="{x:Bind ViewModel.StatePersistenceService.OpenPaneLength, Mode=TwoWay}"
             PaneClosing="NavigationPaneClosing"
             PaneDisplayMode="Auto"
             PaneOpening="NavigationPaneOpening"
@@ -108,11 +107,12 @@
 
             <Grid>
                 <controls1:PropertySizer
+                    x:Name="NavigationPaneSizer"
                     Width="1"
                     HorizontalAlignment="Left"
                     AutomationProperties.Name="{x:Bind domain:Translator.Accessibility_ResizeNavigationPane, Mode=OneTime}"
                     Background="Transparent"
-                    Binding="{x:Bind ViewModel.StatePersistenceService.OpenPaneLength, Mode=TwoWay}"
+                    Binding="{x:Bind navigationView.OpenPaneLength, Mode=TwoWay}"
                     Canvas.ZIndex="20"
                     Foreground="Transparent"
                     IsHitTestVisible="{x:Bind navigationView.IsPaneOpen, Mode=OneWay}"
