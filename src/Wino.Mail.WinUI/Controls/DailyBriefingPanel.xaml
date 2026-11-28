@@ -9,8 +9,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:presentation="using:Wino.Mail.WinUI.Controls"
     xmlns:vm="using:Wino.Mail.ViewModels"
-    MaxWidth="400"
-    HorizontalAlignment="Right"
     AutomationProperties.AutomationId="DailyBriefingPanel"
     AutomationProperties.Name="{x:Bind domain:Translator.DailyBriefing_Title, Mode=OneTime}"
     Loaded="OnLoaded"
@@ -191,17 +189,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid
-        x:Name="PanelRoot"
-        Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
-        BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
-        BorderThickness="1,1,0,0"
-        CornerRadius="8,0,0,0"
-        DataContext="{x:Bind ViewModel, Mode=OneWay}">
-        <Grid.Shadow>
-            <ThemeShadow x:Name="shadow" />
-        </Grid.Shadow>
-
+    <Grid DataContext="{x:Bind ViewModel, Mode=OneWay}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />

@@ -167,6 +167,19 @@
         </controls:SettingsCard>
 
         <controls:SettingsCard
+            AutomationProperties.AutomationId="CalendarPreferenceUpcomingEventsPaneSettingsCard"
+            Description="{x:Bind domain:Translator.CalendarSettings_UpcomingEventsPane_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.CalendarSettings_UpcomingEventsPane_Header, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="CalendarAgenda" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="CalendarPreferenceUpcomingEventsPaneToggle"
+                AutomationProperties.Name="{x:Bind domain:Translator.CalendarSettings_UpcomingEventsPane_Header, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsUpcomingEventsPaneEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
             AutomationProperties.AutomationId="CalendarPreferenceAccountLayoutSettingsCard"
             Description="{x:Bind domain:Translator.CalendarSettings_AccountGrouping_Description, Mode=OneTime}"
             Header="{x:Bind domain:Translator.CalendarSettings_AccountGrouping_Header, Mode=OneTime}">

@@ -95,6 +95,7 @@ public static class WinoViewModelRegistration
 
         // Extras.
         services.AddTransient<DailyBriefingPanelViewModel>();
+        services.AddTransient<UpcomingEventsPaneViewModel>();
         services.AddTransient<WhatsNewPageViewModel>();
 
         // Settings shell and pages (Windows group order).
