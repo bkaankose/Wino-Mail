@@ -55,6 +55,15 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
     // container realized; setting it earlier makes NavigationView index past its realized
     // vector ("invalid vector subscript"). These bound the deferred attempts.
     private const int MaxMenuSelectionAttempts = 4;
+
+    private const double MinimumPaneLength = 160;
+
+    // The month picker does not shrink below seven day cells (296) and sits in 12 px side margins;
+    // a narrower pane cuts its last columns off.
+    private const double CalendarMinimumPaneLength = 320;
+
+    private readonly long _openPaneLengthCallbackToken;
+    private bool _isApplyingPaneLength;
     private int _menuSelectionRequestId;
     private bool _isApplyingMenuSelection;
 
@@ -80,6 +89,9 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         // detached with the rest of the window state. It is set here, before the first layout,
         // so the navigation view builds its template in the remembered state.
         navigationView.IsPaneOpen = ViewModel.PreferencesService.IsNavigationPaneOpened;
+
+        ApplyPaneLength();
+        _openPaneLengthCallbackToken = navigationView.RegisterPropertyChangedCallback(NavigationView.OpenPaneLengthProperty, OpenPaneLengthChanged);
     }
 
     public bool HasShellContent => InnerShellFrame.Content != null;
@@ -112,6 +124,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         ReleaseActiveMode();
         _activeMode = mode;
         ViewModel.SetCurrentMode(mode);
+        ApplyPaneLength();
         _shortcutController.Refresh();
 
         if (!ReferenceEquals(provider.Dispatcher, _pageDispatcher))
@@ -181,6 +194,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         ViewModel.PreferencesService.PreferenceChanged -= PreferencesServiceChanged;
         ViewModel.StatePersistenceService.StatePropertyChanged -= StatePersistenceServiceChanged;
         ViewModel.PropertyChanged -= ShellViewModelPropertyChanged;
+        navigationView.UnregisterPropertyChangedCallback(NavigationView.OpenPaneLengthProperty, _openPaneLengthCallbackToken);
         _shortcutController.Dispose();
 
         UnregisterRecipients();
@@ -433,6 +447,36 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         {
             NotifyTitleBarContentChanged();
         }
+        else if (propertyName == nameof(IStatePersistanceService.OpenPaneLength))
+        {
+            ApplyPaneLength();
+        }
+    }
+
+    // The saved length is the user's own choice and is only written when the user drags the sizer.
+    // A mode that needs more room widens the pane on screen without touching it.
+    private void ApplyPaneLength()
+    {
+        var minimum = _activeMode == WinoApplicationMode.Calendar ? CalendarMinimumPaneLength : MinimumPaneLength;
+
+        _isApplyingPaneLength = true;
+        try
+        {
+            NavigationPaneSizer.Minimum = minimum;
+            navigationView.OpenPaneLength = Math.Max(ViewModel.StatePersistenceService.OpenPaneLength, minimum);
+        }
+        finally
+        {
+            _isApplyingPaneLength = false;
+        }
+    }
+
+    private void OpenPaneLengthChanged(DependencyObject sender, DependencyProperty property)
+    {
+        if (_isApplyingPaneLength || _isPreparedForWindowClose)
+            return;
+
+        ViewModel.StatePersistenceService.OpenPaneLength = navigationView.OpenPaneLength;
     }
 
     private void PreferencesServiceChanged(object? sender, string propertyName)

@@ -646,23 +646,17 @@
             AutomationProperties.AutomationId="CalendarPaneDatePickerHost"
             AutomationProperties.Name="{x:Bind domain:Translator.Accessibility_CalendarDatePicker, Mode=OneTime}"
             Style="{StaticResource ShellPaneHostNavigationViewItemStyle}">
-            <!--  CalendarView clips below its minimum width instead of shrinking, so it keeps one compact size and scales down to narrow panes.  -->
-            <Viewbox
+            <coreControls:ShellCalendarView
                 Margin="12,0,12,8"
-                HorizontalAlignment="Left"
-                Stretch="Uniform"
-                StretchDirection="DownOnly">
-                <coreControls:ShellCalendarView
-                    Width="280"
-                    behaviors:CalendarViewRangeBehavior.Client="{x:Bind Parameter, Mode=OneTime}"
-                    AutomationProperties.AutomationId="VisibleDateRangeCalendarView"
-                    ExpansionAutomationName="{x:Bind ExpansionAutomationName, Mode=OneWay}"
-                    ExpansionGlyph="{x:Bind ExpansionGlyph, Mode=OneWay}"
-                    ExpansionToolTip="{x:Bind ExpansionToolTip, Mode=OneWay}"
-                    IsPaneExpanded="{x:Bind IsCalendarExpanded, Mode=TwoWay}"
-                    SelectionMode="Multiple"
-                    Style="{StaticResource WinoCalendarViewStyle}" />
-            </Viewbox>
+                HorizontalAlignment="Stretch"
+                behaviors:CalendarViewRangeBehavior.Client="{x:Bind Parameter, Mode=OneTime}"
+                AutomationProperties.AutomationId="VisibleDateRangeCalendarView"
+                ExpansionAutomationName="{x:Bind ExpansionAutomationName, Mode=OneWay}"
+                ExpansionGlyph="{x:Bind ExpansionGlyph, Mode=OneWay}"
+                ExpansionToolTip="{x:Bind ExpansionToolTip, Mode=OneWay}"
+                IsPaneExpanded="{x:Bind IsCalendarExpanded, Mode=TwoWay}"
+                SelectionMode="Multiple"
+                Style="{StaticResource WinoCalendarViewStyle}" />
         </muxc:NavigationViewItem>
     </DataTemplate>
 
