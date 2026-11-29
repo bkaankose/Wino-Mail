@@ -72,13 +72,17 @@ internal sealed class AgendaPanel : IDisposable
         WinoA11y.Label(title, Translator.AgendaPane_Title);
         var openCalendar = WinoIcons.Button(WinoIconGlyph.OpenInNewWindow, Translator.Companion_OpenCalendar, 14);
         var closeButton = WinoIcons.Button(WinoIconGlyph.Dismiss, Translator.AgendaPane_ClosePane, 13);
-        var header = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
+        title.SetMarginStart(10);
+        // A header bar, not a box: at the window's trailing edge it carries the window buttons the shell's header bar
+        // gives up while the pane is shown.
+        var header = Adw.HeaderBar.New();
+        header.AddCssClass("flat");
         header.AddCssClass("wino-agenda-header");
-        foreach (var part in (Gtk.Widget[])[title, openCalendar, closeButton])
-        {
-            part.SetValign(Gtk.Align.Center);
-            header.Append(part);
-        }
+        header.SetShowTitle(false);
+        header.PackStart(title);
+        header.PackEnd(closeButton);
+        header.PackEnd(openCalendar);
+        foreach (var part in (Gtk.Widget[])[title, openCalendar, closeButton]) part.SetValign(Gtk.Align.Center);
         _subscriptions.Add(GtkSignals.OnClicked(openCalendar, () => _viewModel.OpenCalendarCommand.Execute(null)));
         _subscriptions.Add(GtkSignals.OnClicked(closeButton, () => _close()));
 
