@@ -395,26 +395,20 @@
             <muxc:NavigationViewItem.Icon>
                 <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Clock" />
             </muxc:NavigationViewItem.Icon>
+            <muxc:NavigationViewItem.InfoBadge>
+                <muxc:InfoBadge
+                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(SnoozedCount), Mode=OneWay}"
+                    Value="{x:Bind SnoozedCount, Mode=OneWay}" />
+            </muxc:NavigationViewItem.InfoBadge>
             <muxc:NavigationViewItem.Content>
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightBySyncState(IsSelected), Mode=OneWay}"
-                        Style="{StaticResource BodyTextBlockStyle}"
-                        Text="{x:Bind FolderName, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis" />
-                    <TextBlock
-                        Grid.Column="1"
-                        Margin="0,0,12,0"
-                        VerticalAlignment="Center"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind SnoozedCount, Mode=OneWay}" />
-                </Grid>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightBySyncState(IsSelected), Mode=OneWay}"
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    Text="{x:Bind FolderName, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
             </muxc:NavigationViewItem.Content>
         </coreControls:WinoNavigationViewItem>
     </DataTemplate>
