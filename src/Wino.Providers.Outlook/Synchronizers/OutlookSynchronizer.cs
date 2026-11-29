@@ -3652,8 +3652,8 @@ IAuthenticator authenticator,
         return [patchDraftBundle, sendBundle];
     }
 
-    // Not verified against a live mailbox yet: Graph's MIME sendMail must keep the multipart/report structure, or
-    // other clients cannot match the receipt. sendMail with MIME takes the base64 message as a text/plain body.
+    // Unused while OutlookProviderModule leaves SendsReadReceipts off: on 29 Nov 2026 Exchange Online accepted this MIME
+    // sendMail but delivered the receipt to the sender's own Inbox, readdressed, and never to the requester.
     public override List<IRequestBundle<RequestInformation>> SendReadReceipt(SendReadReceiptRequest request)
     {
         request.Receipt.Prepare(EncodingConstraint.SevenBit);
