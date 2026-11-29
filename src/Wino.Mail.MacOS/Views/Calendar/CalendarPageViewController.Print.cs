@@ -6,7 +6,7 @@ using Wino.Presentation.Bindings;
 namespace Wino.Mail.MacOS.Views.Calendar;
 
 /// <summary>
-/// Print calendar (Windows CalendarPage title bar Print, Ctrl+P): the toolbar's Print button and Cmd+P open the shared
+/// Print calendar (Windows CalendarPage title bar Print, Ctrl+P): Print in the toolbar's More menu and Cmd+P open the shared
 /// print flow, whose options sheet and print panel attach to this window. Cmd+P with the focus in the event details
 /// pane prints the event instead (EventDetailsPageViewController).
 /// </summary>

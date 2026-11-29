@@ -169,6 +169,8 @@ internal sealed partial class ShellSidebarViewController : NSViewController
     /// <summary>Offers only the modes the accounts provide and the user kept (Windows AppModeFooterSwitcherControl).</summary>
     public void SetModeVisibility(AppModeVisibility? visibility) => _switcher.SetVisibleModes(visibility?.VisibleModes);
 
+    public void SetModeSwitcherStyle(ModeSwitcherStyle style) => _switcher.SelectionStyle = style;
+
     /// <summary>Reflects the ViewModel's selected menu item without re-invoking it.</summary>
     public void SetSelectedItem(IMenuItem? item)
     {

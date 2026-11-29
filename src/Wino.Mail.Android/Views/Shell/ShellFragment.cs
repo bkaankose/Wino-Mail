@@ -74,6 +74,7 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
     private BottomNavigationView? _bottomNav;
     private NavigationRailView? _rail;
     private LinearLayout? _modeCard;
+    private IPreferencesService? _preferences;
     private View? _readerIdle;
     private bool _readerPane;
 
@@ -102,6 +103,7 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
         ApplyInsets(view);
 
         BuildPanel(view, context, services);
+        _preferences = services.GetService<IPreferencesService>();
         BuildModeSwitchers(view, context);
         ApplyModeVisibility();
 
@@ -330,7 +332,19 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
         }
 
         _modeCard = view.FindViewById<LinearLayout>(Resource.Id.shell_mode_card);
-        if (_modeCard is not null && _pane is not null) _modeCard.Visibility = ViewStates.Visible;
+        if (_modeCard is not null && _pane is not null)
+        {
+            _modeCard.Visibility = ViewStates.Visible;
+            if (_preferences is { } preferences)
+            {
+                EventHandler<string> changed = (_, name) =>
+                {
+                    if (name == nameof(IPreferencesService.ModeSwitcherStyle)) View?.Post(ApplyMode);
+                };
+                preferences.PreferenceChanged += changed;
+                Bindings.Own(new ActionDisposable(() => preferences.PreferenceChanged -= changed));
+            }
+        }
         PopulateModeSwitchers(context);
     }
 
@@ -365,7 +379,13 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
         }
     }
 
-    /// <summary>A mode card item: the glyph in a Material 3 active indicator pill, then the label.</summary>
+    private const int ModePillLayer = 1;
+    private const int ModeLineLayer = 2;
+
+    /// <summary>
+    /// A mode card item: the glyph over its selection background, then the label. The background holds the highlight pill and
+    /// the short accent line under the glyph; the app switcher style decides which of them the selected item shows.
+    /// </summary>
     private LinearLayout ModeCardItem(Context context, WinoIconGlyph glyph, string title, int? mode, Action invoke)
     {
         var item = new LinearLayout(context)
@@ -389,7 +409,16 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
         var pill = new global::Android.Graphics.Drawables.GradientDrawable();
         pill.SetCornerRadius(WinoUnits.Dp(context, 16));
         pill.SetColor(global::Android.Graphics.Color.Transparent);
-        indicator.Background = pill;
+        var line = new global::Android.Graphics.Drawables.GradientDrawable();
+        line.SetCornerRadius(WinoUnits.Dp(context, 1.5f));
+        line.SetColor(global::Android.Graphics.Color.Transparent);
+        var background = new global::Android.Graphics.Drawables.LayerDrawable([pill, line]);
+        background.SetId(0, ModePillLayer);
+        background.SetId(1, ModeLineLayer);
+        background.SetLayerSize(1, WinoUnits.Dp(context, 16), WinoUnits.Dp(context, 3));
+        background.SetLayerGravity(1, GravityFlags.Bottom | GravityFlags.CenterHorizontal);
+        background.SetLayerInsetBottom(1, WinoUnits.Dp(context, 1));
+        indicator.Background = background;
         indicator.SetTextColor(WinoColors.SecondaryText(context));
         item.AddView(indicator, new LinearLayout.LayoutParams(WinoUnits.Dp(context, 48), WinoUnits.Dp(context, 32)));
         var label = new TextView(context)
@@ -433,6 +462,7 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
             if (bar is not null && bar.SelectedItemId != ItemId(mode)) bar.SelectedItemId = ItemId(mode);
         if (_modeCard is not null)
         {
+            var style = _preferences?.ModeSwitcherStyle ?? ModeSwitcherStyle.Underline;
             for (int index = 0; index < _modeCard.ChildCount; index++)
             {
                 if (_modeCard.GetChildAt(index) is not LinearLayout item || item.Tag is null
@@ -441,9 +471,7 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
                 bool active = itemMode == (int)mode;
                 var segment = _segments.FirstOrDefault(candidate => (int)candidate.Mode == itemMode);
                 if (segment is not null) glyph.Icon = active ? segment.Filled : segment.Regular;
-                (glyph.Background as global::Android.Graphics.Drawables.GradientDrawable)?.SetColor(active ? WinoColors.SecondaryContainer(context) : global::Android.Graphics.Color.Transparent);
-                glyph.SetTextColor(active ? WinoColors.PrimaryText(context) : WinoColors.SecondaryText(context));
-                label.SetTextColor(active ? WinoColors.PrimaryText(context) : WinoColors.SecondaryText(context));
+                ApplyModeCardSelection(context, glyph, label, active, style);
                 item.Selected = active;
             }
         }
@@ -451,6 +479,31 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
             fab.Visibility = mode == WinoApplicationMode.Mail && !_fabSuppressed ? ViewStates.Visible : ViewStates.Gone;
         ApplyReaderIdle(mode);
 
+    }
+
+    /// <summary>
+    /// The selected look of a mode card item: Underline draws only the accent line, Raised a neutral pill with an outline and the
+    /// line, Tinted an accent-tinted pill under a glyph in the text colour, Accent the same pill under an accent glyph and label.
+    /// </summary>
+    private static void ApplyModeCardSelection(Context context, WinoIconView glyph, TextView label, bool active, ModeSwitcherStyle style)
+    {
+        var transparent = global::Android.Graphics.Color.Transparent;
+        if (glyph.Background is global::Android.Graphics.Drawables.LayerDrawable background)
+        {
+            var pill = background.FindDrawableByLayerId(ModePillLayer) as global::Android.Graphics.Drawables.GradientDrawable;
+            var line = background.FindDrawableByLayerId(ModeLineLayer) as global::Android.Graphics.Drawables.GradientDrawable;
+            bool tinted = style is ModeSwitcherStyle.Tinted or ModeSwitcherStyle.Accent;
+            pill?.SetColor(!active ? transparent
+                : style == ModeSwitcherStyle.Raised ? WinoColors.CardFill(context)
+                : tinted ? WinoColors.SecondaryContainer(context)
+                : transparent);
+            pill?.SetStroke(active && style == ModeSwitcherStyle.Raised ? WinoUnits.Dp(context, 1) : 0, active && style == ModeSwitcherStyle.Raised ? WinoColors.Outline(context) : transparent);
+            line?.SetColor(active && style is ModeSwitcherStyle.Underline or ModeSwitcherStyle.Raised ? WinoColors.Accent(context) : transparent);
+            glyph.Elevation = active && style == ModeSwitcherStyle.Raised ? WinoUnits.Dp(context, 1) : 0;
+        }
+        var selected = style == ModeSwitcherStyle.Accent ? WinoColors.AccentText(context) : WinoColors.PrimaryText(context);
+        glyph.SetTextColor(active ? selected : WinoColors.SecondaryText(context));
+        label.SetTextColor(active ? selected : WinoColors.SecondaryText(context));
     }
 
     /// <summary>

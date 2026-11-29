@@ -17,18 +17,24 @@ namespace Wino.Mail.Android.Views.Calendar;
 
 /// <summary>
 /// Medium and expanded widths (canvas board CalendarTablet; Windows CalendarPage and its title bar): the top app bar with
-/// New event, the period header (previous, next, the range text, Today, Day · Week · Work week · Month) and the Windows
-/// calendar surface. A tile tap opens the details in the shell's details pane; a tap on empty time opens the event
+/// New event and Print in the overflow, the period header (previous, next, the range text, Today, Day · Week · Month) and
+/// the Windows calendar surface. The Week segment opens the remembered week view (Week or Work week) and carries a menu that
+/// switches between them: a tap while a week view shows, or a long press, opens it. A tile tap opens the details in the shell's details pane; a tap on empty time opens the event
 /// composer for that slot through the shared quick event range (the Windows quick event's "More details").
 /// </summary>
 public sealed partial class CalendarPageFragment
 {
-    private static readonly CalendarDisplayType[] SurfaceTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month];
+    private static readonly CalendarDisplayType[] SurfaceTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month];
     private const int MenuNewEvent = 20;
+    private const int MenuWeek = 21;
+    private const int MenuWorkWeek = 22;
 
     private WinoCalendarSurfaceView? _surface;
     private MaterialButtonToggleGroup? _types;
+    private MaterialButton? _weekButton;
+    private CalendarDisplayType _surfaceType = CalendarDisplayType.Week;
     private bool _applyingTypes;
+    private bool _weekJustChecked;
 
     private void BuildSurface(View view, Context context, CalendarPageViewModel viewModel)
     {
@@ -72,12 +78,12 @@ public sealed partial class CalendarPageFragment
                 button.Text = type switch
                 {
                     CalendarDisplayType.Day => Translator.CalendarTypeSelector_Day,
-                    CalendarDisplayType.WorkWeek => Translator.CalendarTypeSelector_WorkWeek,
                     CalendarDisplayType.Month => Translator.CalendarTypeSelector_Month,
                     _ => Translator.CalendarTypeSelector_Week
                 };
                 button.Tag = (int)type;
                 WinoMaterialAccent.TintM3Segment(button);
+                if (type == CalendarDisplayType.Week) ConfigureWeekButton(context, button);
                 _types.AddView(button);
             }
             var listener = new TypeListener(this);
@@ -85,6 +91,70 @@ public sealed partial class CalendarPageFragment
             Bindings.Own(new ActionDisposable(() => _types?.RemoveOnButtonCheckedListener(listener)));
         }
 
+    }
+
+    /// <summary>The Week segment keeps a trailing chevron for its menu, so it shows its selection by the fill alone.</summary>
+    private void ConfigureWeekButton(Context context, MaterialButton button)
+    {
+        _weekButton = button;
+        button.IconGravity = MaterialButton.IconGravityTextEnd;
+        button.Icon = WinoIcons.Drawable(context, WinoIconGlyph.ChevronDown, WinoTokens.Dp(context, Resource.Dimension.wino_glyph_s), WinoColors.SecondaryText(context));
+        EventHandler click = (_, _) => WeekButtonClicked();
+        EventHandler<View.LongClickEventArgs> longClick = (_, args) =>
+        {
+            args.Handled = true;
+            ShowWeekMenu();
+        };
+        button.Click += click;
+        button.LongClick += longClick;
+        Bindings.Own(new ActionDisposable(() =>
+        {
+            button.Click -= click;
+            button.LongClick -= longClick;
+        }));
+        ApplyWeekButton();
+    }
+
+    private bool IsWeekTypeShown => _surfaceType is CalendarDisplayType.Week or CalendarDisplayType.WorkWeek;
+
+    private CalendarDisplayType DisplayedWeekType
+        => IsWeekTypeShown ? _surfaceType : ViewModel?.WeekViewType == CalendarDisplayType.WorkWeek ? CalendarDisplayType.WorkWeek : CalendarDisplayType.Week;
+
+    private void WeekButtonClicked()
+    {
+        if (_weekJustChecked)
+        {
+            _weekJustChecked = false;
+            return;
+        }
+        ShowWeekMenu();
+    }
+
+    private void ShowWeekMenu()
+    {
+        if (_weekButton?.Context is not { } context || _types is { Enabled: false }) return;
+        var popup = new PopupMenu(context, _weekButton);
+        if (popup.Menu is not { } menu) return;
+        bool workWeek = DisplayedWeekType == CalendarDisplayType.WorkWeek;
+        menu.Add(1, MenuWeek, 0, Translator.CalendarTypeSelector_Week)?.SetChecked(!workWeek);
+        menu.Add(1, MenuWorkWeek, 1, Translator.CalendarTypeSelector_WorkWeek)?.SetChecked(workWeek);
+        menu.SetGroupCheckable(1, true, true);
+        popup.MenuItemClick += (_, args) =>
+        {
+            var type = args.Item?.ItemId == MenuWorkWeek ? CalendarDisplayType.WorkWeek : CalendarDisplayType.Week;
+            if (ViewModel is { } viewModel) viewModel.WeekViewType = type;
+            RequestDisplayType(type);
+            ApplyWeekButton();
+        };
+        popup.Show();
+    }
+
+    private void ApplyWeekButton()
+    {
+        if (_weekButton is null) return;
+        var text = DisplayedWeekType == CalendarDisplayType.WorkWeek ? Translator.CalendarTypeSelector_WorkWeek : Translator.CalendarTypeSelector_Week;
+        _weekButton.Text = text;
+        _weekButton.ContentDescription = text;
     }
 
     /// <summary>The calendar surface every width shares: tiles, today, tile taps (details) and empty-slot taps.</summary>
@@ -175,25 +245,35 @@ public sealed partial class CalendarPageFragment
 
     private void SurfaceDisplayTypeChanged(CalendarDisplayType type)
     {
+        _surfaceType = type;
         if (_types is null) return;
+        var segment = type == CalendarDisplayType.WorkWeek ? CalendarDisplayType.Week : type;
         _applyingTypes = true;
         try
         {
             for (int index = 0; index < _types.ChildCount; index++)
             {
                 if (_types.GetChildAt(index) is not MaterialButton button || button.Tag is not Java.Lang.Integer tag) continue;
-                bool selected = tag.IntValue() == (int)type;
+                bool selected = tag.IntValue() == (int)segment;
                 if (selected) _types.Check(button.Id);
+                if (ReferenceEquals(button, _weekButton)) continue;
                 button.Icon = selected && _types.Context is { } context ? AndroidX.Core.Content.ContextCompat.GetDrawable(context, Resource.Drawable.wino_ic_check) : null;
             }
         }
         finally { _applyingTypes = false; }
+        ApplyWeekButton();
     }
 
     private void TypeChecked(MaterialButtonToggleGroup? group, int checkedId, bool isChecked)
     {
-        if (_applyingTypes || !isChecked || group?.FindViewById<MaterialButton>(checkedId)?.Tag is not Java.Lang.Integer tag) return;
-        RequestDisplayType((CalendarDisplayType)tag.IntValue());
+        if (_applyingTypes || !isChecked || group?.FindViewById<MaterialButton>(checkedId) is not { Tag: Java.Lang.Integer tag } button) return;
+        var type = (CalendarDisplayType)tag.IntValue();
+        if (ReferenceEquals(button, _weekButton))
+        {
+            _weekJustChecked = true;
+            type = DisplayedWeekType;
+        }
+        RequestDisplayType(type);
     }
 
     private sealed class TypeListener(CalendarPageFragment owner) : Java.Lang.Object, MaterialButtonToggleGroup.IOnButtonCheckedListener
