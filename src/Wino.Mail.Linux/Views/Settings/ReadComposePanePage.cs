@@ -58,6 +58,7 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
                 Settings.Number(vm, Translator.SettingsFontSize_Title, null, WinoIconGlyph.None,
                     nameof(vm.CurrentComposerFontSize), static s => s.CurrentComposerFontSize, static (s, v) => s.CurrentComposerFontSize = v, 8, 48),
                 PreviewRow(composerPreview)),
+            ReplyStyleRow(vm),
             // Auto-correct is left out: WebKitGTK has no auto-correct.
             WinoSettingsRows.Expander(Translator.SettingsComposerSpellCheck_Title, Translator.SettingsComposerSpellCheck_Description, WinoIconGlyph.TextProofingTools, false,
                 Settings.Switch(p, Translator.SettingsComposerSpellCheckEnabled_Title, null, WinoIconGlyph.None,
@@ -70,6 +71,16 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
             Settings.Command(Translator.ReaderActions_Title, Translator.ReaderActions_EntryDescription, WinoIconGlyph.ReOrderDotsVertical, vm.OpenReaderActionsCommand),
             Settings.Switch(p, Translator.SettingsLoadPlaintextLinks_Title, null, WinoIconGlyph.Link,
                 nameof(p.RenderPlaintextLinks), static s => s.RenderPlaintextLinks, static (s, v) => s.RenderPlaintextLinks = v));
+    }
+
+    // A drop-down suffix keeps the whole value readable; a combo row ellipsized it beside the long subtitle.
+    private Adw.ActionRow ReplyStyleRow(ReadComposePanePageViewModel vm)
+    {
+        var row = WinoSettingsRows.Action(Translator.SettingsComposer_ReplyStyle_Title, Translator.SettingsComposer_ReplyStyle_Description, WinoIconGlyph.TextQuote);
+        var choice = WinoSettingsRows.Suffix(row, Settings.ChoiceSuffix(vm, Translator.SettingsComposer_ReplyStyle_Title, [.. vm.ReplyStyleOptions],
+            nameof(vm.SelectedReplyStyleIndex), static s => s.SelectedReplyStyleIndex, static (s, v) => s.SelectedReplyStyleIndex = v));
+        row.SetActivatableWidget(choice);
+        return row;
     }
 
     private static Adw.PreferencesRow PreviewRow(Gtk.Label preview)

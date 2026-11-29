@@ -46,6 +46,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private readonly Adw.Bin _linksSlot = Adw.Bin.New();
     private readonly Adw.Bin _intelligenceSlot = Adw.Bin.New();
     private readonly Adw.Bin _privacySlot = Adw.Bin.New();
+    private readonly Adw.Bin _readReceiptSlot = Adw.Bin.New();
     private readonly Adw.Bin _invitationSlot = Adw.Bin.New();
     private readonly Adw.Bin _attachmentSlot = Adw.Bin.New();
     private readonly Gtk.Overlay _bodyOverlay = Gtk.Overlay.New();
@@ -55,6 +56,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private readonly List<Action> _rendering = [];
     private readonly List<Func<string, Task>> _rendered = [];
     private readonly List<Action> _cleared = [];
+    private readonly List<Action> _contentShown = [];
     private readonly List<Action<int, ReaderWidthState>> _widthChanged = [];
     private WebKitGtkHtmlMailReaderSession? _reader;
     private MailItemViewModel? _currentItem;
@@ -105,7 +107,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
 
         var content = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
         content.Append(_header.Root);
-        foreach (var slot in new[] { _linksSlot, _intelligenceSlot, _privacySlot, _invitationSlot })
+        foreach (var slot in new[] { _linksSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
         {
             slot.SetVisible(false);
             slot.SetMarginBottom(10);
@@ -142,8 +144,10 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         BuildLinks();
         BuildIntelligence();
         BuildPrivacy();
+        BuildReadReceipt();
         BuildInvitation();
         BuildAttachments();
+        BuildFind();
     }
 
     public override Gtk.Widget Root => _root;
@@ -250,11 +254,13 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         InitializeLinks();
         InitializeIntelligence();
         InitializePrivacy();
+        InitializeReadReceipt();
         InitializeInvitation();
         InitializeAttachments();
         InitializePrint();
         InitializePopOut();
         InitializeKeyboard();
+        InitializeFind();
 
         await reader.InitializeAsync();
         if (IsReleased) return;
@@ -287,6 +293,9 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private void WhenRendered(Func<string, Task> rendered) => _rendered.Add(rendered);
 
     private void WhenCleared(Action cleared) => _cleared.Add(cleared);
+
+    /// <summary>Runs after the body was drawn again: a new message, the reader view, a translation or a crashed web process.</summary>
+    private void WhenContentShown(Action shown) => _contentShown.Add(shown);
 
     private void WhenWidthChanged(Action<int, ReaderWidthState> apply)
     {
@@ -331,6 +340,8 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         var policy = options?.RemoteContent == RemoteContentMode.BlockAll ? RemoteContentPolicy.Blocked : RemoteContentPolicy.ImagesAndFontsAllowed;
         await reader.RenderAsync(new HtmlMailReaderRequest(string.IsNullOrEmpty(html) ? " " : html, policy,
             viewModel.IsReaderViewEnabled ? HtmlMailRenderMode.Readability : HtmlMailRenderMode.Original, options?.RenderPlaintextLinks ?? true));
+        if (IsReleased) return;
+        foreach (var shown in _contentShown) shown();
     }
 
     private Task ClearAsync()
@@ -440,7 +451,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private void ApplySlotMargins(ReaderWidthState state)
     {
         var inset = state == ReaderWidthState.Wide ? 20 : 14;
-        foreach (var slot in new[] { _linksSlot, _intelligenceSlot, _privacySlot, _invitationSlot })
+        foreach (var slot in new[] { _linksSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
         {
             slot.SetMarginStart(inset);
             slot.SetMarginEnd(inset);
@@ -453,6 +464,8 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     partial void InitializeAttachments();
     partial void BuildPrivacy();
     partial void InitializePrivacy();
+    partial void BuildReadReceipt();
+    partial void InitializeReadReceipt();
     partial void BuildInvitation();
     partial void InitializeInvitation();
     partial void BuildLinks();
@@ -462,6 +475,8 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     partial void InitializePrint();
     partial void InitializePopOut();
     partial void InitializeKeyboard();
+    partial void BuildFind();
+    partial void InitializeFind();
     partial void HandleCloseRequested(ref bool handled);
 
 #if DEBUG

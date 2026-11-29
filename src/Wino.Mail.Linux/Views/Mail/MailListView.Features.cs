@@ -15,6 +15,7 @@ internal sealed partial class MailListView
     partial void SetUpDraftSelection();
     partial void SetUpActionBar();
     partial void SetUpNavigation();
+    partial void SetUpAutomaticReplies();
 
     partial void ContextMenuCellSetup(MailRowCell cell);
     partial void HoverCellSetup(MailRowCell cell);
@@ -27,12 +28,15 @@ internal sealed partial class MailListView
 
     partial void HoverCellRefreshed(MailRowCell cell, WinoMailRowModel model);
 
+    partial void GroupHeaderCreated(WinoMailGroupHeader header);
+    partial void GroupHeaderBound(WinoMailGroupHeader header, MailListEntry entry);
+
     partial void ContextMenuCellTeardown(MailRowCell cell);
     partial void HoverCellTeardown(MailRowCell cell);
     partial void SwipeCellTeardown(MailRowCell cell);
     partial void DragCellTeardown(MailRowCell cell);
 
-    private void SetUpFeatures() { SetUpContextMenu(); SetUpHoverActions(); SetUpSwipeActions(); SetUpDrag(); SetUpSearch(); SetUpSearchFilters(); SetUpDraftSelection(); SetUpActionBar(); SetUpNavigation(); }
+    private void SetUpFeatures() { SetUpContextMenu(); SetUpHoverActions(); SetUpSwipeActions(); SetUpDrag(); SetUpSearch(); SetUpSearchFilters(); SetUpDraftSelection(); SetUpActionBar(); SetUpNavigation(); SetUpAutomaticReplies(); }
     private void FeatureCellSetup(MailRowCell cell) { ContextMenuCellSetup(cell); HoverCellSetup(cell); SwipeCellSetup(cell); DragCellSetup(cell); }
     private void FeatureCellBound(MailRowCell cell, MailListRow row) { HoverCellBound(cell, row); SwipeCellBound(cell, row); DragCellBound(cell, row); }
     private void FeatureCellRefreshed(MailRowCell cell, WinoMailRowModel model) { HoverCellRefreshed(cell, model); }

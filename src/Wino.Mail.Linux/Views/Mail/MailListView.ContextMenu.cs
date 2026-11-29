@@ -181,7 +181,12 @@ internal sealed partial class MailListView
             return Task.CompletedTask;
         },
         () => ViewModel.CreateTestNotificationsAsync(targets.Items),
-        operation => MailShortcutHints.Accelerator(_shortcuts, operation));
+        operation => MailShortcutHints.Accelerator(_shortcuts, operation),
+        (untilUtc, pickCustom) => ViewModel.ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Snooze, targets.Mails)
+        {
+            SnoozeUntilUtc = untilUtc,
+            StartSnoozeAtCustomTime = pickCustom,
+        }));
 
     private Task RunMenuOperation(MailOperation operation, IMailItemFolder? folder, MailListTargets targets) => operation switch
     {

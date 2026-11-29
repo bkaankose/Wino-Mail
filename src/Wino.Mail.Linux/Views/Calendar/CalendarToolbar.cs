@@ -7,8 +7,8 @@ namespace Wino.Mail.Linux.Views.Calendar;
 
 /// <summary>
 /// The calendar page's period row (macOS CalendarToolbarView, Windows CalendarTitleBarContent): previous and next
-/// period, Today, the range title and the Day / Week / Work week / Month switcher, which becomes a drop-down on a
-/// narrow page.
+/// period, Today, the range title, the Day / Week / Work week / Month switcher, which becomes a drop-down on a narrow
+/// page, and Print after a separator.
 /// </summary>
 internal sealed class CalendarToolbar : IDisposable
 {
@@ -21,6 +21,7 @@ internal sealed class CalendarToolbar : IDisposable
     private readonly Gtk.Label _range = Gtk.Label.New(string.Empty);
     private readonly Adw.ToggleGroup _types = Adw.ToggleGroup.New();
     private readonly Gtk.DropDown _typesDropDown;
+    private readonly Gtk.Separator _printSeparator = Gtk.Separator.New(Gtk.Orientation.Vertical);
     private readonly Gtk.Widget _previousIcon;
     private readonly Gtk.Widget _nextIcon;
     private readonly List<IDisposable> _subscriptions = [];
@@ -77,6 +78,14 @@ internal sealed class CalendarToolbar : IDisposable
         _root.Append(_types);
         _root.Append(_typesDropDown);
 
+        PrintButton = WinoIcons.Button(WinoIconGlyph.Print, Translator.MailOperation_Print, flat: false);
+        PrintButton.SetTooltipText(Infrastructure.LinuxKeymap.Tooltip(Translator.MailOperation_Print, Infrastructure.LinuxKeymap.CalendarPrint));
+        PrintButton.SetValign(Gtk.Align.Center);
+        _printSeparator.SetMarginTop(6);
+        _printSeparator.SetMarginBottom(6);
+        _root.Append(_printSeparator);
+        _root.Append(PrintButton);
+
         _subscriptions.Add(GtkSignals.OnClicked(_previous, () => PreviousRequested?.Invoke(this, EventArgs.Empty)));
         _subscriptions.Add(GtkSignals.OnClicked(_next, () => NextRequested?.Invoke(this, EventArgs.Empty)));
         _subscriptions.Add(GtkSignals.OnClicked(_today, () => TodayRequested?.Invoke(this, EventArgs.Empty)));
@@ -93,6 +102,18 @@ internal sealed class CalendarToolbar : IDisposable
     }
 
     public Gtk.Widget Root => _root;
+
+    /// <summary>The page binds it to its print command.</summary>
+    public Gtk.Button PrintButton { get; }
+
+    public bool PrintVisible
+    {
+        set
+        {
+            _printSeparator.SetVisible(value);
+            PrintButton.SetVisible(value);
+        }
+    }
 
     public string RangeText
     {

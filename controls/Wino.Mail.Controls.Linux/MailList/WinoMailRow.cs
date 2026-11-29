@@ -9,9 +9,9 @@ namespace Wino.Mail.Controls.Linux.MailList;
 
 /// <summary>
 /// The Wino mail row, laid out like the Windows MailListItemTemplates and the AppKit WinoMailRowView: a highlight box
-/// with the selection pill, the avatar, then three lines. Line 1: nickname, draft tag, sender, indicators. Line 2:
-/// thread chevron, subject, date and unread dot. Line 3: the preview (not in Compact). Density padding comes from the
-/// density class on the list. <see cref="Apply"/> touches only what changed, so recycled cells stay cheap.
+/// with the selection pill, the avatar, then three lines. Line 1: nickname, draft tag, sender, indicators (pin, ignored,
+/// snoozed, attachment, flag). Line 2: thread chevron, subject, date and unread dot. Line 3: the preview (not in
+/// Compact). Density padding comes from the density class on the list. <see cref="Apply"/> touches only what changed, so recycled cells stay cheap.
 /// </summary>
 public sealed class WinoMailRow : IDisposable
 {
@@ -24,6 +24,8 @@ public sealed class WinoMailRow : IDisposable
     private readonly Gtk.Label _sender;
     private readonly Gtk.Label _nicknameRight;
     private readonly Gtk.Label _pin;
+    private readonly Gtk.Label _ignored;
+    private readonly Gtk.Label _snoozed;
     private readonly Gtk.Label _attachment;
     private readonly Gtk.Label _flag;
     private readonly Adw.Spinner _busy;
@@ -90,6 +92,11 @@ public sealed class WinoMailRow : IDisposable
         CompactTileSlot.SetVisible(false);
         _pin = Glyph(WinoIconGlyph.Pin, 12, "dim-label");
         _pin.SetTooltipText(Translator.SearchBar_Pinned);
+        _ignored = Glyph(WinoIconGlyph.Ignore, 14, "dim-label");
+        _ignored.SetCanTarget(true);
+        WinoA11y.LabelWithTooltip(_ignored, Translator.MailIgnore_RowTooltip);
+        _snoozed = Glyph(WinoIconGlyph.Clock, 14, "dim-label");
+        _snoozed.SetCanTarget(true);
         _attachment = Glyph(WinoIconGlyph.Attachment, 14, WinoCssClass.MailAttachment);
         _flag = Glyph(WinoIconGlyph.Flag, 14, WinoCssClass.MailFlag);
         _busy = Adw.Spinner.New();
@@ -101,6 +108,8 @@ public sealed class WinoMailRow : IDisposable
         indicators.SetMarginStart(4);
         indicators.Append(CompactTileSlot);
         indicators.Append(_pin);
+        indicators.Append(_ignored);
+        indicators.Append(_snoozed);
         indicators.Append(_attachment);
         indicators.Append(_flag);
         indicators.Append(_busy);
@@ -249,6 +258,12 @@ public sealed class WinoMailRow : IDisposable
         }
 
         if (all || previous.IsPinned != model.IsPinned) _pin.SetVisible(model.IsPinned);
+        if (all || previous.IsIgnored != model.IsIgnored) _ignored.SetVisible(model.IsIgnored);
+        if (all || previous.SnoozeText != model.SnoozeText)
+        {
+            _snoozed.SetVisible(model.SnoozeText.Length > 0);
+            if (model.SnoozeText.Length > 0) WinoA11y.LabelWithTooltip(_snoozed, model.SnoozeText);
+        }
         if (all || previous.HasAttachments != model.HasAttachments) _attachment.SetVisible(model.HasAttachments);
         if (all || previous.IsFlagged != model.IsFlagged) _flag.SetVisible(model.IsFlagged);
         if (all || previous.IsBusy != model.IsBusy) _busy.SetVisible(model.IsBusy);

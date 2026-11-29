@@ -10,7 +10,7 @@ namespace Wino.Mail.Linux.Infrastructure;
 /// Notification clicks (Apple AppleNotificationResponseHandler, Windows toast activation): the application action every
 /// notification targets, decoded into a <see cref="NotificationResponse"/> for the shared response rules. A click that
 /// needs the window waits while the app is locked; the body brings the window forward. It also runs the calendar and
-/// task reminder pollers while the app runs.
+/// task reminder pollers and the snooze wake notifications while the app runs.
 /// </summary>
 internal sealed class NotificationResponseHost(IServiceProvider services, IDispatcher dispatcher) : IApplicationLifecycleHook
 {
@@ -33,6 +33,8 @@ internal sealed class NotificationResponseHost(IServiceProvider services, IDispa
         catch (Exception exception) { Serilog.Log.Error(exception, "The calendar reminder poller could not start."); }
         try { await services.GetRequiredService<ITaskReminderServer>().StartAsync(); }
         catch (Exception exception) { Serilog.Log.Error(exception, "The task reminder poller could not start."); }
+        try { await services.GetRequiredService<LinuxMailSnoozeNotifier>().StartAsync(); }
+        catch (Exception exception) { Serilog.Log.Error(exception, "The snooze notifications could not start."); }
     }
 
     public async Task StoppingAsync(bool runtimeStarted)
@@ -47,6 +49,7 @@ internal sealed class NotificationResponseHost(IServiceProvider services, IDispa
         if (!runtimeStarted) return;
         await services.GetRequiredService<ICalendarReminderServer>().StopAsync();
         await services.GetRequiredService<ITaskReminderServer>().StopAsync();
+        services.GetRequiredService<LinuxMailSnoozeNotifier>().Stop();
     }
 
     /// <summary>The same path a notification server's click takes (main thread).</summary>

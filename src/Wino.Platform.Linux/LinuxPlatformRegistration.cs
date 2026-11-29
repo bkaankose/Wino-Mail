@@ -95,6 +95,7 @@ public static class LinuxPlatformRegistration
         services.AddSingleton<LinuxNotificationSounds>();
         services.AddSingleton<INotificationSoundProvider>(provider => provider.GetRequiredService<LinuxNotificationSounds>());
         services.Replace(ServiceDescriptor.Singleton<INotificationBuilder, LinuxNotificationBuilder>());
+        services.AddSingleton<LinuxMailSnoozeNotifier>();
         services.Replace(ServiceDescriptor.Singleton<IInstalledBrowserService, LinuxInstalledBrowserService>());
 
         // Browser sign-in: wino://auth-complete callbacks, the custom-scheme OAuth broker and the Wino Account broker;
@@ -132,6 +133,7 @@ public static class LinuxPlatformRegistration
             GeneralActivation: true,
             KeyboardShortcuts: true,
             MailListDensity: true,
+            MailTriage: true,
             NotificationActions: true,
             Notifications: true,
             OAuthLoopbackRedirect: true,

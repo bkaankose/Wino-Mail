@@ -134,7 +134,7 @@ internal sealed class ShortcutRouter : IDisposable
         key = null;
         if (_disposed || IsSuspended || _context.RunFixed is null || _context.Mode() is not { } mode) return ShortcutRouteResult.NoMatch;
         if (HasVisibleDialog(_window) || IsInPopover(focus)) return ShortcutRouteResult.NoMatch;
-        var match = LinuxKeymap.Match(pressed, state) ?? (keyval != pressed ? LinuxKeymap.Match(keyval, state) : null);
+        var match = LinuxKeymap.Match(pressed, state, mode: mode) ?? (keyval != pressed ? LinuxKeymap.Match(keyval, state, mode: mode) : null);
         if (match is null)
         {
             if (LinuxKeymap.MatchSingle(pressed, state) is not { } single) return ShortcutRouteResult.NoMatch;

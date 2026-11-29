@@ -13,6 +13,9 @@ internal sealed class MailListEntry(MailListRow row, string key)
 
     public string GroupTitle { get; set; } = string.Empty;
 
+    /// <summary>The entry is in the Back from snooze group, whose header offers Hide.</summary>
+    public bool IsBackFromSnoozeGroup { get; set; }
+
     /// <summary>The apply pass that last placed this entry; a row the projection lists twice is shown once.</summary>
     public int Pass { get; set; }
 }

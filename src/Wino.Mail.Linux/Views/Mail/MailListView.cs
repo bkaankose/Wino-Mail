@@ -332,6 +332,7 @@ internal sealed partial class MailListView : WinoView<MailListPageViewModel>, IU
     {
         var header = new WinoMailGroupHeader();
         _headerSlots.Add(header.Root, new GroupHeaderSlot(header));
+        GroupHeaderCreated(header);
         return header.Root;
     }
 
@@ -341,6 +342,7 @@ internal sealed partial class MailListView : WinoView<MailListPageViewModel>, IU
         {
             slot.Entry = entry;
             slot.Header.Title = entry.GroupTitle;
+            GroupHeaderBound(slot.Header, entry);
         }
         widget.SetVisible(entry.GroupTitle.Length > 0);
     }
@@ -352,6 +354,7 @@ internal sealed partial class MailListView : WinoView<MailListPageViewModel>, IU
         {
             if (slot.Entry is not { } entry) continue;
             slot.Header.Title = entry.GroupTitle;
+            GroupHeaderBound(slot.Header, entry);
             widget.SetVisible(entry.GroupTitle.Length > 0);
         }
     }

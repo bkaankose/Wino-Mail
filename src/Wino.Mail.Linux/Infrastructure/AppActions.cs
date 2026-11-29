@@ -27,6 +27,7 @@ internal static class AppActions
     public const string Back = "back";
     public const string Search = "search";
     public const string Briefing = "briefing";
+    public const string Agenda = "agenda";
     public const string Account = "account";
     public const string CheckForUpdates = "check-updates";
 
@@ -57,7 +58,7 @@ internal static class AppActions
             }
             if (window()?.Window is { IsActive: true }) Shell(services())?.HandleAction(Search);
         });
-        foreach (var name in new[] { ToggleSidebar, Synchronize, Back, Briefing, Account })
+        foreach (var name in new[] { ToggleSidebar, Synchronize, Back, Briefing, Agenda, Account })
         {
             Add(application, window, name, () => Shell(services())?.HandleAction(name));
         }

@@ -100,6 +100,7 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.AccountDialogDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.FolderCategoryDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailFiltersDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.AutomaticRepliesDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AccountsDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AccountPagesDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailListHeaderDebugActions.Register(application, () => _services);
@@ -113,9 +114,12 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.IntelligenceDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.IntelligenceGalleryDebugActions.Register(application);
             Infrastructure.Diagnostics.BriefingDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.AgendaDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.WhatsNewDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.ComposeRewriteDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailContextMenuDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.SnoozeDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.TriageDebugActions.Register(application, () => _services, () => _window);
             Infrastructure.Diagnostics.OutlookDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailHoverDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailSwipeDebugActions.Register(application, () => _services);
@@ -138,6 +142,8 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.CalendarDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AttachmentDebugActions.Register(application);
             Infrastructure.Diagnostics.FindDebugActions.Register(application);
+            Infrastructure.Diagnostics.ReaderFindDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.ReadReceiptDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.ComposeSignatureDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.PopOutComposeDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.RichEditorDebugActions.Register(application, () => _services);
@@ -152,6 +158,7 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.SmimeDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.LinkedItemsDebugActions.Register(application);
             Infrastructure.Diagnostics.ReminderEditorDebugActions.Register(application);
+            Infrastructure.Diagnostics.CalendarPrintDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.UpdateDebugActions.Register(application, () => _services);
         }
 #endif

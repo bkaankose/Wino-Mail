@@ -63,6 +63,7 @@ internal static class EventDetailsWindow
             };
             windows.Add(key, window);
             view.OwnWindow = window.Window;
+            AttachShortcuts(services, window, view);
 #if DEBUG
             DebugViews[key] = view;
             window.Own(new Wino.Presentation.Linux.ActionDisposable(() => DebugViews.Remove(key)));
@@ -71,6 +72,23 @@ internal static class EventDetailsWindow
             opened = true;
         });
         if (!opened) await view.ReleaseAsync();
+    }
+
+    // The window's own router gives the event Ctrl+P, as the reader's pop-out does for a message.
+    private static void AttachShortcuts(IServiceProvider services, SecondaryWindow window, EventDetailsView view)
+    {
+        var shortcuts = services.GetRequiredService<IKeyboardShortcutService>();
+        var platform = services.GetRequiredService<Wino.Platform.Linux.Services.LinuxShortcutPlatformService>();
+        var target = new WeakReference<EventDetailsView>(view);
+        window.AttachShortcuts(owner => new ShortcutRouter(owner, shortcuts, platform, new ShortcutRouterContext(
+            Mode: static () => WinoApplicationMode.Calendar,
+            RootViewModel: static () => null,
+            SurfaceViewModel: static () => null,
+            ModeHook: static _ => Task.CompletedTask,
+            IsPopOut: true)
+        {
+            RunFixed = action => action == LinuxKeymap.CalendarPrint && target.TryGetTarget(out var current) && current.TryPrint()
+        }, static exception => Serilog.Log.Error(exception, "A keyboard shortcut of the event window failed.")));
     }
 
 #if DEBUG

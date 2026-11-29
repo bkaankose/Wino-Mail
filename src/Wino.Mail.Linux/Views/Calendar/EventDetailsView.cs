@@ -35,6 +35,7 @@ internal sealed partial class EventDetailsView : WinoView<EventDetailsPageViewMo
     private readonly Gtk.Button _editSeries;
     private readonly Gtk.Button _delete;
     private readonly Gtk.Button _followUp;
+    private readonly Gtk.Button _print;
     private readonly Gtk.Button _openInWindow;
     private readonly Gtk.Button _showAs = Gtk.Button.New();
     private readonly Gtk.Label _showAsText = Gtk.Label.New(string.Empty);
@@ -79,11 +80,13 @@ internal sealed partial class EventDetailsView : WinoView<EventDetailsPageViewMo
         _editSeries = ActionButton(WinoIconGlyph.EventEditSeries, Translator.CalendarEventDetails_EditSeries);
         _delete = ActionButton(WinoIconGlyph.Delete, Translator.Buttons_Delete);
         _followUp = ActionButton(WinoIconGlyph.TaskList, Translator.CalendarContextMenu_CreateTask);
+        _print = ActionButton(WinoIconGlyph.Print, Translator.MailOperation_Print);
+        _print.SetTooltipText(LinuxKeymap.Tooltip(Translator.MailOperation_Print, LinuxKeymap.CalendarPrint));
         _openInWindow = WinoIcons.Button(WinoIconGlyph.OpenInNewWindow, Translator.CalendarEventDetails_OpenInNewWindow);
         var actions = Adw.WrapBox.New();
         actions.SetChildSpacing(2);
         actions.SetLineSpacing(2);
-        foreach (var button in (Gtk.Widget[])[_join, _rsvp, _edit, _editSeries, _delete, _followUp]) actions.Append(button);
+        foreach (var button in (Gtk.Widget[])[_join, _rsvp, _edit, _editSeries, _delete, _followUp, _print]) actions.Append(button);
 
         MenuButton(_showAs, _showAsText, WinoIconGlyph.CalendarShowAs, Translator.CalendarEventDetails_ShowAs);
         MenuButton(_reminder, _reminderText, WinoIconGlyph.Reminder, Translator.CalendarEventDetails_Reminder);
@@ -145,6 +148,14 @@ internal sealed partial class EventDetailsView : WinoView<EventDetailsPageViewMo
 
     internal bool CanFollowUp => _followUp.GetVisible();
 
+    /// <summary>Ctrl+P on the event: the Print button's command; false when it cannot run, so the key passes on.</summary>
+    internal bool TryPrint()
+    {
+        if (IsReleased || !ViewModel.CanPrintEvent || !ViewModel.PrintEventCommand.CanExecute(null)) return false;
+        ViewModel.PrintEventCommand.Execute(null);
+        return true;
+    }
+
 #if DEBUG
     internal string DescribeReminders()
         => $"button='{_reminderText.GetText()}' tooltip='{_reminder.GetTooltipText()}' row='{_reminderRow.Text}' stored=[{string.Join(",", (ViewModel.Reminders ?? []).Select(static r => $"{r.DurationInSeconds}:{r.ReminderType}"))}]\n" +
@@ -169,6 +180,8 @@ internal sealed partial class EventDetailsView : WinoView<EventDetailsPageViewMo
         Bind.BindCommand(_delete, ViewModel.DeleteCommand);
         Bind.BindCommand(_followUp, ViewModel.CreateFollowUpTaskCommand);
         _followUp.SetVisible(ViewModel.CanCreateFollowUpTask);
+        Bind.BindCommand(_print, ViewModel.PrintEventCommand);
+        _print.SetVisible(ViewModel.CanPrintEvent);
         Bindings.Own(GtkSignals.OnClicked(_openInWindow, OpenInNewWindow));
         Bindings.Own(GtkSignals.OnClicked(_showAs, ShowShowAsMenu));
         Bindings.Own(GtkSignals.OnClicked(_reminder, ShowReminderMenu));

@@ -130,6 +130,13 @@ internal sealed class MailFiltersPage(MailFiltersPageViewModel viewModel, WinoVi
         row.SetTitleLines(1);
         row.SetSubtitle(Subtitle(item, null));
         row.AddPrefix(MailFilterPresentation.Tile(item.IsProviderManaged ? WinoIconGlyph.Cloud : WinoIconGlyph.Devices, "accent"));
+        if (item.IsSenderBlock)
+        {
+            var blocked = WinoIcons.Label(WinoIconGlyph.MailBlocked, 16);
+            blocked.SetTooltipText(Translator.MailOperation_BlockSender);
+            WinoA11y.Label(blocked, Translator.MailOperation_BlockSender);
+            row.AddPrefix(blocked);
+        }
         if (item.HasWarning)
         {
             var warning = WinoIcons.Label(WinoIconGlyph.Warning, 14);
@@ -168,7 +175,7 @@ internal sealed class MailFiltersPage(MailFiltersPageViewModel viewModel, WinoVi
             rows.Own(GtkSignals.Connect<Adw.ActionRow>(h => row.OnActivated += h, h => row.OnActivated -= h, (_, _) => ViewModel.EditFilter(item)));
         }
         Button(rows, row, WinoIconGlyph.Copy, Translator.MailFilters_Duplicate, name, () => ViewModel.DuplicateFilter(item));
-        Button(rows, row, WinoIconGlyph.Delete, Translator.Buttons_Delete, name, () => Observe(ViewModel.DeleteFilterAsync(item)));
+        Button(rows, row, WinoIconGlyph.Delete, item.DeleteText, name, () => Observe(ViewModel.DeleteFilterAsync(item)));
         WinoA11y.Rename(row, name);
         return row;
     }
@@ -207,7 +214,7 @@ internal sealed class MailFiltersPage(MailFiltersPageViewModel viewModel, WinoVi
         var text = new System.Text.StringBuilder();
         text.AppendLine($"busy={ViewModel.IsBusy} empty={ViewModel.IsEmpty} emptyVisible={_empty?.Root.GetVisible()} provider={_provider?.Count} local={_local?.Count}");
         foreach (var item in ViewModel.Filters.OrderBy(item => item.Filter.Sequence))
-            text.AppendLine($"{item.Filter.Sequence}|{item.Filter.Name}|enabled={item.Filter.IsEnabled}|{MailFilterPresentation.MetaText(item)}|{MailFilterDisplay.GetSummary(item.Filter, _folderNames, item.Summary ?? string.Empty)}|edit={item.CanEdit}|reorder={item.CanReorder}");
+            text.AppendLine($"{item.Filter.Sequence}|{item.Filter.Name}|enabled={item.Filter.IsEnabled}|{MailFilterPresentation.MetaText(item)}|{MailFilterDisplay.GetSummary(item.Filter, _folderNames, item.Summary ?? string.Empty)}|edit={item.CanEdit}|reorder={item.CanReorder}|block={item.IsSenderBlock}|delete={item.DeleteText}");
         return text.ToString();
     }
 #endif

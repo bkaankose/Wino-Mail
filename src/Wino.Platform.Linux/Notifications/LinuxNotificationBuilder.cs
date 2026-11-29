@@ -229,7 +229,19 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
         }
     }
 
-    private async Task CreateSingleNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences = null)
+    /// <summary>
+    /// The notification of a snoozed conversation that came back (Windows BuildScheduledMailSnoozeAsync): the new-mail
+    /// notification of its newest mail with a Back from snooze line.
+    /// </summary>
+    public async Task CreateMailSnoozeWakeNotificationAsync(Guid mailUniqueId)
+    {
+        var mailItem = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
+        if (mailItem?.AssignedFolder is null) return;
+        var account = await _accountService.GetAccountAsync(mailItem.AssignedFolder.MailAccountId).ConfigureAwait(false);
+        await CreateSingleNotificationAsync(mailItem, account?.Preferences, Translator.MailListGroup_BackFromSnooze).ConfigureAwait(false);
+    }
+
+    private async Task CreateSingleNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences = null, string? attribution = null)
     {
         var settings = NotificationSettingsResolver.ResolveMail(_preferences, accountPreferences);
         var hidesContent = NotificationSettingsResolver.HidesNotificationContent(accountPreferences);
@@ -251,7 +263,7 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
             .Select(operation => new LinuxNotificationButton(NotificationContentRules.MailActionTitle(operation), NotificationActionIdentifiers.MailAction(operation)))
             .Append(Dismiss()).ToArray();
 
-        await ShowAsync(new LinuxNotificationRequest(MailId(mailItem.UniqueId), text.Title, Join(text.Subtitle, text.Body), imagePath, Gio.NotificationPriority.Normal,
+        await ShowAsync(new LinuxNotificationRequest(MailId(mailItem.UniqueId), text.Title, Join(attribution, Join(text.Subtitle, text.Body)), imagePath, Gio.NotificationPriority.Normal,
             hidesContent ? MailHiddenCategory : MailCategory, buttons,
             new Dictionary<string, string>
             {

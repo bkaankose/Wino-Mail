@@ -16,21 +16,25 @@ internal sealed partial class ShellView
     private void WireBriefing()
     {
         _header.BriefingRequested += _ => ToggleBriefing();
-        _layout.TrailingPanelShownChanged += BriefingShownChanged;
+        _layout.TrailingPanelShownChanged += TrailingShownChanged;
         Subscribe<DailyBriefingOpenRequested>(_ => OpenBriefing());
     }
+
+    private bool IsBriefingShown => _layout.IsTrailingPanelShown && _trailingPane == TrailingPane.Briefing;
 
     internal void ToggleBriefing()
     {
         if (IsReleased || _briefing is not { IsAvailable: true } presenter) return;
-        if (_layout.IsTrailingPanelShown)
+        if (IsBriefingShown)
         {
             _layout.ShowTrailingPanel(false);
             return;
         }
-        _briefingPanel ??= presenter.CreatePanel(() => RunOnUI(() => _layout.ShowTrailingPanel(false)));
-        _layout.SetTrailingPanel(_briefingPanel);
-        _layout.ShowTrailingPanel(true);
+        _briefingPanel ??= presenter.CreatePanel(() => RunOnUI(() =>
+        {
+            if (IsBriefingShown) _layout.ShowTrailingPanel(false);
+        }));
+        ShowTrailingPane(TrailingPane.Briefing, _briefingPanel);
     }
 
     private void OpenBriefing()
@@ -41,19 +45,13 @@ internal sealed partial class ShellView
         // A mode switch settles on the next turn; the panel opens after it.
         Wino.Presentation.Linux.MainLoop.Post(() =>
         {
-            if (!IsReleased && !_layout.IsTrailingPanelShown) ToggleBriefing();
+            if (!IsReleased && !IsBriefingShown) ToggleBriefing();
         });
-    }
-
-    private void BriefingShownChanged(bool shown)
-    {
-        (_briefing as DailyBriefingPresenter)?.Panel?.SetShown(shown);
-        ApplyBriefing();
     }
 
     private void ReleaseBriefing()
     {
-        _layout.TrailingPanelShownChanged -= BriefingShownChanged;
+        _layout.TrailingPanelShownChanged -= TrailingShownChanged;
         (_briefing as DailyBriefingPresenter)?.Panel?.SetShown(false);
         // The presenter keeps the panel for the next shell, so it must leave this layout.
         _layout.SetTrailingPanel(null);
@@ -61,7 +59,7 @@ internal sealed partial class ShellView
     }
 
 #if DEBUG
-    internal bool DebugBriefingShown => _layout.IsTrailingPanelShown;
+    internal bool DebugBriefingShown => IsBriefingShown;
 
     internal bool DebugBriefingOverlay => _layout.IsTrailingPanelOverlay;
 #endif

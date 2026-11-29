@@ -46,6 +46,7 @@ internal static class LinuxKeymap
     public const string ZoomReset = "zoom-reset";
     public const string ComposeAttach = "compose-attach";
     public const string CalendarToday = "calendar-today";
+    public const string CalendarPrint = "calendar-print";
     public const string TaskComplete = "task-complete";
     public const string FocusSearch = "focus-search";
 
@@ -68,12 +69,16 @@ internal static class LinuxKeymap
 
     public static string ModeAction(WinoApplicationMode mode) => ShellModeActions.Name(mode);
 
-    /// <summary>The first Global or Context key whose accelerator matches the gesture; null when none does.</summary>
-    public static LinuxKey? Match(uint keyval, Gdk.ModifierType state, bool includeGlobal = false)
+    /// <summary>
+    /// The first Global or Context key whose accelerator matches the gesture; null when none does. With
+    /// <paramref name="mode"/>, keys of other modes are skipped, so one gesture can serve two modes (Ctrl+P).
+    /// </summary>
+    public static LinuxKey? Match(uint keyval, Gdk.ModifierType state, bool includeGlobal = false, WinoApplicationMode? mode = null)
     {
         foreach (var key in All)
         {
             if (key.Scope == LinuxKeyScope.SingleKey || (key.Scope == LinuxKeyScope.Global && !includeGlobal)) continue;
+            if (mode is { } current && key.Mode is { } keyMode && keyMode != current) continue;
             foreach (var accelerator in key.Accelerators)
             {
                 if (Matches(accelerator, keyval, state)) return key;
@@ -160,6 +165,7 @@ internal static class LinuxKeymap
         keys.Add(new(ComposeAttach, ["<Control><Shift>a"], LinuxKeyScope.Context, LinuxKeyGroup.Composer, static () => Translator.Composer_AttachFiles, WinoApplicationMode.Mail, WorksInTextInput: true));
 
         keys.Add(new(CalendarToday, ["<Control>t"], LinuxKeyScope.Context, LinuxKeyGroup.Calendar, static () => Translator.Today, WinoApplicationMode.Calendar));
+        keys.Add(new(CalendarPrint, ["<Control>p"], LinuxKeyScope.Context, LinuxKeyGroup.Calendar, static () => Translator.MailOperation_Print, WinoApplicationMode.Calendar));
         for (var index = 0; index < CalendarViews.Length; index++)
         {
             var type = CalendarViews[index];

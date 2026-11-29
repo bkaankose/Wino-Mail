@@ -45,7 +45,8 @@ internal sealed class PrivacySecurityPage(PrivacySecurityPageViewModel viewModel
 
         Page.AddGroup(Translator.PrivacySecurity_SendersHeader, null,
             Settings.Switch(p, Translator.PrivacySecurity_ShowSenderAddress_Title, Translator.PrivacySecurity_ShowSenderAddress_Description, WinoIconGlyph.Person,
-                nameof(p.AlwaysShowSenderAddress), static s => s.AlwaysShowSenderAddress, static (s, v) => s.AlwaysShowSenderAddress = v));
+                nameof(p.AlwaysShowSenderAddress), static s => s.AlwaysShowSenderAddress, static (s, v) => s.AlwaysShowSenderAddress = v),
+            ReadReceiptsRow(vm));
 
         Page.AddGroup(Translator.PrivacySecurity_AttachmentsHeader, null,
             vm.IsAttachmentSecurityCheckAvailable
@@ -177,6 +178,16 @@ internal sealed class PrivacySecurityPage(PrivacySecurityPageViewModel viewModel
     }
 
     /// <summary>Which browser opens links, for all accounts or one account (Windows link browser expander).</summary>
+    // A drop-down suffix keeps the whole value readable; a combo row ellipsized it beside the long subtitle.
+    private Adw.ActionRow ReadReceiptsRow(PrivacySecurityPageViewModel vm)
+    {
+        var row = WinoSettingsRows.Action(Translator.PrivacySecurity_ReadReceipts_Title, Translator.PrivacySecurity_ReadReceipts_Description, WinoIconGlyph.MailCheckmark);
+        var choice = WinoSettingsRows.Suffix(row, Settings.ChoiceSuffix(vm, Translator.PrivacySecurity_ReadReceipts_Title, [.. vm.ReadReceiptOptions],
+            nameof(vm.SelectedReadReceiptIndex), static s => s.SelectedReadReceiptIndex, static (s, v) => s.SelectedReadReceiptIndex = v));
+        row.SetActivatableWidget(choice);
+        return row;
+    }
+
     private Adw.ExpanderRow LinkBrowser(PrivacySecurityPageViewModel vm)
     {
         var note = WinoSettingsRows.Caption(null);

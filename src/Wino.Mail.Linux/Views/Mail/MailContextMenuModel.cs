@@ -3,6 +3,7 @@ using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.Menus;
+using Wino.Core.Domain.Models.Reminders;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.Controls.Core;
 
@@ -34,12 +35,13 @@ internal sealed record MailContextMenuCommands(
     Func<bool, Task> SetPinned,
     Func<Task> ToggleThread,
     Func<Task> TestNotification,
-    Func<MailOperation, string?> Accelerator);
+    Func<MailOperation, string?> Accelerator,
+    Func<DateTime?, bool, Task> Snooze);
 
 /// <summary>
 /// The mail context menu as plain data: the port of Windows <c>MailContextFlyoutBuilder</c> and macOS
-/// <c>BuildContextMenu</c> (the shared operations in their order and groups, Move with the folder tree, the Create submenu,
-/// Pin, categories, the thread toggle and, in Debug, the test notification).
+/// <c>BuildContextMenu</c> (the shared operations in their order and groups, Move with the folder tree, the Snooze and
+/// Create submenus, Pin, categories, the thread toggle and, in Debug, the test notification).
 /// </summary>
 internal static class MailContextMenuModel
 {
@@ -71,6 +73,13 @@ internal static class MailContextMenuModel
             if (operation == MailOperation.Move)
             {
                 entries.Add(Move(input, commands, action));
+                continue;
+            }
+            if (operation == MailOperation.Snooze)
+            {
+                MailOperationMenuItem? unsnooze = null;
+                if (index + 1 < actions.Length && actions[index + 1].Operation == MailOperation.Unsnooze) unsnooze = actions[++index];
+                entries.Add(Snooze(action, unsnooze, commands));
                 continue;
             }
             if (Leaf(action, MailOperationDisplay.GetTitle(operation), commands) is { } leaf) entries.Add(leaf);
@@ -125,7 +134,7 @@ internal static class MailContextMenuModel
         if (string.IsNullOrEmpty(title)) return null;
         var accelerator = action.IsEnabled || Array.IndexOf(AcceleratedWhenEnabled, operation) < 0 ? commands.Accelerator(operation) : null;
         return new MailMenuEntry(title, () => commands.RunOperation(operation, null), action.IsEnabled, Accelerator: accelerator,
-            Glyph: MailOperationDisplay.GetGlyph(operation), IsDestructive: operation is MailOperation.SoftDelete or MailOperation.HardDelete or MailOperation.DiscardLocalDraft);
+            Glyph: MailOperationDisplay.GetGlyph(operation), IsDestructive: operation is MailOperation.SoftDelete or MailOperation.HardDelete or MailOperation.DiscardLocalDraft or MailOperation.BlockSender);
     }
 
     /// <summary>Consecutive actions with the same submenu placement (Create: Task, Event) form one submenu, as on Windows and macOS.</summary>
@@ -140,6 +149,31 @@ internal static class MailContextMenuModel
         if (children.Count == 0 || string.IsNullOrEmpty(title)) return null;
         MailMenuEntry[] items = [.. children];
         return new MailMenuEntry(title, null, items.Any(static child => child.CanActivate), Children: items, Glyph: MailOperationDisplay.GetSubmenuGlyph(placement));
+    }
+
+    /// <summary>
+    /// Windows <c>CreateSnoozeItem</c>: Unsnooze for a snoozed conversation, the presets with their time at the trailing
+    /// edge, and the custom date and time, which opens the Snooze dialog at its pickers.
+    /// </summary>
+    private static MailMenuEntry Snooze(MailOperationMenuItem snooze, MailOperationMenuItem? unsnooze, MailContextMenuCommands commands)
+    {
+        var children = new List<MailMenuEntry>();
+        if (unsnooze is not null && Leaf(unsnooze, MailOperationDisplay.GetTitle(MailOperation.Unsnooze), commands) is { } unsnoozeEntry)
+        {
+            children.Add(unsnoozeEntry);
+            children.Add(MailMenuEntry.Separator);
+        }
+        var now = DateTime.Now;
+        foreach (var preset in SnoozePresets.ForMail(now))
+        {
+            var untilUtc = DateTime.SpecifyKind(preset.Local, DateTimeKind.Local).ToUniversalTime();
+            children.Add(new MailMenuEntry(preset.Title, () => commands.Snooze(untilUtc, false), Accelerator: SnoozePresets.FormatShort(preset.Local, now),
+                Glyph: WinoIconGlyph.Clock));
+        }
+        children.Add(MailMenuEntry.Separator);
+        children.Add(new MailMenuEntry(Translator.ToDoPage_ReminderPickDateTime, () => commands.Snooze(null, true), Glyph: WinoIconGlyph.Calendar));
+        return new MailMenuEntry(MailOperationDisplay.GetTitle(MailOperation.Snooze), null, snooze.IsEnabled, Children: Normalize(children),
+            Glyph: MailOperationDisplay.GetGlyph(MailOperation.Snooze));
     }
 
     private static MailMenuEntry Move(MailContextMenuInput input, MailContextMenuCommands commands, MailOperationMenuItem move)
