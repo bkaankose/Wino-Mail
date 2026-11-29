@@ -64,12 +64,14 @@ public sealed partial class CalendarPageFragment : ICalendarPickerHost
             menu.Clear();
             float glyph = (float)WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph);
             menu.Add(0, MenuToday, 0, Translator.Today)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.CalendarToday, glyph, WinoColors.SecondaryText(context)))?.SetShowAsAction(ShowAsAction.Always);
-            menu.Add(0, MenuSettings, 1, Translator.MenuSettings);
+            if (viewModel.CanPrintCalendar) menu.Add(0, MenuPrint, 1, Translator.MailOperation_Print);
+            menu.Add(0, MenuSettings, 2, Translator.MenuSettings);
             _toolbar.MenuItemClick += (_, args) =>
             {
                 switch (args.Item?.ItemId)
                 {
                     case MenuToday: GoToday(); break;
+                    case MenuPrint: PrintCalendar(); break;
                     case MenuSettings: _navigation?.Shell?.OpenSettings(); break;
                 }
             };

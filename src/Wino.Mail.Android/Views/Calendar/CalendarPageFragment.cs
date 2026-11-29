@@ -32,8 +32,10 @@ namespace Wino.Mail.Android.Views.Calendar;
 /// the shared details item, which routes the event details page. Partial files: .Agenda (compact), .Surface (the surface
 /// for every width and the medium and expanded header), and <see cref="CalendarPickerSheet"/>.
 /// </summary>
-public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageViewModel>, IShellWideContent
+public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageViewModel>, IShellWideContent, IKeyShortcutHandler
 {
+    private const int MenuPrint = 5;
+
     private CalendarAppShellViewModel? _shell;
     private AndroidNavigationService? _navigation;
     private IDateContextProvider? _dateContext;
@@ -253,6 +255,20 @@ public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageView
     {
         SurfaceSelectionChanged();
         PhoneSelectionChanged();
+    }
+
+    /// <summary>Print in the app bar's overflow and Ctrl+P open the shared Print calendar flow.</summary>
+    private void PrintCalendar()
+    {
+        if (ViewModel is { } viewModel && viewModel.PrintCalendarCommand.CanExecute(null)) viewModel.PrintCalendarCommand.Execute(null);
+    }
+
+    bool IKeyShortcutHandler.OnKeyShortcut(Keycode keyCode, KeyEvent keyEvent)
+    {
+        if (keyCode != Keycode.P || !keyEvent.IsCtrlPressed || keyEvent.IsShiftPressed || keyEvent.IsAltPressed
+            || ViewModel is not { CanPrintCalendar: true } || _navigation?.RenderingEntry is { Page: WinoPage.EventDetailsPage }) return false;
+        PrintCalendar();
+        return true;
     }
 
     private void GoPrevious() => _shell?.PreviousDateRangeCommand.Execute(null);
