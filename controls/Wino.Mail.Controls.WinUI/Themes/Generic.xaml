@@ -677,6 +677,7 @@
                                         Width="16"
                                         Height="16"
                                         VerticalAlignment="Center"
+                                        FontSize="16"
                                         Foreground="{ThemeResource WinoIntelligenceBrandIconBrush}"
                                         Glyph="&#xE076;" />
                                     <TextBlock
