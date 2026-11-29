@@ -88,6 +88,18 @@
             android:layout_marginStart="6dp"
             android:visibility="gone" />
         <com.winomail.presentation.WinoIconView
+            android:id="@+id/wino_row_ignored"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:visibility="gone" />
+        <com.winomail.presentation.WinoIconView
+            android:id="@+id/wino_row_snoozed"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:visibility="gone" />
+        <com.winomail.presentation.WinoIconView
             android:id="@+id/wino_row_attachment"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

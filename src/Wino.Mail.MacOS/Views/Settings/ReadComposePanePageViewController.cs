@@ -11,7 +11,7 @@ using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Settings;
 
-/// <summary>Rendering page: reader and composer fonts, dark mode, folding, smart content, writing and checks before sending (Windows ReadComposePanePage).</summary>
+/// <summary>Rendering page: reader and composer fonts, dark mode, folding, smart content, writing, reply style and checks before sending (Windows ReadComposePanePage).</summary>
 public sealed class ReadComposePanePageViewController(ReadComposePanePageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<ReadComposePanePageViewModel>(viewModel, dispatcher, logger)
 {
@@ -109,6 +109,9 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
                     Bind.Stepper(vm, nameof(vm.CurrentComposerFontSize), s => s.CurrentComposerFontSize, (s, v) => s.CurrentComposerFontSize = v, 8, 72,
                         accessibilityLabel: Translator.SettingsFontSize_Title)),
                 Card(Translator.SettingsFontPreview_Title, null, WinoIconGlyph.None, composerPreview)),
+            Card(Translator.SettingsComposer_ReplyStyle_Title, Translator.SettingsComposer_ReplyStyle_Description, WinoIconGlyph.TextQuote,
+                Bind.PopUp(vm, vm.ReplyStyleOptions, nameof(vm.SelectedReplyStyleIndex),
+                    s => s.SelectedReplyStyleIndex, (s, v) => s.SelectedReplyStyleIndex = v, width: 220)),
             Expander(Translator.SettingsComposerSpellCheck_Title, Translator.SettingsComposerSpellCheck_Description, WinoIconGlyph.TextProofingTools, spellCheckSwitch,
                 autoCorrect, spellCheckLanguage),
             Expander(Translator.SettingsComposerMentions_Title, Translator.SettingsComposerMentions_Description, WinoIconGlyph.PersonTag, mentionsSwitch,

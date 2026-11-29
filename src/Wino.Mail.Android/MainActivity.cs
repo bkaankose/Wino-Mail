@@ -112,6 +112,24 @@ public sealed class MainActivity : AppCompatActivity
         MainApplication.Services?.GetService<AndroidWindowSizeClassService>()?.Update(this);
     }
 
+    /// <summary>A Ctrl shortcut that no focused view took goes to the pages on screen (Find in the reader).</summary>
+    public override bool OnKeyShortcut(global::Android.Views.Keycode keyCode, global::Android.Views.KeyEvent? e)
+    {
+        if (e is not null && TryPageShortcut(SupportFragmentManager, keyCode, e)) return true;
+        return base.OnKeyShortcut(keyCode, e);
+    }
+
+    private static bool TryPageShortcut(AndroidX.Fragment.App.FragmentManager manager, global::Android.Views.Keycode keyCode, global::Android.Views.KeyEvent e)
+    {
+        foreach (var fragment in manager.Fragments)
+        {
+            if (!fragment.IsResumed || !fragment.IsVisible) continue;
+            if (fragment is IKeyShortcutHandler handler && handler.OnKeyShortcut(keyCode, e)) return true;
+            if (TryPageShortcut(fragment.ChildFragmentManager, keyCode, e)) return true;
+        }
+        return false;
+    }
+
     protected override void OnDestroy()
     {
         if (_theme is not null) _theme.AppearanceChanged -= OnAppearanceChanged;

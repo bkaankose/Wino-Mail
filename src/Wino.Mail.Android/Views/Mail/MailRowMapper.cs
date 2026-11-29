@@ -38,6 +38,8 @@ public static class MailRowMapper
             IsDraft = content.IsDraft,
             IsBusy = content.IsBusy,
             HasAttachments = content.HasAttachments,
+            IsSnoozed = content.SnoozeText.Length > 0,
+            IsIgnored = MailRowPresentation.Leaves(row).Any(static leaf => leaf.IsIgnoredThread),
             Tiles = MailRowPresentation.HasTiles(row) ? Tiles(MailRowPresentation.Leaves(row)) : Array.Empty<WinoMailRowTile>(),
             Density = density,
             ThreadCount = content.ThreadCount,
@@ -63,4 +65,8 @@ public static class MailRowMapper
     }
 
     public static string GroupTitle(object? key) => key is null ? string.Empty : MailRowPresentation.GroupTitle(key);
+
+    /// <summary>Hide at the trailing edge of the Back from snooze header (Windows BackFromSnoozeHideButton).</summary>
+    public static string? GroupAction(object? key)
+        => key is MailListProjectionGroupKey { IsBackFromSnooze: true } ? Translator.MailListGroup_BackFromSnoozeHide : null;
 }

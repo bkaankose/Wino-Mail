@@ -66,6 +66,7 @@ public static class SettingsPageRoutes
         Route<FolderCustomizationPageViewController>(registry, WinoPage.FolderCustomizationPage, host);
         Route<MailFiltersPageViewController>(registry, WinoPage.MailFiltersPage, host);
         Route<MailFilterEditorPageViewController>(registry, WinoPage.MailFilterEditorPage, host);
+        Route<AutomaticRepliesPageViewController>(registry, WinoPage.AutomaticRepliesPage, host);
         Route<CalendarAccountSettingsPageViewController>(registry, WinoPage.CalendarAccountSettingsPage, host);
         Route<WinoAccountManagementPageViewController>(registry, WinoPage.WinoAccountManagementPage, host);
         Route<WinoIntelligencePageViewController>(registry, WinoPage.WinoIntelligencePage, host);

@@ -26,15 +26,16 @@ namespace Wino.Mail.Android.Views.Calendar;
 /// <summary>
 /// Event details (Windows EventDetailsPage; the iOS and Mac details pages; canvas board CalendarTablet details zone) over
 /// the shared <see cref="EventDetailsPageViewModel"/>, parameter <see cref="CalendarItemTarget"/>. Compact widths show it
-/// full screen with Back; medium and expanded widths in the shell's details pane with Close. The bar carries Edit series
-/// and Delete; the column has the read-only notice, the colour bar with the title and date, Join online, the RSVP
+/// full screen with Back; medium and expanded widths in the shell's details pane with Close. The bar carries Edit series,
+/// Delete and Print; the column has the read-only notice, the colour bar with the title and date, Join online, the RSVP
 /// choices, the detail rows, Show as and Reminder (saved through the shared Save command), people, notes and
 /// attachments. Read-only calendars keep the event viewable and drop the actions that would change it.
 /// </summary>
-public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewModel>
+public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewModel>, IKeyShortcutHandler
 {
     private const int MenuEditSeries = 1;
     private const int MenuDelete = 2;
+    private const int MenuPrint = 3;
 
     private LinearLayout? _column;
     private MaterialToolbar? _toolbar;
@@ -73,6 +74,7 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
                 {
                     case MenuEditSeries: Execute(viewModel.ViewSeriesCommand); break;
                     case MenuDelete: Execute(viewModel.DeleteCommand); break;
+                    case MenuPrint: Execute(viewModel.PrintEventCommand); break;
                 }
             };
         }
@@ -121,6 +123,8 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
             menu.Add(0, MenuEditSeries, 0, Translator.CalendarEventDetails_EditSeries)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.EventEditSeries, glyph, tint))?.SetShowAsAction(ShowAsAction.Always);
         if (!CalendarEventDisplay.IsReadOnly(item))
             menu.Add(0, MenuDelete, 1, Translator.Buttons_Delete)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.Delete, glyph, tint))?.SetShowAsAction(ShowAsAction.Always);
+        if (viewModel.CanPrintEvent)
+            menu.Add(0, MenuPrint, 2, Translator.MailOperation_Print)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.Print, glyph, tint))?.SetShowAsAction(ShowAsAction.IfRoom);
     }
 
     /// <summary>Builds the column for the current event (it changes rarely: load, RSVP, Show as).</summary>
@@ -308,6 +312,14 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
     private void Execute(System.Windows.Input.ICommand command)
     {
         if (command.CanExecute(null)) command.Execute(null);
+    }
+
+    bool IKeyShortcutHandler.OnKeyShortcut(Keycode keyCode, KeyEvent keyEvent)
+    {
+        if (keyCode != Keycode.P || !keyEvent.IsCtrlPressed || keyEvent.IsShiftPressed || keyEvent.IsAltPressed
+            || ViewModel is not { CanPrintEvent: true, CurrentEvent: not null } viewModel) return false;
+        Execute(viewModel.PrintEventCommand);
+        return true;
     }
 
     /// <summary>Back on compact widths; Close in the details pane releases the page and the selection.</summary>

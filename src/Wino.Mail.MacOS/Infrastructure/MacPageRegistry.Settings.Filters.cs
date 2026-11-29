@@ -3,7 +3,7 @@ using Wino.Mail.MacOS.Views.Settings;
 
 namespace Wino.Mail.MacOS.Infrastructure;
 
-/// <summary>Account mail filters: the rule list and the rule editor.</summary>
+/// <summary>Account mail filters (the rule list and the rule editor) and automatic replies.</summary>
 public sealed partial class MacPageRegistry
 {
     partial void RegisterFilterSettingsPages()
@@ -11,5 +11,6 @@ public sealed partial class MacPageRegistry
         // Parameters as on Windows: the account Guid, then a MailFilterEditorNavigationParameter.
         Register<MailFiltersPageViewController>(WinoPage.MailFiltersPage, MacPageHost.SettingsWindow);
         Register<MailFilterEditorPageViewController>(WinoPage.MailFilterEditorPage, MacPageHost.SettingsWindow);
+        Register<AutomaticRepliesPageViewController>(WinoPage.AutomaticRepliesPage, MacPageHost.SettingsWindow);
     }
 }

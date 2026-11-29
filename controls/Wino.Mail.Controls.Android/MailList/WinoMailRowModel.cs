@@ -32,6 +32,10 @@ public sealed record WinoMailRowModel
     public bool IsDraft { get; init; }
     public bool IsBusy { get; init; }
     public bool HasAttachments { get; init; }
+    /// <summary>The conversation is ignored: later replies are archived as they arrive.</summary>
+    public bool IsIgnored { get; init; }
+    /// <summary>The conversation is snoozed or back from snooze (the accessible text says until when).</summary>
+    public bool IsSnoozed { get; init; }
     public IReadOnlyList<WinoMailRowTile> Tiles { get; init; } = Array.Empty<WinoMailRowTile>();
     public int ThreadCount { get; init; }
     public bool IsThreadExpanded { get; init; }

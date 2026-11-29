@@ -81,6 +81,7 @@ public static partial class UIKitViewRegistration
             new Wino.Mail.Rendering.Apple.AppleMailEngineBackendFactory(() => Wino.Renderer.UIKit.UIKitBackend.Create()));
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
+        services.AddSingleton<IHtmlPrintPresenter, UIKitEngineHtmlPrintPresenter>();
         return services;
     }
 }

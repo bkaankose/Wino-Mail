@@ -15,6 +15,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Menus;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.Rendering;
@@ -117,8 +118,10 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         BuildHeader(context, viewModel, dispatcher);
         BuildHeaderExtras(view, context, viewModel, dispatcher, services);
         BuildPrivacy(view, context, viewModel, dispatcher);
+        BuildReadReceipt(view, context, viewModel, dispatcher);
         BuildInvitation(view, context, viewModel, dispatcher);
         BuildBody(view, viewModel);
+        BuildFind(view, context, viewModel, dispatcher);
 
         _bridge = Entry is { } current ? BridgeFor(current) : null;
         _bridge?.Attach(this);
@@ -443,8 +446,28 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         if (includeReplies)
             foreach (var slot in _plan.Primary)
                 if (slot is { Item: { } item } && IsReplyOperation(slot.Operation) && slot.Operation != _fabOperation) Add(item);
+        var snoozeActions = new Dictionary<int, Action>();
+        int nextSnoozeId = SnoozeFirstId;
+        int RegisterSnooze(Action run)
+        {
+            int id = nextSnoozeId++;
+            snoozeActions[id] = run;
+            return id;
+        }
         foreach (var item in _plan.Overflow)
-            if (item.Operation != MailOperation.Seperator) Add(item);
+        {
+            if (item.Operation is MailOperation.Seperator or MailOperation.Unsnooze) continue;
+            if (item.Operation == MailOperation.Snooze)
+            {
+                var unsnooze = _plan.Overflow.FirstOrDefault(static candidate => candidate.Operation == MailOperation.Unsnooze);
+                var snooze = item;
+                MailSnoozeMenu.Add(popup.Menu, 0, entries.Count + 1, item.IsEnabled, unsnooze is not null, RegisterSnooze,
+                    () => { if (unsnooze is not null) Observe(viewModel.OperationClickedCommand.ExecuteAsync(unsnooze)); },
+                    untilUtc => Snooze(viewModel, snooze, untilUtc));
+                continue;
+            }
+            Add(item);
+        }
         const int ReaderViewId = 1000;
         const int ThemeId = 1001;
         popup.Menu.Add(1, ReaderViewId, 1000, Translator.Reader_ReaderView)?.SetCheckable(true)?.SetChecked(viewModel.IsReaderViewEnabled);
@@ -462,6 +485,9 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
                     viewModel.IsDarkWebviewRenderer = _dark;
                     ApplyReaderPresentation();
                     break;
+                case int id when snoozeActions.TryGetValue(id, out var run):
+                    run();
+                    break;
                 case int index when index >= 0 && index < entries.Count:
                     if (entries[index].Operation == MailOperation.Move && TryShowMove()) break;
                     Observe(viewModel.OperationClickedCommand.ExecuteAsync(entries[index]));
@@ -469,6 +495,27 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
             }
         };
         popup.Show();
+    }
+
+    private const int SnoozeFirstId = 2000;
+
+    /// <summary>
+    /// A Snooze preset for the open message goes through the list's request path with its time (as the list's menu does);
+    /// "Pick a date and time", or a reader without a list, opens the Snooze until dialog.
+    /// </summary>
+    private void Snooze(MailRenderingPageViewModel viewModel, MailOperationMenuItem snooze, DateTime? untilUtc)
+    {
+        var list = MainApplication.Services?.GetService<AndroidNavigationService>()?.ShellContentEntry?.ViewModel as MailListPageViewModel;
+        if (CurrentItem?.MailCopy is MailCopy mail && list is not null)
+        {
+            Observe(list.ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Snooze, new[] { mail })
+            {
+                SnoozeUntilUtc = untilUtc,
+                StartSnoozeAtCustomTime = untilUtc is null
+            }));
+            return;
+        }
+        Observe(viewModel.OperationClickedCommand.ExecuteAsync(snooze));
     }
 
     // ---- Header ----
@@ -715,6 +762,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         UpdateAccessibleMailContext(viewModel, string.Empty);
         var model = await reader.RenderAsync(request, cancellationToken);
         UpdateAccessibleMailContext(viewModel, model.AccessibleText);
+        viewModel.RefreshFind();
         if (html.Length == 0 && reader.GetLoadedBodyHtml() is { Length: > 0 } decrypted) html = decrypted;
         Observe(IntelligenceHtmlRenderedAsync(html));
         return model;
@@ -771,7 +819,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
     /// The ViewModel's message reader for the page's lifetime: it keeps the last message and hands it to the reader view
     /// that is on screen, so a view created later (rotation, returning to the pane) shows it too.
     /// </summary>
-    internal sealed class ReaderBridge : IMailMessageReader, IDisposable
+    internal sealed class ReaderBridge : IMailMessageReader, IMailMessageFinder, IDisposable
     {
         public const string StateKey = "mail-reader";
 
@@ -783,6 +831,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         {
             _viewModel = viewModel;
             viewModel.MessageReader = this;
+            viewModel.MessageFinder = this;
             viewModel.CloseRequested += CloseRequested;
         }
 
@@ -822,6 +871,11 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
             return await view.RenderAsync(request, cancellationToken);
         }
 
+        MailFindResult IMailMessageFinder.Find(string query, MailFindDirection direction)
+            => _view?.Find(query, direction) ?? new MailFindResult(-1, 0);
+
+        void IMailMessageFinder.ClearFind(bool keepSelection) => _view?.ClearFind(keepSelection);
+
         Task IMailMessageReader.ClearAsync()
         {
             Request = null;
@@ -834,6 +888,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         {
             _viewModel.CloseRequested -= CloseRequested;
             if (ReferenceEquals(_viewModel.MessageReader, this)) _viewModel.MessageReader = null;
+            if (ReferenceEquals(_viewModel.MessageFinder, this)) _viewModel.MessageFinder = null;
             _waiting?.TrySetCanceled();
             _view = null;
         }

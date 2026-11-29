@@ -23,7 +23,7 @@ namespace Wino.Mail.UIKit.Views.Calendar;
 /// Hosting: pushed on a navigation controller (iPhone) the content sits in a Wino zone inside the safe area; hosted as a
 /// child of the iPad reader-column frame (which draws the zone) it fills the clear root.
 /// Partials: .Actions (action card, RSVP, Show as, reminders, saving), .Sections (people, description, attachments,
-/// helper views), .Debug (debug bridge hooks).
+/// helper views), .Print (Cmd+P), .Debug (debug bridge hooks).
 /// </summary>
 public sealed partial class EventDetailsPageViewController(EventDetailsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
     Wino.Mail.Rendering.MailEngineHost engineHost)
@@ -65,6 +65,7 @@ public sealed partial class EventDetailsPageViewController(EventDetailsPageViewM
         var root = new UIView { BackgroundColor = UIColor.Clear };
         NavigationItem.LargeTitleDisplayMode = UINavigationItemLargeTitleDisplayMode.Never;
         Title = Translator.CalendarEventDetails_Details;
+        InstallPrintKeyCommand();
 
         // Read-only calendars (subscriptions, birthdays, shared without write access) keep the event viewable but drop
         // the actions that would change it.

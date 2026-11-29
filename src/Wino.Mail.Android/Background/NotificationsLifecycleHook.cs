@@ -9,7 +9,7 @@ namespace Wino.Mail.Android.Background;
 
 /// <summary>
 /// Notifications and background work while the runtime runs (iOS NotificationsLifecycleHook): channels for the
-/// accounts, reminders missed while the app was closed, then the in-process reminder poller, the badge count, the
+/// accounts, snoozed conversations that came back and reminders missed while the app was closed, then the in-process reminder poller, the badge count, the
 /// queued-changes scheduler and the FCM token. On stop, the poller hands over to the reminder alarm.
 /// </summary>
 internal sealed class NotificationsLifecycleHook(IServiceProvider services) : IApplicationLifecycleHook
@@ -18,6 +18,10 @@ internal sealed class NotificationsLifecycleHook(IServiceProvider services) : IA
     {
         var builder = services.GetRequiredService<AndroidNotificationBuilder>();
         await builder.EnsureChannelsAsync();
+
+        // Snoozed conversations: the list hides them once loaded; the ones that came back while closed notify now.
+        try { await services.GetRequiredService<AndroidMailSnoozeScheduler>().StartAsync(); }
+        catch (Exception error) { Serilog.Log.Warning(error, "Starting the snooze wake-ups failed."); }
 
         // The alarm covered the time the poller was not running; the poller's first window starts 30 s back.
         var reminders = services.GetRequiredService<AndroidReminderScheduler>();

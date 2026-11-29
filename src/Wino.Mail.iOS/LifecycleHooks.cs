@@ -10,7 +10,7 @@ using Wino.Platform.Apple.Services;
 namespace Wino.Mail.iOS;
 
 /// <summary>
-/// Notification categories, the response delegate's services, calendar reminders and the badge (Mac
+/// Notification categories, the response delegate's services, calendar reminders, snooze wake notifications and the badge (Mac
 /// AppDelegate.Notifications). The delegate itself is installed before launching finishes so a cold-launch tap is kept.
 /// </summary>
 internal sealed class NotificationsLifecycleHook(IServiceProvider services, AppleNotificationResponseHandler responses) : IApplicationLifecycleHook
@@ -22,6 +22,8 @@ internal sealed class NotificationsLifecycleHook(IServiceProvider services, Appl
         (builder as AppleNotificationBuilder)?.RegisterCategories();
         responses.Attach(services);
         await services.GetRequiredService<ICalendarReminderServer>().StartAsync();
+        // Snooze wake times go to the notification center ahead of time, so they fire while the app is suspended or closed.
+        _ = services.GetRequiredService<AppleMailSnoozeScheduler>().StartAsync();
         await builder.UpdateTaskbarIconBadgeAsync();
         // The relay alert's Notification Service Extension needs to know the accounts behind the relay's cid values.
         await services.GetRequiredService<Wino.Platform.iOS.PushRelay.RelayExtensionAccountDirectory>().StartAsync();

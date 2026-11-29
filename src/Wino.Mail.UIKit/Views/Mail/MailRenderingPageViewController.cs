@@ -34,7 +34,7 @@ namespace Wino.Mail.UIKit.Views.Mail;
 /// and the attachment strip with Save all; the loading skeleton covers the content while the message downloads. Print
 /// and PDF go through <see cref="UIKitEngineMailPrintPresenter"/>. The controller is reused across selections
 /// (<see cref="RenavigateAsync"/>). Recipients and the contact card live in the .Recipients partial, the intelligence
-/// header in .Intelligence, the calendar invitation card in .Invitation, the privacy button and bars in .Privacy, debug commands in .Debug.
+/// header in .Intelligence, the calendar invitation card in .Invitation, the read-receipt card in .ReadReceipt, the privacy button and bars in .Privacy, debug commands in .Debug.
 /// </summary>
 public sealed partial class MailRenderingPageViewController(MailRenderingPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IServiceProvider services)
     : WinoViewController<MailRenderingPageViewModel>(viewModel, dispatcher, logger), IMailReaderCommands
@@ -147,12 +147,13 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         BuildIntelligenceHeader(_intelligenceHost);
         // Read from the MIME, so invitations synced before they were recognized still get the card.
         var invitationCard = BuildInvitationCard();
+        var readReceiptCard = BuildReadReceiptCard();
 
         // To, Cc and Bcc under the sender, indented to the name column (avatar 40 + spacing 12).
         var recipients = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
         WinoLayout.Fill(BuildRecipientRows(), recipients, 0, 52, 0, 0);
 
-        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, senderRow, recipients, _statusRow, _chips, _actionCardsHost, _intelligenceHost, privacyBars, invitationCard), 12, Gutter, 10, Gutter);
+        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, senderRow, recipients, _statusRow, _chips, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, 10, Gutter);
         header.Alignment = UIStackViewAlignment.Fill;
         header.SetCustomSpacing(4, senderRow);
         // The chip row hugs its chips from the leading edge.
@@ -213,15 +214,18 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ]);
 
         _commandBar.Hidden = !_showsCommandBar;
-        var column = WinoLayout.VStack(0, _commandBar, _scroll);
+        var column = WinoLayout.VStack(0, _commandBar, BuildFindBar(), _scroll);
         column.Alignment = UIStackViewAlignment.Fill;
         root.AddSubview(column);
+        _columnBottom = column.BottomAnchor.ConstraintEqualTo(root.BottomAnchor);
+        root.KeyboardLayoutGuide.UsesBottomSafeArea = false;
+        _columnKeyboardBottom = column.BottomAnchor.ConstraintEqualTo(root.KeyboardLayoutGuide.TopAnchor);
         NSLayoutConstraint.ActivateConstraints(
         [
             column.LeadingAnchor.ConstraintEqualTo(root.LeadingAnchor),
             column.TrailingAnchor.ConstraintEqualTo(root.TrailingAnchor),
             column.TopAnchor.ConstraintEqualTo(root.SafeAreaLayoutGuide.TopAnchor),
-            column.BottomAnchor.ConstraintEqualTo(root.BottomAnchor)
+            _columnBottom
         ]);
         // The page scrolls the reader, not the document, so the bar sits on the visible scroll frame and hides on scroll.
         _linkTarget.Attach(root, _scroll, _mailView);
@@ -256,6 +260,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         IntelligenceBeginItem(_currentItem);
         InitializeEngineReader();
         InitializeActionCards();
+        InitializeFind();
         _dark = IsDarkAppearance();
         ViewModel.IsDarkWebviewRenderer = _dark;
         ViewModel.MessageReader = this;
@@ -282,6 +287,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             _loadingHost.Hidden = ready;
             _loading.IsAnimating = !ready;
             UpdateBarSubject();
+            if (ready) TakeKeyFocusForHardwareKeyboard();
         });
         Bind(nameof(ViewModel.CurrentRenderModel), vm => vm.CurrentRenderModel, _ =>
         {
@@ -412,7 +418,8 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     // ---- Commands ----
 
     private MailReaderCommand Command(MailOperationMenuItem item)
-        => new(item.Operation, MailOperationDisplay.GetGlyph(item.Operation), MailReaderCommandLayout.BarTitle(item.Operation),
+        => new(item.Operation, MailOperationDisplay.GetGlyph(item.Operation),
+            item.Operation is MailOperation.Snooze or MailOperation.BlockSender ? $"{MailReaderCommandLayout.BarTitle(item.Operation)}…" : MailReaderCommandLayout.BarTitle(item.Operation),
             () => Observe(ViewModel.OperationClickedCommand.ExecuteAsync(item)), item.IsEnabled,
             item.Operation == MailOperation.Move ? (Action<UIView>)(anchor => ShowMove(item, anchor)) : null);
 
@@ -475,6 +482,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         if (_reader is null || _disposedReader) return;
         ViewModel.IsReaderViewEnabled = !ViewModel.IsReaderViewEnabled;
         _reader.IsReaderView = ViewModel.IsReaderViewEnabled;
+        RefreshFind();
     }
 
     private void ToggleTheme()
@@ -606,8 +614,10 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ViewModel.RenderHtmlAsyncFunc = static _ => Task.CompletedTask;
         ViewModel.ClearRenderedHtmlAsyncFunc = static () => Task.CompletedTask;
         await base.DeactivateAsync();
+        FindDispose();
         IntelligenceDispose();
         InvitationDispose();
+        ReadReceiptDispose();
         await DisposeReaderAsync();
     }
 
@@ -627,8 +637,10 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         {
             ViewModel.CloseRequested -= CloseRequested;
             CommandsChanged = null;
+            FindDispose();
             IntelligenceDispose();
             InvitationDispose();
+            ReadReceiptDispose();
             if (!_disposedReader && _reader is not null) _ = DisposeReaderAsync();
         }
         base.Dispose(disposing);

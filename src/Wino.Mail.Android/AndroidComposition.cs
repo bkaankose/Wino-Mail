@@ -53,6 +53,8 @@ internal static class AndroidComposition
         // The native mail renderer: one engine for the process over the Android backend.
         services.AddSingleton<IMailEngineBackendFactory, AndroidMailEngineBackendFactory>();
         services.AddMailRendering();
+        services.AddSingleton<IHtmlPrintPresenter>(provider => new AndroidHtmlPrintPresenter(
+            provider.GetRequiredService<MailEngineHost>(), activities, provider.GetRequiredService<IDispatcher>()));
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }

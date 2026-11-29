@@ -25,7 +25,8 @@ namespace Wino.Mail.UIKit.Phone.Calendar;
 /// surface's rail follows the finger through the periods; a tap on a Week header day or a double tap on a month cell
 /// opens that day. A tile tap pushes the event details, the composer opens as a full-screen sheet, and a long press on
 /// empty time opens the quick event sheet; a long press on a tile moves it (or resizes it from its bottom edge).
-/// Partial files: Agenda (the list and the month day list), Search (the event search), Debug (bridge commands).
+/// Partial files: Agenda (the list and the month day list), Search (the event search), Print (Print calendar and Cmd+P),
+/// Debug (bridge commands).
 /// </summary>
 public sealed partial class CalendarPageViewController : CalendarPageViewControllerBase, ICalendarPickerHost, IPhoneFloatingActionPage, IPadItemOwner
 {
@@ -92,6 +93,7 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         _viewItem.AccessibilityLabel = Translator.IOS_Calendar_ViewMenu;
         NavigationItem.RightBarButtonItems = [_viewItem];
         BuildSearch();
+        InstallPrintKeyCommand();
         View = page;
         ApplyLayout(animated: false);
     }
@@ -108,6 +110,7 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
     {
         base.ViewDidAppear(animated);
         EnsureLeadingTitle();
+        TakeKeyFocusForHardwareKeyboard();
     }
 
     /// <summary>
@@ -139,7 +142,11 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         ApplyCompactMonth();
     }
 
-    void IPadItemOwner.PadItemClosed() => ResetDetailsItem();
+    void IPadItemOwner.PadItemClosed()
+    {
+        ResetDetailsItem();
+        TakeKeyFocusForHardwareKeyboard();
+    }
 
     protected override EventDetailsPageViewController? CurrentDetails
         => NavigationController?.LogicalViewControllers().OfType<EventDetailsPageViewController>().LastOrDefault();
@@ -321,7 +328,10 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
             () => PickView(type), on: type == _displayType || (type == CalendarDisplayType.Week && _displayType == CalendarDisplayType.WorkWeek && !CalendarPage.DisplayTypes.Contains(CalendarDisplayType.WorkWeek)))).ToArray();
         var list = PhoneBarItems.Action(Translator.IOS_Calendar_ShowAsList, WinoIconGlyph.CalendarAgenda, () => SetAgenda(!_agendaOn), on: _agendaOn);
         var calendars = PhoneBarItems.Action(Translator.IOS_Calendar_Calendars, WinoIconGlyph.List, OpenCalendars);
-        return UIMenu.Create(string.Empty, [PhoneBarItems.Inline(periods), PhoneBarItems.Inline(list), PhoneBarItems.Inline(calendars)]);
+        UIMenuElement[] sections = PrintMenuSection() is { } print
+            ? [PhoneBarItems.Inline(periods), PhoneBarItems.Inline(list), PhoneBarItems.Inline(calendars), print]
+            : [PhoneBarItems.Inline(periods), PhoneBarItems.Inline(list), PhoneBarItems.Inline(calendars)];
+        return UIMenu.Create(string.Empty, sections);
     }
 
     private void UpdateViewMenu()

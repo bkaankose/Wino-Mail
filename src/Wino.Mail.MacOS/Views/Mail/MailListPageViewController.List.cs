@@ -20,7 +20,7 @@ namespace Wino.Mail.MacOS.Views.Mail;
 public sealed partial class MailListPageViewController
 {
     /// <summary>A table row: either a date group header or a projected mail row.</summary>
-    private sealed record ListEntry(MailListRow? Row, string Title);
+    private sealed record ListEntry(MailListRow? Row, string Title, bool IsBackFromSnooze = false);
 
     private readonly List<ListEntry> _entries = new();
     private readonly HashSet<string> _selectionKeys = new(StringComparer.Ordinal);
@@ -47,6 +47,7 @@ public sealed partial class MailListPageViewController
     private bool _syncingSelectAll;
     private NSView _onlineSearchPanel = null!;
     private NSTextField _emptyLabel = null!;
+    private NSTextField _emptyDescription = null!;
     private WinoIconView _emptyIcon = null!;
     private NSStackView _emptyState = null!;
     private NSProgressIndicator _listProgress = null!;
@@ -164,7 +165,11 @@ public sealed partial class MailListPageViewController
         _emptyIcon = new WinoIconView(WinoIconGlyph.Inbox, 48, WinoStyle.TertiaryText);
         _emptyLabel = WinoStyle.Label(Translator.NoMessageEmptyFolder, WinoStyle.BodyStrong, maximumLines: 0);
         _emptyLabel.Alignment = NSTextAlignment.Center;
-        _emptyState = WinoLayout.VStack(10, _emptyIcon, _emptyLabel);
+        _emptyDescription = WinoStyle.Label(Translator.MailSnooze_EmptyDescription, WinoStyle.Description, WinoStyle.SecondaryText, 0);
+        _emptyDescription.Alignment = NSTextAlignment.Center;
+        _emptyDescription.Hidden = true;
+        _emptyDescription.PreferredMaxLayoutWidth = 280;
+        _emptyState = WinoLayout.VStack(10, _emptyIcon, _emptyLabel, _emptyDescription);
         _emptyState.Alignment = NSLayoutAttribute.CenterX;
         _emptyState.Hidden = true;
         _listProgress = new NSProgressIndicator { Style = NSProgressIndicatorStyle.Spinning, TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
@@ -201,7 +206,7 @@ public sealed partial class MailListPageViewController
             Distribution = NSStackViewDistribution.Fill,
             TranslatesAutoresizingMaskIntoConstraints = false
         };
-        foreach (var view in new NSView[] { BuildActionBar(), header, BuildSyncBar(), BuildOtherInboxLink(), BuildScopeBar(), listHost, _onlineSearchPanel })
+        foreach (var view in new NSView[] { BuildActionBar(), header, BuildAutomaticRepliesBar(), BuildSyncBar(), BuildOtherInboxLink(), BuildScopeBar(), listHost, _onlineSearchPanel })
         {
             stack.AddArrangedSubview(view);
             view.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
@@ -450,8 +455,9 @@ public sealed partial class MailListPageViewController
         if (loading) _listProgress.StartAnimation(null);
         else _listProgress.StopAnimation(null);
         bool searching = ViewModel.IsInSearchMode;
-        _emptyLabel.StringValue = searching ? Translator.NoMessageCrieteria : Translator.NoMessageEmptyFolder;
-        _emptyIcon.Icon = searching ? WinoIconGlyph.Find : WinoIconGlyph.Inbox;
+        _emptyLabel.StringValue = searching ? Translator.NoMessageCrieteria : ViewModel.EmptyFolderText;
+        _emptyIcon.Icon = searching ? WinoIconGlyph.Find : ViewModel.IsSnoozedView ? WinoIconGlyph.Clock : WinoIconGlyph.Inbox;
+        _emptyDescription.Hidden = searching || !ViewModel.IsSnoozedView;
         _emptyState.Hidden = !(empty && !ViewModel.IsInitializingFolder);
     }
 
@@ -519,7 +525,8 @@ public sealed partial class MailListPageViewController
             if (grouped)
             {
                 var title = MailRowMapper.GroupTitle(group.Key);
-                if (!string.IsNullOrEmpty(title)) _entries.Add(new ListEntry(null, title));
+                if (!string.IsNullOrEmpty(title))
+                    _entries.Add(new ListEntry(null, title, group.Key is MailListProjectionGroupKey { IsBackFromSnooze: true }));
             }
             foreach (var row in group) _entries.Add(new ListEntry(row, string.Empty));
         }
@@ -770,6 +777,8 @@ public sealed partial class MailListPageViewController
         {
             var header = tableView.MakeView(WinoMailGroupHeaderView.ReuseIdentifier, this) as WinoMailGroupHeaderView ?? new WinoMailGroupHeaderView();
             header.Title = entry.Title;
+            header.SetAction(entry.IsBackFromSnooze ? Translator.MailListGroup_BackFromSnoozeHide : null,
+                entry.IsBackFromSnooze ? () => ViewModel.HideBackFromSnoozeCommand.Execute(null) : null);
             header.RefreshTheme();
             return header;
         }

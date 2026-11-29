@@ -68,6 +68,7 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
         _reader.IsReaderView = ViewModel.IsReaderViewEnabled;
         var model = await _reader.RenderAsync(request, cancellationToken);
         UpdateAccessibleMailContext(model.AccessibleText);
+        RefreshFind();
         await intelligence;
 
         // An encrypted message has no readable body until the engine decrypted it.
@@ -97,6 +98,7 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
             await _reader.ShowOriginalAsync();
         else
             await _reader.ShowHtmlVariantAsync(html);
+        RefreshFind();
     }
 
     private void UpdateAccessibleMailContext(string accessibleText)

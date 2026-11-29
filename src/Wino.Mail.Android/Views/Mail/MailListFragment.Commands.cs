@@ -217,7 +217,7 @@ public sealed partial class MailListFragment
 
     /// <summary>
     /// More, in the Windows context menu's order: the top row's Reply, Reply all and Forward, a divider, the Create
-    /// submenu (Task, Event), Flag, the rest of the shared actions and Pin. Archive, Delete and Move stay on the toolbar.
+    /// submenu (Task, Event), Flag, the rest of the shared actions (with the Snooze submenu) and Pin. Archive, Delete and Move stay on the toolbar.
     /// </summary>
     private void ShowMoreActions(View anchor)
     {
@@ -267,9 +267,30 @@ public sealed partial class MailListFragment
         bool allFlagged = selected.All(static item => item.IsFlagged);
         Add(popup.Menu, 0, allFlagged ? MailOperationDisplay.GetTitle(MailOperation.ClearFlag) : Translator.MailOperation_Flag,
             () => RunOperation(allFlagged ? MailOperation.ClearFlag : MailOperation.SetFlag, selected, null));
+        int Register(Action run)
+        {
+            int id = nextId++;
+            actions[id] = run;
+            return id;
+        }
+        void Snooze(DateTime? untilUtc)
+        {
+            Observe(viewModel.ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Snooze, selected.Select(static item => item.MailCopy))
+            {
+                SnoozeUntilUtc = untilUtc,
+                StartSnoozeAtCustomTime = untilUtc is null
+            }));
+            EndSelectionMode();
+        }
         foreach (var action in available)
         {
-            if (action.Placement != MailOperationMenuPlacement.Menu || IsToolbarAction(action.Operation)) continue;
+            if (action.Placement != MailOperationMenuPlacement.Menu || IsToolbarAction(action.Operation) || action.Operation == MailOperation.Unsnooze) continue;
+            if (action.Operation == MailOperation.Snooze)
+            {
+                MailSnoozeMenu.Add(popup.Menu, 0, nextId, action.IsEnabled, available.Any(static candidate => candidate.Operation == MailOperation.Unsnooze),
+                    Register, () => RunAndClose(MailOperation.Unsnooze, selected), Snooze);
+                continue;
+            }
             var title = MailOperationDisplay.GetTitle(action.Operation);
             if (string.IsNullOrEmpty(title)) continue;
             AddOperation(popup.Menu, 0, action, title);

@@ -38,6 +38,7 @@ public sealed partial class AppDelegate
         Observe(_services.GetRequiredService<ICalendarReminderServer>().StartAsync());
         Observe(_services.GetRequiredService<ITaskReminderServer>().StartAsync());
         Observe(_services.GetRequiredService<MacCalendarReminderScheduler>().StartAsync());
+        Observe(_services.GetRequiredService<AppleMailSnoozeScheduler>().StartAsync());
         Observe(builder.UpdateTaskbarIconBadgeAsync());
 #if DEBUG
         RegisterNotificationDebugCommands(_services);

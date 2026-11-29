@@ -31,12 +31,13 @@ public sealed partial class MailListFragment
         _refresh = view.FindViewById<SwipeRefreshLayout>(Resource.Id.mail_refresh);
         _empty = view.FindViewById(Resource.Id.mail_empty);
         _emptyTitle = view.FindViewById<TextView>(Resource.Id.mail_empty_title);
+        _emptyDescription = view.FindViewById<TextView>(Resource.Id.mail_empty_description);
         _emptyGlyph = view.FindViewById<WinoIconView>(Resource.Id.mail_empty_glyph);
         _loading = view.FindViewById<CircularProgressIndicator>(Resource.Id.mail_loading);
         if (_emptyGlyph is not null) _emptyGlyph.GlyphSize = 40;
         if (_list is null || _controller is null) return;
 
-        _adapter = new WinoMailListAdapter(MapRow, MailRowMapper.GroupTitle);
+        _adapter = new WinoMailListAdapter(MapRow, MailRowMapper.GroupTitle, MailRowMapper.GroupAction);
         _adapter.IsGrouped = (viewModel.MailListOptions?.GroupMode ?? MailListGroupMode.Date) != MailListGroupMode.None;
         var layout = new LinearLayoutManager(context);
         _list.SetLayoutManager(layout);
@@ -54,6 +55,10 @@ public sealed partial class MailListFragment
         _adapter.RowLongClicked += (_, row) => StartSelectionMode(row);
         _adapter.RowAvatarTapped += (_, row) => AvatarTapped(row);
         _adapter.SelectionChanged += (_, _) => SyncSelection();
+        _adapter.GroupActionInvoked += (_, _) =>
+        {
+            if (ViewModel?.HideBackFromSnoozeCommand is { } hide && hide.CanExecute(null)) Observe(hide.ExecuteAsync(null));
+        };
         _adapter.EntriesChanged += (_, _) =>
         {
             UpdateOverlays();
@@ -141,8 +146,14 @@ public sealed partial class MailListFragment
         bool empty = !_adapter.Entries.Any(static entry => entry is WinoMailListRowEntry);
         bool loading = viewModel.IsInitializingFolder && empty;
         if (_loading is not null) _loading.Visibility = loading ? ViewStates.Visible : ViewStates.Gone;
-        if (_emptyTitle is not null) _emptyTitle.Text = viewModel.IsInSearchMode ? Translator.NoMessageCrieteria : Translator.NoMessageEmptyFolder;
-        if (_emptyGlyph is not null) _emptyGlyph.Icon = viewModel.IsInSearchMode ? WinoIconGlyph.Find : WinoIconGlyph.Mail;
+        bool snoozed = viewModel.IsSnoozedView && !viewModel.IsInSearchMode;
+        if (_emptyTitle is not null) _emptyTitle.Text = viewModel.IsInSearchMode ? Translator.NoMessageCrieteria : viewModel.EmptyFolderText;
+        if (_emptyGlyph is not null) _emptyGlyph.Icon = viewModel.IsInSearchMode ? WinoIconGlyph.Find : snoozed ? WinoIconGlyph.Clock : WinoIconGlyph.Mail;
+        if (_emptyDescription is not null)
+        {
+            _emptyDescription.Text = Translator.MailSnooze_EmptyDescription;
+            _emptyDescription.Visibility = snoozed ? ViewStates.Visible : ViewStates.Gone;
+        }
         if (_empty is not null) _empty.Visibility = empty && !viewModel.IsInitializingFolder ? ViewStates.Visible : ViewStates.Gone;
     }
 
@@ -253,6 +264,7 @@ public sealed partial class MailListFragment
     private void BuildBars(View view, Context context, MailListPageViewModel viewModel, IDispatcher dispatcher)
     {
         _syncBar = view.FindViewById<WinoInfoBar>(Resource.Id.mail_sync_bar);
+        BuildAutomaticRepliesBar(view, viewModel, dispatcher);
         _snackbarHost = view.FindViewById(Resource.Id.mail_snackbar_host);
         _otherInbox = view.FindViewById<TextView>(Resource.Id.mail_other_inbox);
         _onlineSearch = view.FindViewById<MaterialButton>(Resource.Id.mail_online_search);

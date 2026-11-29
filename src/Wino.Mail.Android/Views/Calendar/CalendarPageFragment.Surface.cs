@@ -43,7 +43,15 @@ public sealed partial class CalendarPageFragment
             var add = _toolbar.Menu.Add(0, MenuNewEvent, 0, Translator.CalendarEventCompose_NewEventButton);
             add?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.Add, WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph), WinoColors.SecondaryText(context)));
             add?.SetShowAsAction(ShowAsAction.Always);
-            _toolbar.MenuItemClick += (_, args) => { if (args.Item?.ItemId == MenuNewEvent) NewEvent(); };
+            if (viewModel.CanPrintCalendar) _toolbar.Menu.Add(0, MenuPrint, 1, Translator.MailOperation_Print);
+            _toolbar.MenuItemClick += (_, args) =>
+            {
+                switch (args.Item?.ItemId)
+                {
+                    case MenuNewEvent: NewEvent(); break;
+                    case MenuPrint: PrintCalendar(); break;
+                }
+            };
         }
 
         ConfigureHeaderButton(view, context, Resource.Id.calendar_previous, WinoIconGlyph.ArrowLeft, Translator.Accessibility_PreviousCalendarPeriod, () => NavigatePeriods(-1));

@@ -20,7 +20,9 @@ public class WinoMailGroupHeaderView : UITableViewHeaderFooterView
     public new const string ReuseIdentifier = "WinoMailGroupHeader";
 
     private readonly UILabel _title;
+    private readonly UIButton _action;
     private readonly bool _constructed;
+    private Action? _actionHandler;
 
     public WinoMailGroupHeaderView() : this(new NSString(ReuseIdentifier)) { }
 
@@ -30,12 +32,21 @@ public class WinoMailGroupHeaderView : UITableViewHeaderFooterView
         // The system header background (a blur in plain tables) would cover the rows under a pinned header.
         BackgroundConfiguration = UIBackgroundConfiguration.ClearConfiguration;
         _title = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowMeasure.GroupHeaderFontSize, UIFontWeight.Semibold), WinoStyle.SecondaryText);
+        var actionConfiguration = UIButtonConfiguration.PlainButtonConfiguration;
+        actionConfiguration.ContentInsets = new NSDirectionalEdgeInsets(6, 8, 6, 8);
+        _action = new UIButton { Configuration = actionConfiguration, Hidden = true, TranslatesAutoresizingMaskIntoConstraints = false };
+        _action.TintColor = WinoStyle.Accent;
+        _action.PrimaryActionTriggered += (_, _) => _actionHandler?.Invoke();
+        WinoLayout.Priorities(_action, UILayoutConstraintAxis.Horizontal, 1000, 1000);
         ContentView.AddSubview(_title);
+        ContentView.AddSubview(_action);
         NSLayoutConstraint.ActivateConstraints(
         [
             _title.LeadingAnchor.ConstraintEqualTo(ContentView.LeadingAnchor, (nfloat)(WinoMailRowMetrics.ContentLeading + 12)),
-            _title.TrailingAnchor.ConstraintLessThanOrEqualTo(ContentView.TrailingAnchor, -(nfloat)(WinoMailRowMetrics.ContentTrailing + 12)),
-            _title.CenterYAnchor.ConstraintEqualTo(ContentView.CenterYAnchor, -3)
+            _title.TrailingAnchor.ConstraintLessThanOrEqualTo(_action.LeadingAnchor, -4),
+            _title.CenterYAnchor.ConstraintEqualTo(ContentView.CenterYAnchor, -3),
+            _action.TrailingAnchor.ConstraintEqualTo(ContentView.TrailingAnchor, -(nfloat)(WinoMailRowMetrics.ContentTrailing + 4)),
+            _action.CenterYAnchor.ConstraintEqualTo(_title.CenterYAnchor)
         ]);
         IsAccessibilityElement = true;
         AccessibilityTraits = UIAccessibilityTrait.Header;
@@ -69,6 +80,32 @@ public class WinoMailGroupHeaderView : UITableViewHeaderFooterView
             break;
         }
         _title.Alpha = pinned ? 0 : 1;
+        _action.Alpha = _title.Alpha;
+        _action.UserInteractionEnabled = !pinned;
+    }
+
+    /// <summary>
+    /// A link-style button at the trailing edge (the Back from snooze group's Hide); a null title hides it. Reused
+    /// headers must set it every time.
+    /// </summary>
+    public void SetAction(string? title, Action? handler)
+    {
+        _actionHandler = string.IsNullOrEmpty(title) ? null : handler;
+        _action.Hidden = _actionHandler is null;
+        if (_action.Configuration is { } configuration)
+        {
+            configuration.AttributedTitle = new NSAttributedString(title ?? string.Empty, new UIStringAttributes
+            {
+                Font = WinoMailRowMeasure.Font(WinoMailRowMeasure.GroupHeaderFontSize, UIFontWeight.Semibold),
+                ForegroundColor = WinoStyle.Accent
+            });
+            _action.Configuration = configuration;
+        }
+        _action.AccessibilityLabel = title;
+        // With an action the title and the button are reached separately.
+        IsAccessibilityElement = _actionHandler is null;
+        _title.IsAccessibilityElement = _actionHandler is not null;
+        _title.AccessibilityTraits = UIAccessibilityTrait.Header;
     }
 
     public string Title

@@ -23,6 +23,7 @@ public sealed partial class EventDetailsPageViewController
     private readonly UIButton _rsvp = ActionButton(WinoIconGlyph.EventRespond, Translator.CalendarEventResponse_NotResponded);
     private readonly UIButton _delete = ActionButton(WinoIconGlyph.Delete, Translator.Buttons_Delete);
     private readonly UIButton _series = ActionButton(WinoIconGlyph.EventEditSeries, Translator.CalendarEventDetails_EditSeries);
+    private readonly UIButton _print = ActionButton(WinoIconGlyph.Print, Translator.MailOperation_Print);
     private readonly UIButton _showAs = MenuButton(WinoIconGlyph.CalendarShowAs, Translator.CalendarEventDetails_ShowAs);
     private readonly UIButton _reminder = MenuButton(WinoIconGlyph.Reminder, Translator.CalendarEventDetails_Reminder);
     private readonly WinoSurfaceView _rsvpPanel = new() { Fill = CardFill, Stroke = WinoStyle.ZoneStroke, CornerRadius = WinoStyle.ControlRadius, Hidden = true };
@@ -47,6 +48,8 @@ public sealed partial class EventDetailsPageViewController
         BindCommand(_delete, ViewModel.DeleteCommand);
         BindCommand(_series, ViewModel.ViewSeriesCommand);
         _series.Hidden = true;
+        BindCommand(_print, ViewModel.PrintEventCommand);
+        _print.Hidden = !ViewModel.CanPrintEvent;
 
         // The page is an inspector: a Show as choice or a reminder toggle commits at once (Windows context menu, Mac popups).
         UpdateShowAsMenu();
@@ -55,7 +58,7 @@ public sealed partial class EventDetailsPageViewController
         WinoAccessibility.Label(_reminder, Translator.CalendarEventDetails_Reminder);
         UpdateReminderRow();
 
-        var actions = HorizontalRow(2, _join, _rsvp, _delete, _series);
+        var actions = HorizontalRow(2, _join, _rsvp, _print, _delete, _series);
         var secondary = HorizontalRow(8, _showAs, _reminder);
         var column = WinoLayout.Insets(WinoLayout.VStack(2, actions, secondary), 4, 6, 4, 6);
         column.Alignment = UIStackViewAlignment.Fill;

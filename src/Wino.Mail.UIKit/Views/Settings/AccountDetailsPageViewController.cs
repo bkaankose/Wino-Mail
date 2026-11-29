@@ -301,9 +301,15 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
             () => vm.EditSignatureCommand.Execute(null),
             Bind.Switch(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v, Translator.SettingsSignature_Title));
 
+        // Windows and Mac order: directly after Signature; On or Scheduled is the row's trailing value.
+        var automaticReplies = CommandCard(Translator.AutomaticReplies_Title, Translator.AutomaticReplies_Description, WinoIconGlyph.Reply, vm.ManageAutomaticRepliesCommand);
+        automaticReplies.Content = Bind.Label(vm, nameof(vm.AutomaticRepliesStatusText), s => s.AutomaticRepliesStatusText, WinoSettingsStyle.RowValue, WinoStyle.SecondaryText);
+        Bind.Visible(automaticReplies, vm, nameof(vm.IsAutomaticRepliesEntryVisible), s => s.IsAutomaticRepliesEntryVisible);
+
         AddTo(1, Group(null,
             CommandCard(Translator.MailFilters_Title, Translator.MailFilters_AccountCardDescription, WinoIconGlyph.Filter, vm.ManageMailFiltersCommand),
             signature,
+            automaticReplies,
             focused,
             append));
     }

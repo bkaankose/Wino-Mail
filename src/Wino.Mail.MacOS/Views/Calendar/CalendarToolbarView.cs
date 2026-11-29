@@ -11,7 +11,7 @@ namespace Wino.Mail.MacOS.Views.Calendar;
 /// <summary>
 /// The Windows CalendarTitleBarContent with native AppKit controls, laid out like Apple Calendar:
 /// previous/next as a momentary segmented control, the visible range text at 18pt, a Today button and
-/// the WinoCalendarTypeSelectorControl as a select-one segmented control (Day / Week / Work week / Month).
+/// the WinoCalendarTypeSelectorControl as a select-one segmented control (Day / Week / Work week / Month), then Print.
 /// AppKit owns pressing, keyboard focus, selection drawing and accessibility. Margin 4,0,7,8 like Windows.
 /// The page wires the arrows to the calendar rail and the rest to the calendar shell commands.
 /// The month rail runs vertically, so in the month view the arrows turn a quarter clockwise (left to
@@ -30,6 +30,7 @@ internal sealed class CalendarToolbarView : NSView
     private readonly NSTextField _rangeText;
     private readonly NSSegmentedControl _navigation;
     private readonly NSSegmentedControl _displayType;
+    private readonly NSButton _print;
     private readonly NSImage _previousArrow;
     private readonly NSImage _nextArrow;
     private readonly Stopwatch _arrowClock = new();
@@ -93,10 +94,25 @@ internal sealed class CalendarToolbarView : NSView
             if (index >= 0 && index < DisplayTypes.Length) DisplayTypeRequested?.Invoke(this, DisplayTypes[index]);
         };
 
+        _print = new NSButton
+        {
+            Image = WinoIcons.Image(WinoIconGlyph.Print, 15, null, Translator.MailOperation_Print),
+            ImagePosition = NSCellImagePosition.ImageOnly,
+            BezelStyle = NSBezelStyle.Push,
+            ControlSize = NSControlSize.Large,
+            ToolTip = $"{Translator.MailOperation_Print} (⌘P)",
+            TranslatesAutoresizingMaskIntoConstraints = false
+        };
+        WinoAccessibility.Label(_print, Translator.MailOperation_Print);
+        _print.Activated += (_, _) => PrintRequested?.Invoke(this, EventArgs.Empty);
+
         _navigation.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Horizontal);
         _displayType.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Horizontal);
-        // Today sits beside the period arrows, as in Calendar; the view switcher keeps the trailing edge.
-        var row = WinoLayout.HStack(16, _navigation, today, _rangeText, WinoLayout.Spacer(), _displayType);
+        _print.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Horizontal);
+        // Today sits beside the period arrows, as in Calendar; the view switcher keeps the trailing edge, with Print
+        // after it as on the Windows title bar.
+        var row = WinoLayout.HStack(16, _navigation, today, _rangeText, WinoLayout.Spacer(), _displayType, _print);
+        row.SetCustomSpacing(8, _displayType);
         row.SetCustomSpacing(8, _navigation);
         row.Alignment = NSLayoutAttribute.CenterY;
         row.EdgeInsets = new NSEdgeInsets(0, 4, 0, 7);
@@ -110,6 +126,14 @@ internal sealed class CalendarToolbarView : NSView
     public event EventHandler? NextRequested;
     public event EventHandler? TodayRequested;
     public event EventHandler<CalendarDisplayType>? DisplayTypeRequested;
+    public event EventHandler? PrintRequested;
+
+    /// <summary>Print calendar: hidden on a head without a print presenter, disabled while the command cannot run.</summary>
+    public void SetPrint(bool visible, bool enabled)
+    {
+        _print.Hidden = !visible;
+        _print.Enabled = enabled;
+    }
 
     public string RangeText
     {

@@ -12,6 +12,7 @@ namespace Wino.Mail.MacOS.Views.Mail.Compose;
 /// between the header and the editor. Row one: search field with the options menu (Ignore Case,
 /// Whole Words, Replace…), match counter, previous/next segments and Done. Row two (replace mode):
 /// replacement field, Replace and Replace All. The bar raises events; the controller drives the editor.
+/// The reader uses it without replace and without the options menu (its search always ignores case).
 /// </summary>
 internal sealed class ComposeFindBar : NSView
 {
@@ -24,6 +25,7 @@ internal sealed class ComposeFindBar : NSView
     private readonly NSButton _replaceAllButton;
     private bool _ignoreCase = true;
     private bool _wholeWords;
+    private readonly bool _supportsReplace;
 
     public event EventHandler? QueryChanged;
     public event EventHandler? NextRequested;
@@ -32,15 +34,16 @@ internal sealed class ComposeFindBar : NSView
     public event EventHandler? ReplaceAllRequested;
     public event EventHandler? CloseRequested;
 
-    public ComposeFindBar()
+    public ComposeFindBar(bool supportsReplace = true)
     {
+        _supportsReplace = supportsReplace;
         TranslatesAutoresizingMaskIntoConstraints = false;
         WantsLayer = true;
         AccessibilityElement = true;
         AccessibilityRole = NSAccessibilityRoles.GroupRole;
         WinoAccessibility.Label(this, Translator.Composer_FindBarLabel);
 
-        _search = new NSSearchField { PlaceholderString = Translator.MailOperation_Find, SendsSearchStringImmediately = true, TranslatesAutoresizingMaskIntoConstraints = false };
+        _search = new NSSearchField { PlaceholderString = supportsReplace ? Translator.MailOperation_Find : Translator.Composer_FindBarLabel, SendsSearchStringImmediately = true, TranslatesAutoresizingMaskIntoConstraints = false };
         _search.Changed += (_, _) => QueryChanged?.Invoke(this, EventArgs.Empty);
         _search.DoCommandBySelector = FieldCommand;
         WinoLayout.Size(_search, 230, 24);
@@ -142,8 +145,17 @@ internal sealed class ComposeFindBar : NSView
 
     public string CounterText => _counter.StringValue;
 
+    /// <summary>Shows a status the caller already formatted (the reader's view model owns "n of m" and "Not found").</summary>
+    public void SetStatus(string text, bool notFound, bool canStep)
+    {
+        _counter.StringValue = text;
+        _counter.TextColor = notFound ? NSColor.SystemRed : WinoStyle.SecondaryText;
+        _steps.Enabled = canStep;
+    }
+
     private void UpdateOptionsMenu()
     {
+        if (!_supportsReplace) return;
         var menu = new NSMenu(Translator.MailOperation_Find) { AutoEnablesItems = false };
         menu.AddItem(new NSMenuItem(Translator.Composer_FindIgnoreCase, (_, _) => { _ignoreCase = !_ignoreCase; UpdateOptionsMenu(); QueryChanged?.Invoke(this, EventArgs.Empty); })
         { State = _ignoreCase ? NSCellStateValue.On : NSCellStateValue.Off });
