@@ -167,7 +167,7 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public bool IsAgendaPaneEnabled
     {
-        get => _configurationService.Get(nameof(IsAgendaPaneEnabled), false);
+        get => _configurationService.Get(nameof(IsAgendaPaneEnabled), true);
         set => SetPropertyAndSave(nameof(IsAgendaPaneEnabled), value);
     }
 
