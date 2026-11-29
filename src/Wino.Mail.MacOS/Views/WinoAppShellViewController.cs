@@ -72,6 +72,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     private AgendaPaneViewModel? _agenda;
     private AgendaPanelViewController? _agendaPanel;
     private bool _agendaOpen;
+    private Foundation.NSObject? _outsideClickMonitor;
 
     public WinoAppShellViewController(WinoAppShellViewModel viewModel, INavigationService navigation, IStatePersistanceService state,
         IServiceProvider services, IDispatcher dispatcher, IWinoLogger logger) : base(viewModel, dispatcher, logger)
@@ -179,6 +180,24 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         // "folder NAME" invokes the first folder menu item with that name, as a sidebar click would.
         // "account TEXT" invokes the account menu item whose account name or address contains TEXT.
         Infrastructure.MacDebugBridge.Register("toolbar-commands", _ => Task.FromResult(_toolbar?.DumpCommands() ?? "no toolbar"));
+        // "sidepanes" prints the Daily briefing and Agenda state, "sidepanes toggle briefing|agenda" clicks a segment of the
+        // toolbar group and "sidepanes click X Y" posts a mouse click at a point of the window (top-left origin).
+        Infrastructure.MacDebugBridge.Register("sidepanes", args =>
+        {
+            if (args.Length >= 2 && args[0] == "toggle") _toolbar?.DebugToggleSidePane(args[1] == "agenda");
+            if (args.Length >= 3 && args[0] == "click" && View.Window is { ContentView: { } content } window
+                && double.TryParse(args[1], System.Globalization.CultureInfo.InvariantCulture, out var x)
+                && double.TryParse(args[2], System.Globalization.CultureInfo.InvariantCulture, out var y))
+            {
+                var point = new CoreGraphics.CGPoint(x, content.Frame.Height - y);
+                foreach (var type in new[] { NSEventType.LeftMouseDown, NSEventType.LeftMouseUp })
+                    NSApplication.SharedApplication.PostEvent(NSEvent.MouseEvent(type, point, 0, Foundation.NSProcessInfo.ProcessInfo.SystemUptime,
+                        window.WindowNumber, null, 0, 1, 1), false);
+            }
+            var surface = (_briefingOpen ? _briefingPanel?.View : _agendaOpen ? _agendaPanel?.View : null)?.Subviews.OfType<Extras.SidePanelSurfaceView>().FirstOrDefault();
+            return Task.FromResult($"briefing={_briefingOpen} agenda={_agendaOpen} monitor={_outsideClickMonitor is not null} material={surface?.UsesMaterial} "
+                + $"focus={View.Window?.FirstResponder?.GetType().Name} {_toolbar?.DumpSidePanes()}");
+        });
         Infrastructure.MacDebugBridge.Register("newmail", _ =>
         {
             var item = ViewModel.CurrentMenu?.Items.OfType<NewMailMenuItem>().FirstOrDefault();
@@ -233,6 +252,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             ObserveTitle(null);
             ObserveBriefing(null);
             ReleaseAgenda();
+            StopFollowingOutsideClicks();
         }));
         ObserveBriefing(_services.GetService<IDailyBriefingPresenter>());
         ObserveAgenda();
@@ -611,6 +631,38 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             panel.View.Hidden = !open;
         }
         ApplyBriefing();
+        FollowOutsideClicks();
+    }
+
+    /// <summary>While a side panel is open, a click in the window's content outside it closes the panel and does not reach the page.</summary>
+    private void FollowOutsideClicks()
+    {
+        bool open = _briefingOpen || _agendaOpen;
+        if (open && _outsideClickMonitor is null)
+            _outsideClickMonitor = NSEvent.AddLocalMonitorForEventsMatchingMask(
+                NSEventMask.LeftMouseDown | NSEventMask.RightMouseDown | NSEventMask.OtherMouseDown, OutsideClick);
+        else if (!open) StopFollowingOutsideClicks();
+    }
+
+    private void StopFollowingOutsideClicks()
+    {
+        if (_outsideClickMonitor is null) return;
+        NSEvent.RemoveMonitor(_outsideClickMonitor);
+        _outsideClickMonitor = null;
+    }
+
+    private NSEvent? OutsideClick(NSEvent theEvent)
+    {
+        var panel = _briefingOpen ? _briefingPanel?.View : _agendaOpen ? _agendaPanel?.View : null;
+        // Toolbar clicks pass, so the panel buttons keep toggling; sheets and popovers are other windows.
+        if (panel is null || theEvent.Window is not { } window || !ReferenceEquals(window, View.Window) || window.AttachedSheet is not null)
+            return theEvent;
+        var location = theEvent.LocationInWindow;
+        if (!window.ContentLayoutRect.Contains(location)) return theEvent;
+        if (panel.Bounds.Contains(panel.ConvertPointFromView(location, null))) return theEvent;
+        if (_briefingOpen) SetBriefingOpen(false);
+        if (_agendaOpen) SetAgendaOpen(false, returnFocus: false);
+        return null;
     }
 
     /// <summary>
@@ -676,13 +728,14 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         if (_agendaOpen != open && _agendaPanel is { } panel)
         {
             _agendaOpen = open;
-            if (!open && !(returnFocus && _toolbar?.FocusAgendaButton() == true)) ReleaseFocusBeforeHiding(panel.View);
+            if (!open && !(returnFocus && _toolbar?.FocusSidePanes() == true)) ReleaseFocusBeforeHiding(panel.View);
             panel.View.Hidden = !open;
             if (open) panel.Opened();
             else panel.Closed();
         }
         _agendaOpen = open;
         _toolbar?.SetAgenda(_agenda?.IsAvailable == true && (_modes.ActiveMode ?? ViewModel.CurrentMode) == WinoApplicationMode.Mail, open);
+        FollowOutsideClicks();
     }
 
     private void ReleaseAgenda()
@@ -881,6 +934,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             DetachCommandTarget();
             ObserveBriefing(null);
             ReleaseAgenda();
+            StopFollowingOutsideClicks();
             if (_splitResizeObserver is not null) Foundation.NSNotificationCenter.DefaultCenter.RemoveObserver(_splitResizeObserver);
             _splitResizeObserver = null;
             _sidebar?.Dispose();

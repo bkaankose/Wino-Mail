@@ -1,7 +1,6 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using AppKit;
-using CoreAnimation;
 using CoreGraphics;
 using Foundation;
 using Wino.Core.Domain;
@@ -23,8 +22,6 @@ namespace Wino.Mail.MacOS.Views.Extras;
 public sealed class AgendaPanelViewController : NSViewController
 {
     public const double PanelWidth = 400;
-
-    private static NSColor PanelFill => WinoStyle.Dynamic(WinoStyle.Hex(0xF6F6F7), WinoStyle.Hex(0x2B2B2E));
 
     private readonly AgendaPaneViewModel _viewModel;
     private readonly IDispatcher _dispatcher;
@@ -63,13 +60,7 @@ public sealed class AgendaPanelViewController : NSViewController
     {
         var root = new PanelRootView(this);
         WinoAccessibility.Label(root, Translator.AgendaPane_Title);
-        var surface = new WinoSurfaceView
-        {
-            CornerRadius = WinoStyle.ZoneRadius,
-            Corners = CACornerMask.MinXMinYCorner,
-            Fill = PanelFill,
-            Stroke = WinoStyle.ZoneStroke
-        };
+        var surface = new SidePanelSurfaceView();
         WinoLayout.Fill(surface, root);
 
         var title = WinoStyle.Label(Translator.AgendaPane_Title, WinoStyle.BodyStrong);

@@ -110,7 +110,7 @@ public sealed class MailboxesViewController : UIViewController
         if (_services.GetService<IUIKitDailyBriefingPresenter>() is { } presenter)
         {
             // Shown while the briefing is available (Wino Intelligence access), like the Windows title-bar button.
-            var briefing = new UIBarButtonItem(WinoIcons.TemplateImage(WinoIconGlyph.DailyBriefing, 22), UIBarButtonItemStyle.Plain, (_, _) => _shell.ShowBriefing())
+            var briefing = new UIBarButtonItem(WinoIcons.TemplateImage(WinoIconGlyph.WeatherSunny, 22), UIBarButtonItemStyle.Plain, (_, _) => _shell.ShowBriefing())
             {
                 AccessibilityLabel = Translator.DailyBriefing_Title,
                 Hidden = !presenter.IsAvailable

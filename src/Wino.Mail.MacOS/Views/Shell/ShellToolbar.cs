@@ -13,7 +13,7 @@ namespace Wino.Mail.MacOS.Views.Shell;
 /// <summary>
 /// The unified window toolbar: sidebar toggle and synchronization over the pane, then, past the separator
 /// that tracks the pane divider, the title and subtitle, the mail actions in three groups (reply, file,
-/// mark) while a mail page is current, then the search field, Daily briefing, What's New and the
+/// mark) while a mail page is current, then the search field, the Daily briefing and Agenda group, What's New and the
 /// Wino account at the trailing edge. The Message menu runs the same commands. Every glyph comes
 /// from the WinoIcons font.
 /// </summary>
@@ -25,8 +25,8 @@ internal sealed class ShellToolbar : NSToolbarDelegate
     private const string SidebarSeparatorId = "wino.sidebarSeparator";
     private const string TitleId = "wino.title";
     private const string SearchId = "wino.search";
-    private const string BriefingId = "wino.briefing";
-    private const string AgendaId = "wino.agenda";
+    private const string SidePanesId = "wino.sidePanes";
+    private const string SidePanesSpaceId = "wino.sidePanesSpace";
     private const string WhatsNewId = "wino.whatsNew";
     private const string AccountId = "wino.account";
     private const string CommandIdPrefix = "wino.command.";
@@ -76,9 +76,12 @@ internal sealed class ShellToolbar : NSToolbarDelegate
     private WinoSurfaceView? _relayFallbackDot;
     private bool _relayFallbackActive;
     private NSSearchToolbarItem? _searchItem;
-    private NSToolbarItem? _briefingItem;
-    private NSButton? _briefingButton;
+    private NSToolbarItem? _sidePanesItem;
+    private NSToolbarItem? _sidePanesSpaceItem;
+    private NSSegmentedControl? _sidePanes;
     private WinoSurfaceView? _briefingDot;
+    private NSLayoutConstraint? _briefingDotLeading;
+    private readonly List<SidePane> _sidePaneSegments = [];
     private NSToolbarItem? _whatsNewItem;
     private NSToolbarItem? _accountItem;
     private bool _briefingVisible;
@@ -168,8 +171,9 @@ internal sealed class ShellToolbar : NSToolbarDelegate
     private static readonly string[] TrailingIdentifiers =
     [
         SearchId,
-        BriefingId,
-        AgendaId,
+        SidePanesId,
+        // Adjacent items share one glass capsule; the gap keeps the group apart from What's New and the account.
+        SidePanesSpaceId,
         WhatsNewId,
         AccountId
     ];
@@ -197,8 +201,7 @@ internal sealed class ShellToolbar : NSToolbarDelegate
     {
         SyncId => _syncHidden,
         ModesId => !_modesShown,
-        BriefingId => !_briefingVisible,
-        AgendaId => !_agendaVisible,
+        SidePanesId or SidePanesSpaceId => !_briefingVisible && !_agendaVisible,
         WhatsNewId => !_whatsNewVisible,
         AccountId => _accountHidden,
         _ => false
@@ -369,10 +372,14 @@ internal sealed class ShellToolbar : NSToolbarDelegate
                 return NSTrackingSeparatorToolbarItem.GetTrackingSeparatorToolbar(SidebarSeparatorId, splitView, 0);
             case SearchId:
                 return _searchItem = CreateSearchItem();
-            case BriefingId:
-                return _briefingItem = CreateBriefingItem();
-            case AgendaId:
-                return _agendaItem = CreateAgendaItem();
+            case SidePanesId:
+                return _sidePanesItem = CreateSidePanesItem();
+            case SidePanesSpaceId:
+                var gap = new NSView { TranslatesAutoresizingMaskIntoConstraints = false };
+                WinoLayout.Size(gap, 4, 1);
+                _sidePanesSpaceItem = new NSToolbarItem(SidePanesSpaceId) { View = gap, Label = string.Empty, PaletteLabel = SidePanesLabel, Bordered = false };
+                if (SupportsHiddenItems) _sidePanesSpaceItem.Hidden = !_briefingVisible && !_agendaVisible;
+                return _sidePanesSpaceItem;
             case WhatsNewId:
                 _whatsNewItem = Button(WhatsNewId, WinoIconGlyph.Announcement, Translator.WhatsNew_ShellButtonTooltip, () => _whatsNew());
                 if (SupportsHiddenItems) _whatsNewItem.Hidden = !_whatsNewVisible;
@@ -506,8 +513,8 @@ internal sealed class ShellToolbar : NSToolbarDelegate
             }
         }
         if (_whatsNewItem is not null) SetItemText(_whatsNewItem, Translator.WhatsNew_ShellButtonTooltip);
-        if (_briefingItem is not null) SetItemText(_briefingItem, Translator.DailyBriefing_Menu);
-        if (_agendaItem is not null) SetItemText(_agendaItem, Translator.AgendaPane_Title);
+        if (_sidePanesItem is not null) SetItemText(_sidePanesItem, SidePanesLabel);
+        ApplySidePanes();
         SetRelayFallbackActive(_relayFallbackActive);
     }
 
@@ -595,27 +602,6 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         if (_relayFallbackDot is not null) _relayFallbackDot.Hidden = !active;
         if (_syncButton is not null)
             _syncButton.ToolTip = active ? $"{Translator.Relay_FallbackFlyoutTitle}. {Translator.Relay_FallbackFlyoutMessage}" : Translator.Buttons_Sync;
-    }
-
-    private NSToolbarItem CreateBriefingItem()
-    {
-        var item = Button(BriefingId, WinoIconGlyph.DailyBriefing, Translator.DailyBriefing_Menu, null);
-        _briefingButton = (NSButton)item.View!;
-        _briefingButton.SetButtonType(NSButtonType.PushOnPushOff);
-        _briefingButton.Activated += (_, _) => Safe(() => _briefing(_briefingButton));
-        // The dot sits inside the button itself: wrapping the button in a container stops the
-        // toolbar from styling it like its siblings, and the bezel then fills the wrong shape.
-        _briefingDot = new WinoSurfaceView { CornerRadius = 3, Fill = WinoStyle.Accent, Hidden = true };
-        WinoLayout.Size(_briefingDot, 6, 6);
-        _briefingButton.AddSubview(_briefingDot);
-        NSLayoutConstraint.ActivateConstraints(
-        [
-            _briefingDot.TrailingAnchor.ConstraintEqualTo(_briefingButton.TrailingAnchor, -5),
-            _briefingDot.TopAnchor.ConstraintEqualTo(_briefingButton.TopAnchor, 4)
-        ]);
-        if (SupportsHiddenItems) item.Hidden = !_briefingVisible;
-        ApplyBriefing();
-        return item;
     }
 
     private NSSearchToolbarItem CreateSearchItem()
@@ -714,64 +700,142 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         WinoAccessibility.Label(_syncButton, tip);
     }
 
+    private enum SidePane { Briefing, Agenda }
+
+    private const double SidePaneSegmentWidth = 34;
+
+    private static string SidePanesLabel => $"{Translator.DailyBriefing_Menu}, {Translator.AgendaPane_Title}";
+
+    /// <summary>Runs when the Agenda segment is clicked.</summary>
+    public Action<NSView>? AgendaToggled { get; set; }
+
+    private bool _agendaVisible;
+    private bool _agendaOpen;
+    private bool _sidePanesHidden = true;
+
+    /// <summary>
+    /// Daily briefing and Agenda as one segmented group (Windows joins them in an inline mode switcher). Only one pane
+    /// shows at a time, so at most one segment is on; a click on the selected segment closes its pane. The arrow keys
+    /// only move the keyboard focus between the segments.
+    /// </summary>
+    private NSToolbarItem CreateSidePanesItem()
+    {
+        var control = _sidePanes = new NSSegmentedControl
+        {
+            TrackingMode = NSSegmentSwitchTracking.SelectAny,
+            SegmentStyle = NSSegmentStyle.Automatic,
+            TranslatesAutoresizingMaskIntoConstraints = false
+        };
+        control.Activated += (_, _) => Safe(SidePaneClicked);
+        _briefingDot = new WinoSurfaceView { CornerRadius = 3, Fill = WinoStyle.Accent, Hidden = true };
+        WinoLayout.Size(_briefingDot, 6, 6);
+        control.AddSubview(_briefingDot);
+        _briefingDotLeading = _briefingDot.LeadingAnchor.ConstraintEqualTo(control.LeadingAnchor);
+        NSLayoutConstraint.ActivateConstraints([_briefingDotLeading, _briefingDot.TopAnchor.ConstraintEqualTo(control.TopAnchor, 4)]);
+        var item = new NSToolbarItem(SidePanesId) { View = control };
+        SetItemText(item, SidePanesLabel);
+        if (SupportsHiddenItems) item.Hidden = !_briefingVisible && !_agendaVisible;
+        _sidePanesItem = item;
+        ApplySidePanes();
+        return item;
+    }
+
+    private void SidePaneClicked()
+    {
+        if (_sidePanes is not { } control) return;
+        for (int index = 0; index < _sidePaneSegments.Count && index < control.SegmentCount; index++)
+        {
+            var pane = _sidePaneSegments[index];
+            if (control.IsSelectedForSegment(index) == IsOpen(pane)) continue;
+            if (pane == SidePane.Briefing) _briefing(control);
+            else AgendaToggled?.Invoke(control);
+            break;
+        }
+        ApplySidePanes();
+    }
+
+    private bool IsOpen(SidePane pane) => pane == SidePane.Briefing ? _briefingOpen : _agendaOpen;
+
     public void SetBriefing(bool visible, bool hasUnseen, bool isOpen)
     {
         _briefingVisible = visible;
         _briefingUnseen = hasUnseen;
         _briefingOpen = isOpen;
-        SetItemHidden(_briefingItem, !visible);
-        ApplyBriefing();
+        ApplySidePaneVisibility();
     }
 
-    private void ApplyBriefing()
-    {
-        if (_briefingButton is null || _briefingDot is null) return;
-        _briefingButton.State = _briefingOpen ? NSCellStateValue.On : NSCellStateValue.Off;
-        _briefingDot.Hidden = !_briefingUnseen;
-        _briefingDot.Fill = WinoStyle.Accent;
-    }
-
-    private NSToolbarItem? _agendaItem;
-    private NSButton? _agendaButton;
-    private bool _agendaVisible;
-    private bool _agendaOpen;
-
-    /// <summary>Runs when the Agenda toolbar button is clicked.</summary>
-    public Action<NSView>? AgendaToggled { get; set; }
-
-    private NSToolbarItem CreateAgendaItem()
-    {
-        var item = Button(AgendaId, WinoIconGlyph.Calendar, Translator.AgendaPane_Title, null);
-        _agendaButton = (NSButton)item.View!;
-        _agendaButton.SetButtonType(NSButtonType.PushOnPushOff);
-        _agendaButton.Activated += (_, _) => Safe(() =>
-        {
-            if (_agendaButton is { } button) AgendaToggled?.Invoke(button);
-            ApplyAgenda();
-        });
-        if (SupportsHiddenItems) item.Hidden = !_agendaVisible;
-        ApplyAgenda();
-        return item;
-    }
-
-    /// <summary>The Agenda button: offered in Mail while Settings › Calendar › "Agenda in Mail" is on; pressed while the pane is open.</summary>
+    /// <summary>The Agenda segment: offered in Mail while Settings › Calendar › "Agenda in Mail" is on and Calendar is available; on while the pane is open.</summary>
     public void SetAgenda(bool visible, bool isOpen)
     {
-        var changed = _agendaVisible != visible;
         _agendaVisible = visible;
         _agendaOpen = isOpen;
-        if (changed) SetItemHidden(_agendaItem, !visible);
-        ApplyAgenda();
+        ApplySidePaneVisibility();
     }
 
-    private void ApplyAgenda()
+    private void ApplySidePaneVisibility()
     {
-        if (_agendaButton is not null) _agendaButton.State = _agendaOpen ? NSCellStateValue.On : NSCellStateValue.Off;
+        bool hidden = !_briefingVisible && !_agendaVisible;
+        if (SupportsHiddenItems ? _sidePanesItem is { } item && item.Hidden != hidden : _sidePanesHidden != hidden)
+        {
+            _sidePanesHidden = hidden;
+            if (SupportsHiddenItems && _sidePanesSpaceItem is not null) _sidePanesSpaceItem.Hidden = hidden;
+            SetItemHidden(_sidePanesItem, hidden);
+        }
+        ApplySidePanes();
     }
 
-    /// <summary>Gives the Agenda button the key focus when the pane closes from the keyboard; false when it cannot take it.</summary>
-    public bool FocusAgendaButton()
-        => _agendaButton is { Window: { } window } button && !button.IsHiddenOrHasHiddenAncestor && button.AcceptsFirstResponder() && window.MakeFirstResponder(button);
+    private void ApplySidePanes()
+    {
+        var visible = new List<SidePane>(2);
+        if (_briefingVisible) visible.Add(SidePane.Briefing);
+        if (_agendaVisible) visible.Add(SidePane.Agenda);
+        if (_sidePanes is not { } control || _briefingDot is null || _briefingDotLeading is null) return;
+
+        if (!visible.SequenceEqual(_sidePaneSegments))
+        {
+            _sidePaneSegments.Clear();
+            _sidePaneSegments.AddRange(visible);
+            control.SegmentCount = visible.Count;
+            for (int index = 0; index < visible.Count; index++)
+            {
+                var (glyph, label) = visible[index] == SidePane.Briefing
+                    ? (WinoIconGlyph.WeatherSunny, Translator.DailyBriefing_Menu)
+                    : (WinoIconGlyph.CalendarAgenda, Translator.AgendaPane_Title);
+                control.SetImage(WinoIcons.Image(glyph, 17, null, label), index);
+                control.SetToolTip(label, index);
+                control.SetWidth((nfloat)SidePaneSegmentWidth, index);
+            }
+        }
+        for (int index = 0; index < _sidePaneSegments.Count; index++)
+            control.SetSelected(IsOpen(_sidePaneSegments[index]), index);
+
+        int briefing = _sidePaneSegments.IndexOf(SidePane.Briefing);
+        _briefingDot.Hidden = briefing < 0 || !_briefingUnseen;
+        _briefingDot.Fill = WinoStyle.Accent;
+        _briefingDotLeading.Constant = (nfloat)(SidePaneSegmentWidth * (briefing + 1) - 6);
+    }
+
+    /// <summary>Gives the group the key focus when a pane closes from the keyboard; false when it cannot take it.</summary>
+    public bool FocusSidePanes()
+        => _sidePanes is { Window: { } window } control && !control.IsHiddenOrHasHiddenAncestor && control.AcceptsFirstResponder() && window.MakeFirstResponder(control);
+
+#if DEBUG
+    internal void DebugToggleSidePane(bool agenda)
+    {
+        int index = _sidePaneSegments.IndexOf(agenda ? SidePane.Agenda : SidePane.Briefing);
+        if (_sidePanes is not { } control || index < 0) return;
+        control.SetSelected(!control.IsSelectedForSegment(index), index);
+        SidePaneClicked();
+    }
+#endif
+
+    /// <summary>Debug: the group's segments, their selection and the unseen dot.</summary>
+    internal string DumpSidePanes()
+    {
+        if (_sidePanes is not { } control) return "no group";
+        var segments = _sidePaneSegments.Select((pane, index) => $"{pane}{(control.IsSelectedForSegment(index) ? "*" : string.Empty)}");
+        return $"segments=[{string.Join(",", segments)}] dot={(_briefingDot?.Hidden == false)} hidden={(SupportsHiddenItems ? _sidePanesItem?.Hidden : null)} frame={control.Frame}";
+    }
 
     public void SetWhatsNewVisible(bool visible)
     {
