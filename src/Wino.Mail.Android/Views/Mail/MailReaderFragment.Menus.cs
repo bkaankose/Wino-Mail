@@ -6,10 +6,10 @@ using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.Android.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Platform.Android.Services;
-using Wino.Renderer;
-using Wino.Renderer.Android;
-using Wino.Renderer.Primitives;
-using Wino.Renderer.Selection;
+using Wino.Tuval;
+using Wino.Tuval.Android;
+using Wino.Tuval.Primitives;
+using Wino.Tuval.Selection;
 
 namespace Wino.Mail.Android.Views.Mail;
 

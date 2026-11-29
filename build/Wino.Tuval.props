@@ -1,0 +1,11 @@
+<Project>
+  <!-- The Windows app: the engine, the Windows backend and the WinUI view. -->
+  <Import Project="Wino.Tuval.Engine.props" Condition="'$(WinoRendererEngineImported)' != 'true'" />
+  <ItemGroup Condition="'$(WinoRendererSource)' == 'Package'">
+    <PackageReference Include="Wino.Tuval.Windows" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WinoRendererDirectory)' != ''">
+    <ProjectReference Include="$(WinoRendererDirectory)platforms\Wino.Tuval.Platform.Windows\Wino.Tuval.Platform.Windows.csproj" />
+    <ProjectReference Include="$(WinoRendererDirectory)platforms\Wino.Tuval.WinUI\Wino.Tuval.WinUI.csproj" />
+  </ItemGroup>
+</Project>

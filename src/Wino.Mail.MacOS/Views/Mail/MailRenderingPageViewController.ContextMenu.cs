@@ -7,9 +7,9 @@ using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.ViewModels;
-using Wino.Renderer;
-using Wino.Renderer.Primitives;
-using Wino.Renderer.Selection;
+using Wino.Tuval;
+using Wino.Tuval.Primitives;
+using Wino.Tuval.Selection;
 
 namespace Wino.Mail.MacOS.Views.Mail;
 

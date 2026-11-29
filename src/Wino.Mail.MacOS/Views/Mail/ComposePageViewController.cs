@@ -10,7 +10,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Editor;
 using Wino.Mail.Rendering;
 using AppKitHtmlMailEditorSession = Wino.Mail.MacOS.Views.Mail.Compose.MacEngineEditor;
-using EngineMailView = Wino.Renderer.AppKit.MailView;
+using EngineMailView = Wino.Tuval.AppKit.MailView;
 using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.MacOS.Views.Mail.Compose;

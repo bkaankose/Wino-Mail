@@ -1,6 +1,6 @@
 using Wino.Mail.Rendering;
-using Wino.Renderer.Platform;
-using Wino.Renderer.Platform.Android;
+using Wino.Tuval.Platform;
+using Wino.Tuval.Platform.Android;
 
 namespace Wino.Mail.Android.Rendering;
 

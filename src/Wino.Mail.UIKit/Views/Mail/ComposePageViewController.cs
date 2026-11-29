@@ -8,7 +8,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Editor;
 using Wino.Mail.Rendering;
-using EngineMailView = Wino.Renderer.UIKit.MailView;
+using EngineMailView = Wino.Tuval.UIKit.MailView;
 using Wino.Mail.Controls.UIKit.Common;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.UIKit.Views.Mail.Compose;

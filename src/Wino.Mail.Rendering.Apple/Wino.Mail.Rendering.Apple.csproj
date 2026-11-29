@@ -20,5 +20,5 @@
     <ProjectReference Include="../Wino.Services/Wino.Services.csproj" />
     <ProjectReference Include="../Wino.Mail.Rendering/Wino.Mail.Rendering.csproj" />
   </ItemGroup>
-  <Import Project="../../build/Wino.Renderer.Apple.props" />
+  <Import Project="../../build/Wino.Tuval.Apple.props" />
 </Project>

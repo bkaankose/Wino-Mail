@@ -7,7 +7,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.Rendering;
 using Wino.Mail.UIKit.Views.Mail.Compose;
-using EngineMailView = Wino.Renderer.UIKit.MailView;
+using EngineMailView = Wino.Tuval.UIKit.MailView;
 using Wino.Presentation.UIKit;
 
 namespace Wino.Mail.UIKit.Views.Dialogs;

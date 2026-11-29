@@ -10,8 +10,8 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Editor;
 using Wino.Mail.Controls.Core.ContextFlyout;
-using Wino.Renderer;
-using Wino.Renderer.Editing;
+using Wino.Tuval;
+using Wino.Tuval.Editing;
 
 namespace Wino.Mail.WinUI.Rendering;
 

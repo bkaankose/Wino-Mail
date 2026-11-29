@@ -11,7 +11,7 @@ using Wino.Editor;
 using Wino.Mail.Controls.Android.Settings;
 using Wino.Mail.Rendering;
 using Wino.Presentation.Android;
-using Wino.Renderer.Android;
+using Wino.Tuval.Android;
 
 namespace Wino.Mail.Android.Views.Dialogs;
 

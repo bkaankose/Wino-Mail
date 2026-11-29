@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Wino.Renderer;
-using Wino.Renderer.Primitives;
-using Wino.Renderer.Theme;
+using Wino.Tuval;
+using Wino.Tuval.Primitives;
+using Wino.Tuval.Theme;
 
 namespace Wino.Mail.Rendering;
 

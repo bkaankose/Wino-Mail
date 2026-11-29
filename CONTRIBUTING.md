@@ -184,7 +184,7 @@ The database stores mail and calendar metadata. [`MimeFileService`](src/Wino.Ser
 
 [`PreferencesService`](src/Wino.Services/PreferencesService.cs) stores user settings and imported or exported preferences. [`StatePersistenceService`](src/Wino.Mail.WinUI/Services/StatePersistenceService.cs) stores temporary UI state.
 
-On Windows, mail is read, printed and composed with the native mail renderer (`Wino.Renderer`, referenced through [`build/Wino.Renderer.props`](build/Wino.Renderer.props)); the adapters are in [`src/Wino.Mail.WinUI/Rendering`](src/Wino.Mail.WinUI/Rendering). The other applications use a web view over the single asset bundle in [`Wino.Editor.Core`](controls/Wino.Editor.Core). Do not add a second editor asset bundle to an application project.
+On Windows, mail is read, printed and composed with the native mail renderer (`Wino.Tuval`, referenced through [`build/Wino.Tuval.props`](build/Wino.Tuval.props)); the adapters are in [`src/Wino.Mail.WinUI/Rendering`](src/Wino.Mail.WinUI/Rendering). The other applications use a web view over the single asset bundle in [`Wino.Editor.Core`](controls/Wino.Editor.Core). Do not add a second editor asset bundle to an application project.
 
 ## View models and messaging
 

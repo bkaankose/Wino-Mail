@@ -11,8 +11,8 @@ using Wino.Core.Domain.Models.Platform;
 using Wino.Core.Domain.Models.Printing;
 using Wino.Mail.Rendering;
 using Wino.Mail.WinUI.Interfaces;
-using Wino.Renderer.Platform.Windows;
-using Wino.Renderer.WinUI;
+using Wino.Tuval.Platform.Windows;
+using Wino.Tuval.WinUI;
 
 namespace Wino.Mail.WinUI.Rendering;
 

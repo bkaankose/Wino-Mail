@@ -10,7 +10,7 @@ using Wino.Core.Domain.Models.Menus;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Editor;
 using Wino.Mail.Rendering;
-using EngineMailView = Wino.Renderer.AppKit.MailView;
+using EngineMailView = Wino.Tuval.AppKit.MailView;
 using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.MailList;
 using Wino.Mail.MacOS.Infrastructure;
@@ -670,16 +670,16 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             $"frames={_mailView.Controller.FrameCount} visible={_mailView.Controller.IsVisible} lastFrameMs={_mailView.Controller.LastFrameMs:F1}"));
         MacDebugBridge.Register("reader-pointer", args => ReaderDebugAsync(() =>
         {
-            var point = new Wino.Renderer.Primitives.PxPoint(float.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture));
+            var point = new Wino.Tuval.Primitives.PxPoint(float.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture));
             string? hovered = null;
-            void OnHover(object? sender, Wino.Renderer.LinkHoverEventArgs e) => hovered = e.Link?.Effective ?? "none";
+            void OnHover(object? sender, Wino.Tuval.LinkHoverEventArgs e) => hovered = e.Link?.Effective ?? "none";
             _mailView.LinkHoverChanged += OnHover;
             var controller = _mailView.Controller;
-            controller.PointerMoved(point, Wino.Renderer.Platform.KeyModifiers.None);
+            controller.PointerMoved(point, Wino.Tuval.Platform.KeyModifiers.None);
             if (args.Length > 2 && args[2] == "click")
             {
-                controller.PointerPressed(point, Wino.Renderer.Platform.PointerButtons.Left, Wino.Renderer.Platform.KeyModifiers.None, Wino.Renderer.Platform.PointerKind.Mouse, 1);
-                controller.PointerReleased(point, Wino.Renderer.Platform.PointerButtons.Left, Wino.Renderer.Platform.KeyModifiers.None);
+                controller.PointerPressed(point, Wino.Tuval.Platform.PointerButtons.Left, Wino.Tuval.Platform.KeyModifiers.None, Wino.Tuval.Platform.PointerKind.Mouse, 1);
+                controller.PointerReleased(point, Wino.Tuval.Platform.PointerButtons.Left, Wino.Tuval.Platform.KeyModifiers.None);
             }
 
             _mailView.LinkHoverChanged -= OnHover;

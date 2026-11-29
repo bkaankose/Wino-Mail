@@ -1,9 +1,9 @@
 using System;
 using Wino.Core.Domain.Models.Printing;
-using Wino.Renderer;
-using Wino.Renderer.Policy;
-using Wino.Renderer.Primitives;
-using Wino.Renderer.Print;
+using Wino.Tuval;
+using Wino.Tuval.Policy;
+using Wino.Tuval.Primitives;
+using Wino.Tuval.Print;
 
 namespace Wino.Mail.Rendering;
 

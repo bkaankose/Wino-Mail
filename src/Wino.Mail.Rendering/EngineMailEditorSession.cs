@@ -7,14 +7,14 @@ using Serilog;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.ViewModels;
-using Wino.Renderer;
-using Wino.Renderer.Compose;
-using Wino.Renderer.Editing;
-using Wino.Renderer.Mime;
-using Wino.Renderer.Platform;
-using Wino.Renderer.Policy;
-using Wino.Renderer.Primitives;
-using Wino.Renderer.Theme;
+using Wino.Tuval;
+using Wino.Tuval.Compose;
+using Wino.Tuval.Editing;
+using Wino.Tuval.Mime;
+using Wino.Tuval.Platform;
+using Wino.Tuval.Policy;
+using Wino.Tuval.Primitives;
+using Wino.Tuval.Theme;
 
 namespace Wino.Mail.Rendering;
 
@@ -326,7 +326,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
 
         for (var child = editor.ComposeRoot.FirstChild; child is not null; child = child.NextSibling)
         {
-            if (child is Wino.Renderer.Dom.Element) return false;
+            if (child is Wino.Tuval.Dom.Element) return false;
         }
 
         return true;

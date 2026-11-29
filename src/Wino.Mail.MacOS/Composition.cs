@@ -104,7 +104,7 @@ internal static class Composition
         // The native mail renderer: one engine per process over Core Text and Core Graphics, with the Mac's spell
         // checker and settings; its unsubscribe reader replaces the header reader of the web view path.
         services.AddSingleton<Wino.Mail.Rendering.IMailEngineBackendFactory>(_ =>
-            new Wino.Mail.Rendering.Apple.AppleMailEngineBackendFactory(() => Wino.Renderer.AppKit.AppKitBackend.Create()));
+            new Wino.Mail.Rendering.Apple.AppleMailEngineBackendFactory(() => Wino.Tuval.AppKit.AppKitBackend.Create()));
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
         services.AddSingleton<IHtmlPrintPresenter, MacEngineHtmlPrintPresenter>();

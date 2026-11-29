@@ -9,10 +9,10 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Platform;
 using Wino.Core.Domain.Models.Printing;
 using Wino.Mail.Rendering;
-using Wino.Renderer;
-using Wino.Renderer.Platform.Windows;
-using Wino.Renderer.Print;
-using Wino.Renderer.WinUI;
+using Wino.Tuval;
+using Wino.Tuval.Platform.Windows;
+using Wino.Tuval.Print;
+using Wino.Tuval.WinUI;
 
 namespace Wino.Mail.WinUI.Rendering;
 

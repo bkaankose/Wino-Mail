@@ -2,11 +2,11 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Wino.Editor;
-using Wino.Renderer;
-using Wino.Renderer.Accessibility;
-using Wino.Renderer.Policy;
-using Wino.Renderer.Primitives;
-using Wino.Renderer.Theme;
+using Wino.Tuval;
+using Wino.Tuval.Accessibility;
+using Wino.Tuval.Policy;
+using Wino.Tuval.Primitives;
+using Wino.Tuval.Theme;
 
 namespace Wino.Mail.Rendering;
 

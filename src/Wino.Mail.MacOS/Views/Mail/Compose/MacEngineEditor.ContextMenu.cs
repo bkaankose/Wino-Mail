@@ -6,9 +6,9 @@ using AppKit;
 using CoreGraphics;
 using Wino.Core.Domain;
 using Wino.Editor;
-using Wino.Renderer;
-using Wino.Renderer.Editing;
-using Wino.Renderer.Selection;
+using Wino.Tuval;
+using Wino.Tuval.Editing;
+using Wino.Tuval.Selection;
 
 namespace Wino.Mail.MacOS.Views.Mail.Compose;
 

@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using Wino.Renderer.Primitives;
+using Wino.Tuval.Primitives;
 
 namespace Wino.Mail.Rendering;
 

@@ -239,7 +239,7 @@ public sealed partial class AppDelegate
     {
         if (responder is NSText) return true;
         if (responder is NSTextField field && (field.Editable || field.CurrentEditor is not null)) return true;
-        if (responder is Wino.Renderer.AppKit.MailView { IsEditing: true }) return true;
+        if (responder is Wino.Tuval.AppKit.MailView { IsEditing: true }) return true;
         for (var view = responder as NSView; view is not null; view = view.Superview)
             if (view is WebKit.WKWebView) return true;
         return false;

@@ -13,10 +13,10 @@ using Wino.Mail.Controls.Core.ContextFlyout;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.ActionCards;
 using Wino.Mail.WinUI.Rendering;
-using Wino.Renderer;
-using Wino.Renderer.Policy;
-using Wino.Renderer.Primitives;
-using Wino.Renderer.Selection;
+using Wino.Tuval;
+using Wino.Tuval.Policy;
+using Wino.Tuval.Primitives;
+using Wino.Tuval.Selection;
 using WinRT;
 
 namespace Wino.Mail.WinUI.Views.Mail;

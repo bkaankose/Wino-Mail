@@ -1,6 +1,6 @@
 # Wino.Mail.Rendering
 
-The glue between the native mail renderer (`Wino.Renderer`, a separate repository) and the shared seams of the app. Every head that reads and composes with the renderer uses this one project, so a change here changes each of them. It targets `net10.0` and references the engine through `build/Wino.Renderer.Engine.props`: the `WinoMail.Renderer` package, or a renderer checkout when `WINO_RENDERER_ROOT` (or `-p:WinoRendererRoot`) names one.
+The glue between the native mail renderer (`Wino.Tuval`, a separate repository) and the shared seams of the app. Every head that reads and composes with the renderer uses this one project, so a change here changes each of them. It targets `net10.0` and references the engine through `build/Wino.Tuval.Engine.props`: the `Wino.Tuval` package, or a renderer checkout when `WINO_RENDERER_ROOT` (or `-p:WinoRendererRoot`) names one.
 
 ## What is here
 

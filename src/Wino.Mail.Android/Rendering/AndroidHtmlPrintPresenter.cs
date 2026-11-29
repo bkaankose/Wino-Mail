@@ -8,7 +8,7 @@ using Wino.Core.Domain.Models.Platform;
 using Wino.Core.Domain.Models.Printing;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.Rendering;
-using Wino.Renderer.Android;
+using Wino.Tuval.Android;
 
 namespace Wino.Mail.Android.Rendering;
 

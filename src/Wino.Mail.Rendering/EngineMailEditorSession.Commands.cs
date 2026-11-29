@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
-using Wino.Renderer.Editing;
+using Wino.Tuval.Editing;
 
 namespace Wino.Mail.Rendering;
 

@@ -3,8 +3,8 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.Android.Rendering;
-using Wino.Renderer;
-using Wino.Renderer.Editing;
+using Wino.Tuval;
+using Wino.Tuval.Editing;
 
 namespace Wino.Mail.Android.Views.Mail.Compose;
 

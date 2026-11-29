@@ -11,11 +11,11 @@ using Wino.Mail.MacOS.Rendering;
 using Wino.Mail.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
-using Wino.Renderer;
-using Wino.Renderer.Accessibility;
-using Wino.Renderer.Policy;
-using Wino.Renderer.Print;
-using Wino.Renderer.Theme;
+using Wino.Tuval;
+using Wino.Tuval.Accessibility;
+using Wino.Tuval.Policy;
+using Wino.Tuval.Print;
+using Wino.Tuval.Theme;
 using Wino.Services.Models.Reader;
 
 namespace Wino.Mail.MacOS.Views.Mail;

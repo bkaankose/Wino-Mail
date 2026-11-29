@@ -296,7 +296,7 @@
 	<PackageReference Include="WinUIEx" />
 	<PackageReference Include="Wino.Mail.Contracts" />
   </ItemGroup>
-  <Import Project="..\..\build\Wino.Renderer.props" />
+  <Import Project="..\..\build\Wino.Tuval.props" />
 
   <ItemGroup>
 	<ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />

@@ -1,7 +1,7 @@
 using System.Linq;
 using MimeKit;
-using Wino.Renderer.Extraction;
-using Wino.Renderer.Mime;
+using Wino.Tuval.Extraction;
+using Wino.Tuval.Mime;
 using Wino.Services.Interfaces;
 using DomainUnsubscribeInfo = Wino.Core.Domain.Models.Reader.UnsubscribeInfo;
 using DomainUnsubscribeMethod = Wino.Core.Domain.Enums.UnsubscribeMethod;

@@ -4,9 +4,9 @@ using System.Linq;
 using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Models.Reader;
-using Wino.Renderer;
-using Wino.Renderer.Extraction;
-using Wino.Renderer.Primitives;
+using Wino.Tuval;
+using Wino.Tuval.Extraction;
+using Wino.Tuval.Primitives;
 
 namespace Wino.Mail.Rendering;
 

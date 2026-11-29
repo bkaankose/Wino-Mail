@@ -2,9 +2,9 @@ using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Platform;
-using Wino.Renderer;
-using Wino.Renderer.Platform.Apple;
-using Wino.Renderer.Print;
+using Wino.Tuval;
+using Wino.Tuval.Platform.Apple;
+using Wino.Tuval.Print;
 
 namespace Wino.Mail.Rendering.Apple;
 

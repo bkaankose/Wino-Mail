@@ -12,7 +12,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Presentation;
 using Wino.Editor;
 using Wino.Mail.Rendering;
-using EngineMailView = Wino.Renderer.UIKit.MailView;
+using EngineMailView = Wino.Tuval.UIKit.MailView;
 using Wino.Mail.Controls.UIKit.Common;
 using Wino.Mail.Controls.UIKit.Extras;
 using Wino.Mail.Controls.UIKit.MailList;

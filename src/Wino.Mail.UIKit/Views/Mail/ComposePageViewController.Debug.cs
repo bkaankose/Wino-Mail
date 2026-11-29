@@ -38,17 +38,17 @@ public sealed partial class ComposePageViewController
         }));
         UIKitDebugBridge.Register("compose-key", args => OnUIAsync(() =>
         {
-            var key = Enum.Parse<Wino.Renderer.Platform.Key>(args[0], true);
-            var modifiers = Wino.Renderer.Platform.KeyModifiers.None;
+            var key = Enum.Parse<Wino.Tuval.Platform.Key>(args[0], true);
+            var modifiers = Wino.Tuval.Platform.KeyModifiers.None;
             foreach (var name in args.Skip(1))
             {
                 modifiers |= name switch
                 {
-                    "cmd" => Wino.Renderer.Platform.KeyModifiers.Command,
-                    "alt" => Wino.Renderer.Platform.KeyModifiers.Alt,
-                    "shift" => Wino.Renderer.Platform.KeyModifiers.Shift,
-                    "ctrl" => Wino.Renderer.Platform.KeyModifiers.Control,
-                    _ => Wino.Renderer.Platform.KeyModifiers.None
+                    "cmd" => Wino.Tuval.Platform.KeyModifiers.Command,
+                    "alt" => Wino.Tuval.Platform.KeyModifiers.Alt,
+                    "shift" => Wino.Tuval.Platform.KeyModifiers.Shift,
+                    "ctrl" => Wino.Tuval.Platform.KeyModifiers.Control,
+                    _ => Wino.Tuval.Platform.KeyModifiers.None
                 };
             }
 

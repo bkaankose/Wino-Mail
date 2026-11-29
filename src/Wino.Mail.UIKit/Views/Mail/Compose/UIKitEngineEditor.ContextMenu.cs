@@ -5,8 +5,8 @@ using CoreGraphics;
 using UIKit;
 using Wino.Core.Domain;
 using Wino.Editor;
-using Wino.Renderer;
-using Wino.Renderer.Editing;
+using Wino.Tuval;
+using Wino.Tuval.Editing;
 
 namespace Wino.Mail.UIKit.Views.Mail.Compose;
 

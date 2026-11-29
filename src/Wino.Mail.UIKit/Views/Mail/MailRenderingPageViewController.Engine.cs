@@ -11,12 +11,12 @@ using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.UIKit.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
-using Wino.Renderer;
-using Wino.Renderer.Accessibility;
-using Wino.Renderer.Policy;
-using Wino.Renderer.Primitives;
-using Wino.Renderer.Print;
-using Wino.Renderer.Theme;
+using Wino.Tuval;
+using Wino.Tuval.Accessibility;
+using Wino.Tuval.Policy;
+using Wino.Tuval.Primitives;
+using Wino.Tuval.Print;
+using Wino.Tuval.Theme;
 using Wino.Presentation.UIKit;
 using Wino.Services.Models.Reader;
 

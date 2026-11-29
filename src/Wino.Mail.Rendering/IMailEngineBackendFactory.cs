@@ -1,4 +1,4 @@
-using Wino.Renderer.Platform;
+using Wino.Tuval.Platform;
 
 namespace Wino.Mail.Rendering;
 

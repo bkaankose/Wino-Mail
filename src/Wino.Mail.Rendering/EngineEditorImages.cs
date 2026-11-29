@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using Wino.Editor;
-using Wino.Renderer.Editing;
-using Wino.Renderer.Platform;
+using Wino.Tuval.Editing;
+using Wino.Tuval.Platform;
 
 namespace Wino.Mail.Rendering;
 

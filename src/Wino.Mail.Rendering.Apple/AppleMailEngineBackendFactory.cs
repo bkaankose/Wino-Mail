@@ -1,5 +1,5 @@
-using Wino.Renderer.Platform;
-using Wino.Renderer.Platform.Apple;
+using Wino.Tuval.Platform;
+using Wino.Tuval.Platform.Apple;
 
 namespace Wino.Mail.Rendering.Apple;
 

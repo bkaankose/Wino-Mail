@@ -124,5 +124,5 @@
     </ItemGroup>
   </Target>
   <!-- The native mail renderer: the engine, the Apple backend and the AppKit view (WINO_RENDERER_ROOT names the checkout). -->
-  <Import Project="../../build/Wino.Renderer.Apple.props" />
+  <Import Project="../../build/Wino.Tuval.Apple.props" />
 </Project>

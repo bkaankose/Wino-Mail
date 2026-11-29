@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Globalization;
 using Wino.Editor;
-using Wino.Renderer;
-using Wino.Renderer.Editing;
-using Wino.Renderer.Platform;
-using Wino.Renderer.Primitives;
+using Wino.Tuval;
+using Wino.Tuval.Editing;
+using Wino.Tuval.Platform;
+using Wino.Tuval.Primitives;
 
 namespace Wino.Mail.Rendering;
 

@@ -7,7 +7,7 @@ using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Enums;
 using Wino.Editor;
 using Wino.Mail.Rendering;
-using EngineMailView = Wino.Renderer.UIKit.MailView;
+using EngineMailView = Wino.Tuval.UIKit.MailView;
 using Wino.Mail.Controls.UIKit.Common;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Presentation.Bindings;

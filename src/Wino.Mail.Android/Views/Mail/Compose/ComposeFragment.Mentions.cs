@@ -8,7 +8,7 @@ using Wino.Core.Domain.Models.Contacts;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Android;
-using Wino.Renderer.Android;
+using Wino.Tuval.Android;
 
 namespace Wino.Mail.Android.Views.Mail.Compose;
 

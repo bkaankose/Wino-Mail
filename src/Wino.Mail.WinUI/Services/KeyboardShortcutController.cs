@@ -234,7 +234,7 @@ internal sealed partial class KeyboardShortcutController : IDisposable
             return true;
 
         // The mail engine's view takes typed text only while it edits; as a reader it is not a text input.
-        if (focusedElement is Wino.Renderer.WinUI.MailView { IsEditing: true })
+        if (focusedElement is Wino.Tuval.WinUI.MailView { IsEditing: true })
             return true;
 
         return focusedElement is FrameworkElement element &&

@@ -78,7 +78,7 @@ public static partial class UIKitViewRegistration
         // The native mail renderer: one engine per process over Core Text and Core Graphics, with the device's spell
         // checker and settings; its unsubscribe reader replaces the header reader of the web view path.
         services.AddSingleton<Wino.Mail.Rendering.IMailEngineBackendFactory>(_ =>
-            new Wino.Mail.Rendering.Apple.AppleMailEngineBackendFactory(() => Wino.Renderer.UIKit.UIKitBackend.Create()));
+            new Wino.Mail.Rendering.Apple.AppleMailEngineBackendFactory(() => Wino.Tuval.UIKit.UIKitBackend.Create()));
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
         services.AddSingleton<IHtmlPrintPresenter, UIKitEngineHtmlPrintPresenter>();

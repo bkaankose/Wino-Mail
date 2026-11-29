@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.Rendering;
-using Wino.Renderer.WinUI;
+using Wino.Tuval.WinUI;
 
 namespace Wino.Mail.WinUI.Rendering;
 

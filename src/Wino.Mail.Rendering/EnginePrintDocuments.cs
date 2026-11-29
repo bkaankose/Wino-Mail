@@ -1,8 +1,8 @@
 using System.Globalization;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Models.Printing;
-using Wino.Renderer.Primitives;
-using Wino.Renderer.Print;
+using Wino.Tuval.Primitives;
+using Wino.Tuval.Print;
 
 namespace Wino.Mail.Rendering;
 

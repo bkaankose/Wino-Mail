@@ -56,7 +56,7 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
     private WinoSurfaceView _peopleCard = null!;
     private NSTextField _peopleTitle = null!;
     private NSStackView _peopleList = null!;
-    private Wino.Renderer.AppKit.MailView _descriptionScroll = null!;
+    private Wino.Tuval.AppKit.MailView _descriptionScroll = null!;
     private readonly Wino.Mail.Rendering.EngineReaderPresentation _descriptionPresentation = new();
     private Wino.Mail.Rendering.EngineHtmlReaderSession? _descriptionReader;
     private Task _descriptionReady = Task.CompletedTask;
@@ -189,7 +189,7 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
 
         // Description
         // The description through the native mail renderer; it scrolls itself past its maximum height.
-        _descriptionScroll = new Wino.Renderer.AppKit.MailView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
+        _descriptionScroll = new Wino.Tuval.AppKit.MailView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
         _descriptionScroll.ContentChanged += (_, _) => UpdateDescriptionHeight();
         _descriptionReader = new Wino.Mail.Rendering.EngineHtmlReaderSession(_descriptionScroll, engineHost, _descriptionPresentation);
         _descriptionReader.NavigationRequested += DescriptionNavigationRequested;

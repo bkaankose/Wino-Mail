@@ -1,6 +1,6 @@
 <Project>
   <!--
-    The native mail renderer comes as NuGet packages (WinoMail.Renderer and one package per platform) at the version
+    The native mail renderer comes as NuGet packages (Wino.Tuval and one package per platform) at the version
     WinoRendererVersion in Directory.Packages.props. To build against a renderer checkout instead, name it with
     WINO_RENDERER_ROOT (environment) or -p:WinoRendererRoot, or pass -p:WinoRendererSource=Project, which on Windows
     falls back to the maintainer's default path. A value given on the command line cannot be changed here, so the

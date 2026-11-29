@@ -16,7 +16,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.Rendering;
-using Wino.Renderer.Android;
+using Wino.Tuval.Android;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.ViewModels;

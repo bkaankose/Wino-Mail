@@ -5,9 +5,9 @@ using Wino.Core.Domain.Models.Platform;
 using Wino.Core.Domain.Models.Printing;
 using Wino.Mail.Rendering;
 using Wino.Mail.Rendering.Apple;
-using Wino.Renderer;
-using Wino.Renderer.Print;
-using Wino.Renderer.UIKit;
+using Wino.Tuval;
+using Wino.Tuval.Print;
+using Wino.Tuval.UIKit;
 
 namespace Wino.Mail.UIKit.Infrastructure;
 

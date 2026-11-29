@@ -6,10 +6,10 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Platform;
 using Wino.Core.Domain.Models.Printing;
 using Wino.Mail.Rendering;
-using Wino.Renderer;
-using Wino.Renderer.Android;
-using Wino.Renderer.Platform.Android;
-using Wino.Renderer.Print;
+using Wino.Tuval;
+using Wino.Tuval.Android;
+using Wino.Tuval.Platform.Android;
+using Wino.Tuval.Print;
 
 namespace Wino.Mail.Android.Rendering;
 

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using Wino.Renderer.Primitives;
+using Wino.Tuval.Primitives;
 
 namespace Wino.Mail.Rendering;
 

@@ -20,10 +20,10 @@ using Wino.Core.Domain.Models.Menus;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.Rendering;
 using Wino.Services.Models.Reader;
-using Wino.Renderer;
-using Wino.Renderer.Android;
-using Wino.Renderer.Policy;
-using Wino.Renderer.Theme;
+using Wino.Tuval;
+using Wino.Tuval.Android;
+using Wino.Tuval.Policy;
+using Wino.Tuval.Theme;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.Android.Rendering;
 using Wino.Mail.Android.Views.Shell;
@@ -697,7 +697,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         mailView.SetOnTouchListener(new TapListener(ShowDateMenuAt, ViewConfiguration.Get(context).ScaledTouchSlop, ViewConfiguration.LongPressTimeout));
     }
 
-    private static Wino.Renderer.Print.PrintHeader CreatePrintHeader(MailRenderingPageViewModel viewModel)
+    private static Wino.Tuval.Print.PrintHeader CreatePrintHeader(MailRenderingPageViewModel viewModel)
     {
         var sender = string.IsNullOrWhiteSpace(viewModel.FromName) ? viewModel.FromAddress
             : string.IsNullOrWhiteSpace(viewModel.FromAddress) ? viewModel.FromName : $"{viewModel.FromName} <{viewModel.FromAddress}>";
@@ -705,7 +705,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
             string.IsNullOrWhiteSpace(recipient.Name) || string.Equals(recipient.Name, recipient.Address, StringComparison.OrdinalIgnoreCase)
                 ? recipient.Address
                 : $"{recipient.Name} <{recipient.Address}>"));
-        return new Wino.Renderer.Print.PrintHeader(string.IsNullOrWhiteSpace(viewModel.Subject) ? Translator.MailItemNoSubject : viewModel.Subject,
+        return new Wino.Tuval.Print.PrintHeader(string.IsNullOrWhiteSpace(viewModel.Subject) ? Translator.MailItemNoSubject : viewModel.Subject,
             sender, Recipients(viewModel.ToItems), Recipients(viewModel.CcItems),
             MailRowPresentation.FormatReaderDate(viewModel.CreationDate, viewModel.PreferencesService.MailTimeFormatPreference));
     }
@@ -772,7 +772,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
     private void UpdateAccessibleMailContext(MailRenderingPageViewModel viewModel, string accessibleText)
     {
         if (_mailView is null) return;
-        _mailView.AccessibilityContext = new Wino.Renderer.Accessibility.AccessibilityContext
+        _mailView.AccessibilityContext = new Wino.Tuval.Accessibility.AccessibilityContext
         {
             Subject = string.IsNullOrWhiteSpace(viewModel.Subject) ? Translator.MailItemNoSubject : viewModel.Subject,
             Sender = string.IsNullOrWhiteSpace(viewModel.FromName) ? viewModel.FromAddress : $"{viewModel.FromName} <{viewModel.FromAddress}>",

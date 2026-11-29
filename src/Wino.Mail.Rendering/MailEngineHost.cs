@@ -1,9 +1,9 @@
 using System;
 using System.Threading;
 using Serilog;
-using Wino.Renderer;
-using Wino.Renderer.Platform;
-using Wino.Renderer.Primitives;
+using Wino.Tuval;
+using Wino.Tuval.Platform;
+using Wino.Tuval.Primitives;
 
 namespace Wino.Mail.Rendering;
 

@@ -1,9 +1,9 @@
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.Rendering;
-using Wino.Renderer;
-using Wino.Renderer.Selection;
-using EngineMailView = Wino.Renderer.UIKit.MailView;
+using Wino.Tuval;
+using Wino.Tuval.Selection;
+using EngineMailView = Wino.Tuval.UIKit.MailView;
 
 namespace Wino.Mail.UIKit.Views.Mail.Compose;
 

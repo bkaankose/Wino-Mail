@@ -5,8 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.ViewModels;
-using Wino.Renderer;
-using Wino.Renderer.Editing;
+using Wino.Tuval;
+using Wino.Tuval.Editing;
 
 namespace Wino.Mail.Rendering;
 

@@ -1,6 +1,6 @@
 using Wino.Mail.Rendering;
-using Wino.Renderer.Platform;
-using Wino.Renderer.Platform.Windows;
+using Wino.Tuval.Platform;
+using Wino.Tuval.Platform.Windows;
 
 namespace Wino.Mail.WinUI.Rendering;
 

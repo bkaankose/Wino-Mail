@@ -84,17 +84,17 @@ public sealed partial class MailRenderingPageViewController
         // "reader-touch X Y [long]" taps (or long-presses) the body at a point of the mail view, as a finger does.
         UIKitDebugBridge.Register("reader-touch", args => ReaderDebugAsync(() =>
         {
-            var point = new Wino.Renderer.Primitives.PxPoint(float.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture),
+            var point = new Wino.Tuval.Primitives.PxPoint(float.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture),
                 float.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture));
             var controller = _mailView.Controller;
             if (args.Length > 2 && args[2] == "long")
             {
-                controller.PointerPressed(point, Wino.Renderer.Platform.PointerButtons.Right, Wino.Renderer.Platform.KeyModifiers.None, Wino.Renderer.Platform.PointerKind.Mouse, 1);
+                controller.PointerPressed(point, Wino.Tuval.Platform.PointerButtons.Right, Wino.Tuval.Platform.KeyModifiers.None, Wino.Tuval.Platform.PointerKind.Mouse, 1);
                 return "long press";
             }
 
-            controller.PointerPressed(point, Wino.Renderer.Platform.PointerButtons.Left, Wino.Renderer.Platform.KeyModifiers.None, Wino.Renderer.Platform.PointerKind.Touch);
-            controller.PointerReleased(point, Wino.Renderer.Platform.PointerButtons.Left, Wino.Renderer.Platform.KeyModifiers.None, Wino.Renderer.Platform.PointerKind.Touch);
+            controller.PointerPressed(point, Wino.Tuval.Platform.PointerButtons.Left, Wino.Tuval.Platform.KeyModifiers.None, Wino.Tuval.Platform.PointerKind.Touch);
+            controller.PointerReleased(point, Wino.Tuval.Platform.PointerButtons.Left, Wino.Tuval.Platform.KeyModifiers.None, Wino.Tuval.Platform.PointerKind.Touch);
             return "tapped";
         }));
         // "reader-ax": the accessibility elements VoiceOver walks in the body (traits, label, frame on screen).
