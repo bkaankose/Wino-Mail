@@ -89,6 +89,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         Subscribe<LanguageChanged>(_ => ApplyLanguage());
         Subscribe<WhatsNewOpened>(_ => _header.SetWhatsNewVisible(false));
         WireBriefing();
+        WireAgenda();
     }
 
     public override Gtk.Widget Root => _layout.Root;
@@ -161,6 +162,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
                 break;
             case AppActions.WhatsNew: ShowWhatsNew(); break;
             case AppActions.Briefing: ToggleBriefing(); break;
+            case AppActions.Agenda: ToggleAgenda(); break;
             case AppActions.Account: OpenAccount(_header.Root); break;
             default: TryHandleKeyAction(name); break;
         }
@@ -259,6 +261,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         ViewModel.StatePersistenceService.PropertyChanged -= _stateChanged;
         ViewModel.PreferencesService.PreferenceChanged -= _preferenceChanged;
         if (_briefing is not null) _briefing.UnseenItemsChanged -= _briefingChanged;
+        ReleaseAgenda();
         ReleaseBriefing();
         _header.Dispose();
         _attention.Dispose();
@@ -304,6 +307,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
             UpdateModes();
             UpdateTitle();
             UpdatePlaceholder();
+            ApplyAgenda();
         });
         Bind.Bind(nameof(WinoAppShellViewModel.ModeVisibility), static vm => vm.ModeVisibility, visibility =>
         {
@@ -531,8 +535,8 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
     {
         if (IsReleased) return;
         var available = _briefing is { IsAvailable: true };
-        if (!available && _layout.IsTrailingPanelShown) _layout.ShowTrailingPanel(false);
-        _header.SetBriefing(available, _briefing is { HasUnseenItems: true }, _layout.IsTrailingPanelShown);
+        if (!available && IsBriefingShown) _layout.ShowTrailingPanel(false);
+        _header.SetBriefing(available, _briefing is { HasUnseenItems: true }, IsBriefingShown);
     }
 
     /// <summary>Tells the layout whether the reading pane has a page, so the stacked layout shows the reader or the list.</summary>

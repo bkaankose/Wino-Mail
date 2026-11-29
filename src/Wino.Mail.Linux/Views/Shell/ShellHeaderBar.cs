@@ -10,7 +10,7 @@ namespace Wino.Mail.Linux.Views.Shell;
 /// <summary>
 /// The one header over the content area, in the order of the macOS unified toolbar: back, sidebar toggle, modes (while
 /// the sidebar is hidden), synchronize and the title at the start, the search entry centred, then Daily briefing,
-/// What's New, Wino Account and the primary menu at the end. It renders and raises requests; the shell decides.
+/// Agenda, What's New, Wino Account and the primary menu at the end. It renders and raises requests; the shell decides.
 /// </summary>
 internal sealed class ShellHeaderBar : IDisposable
 {
@@ -32,6 +32,7 @@ internal sealed class ShellHeaderBar : IDisposable
     private readonly Gtk.Label _subtitle = Gtk.Label.New(string.Empty);
     private readonly Gtk.SearchEntry _search = Gtk.SearchEntry.New();
     private readonly Gtk.ToggleButton _briefing;
+    private readonly Gtk.ToggleButton _agenda;
     private readonly Gtk.Button _whatsNew;
     private readonly Gtk.Button _account;
     private Gtk.Widget? _accountGlyph;
@@ -49,9 +50,11 @@ internal sealed class ShellHeaderBar : IDisposable
     private bool _sidebarVisible = true;
     private bool _applyingSidebar;
     private bool _applyingBriefing;
+    private bool _applyingAgenda;
     private string? _applyingSearchText;
     private bool _compact;
     private bool _briefingVisible;
+    private bool _agendaVisible;
     private bool _whatsNewVisible;
     private bool _accountVisible;
     private string _subtitleText = string.Empty;
@@ -118,9 +121,11 @@ internal sealed class ShellHeaderBar : IDisposable
         _account.SetChild(logo);
         _whatsNew = WinoIcons.Button(WinoIconGlyph.Announcement, Translator.WhatsNew_ShellButtonTooltip);
         _briefing = WinoIcons.ToggleButton(WinoIconGlyph.DailyBriefing, Translator.DailyBriefing_Menu);
+        _agenda = WinoIcons.ToggleButton(WinoIconGlyph.Calendar, Translator.AgendaPane_Title);
         _account.SetVisible(false);
         _whatsNew.SetVisible(false);
         _briefing.SetVisible(false);
+        _agenda.SetVisible(false);
 
         _header.SetCenteringPolicy(Adw.CenteringPolicy.Loose);
         _header.SetShowTitle(true);
@@ -134,6 +139,7 @@ internal sealed class ShellHeaderBar : IDisposable
         _header.PackEnd(_menu);
         _header.PackEnd(_account);
         _header.PackEnd(_whatsNew);
+        _header.PackEnd(_agenda);
         _header.PackEnd(_briefing);
 
         _subscriptions.Add(GtkSignals.OnClicked(_back, () => BackRequested?.Invoke()));
@@ -145,6 +151,10 @@ internal sealed class ShellHeaderBar : IDisposable
         _subscriptions.Add(GtkSignals.OnToggled(_briefing, () =>
         {
             if (!_applyingBriefing) BriefingRequested?.Invoke(_briefing);
+        }));
+        _subscriptions.Add(GtkSignals.OnToggled(_agenda, () =>
+        {
+            if (!_applyingAgenda) AgendaRequested?.Invoke();
         }));
         _subscriptions.Add(GtkSignals.OnClicked(_whatsNew, () => WhatsNewRequested?.Invoke()));
         _subscriptions.Add(GtkSignals.OnClicked(_account, () => AccountRequested?.Invoke(_account)));
@@ -184,6 +194,7 @@ internal sealed class ShellHeaderBar : IDisposable
     public event Action? SynchronizeRequested;
     public event Action<WinoApplicationMode>? ModeRequested;
     public event Action<Gtk.Widget>? BriefingRequested;
+    public event Action? AgendaRequested;
     public event Action? WhatsNewRequested;
     public event Action<Gtk.Widget>? AccountRequested;
 
@@ -248,6 +259,7 @@ internal sealed class ShellHeaderBar : IDisposable
         WinoA11y.LabelWithTooltip(_account, Translator.WinoAccount_Titlebar_SignedOutTitle);
         WinoA11y.LabelWithTooltip(_whatsNew, Translator.WhatsNew_ShellButtonTooltip);
         WinoA11y.LabelWithTooltip(_briefing, Translator.DailyBriefing_Menu);
+        WinoA11y.LabelWithTooltip(_agenda, Translator.AgendaPane_Title);
         _synchronize.SetDefaultLabel(synchronizeLabel);
         _modesBuilt = false;
         if (_currentMode is { } current) SetModes(current, _visibleModes);
@@ -322,6 +334,20 @@ internal sealed class ShellHeaderBar : IDisposable
         ApplyTrailingVisibility();
     }
 
+    /// <summary>The Agenda toggle: offered in Mail while Calendar settings turn the pane on, active while it is open.</summary>
+    public void SetAgenda(bool visible, bool isOpen)
+    {
+        if (_agenda.GetActive() != isOpen)
+        {
+            _applyingAgenda = true;
+            try { _agenda.SetActive(isOpen); }
+            finally { _applyingAgenda = false; }
+        }
+        if (_agendaVisible == visible) return;
+        _agendaVisible = visible;
+        ApplyTrailingVisibility();
+    }
+
     public void SetWhatsNewVisible(bool visible)
     {
         if (_whatsNewVisible == visible) return;
@@ -363,6 +389,7 @@ internal sealed class ShellHeaderBar : IDisposable
         SynchronizeRequested = null;
         ModeRequested = null;
         BriefingRequested = null;
+        AgendaRequested = null;
         WhatsNewRequested = null;
         AccountRequested = null;
         (_target as IShellSearchSuggestionTarget)?.SetSearchAnchor(null);
@@ -396,6 +423,8 @@ internal sealed class ShellHeaderBar : IDisposable
         $"searchSensitive={_search.GetSensitive()}",
         $"searchText={_search.GetText()}",
         $"briefingVisible={_briefing.GetVisible()}",
+        $"agendaVisible={_agenda.GetVisible()}",
+        $"agendaActive={_agenda.GetActive()}",
         $"whatsNewVisible={_whatsNew.GetVisible()}",
         $"accountVisible={_account.GetVisible()}",
         $"compact={_compact}",
@@ -437,6 +466,7 @@ internal sealed class ShellHeaderBar : IDisposable
     private void ApplyTrailingVisibility()
     {
         _briefing.SetVisible(_briefingVisible && !_compact);
+        _agenda.SetVisible(_agendaVisible && !_compact);
         _whatsNew.SetVisible(_whatsNewVisible && !_compact);
         _account.SetVisible(_accountVisible && !_compact);
     }
@@ -448,9 +478,10 @@ internal sealed class ShellHeaderBar : IDisposable
         var application = Gio.Application.GetDefault() as Gtk.Application;
         var builder = WinoMenus.Create();
         var whatsNewInOverflow = false;
-        if (_compact && (_briefingVisible || _whatsNewVisible || _accountVisible))
+        if (_compact && (_briefingVisible || _agendaVisible || _whatsNewVisible || _accountVisible))
         {
             if (_briefingVisible) AddAction(builder, application, Translator.DailyBriefing_Menu, AppActions.Briefing, WinoIconGlyph.DailyBriefing);
+            if (_agendaVisible) AddAction(builder, application, Translator.AgendaPane_Title, AppActions.Agenda, WinoIconGlyph.Calendar);
             if (_whatsNewVisible) AddAction(builder, application, Translator.WhatsNew_WindowTitle, AppActions.WhatsNew, WinoIconGlyph.Announcement);
             if (_accountVisible) AddAction(builder, application, Translator.WinoAccount_Titlebar_SignedOutTitle, AppActions.Account, WinoIconGlyph.Person);
             whatsNewInOverflow = _whatsNewVisible;

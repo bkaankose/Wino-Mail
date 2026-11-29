@@ -114,6 +114,7 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.IntelligenceDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.IntelligenceGalleryDebugActions.Register(application);
             Infrastructure.Diagnostics.BriefingDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.AgendaDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.WhatsNewDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.ComposeRewriteDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailContextMenuDebugActions.Register(application, () => _services);
