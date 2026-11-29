@@ -6,6 +6,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.Menus;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Reminders;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.Controls.Core;
 using Wino.Mail.Controls.UIKit.MailList;
@@ -242,7 +243,7 @@ public sealed partial class MailListPageViewController
                 var title = MailOperationDisplay.GetTitle(available.Operation);
                 if (string.IsNullOrEmpty(title)) continue;
                 var operation = available.Operation;
-                sheet.AddAction(UIAlertAction.Create(operation == MailOperation.Move ? $"{title}…" : title, UIAlertActionStyle.Default,
+                sheet.AddAction(UIAlertAction.Create(AsksForMore(operation) ? $"{title}…" : title, UIAlertActionStyle.Default,
                     _ => RunOperation(operation, items, composeTarget)));
             }
             bool allPinned = items.All(static item => item.MailCopy.IsPinned);
@@ -304,6 +305,13 @@ public sealed partial class MailListPageViewController
                 group.Add(CreateSubmenu(MailOperationMenuPlacement.CreateSubmenu, children, targets, composeTarget));
                 continue;
             }
+            if (available.Operation == MailOperation.Snooze)
+            {
+                MailOperationMenuItem? unsnooze = null;
+                if (index + 1 < actions.Length && actions[index + 1].Operation == MailOperation.Unsnooze) unsnooze = actions[++index];
+                group.Add(SnoozeSubmenu(available, unsnooze, targets));
+                continue;
+            }
             if (available.Operation == MailOperation.Seperator)
             {
                 if (group.Count > 0) elements.Add(PhoneBarItems.Inline(group.ToArray()));
@@ -315,7 +323,7 @@ public sealed partial class MailListPageViewController
             var title = MailOperationDisplay.GetTitle(available.Operation);
             if (string.IsNullOrEmpty(title)) continue;
             var operation = available.Operation;
-            group.Add(PhoneBarItems.Action(operation == MailOperation.Move ? $"{title}…" : title, MailOperationDisplay.GetGlyph(operation),
+            group.Add(PhoneBarItems.Action(AsksForMore(operation) ? $"{title}…" : title, MailOperationDisplay.GetGlyph(operation),
                 () => RunOperation(operation, targets, composeTarget), available.IsEnabled,
                 operation is MailOperation.SoftDelete or MailOperation.HardDelete));
         }
@@ -326,6 +334,52 @@ public sealed partial class MailListPageViewController
             () => Observe(ViewModel.ChangePinnedStatusAsync(targets, !allPinned)));
         elements.Add(PhoneBarItems.Inline(pin, CategoryMenu(targets)));
         return elements.ToArray();
+    }
+
+    private static bool AsksForMore(MailOperation operation) => operation is MailOperation.Move or MailOperation.Snooze or MailOperation.BlockSender;
+
+    /// <summary>
+    /// The Snooze submenu (Windows MailContextFlyoutBuilder.CreateSnoozeItem, Mac SnoozeMenuItem): Unsnooze for a snoozed
+    /// conversation, the presets with their time as the subtitle, and "Pick a date and time", which opens the Snooze until
+    /// sheet with the calendar shown.
+    /// </summary>
+    private UIMenu SnoozeSubmenu(MailOperationMenuItem snooze, MailOperationMenuItem? unsnooze, IReadOnlyList<MailItemViewModel> targets)
+    {
+        var groups = new List<UIMenuElement>();
+        if (unsnooze is not null)
+            groups.Add(PhoneBarItems.Inline(PhoneBarItems.Action(MailOperationDisplay.GetTitle(MailOperation.Unsnooze), MailOperationDisplay.GetGlyph(MailOperation.Unsnooze),
+                () => RunSnooze(MailOperation.Unsnooze, targets, null, false), unsnooze.IsEnabled)));
+
+        var now = DateTime.Now;
+        var presets = new List<UIMenuElement>();
+        foreach (var preset in SnoozePresets.ForMail(now))
+        {
+            var untilUtc = DateTime.SpecifyKind(preset.Local, DateTimeKind.Local).ToUniversalTime();
+            var action = PhoneBarItems.Action(preset.Title, WinoIconGlyph.Clock, () => RunSnooze(MailOperation.Snooze, targets, untilUtc, false), snooze.IsEnabled);
+            action.Subtitle = SnoozePresets.FormatShort(preset.Local, now);
+            presets.Add(action);
+        }
+        groups.Add(PhoneBarItems.Inline(presets.ToArray()));
+        groups.Add(PhoneBarItems.Inline(PhoneBarItems.Action($"{Translator.ToDoPage_ReminderPickDateTime}…", WinoIconGlyph.Calendar,
+            () => RunSnooze(MailOperation.Snooze, targets, null, true), snooze.IsEnabled)));
+
+        return UIMenu.Create(MailOperationDisplay.GetTitle(MailOperation.Snooze), WinoIcons.TemplateImage(MailOperationDisplay.GetGlyph(MailOperation.Snooze), 18),
+            UIMenuIdentifier.None, default, groups.ToArray());
+    }
+
+    private void RunSnooze(MailOperation operation, IReadOnlyList<MailItemViewModel> targets, DateTime? untilUtc, bool pickCustom)
+        => Observe(RunSnoozeAsync(operation, targets, untilUtc, pickCustom));
+
+    private async Task RunSnoozeAsync(MailOperation operation, IReadOnlyList<MailItemViewModel> targets, DateTime? untilUtc, bool pickCustom)
+    {
+        if (targets.Count == 0) return;
+        await ViewModel.ExecuteMailOperationAsync(new MailOperationPreperationRequest(operation, targets.Select(static item => item.MailCopy))
+        {
+            SnoozeUntilUtc = untilUtc,
+            StartSnoozeAtCustomTime = pickCustom
+        });
+        // Snoozed rows leave the list; the selection they were picked from has nothing left to act on.
+        if (_selectionMode && !_released) ViewModel.IsMultiSelectionModeEnabled = false;
     }
 
     /// <summary>The Create submenu (Task, Event) that sits below Move.</summary>

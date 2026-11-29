@@ -14,7 +14,7 @@ namespace Wino.Mail.Controls.UIKit.MailList;
 /// The Wino mail row as a table cell (UIKit twin of the AppKit <c>WinoMailRowView</c> and <c>WinoMailTableRowView</c>),
 /// laid out like the Windows MailListItemTemplates: a highlight box inset by <see cref="WinoMailRowMetrics.RowGap"/> that
 /// holds the selection pill, the avatar, then three lines. Line 1: nickname, draft tag, sender (bold when unread),
-/// thread count, then the pin, attachment and flag glyphs. Line 2: thread chevron, subject (semibold accent when
+/// thread count, then the pin, snoozed, ignored, attachment and flag glyphs. Line 2: thread chevron, subject (semibold accent when
 /// unread), the date and the unread dot. Line 3: the preview. Detailed rows add a wrapping tile row; compact rows
 /// collapse the tiles into line 1. Select mode shows a round check before the avatar. Swipe actions belong to the
 /// page (UITableViewDelegate); the iPad pointer can show the hover actions when <see cref="HoverActionsEnabled"/> is set.
@@ -41,6 +41,8 @@ public class WinoMailRowCell : UITableViewCell
     private readonly WinoIconView _pinGlyph;
     private readonly WinoIconView _attachmentGlyph;
     private readonly WinoIconView _flagGlyph;
+    private readonly WinoIconView _snoozeGlyph;
+    private readonly WinoIconView _ignoredGlyph;
     private readonly UIActivityIndicatorView _busy;
     private readonly UIStackView _line2;
     private readonly UIButton _chevron;
@@ -141,10 +143,12 @@ public class WinoMailRowCell : UITableViewCell
         _pinGlyph = new WinoIconView(WinoIconGlyph.Pin, 12, WinoStyle.SecondaryText) { Hidden = true };
         _attachmentGlyph = new WinoIconView(WinoIconGlyph.Attachment, 14, WinoStyle.Hex(0xFDCB6E)) { Hidden = true };
         _flagGlyph = new WinoIconView(WinoIconGlyph.Flag, 14, WinoStyle.Hex(0xE74C3C)) { Hidden = true };
+        _snoozeGlyph = new WinoIconView(WinoIconGlyph.Clock, 14, WinoStyle.SecondaryText) { Hidden = true };
+        _ignoredGlyph = new WinoIconView(WinoIconGlyph.Ignore, 14, WinoStyle.SecondaryText) { Hidden = true };
         _busy = new UIActivityIndicatorView(UIActivityIndicatorViewStyle.Medium) { HidesWhenStopped = true, TranslatesAutoresizingMaskIntoConstraints = false };
         _busy.Transform = CGAffineTransform.MakeScale(0.6f, 0.6f);
         WinoLayout.Size(_busy, 12, 12);
-        _indicators = WinoLayout.Insets(WinoLayout.HStack(4, _compactTiles, _pinGlyph, _attachmentGlyph, _flagGlyph, _busy), 0, 4, 0, 0);
+        _indicators = WinoLayout.Insets(WinoLayout.HStack(4, _compactTiles, _pinGlyph, _snoozeGlyph, _ignoredGlyph, _attachmentGlyph, _flagGlyph, _busy), 0, 4, 0, 0);
         WinoLayout.Priorities(_indicators, UILayoutConstraintAxis.Horizontal, 1000, 1000);
         _line1 = WinoLayout.HStack(4, _nicknameLeft, _draftTag, _sender, _threadCount, _nicknameRight, _indicators);
         _line1.Distribution = UIStackViewDistribution.Fill;
@@ -437,6 +441,8 @@ public class WinoMailRowCell : UITableViewCell
         _pinGlyph.PointSize = WinoStyle.ScaledIcon(12, TraitCollection);
         _attachmentGlyph.PointSize = WinoStyle.ScaledIcon(14, TraitCollection);
         _flagGlyph.PointSize = WinoStyle.ScaledIcon(14, TraitCollection);
+        _snoozeGlyph.PointSize = WinoStyle.ScaledIcon(14, TraitCollection);
+        _ignoredGlyph.PointSize = WinoStyle.ScaledIcon(14, TraitCollection);
         _avatar.Image = model.Picture;
         _avatar.SetIdentity(string.IsNullOrWhiteSpace(model.Sender) ? model.SenderAddress : model.Sender,
             string.IsNullOrWhiteSpace(model.SenderAddress) ? model.Sender : model.SenderAddress);
@@ -451,6 +457,8 @@ public class WinoMailRowCell : UITableViewCell
         _pinGlyph.Hidden = !model.IsPinned;
         _attachmentGlyph.Hidden = !model.HasAttachments;
         _flagGlyph.Hidden = !model.IsFlagged;
+        _snoozeGlyph.Hidden = string.IsNullOrEmpty(model.SnoozeText);
+        _ignoredGlyph.Hidden = string.IsNullOrEmpty(model.IgnoredText);
         if (model.IsBusy) _busy.StartAnimating();
         else _busy.StopAnimating();
 

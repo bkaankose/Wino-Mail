@@ -27,6 +27,7 @@ public sealed partial class MailListPageViewController
     private readonly UITableView _table = new(default, UITableViewStyle.Plain) { TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly Dictionary<string, MailListRow> _rowsByKey = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _sectionTitles = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _backFromSnoozeSections = new(StringComparer.Ordinal);
     private readonly HashSet<string> _selectionKeys = new(StringComparer.Ordinal);
     private readonly WinoPivotBar _pivotBar = new() { FillsWidth = true };
     private readonly UIButton _filterButton = new(UIButtonType.System) { ShowsMenuAsPrimaryAction = true, TranslatesAutoresizingMaskIntoConstraints = false };
@@ -309,6 +310,7 @@ public sealed partial class MailListPageViewController
         }
         _rowsByKey.Clear();
         _sectionTitles.Clear();
+        _backFromSnoozeSections.Clear();
         if (_dataSource is not null) _dataSource.ApplySnapshotUsingReloadData(new NSDiffableDataSourceSnapshot<NSString, NSString>());
     }
 
@@ -501,8 +503,11 @@ public sealed partial class MailListPageViewController
         _loadingState.Hidden = !loading;
         if (loading) _loadingSpinner?.StartAnimating();
         else _loadingSpinner?.StopAnimating();
-        _emptyState.Title.Text = ViewModel.IsInSearchMode ? Translator.NoMessageCrieteria : Translator.NoMessageEmptyFolder;
-        _emptyState.Icon.Icon = ViewModel.IsInSearchMode ? WinoIconGlyph.Find : WinoIconGlyph.Mail;
+        bool searching = ViewModel.IsInSearchMode;
+        _emptyState.Title.Text = searching ? Translator.NoMessageCrieteria : ViewModel.EmptyFolderText;
+        _emptyState.Icon.Icon = searching ? WinoIconGlyph.Find : ViewModel.IsSnoozedView ? WinoIconGlyph.Clock : WinoIconGlyph.Mail;
+        _emptyState.Caption.Text = Translator.MailSnooze_EmptyDescription;
+        _emptyState.Caption.Hidden = searching || !ViewModel.IsSnoozedView;
         _emptyState.Hidden = !(empty && !ViewModel.IsInitializingFolder);
     }
 
@@ -557,6 +562,7 @@ public sealed partial class MailListPageViewController
         int previousFirst = FirstSelectedPosition();
         _rowsByKey.Clear();
         _sectionTitles.Clear();
+        _backFromSnoozeSections.Clear();
         var snapshot = new NSDiffableDataSourceSnapshot<NSString, NSString>();
         bool grouped = (ViewModel.MailListOptions?.GroupMode ?? MailListGroupMode.Date) != MailListGroupMode.None;
         int sectionIndex = 0;
@@ -574,6 +580,7 @@ public sealed partial class MailListPageViewController
             }
             if (items.Count == 0) continue;
             _sectionTitles[sectionKey] = title;
+            if (grouped && group.Key is MailListProjectionGroupKey { IsBackFromSnooze: true }) _backFromSnoozeSections.Add(sectionKey);
             var section = new NSString(sectionKey);
             snapshot.AppendSections([section]);
             snapshot.AppendItems(items.ToArray(), section);
@@ -833,6 +840,9 @@ public sealed partial class MailListPageViewController
             || !_sectionTitles.TryGetValue(identifier.ToString(), out var title) || string.IsNullOrEmpty(title)) return new UIView();
         var header = tableView.DequeueReusableHeaderFooterView(WinoMailGroupHeaderView.ReuseIdentifier) as WinoMailGroupHeaderView ?? new WinoMailGroupHeaderView();
         header.Title = title;
+        bool backFromSnooze = _backFromSnoozeSections.Contains(identifier.ToString());
+        header.SetAction(backFromSnooze ? Translator.MailListGroup_BackFromSnoozeHide : null,
+            backFromSnooze ? () => ViewModel.HideBackFromSnoozeCommand.Execute(null) : null);
         header.RefreshTheme();
         return header;
     }

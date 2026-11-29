@@ -7,16 +7,15 @@ using CommunityToolkit.Mvvm.Messaging;
 using UserNotifications;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
-using Wino.Platform.Apple.Services;
 
-namespace Wino.Mail.MacOS.Infrastructure;
+namespace Wino.Platform.Apple.Services;
 
 /// <summary>
-/// Hands the wake time of every snoozed conversation to the notification center, the way
-/// <see cref="MacCalendarReminderScheduler"/> plans calendar reminders, so the notification fires while Wino is closed
-/// (Windows MailSnoozeToastScheduler). The plan is rebuilt at start and after every snooze change.
+/// Hands the wake time of every snoozed conversation to the notification center, the way the Mac plans calendar
+/// reminders, so the notification fires while Wino is closed on the Mac, iPhone and iPad (Windows
+/// MailSnoozeToastScheduler). The plan is rebuilt at start and after every snooze change.
 /// </summary>
-public sealed class MacMailSnoozeScheduler : IRecipient<MailSnoozeChanged>
+public sealed class AppleMailSnoozeScheduler : IRecipient<MailSnoozeChanged>
 {
     private const string IdentifierPrefix = "mail-snooze-";
 
@@ -31,7 +30,7 @@ public sealed class MacMailSnoozeScheduler : IRecipient<MailSnoozeChanged>
     private readonly SemaphoreSlim _planLock = new(1, 1);
     private int _isStarted;
 
-    public MacMailSnoozeScheduler(IMailSnoozeService snoozeService, INotificationBuilder notificationBuilder, IMessenger messenger)
+    public AppleMailSnoozeScheduler(IMailSnoozeService snoozeService, INotificationBuilder notificationBuilder, IMessenger messenger)
     {
         _snoozeService = snoozeService;
         _builder = notificationBuilder as AppleNotificationBuilder;

@@ -120,7 +120,7 @@ internal static class Composition
         services.AddSingleton<INotificationSoundProvider>(provider => provider.GetRequiredService<AppleNotificationSounds>());
         services.AddSingleton<INotificationBuilder, AppleNotificationBuilder>();
         services.AddSingleton<MacCalendarReminderScheduler>();
-        services.AddSingleton<MacMailSnoozeScheduler>();
+        services.AddSingleton<AppleMailSnoozeScheduler>();
         // WinoRelay on the Mac is socket-only: no push token is registered, so nothing arrives while the app is not running.
         services.AddSingleton<IPushRelayDeviceIdentityStore, SecureItemPushRelayDeviceIdentityStore>();
         services.AddSingleton<IPushRelayDeviceInfo, MacPushRelayDeviceInfo>();
