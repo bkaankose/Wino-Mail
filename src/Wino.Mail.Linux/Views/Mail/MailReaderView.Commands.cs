@@ -163,7 +163,7 @@ internal sealed partial class MailReaderView
                 continue;
             }
             builder.Item(title, () => RunOperation(item), item.IsEnabled, Accelerator(shortcuts, item.Operation), MailOperationDisplay.GetGlyph(item.Operation),
-                item.Operation is MailOperation.SoftDelete or MailOperation.HardDelete or MailOperation.DiscardLocalDraft);
+                item.Operation is MailOperation.SoftDelete or MailOperation.HardDelete or MailOperation.DiscardLocalDraft or MailOperation.BlockSender);
         }
         if (secondary.Length == 0) return;
         builder.Separator();

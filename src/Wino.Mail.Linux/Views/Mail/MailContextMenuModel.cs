@@ -134,7 +134,7 @@ internal static class MailContextMenuModel
         if (string.IsNullOrEmpty(title)) return null;
         var accelerator = action.IsEnabled || Array.IndexOf(AcceleratedWhenEnabled, operation) < 0 ? commands.Accelerator(operation) : null;
         return new MailMenuEntry(title, () => commands.RunOperation(operation, null), action.IsEnabled, Accelerator: accelerator,
-            Glyph: MailOperationDisplay.GetGlyph(operation), IsDestructive: operation is MailOperation.SoftDelete or MailOperation.HardDelete or MailOperation.DiscardLocalDraft);
+            Glyph: MailOperationDisplay.GetGlyph(operation), IsDestructive: operation is MailOperation.SoftDelete or MailOperation.HardDelete or MailOperation.DiscardLocalDraft or MailOperation.BlockSender);
     }
 
     /// <summary>Consecutive actions with the same submenu placement (Create: Task, Event) form one submenu, as on Windows and macOS.</summary>

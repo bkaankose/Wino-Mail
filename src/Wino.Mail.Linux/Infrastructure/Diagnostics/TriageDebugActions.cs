@@ -6,15 +6,18 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Menus;
 using Wino.Mail.Linux.Views;
+using Wino.Mail.Linux.Views.Dialogs;
 using Wino.Mail.Linux.Views.Mail;
 
 namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 
 /// <summary>
 /// <c>debug-triage</c> <c>as</c> on the selected mails of <see cref="MailListView.DebugCurrent"/>, through the same request
-/// the context menu sends: <c>['ignore']</c>, <c>['stop-ignoring']</c>; <c>['infobar-action']</c> clicks the action
+/// the context menu sends: <c>['ignore']</c>, <c>['stop-ignoring']</c>, <c>['block']</c> (opens Block {address}?),
+/// <c>['unblock']</c>; <c>['block-dialog-state', path]</c>, <c>['block-dialog-check', 'on'|'off']</c>,
+/// <c>['block-dialog-confirm']</c> and <c>['block-dialog-cancel']</c> drive the open alert; <c>['infobar-action']</c> clicks the action
 /// button of the main window's info bar (Stop ignoring, Undo, Configure); <c>['state', path]</c> writes the selection's
-/// conversations and whether each is ignored, the triage items of the shared context menu and of the open reader's
+/// conversations, whether each is ignored and its sender blocked, the triage items of the shared context menu and of the open reader's
 /// More menu, and the info bar.
 /// </summary>
 internal static class TriageDebugActions
@@ -41,6 +44,28 @@ internal static class TriageDebugActions
                 case "stop-ignoring":
                     result = Start(Request(MailOperation.StopIgnoring));
                     break;
+                case "block":
+                    result = Start(Request(MailOperation.BlockSender));
+                    break;
+                case "unblock":
+                    result = Start(Request(MailOperation.UnblockSender));
+                    break;
+                case "block-dialog-state":
+                    result = BlockSenderDialog.Debug?.Describe() ?? "no dialog";
+                    DebugActions.WriteText(Argument(arguments, 1), result + "\n");
+                    break;
+                case "block-dialog-check":
+                    (BlockSenderDialog.Debug ?? throw new InvalidOperationException("No Block sender alert is open.")).SetMoveExisting(Argument(arguments, 1) == "on");
+                    result = BlockSenderDialog.Debug?.Describe() ?? string.Empty;
+                    break;
+                case "block-dialog-confirm":
+                    (BlockSenderDialog.Debug ?? throw new InvalidOperationException("No Block sender alert is open.")).Respond(true);
+                    result = "Block sender pressed";
+                    break;
+                case "block-dialog-cancel":
+                    (BlockSenderDialog.Debug ?? throw new InvalidOperationException("No Block sender alert is open.")).Respond(false);
+                    result = "cancelled";
+                    break;
                 case "infobar-action":
                     result = ClickInfoBarAction(window);
                     break;
@@ -49,7 +74,7 @@ internal static class TriageDebugActions
                     DebugActions.WriteText(Argument(arguments, 1), result);
                     break;
                 default:
-                    throw new ArgumentException("Verbs: ignore, stop-ignoring, infobar-action, state.");
+                    throw new ArgumentException("Verbs: ignore, stop-ignoring, block, unblock, block-dialog-state, block-dialog-check, block-dialog-confirm, block-dialog-cancel, infobar-action, state.");
             }
             Serilog.Log.Information("Debug action: triage {Verb}: {Result}", verb, result);
         }
@@ -95,6 +120,7 @@ internal static class TriageDebugActions
     {
         var text = new StringBuilder();
         var ignored = provider.GetRequiredService<IIgnoredThreadService>();
+        var blocks = provider.GetRequiredService<ISenderBlockService>();
         if (MailListView.DebugCurrent is { } view)
         {
             var mails = view.ViewModel.SelectedItems.Select(static item => item.MailCopy).ToList();
@@ -103,7 +129,8 @@ internal static class TriageDebugActions
             {
                 text.Append("mail ").Append(mail.Subject).Append(" | from=").Append(mail.FromAddress).Append(" | thread=").Append(mail.ThreadId ?? "-")
                     .Append(" | folder=").Append(mail.AssignedFolder?.SpecialFolderType.ToString() ?? "-")
-                    .Append(" | ignored=").Append(ignored.IsIgnored(mail));
+                    .Append(" | ignored=").Append(ignored.IsIgnored(mail))
+                    .Append(" | sender_blocked=").Append(mail.AssignedAccount is { } account && blocks.IsBlocked(account.Id, mail.FromAddress));
                 text.AppendLine();
             }
             if (mails.Count > 0)
