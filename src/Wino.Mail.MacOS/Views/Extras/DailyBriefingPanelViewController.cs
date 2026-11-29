@@ -2,7 +2,6 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using AppKit;
-using CoreAnimation;
 using CoreGraphics;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
@@ -15,7 +14,7 @@ using Wino.Mail.ViewModels.Data;
 namespace Wino.Mail.MacOS.Views.Extras;
 
 /// <summary>
-/// The Daily briefing panel (Windows DailyBriefingPanel): 400pt wide, solid secondary background,
+/// The Daily briefing panel (Windows DailyBriefingPanel): 400pt wide, the popover material over the page,
 /// top-left radius 8, stroke and shadow; a 48pt header, the 40pt day strip and the card list or one
 /// of the loading, empty, filtered, unavailable and error states. The panel loads when its view
 /// becomes visible and marks the briefing viewed when it is hidden or removed, so the shell can
@@ -24,9 +23,6 @@ namespace Wino.Mail.MacOS.Views.Extras;
 public sealed class DailyBriefingPanelViewController : NSViewController
 {
     public const double PanelWidth = 400;
-
-    /// <summary>Windows SolidBackgroundFillColorSecondary.</summary>
-    private static NSColor PanelFill => WinoStyle.Dynamic(WinoStyle.Hex(0xF6F6F7), WinoStyle.Hex(0x2B2B2E));
 
     private readonly DailyBriefingPanelViewModel _viewModel;
     private readonly IDispatcher _dispatcher;
@@ -69,13 +65,7 @@ public sealed class DailyBriefingPanelViewController : NSViewController
         var root = new PanelRootView(this);
         root.WidthAnchor.ConstraintEqualTo((nfloat)PanelWidth).Active = true;
         WinoAccessibility.Label(root, Translator.DailyBriefing_Title);
-        var surface = new WinoSurfaceView
-        {
-            CornerRadius = WinoStyle.ZoneRadius,
-            Corners = CACornerMask.MinXMinYCorner,
-            Fill = PanelFill,
-            Stroke = WinoStyle.ZoneStroke
-        };
+        var surface = new SidePanelSurfaceView();
         WinoLayout.Fill(surface, root);
 
         // Header: glyph, title, show-ignored toggle, close (48pt, padding 16/8).
