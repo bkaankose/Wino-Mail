@@ -7,7 +7,7 @@ using Wino.Mail.Linux.Infrastructure.Diagnostics;
 
 namespace Wino.Mail.Linux.Views.Calendar;
 
-/// <summary>Debug verbs of the page: <c>info</c>, <c>type</c>, <c>prev</c>, <c>next</c>, <c>today</c>, <c>date</c>, <c>calendars</c>, <c>check</c>, <c>due</c>, <c>due-complete i</c>.</summary>
+/// <summary>Debug verbs of the page: <c>info</c>, <c>type</c>, <c>prev</c>, <c>next</c>, <c>today</c>, <c>date</c>, <c>calendars</c>, <c>check</c>, <c>due</c>, <c>due-complete i</c>, <c>toolbar [week-menu|more]</c>.</summary>
 internal sealed partial class CalendarPageView
 {
     partial void RegisterDetailsDebugVerbs();
@@ -37,6 +37,12 @@ internal sealed partial class CalendarPageView
                 return "ok";
             }));
             Bindings.Own(CalendarDebugActions.AddVerb("calendars", _ => DebugCalendars()));
+            Bindings.Own(CalendarDebugActions.AddVerb("toolbar", args =>
+            {
+                if (args.Length > 0 && args[0] == "week-menu") _toolbar.OpenWeekMenu();
+                else if (args.Length > 0 && args[0] == "more") _toolbar.OpenMore();
+                return $"{_toolbar.Describe()} vmWeekViewType={ViewModel.WeekViewType}";
+            }));
             Bindings.Own(CalendarDebugActions.AddVerb("due", _ => DebugDescribeDueTasks()));
             Bindings.Own(CalendarDebugActions.AddVerb("due-complete", args => args.Length > 0 && int.TryParse(args[0], out var index) ? DebugCompleteDueTask(index) : "usage: due-complete i"));
             Bindings.Own(CalendarDebugActions.AddVerb("check", args =>

@@ -126,6 +126,7 @@ public static class WinoCssClass
     public const string CalendarRange = "wino-calendar-range";
     public const string CalendarArrow = "wino-calendar-arrow";
     public const string CalendarArrowMonth = "wino-calendar-arrow-month";
+    public const string CalendarWeekMenu = "wino-calendar-week-menu";
     public const string CalendarDetailsFloating = "wino-calendar-details-floating";
     public const string CalendarGroupName = "wino-calendar-group-name";
     public const string CalendarSyncBar = "wino-calendar-sync-bar";
