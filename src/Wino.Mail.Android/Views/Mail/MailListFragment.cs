@@ -128,12 +128,12 @@ public sealed partial class MailListFragment : WinoFragment<MailListPageViewMode
 
         _briefing = MainApplication.Services?.GetService<Extras.AndroidDailyBriefingPresenter>();
         BuildMenu(context);
+        Extras.DailyBriefingToolbarAction.Attach(_toolbar, Bindings, () => IsCompact);
         _toolbar.MenuItemClick += (_, args) =>
         {
             switch (args.Item?.ItemId)
             {
                 case MenuFilter: ShowFilters(_toolbar.FindViewById(MenuFilter) ?? _toolbar); break;
-                case MenuBriefing: _briefing?.Show(context, IsCompact); break;
                 case MenuSelect: StartSelectionMode(null); break;
                 case MenuSelectAll: ToggleSelectAll(); break;
             }
@@ -148,18 +148,6 @@ public sealed partial class MailListFragment : WinoFragment<MailListPageViewMode
             _shell.Changed += changed;
             Bindings.Own(new ActionDisposable(() => _shell.Changed -= changed));
         }
-        if (_briefing is { } presenter)
-        {
-            EventHandler briefingChanged = (_, _) => UpdateBriefingItem();
-            presenter.StateChanged += briefingChanged;
-            Bindings.Own(new ActionDisposable(() =>
-            {
-                presenter.StateChanged -= briefingChanged;
-                // The sheet belongs to the mail surface it was opened over (Windows closes it on a mode switch).
-                presenter.Close();
-            }));
-        }
-        UpdateBriefingItem();
         UpdateTitle();
     }
 
@@ -173,43 +161,13 @@ public sealed partial class MailListFragment : WinoFragment<MailListPageViewMode
         menu.Clear();
         // The filter lives behind this icon; it fills while a filter other than All is on.
         menu.Add(0, MenuFilter, 0, Translator.Accessibility_FilterMessages)?.SetShowAsAction(ShowAsAction.Always);
-        // Daily briefing (Windows title-bar button in Mail mode): only while the shared entitlement rule offers it.
-        menu.Add(0, MenuBriefing, 0, Translator.DailyBriefing_Menu)?.SetShowAsAction(ShowAsAction.Always);
+        Extras.DailyBriefingToolbarAction.Add(menu);
         menu.Add(0, MenuSelect, 1, Translator.Buttons_Multiselect);
-        UpdateBriefingItem();
+        if (_toolbar is not null) Extras.DailyBriefingToolbarAction.Update(_toolbar, _briefing);
         UpdateFilterChip();
     }
 
-    /// <summary>Shows the briefing action while it is available, with the unseen dot (Windows DailyBriefingUnseenBadge).</summary>
-    private void UpdateBriefingItem()
-    {
-        if (_toolbar?.Menu?.FindItem(MenuBriefing) is not { } item || _toolbar.Context is not { } context) return;
-        bool available = _briefing?.IsAvailable == true;
-        item.SetVisible(available);
-        if (!available) return;
-        var glyph = WinoIcons.Drawable(context, WinoIconGlyph.WeatherSunny, WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph), WinoColors.SecondaryText(context));
-        if (_briefing?.HasUnseenItems == true)
-        {
-            var dot = new global::Android.Graphics.Drawables.GradientDrawable();
-            dot.SetShape(global::Android.Graphics.Drawables.ShapeType.Oval);
-            dot.SetColor(WinoColors.Accent(context));
-            int size = WinoTokens.Px(context, Resource.Dimension.wino_m3_briefing_new_dot);
-            dot.SetSize(size, size);
-            var layers = new global::Android.Graphics.Drawables.LayerDrawable([glyph, dot]);
-            int offset = glyph.IntrinsicWidth - size;
-            layers.SetLayerInset(1, offset, 0, 0, offset);
-            item.SetIcon(layers);
-            AndroidX.Core.View.MenuItemCompat.SetContentDescription(item, Translator.DailyBriefing_Menu + ", " + Translator.DailyBriefing_New);
-        }
-        else
-        {
-            item.SetIcon(glyph);
-            AndroidX.Core.View.MenuItemCompat.SetContentDescription(item, Translator.DailyBriefing_Menu);
-        }
-    }
-
     private const int MenuFilter = 2;
-    private const int MenuBriefing = 6;
     private const int MenuSelect = 3;
 
     /// <summary>"Search in <folder>" names the folder in place of a title; a finished synchronization stops pull to refresh.</summary>

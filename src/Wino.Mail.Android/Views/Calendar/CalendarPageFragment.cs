@@ -128,6 +128,11 @@ public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageView
         // The compact layout has the range title (date picker option B); wider layouts the period header.
         if (view.FindViewById(Resource.Id.calendar_title) is not null) BuildPhone(view, context, viewModel);
         else BuildSurface(view, context, viewModel);
+        if (_toolbar is not null)
+        {
+            Extras.DailyBriefingToolbarAction.Add(_toolbar.Menu);
+            Extras.DailyBriefingToolbarAction.Attach(_toolbar, Bindings, () => Chrome?.WidthClass is null or WindowWidthClass.Compact);
+        }
 
         // A details item left over from a details page that closed while this view was away (compact widths) is stale.
         if (viewModel.DisplayDetailsCalendarItemViewModel is not null && _navigation?.RenderingEntry is null)

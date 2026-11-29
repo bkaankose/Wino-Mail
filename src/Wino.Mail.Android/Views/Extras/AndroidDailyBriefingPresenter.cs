@@ -132,8 +132,8 @@ public sealed class AndroidDailyBriefingPresenter : IDisposable,
     }
 
     /// <summary>
-    /// "Open briefing" from Settings (Windows ShellWindow, Mac WinoAppShellViewController): Settings closes, Mail becomes
-    /// the active mode, and the sheet opens over the mail list once the shell is back on screen.
+    /// "Open briefing" from Settings (Windows ShellWindow, Mac WinoAppShellViewController): Settings closes and the sheet
+    /// opens over the current mode once the shell is back on screen.
     /// </summary>
     public void Receive(DailyBriefingOpenRequested message) => _ = OpenRequestedAsync();
 
@@ -143,8 +143,8 @@ public sealed class AndroidDailyBriefingPresenter : IDisposable,
         {
             if (_services.GetService<Infrastructure.AndroidNavigationService>() is not { } navigation) return;
             await ((Wino.Mail.ViewModels.Navigation.INavigationHost)navigation).CloseSettingsAsync();
-            if (!await navigation.EnsureShellAsync(Wino.Core.Domain.Enums.WinoApplicationMode.Mail)) return;
-            // The shell's panes are placed after the mode switch settles, so the sheet opens on the next main-thread turn.
+            if (!navigation.IsShellReady && !await navigation.EnsureShellAsync(navigation.ActiveMode)) return;
+            // The shell's panes are placed after Settings closes, so the sheet opens on the next main-thread turn.
             await _dispatcher.ExecuteOnUIThread(() =>
             {
                 if (navigation.Activity is not { IsDestroyed: false } activity) return;

@@ -149,6 +149,8 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
         menu.Add(0, MenuNewContact, 1, Translator.ContactsPane_NewContact);
         menu.Add(0, MenuNewList, 2, Translator.ContactsPane_NewAddressList);
         menu.Add(0, MenuNewAddressBook, 3, Translator.ContactsPane_NewAddressBook);
+        Extras.DailyBriefingToolbarAction.Add(menu);
+        Extras.DailyBriefingToolbarAction.Attach(_toolbar, Bindings, () => Chrome?.WidthClass is null or WindowWidthClass.Compact);
         _toolbar.MenuItemClick += (_, args) =>
         {
             switch (args.Item?.ItemId)

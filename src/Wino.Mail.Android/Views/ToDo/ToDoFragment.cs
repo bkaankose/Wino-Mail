@@ -153,6 +153,8 @@ public sealed class ToDoFragment : WinoFragment<ToDoPageViewModel>
         options?.SetIcon(Resource.Drawable.wino_ic_more_vert);
         if (options is not null) AndroidX.Core.View.MenuItemCompat.SetIconTintList(options, global::Android.Content.Res.ColorStateList.ValueOf(WinoColors.SecondaryText(context)));
         options?.SetShowAsAction(ShowAsAction.Always);
+        Extras.DailyBriefingToolbarAction.Add(menu);
+        Extras.DailyBriefingToolbarAction.Attach(_toolbar, Bindings, () => IsCompact);
         _toolbar.MenuItemClick += (_, args) =>
         {
             if (args.Item?.ItemId == MenuOptions) ShowOptions(_toolbar.FindViewById(MenuOptions) ?? _toolbar, viewModel);
