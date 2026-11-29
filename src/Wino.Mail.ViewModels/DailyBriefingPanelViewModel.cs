@@ -17,6 +17,7 @@ using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Requests;
+using Wino.Mail.ViewModels.Activation;
 using Wino.Mail.ViewModels.Data;
 using Wino.Core.Domain.Messaging.Client.Mails;
 using Wino.Core.Domain.Messaging.UI;
@@ -46,6 +47,8 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
     private readonly IMimeFileService _mimeFileService;
     private readonly IWinoRequestDelegator _requestDelegator;
     private readonly IClipboardService _clipboardService;
+    private readonly IApplicationShellHost _shellHost;
+    private readonly INotificationResponseNavigator _mailNavigator;
 
     /// <summary>How many days the date strip offers, today included.</summary>
     public const int DayCount = 7;
@@ -107,6 +110,8 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
         IMimeFileService mimeFileService,
         IWinoRequestDelegator requestDelegator,
         IClipboardService clipboardService,
+        IApplicationShellHost shellHost,
+        INotificationResponseNavigator mailNavigator,
         IMessenger messenger)
     {
         _messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
@@ -119,6 +124,8 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
         _mimeFileService = mimeFileService;
         _requestDelegator = requestDelegator;
         _clipboardService = clipboardService;
+        _shellHost = shellHost;
+        _mailNavigator = mailNavigator;
         IsShowingIgnored = preferencesService.IsDailyBriefingShowingIgnored;
         _messenger.Register<IntelligenceVisibilityChanged>(this);
         _messenger.Register<IntelligenceMetadataChanged>(this);
@@ -341,7 +348,7 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
                 await CopyVerificationCodeAsync(item).ConfigureAwait(false);
                 break;
             default:
-                await _dispatcher.ExecuteOnUIThread(() => OpenItem(item)).ConfigureAwait(false);
+                await OpenItemAsync(item).ConfigureAwait(false);
                 break;
         }
     }
@@ -361,7 +368,7 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
             var mailCopy = await _mailService.GetSingleMailItemAsync(item.MailUniqueId).ConfigureAwait(false);
             if (mailCopy?.AssignedAccount is null || mailCopy.FileId == Guid.Empty)
             {
-                await _dispatcher.ExecuteOnUIThread(() => OpenItem(item)).ConfigureAwait(false);
+                await OpenItemAsync(item).ConfigureAwait(false);
                 return;
             }
 
@@ -370,7 +377,7 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
                 .ConfigureAwait(false);
             if (mimeInformation?.MimeMessage is null)
             {
-                await _dispatcher.ExecuteOnUIThread(() => OpenItem(item)).ConfigureAwait(false);
+                await OpenItemAsync(item).ConfigureAwait(false);
                 return;
             }
 
@@ -384,14 +391,32 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
                 },
             };
 
+            // The mail list opens the composer for a new draft only while Mail is shown. From another mode the
+            // draft opens the way a notification reply does: Mail on the account's Drafts folder, then the composer.
+            var isMailShown = false;
+            await _dispatcher.ExecuteOnUIThread(() =>
+            {
+                CloseRequested?.Invoke(this, EventArgs.Empty);
+                isMailShown = _shellHost.IsShellActive(WinoApplicationMode.Mail);
+            }).ConfigureAwait(false);
+
+            if (!isMailShown && !await _mailNavigator.ShowDraftsAsync(mailCopy.AssignedAccount.Id).ConfigureAwait(false))
+            {
+                return;
+            }
+
             var (draftMailCopy, draftBase64MimeMessage) = await _mailService
                 .CreateDraftAsync(mailCopy.AssignedAccount.Id, options)
                 .ConfigureAwait(false);
 
-            await _dispatcher.ExecuteOnUIThread(() => CloseRequested?.Invoke(this, EventArgs.Empty)).ConfigureAwait(false);
             await _requestDelegator.ExecuteAsync(new DraftPreparationRequest(
                 mailCopy.AssignedAccount, draftMailCopy, draftBase64MimeMessage, options.Reason, mailCopy))
                 .ConfigureAwait(false);
+
+            if (!isMailShown)
+            {
+                await _mailNavigator.OpenComposerAsync(draftMailCopy).ConfigureAwait(false);
+            }
         }
         catch (Exception exception)
         {
@@ -428,14 +453,11 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
 
             if (string.IsNullOrEmpty(code))
             {
-                await _dispatcher.ExecuteOnUIThread(() =>
-                {
-                    _dialogService.InfoBarMessage(
-                        Translator.DailyBriefing_Title,
-                        Translator.DailyBriefing_CodeNotFound,
-                        InfoBarMessageType.Information);
-                    OpenItem(item);
-                }).ConfigureAwait(false);
+                await _dispatcher.ExecuteOnUIThread(() => _dialogService.InfoBarMessage(
+                    Translator.DailyBriefing_Title,
+                    Translator.DailyBriefing_CodeNotFound,
+                    InfoBarMessageType.Information)).ConfigureAwait(false);
+                await OpenItemAsync(item).ConfigureAwait(false);
                 return;
             }
 
@@ -467,16 +489,53 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
             ?? VerificationCodeExtractor.TryExtract(message.Subject);
     }
 
+    /// <summary>
+    /// The mail list answers the navigation request only while Mail is shown. From another mode the
+    /// message opens the way a notification opens it, which brings Mail up on the message's folder.
+    /// </summary>
     [RelayCommand]
-    private void OpenItem(DailyBriefingItem? item)
+    private async Task OpenItemAsync(DailyBriefingItem? item)
     {
         if (item is null || item.MailUniqueId == Guid.Empty)
         {
             return;
         }
 
-        CloseRequested?.Invoke(this, EventArgs.Empty);
-        _messenger.Send(new MailItemNavigationRequested(item.MailUniqueId, ScrollToItem: true));
+        var isMailShown = false;
+        await _dispatcher.ExecuteOnUIThread(() =>
+        {
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+            isMailShown = _shellHost.IsShellActive(WinoApplicationMode.Mail);
+            if (isMailShown)
+            {
+                _messenger.Send(new MailItemNavigationRequested(item.MailUniqueId, ScrollToItem: true));
+            }
+        }).ConfigureAwait(false);
+
+        if (isMailShown)
+        {
+            return;
+        }
+
+        try
+        {
+            var mailCopy = await _mailService.GetSingleMailItemAsync(item.MailUniqueId).ConfigureAwait(false);
+            if (mailCopy?.AssignedAccount is { } account && mailCopy.FolderId != Guid.Empty)
+            {
+                await _mailNavigator.OpenMailAsync(account.Id, mailCopy.FolderId, mailCopy).ConfigureAwait(false);
+            }
+            else
+            {
+                await _mailNavigator.OpenModeAsync(WinoApplicationMode.Mail).ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception)
+        {
+            await _dispatcher.ExecuteOnUIThread(() => _dialogService.InfoBarMessage(
+                Translator.GeneralTitle_Error,
+                $"{Translator.DailyBriefing_LocalActionError} {exception.Message}",
+                InfoBarMessageType.Error)).ConfigureAwait(false);
+        }
     }
 
     [RelayCommand]

@@ -493,18 +493,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
                 return;
             }
 
-            if (StatePersistanceService.ApplicationMode != WinoApplicationMode.Mail &&
-                !NavigationService.ChangeApplicationMode(WinoApplicationMode.Mail))
-            {
-                return;
-            }
-
-            // The mode switch closes the panel from its property-changed handler, so the panel opens after that work runs.
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
-            {
-                await SidePaneHost.OpenAsync(ShellSidePaneKind.DailyBriefing);
-                SyncSidePaneToggleButtons();
-            });
+            _ = OpenDailyBriefingPaneAsync();
         });
     }
 
@@ -672,6 +661,12 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         SyncSidePaneToggleButtons();
     }
 
+    private async Task OpenDailyBriefingPaneAsync()
+    {
+        await SidePaneHost.OpenAsync(ShellSidePaneKind.DailyBriefing);
+        SyncSidePaneToggleButtons();
+    }
+
     private void SidePaneHostActivePaneChanged(object? sender, EventArgs e) => SyncSidePaneToggleButtons();
 
     private void SidePaneHostPaneAvailabilityChanged(object? sender, EventArgs e) => RefreshAgendaButtonVisibility();
@@ -693,8 +688,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     private void RefreshAgendaButtonVisibility()
     {
-        var isOffered = StatePersistanceService.ApplicationMode == WinoApplicationMode.Mail
-                        && SidePaneHost.IsAvailable(ShellSidePaneKind.Agenda);
+        var isOffered = SidePaneHost.IsAvailable(ShellSidePaneKind.Agenda);
 
         AgendaPaneItem.IsVisible = isOffered;
         RefreshSidePaneSwitcherVisibility();
@@ -735,8 +729,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     private void RefreshDailyBriefingButtonVisibility()
     {
-        var isMailMode = StatePersistanceService.ApplicationMode == WinoApplicationMode.Mail;
-        DailyBriefingPaneItem.IsVisible = isMailMode && _hasDailyBriefingAccess;
+        DailyBriefingPaneItem.IsVisible = _hasDailyBriefingAccess;
         RefreshSidePaneSwitcherVisibility();
     }
 
@@ -802,13 +795,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             UpdateShellTitles();
         }
 
-        // A side pane belongs to the mail surface it was opened over. A mode switch replaces
-        // that surface, so the pane goes with it instead of hanging over the new one.
+        // A side pane floats over the page it was opened on. A mode switch replaces that page,
+        // so the pane closes instead of hanging over the new one.
         if (propertyName == nameof(IStatePersistanceService.ApplicationMode))
         {
             SidePaneHost.Close();
-            RefreshDailyBriefingButtonVisibility();
-            RefreshAgendaButtonVisibility();
 
             var applicationMode = StatePersistanceService.ApplicationMode;
 
