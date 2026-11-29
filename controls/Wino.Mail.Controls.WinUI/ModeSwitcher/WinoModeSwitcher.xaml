@@ -84,6 +84,16 @@
                 The selected look lives on the thumb beneath the buttons, so the checked
                 states only recolor the glyph. Hover and press keep their own subtle fill.
             -->
+            <Style x:Key="WinoModeSwitcherBadgeStyle" TargetType="Ellipse">
+                <Setter Property="Width" Value="7" />
+                <Setter Property="Height" Value="7" />
+                <Setter Property="Margin" Value="0,-4,-6,0" />
+                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+                <Setter Property="Fill" Value="{ThemeResource WinoModeSwitcherIndicatorBrush}" />
+            </Style>
+
             <Style x:Key="WinoModeSwitcherNeutralSelectedGlyphStyle" TargetType="FontIcon">
                 <Setter Property="Foreground" Value="{ThemeResource WinoModeSwitcherItemForegroundNeutralSelectedBrush}" />
             </Style>
@@ -231,6 +241,13 @@
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="LayoutStates">
                 <VisualState x:Name="HorizontalLayout" />
+                <VisualState x:Name="InlineLayout">
+                    <VisualState.Setters>
+                        <Setter Target="Card.Margin" Value="0" />
+                        <Setter Target="Card.Padding" Value="2" />
+                        <Setter Target="Card.CornerRadius" Value="8" />
+                    </VisualState.Setters>
+                </VisualState>
                 <VisualState x:Name="VerticalLayout">
                     <VisualState.Setters>
                         <Setter Target="Card.Margin" Value="0,0,0,8" />

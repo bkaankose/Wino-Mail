@@ -35,6 +35,12 @@ public sealed partial class WinoModeSwitcherItem : DependencyObject
     public partial bool IsVisible { get; set; }
 
     /// <summary>
+    /// Shows a small accent dot on the item, for content the user has not seen yet.
+    /// </summary>
+    [GeneratedDependencyProperty(DefaultValue = false)]
+    public partial bool HasBadge { get; set; }
+
+    /// <summary>
     /// A pinned mode keeps a fixed size at the far end, behind a divider, no matter how
     /// many other modes are visible. Settings is pinned so it always has a way back.
     /// </summary>

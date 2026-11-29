@@ -9,6 +9,7 @@
     xmlns:local="using:Wino.Mail.WinUI"
     xmlns:mailControls="using:Wino.Mail.Controls.ContactPicture"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:modeSwitcher="using:Wino.Mail.Controls.ModeSwitcher"
     xmlns:searchControls="using:Wino.Mail.Controls.SearchBar"
     xmlns:searchCore="using:Wino.Mail.Controls.Core.SearchBar"
     xmlns:searchModels="using:Wino.Mail.WinUI.Models"
@@ -178,49 +179,30 @@
                             x:Name="TitleBarRightHeaderPanel"
                             Orientation="Horizontal"
                             Spacing="8">
-                            <ToggleButton
-                                x:Name="DailyBriefingToggleButton"
-                                Width="38"
-                                Height="38"
-                                Padding="0"
-                                AutomationProperties.AutomationId="ShellDailyBriefingToggleButton"
-                                AutomationProperties.Name="{x:Bind domain:Translator.DailyBriefing_Menu, Mode=OneTime}"
-                                Background="Transparent"
-                                BorderBrush="Transparent"
-                                Click="DailyBriefingToggleButtonClicked"
-                                ToolTipService.ToolTip="{x:Bind domain:Translator.DailyBriefing_Menu, Mode=OneTime}"
+                            <!--  Labels come from Translator in code-behind; only one side pane shows at a time.  -->
+                            <modeSwitcher:WinoModeSwitcher
+                                x:Name="SidePaneSwitcher"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="ShellSidePaneSwitcher"
+                                GlyphSize="18"
+                                ItemInvoked="SidePaneSwitcherItemInvoked"
+                                Presentation="Inline"
+                                SelectionMode="Toggle"
                                 Visibility="Collapsed">
-                                <Grid>
-                                    <Viewbox
-                                        Width="22"
-                                        Height="22"
-                                        Margin="0,0,4,0">
-                                        <coreControls:WinoFontIcon Icon="DailyBriefing" />
-                                    </Viewbox>
-                                    <InfoBadge
-                                        x:Name="DailyBriefingUnseenBadge"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Top"
-                                        Background="{ThemeResource WinoAccentIndicatorBrush}"
-                                        Visibility="Collapsed" />
-                                </Grid>
-                            </ToggleButton>
-                            <ToggleButton
-                                x:Name="AgendaToggleButton"
-                                Width="38"
-                                Height="38"
-                                Padding="0"
-                                AutomationProperties.AutomationId="ShellAgendaToggleButton"
-                                AutomationProperties.Name="{x:Bind domain:Translator.AgendaPane_Title, Mode=OneTime}"
-                                Background="Transparent"
-                                BorderBrush="Transparent"
-                                Click="AgendaToggleButtonClicked"
-                                ToolTipService.ToolTip="{x:Bind domain:Translator.AgendaPane_Title, Mode=OneTime}"
-                                Visibility="Collapsed">
-                                <Viewbox Width="22" Height="22">
-                                    <coreControls:WinoFontIcon Icon="Calendar" />
-                                </Viewbox>
-                            </ToggleButton>
+                                <modeSwitcher:WinoModeSwitcher.Items>
+                                    <modeSwitcher:WinoModeSwitcherItem
+                                        x:Name="DailyBriefingPaneItem"
+                                        AutomationId="ShellDailyBriefingToggleButton"
+                                        Glyph="&#xE90E;"
+                                        IsVisible="False" />
+                                    <modeSwitcher:WinoModeSwitcherItem
+                                        x:Name="AgendaPaneItem"
+                                        AutomationId="ShellAgendaToggleButton"
+                                        Glyph="&#xE919;"
+                                        IsVisible="False" />
+                                </modeSwitcher:WinoModeSwitcher.Items>
+                            </modeSwitcher:WinoModeSwitcher>
                             <Button
                                 x:Name="WhatsNewButton"
                                 Width="38"

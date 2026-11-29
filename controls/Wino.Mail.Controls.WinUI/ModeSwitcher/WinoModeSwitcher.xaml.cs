@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 using Windows.System;
 using Windows.UI.ViewManagement;
@@ -36,10 +37,13 @@ public sealed partial class WinoModeSwitcher : UserControl
     private const double HorizontalItemHeight = 32;
     private const double PinnedItemWidth = 40;
     private const double VerticalItemSize = 40;
+    private const double InlineItemWidth = 36;
+    private const double InlineItemHeight = 30;
     private const float CardElevation = 12f;
     private const float ThumbElevation = 6f;
     private const string HorizontalLayoutStateName = "HorizontalLayout";
     private const string VerticalLayoutStateName = "VerticalLayout";
+    private const string InlineLayoutStateName = "InlineLayout";
 
     private static readonly TimeSpan ThumbResizeDuration = TimeSpan.FromMilliseconds(260);
     private static readonly TimeSpan ThumbFadeDuration = TimeSpan.FromMilliseconds(160);
@@ -71,6 +75,19 @@ public sealed partial class WinoModeSwitcher : UserControl
     [GeneratedDependencyProperty(DefaultValue = WinoModeSwitcherSelectionStyle.IndicatorOnly)]
     public partial WinoModeSwitcherSelectionStyle SelectionStyle { get; set; }
 
+    [GeneratedDependencyProperty(DefaultValue = WinoModeSwitcherSelectionMode.Single)]
+    public partial WinoModeSwitcherSelectionMode SelectionMode { get; set; }
+
+    [GeneratedDependencyProperty(DefaultValue = WinoModeSwitcherPresentation.Card)]
+    public partial WinoModeSwitcherPresentation Presentation { get; set; }
+
+    [GeneratedDependencyProperty(DefaultValue = 16d)]
+    public partial double GlyphSize { get; set; }
+
+    /// <summary>
+    /// Raised when the user picks an item. In <see cref="WinoModeSwitcherSelectionMode.Toggle"/> it is also raised
+    /// for the click that clears the selection; <see cref="SelectedItem"/> tells the two apart.
+    /// </summary>
     public event EventHandler<WinoModeSwitcherItemInvokedEventArgs>? ItemInvoked;
 
     public WinoModeSwitcher()
@@ -107,6 +124,20 @@ public sealed partial class WinoModeSwitcher : UserControl
     partial void OnOrientationPropertyChanged(DependencyPropertyChangedEventArgs e) => ArrangeItems();
 
     partial void OnSelectionStylePropertyChanged(DependencyPropertyChangedEventArgs e) => ApplySelectionStyle();
+
+    partial void OnPresentationPropertyChanged(DependencyPropertyChangedEventArgs e) => ArrangeItems();
+
+    partial void OnGlyphSizePropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        foreach (var view in _views)
+        {
+            view.Icon.FontSize = GlyphSize;
+        }
+    }
+
+    /// <summary>Moves keyboard focus to the button of <paramref name="item"/>, when it is shown.</summary>
+    public bool FocusItem(WinoModeSwitcherItem item)
+        => FindView(item) is { } view && view.Item.IsVisible && view.Button.Focus(FocusState.Keyboard);
 
     private bool HasNeutralSelectedGlyph
         => SelectionStyle is not WinoModeSwitcherSelectionStyle.AccentTint;
@@ -175,19 +206,24 @@ public sealed partial class WinoModeSwitcher : UserControl
     [DynamicWindowsRuntimeCast(typeof(Style))]
     private ItemView CreateView(WinoModeSwitcherItem item)
     {
-        var icon = new WinoFontIcon { FontSize = 16 };
+        var icon = new WinoFontIcon { FontSize = GlyphSize };
+        var badge = new Ellipse { Style = (Style)Resources["WinoModeSwitcherBadgeStyle"] };
+
+        var content = new Grid();
+        content.Children.Add(icon);
+        content.Children.Add(badge);
 
         var button = new ToggleButton
         {
             Style = (Style)Resources["WinoModeSwitcherItemStyle"],
-            Content = icon,
+            Content = content,
         };
 
         button.Click += ItemClicked;
         button.Loaded += ItemLoaded;
         button.SizeChanged += ItemSizeChanged;
 
-        var view = new ItemView(item, button, icon)
+        var view = new ItemView(item, button, icon, badge)
         {
             CallbackTokens =
             [
@@ -197,6 +233,7 @@ public sealed partial class WinoModeSwitcher : UserControl
                 item.RegisterPropertyChangedCallback(WinoModeSwitcherItem.SelectedGlyphProperty, ItemGlyphPropertyChanged),
                 item.RegisterPropertyChangedCallback(WinoModeSwitcherItem.LabelProperty, ItemMetadataPropertyChanged),
                 item.RegisterPropertyChangedCallback(WinoModeSwitcherItem.AutomationIdProperty, ItemMetadataPropertyChanged),
+                item.RegisterPropertyChangedCallback(WinoModeSwitcherItem.HasBadgeProperty, ItemMetadataPropertyChanged),
             ],
         };
 
@@ -220,6 +257,7 @@ public sealed partial class WinoModeSwitcher : UserControl
             WinoModeSwitcherItem.SelectedGlyphProperty,
             WinoModeSwitcherItem.LabelProperty,
             WinoModeSwitcherItem.AutomationIdProperty,
+            WinoModeSwitcherItem.HasBadgeProperty,
         };
 
         for (var index = 0; index < properties.Length && index < view.CallbackTokens.Length; index++)
@@ -255,6 +293,8 @@ public sealed partial class WinoModeSwitcher : UserControl
     private static void ApplyMetadata(ItemView view)
     {
         var label = view.Item.Label;
+
+        view.Badge.Visibility = view.Item.HasBadge ? Visibility.Visible : Visibility.Collapsed;
 
         AutomationProperties.SetName(view.Button, label);
         ToolTipService.SetToolTip(view.Button, string.IsNullOrEmpty(label) ? null : label);
@@ -301,9 +341,11 @@ public sealed partial class WinoModeSwitcher : UserControl
     private void ArrangeItems()
     {
         var isVertical = Orientation == Orientation.Vertical;
+        var isInline = !isVertical && Presentation == WinoModeSwitcherPresentation.Inline;
+        var layoutState = isVertical ? VerticalLayoutStateName : isInline ? InlineLayoutStateName : HorizontalLayoutStateName;
 
-        VisualStateManager.GoToState(this, isVertical ? VerticalLayoutStateName : HorizontalLayoutStateName, false);
-        Card.Translation = new Vector3(0, 0, isVertical ? 0 : CardElevation);
+        VisualStateManager.GoToState(this, layoutState, false);
+        Card.Translation = new Vector3(0, 0, isVertical || isInline ? 0 : CardElevation);
 
         var unpinned = _views.Where(view => view.Item.IsVisible && !view.Item.IsPinned).ToList();
         var pinned = _views.Where(view => view.Item.IsVisible && view.Item.IsPinned).ToList();
@@ -316,7 +358,7 @@ public sealed partial class WinoModeSwitcher : UserControl
 
         foreach (var view in unpinned)
         {
-            PlaceInSlot(view.Button, slot++, isVertical, isPinned: false);
+            PlaceInSlot(view.Button, slot++, isVertical, isInline, isPinned: false);
         }
 
         if (showDivider)
@@ -327,7 +369,7 @@ public sealed partial class WinoModeSwitcher : UserControl
 
         foreach (var view in pinned)
         {
-            PlaceInSlot(view.Button, slot++, isVertical, isPinned: true);
+            PlaceInSlot(view.Button, slot++, isVertical, isInline, isPinned: true);
         }
 
         foreach (var view in _views)
@@ -382,8 +424,18 @@ public sealed partial class WinoModeSwitcher : UserControl
         Grid.SetRowSpan(Thumb, isVertical ? slotCount : 1);
     }
 
-    private void PlaceInSlot(ToggleButton button, int slot, bool isVertical, bool isPinned)
+    private void PlaceInSlot(ToggleButton button, int slot, bool isVertical, bool isInline, bool isPinned)
     {
+        if (isInline)
+        {
+            AddDefinition(isVertical, GridLength.Auto);
+            button.Width = InlineItemWidth;
+            button.Height = InlineItemHeight;
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            PlaceElement(button, slot, isVertical);
+            return;
+        }
+
         if (isVertical)
         {
             AddDefinition(isVertical, GridLength.Auto);
@@ -453,6 +505,13 @@ public sealed partial class WinoModeSwitcher : UserControl
 
         if (ReferenceEquals(view.Item, SelectedItem))
         {
+            if (SelectionMode == WinoModeSwitcherSelectionMode.Toggle)
+            {
+                SelectedItem = null;
+                ItemInvoked?.Invoke(this, new WinoModeSwitcherItemInvokedEventArgs(view.Item));
+                return;
+            }
+
             // A toggle button unchecks itself on click; the selected mode stays selected.
             view.Button.IsChecked = true;
             return;
@@ -468,7 +527,10 @@ public sealed partial class WinoModeSwitcher : UserControl
         if (visible.Count == 0)
             return;
 
-        var current = visible.FindIndex(view => ReferenceEquals(view.Item, SelectedItem));
+        var isToggle = SelectionMode == WinoModeSwitcherSelectionMode.Toggle;
+        var current = isToggle
+            ? visible.FindIndex(view => view.Button.FocusState != FocusState.Unfocused)
+            : visible.FindIndex(view => ReferenceEquals(view.Item, SelectedItem));
 
         var next = e.Key switch
         {
@@ -486,7 +548,8 @@ public sealed partial class WinoModeSwitcher : UserControl
 
         var view = visible[next];
 
-        if (!ReferenceEquals(view.Item, SelectedItem))
+        // Arrow keys only move focus in toggle mode; there a selection opens something, so it takes Enter or Space.
+        if (!isToggle && !ReferenceEquals(view.Item, SelectedItem))
         {
             Invoke(view.Item);
         }
@@ -677,8 +740,10 @@ public sealed partial class WinoModeSwitcher : UserControl
 
     #endregion
 
-    private sealed class ItemView(WinoModeSwitcherItem item, ToggleButton button, WinoFontIcon icon)
+    private sealed class ItemView(WinoModeSwitcherItem item, ToggleButton button, WinoFontIcon icon, Ellipse badge)
     {
+        public Ellipse Badge { get; } = badge;
+
         public WinoModeSwitcherItem Item { get; } = item;
 
         public ToggleButton Button { get; } = button;

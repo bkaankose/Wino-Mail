@@ -21,6 +21,7 @@ using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Launch;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Core.SearchBar;
+using Wino.Mail.Controls.ModeSwitcher;
 using Wino.Mail.WinUI.Activation;
 using Wino.Mail.WinUI.Extensions;
 using Wino.Mail.WinUI.Helpers;
@@ -94,6 +95,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     {
         AppLockService = appLockService;
         InitializeComponent();
+        DailyBriefingPaneItem.Label = Translator.DailyBriefing_Menu;
+        AgendaPaneItem.Label = Translator.AgendaPane_Title;
 
         // Use the same root as NewThemeService. A local theme on ShellRoot would override
         // later changes to the outer WinUIEx content root instead of inheriting them.
@@ -518,7 +521,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             if (!_hasDailyBriefingAccess)
             {
                 SidePaneHost.Close(ShellSidePaneKind.DailyBriefing);
-                DailyBriefingUnseenBadge.Visibility = Visibility.Collapsed;
+                DailyBriefingPaneItem.HasBadge = false;
             }
 
             RefreshDailyBriefingButtonVisibility();
@@ -661,15 +664,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         WeakReferenceMessenger.Default.Send(new WhatsNewOpened());
     }
 
-    private async void DailyBriefingToggleButtonClicked(object sender, RoutedEventArgs e)
+    private async void SidePaneSwitcherItemInvoked(object? sender, WinoModeSwitcherItemInvokedEventArgs e)
     {
-        await SidePaneHost.ToggleAsync(ShellSidePaneKind.DailyBriefing);
-        SyncSidePaneToggleButtons();
-    }
+        var kind = ReferenceEquals(e.Item, AgendaPaneItem) ? ShellSidePaneKind.Agenda : ShellSidePaneKind.DailyBriefing;
 
-    private async void AgendaToggleButtonClicked(object sender, RoutedEventArgs e)
-    {
-        await SidePaneHost.ToggleAsync(ShellSidePaneKind.Agenda);
+        await SidePaneHost.ToggleAsync(kind);
         SyncSidePaneToggleButtons();
     }
 
@@ -679,15 +678,17 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     private void SidePaneHostPaneDismissedByKeyboard(object? sender, ShellSidePaneKind kind)
     {
-        Microsoft.UI.Xaml.Controls.Primitives.ToggleButton toggle = kind == ShellSidePaneKind.Agenda ? AgendaToggleButton : DailyBriefingToggleButton;
-        if (toggle.Visibility == Visibility.Visible)
-            toggle.Focus(FocusState.Keyboard);
+        SidePaneSwitcher.FocusItem(kind == ShellSidePaneKind.Agenda ? AgendaPaneItem : DailyBriefingPaneItem);
     }
 
     private void SyncSidePaneToggleButtons()
     {
-        DailyBriefingToggleButton.IsChecked = SidePaneHost.ActivePane == ShellSidePaneKind.DailyBriefing;
-        AgendaToggleButton.IsChecked = SidePaneHost.ActivePane == ShellSidePaneKind.Agenda;
+        SidePaneSwitcher.SelectedItem = SidePaneHost.ActivePane switch
+        {
+            ShellSidePaneKind.DailyBriefing => DailyBriefingPaneItem,
+            ShellSidePaneKind.Agenda => AgendaPaneItem,
+            _ => null,
+        };
     }
 
     private void RefreshAgendaButtonVisibility()
@@ -695,7 +696,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         var isOffered = StatePersistanceService.ApplicationMode == WinoApplicationMode.Mail
                         && SidePaneHost.IsAvailable(ShellSidePaneKind.Agenda);
 
-        AgendaToggleButton.Visibility = isOffered ? Visibility.Visible : Visibility.Collapsed;
+        AgendaPaneItem.IsVisible = isOffered;
+        RefreshSidePaneSwitcherVisibility();
         if (!isOffered)
             SidePaneHost.Close(ShellSidePaneKind.Agenda);
     }
@@ -715,7 +717,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             DispatcherQueue.TryEnqueue(() =>
             {
                 _hasDailyBriefingAccess = hasAccess;
-                DailyBriefingUnseenBadge.Visibility = unseen.HasUnseenContent ? Visibility.Visible : Visibility.Collapsed;
+                DailyBriefingPaneItem.HasBadge = unseen.HasUnseenContent;
                 RefreshDailyBriefingButtonVisibility();
             });
         }
@@ -725,7 +727,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             DispatcherQueue.TryEnqueue(() =>
             {
                 _hasDailyBriefingAccess = false;
-                DailyBriefingUnseenBadge.Visibility = Visibility.Collapsed;
+                DailyBriefingPaneItem.HasBadge = false;
                 RefreshDailyBriefingButtonVisibility();
             });
         }
@@ -734,10 +736,14 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     private void RefreshDailyBriefingButtonVisibility()
     {
         var isMailMode = StatePersistanceService.ApplicationMode == WinoApplicationMode.Mail;
-        DailyBriefingToggleButton.Visibility = isMailMode && _hasDailyBriefingAccess
+        DailyBriefingPaneItem.IsVisible = isMailMode && _hasDailyBriefingAccess;
+        RefreshSidePaneSwitcherVisibility();
+    }
+
+    private void RefreshSidePaneSwitcherVisibility()
+        => SidePaneSwitcher.Visibility = DailyBriefingPaneItem.IsVisible || AgendaPaneItem.IsVisible
             ? Visibility.Visible
             : Visibility.Collapsed;
-    }
 
     private void UpdateTitleBarColors(bool isDarkTheme)
     {
