@@ -599,7 +599,7 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public ComposerMentionFormat ComposerMentionFormat
     {
-        get => _configurationService.Get(nameof(ComposerMentionFormat), ComposerMentionFormat.NameAndAddress);
+        get => _configurationService.Get(nameof(ComposerMentionFormat), ComposerMentionFormat.Name);
         set => SetPropertyAndSave(nameof(ComposerMentionFormat), value);
     }
 
