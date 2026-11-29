@@ -51,6 +51,7 @@ public sealed class ImapProviderModule(
         AppliesMailSynchronizationRange = true,
         SupportsMailSynchronizationRangeChange = true,
         SendsReadReceipts = true,
+        RunsLocalMailRules = true,
         LiveCoverage = LiveCoverageKind.ImapIdle
     };
 
@@ -102,7 +103,8 @@ public sealed class Pop3ProviderModule(
         ManagesProviderTaskSteps = true,
         ArchiveRequiresArchiveFolder = true,
         AppliesMailSynchronizationRange = true,
-        SendsReadReceipts = true
+        SendsReadReceipts = true,
+        RunsLocalMailRules = true
     };
 
     public IAuthenticator CreateAuthenticator() => null;

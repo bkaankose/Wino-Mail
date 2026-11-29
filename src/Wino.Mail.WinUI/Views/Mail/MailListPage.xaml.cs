@@ -269,6 +269,9 @@ public sealed partial class MailListPage : MailListPageAbstract,
         await MailListView.WaitForSelectionSyncAsync();
     }
 
+    private void BackFromSnoozeHideClicked(object sender, RoutedEventArgs e)
+        => ViewModel.HideBackFromSnoozeCommand.Execute(null);
+
     private async void SelectAllCheckboxUnchecked(object sender, RoutedEventArgs e)
     {
         MailListView.ClearSelection();
@@ -409,7 +412,11 @@ public sealed partial class MailListPage : MailListPageAbstract,
             var prepRequest = new MailOperationPreperationRequest(
                 operation,
                 targetItems.Select(a => a.MailCopy),
-                moveTargetFolder: clickedAction.MoveTargetFolder);
+                moveTargetFolder: clickedAction.MoveTargetFolder)
+            {
+                SnoozeUntilUtc = clickedAction.SnoozeUntilUtc,
+                StartSnoozeAtCustomTime = clickedAction.SnoozePickCustom
+            };
 
             await ViewModel.ExecuteMailOperationAsync(prepRequest);
         }

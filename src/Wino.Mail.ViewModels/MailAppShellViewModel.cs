@@ -56,7 +56,8 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
     IRecipient<NavigateAppPreferencesRequested>,
     IRecipient<AccountFolderConfigurationUpdated>,
     IRecipient<AccountRemovedMessage>,
-    IRecipient<AccountUpdatedMessage>
+    IRecipient<AccountUpdatedMessage>,
+    IRecipient<MailSnoozeChanged>
 {
     private const string MailEmptyStateNavigationParameter = IdlePageViewModel.MailEmptyStateParameter;
 
@@ -147,8 +148,10 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
                              IStatePersistanceService statePersistanceService,
                              IConfigurationService configurationService,
                              IAccountReauthenticationService accountReauthenticationService,
-                             IMailTransferService mailTransferService) : base(messenger)
+                             IMailTransferService mailTransferService,
+                             IMailSnoozeService snoozeService = null) : base(messenger)
     {
+        _snoozeService = snoozeService;
         _synchronizationManager = synchronizationManager;
         _mailTransferService = mailTransferService;
         StatePersistenceService = statePersistanceService;
@@ -1216,6 +1219,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         }).ConfigureAwait(false);
 
         await ExecuteUIThread(() => MenuItems.ReplaceFolders(folders)).ConfigureAwait(false);
+        await RefreshSnoozedMenuItemAsync().ConfigureAwait(false);
 
         await UpdateUnreadItemCountAsync().ConfigureAwait(false);
         await ExecuteUIThread(() => MenuItems.SetAccountMenuItemEnabledStatus(true)).ConfigureAwait(false);
@@ -1857,6 +1861,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
             .ConfigureAwait(false);
 
         await ExecuteUIThread(() => MenuItems.ReplaceFolders(folders, keepExpansion: latestSelectedAccountMenuItem == loadedAccountMenuItem)).ConfigureAwait(false);
+        await RefreshSnoozedMenuItemAsync().ConfigureAwait(false);
         await UpdateUnreadItemCountAsync().ConfigureAwait(false);
 
         IBaseFolderMenuItem selectedFolderMenuItem = null;
@@ -2025,6 +2030,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         Messenger.Register<AccountSynchronizationProgressUpdatedMessage>(this);
         Messenger.Register<NavigateAppPreferencesRequested>(this);
         Messenger.Register<AccountFolderConfigurationUpdated>(this);
+        Messenger.Register<MailSnoozeChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -2045,6 +2051,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         Messenger.Unregister<AccountSynchronizationProgressUpdatedMessage>(this);
         Messenger.Unregister<NavigateAppPreferencesRequested>(this);
         Messenger.Unregister<AccountFolderConfigurationUpdated>(this);
+        Messenger.Unregister<MailSnoozeChanged>(this);
     }
 
     public async void Receive(AccountRemovedMessage message)

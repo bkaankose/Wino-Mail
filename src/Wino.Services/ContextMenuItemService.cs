@@ -3,6 +3,7 @@ using System.Linq;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Entities.Mail;
+using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
@@ -12,7 +13,12 @@ using Wino.Services.Interfaces;
 
 namespace Wino.Services;
 
-public class ContextMenuItemService(IMailProviderRegistry providers) : IContextMenuItemService
+public class ContextMenuItemService(
+    IMailProviderRegistry providers,
+    IMailSnoozeService snoozeService = null,
+    IPlatformCapabilities capabilities = null,
+    IIgnoredThreadService ignoredThreads = null,
+    ISenderBlockService senderBlocks = null) : IContextMenuItemService
 {
     public virtual IEnumerable<FolderOperationMenuItem> GetFolderContextMenuActions(bool isSticky, bool isSystemFolder, bool canRenameAndDelete = true, bool canCreateSubFolder = true, bool canEmpty = true)
     {
@@ -126,9 +132,10 @@ public class ContextMenuItemService(IMailProviderRegistry providers) : IContextM
             operationList.AddRange(flagsOperations);
         }
 
-        // Ignore
+        AddSnoozeActions(operationList, selectedItems, isSecondary: false);
+
         if (!isDraftOrSent)
-            operationList.Add(MailOperationMenuItem.Create(MailOperation.Ignore));
+            AddIgnoreAction(operationList, selectedItems, isSecondary: false);
 
         // Seperator
         operationList.Add(MailOperationMenuItem.Create(MailOperation.Seperator));
@@ -138,6 +145,8 @@ public class ContextMenuItemService(IMailProviderRegistry providers) : IContextM
             operationList.Add(MailOperationMenuItem.Create(MailOperation.MarkAsNotJunk));
         else if (!isDraftOrSent && !isPop3)
             operationList.Add(MailOperationMenuItem.Create(MailOperation.MoveToJunk));
+
+        AddBlockSenderAction(operationList, selectedItems, isSecondary: false);
 
         AddFocusedInboxActions(operationList, selectedItems);
 
@@ -204,6 +213,13 @@ public class ContextMenuItemService(IMailProviderRegistry providers) : IContextM
         else if (!mailItem.IsDraft && mailItem.AssignedFolder.SpecialFolderType != SpecialFolderType.Sent && mailItem.AssignedAccount?.ProviderType != MailProviderType.POP3)
             actionList.Add(MailOperationMenuItem.Create(MailOperation.MoveToJunk, true, true));
 
+        AddBlockSenderAction(actionList, new[] { mailItem }, isSecondary: true);
+
+        AddSnoozeActions(actionList, new[] { mailItem }, isSecondary: true);
+
+        if (!mailItem.IsDraft && mailItem.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Sent or SpecialFolderType.Draft))
+            AddIgnoreAction(actionList, new[] { mailItem }, isSecondary: true);
+
         if (IsFocusedInboxMail(mailItem))
         {
             var moveOperation = mailItem.IsFocused ? MailOperation.MoveToOther : MailOperation.MoveToFocused;
@@ -215,6 +231,92 @@ public class ContextMenuItemService(IMailProviderRegistry providers) : IContextM
 
         return actionList;
     }
+
+    /// <summary>
+    /// Snooze for conversations that can come back to a folder, and Unsnooze when every selected conversation is
+    /// snoozed. Offered only where the head can ask for the time.
+    /// </summary>
+    private void AddSnoozeActions(List<MailOperationMenuItem> operationList, IReadOnlyCollection<MailCopy> selectedItems, bool isSecondary)
+    {
+        if (capabilities?.MailTriage != true || snoozeService == null || selectedItems.Count == 0)
+            return;
+
+        // A conversation row also carries the user's own replies from Sent; the snooze is keyed by the conversation.
+        var snoozable = selectedItems.Where(CanSnooze).ToList();
+        if (snoozable.Count == 0)
+            return;
+
+        operationList.Add(MailOperationMenuItem.Create(MailOperation.Snooze, true, isSecondary));
+
+        if (snoozable.All(item => snoozeService.Find(item) != null))
+            operationList.Add(MailOperationMenuItem.Create(MailOperation.Unsnooze, true, isSecondary));
+    }
+
+    /// <summary>
+    /// Ignore conversation, or Stop ignoring when every selected conversation is ignored. Offered only for accounts whose
+    /// synchronizer runs Wino's rules on new mail, and disabled for mail without a conversation.
+    /// </summary>
+    private void AddIgnoreAction(List<MailOperationMenuItem> operationList, IReadOnlyCollection<MailCopy> selectedItems, bool isSecondary)
+    {
+        if (ignoredThreads == null || selectedItems.Count == 0)
+            return;
+
+        if (!selectedItems.All(item => item.AssignedAccount is { } account && providers.GetTraits(account.ProviderType).RunsLocalMailRules))
+            return;
+
+        var hasConversation = selectedItems.All(static item => !string.IsNullOrWhiteSpace(item.ThreadId));
+
+        if (hasConversation && selectedItems.All(ignoredThreads.IsIgnored))
+            operationList.Add(MailOperationMenuItem.Create(MailOperation.StopIgnoring, true, isSecondary));
+        else
+            operationList.Add(MailOperationMenuItem.Create(MailOperation.Ignore, hasConversation, isSecondary));
+    }
+
+    /// <summary>
+    /// Block sender for mail from one sender who is not the user, or Unblock sender when that sender is blocked.
+    /// Offered only where the head confirms the block and the account's synchronizer runs Wino's rules.
+    /// </summary>
+    private void AddBlockSenderAction(List<MailOperationMenuItem> operationList, IReadOnlyCollection<MailCopy> selectedItems, bool isSecondary)
+    {
+        if (capabilities?.MailTriage != true || senderBlocks == null || selectedItems.Count == 0)
+            return;
+
+        var account = selectedItems.First().AssignedAccount;
+        if (account == null
+            || selectedItems.Any(item => item.AssignedAccount?.Id != account.Id)
+            || !providers.GetTraits(account.ProviderType).RunsLocalMailRules)
+        {
+            return;
+        }
+
+        // A conversation row also carries the user's own replies; the sender to block is the other party.
+        var senders = selectedItems
+            .Where(item => !IsOwnMail(item, account))
+            .Select(static item => item.FromAddress?.Trim() ?? string.Empty)
+            .Distinct(System.StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (senders.Count != 1)
+            return;
+
+        var sender = senders[0];
+
+        if (senderBlocks.IsBlocked(account.Id, sender))
+            operationList.Add(MailOperationMenuItem.Create(MailOperation.UnblockSender, true, isSecondary));
+        else
+            operationList.Add(MailOperationMenuItem.Create(MailOperation.BlockSender, sender.Length > 0, isSecondary));
+    }
+
+    private static bool IsOwnMail(MailCopy mail, MailAccount account)
+        => mail.IsDraft
+           || mail.AssignedFolder?.SpecialFolderType is SpecialFolderType.Sent or SpecialFolderType.Draft
+           || (!string.IsNullOrWhiteSpace(account.Address)
+               && string.Equals(mail.FromAddress?.Trim(), account.Address.Trim(), System.StringComparison.OrdinalIgnoreCase));
+
+    private static bool CanSnooze(MailCopy mail)
+        => mail != null
+           && !mail.IsDraft
+           && (!string.IsNullOrWhiteSpace(mail.ThreadId) || !string.IsNullOrWhiteSpace(mail.Id))
+           && mail.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Draft or SpecialFolderType.Sent or SpecialFolderType.Deleted or SpecialFolderType.Junk);
 
     private static MailOperationMenuItem CreateQuickAction(MailOperation operation)
         => MailOperationMenuItem.Create(operation, placement: MailOperationMenuPlacement.QuickActions);

@@ -76,6 +76,50 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
     [ObservableProperty]
     public partial bool IsDisplayedInThread { get; set; }
 
+    /// <summary>The wake time while the conversation is snoozed; null when it is not snoozed or has come back.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSnoozed))]
+    [NotifyPropertyChangedFor(nameof(SnoozeIndicatorText))]
+    public partial DateTime? SnoozedUntilUtc { get; set; }
+
+    /// <summary>The conversation's snooze time came and the user has not opened or hidden it yet.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSnoozed))]
+    [NotifyPropertyChangedFor(nameof(SnoozeIndicatorText))]
+    public partial bool IsBackFromSnooze { get; set; }
+
+    public bool IsSnoozed => SnoozedUntilUtc.HasValue || IsBackFromSnooze;
+
+    /// <summary>The conversation is ignored: its replies are archived and marked as read when they arrive.</summary>
+    [ObservableProperty]
+    public partial bool IsIgnoredThread { get; set; }
+
+    public string SnoozeIndicatorText => IsBackFromSnooze
+        ? Translator.MailListGroup_BackFromSnooze
+        : SnoozedUntilUtc is { } untilUtc
+            ? string.Format(Translator.MailSnooze_UntilFormat, Wino.Core.Domain.Models.Reminders.SnoozePresets.FormatShort(untilUtc.ToLocalTime(), DateTime.Now))
+            : string.Empty;
+
+    /// <summary>Shows the snooze state of the conversation's row, or clears it for a null row.</summary>
+    public void ApplySnooze(MailSnooze snooze, DateTime nowUtc)
+    {
+        if (snooze == null)
+        {
+            SnoozedUntilUtc = null;
+            IsBackFromSnooze = false;
+        }
+        else if (snooze.IsDue(nowUtc))
+        {
+            SnoozedUntilUtc = null;
+            IsBackFromSnooze = true;
+        }
+        else
+        {
+            SnoozedUntilUtc = snooze.SnoozedUntilUtc;
+            IsBackFromSnooze = false;
+        }
+    }
+
     // Compatibility state for non-mail-list surfaces. The active threaded mail
     // list never writes this property; native container selection is authoritative.
     [ObservableProperty]

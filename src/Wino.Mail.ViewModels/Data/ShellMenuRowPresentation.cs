@@ -160,6 +160,8 @@ public static class ShellMenuRowPresentation
                 return row with { Glyph = WinoIconGlyph.Tag, Title = mergedCategory.FolderName ?? string.Empty, UnreadCount = mergedCategory.UnreadItemCount, IsExpanded = null };
             case MergedAccountMoreFolderMenuItem:
                 return row with { Glyph = WinoIconGlyph.SpecialFolderMore, Title = Translator.More };
+            case ISnoozedMenuItem snoozed:
+                return row with { Glyph = WinoIconGlyph.Clock, Title = snoozed.FolderName ?? string.Empty, UnreadCount = snoozed.SnoozedCount, IsExpanded = null };
             case IBaseFolderMenuItem folder:
                 return row with
                 {

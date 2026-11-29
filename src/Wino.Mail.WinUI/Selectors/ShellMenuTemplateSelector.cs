@@ -51,6 +51,7 @@ public sealed partial class ShellMenuTemplateSelector : DataTemplateSelector
     public DataTemplate? MergedAccountFolderMenuItemTemplate { get; set; }
     public DataTemplate? MailCategoryMenuTemplate { get; set; }
     public DataTemplate? MergedMailCategoryMenuTemplate { get; set; }
+    public DataTemplate? SnoozedMenuTemplate { get; set; }
     public DataTemplate? FolderMenuTemplate { get; set; }
     public DataTemplate? FixMissingFolderConfigTemplate { get; set; }
     public DataTemplate? FixRemovedByAdministratorTemplate { get; set; }
@@ -106,6 +107,7 @@ public sealed partial class ShellMenuTemplateSelector : DataTemplateSelector
         MergedAccountFolderMenuItem => MergedAccountFolderMenuItemTemplate,
         MailCategoryMenuItem => MailCategoryMenuTemplate,
         MergedMailCategoryMenuItem => MergedMailCategoryMenuTemplate,
+        SnoozedMenuItemBase => SnoozedMenuTemplate,
         FolderMenuItem => FolderMenuTemplate,
         FixAccountIssuesMenuItem fixAccountIssuesMenuItem => fixAccountIssuesMenuItem.Account.AttentionReason switch
         {

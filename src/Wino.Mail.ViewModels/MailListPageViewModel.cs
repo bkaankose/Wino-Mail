@@ -67,7 +67,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     IRecipient<IntelligenceVisibilityChanged>,
     IRecipient<LanguageChanged>,
     IRecipient<PreferenceChangedMessage>,
-    IRecipient<AccountMailActionsUpdated>
+    IRecipient<AccountMailActionsUpdated>,
+    IRecipient<MailSnoozeChanged>,
+    IRecipient<IgnoredThreadChanged>
 {
     private Guid? trackingSynchronizationId = null;
     private int completedTrackingSynchronizationCount = 0;
@@ -297,6 +299,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     [NotifyPropertyChangedFor(nameof(IsFolderEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsSnoozedEmptyDescriptionVisible))]
     [NotifyPropertyChangedFor(nameof(IsProgressRing))]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreItemsCommand))]
     public partial bool IsInitializingFolder { get; set; }
@@ -352,6 +355,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     [NotifyPropertyChangedFor(nameof(IsJunkFolder))]
     [NotifyPropertyChangedFor(nameof(IsEmptyFolderButtonVisible))]
     [NotifyPropertyChangedFor(nameof(IsMergedAccountView))]
+    [NotifyPropertyChangedFor(nameof(IsSnoozedView))]
+    [NotifyPropertyChangedFor(nameof(EmptyFolderText))]
+    [NotifyPropertyChangedFor(nameof(IsSnoozedEmptyDescriptionVisible))]
     [NotifyCanExecuteChangedFor(nameof(EmptyFolderCommand))]
     public partial IBaseFolderMenuItem ActiveFolder { get; set; }
 
@@ -398,8 +404,15 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  AutomaticReplyNoticeDismissals automaticReplyNoticeDismissals,
                                  IMailShellClient shellMenuProvider = null,
                                  IWinoAccountIntelligenceSnapshotService entitlementService = null,
-                                 IAppLockService appLockService = null) : base(messenger)
+                                 IAppLockService appLockService = null,
+                                 IMailSnoozeService snoozeService = null,
+                                 IIgnoredThreadService ignoredThreads = null,
+                                 ISenderBlockService senderBlocks = null) : base(messenger)
     {
+        _senderBlocks = senderBlocks;
+        _snoozeService = snoozeService;
+        _ignoredThreads = ignoredThreads;
+        _ = _ignoredThreads?.InitializeAsync();
         ShellMenuProvider = shellMenuProvider;
         _appLockService = appLockService;
 
@@ -438,6 +451,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
     partial void OnActiveFolderChanged(IBaseFolderMenuItem value)
     {
+        // Filters may have changed on the Mail filters page; the menus read the blocked senders from memory.
+        _ = _senderBlocks?.RefreshAsync();
+
         Interlocked.Increment(ref otherInboxUnreadRequestVersion);
         OtherInboxUnreadCount = 0;
         UpdateAccountNicknamePositionForItems();
@@ -447,10 +463,16 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     }
 
     private MailItemViewModel CreateMailItemViewModel(MailCopy mailCopy)
-        => new(mailCopy, CurrentAccountNicknamePosition)
+    {
+        var item = new MailItemViewModel(mailCopy, CurrentAccountNicknamePosition)
         {
             CanShowIntelligence = _entitlementService?.CurrentEntitlement.CanAccessSurfaces == true
         };
+
+        ApplySnoozeState(item);
+        item.IsIgnoredThread = _ignoredThreads?.IsIgnored(mailCopy) == true;
+        return item;
+    }
 
     private void UpdateAccountNicknamePositionForItems()
         => MailCollection.UpdateAccountNicknamePosition(CurrentAccountNicknamePosition);
@@ -651,7 +673,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         }
     }
 
-    public bool CanSynchronize => !IsCategoryView && !IsAccountSynchronizerInSynchronization && IsFolderSynchronizationEnabled;
+    public bool CanSynchronize => !IsCategoryView && !IsSnoozedView && !IsAccountSynchronizerInSynchronization && IsFolderSynchronizationEnabled;
     public bool IsFolderSynchronizationEnabled => ActiveFolder?.IsSynchronizationEnabled ?? false;
 
     // POP3 downloads only the Inbox; its other folders exist only on this device and cannot be synchronized.
@@ -660,7 +682,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     public bool IsArchiveSpecialFolder => ActiveFolder?.SpecialFolderType == SpecialFolderType.Archive;
     public bool IsJunkFolder => ActiveFolder?.SpecialFolderType == SpecialFolderType.Junk;
     public bool IsCategoryView => ActiveFolder is IMailCategoryMenuItem or IMergedMailCategoryMenuItem;
-    public bool IsSyncButtonVisible => !IsCategoryView;
+    public bool IsSyncButtonVisible => !IsCategoryView && !IsSnoozedView;
     public bool IsEmptyFolderButtonVisible => IsJunkFolder && PreferencesService.IsShowEmptyJunkFolderEnabled;
 
     public string SelectedMessageText => IsDragInProgress
@@ -706,6 +728,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         CancelPendingMarkAsRead();
 
         _activeMailItem = selectedMailItemViewModel;
+        ClearBackFromSnoozeOnOpen(_activeMailItem);
 
         Messenger.Send(new ActiveMailItemChangedEvent(_activeMailItem));
 
@@ -785,6 +808,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     {
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsFolderEmpty));
+        OnPropertyChanged(nameof(IsSnoozedEmptyDescriptionVisible));
     }
 
     public void Receive(PreferenceChangedMessage message)
@@ -896,7 +920,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         }
         else
         {
-            if (folder is IMailCategoryMenuItem or IMergedMailCategoryMenuItem)
+            if (folder is IMailCategoryMenuItem or IMergedMailCategoryMenuItem or ISnoozedMenuItem)
             {
                 pivots.Add(new FolderPivotViewModel(folder.FolderName, null));
             }
@@ -1822,7 +1846,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         => ActiveFolder?.SpecialFolderType == SpecialFolderType.Draft;
 
     private bool BelongsToActiveFolder(MailCopy mailItem)
-        => !IsCategoryView && mailItem?.AssignedFolder != null && ActiveFolder?.HandlingFolders?.Any(a => a.Id == mailItem.AssignedFolder.Id) == true;
+        => !IsCategoryView && mailItem?.AssignedFolder != null && ActiveFolder?.HandlingFolders?.Any(a => a.Id == mailItem.AssignedFolder.Id) == true
+           && MatchesSnoozeView(mailItem);
 
     // A conversation is listed for the mails it has in the viewed folder. Mails from other folders
     // join it only while one of those is still listed (#1064).
@@ -3151,6 +3176,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             SenderKind = context.SearchCriteria.SenderKind,
         };
 
+        if (context.Folder is ISnoozedMenuItem)
+            options = options with { IsSnoozedView = true, DeduplicateByServerId = true };
+
         if (context.CategoryIds.Count == 0)
             return options;
 
@@ -3941,6 +3969,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Register<PreferenceChangedMessage>(this);
         Messenger.Register<AccountMailActionsUpdated>(this);
         AutomaticRepliesNotice.RegisterRecipients();
+        Messenger.Register<MailSnoozeChanged>(this);
+        Messenger.Register<IgnoredThreadChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -3964,6 +3994,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Unregister<PreferenceChangedMessage>(this);
         Messenger.Unregister<AccountMailActionsUpdated>(this);
         AutomaticRepliesNotice.UnregisterRecipients();
+        Messenger.Unregister<MailSnoozeChanged>(this);
+        Messenger.Unregister<IgnoredThreadChanged>(this);
     }
 
     public async void Receive(MailOperationRequested message)

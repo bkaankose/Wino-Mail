@@ -18,9 +18,24 @@ public class MailFilterExecutor(
     IFolderService folderService,
     IWinoRequestProcessor requestProcessor,
     IWinoRequestDelegator requestDelegator,
-    IAppLockService appLock) : IMailFilterExecutor
+    IAppLockService appLock,
+    IMailSnoozeService snoozeService = null,
+    IIgnoredThreadService ignoredThreads = null) : IMailFilterExecutor
 {
     private readonly ILogger _logger = Log.ForContext<MailFilterExecutor>();
+
+    /// <summary>New mail of an ignored conversation lands in these folders; Sent, Drafts, Archive, Deleted and Junk keep theirs.</summary>
+    private static bool IsIgnorableArrivalFolder(MailItemFolder folder)
+        => folder?.SpecialFolderType is SpecialFolderType.Inbox or SpecialFolderType.Other;
+
+    private async Task<bool> IsIgnoredArrivalAsync(Guid accountId, MailCopy message)
+    {
+        if (ignoredThreads == null || string.IsNullOrWhiteSpace(message?.ThreadId))
+            return false;
+
+        await ignoredThreads.InitializeAsync().ConfigureAwait(false);
+        return ignoredThreads.IsIgnored(accountId, message.ThreadId);
+    }
 
     public async Task<bool> ShouldSuppressNewMessageAsync(
         Guid accountId,
@@ -30,6 +45,17 @@ public class MailFilterExecutor(
     {
         if (message == null || string.IsNullOrWhiteSpace(sourceRemoteFolderId))
             return false;
+
+        // A reply to an ignored conversation is archived after the synchronization; it never shows in the Inbox.
+        if (await IsIgnoredArrivalAsync(accountId, message).ConfigureAwait(false))
+        {
+            var accountFolders = await folderService.GetFoldersAsync(accountId).ConfigureAwait(false);
+            var sourceFolder = accountFolders.FirstOrDefault(folder =>
+                string.Equals(folder.RemoteFolderId, sourceRemoteFolderId, StringComparison.OrdinalIgnoreCase));
+
+            if (IsIgnorableArrivalFolder(sourceFolder) && accountFolders.Any(folder => folder.SpecialFolderType == SpecialFolderType.Archive))
+                return true;
+        }
 
         var filters = await mailFilterService
             .GetExecutableFiltersAsync(accountId, sourceRemoteFolderId, cancellationToken)
@@ -116,6 +142,26 @@ public class MailFilterExecutor(
                     message.Id,
                     accountId);
                 continue;
+            }
+
+            // An ignored conversation is archived and read on arrival, without a notification, before any filter runs.
+            if (IsIgnorableArrivalFolder(sourceFolder) && await IsIgnoredArrivalAsync(accountId, message).ConfigureAwait(false))
+            {
+                var ignoredRequests = await PrepareIgnoredArrivalRequestsAsync(message).ConfigureAwait(false);
+                if (ignoredRequests.Count > 0)
+                {
+                    requests.AddRange(ignoredRequests);
+                    suppressedIds.Add(message.Id);
+                    continue;
+                }
+            }
+
+            // A new mail from someone else ends the snooze of its conversation; it shows with a normal notification.
+            if (snoozeService != null
+                && !string.IsNullOrWhiteSpace(message.ThreadId)
+                && sourceFolder.SpecialFolderType is not (SpecialFolderType.Sent or SpecialFolderType.Draft))
+            {
+                await snoozeService.EndForThreadAsync(accountId, message.ThreadId).ConfigureAwait(false);
             }
 
             var filters = await mailFilterService
@@ -215,6 +261,34 @@ public class MailFilterExecutor(
         }
 
         return suppressedIds;
+    }
+
+    private async Task<List<IRequestBase>> PrepareIgnoredArrivalRequestsAsync(MailCopy message)
+    {
+        var prepared = new List<IRequestBase>();
+
+        try
+        {
+            if (!message.IsRead)
+            {
+                var read = await requestProcessor
+                    .PrepareRequestsAsync(new MailOperationPreperationRequest(MailOperation.MarkAsRead, message))
+                    .ConfigureAwait(false);
+                if (read?.Count > 0) prepared.AddRange(read);
+            }
+
+            var archive = await requestProcessor
+                .PrepareRequestsAsync(new MailOperationPreperationRequest(MailOperation.Archive, message))
+                .ConfigureAwait(false);
+            if (archive?.Count > 0) prepared.AddRange(archive);
+        }
+        catch (Wino.Core.Domain.Exceptions.UnavailableSpecialFolderException)
+        {
+            _logger.Warning("A reply to an ignored conversation stays in place; the account has no Archive folder.");
+            return [];
+        }
+
+        return prepared;
     }
 
     internal static bool Matches(MailFilter filter, MailCopy message)

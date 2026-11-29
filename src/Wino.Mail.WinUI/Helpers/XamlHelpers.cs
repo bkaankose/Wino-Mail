@@ -662,6 +662,12 @@ public static class XamlHelpers
         var displayType = DateTimeDisplayFormatter.GetTimeDisplayType(timeFormatPreference, AppDisplayCulture);
         return $"{localTime.ToString("D", AppDisplayCulture)} {DateTimeDisplayFormatter.FormatTime(localTime, displayType, AppDisplayCulture)}";
     }
+    /// <summary>Shows the Hide button only on the Back from snooze group header.</summary>
+    public static Visibility GetBackFromSnoozeHideVisibility(object groupObject)
+        => groupObject is global::Wino.Mail.Controls.Core.MailListProjectionGroupKey { IsBackFromSnooze: true }
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
     public static string GetMailGroupDateString(object groupObject)
     {
         if (groupObject is global::Wino.Mail.Controls.Core.MailListGroup mailListGroup)
@@ -671,6 +677,9 @@ public static class XamlHelpers
 
         if (groupObject is global::Wino.Mail.Controls.Core.MailListProjectionGroupKey projectionGroupKey)
         {
+            if (projectionGroupKey.IsBackFromSnooze)
+                return Translator.MailListGroup_BackFromSnooze;
+
             if (projectionGroupKey.IsPinned)
                 return Translator.FolderCustomization_SectionPinned;
 
@@ -848,6 +857,8 @@ public static class XamlHelpers
             MailOperation.ViewMessageSource => WinoIconGlyph.ViewMessageSource,
             MailOperation.CreateTask => WinoIconGlyph.TaskList,
             MailOperation.CreateEvent => WinoIconGlyph.Calendar,
+            MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
+                or MailOperation.BlockSender or MailOperation.UnblockSender => MailOperationDisplay.GetGlyph(operation),
             _ => WinoIconGlyph.None,
         };
     }
@@ -932,6 +943,8 @@ public static class XamlHelpers
             MailOperation.Navigate => Translator.MailOperation_Navigate,
             MailOperation.CreateTask => Translator.MailOperation_CreateTask,
             MailOperation.CreateEvent => Translator.MailOperation_CreateEvent,
+            MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
+                or MailOperation.BlockSender or MailOperation.UnblockSender => MailOperationDisplay.GetTitle(operation),
             _ => "unknown",
         };
     }

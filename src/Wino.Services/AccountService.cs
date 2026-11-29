@@ -453,6 +453,8 @@ public class AccountService : BaseDatabaseService, IAccountService
             await Connection.Table<MailFilterExecution>().DeleteAsync(a => a.MailFilterId == filter.Id).ConfigureAwait(false);
         }
         await Connection.Table<MailFilter>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
+        await Connection.Table<MailSnooze>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
+        await Connection.Table<IgnoredMailThread>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<AccountProviderFeature>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
 
         var accountContacts = await Connection.Table<AccountContact>()

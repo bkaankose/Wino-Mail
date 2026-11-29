@@ -171,6 +171,30 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
 
 
 
+    public async Task<DateTime?> ShowSnoozeDialogAsync(bool startAtCustomTime)
+    {
+        var dialog = new SnoozeMailDialog(startAtCustomTime)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.SelectedUntilUtc;
+    }
+
+    public async Task<BlockSenderConfirmation> ShowBlockSenderDialogAsync(string address, string deletedFolderName, bool runsOnServer)
+    {
+        var dialog = new BlockSenderDialog(address, deletedFolderName, runsOnServer)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        var isConfirmed = await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
+
+        return new BlockSenderConfirmation(isConfirmed, isConfirmed && dialog.MoveExisting);
+    }
+
     public Task<bool> ShowHardDeleteConfirmationAsync()
         => ShowWinoCustomMessageDialogAsync(Translator.DialogMessage_HardDeleteConfirmationMessage,
                                            Translator.DialogMessage_HardDeleteConfirmationTitle,

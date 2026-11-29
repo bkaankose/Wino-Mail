@@ -82,5 +82,10 @@ public enum MailOperation
     Navigate, // For toast activation
     RetryDraftUpload,
     CreateTask,
-    CreateEvent
+    CreateEvent,
+    Snooze,
+    Unsnooze,
+    StopIgnoring,
+    BlockSender,
+    UnblockSender
 }

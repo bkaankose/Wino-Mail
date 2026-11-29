@@ -638,6 +638,10 @@
                     AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetMailGroupDateString(Key)}"
                     Background="{ThemeResource MailListHeaderBackgroundColor}"
                     CornerRadius="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBlock
                         Padding="{x:Bind winuiHelpers:XamlHelpers.GetMailGroupHeaderPadding(), Mode=OneTime}"
                         VerticalAlignment="Center"
@@ -645,6 +649,16 @@
                         FontWeight="SemiBold"
                         Style="{StaticResource CaptionTextBlockStyle}"
                         Text="{x:Bind winuiHelpers:XamlHelpers.GetMailGroupDateString(Key)}" />
+                    <HyperlinkButton
+                        Grid.Column="1"
+                        Margin="0,0,4,0"
+                        Padding="8,2"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="BackFromSnoozeHideButton"
+                        Click="BackFromSnoozeHideClicked"
+                        Content="{x:Bind domain:Translator.MailListGroup_BackFromSnoozeHide}"
+                        FontSize="12"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.GetBackFromSnoozeHideVisibility(Key)}" />
                 </Grid>
             </DataTemplate>
 
@@ -1000,8 +1014,17 @@
                         Foreground="{ThemeResource InformationBrush}"
                         Opacity="0.4"
                         Style="{StaticResource SubtitleTextBlockStyle}"
-                        Text="{x:Bind domain:Translator.NoMessageEmptyFolder}"
+                        Text="{x:Bind ViewModel.EmptyFolderText, Mode=OneWay}"
                         Visibility="{x:Bind ViewModel.IsFolderEmpty, Mode=OneWay}" />
+
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.MailSnooze_EmptyDescription}"
+                        TextAlignment="Center"
+                        TextWrapping="WrapWholeWords"
+                        Visibility="{x:Bind ViewModel.IsSnoozedEmptyDescriptionVisible, Mode=OneWay}" />
 
                     <ProgressRing
                         x:Name="LoadingProgressIndicator"

@@ -57,6 +57,7 @@ public sealed class GmailProviderModule(
         AppliesMailSynchronizationRange = true,
         SupportsMailSynchronizationRangeChange = true,
         TracksMailChangesPerAccount = true,
+        RunsLocalMailRules = true,
         SendsReadReceipts = true,
         LiveCoverage = LiveCoverageKind.RelayMailbox,
         // Gmail's vacation responder needs the restricted gmail.settings.basic scope, which Wino does not request.

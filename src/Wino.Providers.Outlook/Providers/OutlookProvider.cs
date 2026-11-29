@@ -59,6 +59,7 @@ public sealed class OutlookProviderModule(
         SupportsProviderMailFilters = true,
         SupportsAutomaticReplies = true,
         AutomaticRepliesRequiredFeature = ProviderFeature.MailFilters,
+        RunsLocalMailRules = true,
         MailImportRequiresAuthorization = true,
         RemovesDeclinedEvents = true,
         AppliesMailSynchronizationRange = true,

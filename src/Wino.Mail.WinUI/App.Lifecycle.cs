@@ -70,6 +70,9 @@ public partial class App : IApplicationLifecycleHost, IApplicationShellHost
 
         // Task reminders are window-less, so they also fire after a background start at sign-in.
         _ = Services.GetRequiredService<ITaskReminderServer>().StartAsync();
+
+        // Snooze wake toasts are handed to Windows, so they also fire while Wino is closed.
+        _ = Services.GetRequiredService<MailSnoozeToastScheduler>().StartAsync();
         return Task.CompletedTask;
     }
 

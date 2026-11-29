@@ -32,4 +32,5 @@ public sealed record PlatformCapabilities(
     bool AttachmentSecurityCheck = false,
     bool VoiceControl = false,
     bool AppLock = false,
-    bool FlaggedMailTaskView = false) : IPlatformCapabilities;
+    bool FlaggedMailTaskView = false,
+    bool MailTriage = false) : IPlatformCapabilities;

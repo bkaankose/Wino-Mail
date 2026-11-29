@@ -30,6 +30,15 @@ public interface IMergedMailCategoryMenuItem : IBaseFolderMenuItem
     bool HasTextColor { get; }
 }
 
+/// <summary>The Snoozed entry of an account or an account group: every snoozed conversation of its accounts.</summary>
+public interface ISnoozedMenuItem : IBaseFolderMenuItem
+{
+    IReadOnlyList<System.Guid> AccountIds { get; }
+
+    /// <summary>Snoozed and back-from-snooze conversations of the entry's accounts.</summary>
+    int SnoozedCount { get; set; }
+}
+
 public interface IBaseFolderMenuItem : IMenuItem
 {
     string FolderName { get; }

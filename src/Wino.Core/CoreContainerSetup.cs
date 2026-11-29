@@ -89,6 +89,7 @@ public static class CoreContainerSetup
         services.AddSingleton<Services.Assistant.AgentPlanExecutor>();
         services.AddSingleton<Wino.Agent.Runtime.Ports.IAgentPlanExecutor>(provider => provider.GetRequiredService<Services.Assistant.AgentPlanExecutor>());
         services.AddTransient<IMailFilterExecutor, MailFilterExecutor>();
+        services.AddSingleton<ISenderBlockService, SenderBlockService>();
         services.AddTransient<IMailFilterProviderService, MailFilterProviderService>();
         services.AddSingleton<IAutomaticReplyService, AutomaticReplyService>();
         services.AddTransient<IProviderFeatureAuthorizationService, ProviderFeatureAuthorizationService>();
