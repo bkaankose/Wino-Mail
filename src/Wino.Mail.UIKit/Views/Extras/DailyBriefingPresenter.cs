@@ -14,8 +14,8 @@ namespace Wino.Mail.UIKit.Views.Extras;
 /// Supplies the Daily briefing panel and tracks the badge state (Mac DailyBriefingPresenter, Windows ShellWindow): the
 /// briefing is unseen only while the signed-in Wino account can use Intelligence surfaces, at least one account is
 /// eligible and the local store has unseen content. The panel controller is created once and reused by the iPad
-/// overlay and the iPhone sheet. "Open briefing" in Settings (DailyBriefingOpenRequested) closes the Settings sheet,
-/// switches to Mail and presents the panel, as Windows ShellWindow does.
+/// overlay and the iPhone sheet. "Open briefing" in Settings (DailyBriefingOpenRequested) closes the Settings sheet and
+/// presents the panel over the current mode, as Windows ShellWindow does.
 /// </summary>
 public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisposable,
     IRecipient<DailyBriefingOpenRequested>,
@@ -103,13 +103,8 @@ public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisp
     {
         try
         {
-            if (_services.GetService<UIKitNavigationService>() is not { IsShellReady: true } navigation) return;
+            if (_services.GetService<UIKitNavigationService>() is not { IsShellReady: true }) return;
             if (!await _host.CloseSheetsAsync(UIKitQuickActionCoordinator.IsEditor)) return;
-            if (navigation.Shell is { } shell && shell.ActiveMode != WinoApplicationMode.Mail)
-            {
-                if (!navigation.ChangeApplicationMode(WinoApplicationMode.Mail)) return;
-                await Task.WhenAny(shell.ContentSettled, Task.Delay(TimeSpan.FromSeconds(2)));
-            }
             PresentSheet();
         }
         catch (Exception exception) { _logger.CaptureException(exception, nameof(DailyBriefingPresenter)); }

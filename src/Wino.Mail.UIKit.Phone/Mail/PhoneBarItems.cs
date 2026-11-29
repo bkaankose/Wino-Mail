@@ -1,6 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
 using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.UIKit.Views.Extras;
 using Wino.Presentation.UIKit;
 
 namespace Wino.Mail.UIKit.Phone.Mail;
@@ -48,6 +50,22 @@ internal static class PhoneBarItems
         // The iPad toolbar would stretch the row over the whole width; it stays the iPhone's compact pill.
         if (PhoneShellViewController.IsPad) row.WidthAnchor.ConstraintEqualTo(width + 12).Active = true;
         return [UIBarButtonItem.FlexibleSpaceItem, new UIBarButtonItem(row), UIBarButtonItem.FlexibleSpaceItem];
+    }
+
+    /// <summary>
+    /// The Daily briefing button of the drawer bars, shown while the briefing is available (Wino Intelligence access),
+    /// like the Windows title-bar button; null when the head has no briefing presenter.
+    /// </summary>
+    public static UIBarButtonItem? Briefing(IServiceProvider services, Action show)
+    {
+        if (services.GetService<IUIKitDailyBriefingPresenter>() is not { } presenter) return null;
+        var briefing = new UIBarButtonItem(WinoIcons.TemplateImage(WinoIconGlyph.WeatherSunny, 22), UIBarButtonItemStyle.Plain, (_, _) => show())
+        {
+            AccessibilityLabel = Translator.DailyBriefing_Title,
+            Hidden = !presenter.IsAvailable
+        };
+        presenter.UnseenItemsChanged += (_, _) => briefing.InvokeOnMainThread(() => briefing.Hidden = !presenter.IsAvailable);
+        return briefing;
     }
 
     /// <summary>

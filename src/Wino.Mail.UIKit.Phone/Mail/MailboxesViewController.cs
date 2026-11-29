@@ -107,17 +107,7 @@ public sealed class MailboxesViewController : UIViewController
     private void BuildBarItems()
     {
         var items = new List<UIBarButtonItem> { PhoneBarItems.Compose(_shell.Compose) };
-        if (_services.GetService<IUIKitDailyBriefingPresenter>() is { } presenter)
-        {
-            // Shown while the briefing is available (Wino Intelligence access), like the Windows title-bar button.
-            var briefing = new UIBarButtonItem(WinoIcons.TemplateImage(WinoIconGlyph.WeatherSunny, 22), UIBarButtonItemStyle.Plain, (_, _) => _shell.ShowBriefing())
-            {
-                AccessibilityLabel = Translator.DailyBriefing_Title,
-                Hidden = !presenter.IsAvailable
-            };
-            presenter.UnseenItemsChanged += (_, _) => InvokeOnMainThread(() => briefing.Hidden = !presenter.IsAvailable);
-            items.Add(briefing);
-        }
+        if (PhoneBarItems.Briefing(_services, _shell.ShowBriefing) is { } briefing) items.Add(briefing);
         NavigationItem.RightBarButtonItems = items.ToArray();
     }
 

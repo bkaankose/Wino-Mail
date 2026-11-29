@@ -78,6 +78,8 @@ public sealed class PhoneShellViewController : UIKitShellViewController
             new ModeMenuRootViewController(this, WinoApplicationMode.Tasks, dispatcher, new ToDoMenuRowStyle()),
             new ModeMenuRootViewController(this, WinoApplicationMode.Contacts, dispatcher, new PresentationMenuRowStyle(contactsTitle, services.GetService<IPictureStorageService>()))
         ];
+        foreach (var drawerRoot in _modeRoots.Prepend<UIViewController>(_calendarDrawer))
+            drawerRoot.NavigationItem.RightBarButtonItem = PhoneBarItems.Briefing(services, ShowBriefing);
         _stackDelegate = new StackDelegate(this);
         _roots = _segments.Select(segment => segment.Mode == WinoApplicationMode.Mail
             ? _mailRoot
