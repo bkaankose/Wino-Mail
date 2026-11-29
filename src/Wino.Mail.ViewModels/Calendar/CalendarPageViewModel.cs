@@ -335,9 +335,13 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         IAppModeReadinessService appModeReadinessService = null,
         IMailShellClient mailShell = null,
         Links.ConnectedItemsCoordinator connectedItems = null,
-        CalendarDueTasksViewModel dueTasks = null) : base(messenger)
+        CalendarDueTasksViewModel dueTasks = null,
+        Printing.CalendarPrintService calendarPrintService = null,
+        IHtmlPrintPresenter htmlPrintPresenter = null) : base(messenger)
     {
         _connectedItems = connectedItems;
+        _calendarPrintService = calendarPrintService;
+        _htmlPrintPresenter = htmlPrintPresenter;
         _synchronizationManager = synchronizationManager;
         DueTasks = dueTasks;
         DueTasks?.Initialize(action => ExecuteUIThread(action));

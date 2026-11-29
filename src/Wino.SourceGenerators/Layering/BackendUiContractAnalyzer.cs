@@ -49,6 +49,7 @@ public sealed class BackendUiContractAnalyzer : DiagnosticAnalyzer
         "Wino.Core.Domain.Interfaces.IAccountCreationDialog",
         "Wino.Core.Domain.Interfaces.ICreateAccountAliasDialog",
         "Wino.Core.Domain.Interfaces.IMailPrintPresenter",
+        "Wino.Core.Domain.Interfaces.IHtmlPrintPresenter",
         "Wino.Core.Domain.Interfaces.INavigationService",
         "Wino.Core.Domain.Interfaces.INotificationResponseNavigator",
         "Wino.Core.Domain.Interfaces.INewThemeService",

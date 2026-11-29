@@ -490,6 +490,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     {
         CalendarToolbar.VisibleDateRangeText = CalendarShellClient.VisibleDateRangeText;
         CalendarToolbar.TodayClickedCommand = CalendarShellClient.TodayClickedCommand;
+        CalendarToolbar.PrintClickedCommand = ViewModel.PrintCalendarCommand;
         CalendarToolbar.DisplayDayCount = CalendarShellClient.StatePersistenceService.DayDisplayCount;
 
         if (CalendarToolbar.SelectedType != CalendarShellClient.StatePersistenceService.CalendarDisplayType)

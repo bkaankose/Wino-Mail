@@ -290,6 +290,22 @@
                             <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.CalendarContextMenu_CreateTask}" />
                         </StackPanel>
                     </Button>
+
+                    <!--  Print  -->
+                    <Button
+                        AutomationProperties.AutomationId="EventDetailsPrintButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.MailOperation_Print, Mode=OneTime}"
+                        Command="{x:Bind ViewModel.PrintEventCommand}"
+                        Style="{StaticResource TransparentActionButtonStyle}"
+                        Visibility="{x:Bind ViewModel.CanPrintEvent, Mode=OneTime}">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="P" Modifiers="Control" />
+                        </Button.KeyboardAccelerators>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <coreControls:WinoFontIcon FontSize="16" Icon="Print" />
+                            <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.MailOperation_Print}" />
+                        </StackPanel>
+                    </Button>
                 </ctControls:WrapPanel>
             </Grid>
         </Border>

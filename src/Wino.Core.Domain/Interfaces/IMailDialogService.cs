@@ -41,6 +41,14 @@ public interface IMailDialogService : IDialogServiceBase
     /// <returns>The edited reminders, or null when the user cancels.</returns>
     Task<List<CalendarReminderDraft>?> ShowCalendarReminderEditorAsync(List<CalendarReminderDraft> reminders, bool supportsEmailReminder)
         => Task.FromResult<List<CalendarReminderDraft>?>(null);
+
+    /// <summary>
+    /// Asks for the layout, range and contents of a calendar printout and whether to print it or save it as PDF.
+    /// A head without the dialog returns null and nothing is printed.
+    /// </summary>
+    /// <returns>The chosen options and action, or null when the user cancels.</returns>
+    Task<CalendarPrintDialogResult?> ShowCalendarPrintDialogAsync(CalendarPrintOptions defaults, CalendarPrintRangeContext context)
+        => Task.FromResult<CalendarPrintDialogResult?>(null);
     Task<ThreeButtonDialogResult> ShowThreeButtonDialogAsync(string title,
                                                              string description,
                                                              string primaryButtonText,

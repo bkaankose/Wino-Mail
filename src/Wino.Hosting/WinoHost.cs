@@ -201,6 +201,7 @@ public sealed partial class WinoHost : IAsyncDisposable
         services.AddSingleton<HostDialogService>();
         services.AddSingleton<IMailDialogService>(provider => provider.GetRequiredService<HostDialogService>());
         services.AddSingleton<IDialogServiceBase>(provider => provider.GetRequiredService<HostDialogService>());
+        services.AddSingleton<IHtmlPrintPresenter, HostHtmlPrintPresenter>();
         services.AddSingleton<INewThemeService, HostThemeService>();
         services.AddSingleton<IApplicationShellHost, HostApplicationShellHost>();
         services.AddSingleton<INotificationResponseNavigator, NotificationResponseNavigator>();

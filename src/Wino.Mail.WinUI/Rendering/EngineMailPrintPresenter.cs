@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Serilog;
@@ -27,22 +26,19 @@ public sealed partial class EngineMailPrintPresenter(
     Func<MailReaderSession?> getReader,
     Func<PrintHeader> createHeader) : IMailPrintPresenter
 {
-    // Windows shows one print dialog per process at a time.
-    private static readonly SemaphoreSlim PrintSessionGate = new(1, 1);
-
     public async Task<PrintingResult> PrintAsync(MailPrintRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
         var windowHandle = getWindowHandle();
-        if (windowHandle == nint.Zero || !IsWindow(windowHandle))
+        if (!WindowsPrintSession.IsUsableWindow(windowHandle))
             return PrintingResult.Unavailable;
 
         if (getReader() is not { Current: not null } reader)
             return PrintingResult.Unavailable;
 
-        if (!await PrintSessionGate.WaitAsync(0, cancellationToken))
+        if (!await WindowsPrintSession.Gate.WaitAsync(0, cancellationToken))
             return PrintingResult.Unavailable;
 
         try
@@ -76,7 +72,7 @@ public sealed partial class EngineMailPrintPresenter(
         }
         finally
         {
-            PrintSessionGate.Release();
+            WindowsPrintSession.Gate.Release();
         }
     }
 
@@ -88,7 +84,7 @@ public sealed partial class EngineMailPrintPresenter(
         if (getReader() is not { Current: not null } reader)
             return new PlatformOperationResult(PlatformOperationStatus.Unavailable, Translator.Info_PDFSaveFailedTitle);
 
-        if (!IsPrinterInstalled(WindowsPrint.PdfPrinterName))
+        if (!WindowsPrintSession.IsPrinterInstalled(WindowsPrint.PdfPrinterName))
             return new PlatformOperationResult(PlatformOperationStatus.Failed, string.Format(Translator.Info_PDFSavePrinterMissing, WindowsPrint.PdfPrinterName));
 
         try
@@ -118,25 +114,4 @@ public sealed partial class EngineMailPrintPresenter(
     }
 
     private PrintOptions CreateOptions(string? title) => EnginePrintDocuments.CreateOptions(title, createHeader());
-
-    private static bool IsPrinterInstalled(string printerName)
-    {
-        if (!OpenPrinter(printerName, out var printer, nint.Zero))
-            return false;
-
-        ClosePrinter(printer);
-        return true;
-    }
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool IsWindow(nint windowHandle);
-
-    [LibraryImport("winspool.drv", EntryPoint = "OpenPrinterW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool OpenPrinter(string printerName, out nint printer, nint defaults);
-
-    [LibraryImport("winspool.drv", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool ClosePrinter(nint printer);
 }

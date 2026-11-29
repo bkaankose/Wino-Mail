@@ -16,6 +16,7 @@ public partial class WinoCalendarTypeSelectorControl : Control
     private const string PART_WeekToggle = nameof(PART_WeekToggle);
     private const string PART_WorkWeekToggle = nameof(PART_WorkWeekToggle);
     private const string PART_MonthToggle = nameof(PART_MonthToggle);
+    private const string PART_PrintButton = nameof(PART_PrintButton);
 
     public static readonly DependencyProperty SelectedTypeProperty = DependencyProperty.Register(
         nameof(SelectedType),
@@ -24,6 +25,14 @@ public partial class WinoCalendarTypeSelectorControl : Control
         new PropertyMetadata(CalendarDisplayType.Week, OnSelectedTypeChanged));
     public static readonly DependencyProperty DisplayDayCountProperty = DependencyProperty.Register(nameof(DisplayDayCount), typeof(int), typeof(WinoCalendarTypeSelectorControl), new PropertyMetadata(0));
     public static readonly DependencyProperty TodayClickedCommandProperty = DependencyProperty.Register(nameof(TodayClickedCommand), typeof(ICommand), typeof(WinoCalendarTypeSelectorControl), new PropertyMetadata(null));
+
+    public static readonly DependencyProperty PrintClickedCommandProperty = DependencyProperty.Register(nameof(PrintClickedCommand), typeof(ICommand), typeof(WinoCalendarTypeSelectorControl), new PropertyMetadata(null, OnPrintClickedCommandChanged));
+
+    public ICommand? PrintClickedCommand
+    {
+        get { return (ICommand?)GetValue(PrintClickedCommandProperty); }
+        set { SetValue(PrintClickedCommandProperty, value); }
+    }
 
     public ICommand? TodayClickedCommand
     {
@@ -48,6 +57,7 @@ public partial class WinoCalendarTypeSelectorControl : Control
     private AppBarToggleButton? _weekToggle;
     private AppBarToggleButton? _workWeekToggle;
     private AppBarToggleButton? _monthToggle;
+    private AppBarButton? _printButton;
 
     public WinoCalendarTypeSelectorControl()
     {
@@ -67,6 +77,7 @@ public partial class WinoCalendarTypeSelectorControl : Control
         _weekToggle = GetTemplateChild(PART_WeekToggle) as AppBarToggleButton;
         _workWeekToggle = GetTemplateChild(PART_WorkWeekToggle) as AppBarToggleButton;
         _monthToggle = GetTemplateChild(PART_MonthToggle) as AppBarToggleButton;
+        _printButton = GetTemplateChild(PART_PrintButton) as AppBarButton;
 
         Guard.IsNotNull(_todayButton, nameof(_todayButton));
         Guard.IsNotNull(_dayToggle, nameof(_dayToggle));
@@ -81,8 +92,23 @@ public partial class WinoCalendarTypeSelectorControl : Control
         _monthToggle!.Click += MonthToggleClicked;
 
         ApplyLocalizedLabels();
+        ApplyPrintCommand();
 
         UpdateToggleButtonStates();
+    }
+
+    private static void OnPrintClickedCommandChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is WinoCalendarTypeSelectorControl control)
+            control.ApplyPrintCommand();
+    }
+
+    private void ApplyPrintCommand()
+    {
+        if (_printButton == null)
+            return;
+
+        _printButton.Command = PrintClickedCommand;
     }
 
     private void TodayClicked(object? sender, RoutedEventArgs e) => TodayClickedCommand?.Execute(null);
@@ -166,5 +192,8 @@ public partial class WinoCalendarTypeSelectorControl : Control
 
         if (_monthToggle != null)
             _monthToggle.Label = Translator.CalendarTypeSelector_Month;
+
+        if (_printButton != null)
+            _printButton.Label = Translator.MailOperation_Print;
     }
 }

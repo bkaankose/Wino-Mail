@@ -86,6 +86,12 @@ public sealed partial class CalendarTitleBarContent : UserControl
         set => CalendarTypeSelector.TodayClickedCommand = value;
     }
 
+    public ICommand? PrintClickedCommand
+    {
+        get => CalendarTypeSelector.PrintClickedCommand;
+        set => CalendarTypeSelector.PrintClickedCommand = value;
+    }
+
     public int DisplayDayCount
     {
         get => CalendarTypeSelector.DisplayDayCount;
