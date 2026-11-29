@@ -31,7 +31,9 @@ internal sealed partial class KeyboardShortcutController : IDisposable
     private readonly Func<KeyboardShortcutTriggerDetails, Task> _modeDispatcher;
     private readonly bool _isPopOut;
     private readonly Dictionary<KeyboardAccelerator, KeyboardShortcutSnapshot> _registrations = [];
-    private readonly HashSet<VirtualKey> _pressedKeys = [];
+    private readonly KeyEventHandler _previewKeyDownHandler;
+    private VirtualKey _lastKeyDown;
+    private bool _lastKeyDownWasRepeat;
     private int _isExecuting;
     private bool _disposed;
 
@@ -55,7 +57,11 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         _modeDispatcher = modeDispatcher;
         _isPopOut = isPopOut;
 
-        _root.KeyUp += Root_KeyUp;
+        // Auto-repeat is read from the key event itself. A pressed-key set cleared on KeyUp stayed stuck whenever the
+        // KeyUp never bubbled to the root (handled below it, or raised in a dialog the shortcut opened), and then
+        // swallowed the next press of the same shortcut.
+        _previewKeyDownHandler = Root_PreviewKeyDown;
+        _root.AddHandler(UIElement.PreviewKeyDownEvent, _previewKeyDownHandler, true);
         _shortcutService.KeyboardShortcutsChanged += ShortcutService_KeyboardShortcutsChanged;
         Refresh();
     }
@@ -78,7 +84,7 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         }
 
         _registrations.Clear();
-        _pressedKeys.Clear();
+        _lastKeyDown = VirtualKey.None;
 
         var mode = _modeProvider();
         foreach (var shortcut in _shortcutService.EnabledShortcutsSnapshot.Where(item => item.Mode == mode))
@@ -103,7 +109,11 @@ internal sealed partial class KeyboardShortcutController : IDisposable
 
     private void ShortcutService_KeyboardShortcutsChanged(object sender, EventArgs e) => Refresh();
 
-    private void Root_KeyUp(object sender, KeyRoutedEventArgs e) => _pressedKeys.Remove(e.Key);
+    private void Root_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        _lastKeyDown = e.Key;
+        _lastKeyDownWasRepeat = e.KeyStatus.WasKeyDown;
+    }
 
     private async void Accelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
@@ -118,7 +128,10 @@ internal sealed partial class KeyboardShortcutController : IDisposable
 
         args.Handled = true;
 
-        if (!_pressedKeys.Add(sender.Key) || Interlocked.Exchange(ref _isExecuting, 1) != 0)
+        var isRepeat = _lastKeyDown == sender.Key && _lastKeyDownWasRepeat;
+        _lastKeyDown = VirtualKey.None;
+
+        if (isRepeat || Interlocked.Exchange(ref _isExecuting, 1) != 0)
             return;
 
         try
@@ -267,7 +280,7 @@ internal sealed partial class KeyboardShortcutController : IDisposable
 
         _disposed = true;
         _shortcutService.KeyboardShortcutsChanged -= ShortcutService_KeyboardShortcutsChanged;
-        _root.KeyUp -= Root_KeyUp;
+        _root.RemoveHandler(UIElement.PreviewKeyDownEvent, _previewKeyDownHandler);
 
         foreach (var accelerator in _registrations.Keys)
         {
@@ -276,6 +289,5 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         }
 
         _registrations.Clear();
-        _pressedKeys.Clear();
     }
 }
