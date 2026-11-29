@@ -58,6 +58,8 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
                 Settings.Number(vm, Translator.SettingsFontSize_Title, null, WinoIconGlyph.None,
                     nameof(vm.CurrentComposerFontSize), static s => s.CurrentComposerFontSize, static (s, v) => s.CurrentComposerFontSize = v, 8, 48),
                 PreviewRow(composerPreview)),
+            Settings.Choice(vm, Translator.SettingsComposer_ReplyStyle_Title, Translator.SettingsComposer_ReplyStyle_Description, WinoIconGlyph.TextQuote, [.. vm.ReplyStyleOptions],
+                nameof(vm.SelectedReplyStyleIndex), static s => s.SelectedReplyStyleIndex, static (s, v) => s.SelectedReplyStyleIndex = v),
             // Auto-correct is left out: WebKitGTK has no auto-correct.
             WinoSettingsRows.Expander(Translator.SettingsComposerSpellCheck_Title, Translator.SettingsComposerSpellCheck_Description, WinoIconGlyph.TextProofingTools, false,
                 Settings.Switch(p, Translator.SettingsComposerSpellCheckEnabled_Title, null, WinoIconGlyph.None,
