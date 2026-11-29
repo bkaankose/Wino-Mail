@@ -617,13 +617,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/UnreadBadgeSettingsPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/AccountUnreadBadgePage.xaml`
 
-### Agenda in Mail
-- **What:** A title bar button in Mail opens the "Agenda": a "New event" button and your events for the next 7 days, with join links.
+### Agenda in the title bar
+- **What:** A title bar button opens the "Agenda" over the page you are on: a "New event" button and your events for the next 7 days, with join links.
 - **Where:**
-  - Windows: the Mail title bar.
-  - macOS: the toolbar, grouped with Daily briefing.
-  - Linux: the header.
-  - Turn it on or off: Settings > Calendar > Preferences > "Agenda in Mail".
+  - Windows: the title bar in Mail, Calendar, People and Settings, grouped with Daily briefing.
+  - macOS: the toolbar in Mail, Calendar, People and To Do, grouped with Daily briefing.
+  - Linux: the header in Mail, Calendar, People and To Do, grouped with Daily briefing.
+  - Turn it on or off: Settings > Calendar > Preferences > "Agenda in the title bar".
   - iPhone, iPad, Android: not available. Calendar has its own list view instead.
 - **Needs:** An account with Calendar. It is offered by default when Calendar is available.
 - **Code:** `src/Wino.Mail.ViewModels/Shell/ShellSidePaneKind.cs`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarPreferenceSettingsPage.xaml`
@@ -685,7 +685,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Calendar settings
 - **What:** Three places:
-  - Preferences: "Overlapping events", "Calendar sync interval", "Show tasks on the calendar", "Agenda in Mail", "Group calendar accounts", "Startup account", "New Event button behavior".
+  - Preferences: "Overlapping events", "Calendar sync interval", "Show tasks on the calendar", "Agenda in the title bar", "Group calendar accounts", "Startup account", "New Event button behavior".
   - Rendering: "First day of week", "Working days", "Highlight working hours", "Hour height", "Current time line", "Clock format", day header format.
   - Per calendar ("Calendar Account Settings"): "Account Color", "Enable Synchronization", "Default Show As Status", "Default reminder", and the account's "Primary Calendar".
 - **Where:**
@@ -877,11 +877,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Daily briefing
 - **What:** Every day Wino picks the messages that matter and sums each one up, with the next step ready (for example Pay invoice or Track shipment).
 - **Where:**
-  - Windows: the title bar button.
-  - macOS: the toolbar.
-  - iPhone, iPad: the button with the sun icon.
-  - Android: the app bar action; a bottom sheet on phones, a side sheet on tablets.
-  - Linux: the header button.
+  - Windows: the title bar button, in Mail, Calendar, People and Settings.
+  - macOS: the toolbar, in Mail, Calendar, People and To Do.
+  - iPhone, iPad: the button with the sun icon at the top of the side menu, in Mail, Calendar, People and To Do.
+  - Android: the app bar action in Mail, Calendar, People and To Do; a bottom sheet on phones, a side sheet on tablets.
+  - Linux: the header button, in Mail, Calendar, People and To Do.
   - All platforms: also from Settings > Wino Intelligence > "Smart Labels and Daily Briefing" > "Open daily briefing".
 - **Needs:** Wino Intelligence, with Smart Labels indexing on.
 - **Code:** `src/Wino.Mail.MacOS/Views/Extras/DailyBriefingPanelViewController.cs`, `src/Wino.Mail.Linux/Views/Extras/DailyBriefingPanel.cs`, `src/Wino.Mail.Android/Views/Extras/AndroidDailyBriefingPresenter.cs`
