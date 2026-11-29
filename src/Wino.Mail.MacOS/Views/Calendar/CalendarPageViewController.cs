@@ -71,6 +71,7 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
         _toolbar.NextRequested += (_, _) => NavigatePeriods(1);
         _toolbar.TodayRequested += (_, _) => RequestToday();
         _toolbar.DisplayTypeRequested += (_, type) => ViewModel.StatePersistanceService.CalendarDisplayType = type;
+        _toolbar.WeekViewTypeRequested += (_, type) => ViewModel.WeekViewType = type;
 
         _zone = new WinoZoneView { FloatingRadius = 7 };
         _surface = new WinoCalendarSurfaceView
@@ -190,6 +191,7 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
     {
         BindDueTasks();
         BindPrint();
+        _toolbar.WeekViewType = ViewModel.WeekViewType;
         Bind(nameof(ViewModel.VisibleDateRangeText), vm => vm.VisibleDateRangeText, text => _toolbar.RangeText = text);
         Bind(nameof(ViewModel.CurrentVisibleRange), vm => vm.CurrentVisibleRange, range => _surface.VisibleRange = range);
         Bind(nameof(ViewModel.CurrentSettings), vm => vm.CurrentSettings, settings => _surface.Settings = settings);

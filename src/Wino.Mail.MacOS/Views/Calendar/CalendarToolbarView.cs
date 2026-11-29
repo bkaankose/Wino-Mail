@@ -11,7 +11,8 @@ namespace Wino.Mail.MacOS.Views.Calendar;
 /// <summary>
 /// The Windows CalendarTitleBarContent with native AppKit controls, laid out like Apple Calendar:
 /// previous/next as a momentary segmented control, the visible range text at 18pt, a Today button and
-/// the WinoCalendarTypeSelectorControl as a select-one segmented control (Day / Week / Work week / Month), then Print.
+/// the WinoCalendarTypeSelectorControl as a select-one segmented control (Day / Week / Month), then More with Print.
+/// The Week segment opens the remembered week view (Week or Work week) and carries a menu that switches between them.
 /// AppKit owns pressing, keyboard focus, selection drawing and accessibility. Margin 4,0,7,8 like Windows.
 /// The page wires the arrows to the calendar rail and the rest to the calendar shell commands.
 /// The month rail runs vertically, so in the month view the arrows turn a quarter clockwise (left to
@@ -19,8 +20,9 @@ namespace Wino.Mail.MacOS.Views.Calendar;
 /// </summary>
 internal sealed class CalendarToolbarView : NSView
 {
-    private static readonly CalendarDisplayType[] DisplayTypes =
-        [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month];
+    private const int DaySegment = 0;
+    private const int WeekSegment = 1;
+    private const int MonthSegment = 2;
 
     /// <summary>A quarter turn clockwise takes the left arrow to up and the right arrow to down.</summary>
     private const double MonthArrowRotationDegrees = 90;
@@ -30,7 +32,14 @@ internal sealed class CalendarToolbarView : NSView
     private readonly NSTextField _rangeText;
     private readonly NSSegmentedControl _navigation;
     private readonly NSSegmentedControl _displayType;
-    private readonly NSButton _print;
+    private readonly NSMenu _weekMenu;
+    private readonly NSMenuItem _weekItem;
+    private readonly NSMenuItem _workWeekItem;
+    private readonly NSButton _more;
+    private readonly NSMenu _moreMenu;
+    private readonly NSMenuItem _printItem;
+    private CalendarDisplayType _selectedType = CalendarDisplayType.Week;
+    private CalendarDisplayType _weekViewType = CalendarDisplayType.Week;
     private readonly NSImage _previousArrow;
     private readonly NSImage _nextArrow;
     private readonly Stopwatch _arrowClock = new();
@@ -82,36 +91,64 @@ internal sealed class CalendarToolbarView : NSView
         {
             TranslatesAutoresizingMaskIntoConstraints = false,
             TrackingMode = NSSegmentSwitchTracking.SelectOne,
-            SegmentCount = DisplayTypes.Length,
+            SegmentCount = 3,
             ControlSize = NSControlSize.Large
         };
-        string[] titles = [Translator.CalendarTypeSelector_Day, Translator.CalendarTypeSelector_Week, Translator.CalendarTypeSelector_WorkWeek, Translator.CalendarTypeSelector_Month];
-        for (int index = 0; index < titles.Length; index++) _displayType.SetLabel(titles[index], index);
+        _displayType.SetLabel(Translator.CalendarTypeSelector_Day, DaySegment);
+        _displayType.SetLabel(Translator.CalendarTypeSelector_Month, MonthSegment);
         WinoStyle.UseAccentSelection(_displayType);
         _displayType.Activated += (_, _) =>
         {
-            var index = (int)_displayType.SelectedSegment;
-            if (index >= 0 && index < DisplayTypes.Length) DisplayTypeRequested?.Invoke(this, DisplayTypes[index]);
+            if (_displayType.SelectedSegment == WeekSegment && IsWeekTypeSelected)
+            {
+                ShowWeekMenu();
+                return;
+            }
+            CalendarDisplayType? type = (int)_displayType.SelectedSegment switch
+            {
+                DaySegment => CalendarDisplayType.Day,
+                WeekSegment => DisplayedWeekType,
+                MonthSegment => CalendarDisplayType.Month,
+                _ => null
+            };
+            if (type is { } requested) DisplayTypeRequested?.Invoke(this, requested);
         };
 
-        _print = new NSButton
+        _weekMenu = new NSMenu { AutoEnablesItems = false };
+        _weekItem = new NSMenuItem(Translator.CalendarTypeSelector_Week, (_, _) => PickWeekViewType(CalendarDisplayType.Week));
+        _workWeekItem = new NSMenuItem(Translator.CalendarTypeSelector_WorkWeek, (_, _) => PickWeekViewType(CalendarDisplayType.WorkWeek));
+        _weekMenu.AddItem(_weekItem);
+        _weekMenu.AddItem(_workWeekItem);
+        _displayType.SetMenu(_weekMenu, WeekSegment);
+        _displayType.SetShowsMenuIndicator(true, WeekSegment);
+
+        _moreMenu = new NSMenu { AutoEnablesItems = false };
+        _printItem = new NSMenuItem(Translator.MailOperation_Print, (_, _) => PrintRequested?.Invoke(this, EventArgs.Empty))
         {
-            Image = WinoIcons.Image(WinoIconGlyph.Print, 15, null, Translator.MailOperation_Print),
+            Image = WinoIcons.Image(WinoIconGlyph.Print, 16),
+            KeyEquivalent = "p",
+            KeyEquivalentModifierMask = NSEventModifierMask.CommandKeyMask
+        };
+        _moreMenu.AddItem(_printItem);
+        _more = new NSButton
+        {
+            Image = WinoIcons.Image(WinoIconGlyph.More, 15, null, Translator.More),
             ImagePosition = NSCellImagePosition.ImageOnly,
             BezelStyle = NSBezelStyle.Push,
             ControlSize = NSControlSize.Large,
-            ToolTip = $"{Translator.MailOperation_Print} (⌘P)",
+            ToolTip = Translator.More,
             TranslatesAutoresizingMaskIntoConstraints = false
         };
-        WinoAccessibility.Label(_print, Translator.MailOperation_Print);
-        _print.Activated += (_, _) => PrintRequested?.Invoke(this, EventArgs.Empty);
+        WinoAccessibility.Label(_more, Translator.More);
+        _more.Activated += (_, _) => _moreMenu.PopUpMenu(null, new CGPoint(0, _more.Bounds.Height + 4), _more);
+        ApplyWeekType();
 
         _navigation.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Horizontal);
         _displayType.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Horizontal);
-        _print.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Horizontal);
-        // Today sits beside the period arrows, as in Calendar; the view switcher keeps the trailing edge, with Print
+        _more.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Horizontal);
+        // Today sits beside the period arrows, as in Calendar; the view switcher keeps the trailing edge, with More
         // after it as on the Windows title bar.
-        var row = WinoLayout.HStack(16, _navigation, today, _rangeText, WinoLayout.Spacer(), _displayType, _print);
+        var row = WinoLayout.HStack(16, _navigation, today, _rangeText, WinoLayout.Spacer(), _displayType, _more);
         row.SetCustomSpacing(8, _displayType);
         row.SetCustomSpacing(8, _navigation);
         row.Alignment = NSLayoutAttribute.CenterY;
@@ -127,12 +164,56 @@ internal sealed class CalendarToolbarView : NSView
     public event EventHandler? TodayRequested;
     public event EventHandler<CalendarDisplayType>? DisplayTypeRequested;
     public event EventHandler? PrintRequested;
+    public event EventHandler<CalendarDisplayType>? WeekViewTypeRequested;
 
-    /// <summary>Print calendar: hidden on a head without a print presenter, disabled while the command cannot run.</summary>
+    /// <summary>Print calendar in More: hidden on a head without a print presenter, disabled while the command cannot run.</summary>
     public void SetPrint(bool visible, bool enabled)
     {
-        _print.Hidden = !visible;
-        _print.Enabled = enabled;
+        _printItem.Hidden = !visible;
+        _printItem.Enabled = enabled;
+        _more.Hidden = _moreMenu.Items.All(static item => item.Hidden);
+    }
+
+    /// <summary>The week view the Week segment opens: Week or WorkWeek.</summary>
+    public CalendarDisplayType WeekViewType
+    {
+        get => _weekViewType;
+        set
+        {
+            _weekViewType = value == CalendarDisplayType.WorkWeek ? CalendarDisplayType.WorkWeek : CalendarDisplayType.Week;
+            ApplyWeekType();
+        }
+    }
+
+    private bool IsWeekTypeSelected => _selectedType is CalendarDisplayType.Week or CalendarDisplayType.WorkWeek;
+
+    private CalendarDisplayType DisplayedWeekType => IsWeekTypeSelected ? _selectedType : _weekViewType;
+
+    private void PickWeekViewType(CalendarDisplayType type)
+    {
+        WeekViewType = type;
+        WeekViewTypeRequested?.Invoke(this, _weekViewType);
+        DisplayTypeRequested?.Invoke(this, _weekViewType);
+    }
+
+    /// <summary>
+    /// A click on the Week segment while a week view shows opens its menu under the pointer; AppKit itself opens the
+    /// menu only on a press and hold.
+    /// </summary>
+    private void ShowWeekMenu()
+    {
+        var x = _displayType.Window is { } window && NSApplication.SharedApplication.CurrentEvent is { } current && current.Window == window
+            ? _displayType.ConvertPointFromView(current.LocationInWindow, null).X
+            : _displayType.Bounds.Width / 2;
+        _weekMenu.PopUpMenu(null, new CGPoint(x, _displayType.IsFlipped ? _displayType.Bounds.Height + 4 : -4), _displayType);
+    }
+
+    private void ApplyWeekType()
+    {
+        bool workWeek = DisplayedWeekType == CalendarDisplayType.WorkWeek;
+        _displayType.SetLabel(workWeek ? Translator.CalendarTypeSelector_WorkWeek : Translator.CalendarTypeSelector_Week, WeekSegment);
+        _weekItem.State = workWeek ? NSCellStateValue.Off : NSCellStateValue.On;
+        _workWeekItem.State = workWeek ? NSCellStateValue.On : NSCellStateValue.Off;
     }
 
     public string RangeText
@@ -146,7 +227,15 @@ internal sealed class CalendarToolbarView : NSView
     {
         set
         {
-            _displayType.SelectedSegment = Array.IndexOf(DisplayTypes, value);
+            _selectedType = value;
+            _displayType.SelectedSegment = value switch
+            {
+                CalendarDisplayType.Day => DaySegment,
+                CalendarDisplayType.Week or CalendarDisplayType.WorkWeek => WeekSegment,
+                CalendarDisplayType.Month => MonthSegment,
+                _ => -1
+            };
+            ApplyWeekType();
             // The first presentation takes the resting pose without a turn.
             bool animate = _hasSelectedType && _hasPresentedArrows && Window is not null &&
                            !NSWorkspace.SharedWorkspace.AccessibilityDisplayShouldReduceMotion;
@@ -231,6 +320,8 @@ internal sealed class CalendarToolbarView : NSView
         {
             _arrowTimer?.Invalidate();
             _arrowTimer = null;
+            WinoMenus.DisposeTree(_weekMenu);
+            WinoMenus.DisposeTree(_moreMenu);
         }
         base.Dispose(disposing);
     }
