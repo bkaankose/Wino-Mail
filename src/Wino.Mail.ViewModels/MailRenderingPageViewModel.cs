@@ -45,6 +45,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     IRecipient<ThumbnailAdded>,
     IRecipient<PreferenceChangedMessage>,
     IRecipient<RemoteContentRulesChangedMessage>,
+    IRecipient<BlockedSendersChanged>,
+    IRecipient<IgnoredThreadChanged>,
     ITransferProgress // For listening IMAP message download progress.
 {
     private const int AttachmentPreviewLimit = 5;
@@ -1171,6 +1173,25 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         });
     }
 
+    public async void Receive(BlockedSendersChanged message)
+    {
+        if (initializedMailItemViewModel == null) return;
+
+        await ExecuteUIThread(InitializeCommandBarItems);
+    }
+
+    public async void Receive(IgnoredThreadChanged message)
+    {
+        if (initializedMailItemViewModel?.MailCopy is not { } mail
+            || mail.AssignedAccount?.Id != message.AccountId
+            || mail.ThreadId != message.ThreadId)
+        {
+            return;
+        }
+
+        await ExecuteUIThread(InitializeCommandBarItems);
+    }
+
     protected override async void OnMailRemoved(MailCopy removedMail, EntityUpdateSource source)
     {
         base.OnMailRemoved(removedMail, source);
@@ -1602,6 +1623,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Messenger.Register<RemoteContentRulesChangedMessage>(this);
         Messenger.Register<ItemLinksChanged>(this);
         Messenger.Register<ReadReceiptAnswerChanged>(this);
+        Messenger.Register<BlockedSendersChanged>(this);
+        Messenger.Register<IgnoredThreadChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -1613,5 +1636,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Messenger.Unregister<RemoteContentRulesChangedMessage>(this);
         Messenger.Unregister<ItemLinksChanged>(this);
         Messenger.Unregister<ReadReceiptAnswerChanged>(this);
+        Messenger.Unregister<BlockedSendersChanged>(this);
+        Messenger.Unregister<IgnoredThreadChanged>(this);
     }
 }

@@ -4,12 +4,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
 using Serilog;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Services;
 
@@ -25,7 +27,8 @@ public sealed class SenderBlockService(
     IMailFilterProviderService providerFilters,
     IFolderService folderService,
     IAccountService accountService,
-    IDatabaseService databaseService) : ISenderBlockService
+    IDatabaseService databaseService,
+    IMessenger messenger) : ISenderBlockService
 {
     private readonly ILogger _logger = Log.ForContext<SenderBlockService>();
     private readonly Lock _blockedLock = new();
@@ -54,6 +57,8 @@ public sealed class SenderBlockService(
 
         lock (_blockedLock)
             _blocked = blocked;
+
+        messenger.Send(new BlockedSendersChanged());
     }
 
     public bool IsBlocked(Guid accountId, string? address)
