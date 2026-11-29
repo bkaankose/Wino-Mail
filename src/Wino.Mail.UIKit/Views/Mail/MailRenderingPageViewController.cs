@@ -213,15 +213,18 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ]);
 
         _commandBar.Hidden = !_showsCommandBar;
-        var column = WinoLayout.VStack(0, _commandBar, _scroll);
+        var column = WinoLayout.VStack(0, _commandBar, BuildFindBar(), _scroll);
         column.Alignment = UIStackViewAlignment.Fill;
         root.AddSubview(column);
+        _columnBottom = column.BottomAnchor.ConstraintEqualTo(root.BottomAnchor);
+        root.KeyboardLayoutGuide.UsesBottomSafeArea = false;
+        _columnKeyboardBottom = column.BottomAnchor.ConstraintEqualTo(root.KeyboardLayoutGuide.TopAnchor);
         NSLayoutConstraint.ActivateConstraints(
         [
             column.LeadingAnchor.ConstraintEqualTo(root.LeadingAnchor),
             column.TrailingAnchor.ConstraintEqualTo(root.TrailingAnchor),
             column.TopAnchor.ConstraintEqualTo(root.SafeAreaLayoutGuide.TopAnchor),
-            column.BottomAnchor.ConstraintEqualTo(root.BottomAnchor)
+            _columnBottom
         ]);
         // The page scrolls the reader, not the document, so the bar sits on the visible scroll frame and hides on scroll.
         _linkTarget.Attach(root, _scroll, _mailView);
@@ -256,6 +259,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         IntelligenceBeginItem(_currentItem);
         InitializeEngineReader();
         InitializeActionCards();
+        InitializeFind();
         _dark = IsDarkAppearance();
         ViewModel.IsDarkWebviewRenderer = _dark;
         ViewModel.MessageReader = this;
@@ -282,6 +286,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             _loadingHost.Hidden = ready;
             _loading.IsAnimating = !ready;
             UpdateBarSubject();
+            if (ready) TakeKeyFocusForHardwareKeyboard();
         });
         Bind(nameof(ViewModel.CurrentRenderModel), vm => vm.CurrentRenderModel, _ =>
         {
@@ -475,6 +480,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         if (_reader is null || _disposedReader) return;
         ViewModel.IsReaderViewEnabled = !ViewModel.IsReaderViewEnabled;
         _reader.IsReaderView = ViewModel.IsReaderViewEnabled;
+        RefreshFind();
     }
 
     private void ToggleTheme()
@@ -606,6 +612,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ViewModel.RenderHtmlAsyncFunc = static _ => Task.CompletedTask;
         ViewModel.ClearRenderedHtmlAsyncFunc = static () => Task.CompletedTask;
         await base.DeactivateAsync();
+        FindDispose();
         IntelligenceDispose();
         InvitationDispose();
         await DisposeReaderAsync();
@@ -627,6 +634,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         {
             ViewModel.CloseRequested -= CloseRequested;
             CommandsChanged = null;
+            FindDispose();
             IntelligenceDispose();
             InvitationDispose();
             if (!_disposedReader && _reader is not null) _ = DisposeReaderAsync();

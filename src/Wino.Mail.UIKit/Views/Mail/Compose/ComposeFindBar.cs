@@ -9,6 +9,7 @@ namespace Wino.Mail.UIKit.Views.Mail.Compose;
 /// Find (and replace) bar at the top of the composer body (Mac ComposeFindBar). Row one: the search field, the match
 /// counter, the options menu (Ignore Case, Whole Words, Replace…), previous / next and Done. Row two (replace mode):
 /// the replacement field, Replace and Replace All. The bar raises events; the controller drives the editor.
+/// The reader uses it without replace and without the options menu (its search always ignores case).
 /// </summary>
 internal sealed class ComposeFindBar : UIView
 {
@@ -31,13 +32,13 @@ internal sealed class ComposeFindBar : UIView
     public event EventHandler? ReplaceAllRequested;
     public event EventHandler? CloseRequested;
 
-    public ComposeFindBar()
+    public ComposeFindBar(bool supportsReplace = true)
     {
         TranslatesAutoresizingMaskIntoConstraints = false;
         AccessibilityLabel = Translator.Composer_FindBarLabel;
         ShouldGroupAccessibilityChildren = true;
 
-        _search = Field(Translator.MailOperation_Find, WinoIconGlyph.Find);
+        _search = Field(supportsReplace ? Translator.MailOperation_Find : Translator.Composer_FindBarLabel, WinoIconGlyph.Find);
         _search.ReturnKeyType = UIReturnKeyType.Search;
         _search.EditingChanged += (_, _) => { if (_search.MarkedTextRange is null) QueryChanged?.Invoke(this, EventArgs.Empty); };
         _search.ShouldReturn = _ => { NextRequested?.Invoke(this, EventArgs.Empty); return false; };
@@ -50,6 +51,7 @@ internal sealed class ComposeFindBar : UIView
         _options.ShowsMenuAsPrimaryAction = true;
         _options.Menu = UIMenu.Create(Translator.MailOperation_Find, null, UIMenuIdentifier.None, UIMenuOptions.DisplayInline,
             [UIDeferredMenuElement.CreateUncached(completion => completion(BuildOptions()))]);
+        _options.Hidden = !supportsReplace;
         _previous = GlyphButton(WinoIconGlyph.ChevronUp, Translator.Composer_FindPrevious, () => PreviousRequested?.Invoke(this, EventArgs.Empty));
         _next = GlyphButton(WinoIconGlyph.ChevronDown, Translator.Composer_FindNext, () => NextRequested?.Invoke(this, EventArgs.Empty));
         var done = TextButton(Translator.Buttons_Done, () => CloseRequested?.Invoke(this, EventArgs.Empty), true);
@@ -107,6 +109,15 @@ internal sealed class ComposeFindBar : UIView
         _next.Enabled = count > 0;
         _replaceButton.Enabled = count > 0;
         _replaceAllButton.Enabled = count > 0;
+    }
+
+    /// <summary>Shows a status the caller already formatted (the reader's view model owns "n of m" and "Not found").</summary>
+    public void SetStatus(string text, bool notFound, bool canStep)
+    {
+        _counter.Text = text;
+        _counter.TextColor = notFound ? WinoStyle.Critical : WinoStyle.SecondaryText;
+        _previous.Enabled = canStep;
+        _next.Enabled = canStep;
     }
 
     private UIMenuElement[] BuildOptions() =>
