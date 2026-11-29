@@ -1,4 +1,3 @@
-using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Mail.Linux.Infrastructure;
 
@@ -40,13 +39,8 @@ internal sealed partial class ShellView
     private void OpenBriefing()
     {
         if (IsReleased || _briefing is not { IsAvailable: true }) return;
-        if (_modes.ActiveMode != WinoApplicationMode.Mail && !_navigation.ChangeApplicationMode(WinoApplicationMode.Mail)) return;
         (Root.GetRoot() as Gtk.Window)?.Present();
-        // A mode switch settles on the next turn; the panel opens after it.
-        Wino.Presentation.Linux.MainLoop.Post(() =>
-        {
-            if (!IsReleased && !IsBriefingShown) ToggleBriefing();
-        });
+        if (!IsBriefingShown) ToggleBriefing();
     }
 
     private void ReleaseBriefing()

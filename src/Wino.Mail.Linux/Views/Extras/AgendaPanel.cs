@@ -23,7 +23,7 @@ internal sealed class AgendaRow(AgendaPaneDay day, int dayIndex, AgendaPaneItem?
 }
 
 /// <summary>
-/// The Agenda in Mail (Windows AgendaPanel) over <see cref="AgendaPaneViewModel"/>: a header with Open calendar and close,
+/// The Agenda pane (Windows AgendaPanel) over <see cref="AgendaPaneViewModel"/>: a header with Open calendar and close,
 /// New event, and the next seven days as list sections, or the loading, empty or error state. The shell hosts it in its
 /// trailing pane, opens the ViewModel while it is shown and closes it when it is hidden.
 /// </summary>
