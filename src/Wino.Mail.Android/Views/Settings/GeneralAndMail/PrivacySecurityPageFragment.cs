@@ -50,7 +50,10 @@ public sealed class PrivacySecurityPageFragment : SettingsPageFragment<PrivacySe
 
         AddGroup(Translator.PrivacySecurity_SendersHeader,
             Card(Translator.PrivacySecurity_ShowSenderAddress_Title, Translator.PrivacySecurity_ShowSenderAddress_Description, WinoIconGlyph.Person,
-                Bind.Switch(p, nameof(p.AlwaysShowSenderAddress), s => s.AlwaysShowSenderAddress, (s, v) => s.AlwaysShowSenderAddress = v, Translator.PrivacySecurity_ShowSenderAddress_Title)));
+                Bind.Switch(p, nameof(p.AlwaysShowSenderAddress), s => s.AlwaysShowSenderAddress, (s, v) => s.AlwaysShowSenderAddress = v, Translator.PrivacySecurity_ShowSenderAddress_Title)),
+            Card(Translator.PrivacySecurity_ReadReceipts_Title, Translator.PrivacySecurity_ReadReceipts_Description, WinoIconGlyph.MailCheckmark,
+                Bind.PopUp(vm, vm.ReadReceiptOptions, nameof(vm.SelectedReadReceiptIndex),
+                    s => s.SelectedReadReceiptIndex, (s, v) => s.SelectedReadReceiptIndex = v)));
 
         AddGroup(Translator.PrivacySecurity_AttachmentsHeader,
             vm.IsAttachmentSecurityCheckAvailable

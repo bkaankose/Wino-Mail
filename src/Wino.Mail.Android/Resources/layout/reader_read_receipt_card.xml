@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The read-receipt card above the message (Windows ReadReceiptCard): the invitation card's header (glyph, title, the
+     summary or "Sending", a chevron) toggles the explanation. The three answers sit in a row under the header and are
+     all outlined: a receipt tells the sender something about the user, so the card pushes neither answer. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/reader_read_receipt_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/wino_space_m"
+    android:background="@drawable/reader_invitation_background"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+  <LinearLayout
+      android:id="@+id/read_receipt_header"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:background="?attr/selectableItemBackground"
+      android:clickable="true"
+      android:focusable="true"
+      android:gravity="center_vertical"
+      android:minHeight="48dp"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/wino_space_m"
+      android:paddingTop="@dimen/wino_space_s"
+      android:paddingEnd="@dimen/wino_space_m"
+      android:paddingBottom="@dimen/wino_space_s">
+
+    <com.winomail.presentation.WinoIconView
+        android:id="@+id/read_receipt_icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/wino_space_m"
+        android:layout_marginEnd="@dimen/wino_space_s"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+      <TextView
+          android:id="@+id/read_receipt_title"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:maxLines="2"
+          android:textAppearance="@style/TextAppearance.WinoKit.BodyStrong" />
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/read_receipt_busy"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/wino_space_xs"
+            android:importantForAccessibility="no"
+            android:indeterminate="true"
+            android:visibility="gone"
+            app:indicatorSize="12dp"
+            app:trackThickness="2dp" />
+
+        <TextView
+            android:id="@+id/read_receipt_summary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityLiveRegion="polite"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textAppearance="@style/TextAppearance.WinoKit.Caption" />
+      </LinearLayout>
+    </LinearLayout>
+
+    <com.winomail.presentation.WinoIconView
+        android:id="@+id/read_receipt_chevron"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+  </LinearLayout>
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/wino_space_m"
+      android:paddingEnd="@dimen/wino_space_m"
+      android:paddingBottom="@dimen/wino_space_s">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/read_receipt_send"
+        style="@style/Widget.Wino.Button.Outlined"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:maxLines="2"
+        android:paddingStart="@dimen/wino_space_s"
+        android:paddingEnd="@dimen/wino_space_s" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/read_receipt_decline"
+        style="@style/Widget.Wino.Button.Outlined"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/wino_space_xs"
+        android:layout_weight="1"
+        android:maxLines="2"
+        android:paddingStart="@dimen/wino_space_s"
+        android:paddingEnd="@dimen/wino_space_s" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/read_receipt_never_ask"
+        style="@style/Widget.Wino.Button.Outlined"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/wino_space_xs"
+        android:layout_weight="1"
+        android:maxLines="2"
+        android:paddingStart="@dimen/wino_space_s"
+        android:paddingEnd="@dimen/wino_space_s" />
+  </LinearLayout>
+
+  <LinearLayout
+      android:id="@+id/read_receipt_body"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:visibility="gone">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/wino_divider" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/wino_space_m">
+
+      <TextView
+          android:id="@+id/read_receipt_detail"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:textAppearance="@style/TextAppearance.WinoKit.Body" />
+
+      <LinearLayout
+          android:id="@+id/read_receipt_caution"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/wino_space_xs"
+          android:gravity="center_vertical"
+          android:orientation="horizontal"
+          android:visibility="gone">
+
+        <com.winomail.presentation.WinoIconView
+            android:id="@+id/read_receipt_caution_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/read_receipt_caution_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/wino_space_xs"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.WinoKit.Body" />
+      </LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

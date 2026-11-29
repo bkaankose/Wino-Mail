@@ -223,6 +223,8 @@
                     android:visibility="gone" />
               </LinearLayout>
 
+              <include layout="@layout/reader_read_receipt_card" />
+
               <include layout="@layout/reader_invitation_card" />
 
               <LinearLayout

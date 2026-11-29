@@ -118,6 +118,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         BuildHeader(context, viewModel, dispatcher);
         BuildHeaderExtras(view, context, viewModel, dispatcher, services);
         BuildPrivacy(view, context, viewModel, dispatcher);
+        BuildReadReceipt(view, context, viewModel, dispatcher);
         BuildInvitation(view, context, viewModel, dispatcher);
         BuildBody(view, viewModel);
         BuildFind(view, context, viewModel, dispatcher);
