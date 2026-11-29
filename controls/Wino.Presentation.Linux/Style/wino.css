@@ -193,6 +193,24 @@
   box-shadow: 0 0 0 1px @card_shade_color;
 }
 
+/* The header's Daily briefing and Agenda group: a small flat container of fixed-width items, set apart from the other
+   header buttons. The selected look is always the accent underline. */
+.wino-mode-switcher.wino-mode-switcher-inline,
+.wino-has-backdrop .wino-mode-switcher.wino-mode-switcher-inline {
+  padding: 2px;
+  border-radius: 8px;
+  background-color: alpha(currentColor, 0.06);
+  box-shadow: none;
+}
+.wino-mode-switcher-inline button { min-height: 30px; min-width: 36px; }
+.wino-mode-switcher-badge {
+  min-width: 7px;
+  min-height: 7px;
+  margin: 5px 6px 0 0;
+  border-radius: 999px;
+  background-color: @accent_bg_color;
+}
+
 .wino-shell-row { min-height: var(--wino-sidebar-row-height); }
 .wino-shell-row-account { min-height: 44px; }
 .wino-shell-row-account.wino-shell-row-compact { min-height: var(--wino-sidebar-row-height); }

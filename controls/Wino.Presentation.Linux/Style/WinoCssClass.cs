@@ -51,6 +51,8 @@ public static class WinoCssClass
     public const string ModeSwitcherTinted = "wino-mode-switcher-tinted";
     public const string ModeSwitcherAccent = "wino-mode-switcher-accent";
     public const string ModeSwitcherHighContrast = "wino-mode-switcher-high-contrast";
+    public const string ModeSwitcherInline = "wino-mode-switcher-inline";
+    public const string ModeSwitcherBadge = "wino-mode-switcher-badge";
     public const string SidebarList = "wino-sidebar-list";
     public const string SidebarPill = "wino-sidebar-pill";
     public const string RowPlain = "wino-row-plain";
