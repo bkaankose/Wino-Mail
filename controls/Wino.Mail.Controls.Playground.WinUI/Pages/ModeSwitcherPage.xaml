@@ -145,6 +145,21 @@
             </StackPanel>
 
             <StackPanel Spacing="12">
+                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Selected look" />
+                <ComboBox
+                    x:Name="SelectionStyleBox"
+                    MinWidth="240"
+                    AutomationProperties.AutomationId="ModeSwitcherSelectionStyle"
+                    SelectedIndex="0"
+                    SelectionChanged="SelectionStyleChanged">
+                    <ComboBoxItem Content="Indicator only" />
+                    <ComboBoxItem Content="Neutral thumb with indicator" />
+                    <ComboBoxItem Content="Accent tint, neutral glyph" />
+                    <ComboBoxItem Content="Accent tint" />
+                </ComboBox>
+            </StackPanel>
+
+            <StackPanel Spacing="12">
                 <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Pane" />
 
                 <ToggleSwitch

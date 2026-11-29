@@ -274,6 +274,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     WinoIconStyle IconStyle { get; set; }
 
     /// <summary>
+    /// Setting: How the app mode switcher marks the selected mode. Defaults to the underline.
+    /// </summary>
+    ModeSwitcherStyle ModeSwitcherStyle { get; set; }
+
+    /// <summary>
     /// Setting: Preferred time format for mail list and reader display.
     /// </summary>
     TimeFormatPreference MailTimeFormatPreference { get; set; }

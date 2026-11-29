@@ -57,6 +57,14 @@ public sealed partial class ModeSwitcherPage : Page
 
     private void PresetNoneClicked(object sender, RoutedEventArgs e) => ApplyPreset(false, false, false, false);
 
+    private void SelectionStyleChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (LiveSwitcher is null || SelectionStyleBox is null || SelectionStyleBox.SelectedIndex < 0)
+            return;
+
+        LiveSwitcher.SelectionStyle = (WinoModeSwitcherSelectionStyle)SelectionStyleBox.SelectedIndex;
+    }
+
     private void CompactToggled(object sender, RoutedEventArgs e)
     {
         if (LiveSwitcher is null)

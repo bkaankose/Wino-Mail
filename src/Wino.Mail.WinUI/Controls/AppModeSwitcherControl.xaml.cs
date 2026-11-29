@@ -26,6 +26,7 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
     private readonly IStatePersistanceService _statePersistenceService;
     private readonly INavigationService _navigationService;
     private readonly IAppModeReadinessService _readinessService;
+    private readonly IPreferencesService _preferencesService;
     private readonly WinoModeSwitcherItem[] _modeItems;
 
     private AppModeVisibility? _visibility;
@@ -39,6 +40,7 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
         _statePersistenceService = WinoApplication.Current.Services.GetRequiredService<IStatePersistanceService>();
         _navigationService = WinoApplication.Current.Services.GetRequiredService<INavigationService>();
         _readinessService = WinoApplication.Current.Services.GetRequiredService<IAppModeReadinessService>();
+        _preferencesService = WinoApplication.Current.Services.GetRequiredService<IPreferencesService>();
 
         InitializeComponent();
         ApplyLabels();
@@ -68,7 +70,9 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
     {
         _statePersistenceService.StatePropertyChanged += StatePropertyChanged;
         _readinessService.ReadinessInvalidated += ReadinessInvalidated;
+        _preferencesService.PreferenceChanged += PreferenceChanged;
 
+        ApplySelectionStyle();
         ApplyLayout();
         _ = RefreshVisibilityAsync();
     }
@@ -77,7 +81,23 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
     {
         _statePersistenceService.StatePropertyChanged -= StatePropertyChanged;
         _readinessService.ReadinessInvalidated -= ReadinessInvalidated;
+        _preferencesService.PreferenceChanged -= PreferenceChanged;
     }
+
+    private void PreferenceChanged(object? sender, string propertyName)
+    {
+        if (propertyName == nameof(IPreferencesService.ModeSwitcherStyle))
+            DispatcherQueue.TryEnqueue(ApplySelectionStyle);
+    }
+
+    private void ApplySelectionStyle()
+        => Switcher.SelectionStyle = _preferencesService.ModeSwitcherStyle switch
+        {
+            ModeSwitcherStyle.Raised => WinoModeSwitcherSelectionStyle.NeutralWithIndicator,
+            ModeSwitcherStyle.Tinted => WinoModeSwitcherSelectionStyle.AccentTintNeutralGlyph,
+            ModeSwitcherStyle.Accent => WinoModeSwitcherSelectionStyle.AccentTint,
+            _ => WinoModeSwitcherSelectionStyle.IndicatorOnly,
+        };
 
     private void StatePropertyChanged(object sender, string propertyName)
     {

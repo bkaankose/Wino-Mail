@@ -68,6 +68,9 @@ public sealed partial class WinoModeSwitcher : UserControl
     [GeneratedDependencyProperty(DefaultValue = Orientation.Horizontal)]
     public partial Orientation Orientation { get; set; }
 
+    [GeneratedDependencyProperty(DefaultValue = WinoModeSwitcherSelectionStyle.IndicatorOnly)]
+    public partial WinoModeSwitcherSelectionStyle SelectionStyle { get; set; }
+
     public event EventHandler<WinoModeSwitcherItemInvokedEventArgs>? ItemInvoked;
 
     public WinoModeSwitcher()
@@ -103,11 +106,35 @@ public sealed partial class WinoModeSwitcher : UserControl
 
     partial void OnOrientationPropertyChanged(DependencyPropertyChangedEventArgs e) => ArrangeItems();
 
+    partial void OnSelectionStylePropertyChanged(DependencyPropertyChangedEventArgs e) => ApplySelectionStyle();
+
+    private bool HasNeutralSelectedGlyph
+        => SelectionStyle is not WinoModeSwitcherSelectionStyle.AccentTint;
+
+    private float CurrentThumbElevation
+        => SelectionStyle == WinoModeSwitcherSelectionStyle.IndicatorOnly ? 0f : ThumbElevation;
+
+    private void ApplySelectionStyle()
+    {
+        VisualStateManager.GoToState(this, SelectionStyle + "Selection", false);
+
+        foreach (var view in _views)
+        {
+            ApplyGlyph(view, animated: false);
+        }
+
+        if (_thumbTarget is { } target)
+        {
+            Thumb.Translation = new Vector3((float)target.X, (float)target.Y, CurrentThumbElevation);
+        }
+    }
+
     private void ControlLoaded(object sender, RoutedEventArgs e)
     {
         ItemsPanel.LayoutUpdated += ItemsPanelLayoutUpdated;
 
         ArrangeItems();
+        ApplySelectionStyle();
         ApplySelection(animated: false);
     }
 
@@ -238,6 +265,7 @@ public sealed partial class WinoModeSwitcher : UserControl
         }
     }
 
+    [DynamicWindowsRuntimeCast(typeof(Style))]
     private void ApplyGlyph(ItemView view, bool animated)
     {
         var isSelected = ReferenceEquals(view.Item, SelectedItem);
@@ -246,6 +274,15 @@ public sealed partial class WinoModeSwitcher : UserControl
         var changed = view.Icon.Glyph != glyph;
 
         view.Icon.Glyph = glyph;
+
+        if (isSelected && HasNeutralSelectedGlyph)
+        {
+            view.Icon.Style = (Style)Resources["WinoModeSwitcherNeutralSelectedGlyphStyle"];
+        }
+        else
+        {
+            view.Icon.ClearValue(StyleProperty);
+        }
 
         if (isSelected && changed && animated && AreAnimationsEnabled)
         {
@@ -321,6 +358,23 @@ public sealed partial class WinoModeSwitcher : UserControl
             Divider.Margin = new Thickness(4, 5, 4, 5);
             Divider.HorizontalAlignment = HorizontalAlignment.Center;
             Divider.VerticalAlignment = VerticalAlignment.Stretch;
+        }
+
+        if (isVertical)
+        {
+            Indicator.Width = 3;
+            Indicator.Height = 16;
+            Indicator.Margin = new Thickness(1, 0, 0, 0);
+            Indicator.HorizontalAlignment = HorizontalAlignment.Left;
+            Indicator.VerticalAlignment = VerticalAlignment.Center;
+        }
+        else
+        {
+            Indicator.Width = 16;
+            Indicator.Height = 3;
+            Indicator.Margin = new Thickness(0, 0, 0, 1);
+            Indicator.HorizontalAlignment = HorizontalAlignment.Center;
+            Indicator.VerticalAlignment = VerticalAlignment.Bottom;
         }
 
         var slotCount = Math.Max(slot, 1);
@@ -494,7 +548,7 @@ public sealed partial class WinoModeSwitcher : UserControl
 
     private void MoveThumb(Rect target, bool animate)
     {
-        var translation = new Vector3((float)target.X, (float)target.Y, ThumbElevation);
+        var translation = new Vector3((float)target.X, (float)target.Y, CurrentThumbElevation);
 
         if (_thumbMoveAnimation is not null)
         {

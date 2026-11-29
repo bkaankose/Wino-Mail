@@ -72,6 +72,17 @@ public partial class PersonalizationPageViewModel : CoreBaseViewModel
     [ObservableProperty]
     public partial IconStyleContainer SelectedIconStyle { get; set; }
 
+    public List<ModeSwitcherStyleContainer> ModeSwitcherStyles { get; } =
+    [
+        new ModeSwitcherStyleContainer(ModeSwitcherStyle.Underline, Translator.ModeSwitcherStyle_Underline),
+        new ModeSwitcherStyleContainer(ModeSwitcherStyle.Raised, Translator.ModeSwitcherStyle_Raised),
+        new ModeSwitcherStyleContainer(ModeSwitcherStyle.Tinted, Translator.ModeSwitcherStyle_Tinted),
+        new ModeSwitcherStyleContainer(ModeSwitcherStyle.Accent, Translator.ModeSwitcherStyle_Accent),
+    ];
+
+    [ObservableProperty]
+    public partial ModeSwitcherStyleContainer SelectedModeSwitcherStyle { get; set; }
+
     private AppColorViewModel _selectedAppColor;
 
     public AppColorViewModel SelectedAppColor
@@ -195,6 +206,7 @@ public partial class PersonalizationPageViewModel : CoreBaseViewModel
             SelectedAppColor = Colors.FirstOrDefault(a => a.Hex == currentAccentColor);
 
         SelectedIconStyle = IconStyles.Find(a => a.IconStyle == PreferencesService.IconStyle) ?? IconStyles[0];
+        SelectedModeSwitcherStyle = ModeSwitcherStyles.Find(a => a.Style == PreferencesService.ModeSwitcherStyle) ?? ModeSwitcherStyles[0];
 
         // Set the current backdrop from service - backdrop should be independent of theme selection
         var currentBackdropType = _newThemeService.CurrentBackdropType;
@@ -333,6 +345,10 @@ public partial class PersonalizationPageViewModel : CoreBaseViewModel
         else if (e.PropertyName == nameof(SelectedIconStyle) && SelectedIconStyle != null)
         {
             PreferencesService.IconStyle = SelectedIconStyle.IconStyle;
+        }
+        else if (e.PropertyName == nameof(SelectedModeSwitcherStyle) && SelectedModeSwitcherStyle != null)
+        {
+            PreferencesService.ModeSwitcherStyle = SelectedModeSwitcherStyle.Style;
         }
         else
         {

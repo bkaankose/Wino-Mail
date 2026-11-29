@@ -28,6 +28,11 @@
                     <StaticResource x:Key="WinoModeSwitcherItemForegroundSelectedBrush" ResourceKey="AccentTextFillColorPrimaryBrush" />
                     <StaticResource x:Key="WinoModeSwitcherItemBackgroundPointerOverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
                     <StaticResource x:Key="WinoModeSwitcherItemBackgroundPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherNeutralThumbBackgroundBrush" ResourceKey="ControlFillColorDefaultBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherNeutralThumbBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                    <SolidColorBrush x:Key="WinoModeSwitcherHiddenThumbBrush" Color="Transparent" />
+                    <StaticResource x:Key="WinoModeSwitcherIndicatorBrush" ResourceKey="AccentFillColorDefaultBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherItemForegroundNeutralSelectedBrush" ResourceKey="TextFillColorPrimaryBrush" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <StaticResource x:Key="WinoModeSwitcherCardBackgroundBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
@@ -48,6 +53,11 @@
                     <StaticResource x:Key="WinoModeSwitcherItemForegroundSelectedBrush" ResourceKey="AccentTextFillColorPrimaryBrush" />
                     <StaticResource x:Key="WinoModeSwitcherItemBackgroundPointerOverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
                     <StaticResource x:Key="WinoModeSwitcherItemBackgroundPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherNeutralThumbBackgroundBrush" ResourceKey="ControlFillColorDefaultBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherNeutralThumbBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                    <SolidColorBrush x:Key="WinoModeSwitcherHiddenThumbBrush" Color="Transparent" />
+                    <StaticResource x:Key="WinoModeSwitcherIndicatorBrush" ResourceKey="AccentFillColorDefaultBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherItemForegroundNeutralSelectedBrush" ResourceKey="TextFillColorPrimaryBrush" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <StaticResource x:Key="WinoModeSwitcherCardBackgroundBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
@@ -62,6 +72,11 @@
                     <StaticResource x:Key="WinoModeSwitcherItemForegroundSelectedBrush" ResourceKey="SystemColorHighlightTextColorBrush" />
                     <StaticResource x:Key="WinoModeSwitcherItemBackgroundPointerOverBrush" ResourceKey="SystemColorHighlightColorBrush" />
                     <StaticResource x:Key="WinoModeSwitcherItemBackgroundPressedBrush" ResourceKey="SystemColorHighlightColorBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherNeutralThumbBackgroundBrush" ResourceKey="SystemColorHighlightColorBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherNeutralThumbBorderBrush" ResourceKey="SystemColorHighlightColorBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherHiddenThumbBrush" ResourceKey="SystemColorHighlightColorBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherIndicatorBrush" ResourceKey="SystemColorHighlightTextColorBrush" />
+                    <StaticResource x:Key="WinoModeSwitcherItemForegroundNeutralSelectedBrush" ResourceKey="SystemColorHighlightTextColorBrush" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -69,6 +84,10 @@
                 The selected look lives on the thumb beneath the buttons, so the checked
                 states only recolor the glyph. Hover and press keep their own subtle fill.
             -->
+            <Style x:Key="WinoModeSwitcherNeutralSelectedGlyphStyle" TargetType="FontIcon">
+                <Setter Property="Foreground" Value="{ThemeResource WinoModeSwitcherItemForegroundNeutralSelectedBrush}" />
+            </Style>
+
             <Style x:Key="WinoModeSwitcherItemStyle" TargetType="ToggleButton">
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="MinWidth" Value="0" />
@@ -189,6 +208,16 @@
                     <Border.Shadow>
                         <ThemeShadow />
                     </Border.Shadow>
+                    <Border
+                        x:Name="Indicator"
+                        Width="16"
+                        Height="3"
+                        Margin="0,0,0,1"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Background="{ThemeResource WinoModeSwitcherIndicatorBrush}"
+                        CornerRadius="1.5"
+                        Visibility="Collapsed" />
                 </Border>
 
                 <Rectangle
@@ -210,6 +239,24 @@
                         <Setter Target="Card.BorderThickness" Value="0" />
                     </VisualState.Setters>
                 </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="SelectionStyleStates">
+                <VisualState x:Name="AccentTintSelection" />
+                <VisualState x:Name="NeutralWithIndicatorSelection">
+                    <VisualState.Setters>
+                        <Setter Target="Thumb.Background" Value="{ThemeResource WinoModeSwitcherNeutralThumbBackgroundBrush}" />
+                        <Setter Target="Thumb.BorderBrush" Value="{ThemeResource WinoModeSwitcherNeutralThumbBorderBrush}" />
+                        <Setter Target="Indicator.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="IndicatorOnlySelection">
+                    <VisualState.Setters>
+                        <Setter Target="Thumb.Background" Value="{ThemeResource WinoModeSwitcherHiddenThumbBrush}" />
+                        <Setter Target="Thumb.BorderBrush" Value="{ThemeResource WinoModeSwitcherHiddenThumbBrush}" />
+                        <Setter Target="Indicator.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="AccentTintNeutralGlyphSelection" />
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
     </Grid>

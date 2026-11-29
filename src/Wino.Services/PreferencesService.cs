@@ -141,6 +141,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(IconStyle), value);
     }
 
+    public ModeSwitcherStyle ModeSwitcherStyle
+    {
+        get => GetDefinedEnum(nameof(ModeSwitcherStyle), ModeSwitcherStyle.Underline);
+        set => SetPropertyAndSave(nameof(ModeSwitcherStyle), value);
+    }
+
     public MailListDisplayMode MailItemDisplayMode
     {
         get => _configurationService.Get(nameof(MailItemDisplayMode), MailListDisplayMode.Spacious);
