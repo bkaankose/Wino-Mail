@@ -722,6 +722,14 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(WorkingDayEnd), value);
     }
 
+    public CalendarDisplayType CalendarWeekViewType
+    {
+        get => _configurationService.Get(nameof(CalendarWeekViewType), CalendarDisplayType.Week) == CalendarDisplayType.WorkWeek
+            ? CalendarDisplayType.WorkWeek
+            : CalendarDisplayType.Week;
+        set => SetPropertyAndSave(nameof(CalendarWeekViewType), value == CalendarDisplayType.WorkWeek ? CalendarDisplayType.WorkWeek : CalendarDisplayType.Week);
+    }
+
     public long DefaultReminderDurationInSeconds
     {
         get => _configurationService.Get(nameof(DefaultReminderDurationInSeconds), 900L); // Default: 15 minutes (900 seconds)

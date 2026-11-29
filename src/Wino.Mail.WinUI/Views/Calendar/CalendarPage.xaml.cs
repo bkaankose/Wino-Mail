@@ -40,6 +40,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     private ICalendarShellClient CalendarShellClient { get; } = WinoApplication.Current.Services.GetRequiredService<ICalendarShellClient>();
     private CancellationTokenSource? _searchCancellationTokenSource;
     private long _calendarTypeSelectorChangedToken;
+    private long _calendarWeekViewTypeChangedToken;
     private bool _suppressSelectionResetOnPopupClose;
     private bool _hasAttachedNavigationLifetimeEvents;
     private UIElement? _quickEventDismissRoot;
@@ -402,6 +403,14 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         }
     }
 
+    private void CalendarWeekViewTypeChanged(DependencyObject sender, DependencyProperty dp)
+    {
+        if (ViewModel.WeekViewType != CalendarToolbar.WeekViewType)
+        {
+            ViewModel.WeekViewType = CalendarToolbar.WeekViewType;
+        }
+    }
+
     private void CalendarToolbarPreviousDateRequested(object? sender, EventArgs e)
         => CalendarSurface.NavigatePeriods(-1);
 
@@ -493,6 +502,11 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         CalendarToolbar.PrintClickedCommand = ViewModel.PrintCalendarCommand;
         CalendarToolbar.DisplayDayCount = CalendarShellClient.StatePersistenceService.DayDisplayCount;
 
+        if (CalendarToolbar.WeekViewType != ViewModel.WeekViewType)
+        {
+            CalendarToolbar.WeekViewType = ViewModel.WeekViewType;
+        }
+
         if (CalendarToolbar.SelectedType != CalendarShellClient.StatePersistenceService.CalendarDisplayType)
         {
             CalendarToolbar.SelectedType = CalendarShellClient.StatePersistenceService.CalendarDisplayType;
@@ -507,6 +521,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         }
 
         _calendarTypeSelectorChangedToken = CalendarToolbar.RegisterSelectedTypeChanged(CalendarTypeSelectorSelectedTypeChanged);
+        _calendarWeekViewTypeChangedToken = CalendarToolbar.RegisterWeekViewTypeChanged(CalendarWeekViewTypeChanged);
         CalendarToolbar.PreviousDateRequested += CalendarToolbarPreviousDateRequested;
         CalendarToolbar.NextDateRequested += CalendarToolbarNextDateRequested;
         CalendarSurface.PeriodSettled += CalendarSurfacePeriodSettled;
@@ -531,6 +546,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         CloseQuickEventPopup(clearSelection: true);
         Bindings.StopTracking();
         CalendarToolbar.UnregisterSelectedTypeChanged(_calendarTypeSelectorChangedToken);
+        CalendarToolbar.UnregisterWeekViewTypeChanged(_calendarWeekViewTypeChangedToken);
         CalendarToolbar.PreviousDateRequested -= CalendarToolbarPreviousDateRequested;
         CalendarToolbar.NextDateRequested -= CalendarToolbarNextDateRequested;
         CalendarSurface.PeriodSettled -= CalendarSurfacePeriodSettled;

@@ -104,6 +104,18 @@ public sealed partial class CalendarTitleBarContent : UserControl
         set => CalendarTypeSelector.SelectedType = value;
     }
 
+    public CalendarDisplayType WeekViewType
+    {
+        get => CalendarTypeSelector.WeekViewType;
+        set => CalendarTypeSelector.WeekViewType = value;
+    }
+
+    public long RegisterWeekViewTypeChanged(DependencyPropertyChangedCallback callback)
+        => CalendarTypeSelector.RegisterPropertyChangedCallback(WinoCalendarTypeSelectorControl.WeekViewTypeProperty, callback);
+
+    public void UnregisterWeekViewTypeChanged(long token)
+        => CalendarTypeSelector.UnregisterPropertyChangedCallback(WinoCalendarTypeSelectorControl.WeekViewTypeProperty, token);
+
     public long RegisterSelectedTypeChanged(DependencyPropertyChangedCallback callback)
         => CalendarTypeSelector.RegisterPropertyChangedCallback(WinoCalendarTypeSelectorControl.SelectedTypeProperty, callback);
 

@@ -1,7 +1,10 @@
 using System.Windows.Input;
 using CommunityToolkit.Diagnostics;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.WinUI.Controls;
@@ -13,13 +16,19 @@ public partial class WinoCalendarTypeSelectorControl : Control
 {
     private const string PART_TodayButton = nameof(PART_TodayButton);
     private const string PART_DayToggle = nameof(PART_DayToggle);
-    private const string PART_WeekToggle = nameof(PART_WeekToggle);
-    private const string PART_WorkWeekToggle = nameof(PART_WorkWeekToggle);
+    private const string PART_WeekSplitToggle = nameof(PART_WeekSplitToggle);
+    private const string PART_WeekIcon = nameof(PART_WeekIcon);
+    private const string PART_WeekLabel = nameof(PART_WeekLabel);
     private const string PART_MonthToggle = nameof(PART_MonthToggle);
-    private const string PART_PrintButton = nameof(PART_PrintButton);
+    private const string PART_MoreButton = nameof(PART_MoreButton);
 
     public static readonly DependencyProperty SelectedTypeProperty = DependencyProperty.Register(
         nameof(SelectedType),
+        typeof(CalendarDisplayType),
+        typeof(WinoCalendarTypeSelectorControl),
+        new PropertyMetadata(CalendarDisplayType.Week, OnSelectedTypeChanged));
+    public static readonly DependencyProperty WeekViewTypeProperty = DependencyProperty.Register(
+        nameof(WeekViewType),
         typeof(CalendarDisplayType),
         typeof(WinoCalendarTypeSelectorControl),
         new PropertyMetadata(CalendarDisplayType.Week, OnSelectedTypeChanged));
@@ -46,6 +55,13 @@ public partial class WinoCalendarTypeSelectorControl : Control
         set { SetValue(SelectedTypeProperty, value); }
     }
 
+    /// <summary>The week view the split button opens: Week or WorkWeek.</summary>
+    public CalendarDisplayType WeekViewType
+    {
+        get { return (CalendarDisplayType)GetValue(WeekViewTypeProperty); }
+        set { SetValue(WeekViewTypeProperty, value); }
+    }
+
     public int DisplayDayCount
     {
         get { return (int)GetValue(DisplayDayCountProperty); }
@@ -54,10 +70,15 @@ public partial class WinoCalendarTypeSelectorControl : Control
 
     private AppBarButton? _todayButton;
     private AppBarToggleButton? _dayToggle;
-    private AppBarToggleButton? _weekToggle;
-    private AppBarToggleButton? _workWeekToggle;
+    private ToggleSplitButton? _weekSplitToggle;
+    private WinoFontIcon? _weekIcon;
+    private TextBlock? _weekLabel;
+    private RadioMenuFlyoutItem? _weekOption;
+    private RadioMenuFlyoutItem? _workWeekOption;
     private AppBarToggleButton? _monthToggle;
-    private AppBarButton? _printButton;
+    private Button? _moreButton;
+    private MenuFlyoutItem? _printItem;
+    private KeyboardAccelerator? _printAccelerator;
 
     public WinoCalendarTypeSelectorControl()
     {
@@ -66,6 +87,13 @@ public partial class WinoCalendarTypeSelectorControl : Control
 
     [DynamicWindowsRuntimeCast(typeof(AppBarButton))]
     [DynamicWindowsRuntimeCast(typeof(AppBarToggleButton))]
+    [DynamicWindowsRuntimeCast(typeof(ToggleSplitButton))]
+    [DynamicWindowsRuntimeCast(typeof(WinoFontIcon))]
+    [DynamicWindowsRuntimeCast(typeof(TextBlock))]
+    [DynamicWindowsRuntimeCast(typeof(Button))]
+    [DynamicWindowsRuntimeCast(typeof(MenuFlyout))]
+    [DynamicWindowsRuntimeCast(typeof(RadioMenuFlyoutItem))]
+    [DynamicWindowsRuntimeCast(typeof(MenuFlyoutItem))]
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
@@ -74,22 +102,43 @@ public partial class WinoCalendarTypeSelectorControl : Control
 
         _todayButton = GetTemplateChild(PART_TodayButton) as AppBarButton;
         _dayToggle = GetTemplateChild(PART_DayToggle) as AppBarToggleButton;
-        _weekToggle = GetTemplateChild(PART_WeekToggle) as AppBarToggleButton;
-        _workWeekToggle = GetTemplateChild(PART_WorkWeekToggle) as AppBarToggleButton;
+        _weekSplitToggle = GetTemplateChild(PART_WeekSplitToggle) as ToggleSplitButton;
+        _weekIcon = GetTemplateChild(PART_WeekIcon) as WinoFontIcon;
+        _weekLabel = GetTemplateChild(PART_WeekLabel) as TextBlock;
         _monthToggle = GetTemplateChild(PART_MonthToggle) as AppBarToggleButton;
-        _printButton = GetTemplateChild(PART_PrintButton) as AppBarButton;
+        _moreButton = GetTemplateChild(PART_MoreButton) as Button;
 
         Guard.IsNotNull(_todayButton, nameof(_todayButton));
         Guard.IsNotNull(_dayToggle, nameof(_dayToggle));
-        Guard.IsNotNull(_weekToggle, nameof(_weekToggle));
-        Guard.IsNotNull(_workWeekToggle, nameof(_workWeekToggle));
+        Guard.IsNotNull(_weekSplitToggle, nameof(_weekSplitToggle));
         Guard.IsNotNull(_monthToggle, nameof(_monthToggle));
+        Guard.IsNotNull(_moreButton, nameof(_moreButton));
+
+        // Items of a flyout are not template children; they are read from the flyout in their declared order.
+        if (_weekSplitToggle!.Flyout is MenuFlyout weekFlyout && weekFlyout.Items.Count == 2)
+        {
+            _weekOption = weekFlyout.Items[0] as RadioMenuFlyoutItem;
+            _workWeekOption = weekFlyout.Items[1] as RadioMenuFlyoutItem;
+        }
+
+        if (_moreButton!.Flyout is MenuFlyout moreFlyout && moreFlyout.Items.Count > 0)
+            _printItem = moreFlyout.Items[0] as MenuFlyoutItem;
+
+        Guard.IsNotNull(_weekOption, nameof(_weekOption));
+        Guard.IsNotNull(_workWeekOption, nameof(_workWeekOption));
+        Guard.IsNotNull(_printItem, nameof(_printItem));
 
         _todayButton!.Click += TodayClicked;
         _dayToggle!.Click += DayToggleClicked;
-        _weekToggle!.Click += WeekToggleClicked;
-        _workWeekToggle!.Click += WorkWeekToggleClicked;
+        _weekSplitToggle.IsCheckedChanged += WeekSplitToggleCheckedChanged;
+        _weekSplitToggle.Loaded += WeekSplitToggleLoaded;
+        _weekOption!.Click += WeekOptionClicked;
+        _workWeekOption!.Click += WorkWeekOptionClicked;
         _monthToggle!.Click += MonthToggleClicked;
+
+        _printAccelerator = _moreButton.KeyboardAccelerators.Count > 0 ? _moreButton.KeyboardAccelerators[0] : null;
+        if (_printAccelerator != null)
+            _printAccelerator.Invoked += PrintAcceleratorInvoked;
 
         ApplyLocalizedLabels();
         ApplyPrintCommand();
@@ -105,21 +154,83 @@ public partial class WinoCalendarTypeSelectorControl : Control
 
     private void ApplyPrintCommand()
     {
-        if (_printButton == null)
+        if (_printItem == null)
             return;
 
-        _printButton.Command = PrintClickedCommand;
+        _printItem.Command = PrintClickedCommand;
+    }
+
+    private void PrintAcceleratorInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+
+        if (PrintClickedCommand?.CanExecute(null) == true)
+            PrintClickedCommand.Execute(null);
     }
 
     private void TodayClicked(object? sender, RoutedEventArgs e) => TodayClickedCommand?.Execute(null);
 
     private void DayToggleClicked(object sender, RoutedEventArgs e) => SetSelectedType(CalendarDisplayType.Day);
 
-    private void WeekToggleClicked(object sender, RoutedEventArgs e) => SetSelectedType(CalendarDisplayType.Week);
+    // Inside a CommandBar the split button takes a compact stock template whose arrow is padded 2 px on
+    // the left and 8 px on the right, so it sits off-centre. No theme resource reaches that padding.
+    private static readonly Thickness CenteredArrowPadding = new(7, 0, 5, 2);
 
-    private void WorkWeekToggleClicked(object sender, RoutedEventArgs e) => SetSelectedType(CalendarDisplayType.WorkWeek);
+    [DynamicWindowsRuntimeCast(typeof(Button))]
+    private void WeekSplitToggleLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is DependencyObject root && FindDescendant(root, "SecondaryButton") is Button arrowButton)
+            arrowButton.Padding = CenteredArrowPadding;
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    private static FrameworkElement? FindDescendant(DependencyObject parent, string name)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+
+            if (child is FrameworkElement element && element.Name == name)
+                return element;
+
+            if (FindDescendant(child, name) is { } match)
+                return match;
+        }
+
+        return null;
+    }
+
+    private void WeekSplitToggleCheckedChanged(ToggleSplitButton sender, ToggleSplitButtonIsCheckedChangedEventArgs args)
+    {
+        if (sender.IsChecked == IsWeekTypeSelected)
+            return;
+
+        if (sender.IsChecked)
+            SetSelectedType(DisplayedWeekType);
+        else
+            UpdateToggleButtonStates();
+    }
+
+    private void WeekOptionClicked(object sender, RoutedEventArgs e) => SetWeekViewType(CalendarDisplayType.Week);
+
+    private void WorkWeekOptionClicked(object sender, RoutedEventArgs e) => SetWeekViewType(CalendarDisplayType.WorkWeek);
 
     private void MonthToggleClicked(object sender, RoutedEventArgs e) => SetSelectedType(CalendarDisplayType.Month);
+
+    private bool IsWeekTypeSelected => SelectedType is CalendarDisplayType.Week or CalendarDisplayType.WorkWeek;
+
+    private CalendarDisplayType DisplayedWeekType
+        => IsWeekTypeSelected
+            ? SelectedType
+            : WeekViewType == CalendarDisplayType.WorkWeek ? CalendarDisplayType.WorkWeek : CalendarDisplayType.Week;
+
+    private void SetWeekViewType(CalendarDisplayType type)
+    {
+        WeekViewType = type;
+        SetSelectedType(type);
+    }
 
     private void SetSelectedType(CalendarDisplayType type)
     {
@@ -147,33 +258,61 @@ public partial class WinoCalendarTypeSelectorControl : Control
             _dayToggle.Click -= DayToggleClicked;
         }
 
-        if (_weekToggle != null)
+        if (_weekSplitToggle != null)
         {
-            _weekToggle.Click -= WeekToggleClicked;
+            _weekSplitToggle.IsCheckedChanged -= WeekSplitToggleCheckedChanged;
+            _weekSplitToggle.Loaded -= WeekSplitToggleLoaded;
         }
 
-        if (_workWeekToggle != null)
+        if (_weekOption != null)
         {
-            _workWeekToggle.Click -= WorkWeekToggleClicked;
+            _weekOption.Click -= WeekOptionClicked;
+        }
+
+        if (_workWeekOption != null)
+        {
+            _workWeekOption.Click -= WorkWeekOptionClicked;
         }
 
         if (_monthToggle != null)
         {
             _monthToggle.Click -= MonthToggleClicked;
         }
+
+        if (_printAccelerator != null)
+        {
+            _printAccelerator.Invoked -= PrintAcceleratorInvoked;
+        }
     }
 
     private void UpdateToggleButtonStates()
     {
-        if (_dayToggle == null || _weekToggle == null || _workWeekToggle == null || _monthToggle == null)
+        if (_dayToggle == null || _weekSplitToggle == null || _monthToggle == null)
         {
             return;
         }
 
+        var weekType = DisplayedWeekType;
+        var isWorkWeek = weekType == CalendarDisplayType.WorkWeek;
+        var weekText = isWorkWeek ? Translator.CalendarTypeSelector_WorkWeek : Translator.CalendarTypeSelector_Week;
+
         _dayToggle.IsChecked = SelectedType == CalendarDisplayType.Day;
-        _weekToggle.IsChecked = SelectedType == CalendarDisplayType.Week;
-        _workWeekToggle.IsChecked = SelectedType == CalendarDisplayType.WorkWeek;
+        _weekSplitToggle.IsChecked = IsWeekTypeSelected;
         _monthToggle.IsChecked = SelectedType == CalendarDisplayType.Month;
+
+        AutomationProperties.SetName(_weekSplitToggle, weekText);
+
+        if (_weekIcon != null)
+            _weekIcon.Icon = isWorkWeek ? WinoIconGlyph.CalendarWorkWeek : WinoIconGlyph.CalendarWeek;
+
+        if (_weekLabel != null)
+            _weekLabel.Text = weekText;
+
+        if (_weekOption != null)
+            _weekOption.IsChecked = !isWorkWeek;
+
+        if (_workWeekOption != null)
+            _workWeekOption.IsChecked = isWorkWeek;
     }
 
     private void ApplyLocalizedLabels()
@@ -184,16 +323,22 @@ public partial class WinoCalendarTypeSelectorControl : Control
         if (_dayToggle != null)
             _dayToggle.Label = Translator.CalendarTypeSelector_Day;
 
-        if (_weekToggle != null)
-            _weekToggle.Label = Translator.CalendarTypeSelector_Week;
+        if (_weekOption != null)
+            _weekOption.Text = Translator.CalendarTypeSelector_Week;
 
-        if (_workWeekToggle != null)
-            _workWeekToggle.Label = Translator.CalendarTypeSelector_WorkWeek;
+        if (_workWeekOption != null)
+            _workWeekOption.Text = Translator.CalendarTypeSelector_WorkWeek;
 
         if (_monthToggle != null)
             _monthToggle.Label = Translator.CalendarTypeSelector_Month;
 
-        if (_printButton != null)
-            _printButton.Label = Translator.MailOperation_Print;
+        if (_printItem != null)
+            _printItem.Text = Translator.MailOperation_Print;
+
+        if (_moreButton != null)
+        {
+            AutomationProperties.SetName(_moreButton, Translator.More);
+            ToolTipService.SetToolTip(_moreButton, Translator.More);
+        }
     }
 }

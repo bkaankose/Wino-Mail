@@ -18,6 +18,12 @@ public partial class CalendarPageViewModel
     private readonly IHtmlPrintPresenter? _htmlPrintPresenter;
 
     /// <summary>False on a head that has no calendar print presenter.</summary>
+    public CalendarDisplayType WeekViewType
+    {
+        get => _preferencesService.CalendarWeekViewType;
+        set => _preferencesService.CalendarWeekViewType = value;
+    }
+
     public bool CanPrintCalendar => _calendarPrintService is not null && _htmlPrintPresenter is not null;
 
     [RelayCommand(CanExecute = nameof(CanPrintCalendar))]

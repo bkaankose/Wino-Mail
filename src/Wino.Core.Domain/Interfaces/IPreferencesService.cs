@@ -715,6 +715,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     TimeSpan WorkingHourEnd { get; set; }
     DayOfWeek WorkingDayStart { get; set; }
     DayOfWeek WorkingDayEnd { get; set; }
+
+    /// <summary>
+    /// Setting: Which week view the calendar's Week button opens: <see cref="CalendarDisplayType.Week"/> or <see cref="CalendarDisplayType.WorkWeek"/>.
+    /// </summary>
+    CalendarDisplayType CalendarWeekViewType { get; set; }
     double HourHeight { get; set; }
     bool IsCalendarCurrentTimeLineEnabled { get; set; }
     string CalendarTimedDayHeaderDateFormat { get; set; }

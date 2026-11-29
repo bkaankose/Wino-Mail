@@ -9,74 +9,117 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="calendar:WinoCalendarTypeSelectorControl">
-                        <CommandBar
-                            HorizontalContentAlignment="Stretch"
-                            VerticalContentAlignment="Stretch"
-                            DefaultLabelPosition="Right">
+                        <Grid ColumnSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
 
-                            <CommandBar.PrimaryCommands>
-                                <AppBarButton
-                                    x:Name="PART_TodayButton"
-                                    AutomationProperties.AutomationId="PARTTodayButton"
-                                    Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
-                                    <AppBarButton.Icon>
-                                        <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarToday" />
-                                    </AppBarButton.Icon>
-                                </AppBarButton>
+                            <CommandBar
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch"
+                                DefaultLabelPosition="Right">
 
-                                <AppBarSeparator />
+                                <CommandBar.PrimaryCommands>
+                                    <AppBarButton
+                                        x:Name="PART_TodayButton"
+                                        AutomationProperties.AutomationId="PARTTodayButton"
+                                        Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
+                                        <AppBarButton.Icon>
+                                            <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarToday" />
+                                        </AppBarButton.Icon>
+                                    </AppBarButton>
 
-                                <AppBarToggleButton
-                                    x:Name="PART_DayToggle"
-                                    AutomationProperties.AutomationId="PARTDayToggle"
-                                    Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
-                                    <AppBarToggleButton.Icon>
-                                        <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarDay" />
-                                    </AppBarToggleButton.Icon>
-                                </AppBarToggleButton>
+                                    <AppBarSeparator />
 
-                                <AppBarToggleButton
-                                    x:Name="PART_WeekToggle"
-                                    AutomationProperties.AutomationId="PARTWeekToggle"
-                                    Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
-                                    <AppBarToggleButton.Icon>
-                                        <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarWeek" />
-                                    </AppBarToggleButton.Icon>
-                                </AppBarToggleButton>
+                                    <AppBarToggleButton
+                                        x:Name="PART_DayToggle"
+                                        AutomationProperties.AutomationId="PARTDayToggle"
+                                        Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
+                                        <AppBarToggleButton.Icon>
+                                            <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarDay" />
+                                        </AppBarToggleButton.Icon>
+                                    </AppBarToggleButton>
 
-                                <AppBarToggleButton
-                                    x:Name="PART_WorkWeekToggle"
-                                    AutomationProperties.AutomationId="PARTWorkWeekToggle"
-                                    Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
-                                    <AppBarToggleButton.Icon>
-                                        <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarWorkWeek" />
-                                    </AppBarToggleButton.Icon>
-                                </AppBarToggleButton>
+                                    <AppBarElementContainer VerticalAlignment="Center" IsTabStop="False">
+                                        <ToggleSplitButton
+                                            x:Name="PART_WeekSplitToggle"
+                                            Margin="2,0"
+                                            AutomationProperties.AutomationId="PARTWeekSplitToggle">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <controls1:WinoFontIcon
+                                                    x:Name="PART_WeekIcon"
+                                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                    FontSize="16"
+                                                    Icon="CalendarWeek" />
+                                                <TextBlock
+                                                    x:Name="PART_WeekLabel"
+                                                    VerticalAlignment="Center"
+                                                    FontSize="12" />
+                                            </StackPanel>
+                                            <ToggleSplitButton.Flyout>
+                                                <MenuFlyout Placement="Bottom">
+                                                    <RadioMenuFlyoutItem AutomationProperties.AutomationId="PARTWeekOption" GroupName="CalendarWeekViewType">
+                                                        <RadioMenuFlyoutItem.Icon>
+                                                            <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarWeek" />
+                                                        </RadioMenuFlyoutItem.Icon>
+                                                    </RadioMenuFlyoutItem>
+                                                    <RadioMenuFlyoutItem AutomationProperties.AutomationId="PARTWorkWeekOption" GroupName="CalendarWeekViewType">
+                                                        <RadioMenuFlyoutItem.Icon>
+                                                            <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarWorkWeek" />
+                                                        </RadioMenuFlyoutItem.Icon>
+                                                    </RadioMenuFlyoutItem>
+                                                </MenuFlyout>
+                                            </ToggleSplitButton.Flyout>
+                                        </ToggleSplitButton>
+                                    </AppBarElementContainer>
 
-                                <AppBarToggleButton
-                                    x:Name="PART_MonthToggle"
-                                    AutomationProperties.AutomationId="PARTMonthToggle"
-                                    Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
-                                    <AppBarToggleButton.Icon>
-                                        <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarMonth" />
-                                    </AppBarToggleButton.Icon>
-                                </AppBarToggleButton>
+                                    <AppBarToggleButton
+                                        x:Name="PART_MonthToggle"
+                                        AutomationProperties.AutomationId="PARTMonthToggle"
+                                        Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
+                                        <AppBarToggleButton.Icon>
+                                            <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarMonth" />
+                                        </AppBarToggleButton.Icon>
+                                    </AppBarToggleButton>
+                                </CommandBar.PrimaryCommands>
+                            </CommandBar>
 
-                                <AppBarSeparator />
-
-                                <AppBarButton
-                                    x:Name="PART_PrintButton"
-                                    AutomationProperties.AutomationId="PARTPrintButton"
-                                    Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
-                                    <AppBarButton.Icon>
-                                        <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Print" />
-                                    </AppBarButton.Icon>
-                                    <AppBarButton.KeyboardAccelerators>
-                                        <KeyboardAccelerator Key="P" Modifiers="Control" />
-                                    </AppBarButton.KeyboardAccelerators>
-                                </AppBarButton>
-                            </CommandBar.PrimaryCommands>
-                        </CommandBar>
+                            <Button
+                                x:Name="PART_MoreButton"
+                                Grid.Column="1"
+                                Width="36"
+                                Height="36"
+                                Padding="0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="PARTMoreButton"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                KeyboardAcceleratorPlacementMode="Hidden">
+                                <Button.KeyboardAccelerators>
+                                    <KeyboardAccelerator Key="P" Modifiers="Control" />
+                                </Button.KeyboardAccelerators>
+                                <controls1:WinoFontIcon
+                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                    FontSize="16"
+                                    Icon="More"
+                                    RenderTransformOrigin="0.5,0.5">
+                                    <controls1:WinoFontIcon.RenderTransform>
+                                        <RotateTransform Angle="90" />
+                                    </controls1:WinoFontIcon.RenderTransform>
+                                </controls1:WinoFontIcon>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                        <MenuFlyoutItem AutomationProperties.AutomationId="PARTPrintItem" KeyboardAcceleratorTextOverride="Ctrl+P">
+                                            <MenuFlyoutItem.Icon>
+                                                <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Print" />
+                                            </MenuFlyoutItem.Icon>
+                                        </MenuFlyoutItem>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
