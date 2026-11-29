@@ -9,7 +9,8 @@ namespace Wino.Mail.Controls.Linux.Shell;
 /// <summary>
 /// The mode switcher at the foot of the sidebar: Mail, Calendar, Contacts and To Do, then Settings behind a divider.
 /// A click only raises <see cref="ModeSelected"/>; the host decides whether the mode becomes <see cref="Selected"/>.
-/// Settings opens its own window, so it is never shown as selected.
+/// Settings opens its own window, so it is never shown as selected. <see cref="SelectionStyle"/> picks how the selected
+/// mode is marked; the looks are classes of the stylesheet.
 /// </summary>
 public sealed class WinoModeSwitcher : IDisposable
 {
@@ -18,6 +19,7 @@ public sealed class WinoModeSwitcher : IDisposable
     private readonly List<IDisposable> _signals = [];
     private Gtk.Button? _settings;
     private WinoApplicationMode _selected = WinoApplicationMode.Mail;
+    private ModeSwitcherStyle _style = ModeSwitcherStyle.Underline;
     private bool _applying;
     private bool _disposed;
 
@@ -29,6 +31,10 @@ public sealed class WinoModeSwitcher : IDisposable
         _root.SetMarginTop(6);
         _root.SetMarginBottom(10);
         WinoA11y.Label(_root, Translator.KeyboardShortcuts_Mode);
+        _root.AddCssClass(StyleClass(_style));
+        var styleManager = Adw.StyleManager.GetDefault();
+        _signals.Add(GtkSignals.OnNotify(styleManager, "high-contrast", () => ApplyHighContrast(styleManager.GetHighContrast())));
+        ApplyHighContrast(styleManager.GetHighContrast());
 
         foreach (var segment in WinoModeSegments.All)
         {
@@ -79,6 +85,19 @@ public sealed class WinoModeSwitcher : IDisposable
         }
     }
 
+    /// <summary>How the selected mode is marked (<c>IPreferencesService.ModeSwitcherStyle</c>).</summary>
+    public ModeSwitcherStyle SelectionStyle
+    {
+        get => _style;
+        set
+        {
+            if (value == _style) return;
+            _root.RemoveCssClass(StyleClass(_style));
+            _style = value;
+            _root.AddCssClass(StyleClass(_style));
+        }
+    }
+
     public event Action<WinoApplicationMode>? ModeSelected;
 
     /// <summary>Shows only these modes plus Settings; null shows every segment.</summary>
@@ -104,6 +123,20 @@ public sealed class WinoModeSwitcher : IDisposable
         foreach (var segment in _segments) WinoA11y.LabelWithTooltip(segment.Button, Label(segment.Info.Mode));
         if (_settings is not null) WinoA11y.LabelWithTooltip(_settings, Label(WinoApplicationMode.Settings));
     }
+
+    private void ApplyHighContrast(bool highContrast)
+    {
+        if (highContrast) _root.AddCssClass(WinoCssClass.ModeSwitcherHighContrast);
+        else _root.RemoveCssClass(WinoCssClass.ModeSwitcherHighContrast);
+    }
+
+    private static string StyleClass(ModeSwitcherStyle style) => style switch
+    {
+        ModeSwitcherStyle.Raised => WinoCssClass.ModeSwitcherRaised,
+        ModeSwitcherStyle.Tinted => WinoCssClass.ModeSwitcherTinted,
+        ModeSwitcherStyle.Accent => WinoCssClass.ModeSwitcherAccent,
+        _ => WinoCssClass.ModeSwitcherUnderline,
+    };
 
     private static string Label(WinoApplicationMode mode) => $"{Title(mode)} ({ShortcutLabel(mode)})";
 

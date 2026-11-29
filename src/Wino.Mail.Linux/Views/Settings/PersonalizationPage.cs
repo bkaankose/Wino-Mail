@@ -13,7 +13,7 @@ namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
 /// Personalization (Windows PersonalizationPage) through the shared appearance model, as on macOS: accent, light or
-/// dark, the theme gallery, app modes, icon style, compact account rows and the Wino Account button.
+/// dark, the theme gallery, app modes, app switcher style, icon style, compact account rows and the Wino Account button.
 /// <see cref="PersonalizationPageViewModel.OnNavigatedTo"/> is not called: it drives the Windows accent grid and backdrop pickers.
 /// </summary>
 internal sealed class PersonalizationPage : SettingsPageView<PersonalizationPageViewModel>
@@ -103,6 +103,13 @@ internal sealed class PersonalizationPage : SettingsPageView<PersonalizationPage
 
         // No window backdrop row: GetAvailableBackdropTypes is empty on Linux; wallpapers come with Wino themes.
         AddGroup(null,
+            Settings.Choice(p, Translator.SettingsModeSwitcherStyle_Title, Translator.SettingsModeSwitcherStyle_Description, WinoIconGlyph.ToggleLeft,
+                vm.ModeSwitcherStyles.Select(static s => s.Title).ToArray(), nameof(p.ModeSwitcherStyle),
+                s => vm.ModeSwitcherStyles.FindIndex(style => style.Style == s.ModeSwitcherStyle),
+                (s, v) =>
+                {
+                    if (v >= 0 && v < vm.ModeSwitcherStyles.Count) s.ModeSwitcherStyle = vm.ModeSwitcherStyles[v].Style;
+                }),
             Settings.Choice(p, Translator.SettingsIconStyle_Title, Translator.SettingsIconStyle_Description, WinoIconGlyph.IconStyle,
                 vm.IconStyles.Select(static s => s.Title).ToArray(), nameof(p.IconStyle),
                 s => vm.IconStyles.FindIndex(style => style.IconStyle == s.IconStyle),
