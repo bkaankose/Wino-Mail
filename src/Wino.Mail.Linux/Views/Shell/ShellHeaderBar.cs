@@ -332,6 +332,9 @@ internal sealed class ShellHeaderBar : IDisposable
         ApplyTrailingVisibility();
     }
 
+    /// <summary>Moves the focus to the Agenda or the Daily briefing button; false when it is not shown.</summary>
+    public bool FocusSidePane(bool agenda) => _sidePanes.Root.GetVisible() && _sidePanes.FocusItem(agenda ? _agenda : _briefing);
+
     public void SetWhatsNewVisible(bool visible)
     {
         if (_whatsNewVisible == visible) return;
