@@ -189,6 +189,7 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
     private void BindAll()
     {
         BindDueTasks();
+        BindPrint();
         Bind(nameof(ViewModel.VisibleDateRangeText), vm => vm.VisibleDateRangeText, text => _toolbar.RangeText = text);
         Bind(nameof(ViewModel.CurrentVisibleRange), vm => vm.CurrentVisibleRange, range => _surface.VisibleRange = range);
         Bind(nameof(ViewModel.CurrentSettings), vm => vm.CurrentSettings, settings => _surface.Settings = settings);

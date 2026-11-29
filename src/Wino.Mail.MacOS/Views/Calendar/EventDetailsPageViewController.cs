@@ -37,6 +37,7 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
     private ActionBarButton _delete = null!;
     private ActionBarButton _series = null!;
     private ActionBarButton _followUp = null!;
+    private ActionBarButton _print = null!;
     private WinoSurfaceView _linkedCard = null!;
     private LinkedItemButtons _linkedItems = null!;
     private ActionBarButton _openInWindow = null!;
@@ -92,6 +93,9 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         _series = Action(WinoIconGlyph.EventEditSeries, Translator.CalendarEventDetails_EditSeries, ViewModel.ViewSeriesCommand);
         _followUp = Action(WinoIconGlyph.TaskList, Translator.CalendarContextMenu_CreateTask, ViewModel.CreateFollowUpTaskCommand);
         _followUp.Hidden = !ViewModel.CanCreateFollowUpTask;
+        _print = Action(WinoIconGlyph.Print, Translator.MailOperation_Print, ViewModel.PrintEventCommand);
+        _print.ToolTip = $"{Translator.MailOperation_Print} (⌘P)";
+        _print.Hidden = !ViewModel.CanPrintEvent;
         // Mac addition: the details pane can open the event in its own window (EventDetailsWindow).
         _openInWindow = new ActionBarButton(WinoIconGlyph.OpenInNewWindow, null, Translator.CalendarEventDetails_OpenInNewWindow);
         _openInWindow.Activated += (_, _) => OpenInNewWindow();
@@ -116,7 +120,7 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         var actions = new ActionRow { Orientation = NSUserInterfaceLayoutOrientation.Horizontal, Spacing = 2, TranslatesAutoresizingMaskIntoConstraints = false };
         actions.Collapsible = [_delete, _series, _join];
         actions.Alignment = NSLayoutAttribute.CenterY;
-        foreach (var view in new NSView[] { _join, _rsvp, _followUp, _delete, _series }) actions.AddArrangedSubview(view);
+        foreach (var view in new NSView[] { _join, _rsvp, _followUp, _print, _delete, _series }) actions.AddArrangedSubview(view);
         actions.AddArrangedSubview(WinoLayout.Spacer());
         actions.AddArrangedSubview(_openInWindow);
         var secondary = WinoLayout.HStack(10, showAsRow, reminderRow, WinoLayout.Spacer());
@@ -291,8 +295,33 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         Bind(nameof(ViewModel.HasAttachments), vm => vm.HasAttachments, _ => ApplyAttachments());
         Bind(nameof(ViewModel.HasLinkedItems), vm => vm.HasLinkedItems, visible => _linkedCard.Hidden = !visible);
         Bindings.Own(new ActionDisposable(_linkedItems.Detach));
+        ObservePrintShortcut();
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Cmd+P prints the event (Windows EventDetailsPage Ctrl+P): in its own window, or in the calendar's details pane
+    /// while the focus is inside the pane. Elsewhere in the calendar Cmd+P prints the calendar.
+    /// </summary>
+    private void ObservePrintShortcut()
+    {
+        if (!ViewModel.CanPrintEvent) return;
+        var monitor = NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, keyEvent =>
+        {
+            if (!IsPrintShortcut(keyEvent) || !ViewLoaded || View.Window is not { } window || keyEvent.Window != window || window.AttachedSheet is not null)
+                return keyEvent;
+            var focused = window.FirstResponder is NSView view && view.IsDescendantOf(View);
+            if (!IsInOwnWindow && !focused) return keyEvent;
+            if (ViewModel.PrintEventCommand.CanExecute(null)) ViewModel.PrintEventCommand.Execute(null);
+            return null;
+        });
+        Bindings.Own(new ActionDisposable(() => { if (monitor is not null) NSEvent.RemoveMonitor(monitor); }));
+    }
+
+    internal static bool IsPrintShortcut(NSEvent keyEvent)
+        => (keyEvent.ModifierFlags & NSEventModifierMask.DeviceIndependentModifierFlagsMask) == NSEventModifierMask.CommandKeyMask
+           && string.Equals(keyEvent.CharactersIgnoringModifiers, "p", StringComparison.OrdinalIgnoreCase)
+           && !keyEvent.IsARepeat;
 
     private void Bind<TValue>(string property, Func<EventDetailsPageViewModel, TValue> read, Action<TValue> apply)
         => Bindings.Own(new PropertyBinding<EventDetailsPageViewModel, TValue>(ViewModel, property, read, apply, Dispatcher, ReportError));

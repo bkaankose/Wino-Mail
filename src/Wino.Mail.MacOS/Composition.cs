@@ -107,6 +107,7 @@ internal static class Composition
             new Wino.Mail.Rendering.Apple.AppleMailEngineBackendFactory(() => Wino.Renderer.AppKit.AppKitBackend.Create()));
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
+        services.AddSingleton<IHtmlPrintPresenter, MacEngineHtmlPrintPresenter>();
         services.AddSingleton<IStartupIntegrationService, MacStartupIntegrationService>();
         services.AddSingleton<ISmimeCertificateService, MacSmimeCertificateService>();
         services.AddSingleton<IAppLockPlatform, UnavailableAppLockPlatform>();
