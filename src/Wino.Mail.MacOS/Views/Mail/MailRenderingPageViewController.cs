@@ -466,6 +466,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             var title = MailOperationDisplay.GetTitle(item.Operation);
             if (string.IsNullOrEmpty(title)) continue;
             var captured = item;
+            if (item.Operation is MailOperation.Snooze or MailOperation.BlockSender) title += "…";
             var menuItem = new NSMenuItem(title, (_, _) => Observe(ViewModel.OperationClickedCommand.ExecuteAsync(captured))) { Enabled = item.IsEnabled };
             menuItem.Image = MailOperationPresentation.Image(item.Operation);
             menu.AddItem(menuItem);

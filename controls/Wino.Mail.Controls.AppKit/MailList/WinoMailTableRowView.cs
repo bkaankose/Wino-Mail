@@ -185,6 +185,8 @@ public class WinoMailGroupHeaderView : NSTableCellView
     public const string ReuseIdentifier = "WinoMailGroupHeader";
     private readonly WinoSurfaceView _strip;
     private readonly NSTextField _title;
+    private readonly NSButton _action;
+    private Action? _actionHandler;
 
     public WinoMailGroupHeaderView()
     {
@@ -192,8 +194,20 @@ public class WinoMailGroupHeaderView : NSTableCellView
         // Plain text like Mail's date groups; the theme strip fill only returns with a wallpaper theme.
         _strip = new WinoSurfaceView { CornerRadius = 6, Fill = HeaderFill() };
         _title = WinoStyle.Label(string.Empty, WinoStyle.BodyStrong, WinoStyle.SecondaryText);
+        _action = new NSButton
+        {
+            Bordered = false,
+            Hidden = true,
+            Font = WinoStyle.Caption,
+            ContentTintColor = WinoStyle.Accent,
+            TranslatesAutoresizingMaskIntoConstraints = false
+        };
+        _action.SetButtonType(NSButtonType.MomentaryChange);
+        _action.SetContentCompressionResistancePriority(760, NSLayoutConstraintOrientation.Horizontal);
+        _action.Activated += (_, _) => _actionHandler?.Invoke();
         AddSubview(_strip);
         _strip.AddSubview(_title);
+        _strip.AddSubview(_action);
         NSLayoutConstraint.ActivateConstraints(
         [
             _strip.LeadingAnchor.ConstraintEqualTo(LeadingAnchor, (nfloat)WinoMailRowMetrics.ContentLeading),
@@ -201,11 +215,31 @@ public class WinoMailGroupHeaderView : NSTableCellView
             _strip.TopAnchor.ConstraintEqualTo(TopAnchor),
             _strip.BottomAnchor.ConstraintEqualTo(BottomAnchor, -6),
             _title.LeadingAnchor.ConstraintEqualTo(_strip.LeadingAnchor, 12),
-            _title.TrailingAnchor.ConstraintLessThanOrEqualTo(_strip.TrailingAnchor, -12),
-            _title.CenterYAnchor.ConstraintEqualTo(_strip.CenterYAnchor)
+            _title.TrailingAnchor.ConstraintLessThanOrEqualTo(_action.LeadingAnchor, -8),
+            _title.CenterYAnchor.ConstraintEqualTo(_strip.CenterYAnchor),
+            _action.TrailingAnchor.ConstraintEqualTo(_strip.TrailingAnchor, -8),
+            _action.CenterYAnchor.ConstraintEqualTo(_strip.CenterYAnchor)
         ]);
         AccessibilityElement = true;
         AccessibilityRole = NSAccessibilityRoles.StaticTextRole;
+    }
+
+    /// <summary>
+    /// A link-style button at the trailing edge of the header (the Back from snooze group's Hide); a null title hides
+    /// it. Reused headers must set it every time.
+    /// </summary>
+    public void SetAction(string? title, Action? handler)
+    {
+        _actionHandler = string.IsNullOrEmpty(title) ? null : handler;
+        _action.Hidden = _actionHandler is null;
+        _action.AttributedTitle = new NSAttributedString(title ?? string.Empty, new NSStringAttributes
+        {
+            Font = WinoStyle.Caption,
+            ForegroundColor = WinoStyle.Accent
+        });
+        WinoAccessibility.Label(_action, title ?? string.Empty);
+        // With an action the title and the button are reached separately.
+        AccessibilityElement = _actionHandler is null;
     }
 
     /// <summary>Re-reads the theme colour (accent or backdrop changed).</summary>

@@ -245,6 +245,11 @@ internal sealed class ShellPaneCell : NSTableCellView
                 SetTitle(mergedCategory.FolderName, WinoStyle.Body, WinoStyle.FromHexString(mergedCategory.TextColorHex));
                 _pill.Count = mergedCategory.UnreadItemCount;
                 break;
+            case SnoozedMenuItemBase snoozed:
+                GlyphRow(WinoIconGlyph.Clock, 16, null);
+                SetTitle(snoozed.FolderName, WinoStyle.Body);
+                _pill.Count = snoozed.SnoozedCount;
+                break;
             case MergedAccountMoreFolderMenuItem:
                 GlyphRow(WinoIconGlyph.SpecialFolderMore, 16, null);
                 SetTitle(Translator.More, WinoStyle.Body);

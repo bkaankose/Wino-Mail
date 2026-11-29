@@ -39,6 +39,8 @@ public class WinoMailRowView : NSTableCellView
     private readonly WinoIconView _pinGlyph;
     private readonly WinoIconView _attachmentGlyph;
     private readonly WinoIconView _flagGlyph;
+    private readonly WinoIconView _snoozeGlyph;
+    private readonly WinoIconView _ignoredGlyph;
     private readonly NSProgressIndicator _busy;
     private readonly NSStackView _line2;
     private readonly NSButton _chevron;
@@ -111,9 +113,11 @@ public class WinoMailRowView : NSTableCellView
         _pinGlyph = new WinoIconView(WinoIconGlyph.Pin, 12, WinoStyle.SecondaryText) { Hidden = true, ToolTip = "Pinned" };
         _attachmentGlyph = new WinoIconView(WinoIconGlyph.Attachment, 14, WinoStyle.Hex(0xFDCB6E)) { Hidden = true };
         _flagGlyph = new WinoIconView(WinoIconGlyph.Flag, 14, WinoStyle.Hex(0xE74C3C)) { Hidden = true };
+        _snoozeGlyph = new WinoIconView(WinoIconGlyph.Clock, 14, WinoStyle.SecondaryText) { Hidden = true };
+        _ignoredGlyph = new WinoIconView(WinoIconGlyph.Ignore, 14, WinoStyle.SecondaryText) { Hidden = true };
         _busy = new NSProgressIndicator { Style = NSProgressIndicatorStyle.Spinning, ControlSize = NSControlSize.Mini, TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
         WinoLayout.Size(_busy, 12, 12);
-        _indicators = WinoLayout.HStack(4, _compactTiles, _pinGlyph, _attachmentGlyph, _flagGlyph, _busy);
+        _indicators = WinoLayout.HStack(4, _compactTiles, _pinGlyph, _snoozeGlyph, _ignoredGlyph, _attachmentGlyph, _flagGlyph, _busy);
         _indicators.SetContentHuggingPriorityForOrientation(1000, NSLayoutConstraintOrientation.Horizontal);
         _indicators.SetContentCompressionResistancePriority(1000, NSLayoutConstraintOrientation.Horizontal);
         _indicators.EdgeInsets = new NSEdgeInsets(0, 4, 0, 0);
@@ -490,6 +494,10 @@ public class WinoMailRowView : NSTableCellView
         _pinGlyph.Hidden = !model.IsPinned;
         _attachmentGlyph.Hidden = !model.HasAttachments;
         _flagGlyph.Hidden = !model.IsFlagged;
+        _snoozeGlyph.Hidden = string.IsNullOrEmpty(model.SnoozeText);
+        _snoozeGlyph.ToolTip = string.IsNullOrEmpty(model.SnoozeText) ? null : model.SnoozeText;
+        _ignoredGlyph.Hidden = string.IsNullOrEmpty(model.IgnoredText);
+        _ignoredGlyph.ToolTip = string.IsNullOrEmpty(model.IgnoredText) ? null : model.IgnoredText;
         _busy.Hidden = !model.IsBusy;
         if (model.IsBusy) _busy.StartAnimation(null);
         else _busy.StopAnimation(null);

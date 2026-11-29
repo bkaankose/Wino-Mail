@@ -355,6 +355,10 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
     }
 
     private async Task CreateSingleNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences = null)
+        => await ShowAsync(await BuildSingleMailRequestAsync(mailItem, accountPreferences).ConfigureAwait(false),
+            NotificationKind.Mail, accountPreferences).ConfigureAwait(false);
+
+    private async Task<NotificationRequest> BuildSingleMailRequestAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences)
     {
         var settings = NotificationSettingsResolver.ResolveMail(_preferences, accountPreferences);
         string? imagePath = null;
@@ -373,7 +377,7 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
             : NotificationContentRules.ComposeMailText(mailItem, settings.Content);
 
         var accountId = mailItem.AssignedFolder?.MailAccountId;
-        await ShowAsync(new NotificationRequest(
+        return new NotificationRequest(
             Identifier: mailItem.UniqueId.ToString(),
             Title: title,
             Subtitle: subtitle,
@@ -387,8 +391,25 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
                 [Constants.ToastModeKey] = Constants.ToastModeMail
             },
             ImagePath: imagePath,
-            Sound: _sounds.ResolveMail(accountPreferences)),
-            NotificationKind.Mail, accountPreferences).ConfigureAwait(false);
+            Sound: _sounds.ResolveMail(accountPreferences));
+    }
+
+    /// <summary>
+    /// Hands the notification of a snoozed conversation's wake time to the notification center, built like a new-mail
+    /// notification with a Back from snooze line, so it fires while Wino is closed (Windows MailSnoozeToastScheduler).
+    /// Returns false when the mail is gone.
+    /// </summary>
+    public async Task<bool> ScheduleMailSnoozeAsync(Guid mailUniqueId, string identifier, DateTime triggerLocal)
+    {
+        var mailItem = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
+        if (mailItem?.AssignedFolder == null) return false;
+
+        var accountPreferences = (await _accountService.GetAccountAsync(mailItem.AssignedFolder.MailAccountId).ConfigureAwait(false))?.Preferences;
+        var request = await BuildSingleMailRequestAsync(mailItem, accountPreferences).ConfigureAwait(false);
+        var body = string.Join("\n", new[] { request.Subtitle, request.Body }.Where(static part => !string.IsNullOrWhiteSpace(part)));
+        request = request with { Identifier = identifier, Subtitle = Translator.MailListGroup_BackFromSnooze, Body = body };
+        await ShowAsync(request, NotificationKind.Mail, accountPreferences, triggerLocal).ConfigureAwait(false);
+        return true;
     }
 
     public void RemoveNotification(Guid mailUniqueId) => RemoveNotifications([mailUniqueId]);

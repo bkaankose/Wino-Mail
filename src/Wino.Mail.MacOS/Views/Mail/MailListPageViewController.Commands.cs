@@ -7,6 +7,8 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.Menus;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Reminders;
+using Wino.Mail.MacOS.Views.Dialogs;
 using Wino.Mail.Controls.Core;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels.Data;
@@ -277,6 +279,15 @@ public sealed partial class MailListPageViewController
                 continue;
             }
 
+            if (action.Operation == MailOperation.Snooze)
+            {
+                MailOperationMenuItem? unsnooze = null;
+                if (index + 1 < actions.Count && actions[index + 1].Operation == MailOperation.Unsnooze) unsnooze = actions[++index];
+                menu.AddItem(SnoozeMenuItem(action, unsnooze, targets));
+                previousWasSeparator = false;
+                continue;
+            }
+
             if (action.Operation == MailOperation.Seperator)
             {
                 if (!previousWasSeparator) menu.AddItem(NSMenuItem.SeparatorItem);
@@ -312,11 +323,65 @@ public sealed partial class MailListPageViewController
         };
     }
 
+    /// <summary>
+    /// The Snooze submenu (Windows MailContextFlyoutBuilder.CreateSnoozeItem): Unsnooze for a snoozed conversation, the
+    /// presets with their time at the trailing edge, and "Pick a date and time", which opens the Snooze until sheet.
+    /// </summary>
+    private NSMenuItem SnoozeMenuItem(MailOperationMenuItem snooze, MailOperationMenuItem? unsnooze, IReadOnlyList<MailItemViewModel> targets)
+    {
+        var submenu = new NSMenu { AutoEnablesItems = false };
+        if (unsnooze is not null)
+        {
+            submenu.AddItem(new NSMenuItem(MailOperationDisplay.GetTitle(MailOperation.Unsnooze),
+                (_, _) => RunSnooze(MailOperation.Unsnooze, targets, null, false))
+            {
+                Enabled = unsnooze.IsEnabled,
+                Image = MailOperationPresentation.Image(MailOperation.Unsnooze)
+            });
+            submenu.AddItem(NSMenuItem.SeparatorItem);
+        }
+
+        var now = DateTime.Now;
+        var presets = SnoozePresets.ForMail(now).Select(preset => (preset, Time: SnoozePresets.FormatShort(preset.Local, now))).ToArray();
+        var font = NSFont.MenuFontOfSize(0);
+        var tab = SnoozeMailSheet.DetailTabLocation(font, presets.Select(static entry => (entry.preset.Title, entry.Time)));
+        foreach (var (preset, time) in presets)
+        {
+            var untilUtc = DateTime.SpecifyKind(preset.Local, DateTimeKind.Local).ToUniversalTime();
+            submenu.AddItem(new NSMenuItem(preset.Title, (_, _) => RunSnooze(MailOperation.Snooze, targets, untilUtc, false))
+            {
+                AttributedTitle = SnoozeMailSheet.TitleWithDetail(preset.Title, time, font, tab),
+                Image = WinoIcons.Image(WinoIconGlyph.Clock, 16),
+                ToolTip = $"{preset.Title}, {time}"
+            });
+        }
+
+        submenu.AddItem(NSMenuItem.SeparatorItem);
+        submenu.AddItem(new NSMenuItem($"{Translator.ToDoPage_ReminderPickDateTime}…", (_, _) => RunSnooze(MailOperation.Snooze, targets, null, true))
+        {
+            Image = WinoIcons.Image(WinoIconGlyph.Calendar, 16)
+        });
+
+        return new NSMenuItem(MailOperationDisplay.GetTitle(MailOperation.Snooze))
+        {
+            Submenu = submenu,
+            Enabled = snooze.IsEnabled,
+            Image = MailOperationPresentation.Image(MailOperation.Snooze)
+        };
+    }
+
+    private void RunSnooze(MailOperation operation, IReadOnlyList<MailItemViewModel> targets, DateTime? untilUtc, bool pickCustom)
+        => Observe(ViewModel.ExecuteMailOperationAsync(new MailOperationPreperationRequest(operation, targets.Select(static item => item.MailCopy))
+        {
+            SnoozeUntilUtc = untilUtc,
+            StartSnoozeAtCustomTime = pickCustom
+        }));
+
     private NSMenuItem ContextMenuItem(MailOperationMenuItem action, string title, IReadOnlyList<MailItemViewModel> targets,
         MailItemViewModel item, NSView? anchor)
     {
         var operation = action.Operation;
-        var menuItem = new NSMenuItem(operation == MailOperation.Move ? $"{title}…" : title, (_, _) => RunOperation(operation, targets, item, anchor))
+        var menuItem = new NSMenuItem(operation is MailOperation.Move or MailOperation.BlockSender ? $"{title}…" : title, (_, _) => RunOperation(operation, targets, item, anchor))
         {
             Enabled = action.IsEnabled,
             Image = MailOperationPresentation.Image(operation)
