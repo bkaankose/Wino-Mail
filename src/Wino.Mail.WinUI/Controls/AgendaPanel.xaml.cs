@@ -70,6 +70,7 @@ public sealed partial class AgendaPanel : UserControl, IShellSidePane
     private void CloseClicked(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 
     [DynamicWindowsRuntimeCast(typeof(Grid))]
+    [DynamicWindowsRuntimeCast(typeof(Canvas))]
     [DynamicWindowsRuntimeCast(typeof(Line))]
     private void ShowAsBarSizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -78,8 +79,14 @@ public sealed partial class AgendaPanel : UserControl, IShellSidePane
 
         foreach (var child in bar.Children)
         {
-            if (child is Line line)
-                line.Y2 = e.NewSize.Height;
+            if (child is not Canvas canvas)
+                continue;
+
+            foreach (var canvasChild in canvas.Children)
+            {
+                if (canvasChild is Line line)
+                    line.Y2 = e.NewSize.Height;
+            }
         }
     }
 

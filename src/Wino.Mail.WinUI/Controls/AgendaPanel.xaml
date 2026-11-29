@@ -52,16 +52,21 @@
                                 HorizontalAlignment="Right"
                                 Fill="{x:Bind winuiHelpers:XamlHelpers.GetCustomTextBrush(CalendarColorHex)}"
                                 Visibility="{x:Bind IsFree}" />
-                            <!--  Dash lengths are in multiples of the 3 px thickness: 4 px dashes, 3 px gaps, as on calendar tiles.  -->
-                            <Line
-                                Stroke="{x:Bind winuiHelpers:XamlHelpers.GetCustomTextBrush(CalendarColorHex)}"
-                                StrokeDashArray="1.3333 1"
-                                StrokeThickness="3"
-                                Visibility="{x:Bind IsTentative}"
-                                X1="1.5"
-                                X2="1.5"
-                                Y1="0"
-                                Y2="0" />
+                            <!--
+                                Dash lengths are in multiples of the 3 px thickness: 4 px dashes, 3 px gaps, as on calendar tiles.
+                                The Canvas keeps the line out of measuring: the row's height sets Y2, and a line that measured
+                                would grow the row and cause a layout cycle.
+                            -->
+                            <Canvas Visibility="{x:Bind IsTentative}">
+                                <Line
+                                    Stroke="{x:Bind winuiHelpers:XamlHelpers.GetCustomTextBrush(CalendarColorHex)}"
+                                    StrokeDashArray="1.3333 1"
+                                    StrokeThickness="3"
+                                    X1="1.5"
+                                    X2="1.5"
+                                    Y1="0"
+                                    Y2="0" />
+                            </Canvas>
                         </Grid>
                         <StackPanel Grid.Column="1" Spacing="1">
                             <Grid>
