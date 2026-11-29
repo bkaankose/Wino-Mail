@@ -10,27 +10,35 @@
     SizeChanged="OnSizeChanged"
     mc:Ignorable="d">
 
-    <Grid
-        x:Name="PanelRoot"
-        Width="400"
-        HorizontalAlignment="Right"
-        Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
-        BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
-        BorderThickness="1,1,0,0"
-        CornerRadius="8,0,0,0"
-        KeyDown="PanelKeyDown">
-        <Grid.Shadow>
-            <ThemeShadow />
-        </Grid.Shadow>
+    <Grid>
+        <!--  Takes a click outside the pane and closes it; the click does not reach the page underneath.  -->
+        <Grid
+            x:Name="DismissLayer"
+            Background="Transparent"
+            Tapped="DismissLayerTapped" />
 
-        <local:DailyBriefingPanel
-            x:Name="DailyBriefingPane"
-            CloseRequested="PaneCloseRequested"
-            Visibility="Collapsed" />
-        <local:AgendaPanel
-            x:Name="AgendaPane"
-            AvailabilityChanged="PaneAvailabilityChangedInternal"
-            CloseRequested="PaneCloseRequested"
-            Visibility="Collapsed" />
+        <Grid
+            x:Name="PanelRoot"
+            Width="400"
+            HorizontalAlignment="Right"
+            Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
+            BorderThickness="1,1,0,0"
+            CornerRadius="8,0,0,0"
+            KeyDown="PanelKeyDown">
+            <Grid.Shadow>
+                <ThemeShadow />
+            </Grid.Shadow>
+
+            <local:DailyBriefingPanel
+                x:Name="DailyBriefingPane"
+                CloseRequested="PaneCloseRequested"
+                Visibility="Collapsed" />
+            <local:AgendaPanel
+                x:Name="AgendaPane"
+                AvailabilityChanged="PaneAvailabilityChangedInternal"
+                CloseRequested="PaneCloseRequested"
+                Visibility="Collapsed" />
+        </Grid>
     </Grid>
 </UserControl>

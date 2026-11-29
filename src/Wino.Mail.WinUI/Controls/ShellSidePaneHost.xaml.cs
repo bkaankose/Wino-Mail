@@ -14,7 +14,7 @@ using Wino.Mail.ViewModels.Shell;
 namespace Wino.Mail.WinUI.Controls;
 
 /// <summary>
-/// Slides one side pane at a time over the shell, without a scrim, so the page underneath stays interactive.
+/// Slides one side pane at a time over the shell. There is no visible scrim; a click outside the pane closes it.
 /// A new pane is a <see cref="ShellSidePaneKind"/> value, an <see cref="IShellSidePane"/> child in the XAML and a
 /// case in <see cref="GetPane"/>.
 /// </summary>
@@ -58,6 +58,7 @@ public sealed partial class ShellSidePaneHost : UserControl
             GetPane(previous).OnPaneClosed();
 
         ActivePane = kind;
+        DismissLayer.IsHitTestVisible = true;
         _closingBatch = null;
         ShowOnly(kind);
         ActivePaneChanged?.Invoke(this, EventArgs.Empty);
@@ -91,6 +92,7 @@ public sealed partial class ShellSidePaneHost : UserControl
         if (ActivePane is not { } closing) return;
 
         ActivePane = null;
+        DismissLayer.IsHitTestVisible = false;
         GetPane(closing).OnPaneClosed();
         ActivePaneChanged?.Invoke(this, EventArgs.Empty);
 
@@ -144,6 +146,12 @@ public sealed partial class ShellSidePaneHost : UserControl
         e.Handled = true;
         Close();
         PaneDismissedByKeyboard?.Invoke(this, kind);
+    }
+
+    private void DismissLayerTapped(object sender, TappedRoutedEventArgs e)
+    {
+        e.Handled = true;
+        Close();
     }
 
     private void PaneCloseRequested(object? sender, EventArgs e)
