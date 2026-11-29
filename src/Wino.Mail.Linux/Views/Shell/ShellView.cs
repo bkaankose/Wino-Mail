@@ -73,6 +73,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         SidebarMenuContext = new ShellSidebarMenuContext(MailClient, navigation, FixAccountAsync, ReportError);
         _sidebarMenus = new ShellSidebarMenuPresenter(_sidebar, SidebarMenuContext);
         _layout.SetSidebar(_sidebar.Root);
+        _switcher.SelectionStyle = ViewModel.PreferencesService.ModeSwitcherStyle;
         _sidebar.SetFooter(_switcher.Root);
         _switcher.ModeSelected += SwitchMode;
         _layout.ReadingPane = _pane.Root;
@@ -176,7 +177,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         var text = new System.Text.StringBuilder();
         text.Append("ActiveMode=").AppendLine(_modes.ActiveMode?.ToString() ?? "-");
         text.Append("CurrentMode=").AppendLine(ViewModel.CurrentMode.ToString());
-        text.Append("Switcher=").AppendLine(_switcher.Selected.ToString());
+        text.Append("Switcher=").Append(_switcher.Selected.ToString()).Append(" style=").AppendLine(_switcher.SelectionStyle.ToString());
         text.Append("Visible=").AppendLine(VisibleModes is { } visible ? string.Join(",", visible) : "-");
         text.Append("Available=").AppendLine(string.Join(",", Wino.Core.Domain.Models.Accounts.AppModeVisibility.SwitchableModes.Select(mode => $"{mode}:{_navigation.IsModeAvailable(mode)}")));
         text.Append("Placeholder=").AppendLine((_modes.ActiveMode is { } active && !_navigation.IsModeAvailable(active)).ToString());
@@ -460,6 +461,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
     private void OnPreferenceChanged(object? sender, string name)
     {
         if (name == nameof(IPreferencesService.IsWinoAccountButtonHidden)) RunOnUI(ApplyAccount);
+        else if (name == nameof(IPreferencesService.ModeSwitcherStyle)) RunOnUI(() => _switcher.SelectionStyle = ViewModel.PreferencesService.ModeSwitcherStyle);
     }
 
     /// <summary>In Mail the selected folder with its account and unread count; in the other modes the mode title and what the page reports.</summary>

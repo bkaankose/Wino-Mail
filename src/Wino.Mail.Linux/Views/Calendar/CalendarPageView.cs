@@ -122,6 +122,8 @@ internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>
         _toolbar.NextRequested += (_, _) => NavigatePeriods(1);
         _toolbar.TodayRequested += (_, _) => RequestToday();
         _toolbar.DisplayTypeRequested += (_, type) => ViewModel.StatePersistanceService.CalendarDisplayType = type;
+        _toolbar.WeekViewType = ViewModel.WeekViewType;
+        _toolbar.WeekViewTypeRequested += (_, type) => ViewModel.WeekViewType = type;
 
         foreach (var action in _activated) action();
 

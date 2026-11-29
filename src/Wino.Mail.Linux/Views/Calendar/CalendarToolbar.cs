@@ -7,12 +7,14 @@ namespace Wino.Mail.Linux.Views.Calendar;
 
 /// <summary>
 /// The calendar page's period row (macOS CalendarToolbarView, Windows CalendarTitleBarContent): previous and next
-/// period, Today, the range title, the Day / Week / Work week / Month switcher, which becomes a drop-down on a narrow
-/// page, and Print after a separator.
+/// period, Today, the range title, the Day / Week / Month switcher, which becomes a Day / Week / Work week / Month drop-down
+/// on a narrow page, and More with Print at the trailing end. The Week segment opens the remembered week view and carries
+/// a menu arrow that switches between Week and Work week.
 /// </summary>
 internal sealed class CalendarToolbar : IDisposable
 {
     private static readonly CalendarDisplayType[] DisplayTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month];
+    private static readonly CalendarDisplayType[] SegmentTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month];
 
     private readonly Gtk.Box _root = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
     private readonly Gtk.Button _previous = Gtk.Button.New();
@@ -21,12 +23,17 @@ internal sealed class CalendarToolbar : IDisposable
     private readonly Gtk.Label _range = Gtk.Label.New(string.Empty);
     private readonly Adw.ToggleGroup _types = Adw.ToggleGroup.New();
     private readonly Gtk.DropDown _typesDropDown;
-    private readonly Gtk.Separator _printSeparator = Gtk.Separator.New(Gtk.Orientation.Vertical);
+    private readonly Gtk.Label _weekLabel = Gtk.Label.New(Translator.CalendarTypeSelector_Week);
+    private readonly Gtk.Button _weekMenu;
+    private readonly Gtk.Button _more;
+    private Adw.Toggle? _weekToggle;
     private readonly Gtk.Widget _previousIcon;
     private readonly Gtk.Widget _nextIcon;
     private readonly List<IDisposable> _subscriptions = [];
     private CalendarDisplayType _selected = CalendarDisplayType.Week;
+    private CalendarDisplayType _weekViewType = CalendarDisplayType.Week;
     private bool _applying;
+    private Action<WinoMenuBuilder>? _moreItems;
 
     public CalendarToolbar()
     {
@@ -58,14 +65,40 @@ internal sealed class CalendarToolbar : IDisposable
         _range.SetWidthChars(4);
         _range.SetSelectable(false);
 
-        foreach (var type in DisplayTypes)
+        _weekMenu = WinoIcons.Button(WinoIconGlyph.ChevronDown, $"{Translator.CalendarTypeSelector_Week}, {Translator.CalendarTypeSelector_WorkWeek}", 10);
+        _weekMenu.AddCssClass(WinoCssClass.CalendarWeekMenu);
+        _weekMenu.SetValign(Gtk.Align.Center);
+        WinoA11y.HasPopup(_weekMenu);
+        foreach (var type in SegmentTypes)
         {
             var toggle = Adw.Toggle.New();
             toggle.SetName(type.ToString());
             toggle.SetLabel(Title(type));
+            if (type == CalendarDisplayType.Week)
+            {
+                // The arrow is a button of its own inside the segment, so a click on it opens the menu and leaves the segment alone.
+                var content = Gtk.Box.New(Gtk.Orientation.Horizontal, 2);
+                content.SetHalign(Gtk.Align.Center);
+                content.Append(_weekLabel);
+                content.Append(_weekMenu);
+                toggle.SetChild(content);
+                _weekToggle = toggle;
+            }
             _types.Add(toggle);
         }
         _types.SetValign(Gtk.Align.Center);
+        // The toggle group claims a pointer press on any of its segments before a button inside one sees it, so a press
+        // on the Week arrow is routed to the arrow here, ahead of the group (keyboard and accessibility reach the arrow itself).
+        var arrowPress = Gtk.GestureClick.New();
+        arrowPress.SetButton(1);
+        arrowPress.SetPropagationPhase(Gtk.PropagationPhase.Capture);
+        _subscriptions.Add(GtkSignals.Connect<Gtk.GestureClick, Gtk.GestureClick.PressedSignalArgs>(h => arrowPress.OnPressed += h, h => arrowPress.OnPressed -= h, (_, args) =>
+        {
+            if (_types.Pick(args.X, args.Y, Gtk.PickFlags.Default) is not { } picked || (picked != _weekMenu && !picked.IsAncestor(_weekMenu))) return;
+            arrowPress.SetState(Gtk.EventSequenceState.Claimed);
+            OpenWeekMenu();
+        }));
+        _types.AddController(arrowPress);
         WinoA11y.Label(_types, Translator.KeyboardShortcuts_ModeCalendar);
         _typesDropDown = Gtk.DropDown.NewFromStrings([.. DisplayTypes.Select(Title)]);
         _typesDropDown.SetValign(Gtk.Align.Center);
@@ -78,20 +111,20 @@ internal sealed class CalendarToolbar : IDisposable
         _root.Append(_types);
         _root.Append(_typesDropDown);
 
-        PrintButton = WinoIcons.Button(WinoIconGlyph.Print, Translator.MailOperation_Print, flat: false);
-        PrintButton.SetTooltipText(Infrastructure.LinuxKeymap.Tooltip(Translator.MailOperation_Print, Infrastructure.LinuxKeymap.CalendarPrint));
-        PrintButton.SetValign(Gtk.Align.Center);
-        _printSeparator.SetMarginTop(6);
-        _printSeparator.SetMarginBottom(6);
-        _root.Append(_printSeparator);
-        _root.Append(PrintButton);
+        _more = WinoIcons.Button(WinoIconGlyph.More, Translator.More);
+        _more.SetValign(Gtk.Align.Center);
+        WinoA11y.HasPopup(_more);
+        _root.Append(_more);
 
         _subscriptions.Add(GtkSignals.OnClicked(_previous, () => PreviousRequested?.Invoke(this, EventArgs.Empty)));
         _subscriptions.Add(GtkSignals.OnClicked(_next, () => NextRequested?.Invoke(this, EventArgs.Empty)));
         _subscriptions.Add(GtkSignals.OnClicked(_today, () => TodayRequested?.Invoke(this, EventArgs.Empty)));
+        _subscriptions.Add(GtkSignals.OnClicked(_weekMenu, OpenWeekMenu));
+        _subscriptions.Add(GtkSignals.OnClicked(_more, OpenMore));
         _subscriptions.Add(GtkSignals.OnNotify(_types, "active-name", () =>
         {
-            if (!_applying && Enum.TryParse<CalendarDisplayType>(_types.GetActiveName(), out var type)) Request(type);
+            if (_applying || !Enum.TryParse<CalendarDisplayType>(_types.GetActiveName(), out var type)) return;
+            Request(type == CalendarDisplayType.Week ? DisplayedWeekType : type);
         }));
         _subscriptions.Add(GtkSignals.OnNotify(_typesDropDown, "selected", () =>
         {
@@ -103,15 +136,29 @@ internal sealed class CalendarToolbar : IDisposable
 
     public Gtk.Widget Root => _root;
 
-    /// <summary>The page binds it to its print command.</summary>
-    public Gtk.Button PrintButton { get; }
+    public Gtk.Widget MoreButton => _more;
 
-    public bool PrintVisible
+    public Gtk.Widget WeekMenuButton => _weekMenu;
+
+    /// <summary>Fills the More menu each time it opens; the page adds Print. More hides while nothing would fill it.</summary>
+    public Action<WinoMenuBuilder>? MoreItems
     {
+        get => _moreItems;
         set
         {
-            _printSeparator.SetVisible(value);
-            PrintButton.SetVisible(value);
+            _moreItems = value;
+            _more.SetVisible(value is not null);
+        }
+    }
+
+    /// <summary>The week view the Week segment opens: Week or WorkWeek (<c>IPreferencesService.CalendarWeekViewType</c>).</summary>
+    public CalendarDisplayType WeekViewType
+    {
+        get => _weekViewType;
+        set
+        {
+            _weekViewType = value == CalendarDisplayType.WorkWeek ? CalendarDisplayType.WorkWeek : CalendarDisplayType.Week;
+            ApplyWeekSegment();
         }
     }
 
@@ -130,11 +177,12 @@ internal sealed class CalendarToolbar : IDisposable
             _applying = true;
             try
             {
-                _types.SetActiveName(value.ToString());
+                _types.SetActiveName((IsWeekType(value) ? CalendarDisplayType.Week : value).ToString());
                 var index = Array.IndexOf(DisplayTypes, value);
                 if (index >= 0) _typesDropDown.SetSelected((uint)index);
             }
             finally { _applying = false; }
+            ApplyWeekSegment();
             foreach (var icon in (Gtk.Widget[])[_previousIcon, _nextIcon])
             {
                 if (value == CalendarDisplayType.Month) icon.AddCssClass(WinoCssClass.CalendarArrowMonth);
@@ -157,6 +205,9 @@ internal sealed class CalendarToolbar : IDisposable
     public event EventHandler? TodayRequested;
     public event EventHandler<CalendarDisplayType>? DisplayTypeRequested;
 
+    /// <summary>Week or WorkWeek was picked in the Week menu: the page remembers it and shows it.</summary>
+    public event EventHandler<CalendarDisplayType>? WeekViewTypeRequested;
+
     public void Dispose()
     {
         foreach (var subscription in _subscriptions) subscription.Dispose();
@@ -165,6 +216,56 @@ internal sealed class CalendarToolbar : IDisposable
         NextRequested = null;
         TodayRequested = null;
         DisplayTypeRequested = null;
+        WeekViewTypeRequested = null;
+        _moreItems = null;
+    }
+
+    public void OpenWeekMenu()
+    {
+        var shown = DisplayedWeekType;
+        var menu = WinoMenus.Create()
+            .Radio(nameof(WeekViewType), Translator.CalendarTypeSelector_Week, shown == CalendarDisplayType.Week, () => ChooseWeekViewType(CalendarDisplayType.Week),
+                icon: WinoIconGlyph.CalendarWeek)
+            .Radio(nameof(WeekViewType), Translator.CalendarTypeSelector_WorkWeek, shown == CalendarDisplayType.WorkWeek, () => ChooseWeekViewType(CalendarDisplayType.WorkWeek),
+                icon: WinoIconGlyph.CalendarWorkWeek)
+            .Build();
+        ContextMenu.Show(_weekMenu, menu);
+    }
+
+    public void OpenMore()
+    {
+        if (_moreItems is not { } populate) return;
+        var builder = WinoMenus.Create();
+        populate(builder);
+        var menu = builder.Build();
+        if (menu.IsEmpty)
+        {
+            menu.Dispose();
+            return;
+        }
+        ContextMenu.Show(_more, menu);
+    }
+
+    public string Describe()
+        => $"selected={_selected} weekViewType={_weekViewType} weekSegment='{_weekLabel.GetText()}' active={_types.GetActiveName()} compact={IsCompact} more={_more.GetVisible()}";
+
+    private static bool IsWeekType(CalendarDisplayType type) => type is CalendarDisplayType.Week or CalendarDisplayType.WorkWeek;
+
+    private CalendarDisplayType DisplayedWeekType => IsWeekType(_selected) ? _selected : _weekViewType;
+
+    private void ChooseWeekViewType(CalendarDisplayType type)
+    {
+        WeekViewTypeRequested?.Invoke(this, type);
+        WeekViewType = type;
+        Request(type);
+    }
+
+    private void ApplyWeekSegment()
+    {
+        var title = Title(DisplayedWeekType);
+        _weekLabel.SetText(title);
+        _weekToggle?.SetLabel(title);
+        _weekToggle?.SetTooltip(title);
     }
 
     private void Request(CalendarDisplayType type)
