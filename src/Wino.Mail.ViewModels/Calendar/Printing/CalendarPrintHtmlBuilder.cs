@@ -20,7 +20,7 @@ namespace Wino.Mail.ViewModels.Calendar.Printing;
 /// </summary>
 public static class CalendarPrintHtmlBuilder
 {
-    public const int MonthCellEventLimit = 5;
+    public const int MonthCellEventLimit = 4;
 
     private const string NeutralMark = "#888888";
 
@@ -46,12 +46,12 @@ public static class CalendarPrintHtmlBuilder
     private const string MonthStyle =
         "table.month{width:100%;border-collapse:collapse;table-layout:fixed}" +
         "table.month th{border:1px solid #999;font-size:9pt;font-weight:600;padding:2pt;text-align:left}" +
-        "table.month td{border:1px solid #999;height:100px;vertical-align:top;padding:2pt;overflow:hidden}" +
+        "table.month td{border:1px solid #999;height:82px;vertical-align:top;padding:2pt;overflow:hidden}" +
         "table.month tr{break-inside:avoid;page-break-inside:avoid}" +
-        ".num{font-size:9pt;font-weight:600}" +
+        ".num{font-size:9pt;font-weight:600;line-height:1.25}" +
         "td.other .num{color:#999}" +
-        ".ev{font-size:8pt;white-space:nowrap;overflow:hidden;border-left:3px solid " + NeutralMark + ";padding-left:2pt;margin-top:1pt}" +
-        ".more{font-size:8pt;color:#555;margin-top:1pt}" +
+        ".ev{font-size:8pt;line-height:1.25;white-space:nowrap;overflow:hidden;border-left:3px solid " + NeutralMark + ";padding-left:2pt;margin-top:1pt}" +
+        ".more{font-size:8pt;line-height:1.25;color:#555;margin-top:1pt}" +
         ".page{break-before:page;page-break-before:always}";
 
     private const string EventStyle =
