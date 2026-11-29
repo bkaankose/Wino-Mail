@@ -260,22 +260,9 @@ public static class XamlHelpers
     public static string GetPrivacyMenuItemHint(string? hint)
         => string.IsNullOrEmpty(hint) ? string.Empty : $"  {hint}";
 
-    /// <summary>
-    /// The sender's name, followed by the address when the privacy setting asks to always show it,
-    /// so a forged display name is easier to spot.
-    /// </summary>
-    public static string GetSenderDisplayName(string? fromName, string? fromAddress)
-    {
-        if (PreferencesService?.AlwaysShowSenderAddress != true ||
-            string.IsNullOrWhiteSpace(fromName) ||
-            string.IsNullOrWhiteSpace(fromAddress) ||
-            string.Equals(fromName.Trim(), fromAddress.Trim(), StringComparison.OrdinalIgnoreCase))
-        {
-            return fromName ?? string.Empty;
-        }
-
-        return $"{fromName} <{fromAddress}>";
-    }
+    public static string GetSenderAddressSuffix(string? fromName, string? fromAddress)
+        => Wino.Mail.ViewModels.Collections.MailRowPresentation.SenderAddressSuffix(
+            fromName, fromAddress, PreferencesService?.AlwaysShowSenderAddress == true);
 
     /// <summary>
     /// Every shell pane draws account identity at one size, so a row reads the same

@@ -449,7 +449,6 @@ public class WinoMailRowCell : UITableViewCell
 
         _draftTag.Text = $"[{model.DraftLabel}]";
         _draftTag.Hidden = !model.IsDraft;
-        _sender.Text = model.IsDraft && string.IsNullOrWhiteSpace(model.Sender) ? model.SenderAddress : model.Sender;
         _threadCount.Text = model.ThreadCount.ToString(System.Globalization.CultureInfo.CurrentCulture);
         _threadCount.Hidden = model.Kind != WinoMailRowKind.ThreadHead || model.ThreadCount < 2;
         ApplyNickname(_nicknameLeft, model, AccountNicknamePosition.Left);
@@ -614,11 +613,32 @@ public class WinoMailRowCell : UITableViewCell
     private void ApplyColors()
     {
         bool unread = _model.IsUnread;
-        _sender.Font = WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize, unread ? UIFontWeight.Bold : UIFontWeight.Regular);
+        var senderFont = WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize, unread ? UIFontWeight.Bold : UIFontWeight.Regular);
+        _sender.Font = senderFont;
         _sender.TextColor = WinoStyle.PrimaryText;
         _subject.Font = WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize, unread ? UIFontWeight.Semibold : UIFontWeight.Regular);
         _subject.TextColor = unread ? WinoStyle.Accent : WinoStyle.PrimaryText;
         _unreadDot.Fill = WinoStyle.Accent;
+        ApplySenderText(senderFont);
+    }
+
+    private void ApplySenderText(UIFont nameFont)
+    {
+        var name = _model.IsDraft && string.IsNullOrWhiteSpace(_model.Sender) ? _model.SenderAddress : _model.Sender;
+        if (string.IsNullOrEmpty(_model.SenderAddressSuffix))
+        {
+            _sender.Text = name;
+            return;
+        }
+
+        // The address is secondary to the name (issue #1244): regular weight and secondary colour, even on unread rows.
+        var text = new NSMutableAttributedString(name, new UIStringAttributes { Font = nameFont, ForegroundColor = WinoStyle.PrimaryText });
+        text.Append(new NSAttributedString(" " + _model.SenderAddressSuffix, new UIStringAttributes
+        {
+            Font = WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize, UIFontWeight.Regular),
+            ForegroundColor = WinoStyle.SecondaryText
+        }));
+        _sender.AttributedText = text;
     }
 
     public override void PrepareForReuse()

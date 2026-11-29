@@ -3,6 +3,8 @@ using Android.Content.Res;
 using Android.Graphics;
 using Android.Graphics.Drawables;
 using Android.Runtime;
+using Android.Text;
+using Android.Text.Style;
 using Android.Util;
 using Android.Views;
 using Android.Widget;
@@ -39,6 +41,7 @@ public class WinoMailRowView : FrameLayout
     private WinoMailRowModel? _applied;
     private RowPalette _palette;
     private bool _paletteDirty = true;
+    private bool _senderDirty = true;
     private bool? _shownUnread;
     private (bool Picture, bool CheckAsAvatar, bool SelectionMode, bool Checked, bool Selected, WinoMailRowDensity Density)? _shownSelection;
     private IReadOnlyList<WinoMailRowTile> _shownTiles = Array.Empty<WinoMailRowTile>();
@@ -226,7 +229,11 @@ public class WinoMailRowView : FrameLayout
 
         if (old?.DraftLabel != model.DraftLabel) p.Draft.Text = $"[{model.DraftLabel}]";
         Show(p.Draft, old?.IsDraft, model.IsDraft);
-        Text(p.Sender, old is null ? null : SenderText(old), SenderText(model));
+        if (old is null || !string.Equals(SenderText(old), SenderText(model), StringComparison.Ordinal)
+            || !string.Equals(old.SenderAddressSuffix, model.SenderAddressSuffix, StringComparison.Ordinal))
+        {
+            _senderDirty = true;
+        }
         bool threaded = IsThreaded(model);
         if (old is null || old.ShowNickname != model.ShowNickname || old.NicknamePosition != model.NicknamePosition
             || old.AccountNickname != model.AccountNickname || old.AccountColor != model.AccountColor)
@@ -275,6 +282,23 @@ public class WinoMailRowView : FrameLayout
 
     private static string SenderText(WinoMailRowModel model)
         => model.IsDraft && string.IsNullOrWhiteSpace(model.Sender) ? model.SenderAddress : model.Sender;
+
+    private void ApplySenderText()
+    {
+        var name = SenderText(_model);
+        if (string.IsNullOrEmpty(_model.SenderAddressSuffix))
+        {
+            p.Sender.Text = name;
+            return;
+        }
+
+        // The address is secondary to the name (issue #1244): regular weight and secondary colour, even on unread rows.
+        var text = new SpannableString($"{name} {_model.SenderAddressSuffix}");
+        int start = name.Length + 1;
+        text.SetSpan(new ForegroundColorSpan(_palette.SecondaryText), start, text.Length(), SpanTypes.ExclusiveExclusive);
+        text.SetSpan(new TypefaceSpan("sans-serif"), start, text.Length(), SpanTypes.ExclusiveExclusive);
+        p.Sender.TextFormatted = text;
+    }
 
     private static bool IsThreaded(WinoMailRowModel model) => model.Kind == WinoMailRowKind.ThreadHead && model.ThreadCount > 1;
 
@@ -417,6 +441,12 @@ public class WinoMailRowView : FrameLayout
             p.Snoozed.SetTextColor(_palette.SecondaryText);
             p.Busy.SetTextColor(_palette.SecondaryText);
             p.Chevron.SetTextColor(_palette.SecondaryText);
+            _senderDirty = true;
+        }
+        if (_senderDirty)
+        {
+            _senderDirty = false;
+            ApplySenderText();
         }
         bool unread = _model.IsUnread;
         if (_shownUnread == unread) return;

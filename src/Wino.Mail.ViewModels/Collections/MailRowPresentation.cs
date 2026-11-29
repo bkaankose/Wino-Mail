@@ -20,6 +20,7 @@ public sealed record MailRowContent(
     WinoMailRowKind Kind,
     string Sender,
     string SenderAddress,
+    string SenderAddressSuffix,
     string Subject,
     string Preview,
     string DateText,
@@ -147,10 +148,9 @@ public static class MailRowPresentation
 
         return new MailRowContent(
             Kind(row.Kind),
-            party.IsDraft && string.IsNullOrWhiteSpace(party.FromName)
-                ? Translator.Draft
-                : string.IsNullOrWhiteSpace(party.FromName) ? sender : SenderDisplayName(party.FromName, party.FromAddress, alwaysShowSenderAddress),
+            party.IsDraft && string.IsNullOrWhiteSpace(party.FromName) ? Translator.Draft : sender,
             party.FromAddress ?? string.Empty,
+            SenderAddressSuffix(party.FromName, party.FromAddress, alwaysShowSenderAddress),
             SubjectForListing(item.Subject),
             item.PreviewText ?? string.Empty,
             FormatListDate(item.CreationDate, timeFormat),
@@ -169,18 +169,21 @@ public static class MailRowPresentation
             snoozeText);
     }
 
-    /// <summary>Windows XamlHelpers.GetSenderDisplayName: "Name &lt;address&gt;" when the privacy setting asks for it.</summary>
-    public static string SenderDisplayName(string? fromName, string? fromAddress, bool alwaysShowSenderAddress)
+    /// <summary>
+    /// "&lt;address&gt;" to show after the sender's name when the privacy setting asks for it, otherwise empty.
+    /// Rows draw it after the name in secondary text, so the name stays the first thing the eye finds.
+    /// </summary>
+    public static string SenderAddressSuffix(string? fromName, string? fromAddress, bool alwaysShowSenderAddress)
     {
         if (!alwaysShowSenderAddress ||
             string.IsNullOrWhiteSpace(fromName) ||
             string.IsNullOrWhiteSpace(fromAddress) ||
             string.Equals(fromName.Trim(), fromAddress.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            return fromName ?? string.Empty;
+            return string.Empty;
         }
 
-        return $"{fromName} <{fromAddress}>";
+        return $"<{fromAddress.Trim()}>";
     }
 
     /// <summary>The list subject, "(No subject)" when empty (Windows GetMailItemSubjectForListing).</summary>

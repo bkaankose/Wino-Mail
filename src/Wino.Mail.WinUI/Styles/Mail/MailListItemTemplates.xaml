@@ -175,9 +175,14 @@
                     <Grid x:Name="OwnSenderHost" Grid.Column="2">
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
-                            Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderDisplayName(FromName, FromAddress), Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
-                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}" />
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}">
+                            <Run Text="{x:Bind FromName, Mode=OneWay}" />
+                            <Run
+                                FontWeight="Normal"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(FromName, FromAddress), Mode=OneWay}" />
+                        </TextBlock>
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
                             Text="{x:Bind FromAddress, Mode=OneWay}"
@@ -366,9 +371,14 @@
                     <Grid x:Name="OwnSenderHost" Grid.Column="2">
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
-                            Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderDisplayName(FromName, FromAddress), Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
-                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}" />
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}">
+                            <Run Text="{x:Bind FromName, Mode=OneWay}" />
+                            <Run
+                                FontWeight="Normal"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(FromName, FromAddress), Mode=OneWay}" />
+                        </TextBlock>
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
                             Text="{x:Bind FromAddress, Mode=OneWay}"
@@ -570,9 +580,14 @@
                         <Grid x:Name="OwnSenderHost" Grid.Column="2">
                             <TextBlock
                                 FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
-                                Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderDisplayName(FromName, FromAddress), Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}" />
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}">
+                                <Run Text="{x:Bind FromName, Mode=OneWay}" />
+                                <Run
+                                    FontWeight="Normal"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(FromName, FromAddress), Mode=OneWay}" />
+                            </TextBlock>
                             <TextBlock
                                 FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
                                 Text="{x:Bind FromAddress, Mode=OneWay}"

@@ -247,7 +247,14 @@ public sealed class WinoMailRow : IDisposable
         _avatar.Picture = model.ShowPicture ? model.Picture : null;
 
         var sender = SenderText(model);
-        if (all || !string.Equals(SenderText(previous), sender, StringComparison.Ordinal)) _sender.SetText(sender);
+        if (all || !string.Equals(SenderText(previous), sender, StringComparison.Ordinal)
+            || !string.Equals(previous.SenderAddressSuffix, model.SenderAddressSuffix, StringComparison.Ordinal))
+        {
+            if (string.IsNullOrEmpty(model.SenderAddressSuffix)) _sender.SetText(sender);
+            // The address is secondary to the name (issue #1244): regular weight and dimmed, even on unread rows.
+            else _sender.SetMarkup(GLib.Functions.MarkupEscapeText(sender, -1)
+                + " <span weight=\"normal\" alpha=\"55%\">" + GLib.Functions.MarkupEscapeText(model.SenderAddressSuffix, -1) + "</span>");
+        }
         if (all || previous.IsDraft != model.IsDraft) _draftTag.SetVisible(model.IsDraft);
 
         if (all || previous.ShowNickname != model.ShowNickname || previous.NicknamePosition != model.NicknamePosition

@@ -22,6 +22,7 @@ public sealed record WinoMailRowModel
     public WinoMailRowDensity Density { get; init; } = WinoMailRowDensity.Medium;
     public string Sender { get; init; } = string.Empty;
     public string SenderAddress { get; init; } = string.Empty;
+    public string SenderAddressSuffix { get; init; } = string.Empty;
     public string Subject { get; init; } = string.Empty;
     public string Preview { get; init; } = string.Empty;
     public string DateText { get; init; } = string.Empty;

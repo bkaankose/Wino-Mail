@@ -22,6 +22,7 @@ internal static class MailRowMapper
             Density = densityOverride ?? Density(preferences),
             Sender = content.Sender,
             SenderAddress = content.SenderAddress,
+            SenderAddressSuffix = content.SenderAddressSuffix,
             Subject = content.Subject,
             Preview = content.Preview,
             DateText = content.DateText,

@@ -48,6 +48,7 @@ internal static class MailRowMapper
             Kind = content.Kind,
             Sender = content.Sender,
             SenderAddress = content.SenderAddress,
+            SenderAddressSuffix = content.SenderAddressSuffix,
             Subject = content.Subject,
             Preview = content.Preview,
             DateText = content.DateText,

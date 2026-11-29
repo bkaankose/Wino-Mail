@@ -142,9 +142,14 @@
                             <TextBlock
                                 x:Name="SenderTextFromName"
                                 Grid.Column="1"
-                                Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderDisplayName(MailItemInformation.FromName, MailItemInformation.FromAddress), Mode=OneWay}"
                                 TextTrimming="WordEllipsis"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(MailItemInformation.FromName), Mode=OneWay}" />
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(MailItemInformation.FromName), Mode=OneWay}">
+                                <Run Text="{x:Bind MailItemInformation.FromName, Mode=OneWay}" />
+                                <Run
+                                    FontWeight="Normal"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(MailItemInformation.FromName, MailItemInformation.FromAddress), Mode=OneWay}" />
+                            </TextBlock>
 
                             <!--  Sender  -->
                             <TextBlock

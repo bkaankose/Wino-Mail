@@ -488,7 +488,6 @@ public class WinoMailRowView : NSTableCellView
 
         _draftTag.StringValue = $"[{model.DraftLabel}]";
         _draftTag.Hidden = !model.IsDraft;
-        _sender.StringValue = model.IsDraft && string.IsNullOrWhiteSpace(model.Sender) ? model.SenderAddress : model.Sender;
         ApplyNickname(_nicknameLeft, model, AccountNicknamePosition.Left);
         ApplyNickname(_nicknameRight, model, AccountNicknamePosition.Right);
         _pinGlyph.Hidden = !model.IsPinned;
@@ -699,12 +698,13 @@ public class WinoMailRowView : NSTableCellView
     private static readonly NSFont SubjectUnreadFont = NSFont.SystemFontOfSize(13, NSFontWeight.Semibold);
     private static readonly NSFont ReadFont = NSFont.SystemFontOfSize(13, NSFontWeight.Regular);
     private bool? _shownUnread;
+    private bool _senderAttributed;
 
     private void ApplyColors()
     {
         bool unread = _model.IsUnread;
         // Setting a font re-measures the field; the read state rarely changes between binds of the same row.
-        if (_shownUnread != unread)
+        if (_shownUnread != unread || _senderAttributed)
         {
             _shownUnread = unread;
             _sender.Font = unread ? SenderUnreadFont : ReadFont;
@@ -713,6 +713,35 @@ public class WinoMailRowView : NSTableCellView
         _sender.TextColor = WinoStyle.PrimaryText;
         _subject.TextColor = unread ? WinoStyle.Accent : WinoStyle.PrimaryText;
         _unreadDot.Fill = WinoStyle.Accent;
+        ApplySenderText(unread);
+    }
+
+    private void ApplySenderText(bool unread)
+    {
+        var name = _model.IsDraft && string.IsNullOrWhiteSpace(_model.Sender) ? _model.SenderAddress : _model.Sender;
+        if (string.IsNullOrEmpty(_model.SenderAddressSuffix))
+        {
+            _senderAttributed = false;
+            _sender.StringValue = name;
+            return;
+        }
+
+        // The address is secondary to the name (issue #1244): regular weight and secondary colour, even on unread rows.
+        var paragraph = new NSMutableParagraphStyle { LineBreakMode = NSLineBreakMode.TruncatingTail };
+        var text = new NSMutableAttributedString(name, new NSStringAttributes
+        {
+            Font = unread ? SenderUnreadFont : ReadFont,
+            ForegroundColor = WinoStyle.PrimaryText,
+            ParagraphStyle = paragraph
+        });
+        text.Append(new NSAttributedString(" " + _model.SenderAddressSuffix, new NSStringAttributes
+        {
+            Font = ReadFont,
+            ForegroundColor = WinoStyle.SecondaryText,
+            ParagraphStyle = paragraph
+        }));
+        _senderAttributed = true;
+        _sender.AttributedStringValue = text;
     }
 
     public override void PrepareForReuse()
