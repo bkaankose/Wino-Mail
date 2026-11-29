@@ -61,6 +61,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     private readonly IFileService _fileService;
     private readonly IWinoRequestDelegator _requestDelegator;
     private readonly WinoRequestCoordinator _requestCoordinator;
+    private readonly IContextMenuItemService _contextMenuItemService;
     private readonly IContactService _contactService;
     private readonly IAccountService _accountService;
     private readonly IUnsubscriptionService _unsubscriptionService;
@@ -311,7 +312,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Links.ConnectedItemsCoordinator connectedItems = null,
         IKeyboardShortcutService keyboardShortcutService = null,
         IReadReceiptResponseService readReceiptResponseService = null,
-        IMailProviderRegistry providerRegistry = null) : base(messenger)
+        IMailProviderRegistry providerRegistry = null,
+        IContextMenuItemService contextMenuItemService = null) : base(messenger)
     {
         _connectedItems = connectedItems;
         _keyboardShortcutService = keyboardShortcutService;
@@ -340,6 +342,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         _fileService = fileService;
         _requestDelegator = requestDelegator;
         _requestCoordinator = requestCoordinator;
+        _contextMenuItemService = contextMenuItemService;
         Invitation = new MailInvitationCardViewModel(mailInvitationService, calendarService, navigationService, preferencesService, ExecuteUIThread);
         ReadReceipt = new ReadReceiptCardViewModel(readReceiptResponseService, providerRegistry, preferencesService, dialogService, requestCoordinator, ExecuteUIThread);
         IsDarkWebviewRenderer = GetReaderThemeIsDark(_underlyingThemeService.IsUnderlyingThemeDark());
@@ -1124,7 +1127,18 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             CanFind = MessageFinder is not null
         };
 
-        MenuItems = ReaderCommandLayout.CreateMenuItems(ReaderCommandLayout.Parse(PreferencesService.ReaderCommandLayout), context);
+        var menuItems = ReaderCommandLayout.CreateMenuItems(ReaderCommandLayout.Parse(PreferencesService.ReaderCommandLayout), context);
+
+        // Snooze, Ignore and Block are not arrangeable reader actions, so they always sit in the More menu.
+        if (context.HasMailItem && _contextMenuItemService != null && initializedMailItemViewModel != null)
+        {
+            menuItems.AddRange(_contextMenuItemService
+                .GetMailItemRenderMenuActions(initializedMailItemViewModel.MailCopy, IsDarkWebviewRenderer)
+                .Where(item => MailTriageCoordinator.IsTriageOperation(item.Operation))
+                .Select(item => MailOperationMenuItem.Create(item.Operation, item.IsEnabled, isSecondaryMenuItem: true)));
+        }
+
+        MenuItems = menuItems;
     }
 
     protected override async void OnMailUpdated(MailCopy updatedMail, EntityUpdateSource source, MailCopyChangeFlags changedProperties)
