@@ -134,7 +134,10 @@ internal sealed partial class ShellView
         {
             case LinuxKeymap.NextPane: return CycleFocus(1);
             case LinuxKeymap.PreviousPane: return CycleFocus(-1);
-            case LinuxKeymap.PaneBack: return PaneBack();
+            case LinuxKeymap.PaneBack:
+                // The reading pane closes its own layer first (the find box of the open message).
+                return CurrentPane() == ShellPane.Detail && _content is IUsesReadingPane && !_pane.IsCovered && _pane.CurrentView is IKeyActionTarget detail
+                       && detail.TryHandleKeyAction(action) || PaneBack();
             case LinuxKeymap.NextItem: return _content is IItemNavigation next && next.MoveItem(1);
             case LinuxKeymap.PreviousItem: return _content is IItemNavigation previous && previous.MoveItem(-1);
             case LinuxKeymap.FocusSearch:

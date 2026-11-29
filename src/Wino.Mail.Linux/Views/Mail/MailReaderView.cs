@@ -55,6 +55,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private readonly List<Action> _rendering = [];
     private readonly List<Func<string, Task>> _rendered = [];
     private readonly List<Action> _cleared = [];
+    private readonly List<Action> _contentShown = [];
     private readonly List<Action<int, ReaderWidthState>> _widthChanged = [];
     private WebKitGtkHtmlMailReaderSession? _reader;
     private MailItemViewModel? _currentItem;
@@ -144,6 +145,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         BuildPrivacy();
         BuildInvitation();
         BuildAttachments();
+        BuildFind();
     }
 
     public override Gtk.Widget Root => _root;
@@ -255,6 +257,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         InitializePrint();
         InitializePopOut();
         InitializeKeyboard();
+        InitializeFind();
 
         await reader.InitializeAsync();
         if (IsReleased) return;
@@ -287,6 +290,9 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private void WhenRendered(Func<string, Task> rendered) => _rendered.Add(rendered);
 
     private void WhenCleared(Action cleared) => _cleared.Add(cleared);
+
+    /// <summary>Runs after the body was drawn again: a new message, the reader view, a translation or a crashed web process.</summary>
+    private void WhenContentShown(Action shown) => _contentShown.Add(shown);
 
     private void WhenWidthChanged(Action<int, ReaderWidthState> apply)
     {
@@ -331,6 +337,8 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         var policy = options?.RemoteContent == RemoteContentMode.BlockAll ? RemoteContentPolicy.Blocked : RemoteContentPolicy.ImagesAndFontsAllowed;
         await reader.RenderAsync(new HtmlMailReaderRequest(string.IsNullOrEmpty(html) ? " " : html, policy,
             viewModel.IsReaderViewEnabled ? HtmlMailRenderMode.Readability : HtmlMailRenderMode.Original, options?.RenderPlaintextLinks ?? true));
+        if (IsReleased) return;
+        foreach (var shown in _contentShown) shown();
     }
 
     private Task ClearAsync()
@@ -462,6 +470,8 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     partial void InitializePrint();
     partial void InitializePopOut();
     partial void InitializeKeyboard();
+    partial void BuildFind();
+    partial void InitializeFind();
     partial void HandleCloseRequested(ref bool handled);
 
 #if DEBUG

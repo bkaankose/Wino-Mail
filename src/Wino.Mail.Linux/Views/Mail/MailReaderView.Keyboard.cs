@@ -7,7 +7,7 @@ namespace Wino.Mail.Linux.Views.Mail;
 
 /// <summary>
 /// The reader's fixed keys: F6 and Enter land in the body, Ctrl+P prints, Ctrl+plus, Ctrl+minus and Ctrl+0 zoom the body
-/// (for this reader's lifetime only), Ctrl+O pops the reader out and Ctrl+J marks the message as junk. The body is marked
+/// (for this reader's lifetime only), Ctrl+O pops the reader out, Ctrl+J marks the message as junk and Escape closes the find box. The body is marked
 /// read-only so the router lets letters and Delete reach the shortcuts while copy gestures stay with the web view.
 /// </summary>
 internal sealed partial class MailReaderView : IPaneFocus, IKeyActionTarget
@@ -41,6 +41,7 @@ internal sealed partial class MailReaderView : IPaneFocus, IKeyActionTarget
                 if (_currentItem is null || _currentHtml.Length == 0) return false;
                 RunOperation(MailOperationMenuItem.Create(MailOperation.Print));
                 return true;
+            case LinuxKeymap.PaneBack: return TryCloseFindFromMessage();
             case LinuxKeymap.ZoomIn: return Zoom(ZoomStep);
             case LinuxKeymap.ZoomOut: return Zoom(-ZoomStep);
             case LinuxKeymap.ZoomReset: return Zoom(0);
