@@ -115,7 +115,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ## Wino Account
 
 ### Wino Account
-- **What:** An optional, free account. It is needed to buy add-ons on the website, to move your setup to another device, for live notifications and for Wino Intelligence. Your mail stays with your mail provider; a Wino Account never sees your mailbox passwords or tokens.
+- **What:** An optional, free account. It is needed to buy add-ons on the website, to move your setup to another device and for Wino Intelligence. Your mail stays with your mail provider; a Wino Account never sees your mailbox passwords or tokens.
 - **Where:**
   - All platforms: Settings > Wino Account.
   - Windows: also the Wino Account button in the title bar. Personalization has "Hide Wino account button in title bar".
@@ -956,11 +956,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Get updates as soon as mail reaches your server, instead of waiting for the next sync ("Realtime Push Notifications"). If live updates drop, the page shows "Live updates are disconnected" with "Reconnect now".
 - **Where:**
   - Windows: Settings > General > Notifications > "Realtime Push Notifications".
-  - iPhone, iPad: always on while signed in to a Wino Account. "Send test notification" is on the Notifications page, and new-mail alerts show the real sender and subject.
+  - iPhone, iPad: always on. "Send test notification" is on the Notifications page, and new-mail alerts show the real sender and subject.
   - macOS: live updates over a socket while the app runs (no push).
   - Android: Firebase push is built but not yet relied on (unverified).
   - Linux: not available yet.
-- **Needs:** A signed-in Wino Account ("Sign in to your Wino Account to use live notifications.").
+- **Needs:** Nothing. No Wino Account is needed (the owner confirmed it was dropped; the "Sign in to your Wino Account to use live notifications." string and `PushRelayAvailability.SignInRequired` are leftovers).
 - **Code:** `src/Wino.Core.Domain/Enums/PushRelayEnums.cs`, `docs/push-relay-design.md`, `src/Wino.Mail.iOS.NotificationService/NotificationService.cs`
 
 ---
