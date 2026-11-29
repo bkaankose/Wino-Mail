@@ -34,7 +34,7 @@ namespace Wino.Mail.UIKit.Views.Mail;
 /// and the attachment strip with Save all; the loading skeleton covers the content while the message downloads. Print
 /// and PDF go through <see cref="UIKitEngineMailPrintPresenter"/>. The controller is reused across selections
 /// (<see cref="RenavigateAsync"/>). Recipients and the contact card live in the .Recipients partial, the intelligence
-/// header in .Intelligence, the calendar invitation card in .Invitation, the privacy button and bars in .Privacy, debug commands in .Debug.
+/// header in .Intelligence, the calendar invitation card in .Invitation, the read-receipt card in .ReadReceipt, the privacy button and bars in .Privacy, debug commands in .Debug.
 /// </summary>
 public sealed partial class MailRenderingPageViewController(MailRenderingPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IServiceProvider services)
     : WinoViewController<MailRenderingPageViewModel>(viewModel, dispatcher, logger), IMailReaderCommands
@@ -147,12 +147,13 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         BuildIntelligenceHeader(_intelligenceHost);
         // Read from the MIME, so invitations synced before they were recognized still get the card.
         var invitationCard = BuildInvitationCard();
+        var readReceiptCard = BuildReadReceiptCard();
 
         // To, Cc and Bcc under the sender, indented to the name column (avatar 40 + spacing 12).
         var recipients = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
         WinoLayout.Fill(BuildRecipientRows(), recipients, 0, 52, 0, 0);
 
-        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, senderRow, recipients, _statusRow, _chips, _actionCardsHost, _intelligenceHost, privacyBars, invitationCard), 12, Gutter, 10, Gutter);
+        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, senderRow, recipients, _statusRow, _chips, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, 10, Gutter);
         header.Alignment = UIStackViewAlignment.Fill;
         header.SetCustomSpacing(4, senderRow);
         // The chip row hugs its chips from the leading edge.
@@ -616,6 +617,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         FindDispose();
         IntelligenceDispose();
         InvitationDispose();
+        ReadReceiptDispose();
         await DisposeReaderAsync();
     }
 
@@ -638,6 +640,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             FindDispose();
             IntelligenceDispose();
             InvitationDispose();
+            ReadReceiptDispose();
             if (!_disposedReader && _reader is not null) _ = DisposeReaderAsync();
         }
         base.Dispose(disposing);

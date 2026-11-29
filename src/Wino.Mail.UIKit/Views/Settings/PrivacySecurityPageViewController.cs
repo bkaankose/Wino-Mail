@@ -12,7 +12,7 @@ namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
 /// Privacy and security (Windows PrivacySecurityPage, Mac PrivacySecurityPageViewController): the summary row, the
-/// three remote content modes as a checked list, sender exceptions, links, sender addresses, attachments, what Wino
+/// three remote content modes as a checked list, sender exceptions, links, sender addresses and read receipts, attachments, what Wino
 /// shares and the related settings.
 /// </summary>
 public sealed class PrivacySecurityPageViewController(PrivacySecurityPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
@@ -51,7 +51,10 @@ public sealed class PrivacySecurityPageViewController(PrivacySecurityPageViewMod
 
         AddSection(Translator.PrivacySecurity_SendersHeader, Translator.PrivacySecurity_ShowSenderAddress_Description,
             Card(Translator.IOS_PrivacySecurity_ShowSenderAddress_Title, null, WinoIconGlyph.Person,
-                Bind.Switch(p, nameof(p.AlwaysShowSenderAddress), s => s.AlwaysShowSenderAddress, (s, v) => s.AlwaysShowSenderAddress = v, Translator.IOS_PrivacySecurity_ShowSenderAddress_Title)));
+                Bind.Switch(p, nameof(p.AlwaysShowSenderAddress), s => s.AlwaysShowSenderAddress, (s, v) => s.AlwaysShowSenderAddress = v, Translator.IOS_PrivacySecurity_ShowSenderAddress_Title)),
+            Card(Translator.PrivacySecurity_ReadReceipts_Title, Translator.PrivacySecurity_ReadReceipts_Description, WinoIconGlyph.MailCheckmark,
+                Bind.PopUp(vm, vm.ReadReceiptOptions, nameof(vm.SelectedReadReceiptIndex),
+                    s => s.SelectedReadReceiptIndex, (s, v) => s.SelectedReadReceiptIndex = v)));
 
         AddGroup(Translator.PrivacySecurity_AttachmentsHeader,
             vm.IsAttachmentSecurityCheckAvailable
