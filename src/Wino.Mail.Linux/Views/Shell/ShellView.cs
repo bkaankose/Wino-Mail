@@ -308,7 +308,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
             UpdateModes();
             UpdateTitle();
             UpdatePlaceholder();
-            ApplyAgenda();
+            CloseTrailingPaneOnModeChange(mode);
         });
         Bind.Bind(nameof(WinoAppShellViewModel.ModeVisibility), static vm => vm.ModeVisibility, visibility =>
         {

@@ -322,7 +322,7 @@ internal sealed class ShellHeaderBar : IDisposable
         ApplyTrailingVisibility();
     }
 
-    /// <summary>The Agenda toggle: offered in Mail while Calendar settings turn the pane on, active while it is open.</summary>
+    /// <summary>The Agenda toggle: offered while Calendar settings turn the pane on, active while it is open.</summary>
     public void SetAgenda(bool visible, bool isOpen)
     {
         _agendaOpen = isOpen;

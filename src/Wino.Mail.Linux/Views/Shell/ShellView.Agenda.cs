@@ -7,8 +7,8 @@ using Wino.Presentation.Linux;
 namespace Wino.Mail.Linux.Views.Shell;
 
 /// <summary>
-/// The Agenda in Mail (Windows ShellSidePaneHost with <c>ShellSidePaneKind.Agenda</c>): the header button shows while
-/// Mail is the mode and Calendar settings turn the pane on; the panel takes the trailing pane, where it replaces the Daily
+/// The Agenda (Windows ShellSidePaneHost with <c>ShellSidePaneKind.Agenda</c>): the header button shows in every mode
+/// while Calendar settings turn the pane on and Calendar is available; the panel takes the trailing pane, where it replaces the Daily
 /// briefing, as one side pane at a time on Windows. The ViewModel follows the setting for the shell's lifetime in a scope
 /// of its own; the panel is built on first use and released with the shell.
 /// </summary>
@@ -17,6 +17,7 @@ internal sealed partial class ShellView
     private enum TrailingPane { None, Briefing, Agenda }
 
     private TrailingPane _trailingPane;
+    private WinoApplicationMode? _trailingPaneMode;
     private IServiceScope? _agendaScope;
     private AgendaPaneViewModel? _agendaViewModel;
     private AgendaPanel? _agendaPanel;
@@ -24,7 +25,7 @@ internal sealed partial class ShellView
 
     private bool IsAgendaShown => _layout.IsTrailingPanelShown && _trailingPane == TrailingPane.Agenda;
 
-    private bool IsAgendaOffered => _agendaViewModel is { IsAvailable: true } && ViewModel.CurrentMode == WinoApplicationMode.Mail;
+    private bool IsAgendaOffered => _agendaViewModel is { IsAvailable: true };
 
     private void WireAgenda()
     {
@@ -52,6 +53,15 @@ internal sealed partial class ShellView
         {
             if (!IsReleased && IsAgendaShown) _agendaPanel?.FocusFirst();
         });
+    }
+
+    /// <summary>A trailing pane opened over one mode's page closes when another mode replaces that page, as on Windows.</summary>
+    private void CloseTrailingPaneOnModeChange(WinoApplicationMode mode)
+    {
+        var previous = _trailingPaneMode;
+        _trailingPaneMode = mode;
+        if (IsReleased || previous is null || previous == mode || !_layout.IsTrailingPanelShown) return;
+        _layout.ShowTrailingPanel(false);
     }
 
     private void CloseAgenda()

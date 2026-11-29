@@ -6,9 +6,9 @@ using Wino.Core.Domain.Interfaces;
 namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 
 /// <summary>
-/// <c>debug-agenda</c> (<c>as</c>), the Agenda in Mail:
+/// <c>debug-agenda</c> (<c>as</c>), the Agenda pane:
 /// <list type="bullet">
-/// <item><c>['enable', 'on'|'off']</c>: the Calendar setting "Agenda in Mail" (the header button follows it).</item>
+/// <item><c>['enable', 'on'|'off']</c>: the Calendar setting "Agenda in the title bar" (the header button follows it).</item>
 /// <item><c>['toggle']</c>, <c>['open']</c>, <c>['close']</c>: the header button's path; open and close act only when needed.</item>
 /// <item><c>['state', path]</c>: availability, shown state, the panel's state, days, events and the focused row, written to the file.</item>
 /// <item><c>['activate', i]</c>: Enter or a click on the i-th event row (0-based, events only); <c>['focus', i]</c> moves the keyboard focus to it.</item>
