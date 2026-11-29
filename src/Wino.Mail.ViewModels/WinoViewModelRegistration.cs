@@ -41,6 +41,7 @@ public static class WinoViewModelRegistration
 
         // Read by the companion and, on Windows, by the widgets and the Live Tile.
         services.AddSingleton<Companion.CompanionContentService>();
+        services.AddSingleton<Calendar.Printing.CalendarPrintService>();
 
         // Every mode pane shows the same expansion for an account group.
         services.AddSingleton<AccountGroupExpansionStore>();

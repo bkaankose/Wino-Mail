@@ -10,4 +10,6 @@ internal interface IShellSidePane
     Task OnPaneOpenedAsync();
 
     void OnPaneClosed();
+
+    void FocusFirst();
 }

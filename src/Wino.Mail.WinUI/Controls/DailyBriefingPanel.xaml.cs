@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
@@ -29,6 +30,13 @@ public sealed partial class DailyBriefingPanel : UserControl, IShellSidePane
     public Task OnPaneOpenedAsync() => ViewModel.InitializeAsync();
 
     public void OnPaneClosed() => _ = ViewModel.MarkViewedAsync();
+
+    [WinRT.DynamicWindowsRuntimeCast(typeof(Control))]
+    public void FocusFirst()
+    {
+        if (FocusManager.FindFirstFocusableElement(this) is Control first)
+            first.Focus(FocusState.Programmatic);
+    }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
         => ViewModel.CloseRequested += ViewModelCloseRequested;

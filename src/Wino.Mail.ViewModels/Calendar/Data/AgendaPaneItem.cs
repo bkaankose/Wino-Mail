@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Calendar;
 
 namespace Wino.Mail.ViewModels.Calendar.Data;
@@ -49,10 +50,12 @@ public sealed class AgendaPaneItem
             details.Add(Location);
         if (!string.IsNullOrEmpty(CalendarName))
             details.Add(CalendarName);
+        if (item.StateDescription is { Length: > 0 } state)
+            details.Add(state);
 
         AccessibleText = string.Join(", ", details);
         JoinAccessibleText = string.Format(Translator.AgendaPane_JoinAccessibleNameFormat, Title);
-        Signature = string.Join('|', item.Id, Title, TimeText, LeadText, Location, CalendarColorHex, IsOnline);
+        Signature = string.Join('|', item.Id, Title, TimeText, LeadText, Location, CalendarColorHex, IsOnline, item.ShowAs, item.NeedsResponse);
     }
 
     public CalendarItemViewModel Item { get; }
@@ -76,6 +79,16 @@ public sealed class AgendaPaneItem
     public string CalendarColorHex { get; }
 
     public bool IsOnline { get; }
+
+    public CalendarItemShowAs ShowAs => Item.ShowAs;
+
+    public bool IsFree => ShowAs == CalendarItemShowAs.Free;
+
+    public bool IsTentative => ShowAs == CalendarItemShowAs.Tentative;
+
+    public bool IsSolid => !IsFree && !IsTentative;
+
+    public bool NeedsResponse => Item.NeedsResponse;
 
     public string AccessibleText { get; }
 

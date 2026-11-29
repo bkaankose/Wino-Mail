@@ -503,10 +503,11 @@
         <coreControls:ShellSidePaneHost
             x:Name="SidePaneHost"
             Grid.Row="1"
-            HorizontalAlignment="Right"
+            HorizontalAlignment="Stretch"
             ActivePaneChanged="SidePaneHostActivePaneChanged"
             Canvas.ZIndex="2000"
-            PaneAvailabilityChanged="SidePaneHostPaneAvailabilityChanged" />
+            PaneAvailabilityChanged="SidePaneHostPaneAvailabilityChanged"
+            PaneDismissedByKeyboard="SidePaneHostPaneDismissedByKeyboard" />
 
         <coreControls:WinoInfoBar
             x:Name="ShellInfoBar"

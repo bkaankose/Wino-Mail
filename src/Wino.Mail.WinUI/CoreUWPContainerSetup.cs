@@ -34,6 +34,7 @@ public static class CoreUWPContainerSetup
         // spell-check languages; this head supplies the Windows backend.
         services.AddSingleton<Wino.Mail.Rendering.IMailEngineBackendFactory, Rendering.WindowsMailEngineBackendFactory>();
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
+        services.AddSingleton<IHtmlPrintPresenter, Rendering.EngineHtmlPrintPresenter>();
         // Capture the host UI dispatcher before background initialization resolves it.
         var platformDispatcher = DispatcherQueue.GetForCurrentThread();
         services.AddWindowsPlatformServices(new NativeAppService(

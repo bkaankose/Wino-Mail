@@ -70,22 +70,26 @@
             Background="{x:Bind TileHover, Mode=OneWay}"
             Opacity="0" />
 
+        <Rectangle
+            x:Name="StatusOutline"
+            Grid.ColumnSpan="3"
+            RadiusX="4"
+            RadiusY="4"
+            Stroke="{x:Bind TileOutline, Mode=OneWay}"
+            StrokeThickness="1"
+            Visibility="Collapsed" />
+
+        <!--  Flush with the leading edge; the rounded clip of MainGrid shapes its corners. Drawn above the outline.  -->
         <Grid
             x:Name="BarHost"
             Width="3"
-            Margin="2,2,0,2"
             SizeChanged="BarHostSizeChanged">
-            <Rectangle
-                x:Name="SolidBar"
-                Fill="{x:Bind TileAccent, Mode=OneWay}"
-                RadiusX="1.5"
-                RadiusY="1.5" />
+            <Rectangle x:Name="SolidBar" Fill="{x:Bind TileAccent, Mode=OneWay}" />
             <Rectangle
                 x:Name="HollowBar"
-                RadiusX="1.5"
-                RadiusY="1.5"
-                Stroke="{x:Bind TileAccent, Mode=OneWay}"
-                StrokeThickness="1"
+                Width="1"
+                HorizontalAlignment="Right"
+                Fill="{x:Bind TileAccent, Mode=OneWay}"
                 Visibility="Collapsed" />
             <!--  Dash lengths are in multiples of the 3 px thickness: 4 px dashes, 3 px gaps.  -->
             <Line
@@ -100,19 +104,10 @@
                 Y2="0" />
         </Grid>
 
-        <Rectangle
-            x:Name="StatusOutline"
-            Grid.ColumnSpan="3"
-            RadiusX="4"
-            RadiusY="4"
-            Stroke="{x:Bind TileOutline, Mode=OneWay}"
-            StrokeThickness="1"
-            Visibility="Collapsed" />
-
         <StackPanel
             x:Name="EventTextPanel"
             Grid.Column="1"
-            Margin="6,3,4,0"
+            Margin="8,3,4,0"
             VerticalAlignment="Top"
             Spacing="2">
             <!--  Spacing sits on the optional elements: Grid ColumnSpacing still applies around collapsed columns.  -->
@@ -298,7 +293,7 @@
                 </VisualState>
             </VisualStateGroup>
 
-            <!--  Show-as: Busy keeps the solid bar, Free hollows it and Tentative dashes it.  -->
+            <!--  Show-as: Busy keeps the solid bar, Free keeps only its trailing 1 px line and Tentative dashes it.  -->
             <VisualStateGroup x:Name="BarStates">
                 <VisualState x:Name="SolidBarState" />
                 <VisualState x:Name="HollowBarState">
@@ -367,7 +362,7 @@
                 <VisualState x:Name="AllDayEvent">
                     <VisualState.Setters>
                         <Setter Target="EventTextPanel.VerticalAlignment" Value="Center" />
-                        <Setter Target="EventTextPanel.Margin" Value="6,0,4,0" />
+                        <Setter Target="EventTextPanel.Margin" Value="8,0,4,0" />
                         <Setter Target="EventTitleTextblock.HorizontalAlignment" Value="Stretch" />
                         <Setter Target="EventTitleTextblock.HorizontalTextAlignment" Value="Left" />
                         <Setter Target="AttributeStack.VerticalAlignment" Value="Center" />
@@ -378,11 +373,8 @@
                 <!--  Month row of a timed event: start time, then the title.  -->
                 <VisualState x:Name="MonthEvent">
                     <VisualState.Setters>
-                        <Setter Target="BarHost.Height" Value="14" />
-                        <Setter Target="BarHost.VerticalAlignment" Value="Center" />
-                        <Setter Target="BarHost.Margin" Value="3,0,0,0" />
                         <Setter Target="EventTextPanel.VerticalAlignment" Value="Center" />
-                        <Setter Target="EventTextPanel.Margin" Value="5,0,4,0" />
+                        <Setter Target="EventTextPanel.Margin" Value="8,0,4,0" />
                         <Setter Target="StartTimeTextBlock.Visibility" Value="Visible" />
                         <Setter Target="PrivateGlyph.Margin" Value="0,2,4,0" />
                         <Setter Target="EventTitleTextblock.FontSize" Value="12" />
@@ -394,11 +386,8 @@
                 <!--  All-day and multi-day rows of the month view.  -->
                 <VisualState x:Name="CustomAreaMultiDayEvent">
                     <VisualState.Setters>
-                        <Setter Target="BarHost.Height" Value="14" />
-                        <Setter Target="BarHost.VerticalAlignment" Value="Center" />
-                        <Setter Target="BarHost.Margin" Value="3,0,0,0" />
                         <Setter Target="EventTextPanel.VerticalAlignment" Value="Center" />
-                        <Setter Target="EventTextPanel.Margin" Value="5,0,4,0" />
+                        <Setter Target="EventTextPanel.Margin" Value="8,0,4,0" />
                         <Setter Target="PrivateGlyph.Margin" Value="0,2,4,0" />
                         <Setter Target="EventTitleTextblock.FontSize" Value="12" />
                         <Setter Target="EventTitleTextblock.HorizontalAlignment" Value="Stretch" />
@@ -436,7 +425,7 @@
                         <Setter Target="EventTitleTextblock.FontSize" Value="11" />
                         <Setter Target="EventTitleTextblock.MaxLines" Value="1" />
                         <Setter Target="PrivateGlyph.Margin" Value="0,2,4,0" />
-                        <Setter Target="EventTextPanel.Margin" Value="6,0,4,0" />
+                        <Setter Target="EventTextPanel.Margin" Value="8,0,4,0" />
                         <Setter Target="EventTextPanel.VerticalAlignment" Value="Center" />
                         <Setter Target="AttributeStack.Margin" Value="0,0,5,0" />
                         <Setter Target="AttributeStack.VerticalAlignment" Value="Center" />

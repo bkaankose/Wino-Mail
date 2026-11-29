@@ -300,9 +300,13 @@ public partial class EventDetailsPageViewModel : CalendarBaseViewModel,
                                      IAttachmentFileService attachmentFileService = null,
                                      ICalendarCapabilityService calendarCapabilityService = null,
                                      ILinkBrowserService linkBrowserService = null,
-                                     Links.ConnectedItemsCoordinator connectedItems = null) : base(messenger)
+                                     Links.ConnectedItemsCoordinator connectedItems = null,
+                                     Printing.CalendarPrintService calendarPrintService = null,
+                                     IHtmlPrintPresenter htmlPrintPresenter = null) : base(messenger)
     {
         _connectedItems = connectedItems;
+        _calendarPrintService = calendarPrintService;
+        _htmlPrintPresenter = htmlPrintPresenter;
         _synchronizationManager = synchronizationManager;
         _calendarService = calendarService;
         _externalLauncher = externalLauncher;

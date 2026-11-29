@@ -61,6 +61,20 @@
                                         <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarMonth" />
                                     </AppBarToggleButton.Icon>
                                 </AppBarToggleButton>
+
+                                <AppBarSeparator />
+
+                                <AppBarButton
+                                    x:Name="PART_PrintButton"
+                                    AutomationProperties.AutomationId="PARTPrintButton"
+                                    Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
+                                    <AppBarButton.Icon>
+                                        <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Print" />
+                                    </AppBarButton.Icon>
+                                    <AppBarButton.KeyboardAccelerators>
+                                        <KeyboardAccelerator Key="P" Modifiers="Control" />
+                                    </AppBarButton.KeyboardAccelerators>
+                                </AppBarButton>
                             </CommandBar.PrimaryCommands>
                         </CommandBar>
                     </ControlTemplate>
