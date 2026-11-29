@@ -24,7 +24,8 @@ using Wino.Services.Interfaces;
 namespace Wino.Mail.ViewModels.AccountSettings;
 
 /// <summary>Every mail setting of one account, each saved as soon as it changes.</summary>
-public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelBase, IRecipient<WinoIntelligenceEntitlementChanged>
+public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelBase, IRecipient<WinoIntelligenceEntitlementChanged>,
+    IRecipient<AutomaticReplyStateChanged>
 {
     private static readonly int[] Pop3DeleteAfterDaysOptions = [0, 7, 14, 30, 60, 90];
     private static readonly TimeSpan SenderNameSaveDelay = TimeSpan.FromMilliseconds(600);
@@ -33,6 +34,7 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
     private readonly INotificationBuilder _notificationBuilder;
     private readonly ISynchronizationManager _synchronizationManager;
     private readonly IMailProviderRegistry _providers;
+    private readonly IAutomaticReplyService _automaticReplies;
     private readonly IWinoAccountIntelligenceSnapshotService? _entitlementService;
 
     private bool _isLoadingContent;
@@ -49,6 +51,7 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
         ISynchronizationManager synchronizationManager,
         IMailProviderRegistry providers,
         IMailSynchronizationRangeService rangeService,
+        IAutomaticReplyService automaticReplies,
         IWinoAccountIntelligenceSnapshotService? entitlementService = null)
         : base(messenger, WinoApplicationMode.Mail, accountService, dialogService, capabilityService, appChanges)
     {
@@ -56,6 +59,7 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
         _notificationBuilder = notificationBuilder;
         _synchronizationManager = synchronizationManager;
         _providers = providers;
+        _automaticReplies = automaticReplies;
         _entitlementService = entitlementService;
         CanAccessWinoIntelligence = entitlementService?.CurrentEntitlement.CanAccessSurfaces == true;
         SyncRange = new MailSynchronizationRangeSettingViewModel(messenger, rangeService, ExecuteUIThread);
@@ -101,6 +105,14 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
     [ObservableProperty]
     public partial bool Pop3DeleteWithLocal { get; set; } = true;
 
+    /// <summary>Shown wherever the automatic reply can be managed or explained; hidden for IMAP, POP3 and ActiveSync.</summary>
+    [ObservableProperty]
+    public partial bool IsAutomaticRepliesEntryVisible { get; set; }
+
+    /// <summary>On or Scheduled from the last known server state; empty when off or not known yet.</summary>
+    [ObservableProperty]
+    public partial string AutomaticRepliesStatusText { get; set; } = string.Empty;
+
     /// <summary>
     /// Only IMAP and POP3 build the From header locally. Outlook and Gmail use the provider's name, so the field is
     /// replaced by a note there; per-alias names stay editable under Aliases.
@@ -133,6 +145,7 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
     {
         base.RegisterRecipients();
         Messenger.Register<WinoIntelligenceEntitlementChanged>(this);
+        Messenger.Register<AutomaticReplyStateChanged>(this);
         SyncRange.RegisterRecipients();
 
         if (_entitlementService is not null)
@@ -142,12 +155,48 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
     protected override void UnregisterRecipients()
     {
         Messenger.Unregister<WinoIntelligenceEntitlementChanged>(this);
+        Messenger.Unregister<AutomaticReplyStateChanged>(this);
         SyncRange.UnregisterRecipients();
         base.UnregisterRecipients();
     }
 
     public void Receive(WinoIntelligenceEntitlementChanged message)
         => _ = ExecuteUIThread(() => CanAccessWinoIntelligence = message.Entitlement.CanAccessSurfaces);
+
+    public void Receive(AutomaticReplyStateChanged message)
+    {
+        if (Account?.Id == message.AccountId)
+            _ = ExecuteUIThread(UpdateAutomaticRepliesStatusText);
+    }
+
+    private async Task RefreshAutomaticRepliesEntryAsync(MailAccount account)
+    {
+        try
+        {
+            var availability = await _automaticReplies.GetAvailabilityAsync(account).ConfigureAwait(false);
+            await ExecuteUIThread(() =>
+            {
+                IsAutomaticRepliesEntryVisible = availability != AutomaticReplyAvailability.NotSupported;
+                UpdateAutomaticRepliesStatusText();
+            });
+        }
+        catch (Exception)
+        {
+            await ExecuteUIThread(() => IsAutomaticRepliesEntryVisible = false);
+        }
+    }
+
+    private void UpdateAutomaticRepliesStatusText()
+    {
+        AutomaticRepliesStatusText = Account is { } account && _automaticReplies.TryGetCachedSettings(account.Id, out var settings) && settings is not null
+            ? settings.Status switch
+            {
+                AutomaticReplyStatus.AlwaysEnabled => Translator.AutomaticReplies_StatusOn,
+                AutomaticReplyStatus.Scheduled => Translator.AutomaticReplies_StatusScheduled,
+                _ => string.Empty
+            }
+            : string.Empty;
+    }
 
     private async Task RefreshEntitlementAsync()
     {
@@ -177,6 +226,7 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
         OnPropertyChanged(nameof(IsInitialSynchronizationSummaryVisible));
         OnPropertyChanged(nameof(InitialSynchronizationSummary));
         _ = SyncRange.LoadAsync(account);
+        _ = RefreshAutomaticRepliesEntryAsync(account);
     }
 
     protected override async Task LoadContentAsync(MailAccount account)
@@ -354,6 +404,9 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
 
     [RelayCommand]
     private void EditSignature() => NavigateWithAccount(Translator.SettingsSignature_Title, WinoPage.SignatureManagementPage);
+
+    [RelayCommand]
+    private void ManageAutomaticReplies() => NavigateWithAccount(Translator.AutomaticReplies_Title, WinoPage.AutomaticRepliesPage);
 
     [RelayCommand]
     private void ManageMailFilters() => NavigateWithAccount(Translator.MailFilters_Title, WinoPage.MailFiltersPage);

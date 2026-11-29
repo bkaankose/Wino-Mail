@@ -69,6 +69,18 @@ public sealed record MailProviderTraits
 
     public bool SupportsProviderMailFilters { get; init; }
 
+    /// <summary>The synchronizer reads and changes the mailbox's server-side automatic reply.</summary>
+    public bool SupportsAutomaticReplies { get; init; }
+
+    /// <summary>The opt-in permission automatic replies need; null when the account's own sign-in covers them.</summary>
+    public ProviderFeature? AutomaticRepliesRequiredFeature { get; init; }
+
+    /// <summary>
+    /// The provider's web settings page where the user changes the automatic reply when Wino cannot. <c>{0}</c> is the
+    /// URI-escaped account address. Null when Wino manages it or the provider has none.
+    /// </summary>
+    public string? AutomaticRepliesWebSettingsUri { get; init; }
+
     /// <summary>Receiving mail moved from another account needs the opt-in <see cref="ProviderFeature.CrossAccountMoveImport"/>.</summary>
     public bool MailImportRequiresAuthorization { get; init; }
 

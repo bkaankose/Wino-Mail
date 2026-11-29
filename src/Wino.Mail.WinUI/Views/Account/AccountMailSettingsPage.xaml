@@ -183,6 +183,22 @@
                     IsOn="{x:Bind ViewModel.IsSignatureEnabled, Mode=TwoWay}" />
             </accessibilityControls:WinoSettingsCard>
 
+            <accessibilityControls:WinoSettingsCard
+                AutomationProperties.AutomationId="AccountMailAutomaticRepliesCard"
+                Command="{x:Bind ViewModel.ManageAutomaticRepliesCommand}"
+                Description="{x:Bind domain:Translator.AutomaticReplies_Description, Mode=OneTime}"
+                Header="{x:Bind domain:Translator.AutomaticReplies_Title, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.IsAutomaticRepliesEntryVisible, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Reply" />
+                </controls:SettingsCard.HeaderIcon>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.AutomaticRepliesStatusText, Mode=OneWay}" />
+            </accessibilityControls:WinoSettingsCard>
+
             <controls:SettingsCard
                 AutomationProperties.AutomationId="AccountMailAppendSentCard"
                 Description="{x:Bind domain:Translator.SettingsAccountManagementAppendMessage_Description, Mode=OneTime}"

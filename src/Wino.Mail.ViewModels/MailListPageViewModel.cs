@@ -371,6 +371,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     /// </summary>
     public IShellMenuProvider ShellMenuProvider { get; }
 
+    /// <summary>"Automatic replies are on" above the list, for the accounts of the open folder.</summary>
+    public AutomaticReplyNoticeViewModel AutomaticRepliesNotice { get; }
+
     public MailListPageViewModel(IMessenger messenger, IMailDialogService dialogService,
                                  INavigationService navigationService,
                                  IAccountService accountService,
@@ -391,6 +394,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IDraftSyncRetryService draftSyncRetryService,
                                  IMailProviderRegistry providers,
                                  IMailTransferService mailTransferService,
+                                 IAutomaticReplyService automaticReplyService,
+                                 AutomaticReplyNoticeDismissals automaticReplyNoticeDismissals,
                                  IMailShellClient shellMenuProvider = null,
                                  IWinoAccountIntelligenceSnapshotService entitlementService = null,
                                  IAppLockService appLockService = null) : base(messenger)
@@ -413,6 +418,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         _draftSyncRetryService = draftSyncRetryService;
         _providers = providers;
         _entitlementService = entitlementService;
+        AutomaticRepliesNotice = new AutomaticReplyNoticeViewModel(
+            messenger, automaticReplyService, accountService, mailDialogService, automaticReplyNoticeDismissals, appLockService, ExecuteUIThread);
 
         PreferencesService = preferencesService;
         ThemeService = themeService;
@@ -436,6 +443,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         UpdateAccountNicknamePositionForItems();
         SetupTopBarActions();
         OnPropertyChanged(nameof(IsOtherInboxUnreadNoticeVisible));
+        _ = AutomaticRepliesNotice.SetAccountsAsync(value?.HandlingFolders.Select(folder => folder.MailAccountId) ?? Array.Empty<Guid>());
     }
 
     private MailItemViewModel CreateMailItemViewModel(MailCopy mailCopy)
@@ -3932,6 +3940,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Register<LanguageChanged>(this);
         Messenger.Register<PreferenceChangedMessage>(this);
         Messenger.Register<AccountMailActionsUpdated>(this);
+        AutomaticRepliesNotice.RegisterRecipients();
     }
 
     protected override void UnregisterRecipients()
@@ -3954,6 +3963,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Unregister<LanguageChanged>(this);
         Messenger.Unregister<PreferenceChangedMessage>(this);
         Messenger.Unregister<AccountMailActionsUpdated>(this);
+        AutomaticRepliesNotice.UnregisterRecipients();
     }
 
     public async void Receive(MailOperationRequested message)

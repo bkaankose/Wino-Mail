@@ -49,6 +49,7 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
     private readonly Func<CancellationToken, Task> _initializeServices;
     private readonly Func<CancellationToken, Task> _backgroundStartup;
     private readonly ISyncCoordinator _coordinator;
+    private readonly IAutomaticReplyService? _automaticReplies;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SemaphoreSlim _autoSynchronizationSemaphore = new(1, 1);
     // When each account last had a FullFolders pass. Time-based rather than tick-based, because covered accounts
@@ -74,9 +75,10 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
     public ApplicationRuntime(ISynchronizationManager synchronizationManager, IAccountService accountService,
         IPreferencesService preferencesService, IPlatformCapabilities platformCapabilities, IMessenger messenger, IWinoLogger logger,
         Func<CancellationToken, Task> initializeServices, Func<CancellationToken, Task> backgroundStartup,
-        ISyncCoordinator coordinator, TimeProvider? timeProvider = null)
+        ISyncCoordinator coordinator, IAutomaticReplyService? automaticReplies = null, TimeProvider? timeProvider = null)
     {
         _coordinator = coordinator;
+        _automaticReplies = automaticReplies;
         _synchronizationManager = synchronizationManager;
         _accountService = accountService;
         _preferencesService = preferencesService;
@@ -562,6 +564,8 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
             syncResult.CompletedState,
             message.Options.GroupedSynchronizationTrackingId,
             message.Options.Type));
+
+        RefreshAutomaticRepliesAfterMailSynchronization(message.Options.AccountId, message.Options.Type, syncResult.CompletedState);
 
         // Attention is never cleared by a synchronization result: the manager refuses to start any
         // synchronization while it is set, so only the user's fix (sign-in, server settings) clears it.
@@ -1357,5 +1361,21 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
         }
 
         _coordinator.ReportTimerMailSyncCompleted(account.Id, succeeded, _timeProvider.GetUtcNow());
+        RefreshAutomaticRepliesAfterMailSynchronization(account.Id, options.Type, result.CompletedState);
+    }
+
+    /// <summary>
+    /// The mail list notice shows the server's automatic reply state, so it is read again after each scheduled or manual
+    /// mail pass. It runs on its own and never changes the synchronization outcome or the account's attention.
+    /// </summary>
+    private void RefreshAutomaticRepliesAfterMailSynchronization(Guid accountId, MailSynchronizationType type, SynchronizationCompletedState state)
+    {
+        if (_automaticReplies is not { } automaticReplies
+            || type is not (MailSynchronizationType.FullFolders or MailSynchronizationType.InboxOnly)
+            || state is not (SynchronizationCompletedState.Success or SynchronizationCompletedState.PartiallyCompleted))
+            return;
+
+        var token = _lifetime.Token;
+        Track(() => automaticReplies.RefreshCachedStateAsync(accountId, token));
     }
 }

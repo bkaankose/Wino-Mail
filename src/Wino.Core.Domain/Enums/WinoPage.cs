@@ -78,5 +78,6 @@ public enum WinoPage
     AccountPeopleSettingsPage,
     AccountToDoSettingsPage,
     AccountSignInPage,
-    AccountTroubleshootingPage
+    AccountTroubleshootingPage,
+    AutomaticRepliesPage
 }

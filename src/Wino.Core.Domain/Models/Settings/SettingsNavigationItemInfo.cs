@@ -356,6 +356,7 @@ public static class SettingsNavigationInfoProvider
             WinoPage.MailCategoryManagementPage => WinoPage.ManageAccountsPage,
             WinoPage.MailFiltersPage => WinoPage.ManageAccountsPage,
             WinoPage.MailFilterEditorPage => WinoPage.ManageAccountsPage,
+            WinoPage.AutomaticRepliesPage => WinoPage.ManageAccountsPage,
             WinoPage.SignatureManagementPage => WinoPage.ManageAccountsPage,
             WinoPage.ImapCalDavSettingsPage => WinoPage.ManageAccountsPage,
             WinoPage.AccountUnreadBadgePage => WinoPage.UnreadBadgeSettingsPage,

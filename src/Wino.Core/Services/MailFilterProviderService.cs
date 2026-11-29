@@ -1,15 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Core.Domain.Exceptions;
 using Wino.Services.Interfaces;
 
 namespace Wino.Core.Services;
@@ -146,7 +143,5 @@ public class MailFilterProviderService(
     }
 
     private bool IsAuthorizationFailure(MailAccount account, Exception exception)
-        => exception is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden }
-            or AuthenticationAttentionException
-           || providers.Find(account.ProviderType)?.IsAuthorizationFailure(exception) == true;
+        => ProviderAuthorizationFailure.Is(providers, account, exception);
 }

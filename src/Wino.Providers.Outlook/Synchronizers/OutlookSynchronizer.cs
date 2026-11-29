@@ -84,7 +84,7 @@ namespace Wino.Providers.Outlook.Synchronizers;
 /// - CreateMailCopyFromMessageAsync: Creates MailCopy from Message metadata
 /// - DownloadMissingMimeMessageAsync: Downloads raw MIME only when explicitly requested
 /// </summary>
-public partial class OutlookSynchronizer : WinoSynchronizer<RequestInformation, Message, Event, Contact>, IProviderMailFilterSynchronizer, ISemanticMailBodyBatchSynchronizer
+public partial class OutlookSynchronizer : WinoSynchronizer<RequestInformation, Message, Event, Contact>, IProviderMailFilterSynchronizer, IProviderAutomaticReplySynchronizer, ISemanticMailBodyBatchSynchronizer
 {
     private const string WinoTaskExtensionName = "com.winomail.taskIdentity";
     private const string WinoTaskLocalIdProperty = "localTaskId";

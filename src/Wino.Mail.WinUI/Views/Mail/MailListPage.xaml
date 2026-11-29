@@ -851,23 +851,47 @@
                         </DropDownButton>
                     </StackPanel>
 
-                    <InfoBar
-                        x:Name="SyncDisabledInfoBar"
-                        Title="{x:Bind domain:Translator.InfoBarTitle_SynchronizationDisabledFolder}"
-                        Grid.Row="0"
-                        Grid.ColumnSpan="3"
-                        x:Load="{x:Bind ViewModel.IsSyncButtonVisible, Mode=OneWay}"
-                        IsClosable="True"
-                        IsOpen="{x:Bind ViewModel.IsSynchronizationDisabledNoticeVisible, Mode=OneWay}"
-                        Message="{x:Bind domain:Translator.InfoBarMessage_SynchronizationDisabledFolder}"
-                        Severity="Informational">
-                        <InfoBar.ActionButton>
-                            <Button
-                                AutomationProperties.AutomationId="MailListPageButton"
-                                Command="{x:Bind ViewModel.EnableFolderSynchronizationCommand}"
-                                Content="Enable" />
-                        </InfoBar.ActionButton>
-                    </InfoBar>
+                    <StackPanel Grid.Row="0" Grid.ColumnSpan="3">
+                        <InfoBar
+                            x:Name="AutomaticRepliesInfoBar"
+                            Title="{x:Bind domain:Translator.AutomaticReplies_NoticeTitle, Mode=OneTime}"
+                            AutomationProperties.AutomationId="MailListAutomaticRepliesInfoBar"
+                            AutomationProperties.LiveSetting="Polite"
+                            Closed="AutomaticRepliesInfoBarClosed"
+                            IsClosable="True"
+                            IsOpen="{x:Bind ViewModel.AutomaticRepliesNotice.IsOpen, Mode=OneWay}"
+                            Message="{x:Bind ViewModel.AutomaticRepliesNotice.Message, Mode=OneWay}"
+                            Severity="Informational">
+                            <InfoBar.ActionButton>
+                                <Button AutomationProperties.AutomationId="MailListAutomaticRepliesTurnOffButton" Command="{x:Bind ViewModel.AutomaticRepliesNotice.TurnOffCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ProgressRing
+                                            Width="14"
+                                            Height="14"
+                                            IsActive="{x:Bind ViewModel.AutomaticRepliesNotice.IsTurningOff, Mode=OneWay}"
+                                            Visibility="{x:Bind ViewModel.AutomaticRepliesNotice.IsTurningOff, Mode=OneWay}" />
+                                        <TextBlock Text="{x:Bind domain:Translator.AutomaticReplies_TurnOff, Mode=OneTime}" />
+                                    </StackPanel>
+                                </Button>
+                            </InfoBar.ActionButton>
+                        </InfoBar>
+
+                        <InfoBar
+                            x:Name="SyncDisabledInfoBar"
+                            Title="{x:Bind domain:Translator.InfoBarTitle_SynchronizationDisabledFolder}"
+                            x:Load="{x:Bind ViewModel.IsSyncButtonVisible, Mode=OneWay}"
+                            IsClosable="True"
+                            IsOpen="{x:Bind ViewModel.IsSynchronizationDisabledNoticeVisible, Mode=OneWay}"
+                            Message="{x:Bind domain:Translator.InfoBarMessage_SynchronizationDisabledFolder}"
+                            Severity="Informational">
+                            <InfoBar.ActionButton>
+                                <Button
+                                    AutomationProperties.AutomationId="MailListPageButton"
+                                    Command="{x:Bind ViewModel.EnableFolderSynchronizationCommand}"
+                                    Content="Enable" />
+                            </InfoBar.ActionButton>
+                        </InfoBar>
+                    </StackPanel>
 
                     <HyperlinkButton
                         x:Name="OtherInboxUnreadNoticeLink"
