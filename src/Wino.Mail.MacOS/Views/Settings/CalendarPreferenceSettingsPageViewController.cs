@@ -15,7 +15,7 @@ namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
 /// Calendar preferences: overlapping event layout with its live preview, sync interval, account
-/// grouping with the startup account, and the New event behaviour (Windows CalendarPreferenceSettingsPage).
+/// grouping with the startup account, the Agenda in Mail switch and the New event behaviour (Windows CalendarPreferenceSettingsPage).
 /// </summary>
 public sealed class CalendarPreferenceSettingsPageViewController(CalendarPreferenceSettingsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<CalendarPreferenceSettingsPageViewModel>(viewModel, dispatcher, logger)
@@ -64,7 +64,9 @@ public sealed class CalendarPreferenceSettingsPageViewController(CalendarPrefere
 
         var dueTasks = Card(Translator.CalendarSettings_ShowTasks_Header, Translator.CalendarSettings_ShowTasks_Description, WinoIconGlyph.None,
             Bind.Switch(vm, nameof(vm.ShowTasksInCalendar), s => s.ShowTasksInCalendar, (s, v) => s.ShowTasksInCalendar = v, Translator.CalendarSettings_ShowTasks_Header));
-        AddGroup(null, overlap, previewCard, vm.IsSyncIntervalAvailable ? sync : null, grouping, dueTasks, newEvent);
+        var agenda = Card(Translator.CalendarSettings_AgendaPane_Header, Translator.CalendarSettings_AgendaPane_Description, WinoIconGlyph.CalendarAgenda,
+            Bind.Switch(vm, nameof(vm.IsAgendaPaneEnabled), s => s.IsAgendaPaneEnabled, (s, v) => s.IsAgendaPaneEnabled = v, Translator.CalendarSettings_AgendaPane_Header));
+        AddGroup(null, overlap, previewCard, vm.IsSyncIntervalAvailable ? sync : null, grouping, dueTasks, agenda, newEvent);
     }
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)

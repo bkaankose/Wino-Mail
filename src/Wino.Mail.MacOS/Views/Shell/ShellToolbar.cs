@@ -26,6 +26,7 @@ internal sealed class ShellToolbar : NSToolbarDelegate
     private const string TitleId = "wino.title";
     private const string SearchId = "wino.search";
     private const string BriefingId = "wino.briefing";
+    private const string AgendaId = "wino.agenda";
     private const string WhatsNewId = "wino.whatsNew";
     private const string AccountId = "wino.account";
     private const string CommandIdPrefix = "wino.command.";
@@ -168,6 +169,7 @@ internal sealed class ShellToolbar : NSToolbarDelegate
     [
         SearchId,
         BriefingId,
+        AgendaId,
         WhatsNewId,
         AccountId
     ];
@@ -196,6 +198,7 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         SyncId => _syncHidden,
         ModesId => !_modesShown,
         BriefingId => !_briefingVisible,
+        AgendaId => !_agendaVisible,
         WhatsNewId => !_whatsNewVisible,
         AccountId => _accountHidden,
         _ => false
@@ -368,6 +371,8 @@ internal sealed class ShellToolbar : NSToolbarDelegate
                 return _searchItem = CreateSearchItem();
             case BriefingId:
                 return _briefingItem = CreateBriefingItem();
+            case AgendaId:
+                return _agendaItem = CreateAgendaItem();
             case WhatsNewId:
                 _whatsNewItem = Button(WhatsNewId, WinoIconGlyph.Announcement, Translator.WhatsNew_ShellButtonTooltip, () => _whatsNew());
                 if (SupportsHiddenItems) _whatsNewItem.Hidden = !_whatsNewVisible;
@@ -502,6 +507,7 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         }
         if (_whatsNewItem is not null) SetItemText(_whatsNewItem, Translator.WhatsNew_ShellButtonTooltip);
         if (_briefingItem is not null) SetItemText(_briefingItem, Translator.DailyBriefing_Menu);
+        if (_agendaItem is not null) SetItemText(_agendaItem, Translator.AgendaPane_Title);
         SetRelayFallbackActive(_relayFallbackActive);
     }
 
@@ -724,6 +730,48 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         _briefingDot.Hidden = !_briefingUnseen;
         _briefingDot.Fill = WinoStyle.Accent;
     }
+
+    private NSToolbarItem? _agendaItem;
+    private NSButton? _agendaButton;
+    private bool _agendaVisible;
+    private bool _agendaOpen;
+
+    /// <summary>Runs when the Agenda toolbar button is clicked.</summary>
+    public Action<NSView>? AgendaToggled { get; set; }
+
+    private NSToolbarItem CreateAgendaItem()
+    {
+        var item = Button(AgendaId, WinoIconGlyph.Calendar, Translator.AgendaPane_Title, null);
+        _agendaButton = (NSButton)item.View!;
+        _agendaButton.SetButtonType(NSButtonType.PushOnPushOff);
+        _agendaButton.Activated += (_, _) => Safe(() =>
+        {
+            if (_agendaButton is { } button) AgendaToggled?.Invoke(button);
+            ApplyAgenda();
+        });
+        if (SupportsHiddenItems) item.Hidden = !_agendaVisible;
+        ApplyAgenda();
+        return item;
+    }
+
+    /// <summary>The Agenda button: offered in Mail while Settings › Calendar › "Agenda in Mail" is on; pressed while the pane is open.</summary>
+    public void SetAgenda(bool visible, bool isOpen)
+    {
+        var changed = _agendaVisible != visible;
+        _agendaVisible = visible;
+        _agendaOpen = isOpen;
+        if (changed) SetItemHidden(_agendaItem, !visible);
+        ApplyAgenda();
+    }
+
+    private void ApplyAgenda()
+    {
+        if (_agendaButton is not null) _agendaButton.State = _agendaOpen ? NSCellStateValue.On : NSCellStateValue.Off;
+    }
+
+    /// <summary>Gives the Agenda button the key focus when the pane closes from the keyboard; false when it cannot take it.</summary>
+    public bool FocusAgendaButton()
+        => _agendaButton is { Window: { } window } button && !button.IsHiddenOrHasHiddenAncestor && button.AcceptsFirstResponder() && window.MakeFirstResponder(button);
 
     public void SetWhatsNewVisible(bool visible)
     {

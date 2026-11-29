@@ -11,8 +11,10 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.Controls.Core.AccountIcon;
 using Wino.Mail.MacOS.Infrastructure;
+using Wino.Mail.MacOS.Views.Extras;
 using Wino.Mail.MacOS.Views.Shell;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
 using Wino.Presentation.Bindings;
@@ -67,6 +69,9 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     private IDailyBriefingPresenter? _briefing;
     private NSViewController? _briefingPanel;
     private bool _briefingOpen;
+    private AgendaPaneViewModel? _agenda;
+    private AgendaPanelViewController? _agendaPanel;
+    private bool _agendaOpen;
 
     public WinoAppShellViewController(WinoAppShellViewModel viewModel, INavigationService navigation, IStatePersistanceService state,
         IServiceProvider services, IDispatcher dispatcher, IWinoLogger logger) : base(viewModel, dispatcher, logger)
@@ -151,6 +156,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             () => _commandTarget is { ShowsMailActions: true }, CanExecuteCommand, IsCommandActive, (command, anchor) => { if (_commandTarget is { } target && target.CanExecute(command)) target.Execute(command, anchor); });
         _toolbar.SidebarSplitView = _split.SplitView;
         _toolbar.ModeSelected = SwitchMode;
+        _toolbar.AgendaToggled = _ => ToggleAgenda();
         _toolbar.SetAccountHidden(ViewModel.PreferencesService.IsWinoAccountButtonHidden);
         _toolbar.SetCommandLayout(ReaderCommandLayout.Parse(ViewModel.PreferencesService.ReaderCommandLayout));
         _toolbar.SetCommandLabels(ViewModel.PreferencesService.IsShowActionLabelsEnabled);
@@ -165,7 +171,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         Bindings.Own(new PropertyBinding<WinoAppShellViewModel, IShellMenuProvider?>(ViewModel, nameof(ViewModel.CurrentProvider),
             vm => vm.CurrentProvider, ObserveProvider, Dispatcher, ReportError));
         Bindings.Own(new PropertyBinding<WinoAppShellViewModel, WinoApplicationMode>(ViewModel, nameof(ViewModel.CurrentMode),
-            vm => vm.CurrentMode, mode => { _sidebar.SetMode(mode); UpdateTitle(); UpdateToolbarModes(); }, Dispatcher, ReportError));
+            vm => vm.CurrentMode, mode => { _sidebar.SetMode(mode); UpdateTitle(); UpdateToolbarModes(); ApplyAgenda(); }, Dispatcher, ReportError));
         Bindings.Own(new PropertyBinding<WinoAppShellViewModel, AppModeVisibility?>(ViewModel, nameof(ViewModel.ModeVisibility),
             vm => vm.ModeVisibility, visibility => { _sidebar.SetModeVisibility(visibility); UpdateToolbarModes(); }, Dispatcher, ReportError));
 #if DEBUG
@@ -225,8 +231,10 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             ObserveProvider(null);
             ObserveTitle(null);
             ObserveBriefing(null);
+            ReleaseAgenda();
         }));
         ObserveBriefing(_services.GetService<IDailyBriefingPresenter>());
+        ObserveAgenda();
         _ = RefreshWhatsNewAsync();
     }
 
@@ -257,7 +265,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     public async Task ActivateModeAsync(WinoApplicationMode mode, ShellModeActivationContext? context)
     {
         if (await _modes.ActivateAsync(mode, context, ClearContentAsync, Dispatcher, () => _child is not null, ModeTitle))
-            await Dispatcher.ExecuteOnUIThread(() => { UpdateTitle(); UpdateToolbarModes(); });
+            await Dispatcher.ExecuteOnUIThread(() => { UpdateTitle(); UpdateToolbarModes(); ApplyAgenda(); });
     }
 
     private static string ModeTitle(WinoApplicationMode mode) => mode switch
@@ -282,6 +290,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             _contentHost.AddChildViewController(controller);
             PinBelowToolbar(controller.View);
             if (_briefingPanel is { } panel) _content.AddSubview(panel.View, NSWindowOrderingMode.Above, controller.View);
+            if (_agendaPanel is { } agenda) _content.AddSubview(agenda.View, NSWindowOrderingMode.Above, controller.View);
             AttachCommandTarget(controller as IShellCommandTarget);
             _toolbar?.ResetSearch();
         });
@@ -573,6 +582,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
                 panel.WidthAnchor.ConstraintEqualTo((nfloat)BriefingPanelWidth)
             ]);
         }
+        if (!_briefingOpen && _agendaOpen) SetAgendaOpen(false, returnFocus: false);
         SetBriefingOpen(!_briefingOpen);
     }
 
@@ -594,6 +604,81 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         _briefingOpen = open;
         if (_briefingPanel is { } panel) panel.View.Hidden = !open;
         ApplyBriefing();
+    }
+
+    private void ObserveAgenda()
+    {
+        try { _agenda = _services.GetService<AgendaPaneViewModel>(); }
+        catch (Exception exception) { ReportError(exception); }
+        if (_agenda is null) return;
+        _agenda.AvailabilityChanged += AgendaAvailabilityChanged;
+        _agenda.FollowAvailability();
+        ApplyAgenda();
+    }
+
+    private void AgendaAvailabilityChanged(object? sender, EventArgs args)
+        => NSApplication.SharedApplication.BeginInvokeOnMainThread(() => { if (!Bindings.IsDisposed) ApplyAgenda(); });
+
+    /// <summary>As on Windows: the Agenda is offered only in Mail, and leaving Mail or turning the setting off closes it.</summary>
+    private void ApplyAgenda()
+    {
+        var offered = _agenda?.IsAvailable == true && (_modes.ActiveMode ?? ViewModel.CurrentMode) == WinoApplicationMode.Mail;
+        if (!offered && _agendaOpen) SetAgendaOpen(false, returnFocus: false);
+        _toolbar?.SetAgenda(offered, _agendaOpen);
+    }
+
+    /// <summary>Shows or hides the Agenda as a right overlay under the title bar, 400pt wide or the content width when narrower.</summary>
+    private void ToggleAgenda()
+    {
+        if (_agenda is null) return;
+        if (_agendaPanel is null)
+        {
+            _agendaPanel = new AgendaPanelViewController(_agenda, Dispatcher, Logger, returnFocus => SetAgendaOpen(false, returnFocus));
+            _contentHost.AddChildViewController(_agendaPanel);
+            var panel = _agendaPanel.View;
+            panel.TranslatesAutoresizingMaskIntoConstraints = false;
+            panel.Hidden = true;
+            _content.AddSubview(panel);
+            var preferred = panel.WidthAnchor.ConstraintEqualTo((nfloat)AgendaPanelViewController.PanelWidth);
+            preferred.Priority = 750;
+            NSLayoutConstraint.ActivateConstraints(
+            [
+                panel.TopAnchor.ConstraintEqualTo(_content.SafeAreaLayoutGuide.TopAnchor),
+                panel.TrailingAnchor.ConstraintEqualTo(_content.TrailingAnchor),
+                panel.BottomAnchor.ConstraintEqualTo(_content.BottomAnchor),
+                panel.WidthAnchor.ConstraintLessThanOrEqualTo(_content.WidthAnchor),
+                preferred
+            ]);
+        }
+        if (!_agendaOpen && _briefingOpen) SetBriefingOpen(false);
+        SetAgendaOpen(!_agendaOpen, returnFocus: false);
+    }
+
+    private void SetAgendaOpen(bool open, bool returnFocus)
+    {
+        if (_agendaOpen != open && _agendaPanel is { } panel)
+        {
+            var hadFocus = panel.ContainsFocus;
+            _agendaOpen = open;
+            panel.View.Hidden = !open;
+            if (open) panel.Opened();
+            else
+            {
+                panel.Closed();
+                var focusedButton = returnFocus && _toolbar?.FocusAgendaButton() == true;
+                if (!focusedButton && hadFocus) panel.View.Window?.MakeFirstResponder(null);
+            }
+        }
+        _agendaOpen = open;
+        _toolbar?.SetAgenda(_agenda?.IsAvailable == true && (_modes.ActiveMode ?? ViewModel.CurrentMode) == WinoApplicationMode.Mail, open);
+    }
+
+    private void ReleaseAgenda()
+    {
+        if (_agenda is null) return;
+        _agenda.AvailabilityChanged -= AgendaAvailabilityChanged;
+        _agenda.Dispose();
+        _agenda = null;
     }
 
     private async Task RefreshWhatsNewAsync()
@@ -783,6 +868,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         {
             DetachCommandTarget();
             ObserveBriefing(null);
+            ReleaseAgenda();
             if (_splitResizeObserver is not null) Foundation.NSNotificationCenter.DefaultCenter.RemoveObserver(_splitResizeObserver);
             _splitResizeObserver = null;
             _sidebar?.Dispose();
