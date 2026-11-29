@@ -236,6 +236,20 @@
             </controls:SettingsExpander.Items>
         </controls:SettingsExpander>
 
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="RenderingReplyStyleCard"
+            Description="{x:Bind domain:Translator.SettingsComposer_ReplyStyle_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.SettingsComposer_ReplyStyle_Title, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="TextQuote" />
+            </controls:SettingsCard.HeaderIcon>
+            <ComboBox
+                AutomationProperties.AutomationId="RenderingReplyStyleComboBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.SettingsComposer_ReplyStyle_Title, Mode=OneTime}"
+                ItemsSource="{x:Bind ViewModel.ReplyStyleOptions}"
+                SelectedIndex="{x:Bind ViewModel.SelectedReplyStyleIndex, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
         <controls:SettingsExpander
             AutomationProperties.AutomationId="RenderingSpellCheckExpander"
             Description="{x:Bind domain:Translator.SettingsComposerSpellCheck_Description, Mode=OneTime}"

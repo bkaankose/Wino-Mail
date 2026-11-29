@@ -87,6 +87,17 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
     [ObservableProperty]
     public partial int SelectedMentionFormatIndex { get; set; }
 
+    private static readonly ReplyQuoteStyle[] ReplyStyles = [ReplyQuoteStyle.HeaderBlock, ReplyQuoteStyle.Quoted];
+
+    public List<string> ReplyStyleOptions { get; } =
+    [
+        Translator.SettingsComposer_ReplyStyle_HeaderBlock,
+        Translator.SettingsComposer_ReplyStyle_Quoted
+    ];
+
+    [ObservableProperty]
+    public partial int SelectedReplyStyleIndex { get; set; }
+
     public ReadComposePanePageViewModel(IMessenger messenger, IMailDialogService dialogService,
                                     IPreferencesService preferencesService,
                                     ITranslationService translationService,
@@ -124,6 +135,15 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
         SelectedReaderDarkModeMethodIndex = Math.Max(0, Array.IndexOf(ReaderDarkModeMethods, preferencesService.ReaderDarkModeMethod));
         SelectedMentionRecipientIndex = Math.Max(0, Array.IndexOf(MentionRecipients, preferencesService.ComposerMentionRecipient));
         SelectedMentionFormatIndex = Math.Max(0, Array.IndexOf(MentionFormats, preferencesService.ComposerMentionFormat));
+        SelectedReplyStyleIndex = Math.Max(0, Array.IndexOf(ReplyStyles, preferencesService.ReplyQuoteStyle));
+    }
+
+    partial void OnSelectedReplyStyleIndexChanged(int value)
+    {
+        if (value < 0 || value >= ReplyStyles.Length) return;
+
+        if (PreferencesService.ReplyQuoteStyle != ReplyStyles[value])
+            PreferencesService.ReplyQuoteStyle = ReplyStyles[value];
     }
 
     partial void OnSelectedMentionRecipientIndexChanged(int value)

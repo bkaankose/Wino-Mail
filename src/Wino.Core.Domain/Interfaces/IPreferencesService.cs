@@ -610,6 +610,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     bool IsComposerPasteFormattingEnabled { get; set; }
 
     /// <summary>
+    /// Setting: How replies and replies to all show the original message. Forwards always use the header block.
+    /// </summary>
+    ReplyQuoteStyle ReplyQuoteStyle { get; set; }
+
+    /// <summary>
     /// Setting: Look over a message for the selected problems when it is sent.
     /// </summary>
     bool IsDraftCheckEnabled { get; set; }
