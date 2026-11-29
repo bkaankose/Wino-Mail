@@ -9,12 +9,15 @@ using Wino.Mail.Controls.AppKit.Common;
 using Wino.Presentation.AppKit;
 using Wino.Core.Domain.Presentation;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Mail.MacOS.Infrastructure;
+using Wino.Mail.ViewModels;
+using Wino.Presentation.Bindings;
 
 namespace Wino.Mail.MacOS.Views.Mail;
 
 /// <summary>
 /// The bars around the mail list (Windows MailListPage): the optional action bar above the header,
-/// the "folder synchronization disabled" info bar, the "unread mail in Other" link, the undo bar
+/// the "Automatic replies are on" notice, the "folder synchronization disabled" info bar, the "unread mail in Other" link, the undo bar
 /// over the bottom of the list with Cmd+Z, and the Wino Intelligence entitlement refresh.
 /// </summary>
 public sealed partial class MailListPageViewController
@@ -23,6 +26,8 @@ public sealed partial class MailListPageViewController
 
     private NSView _actionBarRow = null!;
     private MailReaderCommandBar _actionBar = null!;
+    private NSView _automaticRepliesRow = null!;
+    private WinoInfoBar _automaticRepliesBar = null!;
     private NSView _syncBarRow = null!;
     private WinoInfoBar _syncBar = null!;
     private bool _syncBarDismissed;
@@ -77,6 +82,49 @@ public sealed partial class MailListPageViewController
         }
         if (commands.Count > 0 && commands[^1] is null) commands.RemoveAt(commands.Count - 1);
         _actionBar.SetCommands(commands, null);
+    }
+
+    // ---- Automatic replies are on (Windows AutomaticRepliesInfoBar) ----
+
+    private NSView BuildAutomaticRepliesBar()
+    {
+        _automaticRepliesBar = new WinoInfoBar(WinoInfoBarSeverity.Informational, Translator.AutomaticReplies_NoticeTitle, null)
+        {
+            ActionTitle = Translator.AutomaticReplies_TurnOff,
+            IsClosable = true,
+            Hidden = true
+        };
+        _automaticRepliesRow = new NSView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
+        WinoLayout.Fill(_automaticRepliesBar, _automaticRepliesRow, 0, 4, 6, 4);
+        return _automaticRepliesRow;
+    }
+
+    /// <summary>Turn off runs the notice's command; the close button hides the notice for that account until its state changes.</summary>
+    private void BindAutomaticRepliesBar()
+    {
+        var notice = ViewModel.AutomaticRepliesNotice;
+        Bindings.Own(new PropertyBinding<AutomaticReplyNoticeViewModel, bool>(notice, nameof(notice.IsOpen), n => n.IsOpen, open =>
+        {
+            _automaticRepliesBar.Hidden = !open;
+            _automaticRepliesRow.Hidden = !open;
+        }, Dispatcher, ReportError));
+        Bindings.Own(new PropertyBinding<AutomaticReplyNoticeViewModel, string>(notice, nameof(notice.Message), n => n.Message,
+            message => _automaticRepliesBar.Message = message, Dispatcher, ReportError));
+        var turnOff = Bindings.Own(new CommandBinding(notice.TurnOffCommand, () => null,
+            enabled => _automaticRepliesBar.IsActionEnabled = enabled, Dispatcher, ReportError));
+        EventHandler invoked = (_, _) => turnOff.Execute();
+        EventHandler<WinoInfoBarClosedEventArgs> closed = (_, args) =>
+        {
+            _automaticRepliesRow.Hidden = true;
+            if (args.Reason == WinoInfoBarCloseReason.CloseButton) notice.Dismiss();
+        };
+        _automaticRepliesBar.ActionInvoked += invoked;
+        _automaticRepliesBar.Closed += closed;
+        Bindings.Own(new ActionDisposable(() =>
+        {
+            _automaticRepliesBar.ActionInvoked -= invoked;
+            _automaticRepliesBar.Closed -= closed;
+        }));
     }
 
     // ---- Folder synchronization disabled (Windows SyncDisabledInfoBar) ----
@@ -260,6 +308,7 @@ public sealed partial class MailListPageViewController
 
     private void BindBars()
     {
+        BindAutomaticRepliesBar();
         Bind(nameof(ViewModel.ActionItems), vm => vm.ActionItems, _ => UpdateActionBar());
         Bind(nameof(ViewModel.ActiveFolder), vm => vm.ActiveFolder, _ => { UpdateSyncBar(); UpdateOtherInboxLink(); });
         Bind(nameof(ViewModel.IsSynchronizationDisabledNoticeVisible), vm => vm.IsSynchronizationDisabledNoticeVisible, _ => UpdateSyncBar());

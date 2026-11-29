@@ -48,10 +48,13 @@ public sealed class AccountMailPageViewController(AccountMailSettingsPageViewMod
         var signature = NavigationCard(Translator.SettingsSignature_Title, Translator.SettingsSignature_Description, WinoIconGlyph.Signature,
             () => { if (vm.EditSignatureCommand.CanExecute(null)) vm.EditSignatureCommand.Execute(null); },
             Bind.Switch(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v, Translator.SettingsSignature_Title));
+        var automaticReplies = CommandCard(Translator.AutomaticReplies_Title, Translator.AutomaticReplies_Description, WinoIconGlyph.Reply, vm.ManageAutomaticRepliesCommand);
+        automaticReplies.Content = Bind.Label(vm, nameof(vm.AutomaticRepliesStatusText), s => s.AutomaticRepliesStatusText, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText);
+        Bind.Visible(automaticReplies, vm, nameof(vm.IsAutomaticRepliesEntryVisible), s => s.IsAutomaticRepliesEntryVisible);
         var appendSent = Card(Translator.SettingsAccountManagementAppendMessage_Title, Translator.SettingsAccountManagementAppendMessage_Description, WinoIconGlyph.MailArrowUp,
             Bind.Switch(vm, nameof(vm.IsAppendMessageSettingEnabled), s => s.IsAppendMessageSettingEnabled, (s, v) => s.IsAppendMessageSettingEnabled = v, Translator.SettingsAccountManagementAppendMessage_Title));
         Bind.Visible(appendSent, vm, nameof(vm.IsAppendMessageSettingVisible), s => s.IsAppendMessageSettingVisible);
-        AddGroup(Translator.AccountMail_SendingHeader, providerManaged, senderName, aliases, signature, appendSent);
+        AddGroup(Translator.AccountMail_SendingHeader, providerManaged, senderName, aliases, signature, automaticReplies, appendSent);
 
         var folderTable = WinoLayout.VStack(0, FolderColumnHeader(), _folderRows);
         folderTable.Alignment = NSLayoutAttribute.Leading;
