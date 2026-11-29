@@ -239,6 +239,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ]);
         _attachmentStrip = strip;
         _attachmentStrip.Hidden = true;
+        var findBar = BuildFindBar();
 
         var stack = new NSStackView
         {
@@ -248,7 +249,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             Alignment = NSLayoutAttribute.Leading,
             TranslatesAutoresizingMaskIntoConstraints = false
         };
-        foreach (var view in new NSView[] { topRow, header, body, _attachmentStrip })
+        foreach (var view in new NSView[] { topRow, header, findBar, body, _attachmentStrip })
         {
             stack.AddArrangedSubview(view);
             view.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
@@ -288,6 +289,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ViewModel.PreferencesService.PreferenceChanged += PreferenceChanged;
         _dark = IsDarkAppearance();
         ViewModel.IsDarkWebviewRenderer = _dark;
+        InitializeFind();
         UpdateCommandBar();
         ViewModel.MessageReader = this;
         ViewModel.PrintPresenter = CreatePrintPresenter();
@@ -487,6 +489,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         if (_reader is null || _disposedReader) return;
         ViewModel.IsReaderViewEnabled = !ViewModel.IsReaderViewEnabled;
         _reader.IsReaderView = ViewModel.IsReaderViewEnabled;
+        RefreshFind();
     }
 
     private string ThemeLabel => _dark ? Translator.Composer_LightTheme : Translator.Composer_DarkTheme;
@@ -718,6 +721,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ViewModel.MessageReader = null;
         ViewModel.PrintPresenter = null!;
         ViewModel.OnNavigatedFrom(NavigationMode.New, null);
+        FindDispose();
         IntelligenceDispose();
         InvitationDispose();
         await DisposeReaderAsync();
@@ -746,6 +750,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             ViewModel.CloseRequested -= CloseRequested;
             ViewModel.ComposeRequested -= ComposeRequested;
             ViewModel.PreferencesService.PreferenceChanged -= PreferenceChanged;
+            FindDispose();
             IntelligenceDispose();
             InvitationDispose();
             if (!_disposedReader && _reader is not null) _ = DisposeReaderAsync();
