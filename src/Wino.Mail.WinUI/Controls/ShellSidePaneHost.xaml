@@ -24,8 +24,8 @@
             x:Name="DailyBriefingPane"
             CloseRequested="PaneCloseRequested"
             Visibility="Collapsed" />
-        <local:UpcomingEventsPanel
-            x:Name="UpcomingEventsPane"
+        <local:AgendaPanel
+            x:Name="AgendaPane"
             AvailabilityChanged="PaneAvailabilityChangedInternal"
             CloseRequested="PaneCloseRequested"
             Visibility="Collapsed" />

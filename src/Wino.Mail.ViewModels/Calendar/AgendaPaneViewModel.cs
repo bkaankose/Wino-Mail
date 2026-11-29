@@ -20,7 +20,7 @@ using Wino.Mail.ViewModels.Companion;
 
 namespace Wino.Mail.ViewModels.Calendar;
 
-public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDisposable
+public sealed partial class AgendaPaneViewModel : ObservableObject, IDisposable
 {
     public const int DayCount = 7;
     public const int MaximumEvents = 200;
@@ -44,7 +44,7 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
     private int _generation;
     private bool _isFollowingAvailability;
 
-    public UpcomingEventsPaneViewModel(
+    public AgendaPaneViewModel(
         IMessenger messenger,
         CompanionContentService content,
         IPreferencesService preferences,
@@ -71,7 +71,7 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
     /// <summary>Raised on any thread; the host marshals before it touches its own UI.</summary>
     public event EventHandler? AvailabilityChanged;
 
-    public ObservableCollection<UpcomingEventsDay> Days { get; } = [];
+    public ObservableCollection<AgendaPaneDay> Days { get; } = [];
 
     public bool IsAvailable { get; private set; }
 
@@ -109,7 +109,7 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
         var isAvailable = false;
         try
         {
-            if (_preferences.IsUpcomingEventsPaneEnabled)
+            if (_preferences.IsAgendaPaneEnabled)
             {
                 var visibility = await _readiness.GetVisibilityAsync().ConfigureAwait(false);
                 isAvailable = visibility.VisibleModes.Contains(WinoApplicationMode.Calendar);
@@ -117,7 +117,7 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
         }
         catch (Exception exception)
         {
-            Serilog.Log.Warning(exception, "Could not decide whether the upcoming events pane is available.");
+            Serilog.Log.Warning(exception, "Could not decide whether the agenda pane is available.");
         }
 
         if (IsAvailable == isAvailable)
@@ -132,9 +132,9 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
         if (_openCancellation is null)
         {
             _openCancellation = new CancellationTokenSource();
-            _messenger.Register<UpcomingEventsPaneViewModel, CalendarItemAdded>(this, static (recipient, _) => recipient.ScheduleRefresh());
-            _messenger.Register<UpcomingEventsPaneViewModel, CalendarItemUpdated>(this, static (recipient, _) => recipient.ScheduleRefresh());
-            _messenger.Register<UpcomingEventsPaneViewModel, CalendarItemDeleted>(this, static (recipient, _) => recipient.ScheduleRefresh());
+            _messenger.Register<AgendaPaneViewModel, CalendarItemAdded>(this, static (recipient, _) => recipient.ScheduleRefresh());
+            _messenger.Register<AgendaPaneViewModel, CalendarItemUpdated>(this, static (recipient, _) => recipient.ScheduleRefresh());
+            _messenger.Register<AgendaPaneViewModel, CalendarItemDeleted>(this, static (recipient, _) => recipient.ScheduleRefresh());
             _ = FollowClockAsync(_openCancellation.Token);
         }
 
@@ -185,7 +185,7 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
     }
 
     [RelayCommand]
-    private async Task OpenEventAsync(UpcomingEventItem? item)
+    private async Task OpenEventAsync(AgendaPaneItem? item)
     {
         if (item is null)
             return;
@@ -202,7 +202,7 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
     }
 
     [RelayCommand]
-    private async Task JoinEventAsync(UpcomingEventItem? item)
+    private async Task JoinEventAsync(AgendaPaneItem? item)
     {
         if (item is null)
             return;
@@ -300,10 +300,10 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
         var days = upcoming
             .GroupBy(item => CompanionContentService.DisplayDay(item, now))
             .OrderBy(static group => group.Key)
-            .Select(group => new UpcomingEventsDay(
+            .Select(group => new AgendaPaneDay(
                 group.Key,
                 today,
-                group.Select(item => new UpcomingEventItem(
+                group.Select(item => new AgendaPaneItem(
                     item,
                     group.Key,
                     now,
@@ -312,7 +312,7 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
             .ToList();
 
         if (days.Count > 0 && days[0].Date != today)
-            days.Insert(0, new UpcomingEventsDay(today, today, []));
+            days.Insert(0, new AgendaPaneDay(today, today, []));
 
         _loadedDay = today;
         IsEmpty = days.Count == 0;
@@ -351,7 +351,7 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
         }
         catch (Exception exception)
         {
-            Serilog.Log.Warning(exception, "The upcoming events pane stopped following the clock.");
+            Serilog.Log.Warning(exception, "The agenda pane stopped following the clock.");
         }
     }
 
@@ -392,7 +392,7 @@ public sealed partial class UpcomingEventsPaneViewModel : ObservableObject, IDis
 
     private void PreferenceChanged(object? sender, string propertyName)
     {
-        if (propertyName == nameof(IPreferencesService.IsUpcomingEventsPaneEnabled))
+        if (propertyName == nameof(IPreferencesService.IsAgendaPaneEnabled))
             _ = RefreshAvailabilityAsync();
     }
 

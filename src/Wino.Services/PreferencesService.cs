@@ -159,10 +159,10 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(IsDailyBriefingShowingIgnored), value);
     }
 
-    public bool IsUpcomingEventsPaneEnabled
+    public bool IsAgendaPaneEnabled
     {
-        get => _configurationService.Get(nameof(IsUpcomingEventsPaneEnabled), false);
-        set => SetPropertyAndSave(nameof(IsUpcomingEventsPaneEnabled), value);
+        get => _configurationService.Get(nameof(IsAgendaPaneEnabled), false);
+        set => SetPropertyAndSave(nameof(IsAgendaPaneEnabled), value);
     }
 
     public bool IsHardDeleteProtectionEnabled

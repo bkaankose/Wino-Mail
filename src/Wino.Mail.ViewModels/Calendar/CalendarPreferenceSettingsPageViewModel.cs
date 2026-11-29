@@ -91,13 +91,13 @@ public partial class CalendarPreferenceSettingsPageViewModel : CalendarSettingsS
         }
     }
 
-    public bool IsUpcomingEventsPaneEnabled
+    public bool IsAgendaPaneEnabled
     {
-        get => PreferencesService.IsUpcomingEventsPaneEnabled;
+        get => PreferencesService.IsAgendaPaneEnabled;
         set
         {
-            if (PreferencesService.IsUpcomingEventsPaneEnabled == value) return;
-            PreferencesService.IsUpcomingEventsPaneEnabled = value;
+            if (PreferencesService.IsAgendaPaneEnabled == value) return;
+            PreferencesService.IsAgendaPaneEnabled = value;
             OnPropertyChanged();
         }
     }

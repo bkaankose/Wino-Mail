@@ -7,11 +7,11 @@ using Wino.Core.Domain.Models.Calendar;
 
 namespace Wino.Mail.ViewModels.Calendar.Data;
 
-public sealed class UpcomingEventItem
+public sealed class AgendaPaneItem
 {
     private const int ImminentMinutes = 60;
 
-    internal UpcomingEventItem(CalendarItemViewModel item, DateOnly day, DateTime now, CalendarSettings? settings, bool isOnline)
+    internal AgendaPaneItem(CalendarItemViewModel item, DateOnly day, DateTime now, CalendarSettings? settings, bool isOnline)
     {
         Item = item;
         IsOnline = isOnline;
@@ -25,7 +25,7 @@ public sealed class UpcomingEventItem
 
         if (lastDay > day)
         {
-            var until = string.Format(Translator.UpcomingEvents_UntilFormat, lastDay.ToString("M", CultureInfo.CurrentCulture));
+            var until = string.Format(Translator.AgendaPane_UntilFormat, lastDay.ToString("M", CultureInfo.CurrentCulture));
             TimeText = $"{start} · {until}";
         }
         else
@@ -51,7 +51,7 @@ public sealed class UpcomingEventItem
             details.Add(CalendarName);
 
         AccessibleText = string.Join(", ", details);
-        JoinAccessibleText = string.Format(Translator.UpcomingEvents_JoinAccessibleNameFormat, Title);
+        JoinAccessibleText = string.Format(Translator.AgendaPane_JoinAccessibleNameFormat, Title);
         Signature = string.Join('|', item.Id, Title, TimeText, LeadText, Location, CalendarColorHex, IsOnline);
     }
 

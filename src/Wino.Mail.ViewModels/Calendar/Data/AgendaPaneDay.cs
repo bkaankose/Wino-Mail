@@ -7,9 +7,9 @@ using Wino.Core.Domain;
 
 namespace Wino.Mail.ViewModels.Calendar.Data;
 
-public sealed class UpcomingEventsDay
+public sealed class AgendaPaneDay
 {
-    internal UpcomingEventsDay(DateOnly date, DateOnly today, List<UpcomingEventItem> events)
+    internal AgendaPaneDay(DateOnly date, DateOnly today, List<AgendaPaneItem> events)
     {
         Date = date;
         Events = events;
@@ -29,7 +29,7 @@ public sealed class UpcomingEventsDay
 
     public string DateText { get; }
 
-    public List<UpcomingEventItem> Events { get; }
+    public List<AgendaPaneItem> Events { get; }
 
     public bool IsEmpty => Events.Count == 0;
 
