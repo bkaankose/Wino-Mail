@@ -81,6 +81,7 @@ internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>
         BuildQuickEvent();
         BuildDrag();
         BuildSearch();
+        BuildPrint();
         BuildDebug();
     }
 
@@ -99,6 +100,7 @@ internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>
     partial void BuildQuickEvent();
     partial void BuildDrag();
     partial void BuildSearch();
+    partial void BuildPrint();
     partial void BuildDebug();
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)

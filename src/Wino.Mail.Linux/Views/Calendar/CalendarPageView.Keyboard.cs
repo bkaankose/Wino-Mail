@@ -2,7 +2,7 @@ using Wino.Mail.Linux.Infrastructure;
 
 namespace Wino.Mail.Linux.Views.Calendar;
 
-/// <summary>Keyboard movement for the shell: the surface as the content pane, Alt+Down and Alt+Up through periods, Ctrl+T for today, Alt+1 to Alt+4 for the views in toolbar order.</summary>
+/// <summary>Keyboard movement for the shell: the surface as the content pane, Alt+Down and Alt+Up through periods, Ctrl+T for today, Ctrl+P to print, Alt+1 to Alt+4 for the views in toolbar order.</summary>
 internal sealed partial class CalendarPageView : IPaneFocus, IItemNavigation, IKeyActionTarget
 {
     public bool FocusPrimary()
@@ -27,6 +27,7 @@ internal sealed partial class CalendarPageView : IPaneFocus, IItemNavigation, IK
             RequestToday();
             return true;
         }
+        if (action == LinuxKeymap.CalendarPrint) return TryPrint();
         if (LinuxKeymap.CalendarViewOf(action) is not { } type) return false;
         ViewModel.StatePersistanceService.CalendarDisplayType = type;
         return true;
