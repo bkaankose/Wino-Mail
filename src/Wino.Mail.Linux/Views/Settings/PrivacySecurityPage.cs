@@ -45,7 +45,9 @@ internal sealed class PrivacySecurityPage(PrivacySecurityPageViewModel viewModel
 
         Page.AddGroup(Translator.PrivacySecurity_SendersHeader, null,
             Settings.Switch(p, Translator.PrivacySecurity_ShowSenderAddress_Title, Translator.PrivacySecurity_ShowSenderAddress_Description, WinoIconGlyph.Person,
-                nameof(p.AlwaysShowSenderAddress), static s => s.AlwaysShowSenderAddress, static (s, v) => s.AlwaysShowSenderAddress = v));
+                nameof(p.AlwaysShowSenderAddress), static s => s.AlwaysShowSenderAddress, static (s, v) => s.AlwaysShowSenderAddress = v),
+            Settings.Choice(vm, Translator.PrivacySecurity_ReadReceipts_Title, Translator.PrivacySecurity_ReadReceipts_Description, WinoIconGlyph.MailCheckmark, [.. vm.ReadReceiptOptions],
+                nameof(vm.SelectedReadReceiptIndex), static s => s.SelectedReadReceiptIndex, static (s, v) => s.SelectedReadReceiptIndex = v));
 
         Page.AddGroup(Translator.PrivacySecurity_AttachmentsHeader, null,
             vm.IsAttachmentSecurityCheckAvailable

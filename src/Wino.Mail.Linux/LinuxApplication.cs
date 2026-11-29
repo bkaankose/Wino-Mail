@@ -142,6 +142,7 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.AttachmentDebugActions.Register(application);
             Infrastructure.Diagnostics.FindDebugActions.Register(application);
             Infrastructure.Diagnostics.ReaderFindDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.ReadReceiptDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.ComposeSignatureDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.PopOutComposeDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.RichEditorDebugActions.Register(application, () => _services);
