@@ -187,7 +187,7 @@ public sealed partial class MailListFragment : WinoFragment<MailListPageViewMode
         bool available = _briefing?.IsAvailable == true;
         item.SetVisible(available);
         if (!available) return;
-        var glyph = WinoIcons.Drawable(context, WinoIconGlyph.DailyBriefing, WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph), WinoColors.SecondaryText(context));
+        var glyph = WinoIcons.Drawable(context, WinoIconGlyph.WeatherSunny, WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph), WinoColors.SecondaryText(context));
         if (_briefing?.HasUnseenItems == true)
         {
             var dot = new global::Android.Graphics.Drawables.GradientDrawable();
