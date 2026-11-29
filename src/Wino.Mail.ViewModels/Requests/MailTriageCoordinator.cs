@@ -237,7 +237,8 @@ public sealed class MailTriageCoordinator(
         if (ResolveSender(mails) is not { } sender) return;
 
         var (account, address) = sender;
-        var existing = await senderBlocks.GetBlockAsync(account.Id, address).ConfigureAwait(false);
+        // These awaits keep the caller's UI context: the confirmation dialog below must be created on the UI thread.
+        var existing = await senderBlocks.GetBlockAsync(account.Id, address);
         if (existing is { IsEnabled: true })
         {
             ShowAlreadyBlocked(address);
@@ -247,7 +248,7 @@ public sealed class MailTriageCoordinator(
         SenderBlockTarget target;
         try
         {
-            target = await senderBlocks.GetTargetAsync(account).ConfigureAwait(false);
+            target = await senderBlocks.GetTargetAsync(account);
         }
         catch (UnavailableSpecialFolderException ex)
         {
