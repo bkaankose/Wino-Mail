@@ -5,17 +5,20 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Wino.Mail.WinUI.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Width="400"
-    HorizontalAlignment="Right"
+    HorizontalAlignment="Stretch"
     Loaded="OnLoaded"
+    SizeChanged="OnSizeChanged"
     mc:Ignorable="d">
 
     <Grid
         x:Name="PanelRoot"
+        Width="400"
+        HorizontalAlignment="Right"
         Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
         BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
         BorderThickness="1,1,0,0"
-        CornerRadius="8,0,0,0">
+        CornerRadius="8,0,0,0"
+        KeyDown="PanelKeyDown">
         <Grid.Shadow>
             <ThemeShadow />
         </Grid.Shadow>

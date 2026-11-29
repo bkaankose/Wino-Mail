@@ -36,18 +36,54 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Rectangle
+                        <Grid
                             Width="3"
                             MinHeight="18"
                             VerticalAlignment="Stretch"
-                            Fill="{x:Bind winuiHelpers:XamlHelpers.GetSolidColorBrushFromHex(CalendarColorHex)}"
-                            RadiusX="1.5"
-                            RadiusY="1.5" />
+                            AutomationProperties.AccessibilityView="Raw"
+                            SizeChanged="ShowAsBarSizeChanged">
+                            <Rectangle
+                                Fill="{x:Bind winuiHelpers:XamlHelpers.GetCustomTextBrush(CalendarColorHex)}"
+                                RadiusX="1.5"
+                                RadiusY="1.5"
+                                Visibility="{x:Bind IsSolid}" />
+                            <Rectangle
+                                Width="1"
+                                HorizontalAlignment="Right"
+                                Fill="{x:Bind winuiHelpers:XamlHelpers.GetCustomTextBrush(CalendarColorHex)}"
+                                Visibility="{x:Bind IsFree}" />
+                            <!--  Dash lengths are in multiples of the 3 px thickness: 4 px dashes, 3 px gaps, as on calendar tiles.  -->
+                            <Line
+                                Stroke="{x:Bind winuiHelpers:XamlHelpers.GetCustomTextBrush(CalendarColorHex)}"
+                                StrokeDashArray="1.3333 1"
+                                StrokeThickness="3"
+                                Visibility="{x:Bind IsTentative}"
+                                X1="1.5"
+                                X2="1.5"
+                                Y1="0"
+                                Y2="0" />
+                        </Grid>
                         <StackPanel Grid.Column="1" Spacing="1">
-                            <TextBlock
-                                Text="{x:Bind Title}"
-                                TextTrimming="CharacterEllipsis"
-                                TextWrapping="NoWrap" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:WinoFontIcon
+                                    Margin="0,0,4,0"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Icon="QuestionCircle"
+                                    ToolTipService.ToolTip="{x:Bind domain:Translator.CalendarItemStatus_NeedsResponse}"
+                                    Visibility="{x:Bind NeedsResponse}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="{x:Bind Title}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap" />
+                            </Grid>
                             <TextBlock
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Style="{StaticResource CaptionTextBlockStyle}"
@@ -145,7 +181,7 @@
                 BorderThickness="0"
                 Command="{x:Bind ViewModel.OpenCalendarCommand}"
                 ToolTipService.ToolTip="{x:Bind domain:Translator.Companion_OpenCalendar, Mode=OneTime}">
-                <local:WinoFontIcon FontSize="14" Icon="Calendar" />
+                <local:WinoFontIcon FontSize="14" Icon="OpenInNewWindow" />
             </Button>
             <Button
                 Grid.Column="2"
@@ -163,6 +199,7 @@
         </Grid>
 
         <Button
+            x:Name="NewEventButton"
             Grid.Row="1"
             Margin="16,0,16,12"
             HorizontalAlignment="Stretch"
@@ -187,7 +224,9 @@
                 <ItemsRepeater
                     Margin="8,12,8,16"
                     ItemTemplate="{StaticResource AgendaDayTemplate}"
-                    ItemsSource="{x:Bind ViewModel.Days, Mode=OneTime}">
+                    ItemsSource="{x:Bind ViewModel.Days, Mode=OneTime}"
+                    TabFocusNavigation="Once"
+                    XYFocusKeyboardNavigation="Enabled">
                     <ItemsRepeater.Layout>
                         <StackLayout Spacing="16" />
                     </ItemsRepeater.Layout>
@@ -206,7 +245,9 @@
                     AutomationProperties.AccessibilityView="Raw"
                     IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
                 <TextBlock
+                    x:Name="LoadingText"
                     HorizontalAlignment="Center"
+                    AutomationProperties.LiveSetting="Polite"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="{x:Bind domain:Translator.AgendaPane_Loading, Mode=OneTime}" />
@@ -220,7 +261,9 @@
                 Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
                 <local:WinoFontIcon FontSize="26" Icon="Calendar" />
                 <TextBlock
+                    x:Name="EmptyText"
                     HorizontalAlignment="Center"
+                    AutomationProperties.LiveSetting="Polite"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="{x:Bind domain:Translator.AgendaPane_EmptyTitle, Mode=OneTime}" />
                 <TextBlock
@@ -242,7 +285,9 @@
                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                     Icon="AlertCircle" />
                 <TextBlock
+                    x:Name="ErrorText"
                     HorizontalAlignment="Center"
+                    AutomationProperties.LiveSetting="Polite"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="{x:Bind domain:Translator.AgendaPane_ErrorTitle, Mode=OneTime}" />
                 <TextBlock

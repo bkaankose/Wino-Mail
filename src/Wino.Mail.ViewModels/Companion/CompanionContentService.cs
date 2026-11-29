@@ -161,13 +161,15 @@ public sealed class CompanionContentService(
     /// Events from now until <paramref name="end"/> in the calendars checked in the calendar's account list
     /// (IsExtended), so this lists what the calendar shows, including secondary and subscribed calendars and their
     /// recurring events. Events the account declined are left out. Ordered by <see cref="DisplayDay"/>, with each
-    /// day's all-day events first, as the calendar's agenda lists them.
+    /// day's all-day events first, as the calendar's agenda lists them. <paramref name="skipCancelled"/> also leaves
+    /// out cancelled events.
     /// </summary>
     public async Task<List<CalendarItemViewModel>> GetUpcomingEventsAsync(
         IReadOnlyList<MailAccount> accounts,
         DateTime end,
         int take,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool skipCancelled = false)
     {
         var now = DateTime.Now;
         var period = new TimeRange(now, end);
@@ -182,7 +184,8 @@ public sealed class CompanionContentService(
                 var items = await calendarService.GetCalendarEventsAsync(calendar, period);
                 foreach (var item in items.Where(item =>
                              item.LocalEndDate > now &&
-                             item.LocalStartDate < end))
+                             item.LocalStartDate < end &&
+                             !(skipCancelled && item.Status == CalendarItemStatus.Cancelled)))
                 {
                     var attendees = await calendarService.GetAttendeesAsync(item.EventTrackingId);
                     var isDeclined = attendees.Any(attendee =>

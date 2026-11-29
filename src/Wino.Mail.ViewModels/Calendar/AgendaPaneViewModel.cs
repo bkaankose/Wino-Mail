@@ -13,6 +13,7 @@ using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.Client.Calendar;
+using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.ViewModels.Calendar.Data;
@@ -135,6 +136,11 @@ public sealed partial class AgendaPaneViewModel : ObservableObject, IDisposable
             _messenger.Register<AgendaPaneViewModel, CalendarItemAdded>(this, static (recipient, _) => recipient.ScheduleRefresh());
             _messenger.Register<AgendaPaneViewModel, CalendarItemUpdated>(this, static (recipient, _) => recipient.ScheduleRefresh());
             _messenger.Register<AgendaPaneViewModel, CalendarItemDeleted>(this, static (recipient, _) => recipient.ScheduleRefresh());
+            _messenger.Register<AgendaPaneViewModel, CalendarListAdded>(this, static (recipient, _) => recipient.ScheduleRefresh());
+            _messenger.Register<AgendaPaneViewModel, CalendarListUpdated>(this, static (recipient, _) => recipient.ScheduleRefresh());
+            _messenger.Register<AgendaPaneViewModel, CalendarListDeleted>(this, static (recipient, _) => recipient.ScheduleRefresh());
+            _messenger.Register<AgendaPaneViewModel, CalendarListRefreshed>(this, static (recipient, _) => recipient.ScheduleRefresh());
+            _messenger.Register<AgendaPaneViewModel, AccountRemovedMessage>(this, static (recipient, _) => recipient.ScheduleRefresh());
             _ = FollowClockAsync(_openCancellation.Token);
         }
 
@@ -260,7 +266,7 @@ public sealed partial class AgendaPaneViewModel : ObservableObject, IDisposable
             var accounts = await _content.GetAccountsAsync().ConfigureAwait(false);
             var now = DateTime.Now;
             var events = await _content
-                .GetUpcomingEventsAsync(accounts, now.Date.AddDays(DayCount), MaximumEvents, cancellationToken)
+                .GetUpcomingEventsAsync(accounts, now.Date.AddDays(DayCount), MaximumEvents, cancellationToken, skipCancelled: true)
                 .ConfigureAwait(false);
 
             await _dispatcher.ExecuteOnUIThread(() =>
@@ -278,6 +284,8 @@ public sealed partial class AgendaPaneViewModel : ObservableObject, IDisposable
         }
         catch (Exception exception)
         {
+            Serilog.Log.Error(exception, "The agenda pane could not load its events.");
+
             await _dispatcher.ExecuteOnUIThread(() =>
             {
                 if (generation != Volatile.Read(ref _generation))
@@ -286,7 +294,7 @@ public sealed partial class AgendaPaneViewModel : ObservableObject, IDisposable
                 Days.Clear();
                 IsLoading = false;
                 IsEmpty = false;
-                LoadError = exception.Message;
+                LoadError = Translator.AgendaPane_ErrorMessage;
             }).ConfigureAwait(false);
         }
     }

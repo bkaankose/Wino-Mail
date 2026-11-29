@@ -5,7 +5,9 @@ using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Input;
 using Serilog;
+using Windows.System;
 using Windows.UI.ViewManagement;
 using Wino.Mail.ViewModels.Shell;
 
@@ -19,6 +21,7 @@ namespace Wino.Mail.WinUI.Controls;
 public sealed partial class ShellSidePaneHost : UserControl
 {
     private const double SlideDurationMilliseconds = 300;
+    private const double MaximumPanelWidth = 400;
 
     // Height above the shell, so the ThemeShadow actually casts.
     private const float PanelElevation = 32;
@@ -40,6 +43,9 @@ public sealed partial class ShellSidePaneHost : UserControl
 
     public event EventHandler? PaneAvailabilityChanged;
 
+    /// <summary>Raised after Esc closed a pane, so the shell can return focus to the button that opened it.</summary>
+    public event EventHandler<ShellSidePaneKind>? PaneDismissedByKeyboard;
+
     public bool IsAvailable(ShellSidePaneKind kind)
         => kind != ShellSidePaneKind.Agenda || AgendaPane.ViewModel.IsAvailable;
 
@@ -57,11 +63,13 @@ public sealed partial class ShellSidePaneHost : UserControl
         ActivePaneChanged?.Invoke(this, EventArgs.Empty);
 
         if (!wasOpen)
-        {
             Visibility = Visibility.Visible;
-            UpdateLayout();
+
+        UpdateLayout();
+        if (!wasOpen)
             AnimateTranslation(0);
-        }
+
+        GetPane(kind).FocusFirst();
 
         try
         {
@@ -117,7 +125,25 @@ public sealed partial class ShellSidePaneHost : UserControl
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ElementCompositionPreview.SetIsTranslationEnabled(PanelRoot, true);
+        if (ActualWidth > 0) PanelRoot.Width = Math.Min(MaximumPanelWidth, ActualWidth);
         if (ActivePane is null) SetTranslation(PanelWidth());
+    }
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.NewSize.Width <= 0) return;
+
+        PanelRoot.Width = Math.Min(MaximumPanelWidth, e.NewSize.Width);
+        if (ActivePane is null && _closingBatch is null) SetTranslation((float)PanelRoot.Width);
+    }
+
+    private void PanelKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Escape || ActivePane is not { } kind) return;
+
+        e.Handled = true;
+        Close();
+        PaneDismissedByKeyboard?.Invoke(this, kind);
     }
 
     private void PaneCloseRequested(object? sender, EventArgs e)
@@ -145,7 +171,7 @@ public sealed partial class ShellSidePaneHost : UserControl
         AgendaPane.Visibility = kind == ShellSidePaneKind.Agenda ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private float PanelWidth() => (float)(ActualWidth > 0 ? ActualWidth : Width);
+    private float PanelWidth() => (float)(PanelRoot.ActualWidth > 0 ? PanelRoot.ActualWidth : PanelRoot.Width);
 
     private Visual GetVisual() => ElementCompositionPreview.GetElementVisual(PanelRoot);
 

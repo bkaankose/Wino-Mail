@@ -677,6 +677,13 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     private void SidePaneHostPaneAvailabilityChanged(object? sender, EventArgs e) => RefreshAgendaButtonVisibility();
 
+    private void SidePaneHostPaneDismissedByKeyboard(object? sender, ShellSidePaneKind kind)
+    {
+        Microsoft.UI.Xaml.Controls.Primitives.ToggleButton toggle = kind == ShellSidePaneKind.Agenda ? AgendaToggleButton : DailyBriefingToggleButton;
+        if (toggle.Visibility == Visibility.Visible)
+            toggle.Focus(FocusState.Keyboard);
+    }
+
     private void SyncSidePaneToggleButtons()
     {
         DailyBriefingToggleButton.IsChecked = SidePaneHost.ActivePane == ShellSidePaneKind.DailyBriefing;

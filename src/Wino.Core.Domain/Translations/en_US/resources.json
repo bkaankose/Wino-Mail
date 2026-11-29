@@ -4268,6 +4268,7 @@
   "AgendaPane_EmptyMessage": "Events from the calendars you show in Calendar appear here for the next 7 days.",
   "AgendaPane_Loading": "Loading your events",
   "AgendaPane_ErrorTitle": "Events could not be loaded",
+  "AgendaPane_ErrorMessage": "Wino could not read your calendars.",
   "AgendaPane_UntilFormat": "until {0}",
   "AgendaPane_JoinAccessibleNameFormat": "Join {0}",
   "CalendarSettings_AgendaPane_Header": "Agenda in Mail",
