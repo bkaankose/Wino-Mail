@@ -6,6 +6,10 @@ namespace Wino.Core.Domain.Enums;
 /// </summary>
 public enum ProviderFeature
 {
+    /// <summary>
+    /// Outlook's mailbox settings permission (MailboxSettings.ReadWrite). It covers the Inbox rules under Mail filters and
+    /// the automatic replies; the name stays for the stored value.
+    /// </summary>
     MailFilters = 1,
 
     /// <summary>

@@ -140,6 +140,8 @@ public static class WinoViewModelRegistration
         services.AddTransient<SignatureManagementPageViewModel>();
         services.AddTransient<SignatureAndEncryptionPageViewModel>();
         services.AddTransient<MailFiltersPageViewModel>();
+        services.AddTransient<AutomaticRepliesPageViewModel>();
+        services.AddSingleton<AutomaticReplyNoticeDismissals>();
         services.AddTransient<MailFilterEditorPageViewModel>();
         services.AddTransient<EmailTemplatesPageViewModel>();
         services.AddTransient<CreateEmailTemplatePageViewModel>();

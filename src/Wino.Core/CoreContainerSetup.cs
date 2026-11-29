@@ -79,7 +79,8 @@ public static class CoreContainerSetup
             provider.GetRequiredService<IWinoLogger>(),
             provider.GetRequiredService<ApplicationRuntimeInitialization>().InitializeAsync,
             provider.GetRequiredService<ApplicationRuntimeInitialization>().RunBackgroundStartupAsync,
-            provider.GetRequiredService<ISyncCoordinator>()));
+            provider.GetRequiredService<ISyncCoordinator>(),
+            provider.GetRequiredService<IAutomaticReplyService>()));
 
         services.AddTransient<IWinoRequestProcessor, WinoRequestProcessor>();
         services.AddTransient<IWinoRequestDelegator, WinoRequestDelegator>();
@@ -89,6 +90,7 @@ public static class CoreContainerSetup
         services.AddSingleton<Wino.Agent.Runtime.Ports.IAgentPlanExecutor>(provider => provider.GetRequiredService<Services.Assistant.AgentPlanExecutor>());
         services.AddTransient<IMailFilterExecutor, MailFilterExecutor>();
         services.AddTransient<IMailFilterProviderService, MailFilterProviderService>();
+        services.AddSingleton<IAutomaticReplyService, AutomaticReplyService>();
         services.AddTransient<IProviderFeatureAuthorizationService, ProviderFeatureAuthorizationService>();
         services.AddTransient<IMigrationAccountAuthorizationService, MigrationAccountAuthorizationService>();
         services.AddTransient<IAccountReauthenticationService, AccountReauthenticationService>();

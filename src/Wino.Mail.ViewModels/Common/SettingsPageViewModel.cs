@@ -298,6 +298,8 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
             case WinoPage.MailFiltersPage:
             case WinoPage.MailFilterEditorPage:
                 return Translator.MailFilters_Description;
+            case WinoPage.AutomaticRepliesPage:
+                return Translator.AutomaticReplies_Description;
             case WinoPage.SignatureManagementPage:
                 return Translator.SettingsSignature_Description;
             case WinoPage.ImapCalDavSettingsPage:

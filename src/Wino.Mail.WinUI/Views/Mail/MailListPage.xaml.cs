@@ -1090,6 +1090,12 @@ public sealed partial class MailListPage : MailListPageAbstract,
 
     private void SearchFilterFlyoutClosed(object sender, object e) => _filterFlyoutSearchBar = null;
 
+    private void AutomaticRepliesInfoBarClosed(InfoBar sender, InfoBarClosedEventArgs args)
+    {
+        if (args.Reason == InfoBarCloseReason.CloseButton)
+            ViewModel.AutomaticRepliesNotice.Dismiss();
+    }
+
     private void SearchFilterCancelClicked(object sender, RoutedEventArgs e) => SearchFilterFlyout.Hide();
 
     private async void SearchFilterSearchClicked(object sender, RoutedEventArgs e) => await ApplySearchFilterEditorAsync();
