@@ -639,6 +639,37 @@ public class NotificationBuilder : INotificationBuilder
 
     private async Task CreateSingleNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences = null)
     {
+        var builder = await BuildSingleMailNotificationAsync(mailItem, accountPreferences);
+
+        await ShowNotificationAsync(NotificationHostApplication.Mail, builder, mailItem.UniqueId.ToString(), accountPreferences);
+    }
+
+    /// <summary>
+    /// The toast for Windows to show when a snoozed conversation comes back, built like a new-mail toast with a
+    /// Back from snooze line. Null when the mail is gone or the notification settings keep it from showing then.
+    /// </summary>
+    internal async Task<AppNotification?> BuildScheduledMailSnoozeAsync(Guid mailUniqueId, DateTimeOffset deliveryTime, string tag)
+    {
+        var mailItem = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
+        if (mailItem?.AssignedFolder == null)
+            return null;
+
+        var account = await _accountService.GetAccountAsync(mailItem.AssignedFolder.MailAccountId).ConfigureAwait(false);
+        var accountPreferences = account?.Preferences;
+
+        if (!_notificationPolicyService.Evaluate(NotificationKind.Mail, accountPreferences, deliveryTime).ShouldDeliver)
+            return null;
+
+        var builder = await BuildSingleMailNotificationAsync(mailItem, accountPreferences).ConfigureAwait(false);
+        builder.SetAttributionText(Translator.MailListGroup_BackFromSnooze);
+
+        var notification = builder.BuildNotification();
+        notification.Tag = tag;
+        return notification;
+    }
+
+    private async Task<AppNotificationBuilder> BuildSingleMailNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences)
+    {
         var settings = NotificationSettingsResolver.ResolveMail(_preferencesService, accountPreferences);
         var hidesContent = NotificationSettingsResolver.HidesNotificationContent(accountPreferences);
         var builder = CreateBuilder();
@@ -691,7 +722,7 @@ public class NotificationBuilder : INotificationBuilder
         builder.AddButton(CreateDismissButton());
         SetSound(builder, settings.Sound);
 
-        await ShowNotificationAsync(NotificationHostApplication.Mail, builder, mailItem.UniqueId.ToString(), accountPreferences);
+        return builder;
     }
 
     /// <summary>

@@ -46,6 +46,7 @@ public partial class MailService : BaseDatabaseService, IMailService
     private readonly IPreferencesService _preferencesService;
     private readonly ISentMailReceiptService _sentMailReceiptService;
     private readonly IMailCategoryService _mailCategoryService;
+    private readonly IMailSnoozeService _mailSnoozeService;
     private readonly IMailProviderRegistry _providers;
     private readonly IWinoAccountProfileService _winoAccountProfileService;
     private readonly IMailIntelligenceStore _localIntelligenceStore;
@@ -66,8 +67,10 @@ public partial class MailService : BaseDatabaseService, IMailService
                        IWinoAccountProfileService winoAccountProfileService = null,
                        IMailIntelligenceStore localIntelligenceStore = null,
                        DraftUpdateRegistry draftUpdates = null,
-                       IRecipientHistoryService recipientHistoryService = null) : base(databaseService, messenger)
+                       IRecipientHistoryService recipientHistoryService = null,
+                       IMailSnoozeService mailSnoozeService = null) : base(databaseService, messenger)
     {
+        _mailSnoozeService = mailSnoozeService;
         _providers = providers;
         _draftUpdates = draftUpdates;
         _recipientHistoryService = recipientHistoryService;
@@ -299,6 +302,26 @@ public partial class MailService : BaseDatabaseService, IMailService
         return await HydrateMailCopyAsync(mailCopy).ConfigureAwait(false);
     }
 
+    private const string SnoozeMatchClause =
+        "MailSnooze.MailAccountId = (SELECT SnoozeFolder.MailAccountId FROM MailItemFolder AS SnoozeFolder WHERE SnoozeFolder.Id = MailCopy.FolderId) " +
+        "AND ((COALESCE(MailSnooze.ThreadId, '') <> '' AND MailSnooze.ThreadId = MailCopy.ThreadId) " +
+        "OR (COALESCE(MailSnooze.ThreadId, '') = '' AND MailSnooze.MailCopyId = MailCopy.Id))";
+
+    /// <summary>
+    /// The snooze state a list query needs. Users who never snoozed pay nothing: the clauses are only added while a
+    /// snooze row exists. Search lists snoozed mail like any other.
+    /// </summary>
+    private async Task<MailListInitializationOptions> ApplySnoozeStateAsync(MailListInitializationOptions options)
+    {
+        if (_mailSnoozeService == null) return options;
+
+        await _mailSnoozeService.InitializeAsync().ConfigureAwait(false);
+
+        if (options.IsSearch || (!_mailSnoozeService.HasAny && !options.IsSnoozedView)) return options;
+
+        return options with { SnoozeNowUtc = DateTime.UtcNow };
+    }
+
     private static (string Query, object[] Parameters) BuildMailFetchQuery(
         MailListInitializationOptions options,
         bool pinnedOnly = false,
@@ -351,13 +374,42 @@ public partial class MailService : BaseDatabaseService, IMailService
                 break;
         }
 
+        // Due snoozes are listed with the pinned mails, so they are on the first page wherever their date is.
+        var snoozeNowUtc = options.SnoozeNowUtc;
+        if (options.IsSnoozedView)
+        {
+            whereClauses.Add($"EXISTS (SELECT 1 FROM MailSnooze WHERE {SnoozeMatchClause})");
+        }
+        else if (snoozeNowUtc is { } hiddenBeforeUtc)
+        {
+            whereClauses.Add($"NOT EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.SnoozedUntilUtc > ? AND {SnoozeMatchClause})");
+            parameters.Add(hiddenBeforeUtc);
+        }
+
+        var isSnoozeAware = snoozeNowUtc.HasValue && !options.IsSnoozedView;
         if (pinnedOnly)
         {
-            whereClauses.Add("MailCopy.IsPinned = 1");
+            if (isSnoozeAware)
+            {
+                whereClauses.Add($"(MailCopy.IsPinned = 1 OR EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.SnoozedUntilUtc <= ? AND {SnoozeMatchClause}))");
+                parameters.Add(snoozeNowUtc.Value);
+            }
+            else
+            {
+                whereClauses.Add("MailCopy.IsPinned = 1");
+            }
         }
         else if (unpinnedOnly)
         {
-            whereClauses.Add("MailCopy.IsPinned = 0");
+            if (isSnoozeAware)
+            {
+                whereClauses.Add($"(MailCopy.IsPinned = 0 AND NOT EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.SnoozedUntilUtc <= ? AND {SnoozeMatchClause}))");
+                parameters.Add(snoozeNowUtc.Value);
+            }
+            else
+            {
+                whereClauses.Add("MailCopy.IsPinned = 0");
+            }
         }
 
         // Focused filter
@@ -621,6 +673,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             throw new ArgumentException("The mail cursor does not match the requested sorting mode.", nameof(cursor));
 
         cancellationToken.ThrowIfCancellationRequested();
+        options = await ApplySnoozeStateAsync(options).ConfigureAwait(false);
         var stopwatch = Stopwatch.StartNew();
         var existingIds = options.ExistingUniqueIds?.Keys.ToHashSet() ?? [];
 
@@ -694,6 +747,8 @@ public partial class MailService : BaseDatabaseService, IMailService
         if (options.PreFetchMailCopies != null && !options.IsCategoryView)
             return ApplyOptionsToPreFetchedMails(options).Count;
 
+        options = await ApplySnoozeStateAsync(options).ConfigureAwait(false);
+
         var (query, parameters) = BuildMailFetchQuery(options, countOnly: true);
         var count = await Connection.ExecuteScalarAsync<int>(query, parameters).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
@@ -710,6 +765,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             return [];
 
         cancellationToken.ThrowIfCancellationRequested();
+        options = await ApplySnoozeStateAsync(options).ConfigureAwait(false);
         var (query, parameters) = BuildMailFetchQuery(
             options,
             pinnedOnly: true,

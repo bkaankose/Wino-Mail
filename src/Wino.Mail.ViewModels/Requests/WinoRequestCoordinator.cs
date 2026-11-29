@@ -32,7 +32,9 @@ public sealed class WinoRequestCoordinator(
     IMailTransferService mailTransferService,
     IProviderFeatureAuthorizationService featureAuthorization,
     IAccountService accountService,
-    Links.ConnectedItemsCoordinator? connectedItems = null)
+    Links.ConnectedItemsCoordinator? connectedItems = null,
+    MailTriageCoordinator? triage = null,
+    IMailSnoozeService? snoozeService = null)
 {
     private static readonly WinoRequestDelegationResult Cancelled = new(0, null);
 
@@ -48,10 +50,22 @@ public sealed class WinoRequestCoordinator(
             return Cancelled;
         }
 
+        // Snooze keeps its state on this device; nothing reaches the request pipeline.
+        if (MailTriageCoordinator.IsTriageOperation(request.Action))
+        {
+            if (triage is not null)
+                await triage.ExecuteAsync(request);
+
+            return Cancelled;
+        }
+
         var answered = await AnswerMailOperationAsync(request);
         if (answered is null) return Cancelled;
 
         var result = await requestDelegator.ExecuteWithResultAsync(answered);
+
+        if (result.Error is null)
+            await DropSnoozesOfMovedMailAsync(answered);
 
         if (result.Error is MailOperationDecisionRequiredException { Decision: MailOperationDecision.AuthorizeMailImport }
             && answered.MoveTargetFolder is { } target)
@@ -239,6 +253,27 @@ public sealed class WinoRequestCoordinator(
             ShowLockedMessage();
 
         return result;
+    }
+
+    /// <summary>A conversation that leaves its folder (archived, deleted, moved) also leaves the Back from snooze group.</summary>
+    private async Task DropSnoozesOfMovedMailAsync(MailOperationPreperationRequest request)
+    {
+        if (snoozeService is null || !snoozeService.HasAny) return;
+
+        if (request.Action is not (MailOperation.Archive or MailOperation.SoftDelete or MailOperation.HardDelete
+            or MailOperation.Move or MailOperation.MoveToJunk))
+        {
+            return;
+        }
+
+        try
+        {
+            await snoozeService.UnsnoozeAsync(request.MailItems, Core.Domain.Messaging.UI.MailSnoozeChangeReason.Dropped);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not remove the snooze of mail that left its folder.");
+        }
     }
 
     private void ShowLockedMessage()

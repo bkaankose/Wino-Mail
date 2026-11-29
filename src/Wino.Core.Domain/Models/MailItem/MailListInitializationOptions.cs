@@ -33,4 +33,15 @@ public record MailListInitializationOptions(IReadOnlyList<IMailItemFolder> Folde
     public MailSenderKind SenderKind { get; init; }
     public bool ExcludeDrafts { get; init; }
     public bool IsCategoryView => CategoryIds?.Count > 0;
+
+    /// <summary>Lists only snoozed and back-from-snooze conversations of <see cref="Folders"/>.</summary>
+    public bool IsSnoozedView { get; init; }
+
+    /// <summary>
+    /// Set by the mail service while any conversation is snoozed: the moment that decides which snoozes still hide
+    /// their conversation and which ones have come back.
+    /// </summary>
+    public DateTime? SnoozeNowUtc { get; init; }
+
+    public bool IsSearch => !string.IsNullOrWhiteSpace(SearchQuery) || !string.IsNullOrWhiteSpace(Sender) || !string.IsNullOrWhiteSpace(Subject);
 }

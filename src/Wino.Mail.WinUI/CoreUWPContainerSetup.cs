@@ -51,7 +51,7 @@ public static class CoreUWPContainerSetup
             MicrosoftStore: true, RemoteNotifications: false, KeyboardShortcuts: true, FileBackup: true, Purchases: true,
             AppModeTaskbarIdentity: true, PointerHover: true, MailListDensity: true, PresentationDetection: true,
             ConfigurableSyncIntervals: true, BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, WidgetsAndLiveTiles: true,
-            AttachmentSecurityCheck: true, VoiceControl: true, AppLock: true, FlaggedMailTaskView: true));
+            AttachmentSecurityCheck: true, VoiceControl: true, AppLock: true, FlaggedMailTaskView: true, MailTriage: true));
         // The desktop socket (Wino.PushRelay.Socket): the key is a DPAPI-protected file. ApplicationRuntimeInitialization
         // starts the socket after the relay registration in background startup.
         services.AddSingleton<IPushRelaySocketKeyStore, ProtectedFilePushRelaySocketKeyStore>();
@@ -94,5 +94,6 @@ public static class CoreUWPContainerSetup
         services.AddTransient<INotificationBuilder, NotificationBuilder>();
         services.AddSingleton<CalendarReminderToastPlan>();
         services.AddSingleton<CalendarReminderToastScheduler>();
+        services.AddSingleton<MailSnoozeToastScheduler>();
     }
 }

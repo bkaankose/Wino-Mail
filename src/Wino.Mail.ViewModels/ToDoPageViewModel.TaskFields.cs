@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Reminders;
 using Wino.Core.Domain.Models.Tasks;
 using Wino.Core.Requests;
 using Wino.Core.Requests.Tasks;
@@ -23,17 +24,13 @@ public partial class ToDoPageViewModel
 {
     /// <summary>The reminder a preset stands for, in local time; null for "none" or an unknown preset.</summary>
     public static DateTime? ReminderPresetLocal(string preset, DateTime nowLocal)
-    {
-        var morning = TimeSpan.FromHours(TaskFields.DefaultReminderHour);
-        return preset switch
+        => preset switch
         {
-            // The next full hour at least three hours away, as other task apps place "later today".
-            "latertoday" => nowLocal.Date.AddHours(nowLocal.Hour + 3 + (nowLocal.Minute > 0 ? 1 : 0)),
-            "tomorrow" => nowLocal.Date.AddDays(1) + morning,
-            "nextweek" => nowLocal.Date.AddDays(7) + morning,
+            "latertoday" => SnoozePresets.Resolve(SnoozePresetKind.LaterToday, nowLocal),
+            "tomorrow" => SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, nowLocal),
+            "nextweek" => SnoozePresets.Resolve(SnoozePresetKind.NextWeek, nowLocal),
             _ => null
         };
-    }
 
     [RelayCommand]
     private Task SetReminderPresetAsync(string preset)

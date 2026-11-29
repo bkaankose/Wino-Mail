@@ -9,6 +9,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.Menus;
+using Wino.Core.Domain.Models.Reminders;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.Controls.Core.ContextFlyout;
 using Wino.Mail.WinUI.Controls;
@@ -70,6 +71,18 @@ internal static class MailContextFlyoutBuilder
 
             if (IsFocusedInboxMoveOperation(action.Operation))
             {
+                continue;
+            }
+
+            if (action.Operation == MailOperation.Snooze)
+            {
+                MailOperationMenuItem? unsnoozeAction = null;
+                if (index + 1 < actions.Count && actions[index + 1].Operation == MailOperation.Unsnooze)
+                {
+                    unsnoozeAction = actions[++index];
+                }
+
+                items.Add(CreateSnoozeItem(action, unsnoozeAction, shortcutResolver, selected));
                 continue;
             }
 
@@ -201,6 +214,59 @@ internal static class MailContextFlyoutBuilder
             Shortcut = shortcutResolver.Resolve(action.Operation),
             AutomationId = $"MailContextOperation_{action.Operation}"
         };
+
+    /// <summary>
+    /// The Snooze submenu: Unsnooze for a snoozed conversation, the presets with their time at the trailing edge, and
+    /// the custom date and time, which opens the snooze dialog at its pickers.
+    /// </summary>
+    private static ContextFlyoutSubMenuEntry CreateSnoozeItem(
+        MailOperationMenuItem snoozeAction,
+        MailOperationMenuItem? unsnoozeAction,
+        ContextFlyoutShortcutResolver shortcutResolver,
+        Action<MailContextFlyoutSelection> selected)
+    {
+        var children = new List<ContextFlyoutMenuEntry>();
+
+        if (unsnoozeAction != null)
+        {
+            children.Add(CreateOperationItem(unsnoozeAction, shortcutResolver, selected));
+            AddSeparatorIfNeeded(children);
+        }
+
+        var now = DateTime.Now;
+        foreach (var preset in SnoozePresets.ForMail(now))
+        {
+            var untilUtc = DateTime.SpecifyKind(preset.Local, DateTimeKind.Local).ToUniversalTime();
+            children.Add(new ContextFlyoutCommandEntry
+            {
+                Text = preset.Title,
+                SearchKeywords = Translator.MailOperation_Snooze,
+                Icon = CreateIcon(WinoIconGlyph.Clock),
+                Shortcut = new ContextFlyoutShortcut(SnoozePresets.FormatShort(preset.Local, now)),
+                Command = CreateCommand(() => selected(new MailContextFlyoutSelection(Operation: snoozeAction, SnoozeUntilUtc: untilUtc))),
+                AutomationId = $"MailContextSnooze_{preset.Kind}"
+            });
+        }
+
+        AddSeparatorIfNeeded(children);
+        children.Add(new ContextFlyoutCommandEntry
+        {
+            Text = Translator.ToDoPage_ReminderPickDateTime,
+            SearchKeywords = Translator.MailOperation_Snooze,
+            Icon = CreateIcon(WinoIconGlyph.Calendar),
+            Command = CreateCommand(() => selected(new MailContextFlyoutSelection(Operation: snoozeAction, SnoozePickCustom: true))),
+            AutomationId = "MailContextSnooze_PickDateTime"
+        });
+
+        return new ContextFlyoutSubMenuEntry
+        {
+            Text = XamlHelpers.GetOperationString(MailOperation.Snooze),
+            Icon = CreateIcon(WinoIconGlyph.Clock),
+            IsEnabled = snoozeAction.IsEnabled,
+            Items = children,
+            AutomationId = "MailContextSnooze"
+        };
+    }
 
     private static ContextFlyoutSubMenuEntry CreateMoveItem(
         MailOperationMenuItem moveAction,
@@ -424,4 +490,6 @@ internal sealed record MailContextFlyoutSelection(
     bool? PinState = null,
     bool CreateTestNotification = false,
     IMailItemFolder? MoveTargetFolder = null,
-    bool OpenAssistant = false);
+    bool OpenAssistant = false,
+    DateTime? SnoozeUntilUtc = null,
+    bool SnoozePickCustom = false);

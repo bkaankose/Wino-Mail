@@ -34,6 +34,14 @@ public interface IMailDialogService : IDialogServiceBase
     Task<bool> ShowHardDeleteConfirmationAsync();
 
     /// <summary>
+    /// Asks until when conversations are snoozed: a preset or a picked date and time in the future. A head without
+    /// the dialog returns null, and nothing is snoozed.
+    /// </summary>
+    /// <param name="startAtCustomTime">Focus starts on the date and time pickers instead of the presets.</param>
+    /// <returns>The wake time in UTC, or null when the user cancels.</returns>
+    Task<DateTime?> ShowSnoozeDialogAsync(bool startAtCustomTime) => Task.FromResult<DateTime?>(null);
+
+    /// <summary>
     /// Edits the reminders of an event: any number, each a value and unit before or after the start.
     /// Heads without the editor keep this default, and the caller keeps its reminders.
     /// </summary>

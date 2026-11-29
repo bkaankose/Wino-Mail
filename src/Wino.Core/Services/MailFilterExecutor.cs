@@ -18,7 +18,8 @@ public class MailFilterExecutor(
     IFolderService folderService,
     IWinoRequestProcessor requestProcessor,
     IWinoRequestDelegator requestDelegator,
-    IAppLockService appLock) : IMailFilterExecutor
+    IAppLockService appLock,
+    IMailSnoozeService snoozeService = null) : IMailFilterExecutor
 {
     private readonly ILogger _logger = Log.ForContext<MailFilterExecutor>();
 
@@ -116,6 +117,14 @@ public class MailFilterExecutor(
                     message.Id,
                     accountId);
                 continue;
+            }
+
+            // A new mail from someone else ends the snooze of its conversation; it shows with a normal notification.
+            if (snoozeService != null
+                && !string.IsNullOrWhiteSpace(message.ThreadId)
+                && sourceFolder.SpecialFolderType is not (SpecialFolderType.Sent or SpecialFolderType.Draft))
+            {
+                await snoozeService.EndForThreadAsync(accountId, message.ThreadId).ConfigureAwait(false);
             }
 
             var filters = await mailFilterService

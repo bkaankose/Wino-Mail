@@ -17,4 +17,7 @@ public interface IMailListSourceItem : INotifyPropertyChanged
     string NameSortKey { get; }
 
     bool IsPinned { get; }
+
+    /// <summary>The item's snooze time came; the list shows it in a group above the pinned items.</summary>
+    bool IsBackFromSnooze => false;
 }

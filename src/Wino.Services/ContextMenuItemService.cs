@@ -12,7 +12,10 @@ using Wino.Services.Interfaces;
 
 namespace Wino.Services;
 
-public class ContextMenuItemService(IMailProviderRegistry providers) : IContextMenuItemService
+public class ContextMenuItemService(
+    IMailProviderRegistry providers,
+    IMailSnoozeService snoozeService = null,
+    IPlatformCapabilities capabilities = null) : IContextMenuItemService
 {
     public virtual IEnumerable<FolderOperationMenuItem> GetFolderContextMenuActions(bool isSticky, bool isSystemFolder, bool canRenameAndDelete = true, bool canCreateSubFolder = true, bool canEmpty = true)
     {
@@ -126,6 +129,8 @@ public class ContextMenuItemService(IMailProviderRegistry providers) : IContextM
             operationList.AddRange(flagsOperations);
         }
 
+        AddSnoozeActions(operationList, selectedItems, isSecondary: false);
+
         // Ignore
         if (!isDraftOrSent)
             operationList.Add(MailOperationMenuItem.Create(MailOperation.Ignore));
@@ -204,6 +209,8 @@ public class ContextMenuItemService(IMailProviderRegistry providers) : IContextM
         else if (!mailItem.IsDraft && mailItem.AssignedFolder.SpecialFolderType != SpecialFolderType.Sent && mailItem.AssignedAccount?.ProviderType != MailProviderType.POP3)
             actionList.Add(MailOperationMenuItem.Create(MailOperation.MoveToJunk, true, true));
 
+        AddSnoozeActions(actionList, new[] { mailItem }, isSecondary: true);
+
         if (IsFocusedInboxMail(mailItem))
         {
             var moveOperation = mailItem.IsFocused ? MailOperation.MoveToOther : MailOperation.MoveToFocused;
@@ -215,6 +222,32 @@ public class ContextMenuItemService(IMailProviderRegistry providers) : IContextM
 
         return actionList;
     }
+
+    /// <summary>
+    /// Snooze for conversations that can come back to a folder, and Unsnooze when every selected conversation is
+    /// snoozed. Offered only where the head can ask for the time.
+    /// </summary>
+    private void AddSnoozeActions(List<MailOperationMenuItem> operationList, IReadOnlyCollection<MailCopy> selectedItems, bool isSecondary)
+    {
+        if (capabilities?.MailTriage != true || snoozeService == null || selectedItems.Count == 0)
+            return;
+
+        // A conversation row also carries the user's own replies from Sent; the snooze is keyed by the conversation.
+        var snoozable = selectedItems.Where(CanSnooze).ToList();
+        if (snoozable.Count == 0)
+            return;
+
+        operationList.Add(MailOperationMenuItem.Create(MailOperation.Snooze, true, isSecondary));
+
+        if (snoozable.All(item => snoozeService.Find(item) != null))
+            operationList.Add(MailOperationMenuItem.Create(MailOperation.Unsnooze, true, isSecondary));
+    }
+
+    private static bool CanSnooze(MailCopy mail)
+        => mail != null
+           && !mail.IsDraft
+           && (!string.IsNullOrWhiteSpace(mail.ThreadId) || !string.IsNullOrWhiteSpace(mail.Id))
+           && mail.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Draft or SpecialFolderType.Sent or SpecialFolderType.Deleted or SpecialFolderType.Junk);
 
     private static MailOperationMenuItem CreateQuickAction(MailOperation operation)
         => MailOperationMenuItem.Create(operation, placement: MailOperationMenuPlacement.QuickActions);

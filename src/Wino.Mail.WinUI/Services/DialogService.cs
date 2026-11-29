@@ -171,6 +171,18 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
 
 
 
+    public async Task<DateTime?> ShowSnoozeDialogAsync(bool startAtCustomTime)
+    {
+        var dialog = new SnoozeMailDialog(startAtCustomTime)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.SelectedUntilUtc;
+    }
+
     public Task<bool> ShowHardDeleteConfirmationAsync()
         => ShowWinoCustomMessageDialogAsync(Translator.DialogMessage_HardDeleteConfirmationMessage,
                                            Translator.DialogMessage_HardDeleteConfirmationTitle,

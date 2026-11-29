@@ -39,6 +39,8 @@ public static class MailOperationDisplay
         MailOperation.Navigate => Translator.MailOperation_Navigate,
         MailOperation.CreateTask => Translator.MailOperation_CreateTask,
         MailOperation.CreateEvent => Translator.MailOperation_CreateEvent,
+        MailOperation.Snooze => Translator.MailOperation_Snooze,
+        MailOperation.Unsnooze => Translator.MailOperation_Unsnooze,
         _ => string.Empty
     };
 
@@ -70,6 +72,7 @@ public static class MailOperationDisplay
         MailOperation.MoveToOther or MailOperation.AlwaysMoveToOther => WinoIconGlyph.Inbox,
         MailOperation.CreateTask => WinoIconGlyph.TaskList,
         MailOperation.CreateEvent => WinoIconGlyph.Calendar,
+        MailOperation.Snooze or MailOperation.Unsnooze => WinoIconGlyph.Clock,
         _ => WinoIconGlyph.None
     };
 

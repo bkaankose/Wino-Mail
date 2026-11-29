@@ -81,4 +81,10 @@ public interface IPlatformCapabilities
 
     /// <summary>The To Do page shows the Flagged mail view. A head turns it on once it renders that view.</summary>
     bool FlaggedMailTaskView => false;
+
+    /// <summary>
+    /// The head asks for a snooze time and confirms blocking a sender, so the mail menus offer Snooze and Block sender.
+    /// A head turns it on once it has both dialogs.
+    /// </summary>
+    bool MailTriage => false;
 }

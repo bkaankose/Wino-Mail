@@ -49,7 +49,7 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
     {
         foreach (var item in items.OfType<IBaseFolderMenuItem>())
         {
-            if (item is IMailCategoryMenuItem || item is IMergedMailCategoryMenuItem)
+            if (item is IMailCategoryMenuItem || item is IMergedMailCategoryMenuItem || item is ISnoozedMenuItem)
                 continue;
 
             yield return item;
@@ -80,8 +80,8 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
     {
         var rootItems = this.ToList();
 
-        value = rootItems.OfType<IBaseFolderMenuItem>()
-                .FirstOrDefault(a => a.HandlingFolders.Any(b => b.MailAccountId == accountId && b.SpecialFolderType == specialFolderType)) as FolderMenuItem;
+        value = rootItems.OfType<FolderMenuItem>()
+                .FirstOrDefault(a => a.HandlingFolders.Any(b => b.MailAccountId == accountId && b.SpecialFolderType == specialFolderType));
 
         return value != null;
     }
@@ -145,8 +145,8 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
     {
         var rootItems = this.ToList();
 
-        value = rootItems.OfType<IBaseFolderMenuItem>()
-                .FirstOrDefault(a => a.HandlingFolders.Any(b => b.MailAccountId == accountId && b.SpecialFolderType == specialFolderType)) as FolderMenuItem;
+        value = rootItems.OfType<FolderMenuItem>()
+                .FirstOrDefault(a => a.HandlingFolders.Any(b => b.MailAccountId == accountId && b.SpecialFolderType == specialFolderType));
 
         return value != null;
     }
@@ -271,7 +271,7 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
     {
         // Check root-level items.
         var rootItem = this.OfType<IBaseFolderMenuItem>()
-            .Where(a => a is not IMailCategoryMenuItem && a is not IMergedMailCategoryMenuItem)
+            .Where(a => a is not IMailCategoryMenuItem && a is not IMergedMailCategoryMenuItem && a is not ISnoozedMenuItem)
             .FirstOrDefault(a => a.HandlingFolders.Any(b => b.Id == folderId));
 
         if (rootItem != null)
@@ -295,6 +295,38 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Shows, updates or removes the Snoozed entry after the root folders. Returns the entry that was removed, if any.
+    /// Must run on the UI thread.
+    /// </summary>
+    public ISnoozedMenuItem UpdateSnoozedMenuItem(ISnoozedMenuItem replacement, int snoozedCount)
+    {
+        var existing = this.OfType<ISnoozedMenuItem>().FirstOrDefault();
+
+        if (snoozedCount <= 0)
+        {
+            if (existing != null)
+                Remove(existing);
+
+            return existing;
+        }
+
+        if (existing != null)
+        {
+            existing.SnoozedCount = snoozedCount;
+            return null;
+        }
+
+        if (replacement == null)
+            return null;
+
+        // Directly after the root folders, before the favourite categories and the Categories and More groups.
+        var lastRootFolder = this.LastOrDefault(item => item is FolderMenuItem { Parameter.Id: var id } && id != Guid.Empty || item is MergedAccountFolderMenuItem);
+        var insertIndex = lastRootFolder == null ? Count : IndexOf(lastRootFolder) + 1;
+        Insert(insertIndex, replacement);
+        return null;
     }
 
     private void ClearFolderAreaMenuItems()

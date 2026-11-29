@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Input;
+using Serilog;
+using Wino.Core.Domain;
+using Wino.Core.Domain.Entities.Mail;
+using Wino.Core.Domain.Extensions;
+using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.UI;
+using Wino.Mail.ViewModels.Data;
+using Wino.Mail.ViewModels.MenuItems.Contracts;
+
+namespace Wino.Mail.ViewModels;
+
+/// <summary>
+/// Snoozed conversations leave the folder lists until their time and come back in the Back from snooze group. The
+/// query hides them; this part keeps a loaded list in step with snooze changes and runs the Snoozed view.
+/// </summary>
+public partial class MailListPageViewModel
+{
+    private readonly IMailSnoozeService _snoozeService;
+
+    public bool IsSnoozedView => ActiveFolder is ISnoozedMenuItem;
+
+    public string EmptyFolderText => IsSnoozedView ? Translator.MailSnooze_EmptyTitle : Translator.NoMessageEmptyFolder;
+
+    public bool IsSnoozedEmptyDescriptionVisible => IsSnoozedView && IsFolderEmpty;
+
+    private void ApplySnoozeState(MailItemViewModel item)
+    {
+        if (_snoozeService == null || item?.MailCopy == null) return;
+
+        item.ApplySnooze(_snoozeService.Find(item.MailCopy), DateTime.UtcNow);
+    }
+
+    /// <summary>A live-added mail joins the Snoozed view only when snoozed, and any other folder only when not hidden.</summary>
+    private bool MatchesSnoozeView(MailCopy mail)
+    {
+        if (_snoozeService == null || mail == null) return true;
+
+        var snooze = _snoozeService.Find(mail);
+        if (IsSnoozedView) return snooze != null;
+
+        return snooze == null || IsInSearchMode || snooze.IsDue(DateTime.UtcNow);
+    }
+
+    /// <summary>Hide on the Back from snooze header: the conversations return to their date position.</summary>
+    [RelayCommand]
+    private async Task HideBackFromSnoozeAsync()
+    {
+        var folder = ActiveFolder;
+        if (_snoozeService == null || folder == null) return;
+
+        var accountIds = folder.HandlingFolders.Select(handlingFolder => handlingFolder.MailAccountId).Distinct().ToList();
+
+        try
+        {
+            await _snoozeService.ClearDueAsync(accountIds);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not hide the Back from snooze group.");
+        }
+    }
+
+    private void ClearBackFromSnoozeOnOpen(MailItemViewModel item)
+    {
+        if (_snoozeService == null || item?.IsBackFromSnooze != true) return;
+
+        _ = ClearBackFromSnoozeAsync(item.MailCopy);
+    }
+
+    private async Task ClearBackFromSnoozeAsync(MailCopy mail)
+    {
+        try
+        {
+            await _snoozeService.UnsnoozeAsync(new[] { mail }, MailSnoozeChangeReason.Cleared).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not clear the Back from snooze state of an opened mail.");
+        }
+    }
+
+    public async void Receive(MailSnoozeChanged message)
+    {
+        try
+        {
+            await ApplySnoozeChangeAsync(message);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not apply a snooze change to the mail list.");
+        }
+    }
+
+    private async Task ApplySnoozeChangeAsync(MailSnoozeChanged message)
+    {
+        var folder = ActiveFolder;
+        if (folder == null || message.Rows.Count == 0) return;
+
+        var listedAccounts = folder.HandlingFolders.Select(handlingFolder => handlingFolder.MailAccountId).ToHashSet();
+        if (!message.AccountIds.Any(listedAccounts.Contains)) return;
+
+        var isRemoval = message.Reason is MailSnoozeChangeReason.Unsnoozed
+            or MailSnoozeChangeReason.Cleared
+            or MailSnoozeChangeReason.Ended
+            or MailSnoozeChangeReason.Dropped;
+        var now = DateTime.UtcNow;
+        var matched = new List<MailCopy>();
+
+        await ExecuteUIThread(() =>
+        {
+            foreach (var item in ((IEnumerable<MailItemViewModel>)MailCollection.Items).ToList())
+            {
+                var mail = item.MailCopy;
+                if (mail == null) continue;
+
+                var accountId = MailConversationIdentity.AccountId(mail);
+                var row = message.Rows.FirstOrDefault(snooze => snooze.Matches(accountId, mail));
+                if (row == null) continue;
+
+                matched.Add(mail);
+                item.ApplySnooze(isRemoval ? null : row, now);
+            }
+        });
+
+        var isSnoozedView = IsSnoozedView;
+        var isSearch = IsInSearchMode;
+
+        switch (message.Reason)
+        {
+            case MailSnoozeChangeReason.Snoozed when isSnoozedView:
+                await InitializeFolderAsync();
+                break;
+            case MailSnoozeChangeReason.Snoozed when !isSearch:
+                if (matched.Count > 0)
+                    await MailCollection.RemoveRangeAsync(matched);
+                break;
+            case MailSnoozeChangeReason.Unsnoozed or MailSnoozeChangeReason.Ended or MailSnoozeChangeReason.Cleared or MailSnoozeChangeReason.Dropped when isSnoozedView:
+                if (matched.Count > 0)
+                    await MailCollection.RemoveRangeAsync(matched);
+                break;
+            case MailSnoozeChangeReason.Unsnoozed or MailSnoozeChangeReason.Ended or MailSnoozeChangeReason.Woke when !isSnoozedView && !isSearch:
+                // The conversations were left out of the query; only a reload brings them back.
+                await InitializeFolderAsync();
+                break;
+        }
+
+        await ExecuteUIThread(NotifyItemFoundState);
+    }
+}

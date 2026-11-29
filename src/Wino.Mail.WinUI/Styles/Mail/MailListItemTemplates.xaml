@@ -225,6 +225,15 @@
                             Text="{x:Bind ReadReceiptDisplayText, Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
                             Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ReadReceiptDisplayText), Mode=OneWay}" />
+                        <coreControls:WinoFontIcon
+                            x:Name="SnoozeIndicatorIcon"
+                            VerticalAlignment="Center"
+                            x:Load="{x:Bind IsSnoozed, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind SnoozeIndicatorText, Mode=OneWay}"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Icon="Clock"
+                            ToolTipService.ToolTip="{x:Bind SnoozeIndicatorText, Mode=OneWay}" />
                         <ContentPresenter
                             x:Name="AttachmentSymbolPresenter"
                             VerticalAlignment="Center"
@@ -383,6 +392,15 @@
                             Text="{x:Bind ReadReceiptDisplayText, Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
                             Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ReadReceiptDisplayText), Mode=OneWay}" />
+                        <coreControls:WinoFontIcon
+                            x:Name="SnoozeIndicatorIcon"
+                            VerticalAlignment="Center"
+                            x:Load="{x:Bind IsSnoozed, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind SnoozeIndicatorText, Mode=OneWay}"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Icon="Clock"
+                            ToolTipService.ToolTip="{x:Bind SnoozeIndicatorText, Mode=OneWay}" />
                         <ContentPresenter
                             x:Name="AttachmentSymbolPresenter"
                             VerticalAlignment="Center"
@@ -567,6 +585,15 @@
                                 Text="{x:Bind ReadReceiptDisplayText, Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis"
                                 Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ReadReceiptDisplayText), Mode=OneWay}" />
+                            <coreControls:WinoFontIcon
+                                x:Name="SnoozeIndicatorIcon"
+                                VerticalAlignment="Center"
+                                x:Load="{x:Bind IsSnoozed, Mode=OneWay}"
+                                AutomationProperties.Name="{x:Bind SnoozeIndicatorText, Mode=OneWay}"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Icon="Clock"
+                                ToolTipService.ToolTip="{x:Bind SnoozeIndicatorText, Mode=OneWay}" />
                             <ContentPresenter
                                 x:Name="AttachmentSymbolPresenter"
                                 VerticalAlignment="Center"

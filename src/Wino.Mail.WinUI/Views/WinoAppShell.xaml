@@ -71,6 +71,7 @@
                 SharedAccountMenuTemplate="{StaticResource SharedAccountMenuTemplate}"
                 SharedCompactAccountMenuTemplate="{StaticResource SharedCompactAccountMenuTemplate}"
                 ShellSectionHeaderTemplate="{StaticResource ShellSectionHeaderTemplate}"
+                SnoozedMenuTemplate="{StaticResource SnoozedMenuTemplate}"
                 UngroupedCalendarTemplate="{StaticResource UngroupedCalendarTemplate}" />
         </ResourceDictionary>
     </Page.Resources>

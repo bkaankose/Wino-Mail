@@ -34,7 +34,8 @@ public sealed record MailRowContent(
     bool IsThreadExpanded,
     string? AccountColorHex,
     string? AccountNickname,
-    string AccessibilityText);
+    string AccessibilityText,
+    string SnoozeText = "");
 
 /// <summary>
 /// Shared presentation rules for native mail lists and readers: thread aggregation, sender and subject
@@ -139,6 +140,10 @@ public static class MailRowPresentation
         if (item.IsDraft) accessible.Add(Translator.Draft);
         if (threadCount > 1) accessible.Add(threadCount.ToString(Culture));
 
+        var snoozed = leaves.FirstOrDefault(static leaf => leaf.IsSnoozed);
+        var snoozeText = snoozed?.SnoozeIndicatorText ?? string.Empty;
+        if (snoozeText.Length > 0) accessible.Add(snoozeText);
+
         return new MailRowContent(
             Kind(row.Kind),
             party.IsDraft && string.IsNullOrWhiteSpace(party.FromName)
@@ -159,7 +164,8 @@ public static class MailRowPresentation
             row.IsExpanded,
             item.AccountColorHex,
             item.AccountNickname,
-            string.Join(", ", accessible.Where(static part => !string.IsNullOrWhiteSpace(part))));
+            string.Join(", ", accessible.Where(static part => !string.IsNullOrWhiteSpace(part))),
+            snoozeText);
     }
 
     /// <summary>Windows XamlHelpers.GetSenderDisplayName: "Name &lt;address&gt;" when the privacy setting asks for it.</summary>
@@ -220,6 +226,7 @@ public static class MailRowPresentation
     {
         if (key is MailListProjectionGroupKey projected)
         {
+            if (projected.IsBackFromSnooze) return Translator.MailListGroup_BackFromSnooze;
             if (projected.IsPinned) return Translator.FolderCustomization_SectionPinned;
             key = projected.Value;
         }

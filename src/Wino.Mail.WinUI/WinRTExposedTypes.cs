@@ -98,6 +98,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(MergedAccountFolderMenuItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailCategoryMenuItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MergedMailCategoryMenuItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SnoozedMenuItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(MergedSnoozedMenuItem))]
 
 // Types the Release build of Wino.Mail.ViewModels generated for itself while it still carried
 // CsWinRT. They are listed to keep the marshalling data the app shipped with.

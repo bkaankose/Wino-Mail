@@ -382,6 +382,43 @@
         </coreControls:WinoNavigationViewItem>
     </DataTemplate>
 
+    <DataTemplate x:Key="SnoozedMenuTemplate" x:DataType="menuitems:SnoozedMenuItemBase">
+        <coreControls:WinoNavigationViewItem
+            MinHeight="40"
+            AutomationProperties.AutomationId="SnoozedMenuItem"
+            AutomationProperties.Name="{x:Bind FolderName, Mode=OneWay}"
+            DataContext="{x:Bind}"
+            FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightByChildSelectedState(IsSelected), Mode=OneWay}"
+            IsSelected="{x:Bind IsSelected, Mode=TwoWay}"
+            SelectsOnInvoked="True"
+            ToolTipService.ToolTip="{x:Bind FolderName, Mode=OneWay}">
+            <muxc:NavigationViewItem.Icon>
+                <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Clock" />
+            </muxc:NavigationViewItem.Icon>
+            <muxc:NavigationViewItem.Content>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightBySyncState(IsSelected), Mode=OneWay}"
+                        Style="{StaticResource BodyTextBlockStyle}"
+                        Text="{x:Bind FolderName, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind SnoozedCount, Mode=OneWay}" />
+                </Grid>
+            </muxc:NavigationViewItem.Content>
+        </coreControls:WinoNavigationViewItem>
+    </DataTemplate>
+
     <DataTemplate x:Key="MergedMailCategoryMenuTemplate" x:DataType="menuitems:MergedMailCategoryMenuItem">
         <coreControls:WinoNavigationViewItem
             MinHeight="40"
