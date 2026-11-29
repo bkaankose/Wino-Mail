@@ -180,6 +180,24 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         // "folder NAME" invokes the first folder menu item with that name, as a sidebar click would.
         // "account TEXT" invokes the account menu item whose account name or address contains TEXT.
         Infrastructure.MacDebugBridge.Register("toolbar-commands", _ => Task.FromResult(_toolbar?.DumpCommands() ?? "no toolbar"));
+        // "sidepanes" prints the Daily briefing and Agenda state, "sidepanes toggle briefing|agenda" clicks a segment of the
+        // toolbar group and "sidepanes click X Y" posts a mouse click at a point of the window (top-left origin).
+        Infrastructure.MacDebugBridge.Register("sidepanes", args =>
+        {
+            if (args.Length >= 2 && args[0] == "toggle") _toolbar?.DebugToggleSidePane(args[1] == "agenda");
+            if (args.Length >= 3 && args[0] == "click" && View.Window is { ContentView: { } content } window
+                && double.TryParse(args[1], System.Globalization.CultureInfo.InvariantCulture, out var x)
+                && double.TryParse(args[2], System.Globalization.CultureInfo.InvariantCulture, out var y))
+            {
+                var point = new CoreGraphics.CGPoint(x, content.Frame.Height - y);
+                foreach (var type in new[] { NSEventType.LeftMouseDown, NSEventType.LeftMouseUp })
+                    NSApplication.SharedApplication.PostEvent(NSEvent.MouseEvent(type, point, 0, Foundation.NSProcessInfo.ProcessInfo.SystemUptime,
+                        window.WindowNumber, null, 0, 1, 1), false);
+            }
+            var surface = (_briefingOpen ? _briefingPanel?.View : _agendaOpen ? _agendaPanel?.View : null)?.Subviews.OfType<Extras.SidePanelSurfaceView>().FirstOrDefault();
+            return Task.FromResult($"briefing={_briefingOpen} agenda={_agendaOpen} monitor={_outsideClickMonitor is not null} material={surface?.UsesMaterial} "
+                + $"focus={View.Window?.FirstResponder?.GetType().Name} {_toolbar?.DumpSidePanes()}");
+        });
         Infrastructure.MacDebugBridge.Register("newmail", _ =>
         {
             var item = ViewModel.CurrentMenu?.Items.OfType<NewMailMenuItem>().FirstOrDefault();
@@ -710,7 +728,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         if (_agendaOpen != open && _agendaPanel is { } panel)
         {
             _agendaOpen = open;
-            if (!open && !(returnFocus && _toolbar?.FocusAgendaButton() == true)) ReleaseFocusBeforeHiding(panel.View);
+            if (!open && !(returnFocus && _toolbar?.FocusSidePanes() == true)) ReleaseFocusBeforeHiding(panel.View);
             panel.View.Hidden = !open;
             if (open) panel.Opened();
             else panel.Closed();
