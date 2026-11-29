@@ -977,7 +977,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/CompanionSettingsPage.xaml`, `src/Wino.Mail.MacOS/Infrastructure/MacStatusItemController.cs`
 
 ### Widgets and Live Tiles (Windows)
-- **What:** Four Windows widgets ("Wino Mail", "Wino Calendar", "Wino To Do", "Wino People") on the Widgets Board, and a Live Tile ("Show on the tile": Mail, Calendar, To Do; "Pin to Start"). The "Privacy" setting hides details for accounts that hide notification content.
+- **What:** Four Windows widgets ("Wino Mail", "Wino Calendar", "Wino To Do", "Wino People") on the Widgets Board, and Live Tiles on the Wino Mail, Wino Calendar and Wino To Do Start entries, each showing its own mode ("Show on the tile": Mail, Calendar, To Do; "Pin to Start" pins Wino Mail). The Mail tile shows the unread count when small or medium, the newest unread mail when wide, and the newest three with sender, subject and preview when large. The "Privacy" setting hides details for accounts that hide notification content.
 - **Where:** Windows only: Settings > General > Widgets / Live Tiles.
 - **Needs:** The Widgets Board needs Windows 11. Live Tiles show only on Windows 10's Start menu.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/WidgetsLiveTilesSettingsPage.xaml`, `src/Wino.WidgetHost/WinoWidgetProvider.cs`

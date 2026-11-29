@@ -19,7 +19,7 @@ namespace Wino.Mail.WinUI.Services.WidgetsAndTiles;
 
 /// <summary>
 /// Shows the companion's content on the Widgets Board (Windows 11), through the snapshot Wino.WidgetHost renders, and
-/// on the Wino Mail Live Tile (any Start menu that shows tiles). The app requests updates when content changes; requests are coalesced
+/// on the Wino Mail, Wino Calendar and Wino To Do Live Tiles (any Start menu that shows tiles). The app requests updates when content changes; requests are coalesced
 /// and run on the thread pool, and no failure reaches the caller. With both surfaces off, nothing is loaded.
 /// </summary>
 public sealed partial class WidgetsAndTilesService(
@@ -149,8 +149,8 @@ public sealed partial class WidgetsAndTilesService(
                 : null;
 
             // Without a built-in tile Start menu, a tile that was never written this session needs no clearing.
-            if (HasLiveTileStartMenu || tiles || _tileFingerprint != null)
-                LogChange(UpdateLiveTile(tiles ? snapshot : null, tileModes, showDetails));
+            if (HasLiveTileStartMenu || tiles || HasWrittenTiles)
+                LogChange(UpdateLiveTiles(tiles ? snapshot : null, tileModes, showDetails));
 
             if (AreWidgetsSupported && (widgets || !_widgetsTurnedOffWritten))
             {
