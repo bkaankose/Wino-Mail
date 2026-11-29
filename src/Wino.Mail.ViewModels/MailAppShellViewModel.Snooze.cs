@@ -45,7 +45,9 @@ public partial class MailAppShellViewModel
             if (accounts.Count == 0) return;
 
             var snoozes = await _snoozeService.GetAsync(accounts.Select(account => account.Id)).ConfigureAwait(false);
+            var nowUtc = DateTime.UtcNow;
             var count = snoozes
+                .Where(snooze => !snooze.IsDue(nowUtc))
                 .Select(snooze => $"{snooze.MailAccountId:N}:{snooze.ThreadId ?? snooze.MailCopyId}")
                 .Distinct(StringComparer.Ordinal)
                 .Count();

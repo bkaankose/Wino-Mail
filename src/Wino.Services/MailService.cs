@@ -379,7 +379,8 @@ public partial class MailService : BaseDatabaseService, IMailService
         var snoozeNowUtc = options.SnoozeNowUtc;
         if (options.IsSnoozedView)
         {
-            whereClauses.Add($"EXISTS (SELECT 1 FROM MailSnooze WHERE {SnoozeMatchClause})");
+            whereClauses.Add($"EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.SnoozedUntilUtc > ? AND {SnoozeMatchClause})");
+            parameters.Add(snoozeNowUtc ?? DateTime.UtcNow);
         }
         else if (snoozeNowUtc is { } hiddenBeforeUtc)
         {
