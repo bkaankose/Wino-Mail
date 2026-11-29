@@ -33,6 +33,75 @@
           android:layout_height="match_parent"
           android:orientation="vertical">
 
+        <!-- Find in message (Windows reader find box): the Move sheet's search pill with the match status, then
+             previous, next and close. Shown while the ViewModel's IsFindVisible is on. -->
+        <LinearLayout
+            android:id="@+id/reader_find_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/wino_space_s"
+            android:layout_marginTop="@dimen/wino_space_s"
+            android:layout_marginEnd="@dimen/wino_space_xs"
+            android:layout_marginBottom="@dimen/wino_space_xs"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+          <LinearLayout
+              style="@style/Widget.Wino.Mail.SheetSearch"
+              android:layout_width="0dp"
+              android:layout_weight="1"
+              android:layout_marginStart="0dp"
+              android:layout_marginEnd="@dimen/wino_space_2xs"
+              android:layout_marginBottom="0dp">
+
+            <com.winomail.presentation.WinoIconView
+                android:id="@+id/reader_find_glyph"
+                android:layout_width="@dimen/wino_m3_icon"
+                android:layout_height="@dimen/wino_m3_icon"
+                android:layout_marginEnd="@dimen/wino_m3_sheet_search_gap"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:textColor="@color/wino_text_secondary" />
+
+            <EditText
+                android:id="@+id/reader_find_query"
+                style="@style/Widget.Wino.Mail.SearchField"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="0dp"
+                android:layout_weight="1"
+                android:imeOptions="actionSearch|flagNoExtractUi" />
+
+            <TextView
+                android:id="@+id/reader_find_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/wino_space_s"
+                android:accessibilityLiveRegion="polite"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.WinoKit.Caption" />
+          </LinearLayout>
+
+          <ImageButton
+              android:id="@+id/reader_find_previous"
+              android:layout_width="@dimen/wino_m3_icon_button"
+              android:layout_height="@dimen/wino_m3_icon_button"
+              android:background="?attr/selectableItemBackgroundBorderless" />
+
+          <ImageButton
+              android:id="@+id/reader_find_next"
+              android:layout_width="@dimen/wino_m3_icon_button"
+              android:layout_height="@dimen/wino_m3_icon_button"
+              android:background="?attr/selectableItemBackgroundBorderless" />
+
+          <ImageButton
+              android:id="@+id/reader_find_close"
+              android:layout_width="@dimen/wino_m3_icon_button"
+              android:layout_height="@dimen/wino_m3_icon_button"
+              android:background="?attr/selectableItemBackgroundBorderless" />
+        </LinearLayout>
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"

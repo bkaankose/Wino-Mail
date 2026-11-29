@@ -119,6 +119,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         BuildPrivacy(view, context, viewModel, dispatcher);
         BuildInvitation(view, context, viewModel, dispatcher);
         BuildBody(view, viewModel);
+        BuildFind(view, context, viewModel, dispatcher);
 
         _bridge = Entry is { } current ? BridgeFor(current) : null;
         _bridge?.Attach(this);
@@ -715,6 +716,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         UpdateAccessibleMailContext(viewModel, string.Empty);
         var model = await reader.RenderAsync(request, cancellationToken);
         UpdateAccessibleMailContext(viewModel, model.AccessibleText);
+        viewModel.RefreshFind();
         if (html.Length == 0 && reader.GetLoadedBodyHtml() is { Length: > 0 } decrypted) html = decrypted;
         Observe(IntelligenceHtmlRenderedAsync(html));
         return model;
@@ -771,7 +773,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
     /// The ViewModel's message reader for the page's lifetime: it keeps the last message and hands it to the reader view
     /// that is on screen, so a view created later (rotation, returning to the pane) shows it too.
     /// </summary>
-    internal sealed class ReaderBridge : IMailMessageReader, IDisposable
+    internal sealed class ReaderBridge : IMailMessageReader, IMailMessageFinder, IDisposable
     {
         public const string StateKey = "mail-reader";
 
@@ -783,6 +785,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         {
             _viewModel = viewModel;
             viewModel.MessageReader = this;
+            viewModel.MessageFinder = this;
             viewModel.CloseRequested += CloseRequested;
         }
 
@@ -822,6 +825,11 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
             return await view.RenderAsync(request, cancellationToken);
         }
 
+        MailFindResult IMailMessageFinder.Find(string query, MailFindDirection direction)
+            => _view?.Find(query, direction) ?? new MailFindResult(-1, 0);
+
+        void IMailMessageFinder.ClearFind(bool keepSelection) => _view?.ClearFind(keepSelection);
+
         Task IMailMessageReader.ClearAsync()
         {
             Request = null;
@@ -834,6 +842,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         {
             _viewModel.CloseRequested -= CloseRequested;
             if (ReferenceEquals(_viewModel.MessageReader, this)) _viewModel.MessageReader = null;
+            if (ReferenceEquals(_viewModel.MessageFinder, this)) _viewModel.MessageFinder = null;
             _waiting?.TrySetCanceled();
             _view = null;
         }
