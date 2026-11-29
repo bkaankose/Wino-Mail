@@ -4,14 +4,15 @@ using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Mail;
 
-internal enum MailListEmptyState { FolderEmpty, NoSearchResult, NoOnlineSearchResult }
+internal enum MailListEmptyState { FolderEmpty, NoSearchResult, NoOnlineSearchResult, SnoozedEmpty }
 
-/// <summary>The empty list: a glyph from the icon font and one line of text (Adw.StatusPage takes icon names only).</summary>
+/// <summary>The empty list: a glyph from the icon font, one line of text and an optional description (Adw.StatusPage takes icon names only).</summary>
 internal sealed class MailListStates
 {
     private readonly Gtk.Box _root;
     private readonly WinoIcon _icon;
     private readonly Gtk.Label _text;
+    private readonly Gtk.Label _description;
     private MailListEmptyState? _shown;
 
     public MailListStates()
@@ -31,8 +32,15 @@ internal sealed class MailListStates
         _text.SetWrap(true);
         _text.SetJustify(Gtk.Justification.Center);
         _text.SetMaxWidthChars(28);
+        _description = Gtk.Label.New(string.Empty);
+        _description.AddCssClass("dim-label");
+        _description.SetWrap(true);
+        _description.SetJustify(Gtk.Justification.Center);
+        _description.SetMaxWidthChars(36);
+        _description.SetVisible(false);
         _root.Append(_icon.Root);
         _root.Append(_text);
+        _root.Append(_description);
     }
 
     public Gtk.Widget Root => _root;
@@ -45,11 +53,15 @@ internal sealed class MailListStates
         {
             MailListEmptyState.NoSearchResult => (WinoIconGlyph.Find, Translator.NoMessageCrieteria),
             MailListEmptyState.NoOnlineSearchResult => (WinoIconGlyph.GlobeSearch, Translator.NoMessageCrieteria),
+            MailListEmptyState.SnoozedEmpty => (WinoIconGlyph.Clock, Translator.MailSnooze_EmptyTitle),
             _ => (WinoIconGlyph.Inbox, Translator.NoMessageEmptyFolder),
         };
         _icon.SetIcon(glyph);
         _text.SetText(text);
-        WinoA11y.Label(_root, text);
+        var description = state == MailListEmptyState.SnoozedEmpty ? Translator.MailSnooze_EmptyDescription : string.Empty;
+        _description.SetText(description);
+        _description.SetVisible(description.Length > 0);
+        WinoA11y.Label(_root, description.Length > 0 ? $"{text}, {description}" : text);
     }
 
     /// <summary>Shows the current state again with the texts of the current language.</summary>

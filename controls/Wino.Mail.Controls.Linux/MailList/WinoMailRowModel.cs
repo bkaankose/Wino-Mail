@@ -22,6 +22,12 @@ public sealed record WinoMailRowModel
     public int ThreadCount { get; init; }
     public bool IsThreadExpanded { get; init; }
 
+    /// <summary>"Snoozed until …" or "Back from snooze"; empty hides the clock.</summary>
+    public string SnoozeText { get; init; } = string.Empty;
+
+    /// <summary>The conversation is ignored: its replies are archived and marked as read.</summary>
+    public bool IsIgnored { get; init; }
+
     /// <summary>Null outside a merged view.</summary>
     public string? AccountColorHex { get; init; }
     public string? AccountNickname { get; init; }

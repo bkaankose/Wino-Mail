@@ -33,6 +33,8 @@ internal static class MailRowMapper
             HasAttachments = content.HasAttachments,
             ThreadCount = content.ThreadCount,
             IsThreadExpanded = content.IsThreadExpanded,
+            SnoozeText = content.SnoozeText,
+            IsIgnored = MailRowPresentation.Leaves(row).Any(static leaf => leaf.IsIgnoredThread),
             AccountColorHex = showAccountColor ? content.AccountColorHex : null,
             AccountNickname = content.AccountNickname,
             NicknamePosition = preferences.AccountNicknamePosition,

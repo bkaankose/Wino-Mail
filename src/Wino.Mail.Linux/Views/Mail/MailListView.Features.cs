@@ -27,6 +27,9 @@ internal sealed partial class MailListView
 
     partial void HoverCellRefreshed(MailRowCell cell, WinoMailRowModel model);
 
+    partial void GroupHeaderCreated(WinoMailGroupHeader header);
+    partial void GroupHeaderBound(WinoMailGroupHeader header, MailListEntry entry);
+
     partial void ContextMenuCellTeardown(MailRowCell cell);
     partial void HoverCellTeardown(MailRowCell cell);
     partial void SwipeCellTeardown(MailRowCell cell);

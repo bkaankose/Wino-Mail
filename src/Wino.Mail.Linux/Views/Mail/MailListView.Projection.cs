@@ -110,6 +110,7 @@ internal sealed partial class MailListView
             ordinal++;
             // Formatting a title allocates: once per group, never per row.
             var title = _grouped ? MailRowPresentation.GroupTitle(group.Key) : string.Empty;
+            var backFromSnooze = _grouped && group.Key is MailListProjectionGroupKey { IsBackFromSnooze: true };
             var groupOrdinal = _grouped ? ordinal : 0;
             foreach (var row in group)
             {
@@ -126,6 +127,7 @@ internal sealed partial class MailListView
                     titlesChanged |= !created;
                     entry.GroupTitle = title;
                 }
+                entry.IsBackFromSnoozeGroup = backFromSnooze;
                 _next.Add(entry);
             }
         }
@@ -385,7 +387,7 @@ internal sealed partial class MailListView
             return;
         }
         CancelLoadingState();
-        _states.Show(!ViewModel.IsInSearchMode ? MailListEmptyState.FolderEmpty
+        _states.Show(!ViewModel.IsInSearchMode ? ViewModel.IsSnoozedView ? MailListEmptyState.SnoozedEmpty : MailListEmptyState.FolderEmpty
             : ViewModel.AreSearchResultsOnline && ViewModel.HasNoOnlineSearchResult ? MailListEmptyState.NoOnlineSearchResult
             : MailListEmptyState.NoSearchResult);
         ShowPage("state");
