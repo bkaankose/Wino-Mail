@@ -36,7 +36,7 @@ namespace Wino.Mail.MacOS.Views.Mail;
 /// The controller is reused across selections; <see cref="RenavigateAsync"/> loads the next message.
 /// Pop out moves it into its own window (MailRenderingPageViewController.PopOut.cs).
 /// The Wino Intelligence header lives in MailRenderingPageViewController.Intelligence.cs, the calendar invitation
-/// card in MailRenderingPageViewController.Invitation.cs.
+/// card in MailRenderingPageViewController.Invitation.cs, the read-receipt card in MailRenderingPageViewController.ReadReceipt.cs.
 /// </summary>
 public sealed partial class MailRenderingPageViewController(MailRenderingPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IServiceProvider services)
     : WinoViewController<MailRenderingPageViewModel>(viewModel, dispatcher, logger)
@@ -168,15 +168,16 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         var privacyBars = BuildPrivacyBars();
         // Read from the MIME, so invitations synced before they were recognized still get the card.
         var invitationCard = BuildInvitationCard();
+        var readReceiptCard = BuildReadReceiptCard();
 
         // Hosts the Wino Intelligence header; hidden until the intelligence partial fills it.
         _intelligenceHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
         BuildIntelligenceHeader(_intelligenceHost);
 
         var linkedRow = BuildLinkedItemsRow();
-        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, _intelligenceHost, privacyBars, invitationCard);
+        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard);
         header.EdgeInsets = new NSEdgeInsets(14, 24, 10, 24);
-        foreach (var view in new NSView[] { senderRow, _actionCardsHost, _intelligenceHost, privacyBars, invitationCard })
+        foreach (var view in new NSView[] { senderRow, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard })
             _headerWidths.Add(view.WidthAnchor.ConstraintEqualTo(header.WidthAnchor, 1, -48));
         // The tile row hugs its chips from the leading edge; it is only capped (and clips) at the header width.
         _headerWidths.Add(_chips.WidthAnchor.ConstraintLessThanOrEqualTo(header.WidthAnchor, 1, -48));
@@ -599,6 +600,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _tilesToTrailing.Constant = (nfloat)(-inset);
         _avatar.Hidden = state == ReaderWidthState.Compact;
         SetInvitationAnswersCompact(state != ReaderWidthState.Wide);
+        SetReadReceiptCompact(state != ReaderWidthState.Wide);
     }
 
     // ---- Wino Intelligence hooks (MailRenderingPageViewController.Intelligence.cs) ----
@@ -725,6 +727,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         FindDispose();
         IntelligenceDispose();
         InvitationDispose();
+        ReadReceiptDispose();
         await DisposeReaderAsync();
     }
 
@@ -754,6 +757,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             FindDispose();
             IntelligenceDispose();
             InvitationDispose();
+            ReadReceiptDispose();
             if (!_disposedReader && _reader is not null) _ = DisposeReaderAsync();
         }
         base.Dispose(disposing);
