@@ -782,6 +782,65 @@
                 </InfoBar>
             </StackPanel>
 
+            <!--  No accent button: a receipt tells the sender something about the user, so the card pushes neither answer.  -->
+            <intelligenceControls:WinoIntelligenceHeader
+                x:Name="ReadReceiptCard"
+                Margin="0,6,0,0"
+                x:Load="{x:Bind ViewModel.ReadReceipt.IsVisible, Mode=OneWay}"
+                AutomationProperties.AutomationId="MailReadReceiptCard"
+                CollapsedText="{x:Bind domain:Translator.WinoIntelligence_Collapsed, Mode=OneTime}"
+                ExpandedText="{x:Bind domain:Translator.WinoIntelligence_Expanded, Mode=OneTime}"
+                HeaderGlyph="{x:Bind domain:WinoIconGlyphs.GetGlyph(ViewModel.ReadReceipt.HeaderGlyph), Mode=OneWay}"
+                HeaderIconBrush="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                HeaderTitle="{x:Bind domain:Translator.ReadReceipt_Card_Title, Mode=OneTime}"
+                IsExpanded="{x:Bind ViewModel.ReadReceipt.IsExpanded, Mode=OneWay}"
+                SubtitleText="{x:Bind ViewModel.ReadReceipt.SummaryText, Mode=OneWay}">
+                <intelligenceControls:WinoIntelligenceHeader.HeaderActions>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Button
+                            Padding="8,2"
+                            AutomationProperties.AutomationId="MailReadReceiptSend"
+                            Command="{x:Bind ViewModel.ReadReceipt.SendCommand}"
+                            Content="{x:Bind domain:Translator.Buttons_Send, Mode=OneTime}"
+                            CornerRadius="4"
+                            FontSize="12" />
+                        <Button
+                            Padding="8,2"
+                            AutomationProperties.AutomationId="MailReadReceiptDontSend"
+                            Command="{x:Bind ViewModel.ReadReceipt.DeclineCommand}"
+                            Content="{x:Bind domain:Translator.ReadReceipt_Card_DontSend, Mode=OneTime}"
+                            CornerRadius="4"
+                            FontSize="12" />
+                        <Button
+                            Padding="8,2"
+                            AutomationProperties.AutomationId="MailReadReceiptDontAskAgain"
+                            Command="{x:Bind ViewModel.ReadReceipt.NeverAskCommand}"
+                            Content="{x:Bind domain:Translator.ReadReceipt_Card_DontAskAgain, Mode=OneTime}"
+                            CornerRadius="4"
+                            FontSize="12" />
+                    </StackPanel>
+                </intelligenceControls:WinoIntelligenceHeader.HeaderActions>
+                <intelligenceControls:WinoIntelligenceHeader.BodyContent>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{x:Bind ViewModel.ReadReceipt.DetailText, Mode=OneWay}" TextWrapping="WrapWholeWords" />
+                        <StackPanel
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            Visibility="{x:Bind ViewModel.ReadReceipt.HasCaution, Mode=OneWay}">
+                            <coreControls:WinoFontIcon
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                Icon="Warning" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.ReadReceipt.CautionText, Mode=OneWay}"
+                                TextWrapping="WrapWholeWords" />
+                        </StackPanel>
+                    </StackPanel>
+                </intelligenceControls:WinoIntelligenceHeader.BodyContent>
+            </intelligenceControls:WinoIntelligenceHeader>
+
             <!--  Read from the MIME, so invitations synced before they were recognized still get the card.  -->
             <coreControls:MailInvitationCard
                 x:Name="InvitationCard"

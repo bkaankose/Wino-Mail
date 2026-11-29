@@ -374,6 +374,23 @@ public sealed class UsersResource
 
         public ListRequest List(string userId) => new(_httpClient, _service, userId);
 
+        /// <summary><c>users.messages.send</c>: sends the raw RFC 822 message in <see cref="Message.Raw"/> as it is.</summary>
+        public SendRequest Send(Message body, string userId) => new(_httpClient, _service, body, userId);
+
+        public sealed class SendRequest : GoogleApiRequest<Message>
+        {
+            internal SendRequest(HttpClient httpClient, object service, Message body, string userId)
+                : base(
+                    httpClient,
+                    service,
+                    HttpMethod.Post,
+                    () => $"{BaseUri}/{GoogleUrl.Segment(userId)}/messages/send",
+                    GoogleApiJsonContext.Default.Message,
+                    () => GoogleJsonContent.Create(body, GoogleApiJsonContext.Default.Message))
+            {
+            }
+        }
+
         public sealed class BatchDeleteRequest : GoogleApiRequest<GoogleEmptyResponse>
         {
             internal BatchDeleteRequest(HttpClient httpClient, object service, BatchDeleteMessagesRequest body, string userId)

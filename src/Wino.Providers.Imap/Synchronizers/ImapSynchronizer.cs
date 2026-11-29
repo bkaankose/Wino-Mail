@@ -546,6 +546,14 @@ IImapChangeProcessor imapChangeProcessor,
         }, request, request);
     }
 
+    // The receipt is not appended to Sent: it is an automatic notice, not a message the user wrote.
+    public override List<IRequestBundle<ImapRequest>> SendReadReceipt(SendReadReceiptRequest request)
+        => CreateSingleTaskBundle(async (client, item) =>
+        {
+            await _smtpTransport.SendAsync(Account, request.Receipt).ConfigureAwait(false);
+            await _imapChangeProcessor.SaveReadReceiptSentAsync(request.AccountId, request.OriginalMessageId).ConfigureAwait(false);
+        }, request, request);
+
     private async Task FinalizeAcceptedDraftAsync(
         IImapClient client,
         SendDraftPreparationRequest request,

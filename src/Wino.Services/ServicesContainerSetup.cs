@@ -69,6 +69,7 @@ public static class ServicesContainerSetup
         services.AddTransient<IMailFilterService, MailFilterService>();
         services.AddTransient<IAccountProviderFeatureService, AccountProviderFeatureService>();
         services.AddTransient<ISentMailReceiptService, SentMailReceiptService>();
+        services.AddTransient<IReadReceiptResponseService, ReadReceiptResponseService>();
         services.AddTransient<IFolderService, FolderService>();
         services.AddTransient<IUnreadBadgeService, UnreadBadgeService>();
         services.AddTransient<IAccountService, AccountService>();

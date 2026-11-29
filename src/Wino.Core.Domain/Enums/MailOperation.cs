@@ -14,6 +14,7 @@ public enum MailSynchronizerOperation
     MoveToFocused,
     Archive,
     UpdateCategories,
+    SendReadReceipt,
 }
 
 public enum FolderSynchronizerOperation

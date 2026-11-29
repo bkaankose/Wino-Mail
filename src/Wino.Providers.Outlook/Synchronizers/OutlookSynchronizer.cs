@@ -3652,6 +3652,24 @@ IAuthenticator authenticator,
         return [patchDraftBundle, sendBundle];
     }
 
+    // Not verified against a live mailbox yet: Graph's MIME sendMail must keep the multipart/report structure, or
+    // other clients cannot match the receipt. sendMail with MIME takes the base64 message as a text/plain body.
+    public override List<IRequestBundle<RequestInformation>> SendReadReceipt(SendReadReceiptRequest request)
+    {
+        request.Receipt.Prepare(EncodingConstraint.SevenBit);
+
+        using var mimeStream = new MemoryStream();
+        request.Receipt.WriteTo(mimeStream);
+
+        var sendRequest = _graphClient.Me.SendMail.ToPostRequestInformation(new Microsoft.Graph.Me.SendMail.SendMailPostRequestBody());
+        sendRequest.Headers.Clear();
+        sendRequest.HttpMethod = Method.POST;
+        sendRequest.Content = new MemoryStream(Encoding.ASCII.GetBytes(Convert.ToBase64String(mimeStream.ToArray())));
+        sendRequest.Headers.Add("Content-Type", "text/plain");
+
+        return [new HttpRequestBundle<RequestInformation>(sendRequest, request, request)];
+    }
+
     private Task UploadDraftAttachmentsAsync(SendDraftRequest request, CancellationToken cancellationToken)
         => ReconcileDraftAttachmentsAsync(request.Request.MailItem.Id, request.Request.Mime, cancellationToken);
 
@@ -4313,6 +4331,12 @@ IAuthenticator authenticator,
             if (bundle?.UIChangeRequest is MarkReadRequest markReadRequest)
             {
                 await _outlookChangeProcessor.ChangeMailReadStatusAsync(markReadRequest.Item.Id, markReadRequest.IsRead).ConfigureAwait(false);
+                return;
+            }
+
+            if (bundle?.UIChangeRequest is SendReadReceiptRequest readReceiptRequest)
+            {
+                await _outlookChangeProcessor.SaveReadReceiptSentAsync(readReceiptRequest.AccountId, readReceiptRequest.OriginalMessageId).ConfigureAwait(false);
                 return;
             }
 

@@ -124,6 +124,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         ViewModel.MessageReader = this;
         ViewModel.MessageFinder = _messageReader;
         ViewModel.FocusFindRequested += ViewModel_FocusFindRequested;
+        ViewModel.ReadReceipt.Answered += ReadReceipt_Answered;
         ViewModel.CloseRequested += ViewModel_CloseRequested;
         ViewModel.ComposeRequested += ViewModel_ComposeRequested;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -894,6 +895,9 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     }
 
     #endregion
+
+    // The card is unloaded once answered, so focus would otherwise fall back to the page.
+    private void ReadReceipt_Answered(object? sender, EventArgs e) => _mailView.Focus(FocusState.Programmatic);
 
     #region Wino Intelligence
 

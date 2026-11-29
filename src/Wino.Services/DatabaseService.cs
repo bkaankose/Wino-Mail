@@ -325,6 +325,7 @@ VALUES
             Connection.CreateTableAsync<MailInvitationCalendarMapping>(),
             Connection.CreateTableAsync<ItemLink>(),
             Connection.CreateTableAsync<SentMailReceiptState>(),
+            Connection.CreateTableAsync<ReadReceiptResponse>(),
             Connection.CreateTableAsync<WinoAccount>());
 
         await EnsureSchemaUpgradesAsync().ConfigureAwait(false);
@@ -1119,6 +1120,7 @@ SET {nameof(KeyboardShortcut.Action)} =
         await Connection.ExecuteAsync("CREATE UNIQUE INDEX IF NOT EXISTS IX_SentMailReceiptState_MailUniqueId ON SentMailReceiptState(MailUniqueId)").ConfigureAwait(false);
         await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_SentMailReceiptState_AccountId_MessageId ON SentMailReceiptState(AccountId, MessageId)").ConfigureAwait(false);
         await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_SentMailReceiptState_Status ON SentMailReceiptState(Status)").ConfigureAwait(false);
+        await Connection.ExecuteAsync("CREATE UNIQUE INDEX IF NOT EXISTS IX_ReadReceiptResponse_AccountId_MessageId ON ReadReceiptResponse(AccountId, MessageId)").ConfigureAwait(false);
     }
 
     private async Task BackfillTaskSyncStateAsync()
