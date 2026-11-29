@@ -79,11 +79,11 @@ internal sealed class LinuxHtmlPrintPresenter(IDispatcher dispatcher) : IHtmlPri
             job.Complete(PrintingResult.Unavailable);
             return;
         }
-        var settings = Gtk.PrintSettings.New();
+        var settings = job.Keep(Gtk.PrintSettings.New());
         settings.Set(Gtk.Constants.PRINT_SETTINGS_OUTPUT_BASENAME, Sanitize(request.Title));
-        var operation = WebKit.PrintOperation.New(view);
+        var operation = job.Keep(WebKit.PrintOperation.New(view));
         operation.SetPrintSettings(settings);
-        operation.SetPageSetup(PageSetup(request));
+        operation.SetPageSetup(PageSetup(job, request));
         job.Watch(operation, failed => failed ? PrintingResult.Failed : PrintingResult.Submitted);
         var response = operation.RunDialog(window);
         if (response == WebKit.PrintOperationResponse.Cancel) job.Complete(PrintingResult.Canceled);
@@ -115,14 +115,14 @@ internal sealed class LinuxHtmlPrintPresenter(IDispatcher dispatcher) : IHtmlPri
             try
             {
                 if (job.IsCompleted || job.View is not { } view) return;
-                var settings = Gtk.PrintSettings.New();
+                var settings = job.Keep(Gtk.PrintSettings.New());
                 // GTK's file backend registers its printer under the translated name.
                 settings.SetPrinter(GLib.Functions.Dgettext("gtk40", "Print to File"));
                 settings.Set(Gtk.Constants.PRINT_SETTINGS_OUTPUT_FILE_FORMAT, "pdf");
-                settings.Set(Gtk.Constants.PRINT_SETTINGS_OUTPUT_URI, Gio.FileHelper.NewForPath(full).GetUri());
-                var operation = WebKit.PrintOperation.New(view);
+                settings.Set(Gtk.Constants.PRINT_SETTINGS_OUTPUT_URI, job.Keep(Gio.FileHelper.NewForPath(full)).GetUri());
+                var operation = job.Keep(WebKit.PrintOperation.New(view));
                 operation.SetPrintSettings(settings);
-                operation.SetPageSetup(PageSetup(request));
+                operation.SetPageSetup(PageSetup(job, request));
                 job.Watch(operation, failed => PdfResult(full, failed));
                 operation.Print();
             }
@@ -159,10 +159,10 @@ internal sealed class LinuxHtmlPrintPresenter(IDispatcher dispatcher) : IHtmlPri
         }
     }
 
-    private static Gtk.PageSetup PageSetup(HtmlPrintRequest request)
+    private static Gtk.PageSetup PageSetup<T>(Job<T> job, HtmlPrintRequest request)
     {
-        var setup = Gtk.PageSetup.New();
-        setup.SetPaperSizeAndDefaultMargins(Gtk.PaperSize.New(Gtk.Functions.PaperSizeGetDefault()));
+        var setup = job.Keep(Gtk.PageSetup.New());
+        setup.SetPaperSizeAndDefaultMargins(job.Keep(Gtk.PaperSize.New(Gtk.Functions.PaperSizeGetDefault())));
         setup.SetOrientation(request.Landscape ? Gtk.PageOrientation.Landscape : Gtk.PageOrientation.Portrait);
         setup.SetTopMargin(MarginPoints, Gtk.Unit.Points);
         setup.SetBottomMargin(MarginPoints, Gtk.Unit.Points);
@@ -205,6 +205,9 @@ internal sealed class LinuxHtmlPrintPresenter(IDispatcher dispatcher) : IHtmlPri
     private sealed class Job<T>(LinuxHtmlPrintPresenter owner, TaskCompletionSource<T> completion) : Job
     {
         private readonly List<IDisposable> _subscriptions = [];
+        // Every native object of the job, released on the main thread in reverse order: WebKit aborts when the
+        // finalizer thread drops the last reference to one of its objects.
+        private readonly List<IDisposable> _owned = [];
         private bool _navigated;
 
         public WebKit.WebView? View { get; private set; }
@@ -218,12 +221,20 @@ internal sealed class LinuxHtmlPrintPresenter(IDispatcher dispatcher) : IHtmlPri
         public bool IsCompleted => completion.Task.IsCompleted;
         public override bool HasView => View is not null;
 
+        public TObject Keep<TObject>(TObject owned) where TObject : IDisposable
+        {
+            _owned.Add(owned);
+            return owned;
+        }
+
         public void Load(HtmlPrintRequest request, T loadFailed)
         {
-            using var session = new GObject.Value(WebKit.NetworkSession.NewEphemeral());
-            var view = WebKit.WebView.NewWithProperties([new GObject.ConstructArgument("network-session", session)]);
-            View = view;
-            var settings = view.GetSettings();
+            var networkSession = Keep(WebKit.NetworkSession.NewEphemeral());
+            WebKit.WebView view;
+            using (var session = new GObject.Value(networkSession))
+                view = WebKit.WebView.NewWithProperties([new GObject.ConstructArgument("network-session", session)]);
+            View = Keep(view);
+            var settings = Keep(view.GetSettings());
             settings.SetEnableJavascript(false);
             settings.SetEnableDeveloperExtras(false);
             settings.SetAllowFileAccessFromFileUrls(false);
@@ -235,13 +246,15 @@ internal sealed class LinuxHtmlPrintPresenter(IDispatcher dispatcher) : IHtmlPri
                 h => view.OnDecidePolicy += h, h => view.OnDecidePolicy -= h, (_, args) =>
                 {
                     if (args.DecisionType == WebKit.PolicyDecisionType.Response) return false;
+                    // Released here on the main thread rather than by the finalizer, like every object of the job.
+                    using var decision = args.Decision;
                     if (args.DecisionType == WebKit.PolicyDecisionType.NavigationAction && !_navigated)
                     {
                         _navigated = true;
-                        args.Decision.Use();
+                        decision.Use();
                         return true;
                     }
-                    args.Decision.Ignore();
+                    decision.Ignore();
                     return true;
                 }, false));
             _subscriptions.Add(GtkSignals.ConnectReturning<WebKit.WebView, WebKit.WebView.LoadFailedSignalArgs, bool>(
@@ -290,12 +303,32 @@ internal sealed class LinuxHtmlPrintPresenter(IDispatcher dispatcher) : IHtmlPri
         {
             foreach (var subscription in _subscriptions) subscription.Dispose();
             _subscriptions.Clear();
-            var view = View;
+            View?.StopLoading();
             View = null;
             Operation = null;
-            if (view is null) return;
-            view.StopLoading();
-            view.Dispose();
+            // Gir.Core wraps signal arguments in GObject values that only the finalizer unsets, and each holds a
+            // reference to the web view or the print operation. Dropping the wrappers alone would leave the last
+            // reference to the finalizer thread, where WebKit aborts the process. So the job keeps one native
+            // reference of its own, lets the finalizers drop theirs, and releases the objects here on the main thread.
+            var handles = new List<IntPtr>();
+            foreach (var owned in _owned)
+            {
+                if (owned is not GObject.Object gobject) continue;
+                var handle = gobject.Handle.DangerousGetHandle();
+                GObject.Internal.Object.Ref(handle);
+                handles.Add(handle);
+            }
+            for (var index = _owned.Count - 1; index >= 0; index--)
+            {
+                try { _owned[index].Dispose(); }
+                catch (Exception exception) { Serilog.Log.Warning(exception, "A print object could not be released."); }
+            }
+            _owned.Clear();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            for (var index = handles.Count - 1; index >= 0; index--) GObject.Internal.Object.Unref(handles[index]);
         }
     }
 }
