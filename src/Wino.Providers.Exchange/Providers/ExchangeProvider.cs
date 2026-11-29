@@ -62,14 +62,15 @@ public sealed class ExchangeProviderModule(
         CategorySource = MailCategorySource.Exchange
     };
 
-    // EWS and MAPI read and write the mailbox's category list (MS-OXOCFG) and each mail's categories, and reach the Inbox
-    // rules (MS-OXWSRULES, MS-OXORULE).
+    // EWS and MAPI read and write the mailbox's category list (MS-OXOCFG) and each mail's categories, reach the Inbox
+    // rules (MS-OXWSRULES, MS-OXORULE) and the automatic replies (MS-OXWSOOF, over the EWS endpoint on both).
     private MailProviderTraits EwsTraits => field ??= Traits with
     {
         SupportsCategorySync = true,
         SynchronizesCategoryAssignments = true,
         CategorySource = MailCategorySource.Exchange,
-        SupportsProviderMailFilters = true
+        SupportsProviderMailFilters = true,
+        SupportsAutomaticReplies = true
     };
 
     // MAPI reads the mailbox's addresses from its address book entry; EWS has no operation that returns all of them.
