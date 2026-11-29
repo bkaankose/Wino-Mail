@@ -282,8 +282,10 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
         IWinoAccountIntelligenceSnapshotService? entitlementService = null,
         IExchangeConnectionTester? exchangeConnectionTester = null,
         IAccountReauthenticationService? reauthenticationService = null,
-        IExchangeInteractiveSignInService? exchangeSignInService = null) : base(messenger)
+        IExchangeInteractiveSignInService? exchangeSignInService = null,
+        IAutomaticReplyService? automaticReplyService = null) : base(messenger)
     {
+        _automaticReplies = automaticReplyService;
         _exchangeSignInService = exchangeSignInService;
         _dialogService = dialogService;
         _accountService = accountService;
@@ -363,6 +365,7 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
     {
         base.RegisterRecipients();
         Messenger.Register<WinoIntelligenceEntitlementChanged>(this);
+        Messenger.Register<AutomaticReplyStateChanged>(this);
         SyncRange.RegisterRecipients();
         if (_entitlementService is not null)
             _ = RefreshEntitlementAsync();
@@ -371,6 +374,7 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
     protected override void UnregisterRecipients()
     {
         Messenger.Unregister<WinoIntelligenceEntitlementChanged>(this);
+        Messenger.Unregister<AutomaticReplyStateChanged>(this);
         SyncRange.UnregisterRecipients();
         base.UnregisterRecipients();
     }
@@ -1143,6 +1147,7 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
         OnPropertyChanged(nameof(IsInitialSynchronizationSummaryVisible));
         OnPropertyChanged(nameof(InitialSynchronizationSummary));
         _ = SyncRange.LoadAsync(value);
+        _ = RefreshAutomaticRepliesEntryAsync(value);
         OnPropertyChanged(nameof(IsImapServer));
         OnPropertyChanged(nameof(HasMailAccess));
         OnPropertyChanged(nameof(HasCalendarAccess));

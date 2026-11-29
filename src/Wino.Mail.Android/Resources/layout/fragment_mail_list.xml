@@ -100,6 +100,13 @@
       </LinearLayout>
 
       <com.winomail.controls.WinoInfoBar
+          android:id="@+id/mail_auto_reply_bar"
+          style="@style/Widget.Wino.Mail.InfoBar"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:visibility="gone" />
+
+      <com.winomail.controls.WinoInfoBar
           android:id="@+id/mail_sync_bar"
           style="@style/Widget.Wino.Mail.InfoBar"
           android:layout_width="match_parent"

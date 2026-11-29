@@ -264,6 +264,7 @@ public sealed partial class MailListFragment
     private void BuildBars(View view, Context context, MailListPageViewModel viewModel, IDispatcher dispatcher)
     {
         _syncBar = view.FindViewById<WinoInfoBar>(Resource.Id.mail_sync_bar);
+        BuildAutomaticRepliesBar(view, viewModel, dispatcher);
         _snackbarHost = view.FindViewById(Resource.Id.mail_snackbar_host);
         _otherInbox = view.FindViewById<TextView>(Resource.Id.mail_other_inbox);
         _onlineSearch = view.FindViewById<MaterialButton>(Resource.Id.mail_online_search);

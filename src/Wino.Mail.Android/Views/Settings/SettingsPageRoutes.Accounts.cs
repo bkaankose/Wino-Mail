@@ -37,5 +37,6 @@ public static partial class SettingsPageRoutes
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
         registry.Register<MailFiltersPageFragment, MailFiltersPageViewModel>(WinoPage.MailFiltersPage, host, MailFiltersPageFragment.InitializeAsync);
         registry.Register<MailFilterEditorPageFragment, MailFilterEditorPageViewModel>(WinoPage.MailFilterEditorPage, host, MailFilterEditorPageFragment.InitializeAsync);
+        registry.Register<AutomaticRepliesPageFragment, AutomaticRepliesPageViewModel>(WinoPage.AutomaticRepliesPage, host, AutomaticRepliesPageFragment.InitializeAsync);
     }
 }

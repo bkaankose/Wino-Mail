@@ -281,9 +281,15 @@ public sealed class AccountDetailsPageFragment : SettingsPageFragment<AccountDet
             () => AccountSettingsParts.Execute(vm.EditSignatureCommand, null, ReportError),
             Bind.Switch(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v, Translator.SettingsSignature_Title));
 
+        var automaticReplies = NavigationCard(Translator.AutomaticReplies_Title, Translator.AutomaticReplies_Description, WinoIconGlyph.Reply,
+            () => AccountSettingsParts.Execute(vm.ManageAutomaticRepliesCommand, null, ReportError),
+            Bind.Label(vm, nameof(vm.AutomaticRepliesStatusText), s => s.AutomaticRepliesStatusText));
+        Bind.Visible(automaticReplies, vm, nameof(vm.IsAutomaticRepliesEntryVisible), s => s.IsAutomaticRepliesEntryVisible);
+
         AddToTab(1, Group(null,
             CommandCard(Translator.MailFilters_Title, Translator.MailFilters_AccountCardDescription, WinoIconGlyph.Filter, vm.ManageMailFiltersCommand),
             signature,
+            automaticReplies,
             focused,
             append));
     }
