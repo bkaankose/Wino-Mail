@@ -59,8 +59,15 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
         AddGroup(null, accent, appearanceCard, iconStyle);
 
         // App modes (Windows PersonalizationPage): the modes the bottom bar, rail or switcher card offers; a mode no account provides stays off.
-        AddGroup(null, Expander(Translator.SettingsPersonalization_AppModes_Title, Translator.SettingsPersonalization_AppModes_Description, WinoIconGlyph.Grid, null,
-            vm.AppModeOptions.Select(AppModeCard).ToArray()));
+        // App switcher style: the selected look of the mode card at the foot of the pinned pane (expanded width); the bottom bar
+        // and the rail are Material's own and keep their indicator.
+        AddGroup(null,
+            Expander(Translator.SettingsPersonalization_AppModes_Title, Translator.SettingsPersonalization_AppModes_Description, WinoIconGlyph.Grid, null,
+                vm.AppModeOptions.Select(AppModeCard).ToArray()),
+            Card(Translator.SettingsModeSwitcherStyle_Title, Translator.SettingsModeSwitcherStyle_Description, WinoIconGlyph.ToggleLeft,
+                Bind.PopUp(p, vm.ModeSwitcherStyles.Select(style => style.Title).ToList(), nameof(p.ModeSwitcherStyle),
+                    s => vm.ModeSwitcherStyles.FindIndex(style => style.Style == s.ModeSwitcherStyle),
+                    (s, v) => { if (v >= 0 && v < vm.ModeSwitcherStyles.Count) s.ModeSwitcherStyle = vm.ModeSwitcherStyles[v].Style; })));
 
         // Wino themes: one entry point into the theme gallery, like the Windows Personalization page.
         var currentName = Caption(string.Empty);
