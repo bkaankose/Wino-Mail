@@ -99,9 +99,11 @@ internal sealed partial class MailReaderView : IFindInPageTarget
     internal void CloseFindAndFocusMessage()
     {
         if (IsReleased) return;
+        // The body takes the focus before WebKit finishes the search: finished while the close button held the focus,
+        // the match stayed painted in the body.
+        FocusPrimary();
         ViewModel.CloseFindCommand.Execute(null);
         _findBar?.SetOpen(false);
-        FocusPrimary();
     }
 
     internal void MoveFind(bool next)
