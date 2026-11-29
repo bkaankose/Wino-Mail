@@ -12,7 +12,8 @@ namespace Wino.Mail.Controls.AppKit.Shell;
 
 /// <summary>
 /// The Windows WinoModeSwitcher at the bottom of the shell pane: a floating card with one glyph button per
-/// visible mode. An accent thumb springs between the buttons and the new glyph pops; the app modes share
+/// visible mode. The thumb springs between the buttons and the new glyph pops; <see cref="SelectionStyle"/> decides
+/// whether it is an accent line alone, a raised neutral box with the line, or an accent-tinted box. The app modes share
 /// the width and Settings keeps a fixed slot behind a divider. Modes that appear or leave fold their width
 /// away while the others slide into place. Settings opens its own window on the Mac, so the thumb never
 /// rests on it: <see cref="Selected"/> ignores it and the gear only raises <see cref="ModeSelected"/>.
@@ -38,6 +39,7 @@ public sealed class WinoModeSwitcher : NSView
     private readonly WinoSurfaceView _divider = new() { Fill = WinoStyle.Separator, TranslatesAutoresizingMaskIntoConstraints = true };
     private readonly List<ModeItemView> _items;
     private WinoApplicationMode _selected = WinoApplicationMode.Mail;
+    private ModeSwitcherStyle _selectionStyle = ModeSwitcherStyle.Underline;
     private double _arrangedWidth = -1;
     private bool _thumbPlaced;
     private int _foldGeneration;
@@ -80,6 +82,19 @@ public sealed class WinoModeSwitcher : NSView
             if (value == WinoApplicationMode.Settings || _selected == value) return;
             _selected = value;
             ApplySelection(animated: Window is not null);
+        }
+    }
+
+    /// <summary>How the selected mode is marked; applied at once, without moving the thumb.</summary>
+    public ModeSwitcherStyle SelectionStyle
+    {
+        get => _selectionStyle;
+        set
+        {
+            if (_selectionStyle == value) return;
+            _selectionStyle = value;
+            _thumb.SelectionStyle = value;
+            foreach (var item in _items) item.SetAccentGlyph(value == ModeSwitcherStyle.Accent);
         }
     }
 
@@ -148,7 +163,7 @@ public sealed class WinoModeSwitcher : NSView
 
     private void AccentChanged()
     {
-        _thumb.NeedsDisplay = true;
+        _thumb.Refresh();
         foreach (var item in _items) item.Refresh();
     }
 
@@ -335,6 +350,7 @@ public sealed class WinoModeSwitcher : NSView
     public override void ViewDidChangeEffectiveAppearance()
     {
         base.ViewDidChangeEffectiveAppearance();
+        _thumb.Refresh();
         foreach (var item in _items) item.Refresh();
     }
 
@@ -346,6 +362,8 @@ public sealed class WinoModeSwitcher : NSView
 
     private static bool IsDark(NSAppearance appearance)
         => appearance.FindBestMatch([NSAppearance.NameAqua, NSAppearance.NameDarkAqua]) == NSAppearance.NameDarkAqua;
+
+    private static bool IncreaseContrast => NSWorkspace.SharedWorkspace.AccessibilityDisplayShouldIncreaseContrast;
 
     /// <summary>The floating card: a translucent surface over the pane vibrancy with a soft drop shadow.</summary>
     private sealed class CardView : WinoSurfaceView
@@ -372,15 +390,64 @@ public sealed class WinoModeSwitcher : NSView
         }
     }
 
-    /// <summary>The accent thumb under the selected glyph; its tint follows the theme accent and the appearance.</summary>
+    /// <summary>
+    /// The thumb under the selected glyph: no box under the accent line (Underline), a raised neutral box with the line
+    /// (Raised), or the accent-tinted box (Tinted, Accent). Its colours follow the theme accent, the appearance and
+    /// Increase contrast.
+    /// </summary>
     private sealed class ThumbView : WinoSurfaceView
     {
+        private const double IndicatorWidth = 16;
+        private const double IndicatorHeight = 3;
+        private const double IndicatorBottom = 1;
+
+        private static readonly NSColor RaisedFill = WinoStyle.Dynamic(WinoStyle.Hex(0xFFFFFF), WinoStyle.Hex(0xFFFFFF, 0.12));
+        private static readonly NSColor RaisedStroke = WinoStyle.Dynamic(WinoStyle.Hex(0x000000, 0.1), WinoStyle.Hex(0xFFFFFF, 0.14));
+
+        private readonly WinoSurfaceView _indicator = new()
+        {
+            TranslatesAutoresizingMaskIntoConstraints = true,
+            CornerRadius = IndicatorHeight / 2
+        };
+
+        private ModeSwitcherStyle _style = ModeSwitcherStyle.Underline;
+
         public ThumbView()
         {
             TranslatesAutoresizingMaskIntoConstraints = true;
             CornerRadius = ItemRadius;
             Hidden = true;
             AlphaValue = 0;
+            AddSubview(_indicator);
+            Refresh();
+        }
+
+        public ModeSwitcherStyle SelectionStyle
+        {
+            get => _style;
+            set
+            {
+                if (_style == value) return;
+                _style = value;
+                Refresh();
+            }
+        }
+
+        private bool ShowsIndicator => _style is ModeSwitcherStyle.Underline or ModeSwitcherStyle.Raised;
+
+        public void Refresh()
+        {
+            _indicator.Hidden = !ShowsIndicator;
+            _indicator.Fill = WinoStyle.Accent;
+            _indicator.NeedsDisplay = true;
+            NeedsDisplay = true;
+        }
+
+        public override void Layout()
+        {
+            base.Layout();
+            var bounds = Bounds;
+            _indicator.Frame = new CGRect((bounds.Width - IndicatorWidth) / 2, bounds.Height - IndicatorHeight - IndicatorBottom, IndicatorWidth, IndicatorHeight);
         }
 
         public override void UpdateLayer()
@@ -388,15 +455,33 @@ public sealed class WinoModeSwitcher : NSView
             base.UpdateLayer();
             if (Layer is not { } layer) return;
             bool dark = IsDark(EffectiveAppearance);
+            bool contrast = IncreaseContrast;
             var accent = WinoStyle.Accent;
-            layer.BackgroundColor = accent.ColorWithAlphaComponent((nfloat)(dark ? 0.22 : 0.16)).CGColor;
-            layer.BorderColor = accent.ColorWithAlphaComponent((nfloat)(dark ? 0.42 : 0.34)).CGColor;
-            layer.BorderWidth = 1;
             layer.MasksToBounds = false;
             layer.ShadowColor = NSColor.Black.CGColor;
-            layer.ShadowOpacity = dark ? 0.25f : 0.08f;
             layer.ShadowRadius = 3;
             layer.ShadowOffset = new CGSize(0, -1);
+            switch (_style)
+            {
+                case ModeSwitcherStyle.Underline:
+                    layer.BackgroundColor = null;
+                    layer.BorderColor = null;
+                    layer.BorderWidth = 0;
+                    layer.ShadowOpacity = 0;
+                    break;
+                case ModeSwitcherStyle.Raised:
+                    layer.BackgroundColor = RaisedFill.CGColor;
+                    layer.BorderColor = (contrast ? WinoStyle.PrimaryText.ColorWithAlphaComponent((nfloat)0.6) : RaisedStroke).CGColor;
+                    layer.BorderWidth = 1;
+                    layer.ShadowOpacity = dark ? 0.3f : 0.12f;
+                    break;
+                default:
+                    layer.BackgroundColor = accent.ColorWithAlphaComponent((nfloat)(dark ? 0.22 : 0.16)).CGColor;
+                    layer.BorderColor = (contrast ? accent : accent.ColorWithAlphaComponent((nfloat)(dark ? 0.42 : 0.34))).CGColor;
+                    layer.BorderWidth = 1;
+                    layer.ShadowOpacity = dark ? 0.25f : 0.08f;
+                    break;
+            }
         }
     }
 
@@ -406,8 +491,8 @@ public sealed class WinoModeSwitcher : NSView
 
     /// <summary>
     /// One glyph button. Hover and press keep their own subtle fill; the selected look lives on the thumb beneath,
-    /// so selection only swaps the glyph for its Filled twin in the primary text colour; an accent glyph on the
-    /// accent thumb lost contrast.
+    /// so selection only swaps the glyph for its Filled twin in the primary text colour, or in the accent colour
+    /// for the Accent style.
     /// </summary>
     private sealed class ModeItemView : WinoSurfaceView
     {
@@ -417,6 +502,7 @@ public sealed class WinoModeSwitcher : NSView
         private bool _hovered;
         private bool _pressed;
         private bool _selected;
+        private bool _accentGlyph;
 
         public ModeItemView(WinoModeSegment segment)
         {
@@ -466,10 +552,17 @@ public sealed class WinoModeSwitcher : NSView
         private static WinoIconGlyph SelectedGlyph(WinoModeSegment segment)
             => segment.Filled is WinoIconGlyph.CheckmarkCircleFilled or WinoIconGlyph.MailFilled ? segment.Regular : segment.Filled;
 
+        public void SetAccentGlyph(bool accent)
+        {
+            if (_accentGlyph == accent) return;
+            _accentGlyph = accent;
+            Refresh();
+        }
+
         public void Refresh()
         {
             Fill = _pressed ? PressFill : _hovered ? WinoStyle.RowHoverFill : null;
-            _icon.Tint = _selected ? WinoStyle.PrimaryText : _hovered ? WinoStyle.PrimaryText : WinoStyle.SecondaryText;
+            _icon.Tint = _selected ? (_accentGlyph ? WinoStyle.Accent : WinoStyle.PrimaryText) : _hovered ? WinoStyle.PrimaryText : WinoStyle.SecondaryText;
             _icon.AlphaValue = _selected && _pressed ? 0.7f : 1f;
             AccessibilityValue = _selected ? NSNumber.FromInt32(1) : NSNumber.FromInt32(0);
         }

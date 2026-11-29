@@ -160,6 +160,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         _toolbar.SetAccountHidden(ViewModel.PreferencesService.IsWinoAccountButtonHidden);
         _toolbar.SetCommandLayout(ReaderCommandLayout.Parse(ViewModel.PreferencesService.ReaderCommandLayout));
         _toolbar.SetCommandLabels(ViewModel.PreferencesService.IsShowActionLabelsEnabled);
+        _sidebar.SetModeSwitcherStyle(ViewModel.PreferencesService.ModeSwitcherStyle);
         ViewModel.PreferencesService.PreferenceChanged += PreferenceChanged;
         Bindings.Own(new PropertyBinding<WinoAppShellViewModel, bool>(ViewModel, nameof(ViewModel.IsRelayFallbackActive),
             vm => vm.IsRelayFallbackActive, active => _toolbar?.SetRelayFallbackActive(active), Dispatcher, ReportError));
@@ -387,6 +388,8 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
                 _toolbar?.SetCommandLayout(ReaderCommandLayout.Parse(ViewModel.PreferencesService.ReaderCommandLayout)));
         else if (name == nameof(IPreferencesService.IsShowActionLabelsEnabled))
             NSApplication.SharedApplication.BeginInvokeOnMainThread(() => _toolbar?.SetCommandLabels(ViewModel.PreferencesService.IsShowActionLabelsEnabled));
+        else if (name == nameof(IPreferencesService.ModeSwitcherStyle))
+            NSApplication.SharedApplication.BeginInvokeOnMainThread(() => _sidebar?.SetModeSwitcherStyle(ViewModel.PreferencesService.ModeSwitcherStyle));
     }
 
     /// <summary>

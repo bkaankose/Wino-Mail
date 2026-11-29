@@ -66,8 +66,13 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
         AddGroup(null, accent, appearance, iconStyle);
 
         // App modes (Windows PersonalizationPage): the modes the switcher offers; a mode no account provides stays off.
-        AddGroup(null, Expander(Translator.SettingsPersonalization_AppModes_Title, Translator.SettingsPersonalization_AppModes_Description, WinoIconGlyph.Grid, null,
-            vm.AppModeOptions.Select(AppModeCard).ToArray()));
+        AddGroup(null,
+            Expander(Translator.SettingsPersonalization_AppModes_Title, Translator.SettingsPersonalization_AppModes_Description, WinoIconGlyph.Grid, null,
+                vm.AppModeOptions.Select(AppModeCard).ToArray()),
+            Card(Translator.SettingsModeSwitcherStyle_Title, Translator.SettingsModeSwitcherStyle_Description, WinoIconGlyph.ToggleLeft,
+                Bind.PopUp(p, vm.ModeSwitcherStyles.Select(style => style.Title).ToList(), nameof(p.ModeSwitcherStyle),
+                    s => vm.ModeSwitcherStyles.FindIndex(style => style.Style == s.ModeSwitcherStyle),
+                    (s, v) => { if (v >= 0 && v < vm.ModeSwitcherStyles.Count) s.ModeSwitcherStyle = vm.ModeSwitcherStyles[v].Style; })));
 
         // Wino themes: one entry point into the theme gallery, like the Windows Personalization page.
         var themeContent = WinoLayout.HStack(WinoStyle.Space2, _currentThemeName, _currentThemePreview);
