@@ -1328,32 +1328,35 @@
                         <Button
                             Width="32"
                             Height="32"
+                            Padding="0"
                             AutomationProperties.AutomationId="ReaderFindPrevious"
                             AutomationProperties.Name="{x:Bind domain:Translator.Composer_FindPrevious, Mode=OneTime}"
                             Command="{x:Bind ViewModel.FindPreviousCommand}"
                             Style="{StaticResource TransparentActionButtonStyle}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.Composer_FindPrevious, Mode=OneTime}">
-                            <coreControls:WinoFontIcon Icon="ChevronUp" />
+                            <coreControls:WinoFontIcon FontSize="14" Icon="ChevronUp" />
                         </Button>
                         <Button
                             Width="32"
                             Height="32"
+                            Padding="0"
                             AutomationProperties.AutomationId="ReaderFindNext"
                             AutomationProperties.Name="{x:Bind domain:Translator.Composer_FindNext, Mode=OneTime}"
                             Command="{x:Bind ViewModel.FindNextCommand}"
                             Style="{StaticResource TransparentActionButtonStyle}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.Composer_FindNext, Mode=OneTime}">
-                            <coreControls:WinoFontIcon Icon="ChevronDown" />
+                            <coreControls:WinoFontIcon FontSize="14" Icon="ChevronDown" />
                         </Button>
                         <Button
                             Width="32"
                             Height="32"
+                            Padding="0"
                             AutomationProperties.AutomationId="ReaderFindClose"
                             AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Close, Mode=OneTime}"
                             Click="ReaderFindClose_Click"
                             Style="{StaticResource TransparentActionButtonStyle}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Close, Mode=OneTime}">
-                            <coreControls:WinoFontIcon Icon="Dismiss" />
+                            <coreControls:WinoFontIcon FontSize="14" Icon="Dismiss" />
                         </Button>
                     </StackPanel>
                 </Border>
