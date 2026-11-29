@@ -15,7 +15,7 @@ internal sealed partial class ShellView
 
     private void WireBriefing()
     {
-        _header.BriefingRequested += _ => ToggleBriefing();
+        _header.BriefingRequested += ToggleBriefing;
         _layout.TrailingPanelShownChanged += TrailingShownChanged;
         Subscribe<DailyBriefingOpenRequested>(_ => OpenBriefing());
     }

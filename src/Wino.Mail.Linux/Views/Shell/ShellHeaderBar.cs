@@ -9,8 +9,9 @@ namespace Wino.Mail.Linux.Views.Shell;
 
 /// <summary>
 /// The one header over the content area, in the order of the macOS unified toolbar: back, sidebar toggle, modes (while
-/// the sidebar is hidden), synchronize and the title at the start, the search entry centred, then Daily briefing,
-/// Agenda, What's New, Wino Account and the primary menu at the end. It renders and raises requests; the shell decides.
+/// the sidebar is hidden), synchronize and the title at the start, the search entry centred, then the Daily briefing and
+/// Agenda group (one side pane at a time, so one <see cref="WinoModeSwitcher"/> in toggle mode), What's New, Wino Account
+/// and the primary menu at the end. It renders and raises requests; the shell decides.
 /// </summary>
 internal sealed class ShellHeaderBar : IDisposable
 {
@@ -31,8 +32,9 @@ internal sealed class ShellHeaderBar : IDisposable
     private readonly Gtk.Label _title = Gtk.Label.New(string.Empty);
     private readonly Gtk.Label _subtitle = Gtk.Label.New(string.Empty);
     private readonly Gtk.SearchEntry _search = Gtk.SearchEntry.New();
-    private readonly Gtk.ToggleButton _briefing;
-    private readonly Gtk.ToggleButton _agenda;
+    private readonly WinoModeSwitcherItem _briefing = new(WinoIconGlyph.WeatherSunny, Translator.DailyBriefing_Menu) { IsVisible = false };
+    private readonly WinoModeSwitcherItem _agenda = new(WinoIconGlyph.CalendarAgenda, Translator.AgendaPane_Title) { IsVisible = false };
+    private readonly WinoModeSwitcher _sidePanes;
     private readonly Gtk.Button _whatsNew;
     private readonly Gtk.Button _account;
     private Gtk.Widget? _accountGlyph;
@@ -49,12 +51,12 @@ internal sealed class ShellHeaderBar : IDisposable
     private bool _modesBuilt;
     private bool _sidebarVisible = true;
     private bool _applyingSidebar;
-    private bool _applyingBriefing;
-    private bool _applyingAgenda;
     private string? _applyingSearchText;
     private bool _compact;
     private bool _briefingVisible;
     private bool _agendaVisible;
+    private bool _briefingOpen;
+    private bool _agendaOpen;
     private bool _whatsNewVisible;
     private bool _accountVisible;
     private string _subtitleText = string.Empty;
@@ -120,12 +122,11 @@ internal sealed class ShellHeaderBar : IDisposable
         logo.SetPixelSize(22);
         _account.SetChild(logo);
         _whatsNew = WinoIcons.Button(WinoIconGlyph.Announcement, Translator.WhatsNew_ShellButtonTooltip);
-        _briefing = WinoIcons.ToggleButton(WinoIconGlyph.DailyBriefing, Translator.DailyBriefing_Menu);
-        _agenda = WinoIcons.ToggleButton(WinoIconGlyph.Calendar, Translator.AgendaPane_Title);
+        _sidePanes = new WinoModeSwitcher([_briefing, _agenda], WinoModeSwitcherSelectionMode.Toggle, WinoModeSwitcherPresentation.Inline);
+        _sidePanes.Root.SetMarginEnd(6);
         _account.SetVisible(false);
         _whatsNew.SetVisible(false);
-        _briefing.SetVisible(false);
-        _agenda.SetVisible(false);
+        _sidePanes.Root.SetVisible(false);
 
         _header.SetCenteringPolicy(Adw.CenteringPolicy.Loose);
         _header.SetShowTitle(true);
@@ -139,8 +140,7 @@ internal sealed class ShellHeaderBar : IDisposable
         _header.PackEnd(_menu);
         _header.PackEnd(_account);
         _header.PackEnd(_whatsNew);
-        _header.PackEnd(_agenda);
-        _header.PackEnd(_briefing);
+        _header.PackEnd(_sidePanes.Root);
 
         _subscriptions.Add(GtkSignals.OnClicked(_back, () => BackRequested?.Invoke()));
         _subscriptions.Add(GtkSignals.OnToggled(_sidebarToggle, () =>
@@ -148,14 +148,7 @@ internal sealed class ShellHeaderBar : IDisposable
             if (!_applyingSidebar && _sidebarToggle.GetActive() != _sidebarVisible) SidebarToggleRequested?.Invoke();
         }));
         _synchronize.Clicked += OnSynchronizeClicked;
-        _subscriptions.Add(GtkSignals.OnToggled(_briefing, () =>
-        {
-            if (!_applyingBriefing) BriefingRequested?.Invoke(_briefing);
-        }));
-        _subscriptions.Add(GtkSignals.OnToggled(_agenda, () =>
-        {
-            if (!_applyingAgenda) AgendaRequested?.Invoke();
-        }));
+        _sidePanes.ItemInvoked += SidePaneInvoked;
         _subscriptions.Add(GtkSignals.OnClicked(_whatsNew, () => WhatsNewRequested?.Invoke()));
         _subscriptions.Add(GtkSignals.OnClicked(_account, () => AccountRequested?.Invoke(_account)));
         var search = _search;
@@ -193,7 +186,7 @@ internal sealed class ShellHeaderBar : IDisposable
     public event Action? SidebarToggleRequested;
     public event Action? SynchronizeRequested;
     public event Action<WinoApplicationMode>? ModeRequested;
-    public event Action<Gtk.Widget>? BriefingRequested;
+    public event Action? BriefingRequested;
     public event Action? AgendaRequested;
     public event Action? WhatsNewRequested;
     public event Action<Gtk.Widget>? AccountRequested;
@@ -258,8 +251,8 @@ internal sealed class ShellHeaderBar : IDisposable
         WinoA11y.LabelWithTooltip(_menu, Translator.More);
         WinoA11y.LabelWithTooltip(_account, Translator.WinoAccount_Titlebar_SignedOutTitle);
         WinoA11y.LabelWithTooltip(_whatsNew, Translator.WhatsNew_ShellButtonTooltip);
-        WinoA11y.LabelWithTooltip(_briefing, Translator.DailyBriefing_Menu);
-        WinoA11y.LabelWithTooltip(_agenda, Translator.AgendaPane_Title);
+        _briefing.Label = Translator.DailyBriefing_Menu;
+        _agenda.Label = Translator.AgendaPane_Title;
         _synchronize.SetDefaultLabel(synchronizeLabel);
         _modesBuilt = false;
         if (_currentMode is { } current) SetModes(current, _visibleModes);
@@ -322,14 +315,9 @@ internal sealed class ShellHeaderBar : IDisposable
     {
         var changed = _briefingVisible != visible;
         _briefingVisible = visible;
-        if (_briefing.GetActive() != isOpen)
-        {
-            _applyingBriefing = true;
-            try { _briefing.SetActive(isOpen); }
-            finally { _applyingBriefing = false; }
-        }
-        if (hasUnseen) _briefing.AddCssClass("accent");
-        else _briefing.RemoveCssClass("accent");
+        _briefingOpen = isOpen;
+        _briefing.HasBadge = visible && hasUnseen;
+        ApplySidePaneSelection();
         if (!changed) return;
         ApplyTrailingVisibility();
     }
@@ -337,16 +325,15 @@ internal sealed class ShellHeaderBar : IDisposable
     /// <summary>The Agenda toggle: offered in Mail while Calendar settings turn the pane on, active while it is open.</summary>
     public void SetAgenda(bool visible, bool isOpen)
     {
-        if (_agenda.GetActive() != isOpen)
-        {
-            _applyingAgenda = true;
-            try { _agenda.SetActive(isOpen); }
-            finally { _applyingAgenda = false; }
-        }
+        _agendaOpen = isOpen;
+        ApplySidePaneSelection();
         if (_agendaVisible == visible) return;
         _agendaVisible = visible;
         ApplyTrailingVisibility();
     }
+
+    /// <summary>Moves the focus to the Agenda or the Daily briefing button; false when it is not shown.</summary>
+    public bool FocusSidePane(bool agenda) => _sidePanes.Root.GetVisible() && _sidePanes.FocusItem(agenda ? _agenda : _briefing);
 
     public void SetWhatsNewVisible(bool visible)
     {
@@ -396,6 +383,8 @@ internal sealed class ShellHeaderBar : IDisposable
         _target = null;
         _synchronize.Clicked -= OnSynchronizeClicked;
         _synchronize.Dispose();
+        _sidePanes.ItemInvoked -= SidePaneInvoked;
+        _sidePanes.Dispose();
         _openMenu?.Popdown();
         foreach (var subscription in _subscriptions) subscription.Dispose();
         _subscriptions.Clear();
@@ -422,9 +411,12 @@ internal sealed class ShellHeaderBar : IDisposable
         $"syncAttention={_synchronize.Attention ?? string.Empty}",
         $"searchSensitive={_search.GetSensitive()}",
         $"searchText={_search.GetText()}",
-        $"briefingVisible={_briefing.GetVisible()}",
-        $"agendaVisible={_agenda.GetVisible()}",
-        $"agendaActive={_agenda.GetActive()}",
+        $"sidePanesVisible={_sidePanes.Root.GetVisible()}",
+        $"briefingVisible={_sidePanes.Root.GetVisible() && _briefing.IsVisible}",
+        $"briefingActive={ReferenceEquals(_sidePanes.SelectedItem, _briefing)}",
+        $"briefingBadge={_briefing.HasBadge}",
+        $"agendaVisible={_sidePanes.Root.GetVisible() && _agenda.IsVisible}",
+        $"agendaActive={ReferenceEquals(_sidePanes.SelectedItem, _agenda)}",
         $"whatsNewVisible={_whatsNew.GetVisible()}",
         $"accountVisible={_account.GetVisible()}",
         $"compact={_compact}",
@@ -448,6 +440,17 @@ internal sealed class ShellHeaderBar : IDisposable
 
     private void OnSynchronizeClicked() => SynchronizeRequested?.Invoke();
 
+    private void SidePaneInvoked(WinoModeSwitcherItem item)
+    {
+        if (ReferenceEquals(item, _agenda)) AgendaRequested?.Invoke();
+        else BriefingRequested?.Invoke();
+        // The shell reports the panes it really shows; a request it refused leaves nothing selected by the click.
+        ApplySidePaneSelection();
+    }
+
+    private void ApplySidePaneSelection()
+        => _sidePanes.SelectedItem = _agendaOpen ? _agenda : _briefingOpen ? _briefing : null;
+
     private void ApplyTooltips() => WinoA11y.LabelWithTooltip(_back, LinuxKeymap.Tooltip(Translator.Buttons_Back, LinuxKeymap.Back));
 
     private void ClearModes()
@@ -465,8 +468,9 @@ internal sealed class ShellHeaderBar : IDisposable
 
     private void ApplyTrailingVisibility()
     {
-        _briefing.SetVisible(_briefingVisible && !_compact);
-        _agenda.SetVisible(_agendaVisible && !_compact);
+        _briefing.IsVisible = _briefingVisible;
+        _agenda.IsVisible = _agendaVisible;
+        _sidePanes.Root.SetVisible((_briefingVisible || _agendaVisible) && !_compact);
         _whatsNew.SetVisible(_whatsNewVisible && !_compact);
         _account.SetVisible(_accountVisible && !_compact);
     }
@@ -480,8 +484,8 @@ internal sealed class ShellHeaderBar : IDisposable
         var whatsNewInOverflow = false;
         if (_compact && (_briefingVisible || _agendaVisible || _whatsNewVisible || _accountVisible))
         {
-            if (_briefingVisible) AddAction(builder, application, Translator.DailyBriefing_Menu, AppActions.Briefing, WinoIconGlyph.DailyBriefing);
-            if (_agendaVisible) AddAction(builder, application, Translator.AgendaPane_Title, AppActions.Agenda, WinoIconGlyph.Calendar);
+            if (_briefingVisible) AddAction(builder, application, Translator.DailyBriefing_Menu, AppActions.Briefing, WinoIconGlyph.WeatherSunny);
+            if (_agendaVisible) AddAction(builder, application, Translator.AgendaPane_Title, AppActions.Agenda, WinoIconGlyph.CalendarAgenda);
             if (_whatsNewVisible) AddAction(builder, application, Translator.WhatsNew_WindowTitle, AppActions.WhatsNew, WinoIconGlyph.Announcement);
             if (_accountVisible) AddAction(builder, application, Translator.WinoAccount_Titlebar_SignedOutTitle, AppActions.Account, WinoIconGlyph.Person);
             whatsNewInOverflow = _whatsNewVisible;

@@ -90,7 +90,10 @@ internal sealed partial class ShellView
         _pendingDetailFocusAt = Stopwatch.GetTimestamp();
     }
 
-    /// <summary>Escape: from the detail, the trailing panel or an overlay sidebar back to the content. False passes the key on (the list clears its selection).</summary>
+    /// <summary>
+    /// Escape: from the detail, the trailing panel or an overlay sidebar back to the content; a floating trailing panel closes
+    /// and its header button takes the focus. False passes the key on (the list clears its selection).
+    /// </summary>
     internal bool PaneBack()
     {
         switch (CurrentPane())
@@ -109,6 +112,11 @@ internal sealed partial class ShellView
                     return true;
                 }
                 return FocusPane(ShellPane.Content);
+            // A floating pane covers the content, which cannot take the focus then, so Escape closes it as on Windows.
+            case ShellPane.Trailing when _layout.IsTrailingPanelOverlay:
+                var closing = _trailingPane;
+                _layout.ShowTrailingPanel(false);
+                return _header.FocusSidePane(closing == TrailingPane.Agenda) || FocusPane(ShellPane.Content);
             case ShellPane.Trailing:
                 return FocusPane(ShellPane.Content);
             case ShellPane.Sidebar when _layout.IsSidebarOverlay && _layout.IsSidebarVisible:
@@ -154,7 +162,7 @@ internal sealed partial class ShellView
     internal string DescribeFocus()
     {
         var focus = Window?.GetFocus();
-        return $"pane={CurrentPane()} panes={string.Join(',', AvailablePanes())} focus={focus?.GetType().FullName ?? "-"} stacked={_layout.IsStacked} detailShown={_layout.ShowsDetail} " +
+        return $"pane={CurrentPane()} panes={string.Join(',', AvailablePanes())} focus={focus?.GetType().FullName ?? "-"} focusTooltip={focus?.GetTooltipText() ?? "-"} stacked={_layout.IsStacked} detailShown={_layout.ShowsDetail} " +
                $"keyboardClass={_layout.Root.HasCssClass(KeyboardClass)} focusVisible={Window?.GetFocusVisible()} pane={_pane.CurrentView?.GetType().Name ?? "-"} sidebarRow={_sidebar.DebugFocusedTitle ?? "-"}";
     }
 #endif

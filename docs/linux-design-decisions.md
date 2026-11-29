@@ -29,7 +29,7 @@ The owner asked that shortcuts cover the most used actions and that the UI is ea
 | Two kinds of fixed key | Global keys are application accelerators. Keys that depend on the focus (F6, Escape, Alt+Down, Ctrl+J, Ctrl+P, zoom, Ctrl+T, Alt+1 to 4, Ctrl+D, Ctrl+Shift+A) are matched by the window's router after the configurable shortcuts, because accelerators also fire inside dialogs, popovers and entries. A key that does not apply passes on to the focused widget. |
 | Window guard | The shell's actions act only while the main window is active, so F9, F5, Ctrl+1 to 4 or Alt+Left in a pop-out or in Settings leave the shell alone. Ctrl+F opens the find bar of the active pop-out; F1 shows the overview over the active window; Ctrl+W closes the active window through its own close request (a visible dialog first). |
 | Panes | F6 and Shift+F6 cycle the visible panes: sidebar, content, detail (reader, composer, contact detail, task drawer), trailing panel. The stacked layout offers only the page it shows. While the keyboard moves focus, the pane that holds it gets a thin inner accent line; a click removes it. |
-| Escape, Enter, Right | Escape steps from the detail, the trailing panel, an overlay sidebar or the search entry back to the content; in the list it clears the selection as before. Enter on a list row, and Right on a mail row that is not a collapsed conversation, move into the detail once it shows. Enter on a sidebar row moves to the content. |
+| Escape, Enter, Right | Escape steps from the detail, the trailing panel, an overlay sidebar or the search entry back to the content; a trailing panel that floats over the content closes, and its header button takes the focus. In the list it clears the selection as before. Enter on a list row, and Right on a mail row that is not a collapsed conversation, move into the detail once it shows. Enter on a sidebar row moves to the content. |
 | Focus never lost | Removing or hiding the focused widget (a sent composer, the reader between messages) put the focus nowhere or on the split; the shell gives it back to the pane that had it. A page change focuses the new content unless the user is in the sidebar list or the header. |
 | Next and previous | Alt+Down and Alt+Up move through messages, contacts, tasks and calendar periods; with the reader focused the focus stays in the reader. |
 | Reader | The reader's body counts as text input only for Ctrl+A, Ctrl+C and Ctrl+Insert, so Delete, Ctrl+U and the single keys work while reading. Zoom is per reader window and not stored. |
@@ -43,7 +43,7 @@ The owner asked that shortcuts cover the most used actions and that the UI is ea
 | --- | --- | --- |
 | F6, Shift+F6 | Next and previous pane | Main window, all modes, also from text fields |
 | F9 | Show or hide the sidebar and focus it, or the content | Main window |
-| Escape | Back to the list (detail, trailing panel, overlay sidebar, search); clear the selection in the list | Main window |
+| Escape | Back to the list (detail, trailing panel, overlay sidebar, search); close a floating trailing panel; clear the selection in the list | Main window |
 | Enter, Right | Open the selected item into the reader, composer, contact detail or task drawer | Lists |
 | Alt+Down, Alt+Up | Next and previous message, contact, task or calendar period | Main window |
 | Alt+Left | Back | Main window |

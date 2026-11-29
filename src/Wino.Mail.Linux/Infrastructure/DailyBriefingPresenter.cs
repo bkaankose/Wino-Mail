@@ -51,7 +51,11 @@ internal sealed class DailyBriefingPresenter : IDailyBriefingPresenter,
         _ = RefreshStateAsync(refreshEntitlement: true);
     }
 
-    public bool HasUnseenItems => _hasUnseenItems;
+    public bool HasUnseenItems => _hasUnseenItems
+#if DEBUG
+        || DebugForceUnseen
+#endif
+        ;
 
     public bool IsAvailable => _hasAccess
 #if DEBUG
@@ -125,6 +129,14 @@ internal sealed class DailyBriefingPresenter : IDailyBriefingPresenter,
     internal void DebugSetForceAvailable(bool on)
     {
         DebugForceAvailable = on;
+        UnseenItemsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal bool DebugForceUnseen { get; private set; }
+
+    internal void DebugSetForceUnseen(bool on)
+    {
+        DebugForceUnseen = on;
         UnseenItemsChanged?.Invoke(this, EventArgs.Empty);
     }
 #endif
