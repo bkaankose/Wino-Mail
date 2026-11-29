@@ -167,10 +167,6 @@ public sealed class AgendaPanelViewController : NSViewController
         _viewModel.Close();
     }
 
-    /// <summary>True when the key focus is inside the pane.</summary>
-    public bool ContainsFocus
-        => _loaded && View.Window is { FirstResponder: NSView focused } && focused.IsDescendantOf(View);
-
     private void FocusFirst()
     {
         if (_disposed || !_isOpen || View.Window is not { } window) return;

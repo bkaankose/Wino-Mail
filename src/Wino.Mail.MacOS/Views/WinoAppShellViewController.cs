@@ -602,8 +602,22 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     private void SetBriefingOpen(bool open)
     {
         _briefingOpen = open;
-        if (_briefingPanel is { } panel) panel.View.Hidden = !open;
+        if (_briefingPanel is { } panel)
+        {
+            if (!open) ReleaseFocusBeforeHiding(panel.View);
+            panel.View.Hidden = !open;
+        }
         ApplyBriefing();
+    }
+
+    /// <summary>
+    /// Hiding a view that holds the key focus hands it to the window's next valid key view, which can be the toolbar
+    /// search field; when that empty field loses the focus again it sends its action, which clears the search and
+    /// reloads the folder, dropping the mail selection. The side panels therefore give the focus up before they hide.
+    /// </summary>
+    private static void ReleaseFocusBeforeHiding(NSView panel)
+    {
+        if (panel.Window is { FirstResponder: NSView focused } window && focused.IsDescendantOf(panel)) window.MakeFirstResponder(null);
     }
 
     private void ObserveAgenda()
@@ -658,16 +672,11 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     {
         if (_agendaOpen != open && _agendaPanel is { } panel)
         {
-            var hadFocus = panel.ContainsFocus;
             _agendaOpen = open;
+            if (!open && !(returnFocus && _toolbar?.FocusAgendaButton() == true)) ReleaseFocusBeforeHiding(panel.View);
             panel.View.Hidden = !open;
             if (open) panel.Opened();
-            else
-            {
-                panel.Closed();
-                var focusedButton = returnFocus && _toolbar?.FocusAgendaButton() == true;
-                if (!focusedButton && hadFocus) panel.View.Window?.MakeFirstResponder(null);
-            }
+            else panel.Closed();
         }
         _agendaOpen = open;
         _toolbar?.SetAgenda(_agenda?.IsAvailable == true && (_modes.ActiveMode ?? ViewModel.CurrentMode) == WinoApplicationMode.Mail, open);
