@@ -1,0 +1,46 @@
+{
+  "version": "2.2.17",
+  "isStarred": false,
+  "features": [
+    {
+      "image": "mail-renderer-built-into-wino.png",
+      "title": "A mail renderer built into Wino",
+      "description": "Mail now opens and is written with Wino's own renderer. Messages no longer depend on the Edge WebView2 runtime, so they never show up blank without it."
+    },
+    {
+      "image": "smarter-reading.png",
+      "title": "Smarter reading",
+      "description": "Flights, bookings, orders and parcels appear as cards above the message. Dates are underlined so you can add them to your calendar, and the link bar warns you about links that lead somewhere else. Press Ctrl+F to find text."
+    },
+    {
+      "image": "agenda-beside-your-mail.png",
+      "title": "Your agenda beside your mail",
+      "description": "Open the Agenda from the title bar in Mail to see your next seven days and create an event without leaving your Inbox. Turn it on in Settings > Calendar preferences."
+    },
+    {
+      "image": "snooze-ignore-block.png",
+      "title": "Snooze, ignore and block",
+      "description": "Snooze a conversation until later, ignore a thread to keep its replies out of your Inbox, or block a sender. Right-click a message or open its More menu."
+    },
+    {
+      "image": "mention-people.png",
+      "title": "Mention people with @",
+      "description": "Type @ and a name in your message to pick a contact, who is added to To, Cc or Bcc. Choose the field and how mentions read in Settings > Rendering."
+    },
+    {
+      "image": "import-accounts.png",
+      "title": "Import accounts",
+      "description": "Bring your accounts over from Thunderbird, Outlook and Evolution. Find it in account management or right in the welcome window."
+    },
+    {
+      "image": "automatic-replies.png",
+      "title": "Automatic replies",
+      "description": "Turn on an out-of-office reply for Outlook and Exchange accounts in the account's Mail settings, and turn it off again right from the mail list."
+    },
+    {
+      "image": "better-printing.png",
+      "title": "Better printing",
+      "description": "Print mail or save it as a PDF from a new print preview with the message header and page numbers. Print your calendar as an agenda list or a month grid."
+    }
+  ]
+}
