@@ -2886,6 +2886,24 @@ IGmailChangeProcessor gmailChangeProcessor,
         return [new HttpRequestBundle<IGoogleApiRequest>(networkCall, singleDraftRequest, singleDraftRequest)];
     }
 
+    // users.messages.send takes the raw message as it is, so the multipart/report structure reaches the recipient intact.
+    public override List<IRequestBundle<IGoogleApiRequest>> SendReadReceipt(SendReadReceiptRequest request)
+    {
+        request.Receipt.Prepare(EncodingConstraint.None);
+
+        var message = new Message
+        {
+            Raw = Base64Url.EncodeToString(Encoding.UTF8.GetBytes(request.Receipt.ToString()))
+        };
+
+        if (!string.IsNullOrEmpty(request.Item.ThreadId))
+            message.ThreadId = request.Item.ThreadId;
+
+        var networkCall = _gmailService.Users.Messages.Send(message, "me");
+
+        return [new HttpRequestBundle<IGoogleApiRequest>(networkCall, request, request)];
+    }
+
     public override async Task<List<MailCopy>> OnlineSearchAsync(RemoteMailSearchCriteria criteria, List<IMailItemFolder> folders, CancellationToken cancellationToken = default)
     {
         var queryText = BuildOnlineSearchQuery(criteria);
@@ -3687,6 +3705,12 @@ IGmailChangeProcessor gmailChangeProcessor,
         }
 
         await PersistSuccessfulMailStateChangesAsync(bundle).ConfigureAwait(false);
+
+        if (bundle?.UIChangeRequest is SendReadReceiptRequest readReceiptRequest)
+        {
+            await _gmailChangeProcessor.SaveReadReceiptSentAsync(readReceiptRequest.AccountId, readReceiptRequest.OriginalMessageId).ConfigureAwait(false);
+            return;
+        }
 
         // Deleting a series master also removes its occurrences; the next sync reports a deleted
         // occurrence as a cancelled instance, which stays hidden.

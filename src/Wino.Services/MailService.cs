@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -2551,7 +2552,11 @@ public partial class MailService : BaseDatabaseService, IMailService
 
         // The typing room sits above the signature; the quoted message follows the signature directly, behind its separator.
         var gap = CreateHtmlGap();
-        var quotedMessage = CreateHtmlForReferencingMessage(referenceMessage);
+        var isQuotedReply = reason is DraftCreationReason.Reply or DraftCreationReason.ReplyAll
+            && _preferencesService.ReplyQuoteStyle == ReplyQuoteStyle.Quoted;
+        var quotedMessage = isQuotedReply
+            ? CreateAttributionQuote(referenceMessage)
+            : CreateHeaderBlockQuote(referenceMessage);
 
         builder.HtmlBody = signature != null
             ? gap + TrimTrailingEmptyLines(signature) + quotedMessage
@@ -2705,7 +2710,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         return message;
 
         // Generates html representation of To/Cc/From/Time and so on from referenced message.
-        string CreateHtmlForReferencingMessage(MimeMessage referenceMessage)
+        string CreateHeaderBlockQuote(MimeMessage referenceMessage)
         {
             var htmlMimeInfo = string.Empty;
             // Separation Line
@@ -2729,6 +2734,37 @@ public partial class MailService : BaseDatabaseService, IMailService
                 """;
 
             return htmlMimeInfo;
+        }
+
+        // The wrapper keeps the divRplyFwdMsg id on purpose: the composer places a changed signature above it and the
+        // reader folds the quoted history from it, exactly as for the header block. A class on it would make the
+        // composer treat the wrapper as plain content.
+        string CreateAttributionQuote(MimeMessage referenceMessage)
+        {
+            var visitor = _mimeFileService.CreateHTMLPreviewVisitor(referenceMessage, string.Empty);
+            visitor.Visit(referenceMessage);
+
+            var culture = CultureInfo.CurrentCulture;
+            var sentAt = referenceMessage.Date.ToLocalTime().DateTime;
+            var timeDisplayType = DateTimeDisplayFormatter.GetTimeDisplayType(_preferencesService.MailTimeFormatPreference, culture);
+            var sender = referenceMessage.From.Mailboxes.FirstOrDefault() is { } fromMailbox
+                ? ParticipantToHtml(fromMailbox)
+                : System.Net.WebUtility.HtmlEncode(Translator.UnknownAddress);
+
+            var attribution = string.Format(
+                System.Net.WebUtility.HtmlEncode(Translator.Composer_QuoteAttribution),
+                System.Net.WebUtility.HtmlEncode(sentAt.ToString("D", culture)),
+                System.Net.WebUtility.HtmlEncode(DateTimeDisplayFormatter.FormatTime(sentAt, timeDisplayType, culture)),
+                sender);
+
+            return $"""
+                <div id="divRplyFwdMsg">
+                  <div dir="ltr">{attribution}</div>
+                  <blockquote type="cite" style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">
+                  {visitor.HtmlBody}
+                  </blockquote>
+                </div>
+                """;
         }
 
         static string ParticipantsToHtml(InternetAddressList internetAddresses) =>

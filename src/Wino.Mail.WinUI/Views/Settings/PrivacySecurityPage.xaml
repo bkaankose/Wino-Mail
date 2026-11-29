@@ -343,6 +343,20 @@
                 IsOn="{x:Bind ViewModel.PreferencesService.AlwaysShowSenderAddress, Mode=TwoWay}" />
         </controls:SettingsCard>
 
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="PrivacyReadReceiptsCard"
+            Description="{x:Bind domain:Translator.PrivacySecurity_ReadReceipts_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.PrivacySecurity_ReadReceipts_Title, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="MailCheckmark" />
+            </controls:SettingsCard.HeaderIcon>
+            <ComboBox
+                AutomationProperties.AutomationId="PrivacyReadReceiptsComboBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_ReadReceipts_Title, Mode=OneTime}"
+                ItemsSource="{x:Bind ViewModel.ReadReceiptOptions}"
+                SelectedIndex="{x:Bind ViewModel.SelectedReadReceiptIndex, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
         <!--  Attachments  -->
         <TextBlock
             Margin="0,12,0,4"

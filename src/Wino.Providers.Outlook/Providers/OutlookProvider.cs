@@ -63,6 +63,7 @@ public sealed class OutlookProviderModule(
         RemovesDeclinedEvents = true,
         AppliesMailSynchronizationRange = true,
         SupportsMailSynchronizationRangeChange = true,
+        SendsReadReceipts = true,
         LiveCoverage = LiveCoverageKind.RelayMailbox
     };
 

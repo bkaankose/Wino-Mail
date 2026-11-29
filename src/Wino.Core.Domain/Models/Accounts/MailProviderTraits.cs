@@ -102,6 +102,9 @@ public sealed record MailProviderTraits
     /// <summary>Mail changes are tracked for the whole mailbox (the account's delta identifier), not per folder.</summary>
     public bool TracksMailChangesPerAccount { get; init; }
 
+    /// <summary>The synchronizer can send a read receipt (an RFC 8098 disposition notification) for a received message.</summary>
+    public bool SendsReadReceipts { get; init; }
+
     /// <summary>What delivers live mail updates on desktop.</summary>
     public LiveCoverageKind LiveCoverage { get; init; }
 }

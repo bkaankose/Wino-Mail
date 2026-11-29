@@ -1,5 +1,6 @@
 ﻿#nullable enable
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -127,6 +128,27 @@ public partial class PrivacySecurityPageViewModel : CoreBaseViewModel,
 
     public bool IsIntelligenceLinkAvailable => _settingsCatalog.IsVisible(WinoPage.WinoIntelligencePage);
 
+    private static readonly ReadReceiptResponseMode[] ReadReceiptModes =
+        [ReadReceiptResponseMode.Ask, ReadReceiptResponseMode.AlwaysSend, ReadReceiptResponseMode.NeverSend];
+
+    public List<string> ReadReceiptOptions { get; } =
+    [
+        Translator.PrivacySecurity_ReadReceipts_Ask,
+        Translator.PrivacySecurity_ReadReceipts_Always,
+        Translator.PrivacySecurity_ReadReceipts_Never
+    ];
+
+    [ObservableProperty]
+    public partial int SelectedReadReceiptIndex { get; set; }
+
+    partial void OnSelectedReadReceiptIndexChanged(int value)
+    {
+        if (value < 0 || value >= ReadReceiptModes.Length) return;
+
+        if (PreferencesService.ReadReceiptResponseMode != ReadReceiptModes[value])
+            PreferencesService.ReadReceiptResponseMode = ReadReceiptModes[value];
+    }
+
     public PrivacySecurityPageViewModel(IMessenger messenger, IPreferencesService preferencesService,
                                         IRemoteContentRuleStore ruleStore,
                                         IMailDialogService dialogService,
@@ -159,6 +181,9 @@ public partial class PrivacySecurityPageViewModel : CoreBaseViewModel,
     public override void OnNavigatedTo(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
+
+        // The reader's "Don't ask again" changes this while the page is not shown.
+        SelectedReadReceiptIndex = Math.Max(0, Array.IndexOf(ReadReceiptModes, PreferencesService.ReadReceiptResponseMode));
 
         SelectedMode = PreferencesService.RemoteContentMode;
         OnPropertyChanged(nameof(NotificationContentText));

@@ -68,6 +68,32 @@ public sealed class WinoRequestCoordinator(
     }
 
     /// <summary>
+    /// Queues a read receipt for the account's synchronizer and shows what stopped it from being queued. False when
+    /// nothing was queued. A failed send is reported later through <c>ReadReceiptAnswerChanged</c> with a revert.
+    /// </summary>
+    public async Task<bool> SendReadReceiptAsync(MailCopy mailCopy, Guid accountId, string originalMessageId, MimeKit.MimeMessage receipt)
+    {
+        try
+        {
+            IRequestBase[] requests = [new Wino.Core.Requests.Mail.SendReadReceiptRequest(mailCopy, accountId, originalMessageId, receipt)];
+
+            await requestDelegator.ExecuteAsync(accountId, requests);
+            return true;
+        }
+        catch (AppLockedException)
+        {
+            ShowLockedMessage();
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Queueing a read receipt for account {AccountId} failed.", accountId);
+            dialogService.InfoBarMessage(Translator.ReadReceipt_SendFailedTitle, ex.Message, InfoBarMessageType.Error);
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Asks for the opt-in permission an account needs before it can receive mail moved from another account, and
     /// records it once the provider granted it. False when the user declined or the sign-in failed; nothing moves then.
     /// </summary>

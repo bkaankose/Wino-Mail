@@ -30,3 +30,25 @@ public interface IMailMessageReader
     /// <summary>Removes the shown message. Called on the UI thread.</summary>
     Task ClearAsync();
 }
+
+public enum MailFindDirection
+{
+    Start,
+    Next,
+    Previous
+}
+
+/// <param name="CurrentIndex">Zero-based index of the current match, or -1 when there is none.</param>
+public readonly record struct MailFindResult(int CurrentIndex, int Count);
+
+/// <summary>
+/// Searches the text of the message a reader shows. A head sets it on <see cref="MailRenderingPageViewModel.MessageFinder"/>.
+/// Matching ignores case. Called on the UI thread.
+/// </summary>
+public interface IMailMessageFinder
+{
+    MailFindResult Find(string query, MailFindDirection direction);
+
+    /// <summary>Removes the match highlights; <paramref name="keepSelection"/> leaves the current match selected.</summary>
+    void ClearFind(bool keepSelection);
+}

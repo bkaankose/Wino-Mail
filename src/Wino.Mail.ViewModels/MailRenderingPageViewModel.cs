@@ -308,9 +308,13 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IAttachmentFileService attachmentFileService = null,
         ILinkBrowserService linkBrowserService = null,
         IMailInvitationService mailInvitationService = null,
-        Links.ConnectedItemsCoordinator connectedItems = null) : base(messenger)
+        Links.ConnectedItemsCoordinator connectedItems = null,
+        IKeyboardShortcutService keyboardShortcutService = null,
+        IReadReceiptResponseService readReceiptResponseService = null,
+        IMailProviderRegistry providerRegistry = null) : base(messenger)
     {
         _connectedItems = connectedItems;
+        _keyboardShortcutService = keyboardShortcutService;
         _synchronizationManager = synchronizationManager;
         _dialogService = dialogService;
         ExternalLauncher = externalLauncher;
@@ -337,6 +341,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         _requestDelegator = requestDelegator;
         _requestCoordinator = requestCoordinator;
         Invitation = new MailInvitationCardViewModel(mailInvitationService, calendarService, navigationService, preferencesService, ExecuteUIThread);
+        ReadReceipt = new ReadReceiptCardViewModel(readReceiptResponseService, providerRegistry, preferencesService, dialogService, requestCoordinator, ExecuteUIThread);
         IsDarkWebviewRenderer = GetReaderThemeIsDark(_underlyingThemeService.IsUnderlyingThemeDark());
         ReaderDarkModeMethod = PreferencesService.ReaderDarkModeMethod;
     }
@@ -476,7 +481,11 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
         try
         {
-            if (operation == MailOperation.SaveAs)
+            if (operation == MailOperation.Find)
+            {
+                await ExecuteUIThread(OpenFind);
+            }
+            else if (operation == MailOperation.SaveAs)
             {
                 await SaveAsPdfAsync();
             }
@@ -634,6 +643,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         initializedMimeMessageInformation = null;
         CurrentRenderModel = null;
 
+        ResetFind();
         ResetProgress();
     }
 
@@ -651,6 +661,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         CurrentMailItemDisplayInformation = null;
         ResetPrivacyState();
         ResetInvitation();
+        ResetReadReceipt();
         ResetLinkedItems();
 
         Subject = string.Empty;
@@ -871,12 +882,15 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         await ExecuteUIThread(() =>
         {
             ResetInvitation();
+            ResetReadReceipt();
             CurrentMailItemDisplayInformation = mailItemViewModel;
         });
 
         BeginInvitationLoad(mailItemViewModel, mimeMessageInformation.MimeMessage, cancellationToken);
         BeginLinkedItemsLoad(mailItemViewModel);
         await RenderAsync(mimeMessageInformation);
+
+        _ = LoadReadReceiptAsync(mailItemViewModel, mimeMessageInformation.MimeMessage, cancellationToken);
     }
 
     /// <param name="transientMode">Applied to this render only and never remembered, for Load once on a Block rule.</param>
@@ -1074,7 +1088,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         initializedMimeMessageInformation = null;
         CurrentMailItemDisplayInformation = null;
         ResetInvitation();
+        ResetReadReceipt();
         ResetLinkedItems();
+        ResetFind();
 
         StatePersistenceService.IsReadingMail = false;
     }
@@ -1104,7 +1120,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             FolderType = assignedFolder?.SpecialFolderType ?? SpecialFolderType.Other,
             HasMimeMessage = initializedMimeMessageInformation?.MimeMessage != null,
             CanExportPdf = PlatformCapabilities.PdfExport,
-            CanPrint = PlatformCapabilities.Printing
+            CanPrint = PlatformCapabilities.Printing,
+            CanFind = MessageFinder is not null
         };
 
         MenuItems = ReaderCommandLayout.CreateMenuItems(ReaderCommandLayout.Parse(PreferencesService.ReaderCommandLayout), context);
@@ -1570,6 +1587,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Messenger.Register<PreferenceChangedMessage>(this);
         Messenger.Register<RemoteContentRulesChangedMessage>(this);
         Messenger.Register<ItemLinksChanged>(this);
+        Messenger.Register<ReadReceiptAnswerChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -1580,5 +1598,6 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Messenger.Unregister<PreferenceChangedMessage>(this);
         Messenger.Unregister<RemoteContentRulesChangedMessage>(this);
         Messenger.Unregister<ItemLinksChanged>(this);
+        Messenger.Unregister<ReadReceiptAnswerChanged>(this);
     }
 }

@@ -54,6 +54,7 @@ public partial class ReaderCommandLayoutItemViewModel : ObservableObject
             ReaderCommandAction.Junk => new ReaderCommandLayoutItemViewModel(entry.Action, Translator.ReaderActions_JunkToggle, WinoIconGlyph.Blocked),
             ReaderCommandAction.CreateTask => new ReaderCommandLayoutItemViewModel(entry.Action, Translator.MailOperation_CreateTask, WinoIconGlyph.TaskList),
             ReaderCommandAction.CreateEvent => new ReaderCommandLayoutItemViewModel(entry.Action, Translator.MailOperation_CreateEvent, WinoIconGlyph.Calendar),
+            ReaderCommandAction.Find => new ReaderCommandLayoutItemViewModel(entry.Action, Translator.MailOperation_Find, WinoIconGlyph.Find),
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry.Action, null)
         };
 

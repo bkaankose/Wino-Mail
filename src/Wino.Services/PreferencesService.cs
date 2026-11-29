@@ -543,6 +543,18 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(IsComposerPasteFormattingEnabled), value);
     }
 
+    public ReplyQuoteStyle ReplyQuoteStyle
+    {
+        get => _configurationService.Get(nameof(ReplyQuoteStyle), ReplyQuoteStyle.HeaderBlock);
+        set => SetPropertyAndSave(nameof(ReplyQuoteStyle), value);
+    }
+
+    public ReadReceiptResponseMode ReadReceiptResponseMode
+    {
+        get => _configurationService.Get(nameof(ReadReceiptResponseMode), ReadReceiptResponseMode.Ask);
+        set => SetPropertyAndSave(nameof(ReadReceiptResponseMode), value);
+    }
+
     public bool IsDraftCheckEnabled
     {
         get => _configurationService.Get(nameof(IsDraftCheckEnabled), true);

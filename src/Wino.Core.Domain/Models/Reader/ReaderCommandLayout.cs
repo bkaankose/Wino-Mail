@@ -23,6 +23,9 @@ public sealed class ReaderCommandContext
     public bool HasMimeMessage { get; init; }
     public bool CanExportPdf { get; init; }
     public bool CanPrint { get; init; }
+
+    /// <summary>The head can search the shown message, also an opened EML file.</summary>
+    public bool CanFind { get; init; }
 }
 
 /// <summary>
@@ -48,6 +51,7 @@ public static class ReaderCommandLayout
         new(ReaderCommandAction.ReaderView, false),
         new(ReaderCommandAction.SaveAs, false),
         new(ReaderCommandAction.Print, false),
+        new(ReaderCommandAction.Find, false),
         new(ReaderCommandAction.ViewMessageSource, false),
         new(ReaderCommandAction.Junk, false),
         new(ReaderCommandAction.CreateTask, false),
@@ -112,7 +116,13 @@ public static class ReaderCommandLayout
 
         var operation = GetOperation(action, context);
 
-        return operation == MailOperation.None ? null : MailOperationMenuItem.Create(operation, true, isSecondary);
+        if (operation == MailOperation.None)
+            return null;
+
+        // Find stays in place while a message loads, so the bar does not shift, but it waits for the message.
+        var isEnabled = operation != MailOperation.Find || context.HasMimeMessage;
+
+        return MailOperationMenuItem.Create(operation, isEnabled, isSecondary);
     }
 
     private static MailOperation GetOperation(ReaderCommandAction action, ReaderCommandContext context)
@@ -122,6 +132,9 @@ public static class ReaderCommandLayout
 
         if (action == ReaderCommandAction.Print)
             return context.CanPrint ? MailOperation.Print : MailOperation.None;
+
+        if (action == ReaderCommandAction.Find)
+            return context.CanFind ? MailOperation.Find : MailOperation.None;
 
         if (!context.HasMailItem)
             return MailOperation.None;

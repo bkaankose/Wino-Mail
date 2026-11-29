@@ -704,6 +704,7 @@ public class AccountService : BaseDatabaseService, IAccountService
         transaction.Execute("DELETE FROM RecipientHistory WHERE AccountId = ?", accountId);
         transaction.Execute("DELETE FROM DirectoryPhotoLookup WHERE MailAccountId = ?", accountId);
         transaction.Execute("DELETE FROM SentMailReceiptState WHERE AccountId = ?", accountId);
+        transaction.Execute("DELETE FROM ReadReceiptResponse WHERE AccountId = ?", accountId);
         transaction.Execute("DELETE FROM MailInvitationCalendarMapping WHERE AccountId = ?", accountId);
         transaction.Execute("DELETE FROM ItemLink WHERE SourceAccountId = ? OR TargetAccountId = ?", accountId, accountId);
         transaction.Execute("DELETE FROM EasItemShadow WHERE AccountId = ?", accountId);
