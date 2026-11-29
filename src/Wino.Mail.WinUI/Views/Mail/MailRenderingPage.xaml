@@ -27,6 +27,15 @@
 
     <Page.KeyboardAccelerators>
         <KeyboardAccelerator Key="Escape" Invoked="EscapeInvoked" />
+        <KeyboardAccelerator
+            Key="F"
+            Invoked="FindInvoked"
+            Modifiers="Control" />
+        <KeyboardAccelerator Key="F3" Invoked="FindNextInvoked" />
+        <KeyboardAccelerator
+            Key="F3"
+            Invoked="FindPreviousInvoked"
+            Modifiers="Shift" />
     </Page.KeyboardAccelerators>
     <Page.Resources>
         <!--  The header card and the message body share this radius; the mail view is clipped to it as well.  -->
@@ -1153,6 +1162,15 @@
                     Unloaded="MailRendererHost_Unloaded">
                     <Grid.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Escape" Invoked="EscapeInvoked" />
+                        <KeyboardAccelerator
+                            Key="F"
+                            Invoked="FindInvoked"
+                            Modifiers="Control" />
+                        <KeyboardAccelerator Key="F3" Invoked="FindNextInvoked" />
+                        <KeyboardAccelerator
+                            Key="F3"
+                            Invoked="FindPreviousInvoked"
+                            Modifiers="Shift" />
                     </Grid.KeyboardAccelerators>
                 </Grid>
 
@@ -1195,6 +1213,89 @@
                             MaxLines="1"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+
+                <!--  Floats over the body so opening it never moves the message. Solid, not acrylic: it sits over the mail view's swap chain.  -->
+                <Border
+                    x:Name="ReaderFindBar"
+                    Margin="0,8,20,0"
+                    Padding="4"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    x:Load="{x:Bind ViewModel.IsFindVisible, Mode=OneWay}"
+                    AutomationProperties.AutomationId="ReaderFindBar"
+                    AutomationProperties.Name="{x:Bind domain:Translator.Composer_FindBarLabel, Mode=OneTime}"
+                    Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
+                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Translation="0,0,32">
+                    <Border.Shadow>
+                        <ThemeShadow />
+                    </Border.Shadow>
+                    <StackPanel
+                        Height="32"
+                        Orientation="Horizontal"
+                        Spacing="4">
+                        <TextBox
+                            x:Name="ReaderFindTextBox"
+                            Width="220"
+                            MinWidth="120"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="ReaderFindTextBox"
+                            AutomationProperties.Name="{x:Bind domain:Translator.Composer_FindBarLabel, Mode=OneTime}"
+                            KeyDown="ReaderFindTextBox_KeyDown"
+                            PlaceholderText="{x:Bind domain:Translator.Composer_FindBarLabel, Mode=OneTime}"
+                            Text="{x:Bind ViewModel.FindQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Grid MinWidth="56" VerticalAlignment="Center">
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                AutomationProperties.AutomationId="ReaderFindStatus"
+                                AutomationProperties.LiveSetting="Polite"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind ViewModel.FindStatusText, Mode=OneWay}"
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.HasNoFindMatches), Mode=OneWay}" />
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                AutomationProperties.AutomationId="ReaderFindNoMatches"
+                                AutomationProperties.LiveSetting="Polite"
+                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind ViewModel.FindStatusText, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.HasNoFindMatches, Mode=OneWay}" />
+                        </Grid>
+                        <Button
+                            Width="32"
+                            Height="32"
+                            AutomationProperties.AutomationId="ReaderFindPrevious"
+                            AutomationProperties.Name="{x:Bind domain:Translator.Composer_FindPrevious, Mode=OneTime}"
+                            Command="{x:Bind ViewModel.FindPreviousCommand}"
+                            Style="{StaticResource TransparentActionButtonStyle}"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.Composer_FindPrevious, Mode=OneTime}">
+                            <coreControls:WinoFontIcon Icon="ChevronUp" />
+                        </Button>
+                        <Button
+                            Width="32"
+                            Height="32"
+                            AutomationProperties.AutomationId="ReaderFindNext"
+                            AutomationProperties.Name="{x:Bind domain:Translator.Composer_FindNext, Mode=OneTime}"
+                            Command="{x:Bind ViewModel.FindNextCommand}"
+                            Style="{StaticResource TransparentActionButtonStyle}"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.Composer_FindNext, Mode=OneTime}">
+                            <coreControls:WinoFontIcon Icon="ChevronDown" />
+                        </Button>
+                        <Button
+                            Width="32"
+                            Height="32"
+                            AutomationProperties.AutomationId="ReaderFindClose"
+                            AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Close, Mode=OneTime}"
+                            Click="ReaderFindClose_Click"
+                            Style="{StaticResource TransparentActionButtonStyle}"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Close, Mode=OneTime}">
+                            <coreControls:WinoFontIcon Icon="Dismiss" />
+                        </Button>
                     </StackPanel>
                 </Border>
 

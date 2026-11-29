@@ -16,6 +16,7 @@ using Wino.Renderer;
 using Wino.Renderer.Mime;
 using Wino.Renderer.Policy;
 using Wino.Renderer.Primitives;
+using Wino.Renderer.Selection;
 using Wino.Services.Extensions;
 using Wino.Services.Models.Reader;
 using DomainBlockedResourceReason = Wino.Core.Domain.Enums.BlockedResourceReason;
@@ -26,7 +27,7 @@ namespace Wino.Mail.Rendering;
 /// <summary>
 /// Shows a parsed message in an <see cref="IMailView"/> and reports what the reader page needs from it.
 /// </summary>
-public sealed partial class EngineMailMessageReader : IMailMessageReader
+public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailMessageFinder
 {
     private static readonly TimeSpan FirstFrameTimeout = TimeSpan.FromMilliseconds(750);
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
@@ -276,6 +277,27 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader
 
         if (version == Volatile.Read(ref _loadVersion))
             _isVariantShown = false;
+    }
+
+    public MailFindResult Find(string query, MailFindDirection direction)
+    {
+        if (!HasMessage || _view.Engine is null || string.IsNullOrEmpty(query))
+            return new MailFindResult(-1, 0);
+
+        var result = _view.Find(new FindOptions(query), direction switch
+        {
+            MailFindDirection.Next => FindDirection.Next,
+            MailFindDirection.Previous => FindDirection.Previous,
+            _ => FindDirection.Start
+        });
+
+        return new MailFindResult(result.CurrentIndex, result.Count);
+    }
+
+    public void ClearFind(bool keepSelection)
+    {
+        if (_view.Engine is not null)
+            _view.ClearFind(keepSelection);
     }
 
     public Task ClearAsync()

@@ -22,5 +22,6 @@ public enum ReaderCommandAction
     ViewMessageSource,
     Junk,
     CreateTask,
-    CreateEvent
+    CreateEvent,
+    Find
 }

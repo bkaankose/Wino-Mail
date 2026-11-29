@@ -91,6 +91,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
             _isReaderViewEnabled = value;
             _messageReader.IsReaderView = value;
+            ViewModel.RefreshFind();
         }
     }
     public event EventHandler<PopOutRequestedEventArgs>? PopOutRequested;
@@ -121,6 +122,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
         ViewModel.PrintPresenter = CreatePrintPresenter();
         ViewModel.MessageReader = this;
+        ViewModel.MessageFinder = _messageReader;
+        ViewModel.FocusFindRequested += ViewModel_FocusFindRequested;
         ViewModel.CloseRequested += ViewModel_CloseRequested;
         ViewModel.ComposeRequested += ViewModel_ComposeRequested;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -232,7 +235,10 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             var renderModel = await _messageReader.RenderAsync(request, cancellationToken);
 
             if (!IsStaleRender(renderVersion))
+            {
                 UpdateAccessibleMailContext(renderModel.AccessibleText);
+                ViewModel.RefreshFind();
+            }
 
             await intelligenceLoadingTask;
 
@@ -280,9 +286,17 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     {
         var html = _intelligence.ResolveActiveHtml(_currentRenderedHtml);
 
-        return ReferenceEquals(html, _currentRenderedHtml)
-            ? _messageReader.ShowOriginalAsync()
-            : _messageReader.ShowHtmlVariantAsync(html);
+        return RenderActiveContentCoreAsync(html);
+    }
+
+    private async Task RenderActiveContentCoreAsync(string html)
+    {
+        if (ReferenceEquals(html, _currentRenderedHtml))
+            await _messageReader.ShowOriginalAsync();
+        else
+            await _messageReader.ShowHtmlVariantAsync(html);
+
+        ViewModel.RefreshFind();
     }
 
     private void UpdateAccessibleMailContext(string accessibleText)
@@ -545,6 +559,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
         ViewModel.PrintPresenter = null;
         ViewModel.MessageReader = null;
+        ViewModel.MessageFinder = null;
         _intelligence.ClearContext();
         _intelligence.ForgetMailItem();
         _currentMailItem = null;
@@ -619,6 +634,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         _messageReader.Attach();
         ViewModel.PrintPresenter = CreatePrintPresenter();
         ViewModel.MessageReader = this;
+        ViewModel.MessageFinder = _messageReader;
         RendererCommandBar.PopOutClicked -= RendererCommandBar_PopOutClicked;
         RendererCommandBar.PopOutClicked += RendererCommandBar_PopOutClicked;
 
@@ -780,8 +796,104 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     private void EscapeInvoked(Microsoft.UI.Xaml.Input.KeyboardAccelerator sender, Microsoft.UI.Xaml.Input.KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (ViewModel.IsFindVisible)
+        {
+            args.Handled = true;
+            CloseFindAndFocusMessage();
+            return;
+        }
+
         WeakReferenceMessenger.Default.Send(new ClearMailSelectionsRequested());
     }
+
+    #region Find
+
+    private void FindInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        // Page accelerators fire wherever focus is; Find belongs to this reader only, and a user shortcut on Ctrl+F wins.
+        if (!IsFocusInsidePage() || ViewModel.IsFindShortcutTakenByUser() || !ViewModel.CanOpenFind)
+            return;
+
+        args.Handled = true;
+        ViewModel.OpenFind();
+    }
+
+    private void FindNextInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!ViewModel.IsFindVisible || !IsFocusInsidePage())
+            return;
+
+        args.Handled = true;
+        ViewModel.FindNextCommand.Execute(null);
+    }
+
+    private void FindPreviousInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!ViewModel.IsFindVisible || !IsFocusInsidePage())
+            return;
+
+        args.Handled = true;
+        ViewModel.FindPreviousCommand.Execute(null);
+    }
+
+    private void ReaderFindTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Enter)
+        {
+            e.Handled = true;
+
+            var isShiftDown = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Shift)
+                .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
+            if (isShiftDown)
+                ViewModel.FindPreviousCommand.Execute(null);
+            else
+                ViewModel.FindNextCommand.Execute(null);
+        }
+        else if (e.Key == Windows.System.VirtualKey.Escape)
+        {
+            e.Handled = true;
+            CloseFindAndFocusMessage();
+        }
+    }
+
+    private void ReaderFindClose_Click(object sender, RoutedEventArgs e) => CloseFindAndFocusMessage();
+
+    private void CloseFindAndFocusMessage()
+    {
+        ViewModel.CloseFindCommand.Execute(null);
+        _mailView.Focus(FocusState.Programmatic);
+    }
+
+    private void ViewModel_FocusFindRequested(object? sender, EventArgs e)
+    {
+        // The bar is realized by x:Load when it opens, so focus waits for its first layout pass.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (ReaderFindTextBox is not { } textBox)
+                return;
+
+            textBox.Focus(FocusState.Programmatic);
+            textBox.SelectAll();
+        });
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(DependencyObject))]
+    private bool IsFocusInsidePage()
+    {
+        if (XamlRoot is null || FocusManager.GetFocusedElement(XamlRoot) is not DependencyObject focused)
+            return false;
+
+        for (var current = focused; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, this))
+                return true;
+        }
+
+        return false;
+    }
+
+    #endregion
 
     #region Wino Intelligence
 
