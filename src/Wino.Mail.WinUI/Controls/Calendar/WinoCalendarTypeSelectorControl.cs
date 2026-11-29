@@ -179,7 +179,7 @@ public partial class WinoCalendarTypeSelectorControl : Control
     [DynamicWindowsRuntimeCast(typeof(Button))]
     private void WeekSplitToggleLoaded(object sender, RoutedEventArgs e)
     {
-        if (sender is DependencyObject root && FindDescendant(root, "SecondaryButton") is Button arrowButton)
+        if (_weekSplitToggle is not null && FindDescendant(_weekSplitToggle, "SecondaryButton") is Button arrowButton)
             arrowButton.Padding = CenteredArrowPadding;
     }
 
