@@ -84,5 +84,7 @@ public enum MailOperation
     CreateEvent,
     Snooze,
     Unsnooze,
-    StopIgnoring
+    StopIgnoring,
+    BlockSender,
+    UnblockSender
 }

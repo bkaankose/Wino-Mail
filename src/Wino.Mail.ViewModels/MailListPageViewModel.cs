@@ -401,8 +401,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IWinoAccountIntelligenceSnapshotService entitlementService = null,
                                  IAppLockService appLockService = null,
                                  IMailSnoozeService snoozeService = null,
-                                 IIgnoredThreadService ignoredThreads = null) : base(messenger)
+                                 IIgnoredThreadService ignoredThreads = null,
+                                 ISenderBlockService senderBlocks = null) : base(messenger)
     {
+        _senderBlocks = senderBlocks;
         _snoozeService = snoozeService;
         _ignoredThreads = ignoredThreads;
         _ = _ignoredThreads?.InitializeAsync();
@@ -442,6 +444,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
     partial void OnActiveFolderChanged(IBaseFolderMenuItem value)
     {
+        // Filters may have changed on the Mail filters page; the menus read the blocked senders from memory.
+        _ = _senderBlocks?.RefreshAsync();
+
         Interlocked.Increment(ref otherInboxUnreadRequestVersion);
         OtherInboxUnreadCount = 0;
         UpdateAccountNicknamePositionForItems();

@@ -29,12 +29,14 @@ public sealed class MailTriageCoordinator(
     IIgnoredThreadService ignoredThreads,
     IFolderService folderService,
     IMailService mailService,
-    IWinoRequestDelegator requestDelegator)
+    IWinoRequestDelegator requestDelegator,
+    ISenderBlockService senderBlocks)
 {
     private readonly ILogger _logger = Log.ForContext<MailTriageCoordinator>();
 
     public static bool IsTriageOperation(MailOperation operation)
-        => operation is MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.Ignore or MailOperation.StopIgnoring;
+        => operation is MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.Ignore or MailOperation.StopIgnoring
+            or MailOperation.BlockSender or MailOperation.UnblockSender;
 
     /// <param name="showError">Shows a pipeline error the way every other mail operation shows it.</param>
     public async Task ExecuteAsync(MailOperationPreperationRequest request, Action<Exception> showError)
@@ -60,6 +62,12 @@ public sealed class MailTriageCoordinator(
                     break;
                 case MailOperation.Ignore:
                     await IgnoreAsync(mails, showError).ConfigureAwait(false);
+                    break;
+                case MailOperation.BlockSender:
+                    await BlockSenderAsync(mails, showError).ConfigureAwait(false);
+                    break;
+                case MailOperation.UnblockSender:
+                    await UnblockSenderAsync(mails, showError).ConfigureAwait(false);
                     break;
                 case MailOperation.StopIgnoring:
                     foreach (var conversation in Conversations(mails))
@@ -202,6 +210,122 @@ public sealed class MailTriageCoordinator(
             _logger.Error(ex, "Undoing an ignored conversation failed.");
         }
     }
+
+    /// <summary>The account and the one other-party sender of the mails; null when they span accounts or senders.</summary>
+    private static (Wino.Core.Domain.Entities.Shared.MailAccount Account, string Address)? ResolveSender(List<MailCopy> mails)
+    {
+        var account = mails[0].AssignedAccount;
+        if (account == null || mails.Any(mail => mail.AssignedAccount?.Id != account.Id)) return null;
+
+        var senders = mails
+            .Where(mail => !mail.IsDraft
+                && mail.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Sent or SpecialFolderType.Draft)
+                && !string.Equals(mail.FromAddress?.Trim(), account.Address?.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Select(mail => mail.FromAddress?.Trim() ?? string.Empty)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return senders.Count == 1 && senders[0].Length > 0 ? (account, senders[0]) : null;
+    }
+
+    /// <summary>
+    /// Checks the folders first, then confirms, then creates the block filter and optionally moves the sender's Inbox
+    /// mail to Deleted through the normal delete. Undo removes the filter; mail that moved stays where it is.
+    /// </summary>
+    private async Task BlockSenderAsync(List<MailCopy> mails, Action<Exception> showError)
+    {
+        if (ResolveSender(mails) is not { } sender) return;
+
+        var (account, address) = sender;
+        var existing = await senderBlocks.GetBlockAsync(account.Id, address).ConfigureAwait(false);
+        if (existing is { IsEnabled: true })
+        {
+            ShowAlreadyBlocked(address);
+            return;
+        }
+
+        SenderBlockTarget target;
+        try
+        {
+            target = await senderBlocks.GetTargetAsync(account).ConfigureAwait(false);
+        }
+        catch (UnavailableSpecialFolderException ex)
+        {
+            showError(ex);
+            return;
+        }
+
+        var deletedName = target.Deleted.ResolvedDisplayName ?? target.Deleted.FolderName ?? string.Empty;
+        var confirmation = await dialogService.ShowBlockSenderDialogAsync(address, deletedName, target.RunsOnServer).ConfigureAwait(false);
+        if (!confirmation.IsConfirmed) return;
+
+        var result = await senderBlocks.BlockAsync(account, address).ConfigureAwait(false);
+        if (result.Outcome == SenderBlockOutcome.AlreadyBlocked)
+        {
+            ShowAlreadyBlocked(address);
+            return;
+        }
+
+        if (confirmation.MoveExisting)
+        {
+            var inboxMails = new List<MailCopy>();
+            foreach (var uniqueId in await senderBlocks.GetInboxMailIdsFromAsync(account, address).ConfigureAwait(false))
+            {
+                if (await mailService.GetSingleMailItemAsync(uniqueId).ConfigureAwait(false) is { } mail)
+                    inboxMails.Add(mail);
+            }
+
+            if (inboxMails.Count > 0)
+            {
+                var deleteResult = await requestDelegator.ExecuteWithResultAsync(new MailOperationPreperationRequest(MailOperation.SoftDelete, inboxMails)).ConfigureAwait(false);
+                if (deleteResult.Error is { } deleteError) showError(deleteError);
+            }
+        }
+
+        dialogService.InfoBarMessage(
+            Translator.BlockSender_InfoTitle,
+            string.Format(Translator.BlockSender_InfoMessage, address),
+            InfoBarMessageType.Success,
+            Translator.UndoActions_Button,
+            () => _ = UndoBlockAsync(account, address, showError));
+    }
+
+    private async Task UnblockSenderAsync(List<MailCopy> mails, Action<Exception> showError)
+    {
+        if (ResolveSender(mails) is not { } sender) return;
+
+        try
+        {
+            await senderBlocks.UnblockAsync(sender.Account, sender.Address).ConfigureAwait(false);
+            dialogService.InfoBarMessage(
+                Translator.BlockSender_UnblockedTitle,
+                string.Format(Translator.BlockSender_UnblockedMessage, sender.Address),
+                InfoBarMessageType.Success);
+        }
+        catch (Exception ex)
+        {
+            showError(ex);
+        }
+    }
+
+    private async Task UndoBlockAsync(Wino.Core.Domain.Entities.Shared.MailAccount account, string address, Action<Exception> showError)
+    {
+        try
+        {
+            await senderBlocks.UnblockAsync(account, address).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Undoing a blocked sender failed.");
+            showError(ex);
+        }
+    }
+
+    private void ShowAlreadyBlocked(string address)
+        => dialogService.InfoBarMessage(
+            Translator.BlockSender_AlreadyBlockedTitle,
+            string.Format(Translator.BlockSender_AlreadyBlockedMessage, address),
+            InfoBarMessageType.Information);
 
     private async Task UndoSnoozeAsync(List<MailCopy> mails, List<MailSnooze> previous)
     {

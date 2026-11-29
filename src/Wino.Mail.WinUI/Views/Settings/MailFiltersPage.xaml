@@ -99,6 +99,13 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel VerticalAlignment="Center" Spacing="4">
+                                    <coreControls:WinoFontIcon
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.MailOperation_BlockSender, Mode=OneTime}"
+                                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                                        FontSize="16"
+                                        Icon="MailBlocked"
+                                        Visibility="{x:Bind IsSenderBlock, Mode=OneTime}" />
                                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ManagementText}" />
                                     <TextBlock Text="{x:Bind StatusText}" />
                                     <TextBlock
@@ -152,9 +159,10 @@
                                     </Button>
                                     <Button
                                         AutomationProperties.AutomationId="MailFiltersPageButton5"
-                                        AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Delete, Mode=OneTime}"
+                                        AutomationProperties.Name="{x:Bind DeleteText, Mode=OneTime}"
                                         Click="DeleteClicked"
-                                        Tag="{x:Bind}">
+                                        Tag="{x:Bind}"
+                                        ToolTipService.ToolTip="{x:Bind DeleteText, Mode=OneTime}">
                                         <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Delete" />
                                     </Button>
                                 </StackPanel>

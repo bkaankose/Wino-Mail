@@ -457,7 +457,7 @@ internal static class MailContextFlyoutBuilder
         => new RelayCommand(execute, () => canExecute);
 
     private static bool IsDestructive(MailOperation operation)
-        => operation is MailOperation.SoftDelete or MailOperation.HardDelete or MailOperation.DiscardLocalDraft;
+        => operation is MailOperation.SoftDelete or MailOperation.HardDelete or MailOperation.DiscardLocalDraft or MailOperation.BlockSender;
 
     private static bool IsFocusedInboxMoveOperation(MailOperation operation)
         => operation is MailOperation.MoveToFocused

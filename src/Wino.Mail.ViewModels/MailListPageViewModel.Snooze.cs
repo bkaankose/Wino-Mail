@@ -22,6 +22,7 @@ public partial class MailListPageViewModel
 {
     private readonly IMailSnoozeService _snoozeService;
     private readonly IIgnoredThreadService _ignoredThreads;
+    private readonly ISenderBlockService _senderBlocks;
 
     public async void Receive(IgnoredThreadChanged message)
     {

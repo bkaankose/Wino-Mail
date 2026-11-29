@@ -380,4 +380,9 @@ public sealed class MailFilterListItemViewModel(
     public bool CanReorder { get; } = canReorder;
     public bool IsProviderManaged => Filter.ManagementType == MailFilterManagementType.Provider;
     public bool HasWarning => Filter.HasMissingFolder || Filter.ProviderHasError;
+
+    /// <summary>The filter is a blocked sender, created by Block sender; deleting it unblocks the sender.</summary>
+    public bool IsSenderBlock { get; } = Wino.Core.Domain.Models.MailItem.MailFilterShapes.TryGetBlockedAddress(filter, out _);
+
+    public string DeleteText => IsSenderBlock ? Translator.BlockSender_Unblock : Translator.Buttons_Delete;
 }
