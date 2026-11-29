@@ -764,7 +764,7 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         ApplySidePaneVisibility();
     }
 
-    /// <summary>The Agenda segment: offered in Mail while Settings › Calendar › "Agenda in Mail" is on and Calendar is available; on while the pane is open.</summary>
+    /// <summary>The Agenda segment: offered in every mode while Settings › Calendar › "Agenda in the title bar" is on and Calendar is available; on while the pane is open.</summary>
     public void SetAgenda(bool visible, bool isOpen)
     {
         _agendaVisible = visible;

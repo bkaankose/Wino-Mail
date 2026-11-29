@@ -14,7 +14,7 @@ using Wino.Presentation.AppKit;
 namespace Wino.Mail.MacOS.Views.Extras;
 
 /// <summary>
-/// The Agenda pane in Mail (Windows AgendaPanel) over the shared <see cref="AgendaPaneViewModel"/>: a 48pt header with
+/// The Agenda pane (Windows AgendaPanel) over the shared <see cref="AgendaPaneViewModel"/>: a 48pt header with
 /// Open calendar and Close, a full-width New event button, then the next seven days or the loading, empty or error state.
 /// The day list is one key view: the arrow keys move between rows (Right reaches a row's Join button), Return or Space
 /// opens the event and Esc anywhere in the pane closes it. The shell hosts it like the Daily briefing panel.

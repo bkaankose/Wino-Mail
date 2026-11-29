@@ -15,7 +15,7 @@ namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
 /// Calendar preferences: overlapping event layout with its live preview, sync interval, account
-/// grouping with the startup account, the Agenda in Mail switch and the New event behaviour (Windows CalendarPreferenceSettingsPage).
+/// grouping with the startup account, the Agenda in the title bar switch and the New event behaviour (Windows CalendarPreferenceSettingsPage).
 /// </summary>
 public sealed class CalendarPreferenceSettingsPageViewController(CalendarPreferenceSettingsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<CalendarPreferenceSettingsPageViewModel>(viewModel, dispatcher, logger)

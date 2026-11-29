@@ -173,7 +173,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         Bindings.Own(new PropertyBinding<WinoAppShellViewModel, IShellMenuProvider?>(ViewModel, nameof(ViewModel.CurrentProvider),
             vm => vm.CurrentProvider, ObserveProvider, Dispatcher, ReportError));
         Bindings.Own(new PropertyBinding<WinoAppShellViewModel, WinoApplicationMode>(ViewModel, nameof(ViewModel.CurrentMode),
-            vm => vm.CurrentMode, mode => { _sidebar.SetMode(mode); UpdateTitle(); UpdateToolbarModes(); ApplyAgenda(); }, Dispatcher, ReportError));
+            vm => vm.CurrentMode, mode => { _sidebar.SetMode(mode); UpdateTitle(); UpdateToolbarModes(); CloseSidePanes(); }, Dispatcher, ReportError));
         Bindings.Own(new PropertyBinding<WinoAppShellViewModel, AppModeVisibility?>(ViewModel, nameof(ViewModel.ModeVisibility),
             vm => vm.ModeVisibility, visibility => { _sidebar.SetModeVisibility(visibility); UpdateToolbarModes(); }, Dispatcher, ReportError));
 #if DEBUG
@@ -609,18 +609,20 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         SetBriefingOpen(!_briefingOpen);
     }
 
-    /// <summary>Daily briefing settings' Open button: bring the main window forward in Mail mode with the panel open.</summary>
+    /// <summary>Daily briefing settings' Open button, a notification or a quick action: bring the main window forward with the panel open over the current mode.</summary>
     private void OpenBriefingRequested() => _ = Dispatcher.ExecuteOnUIThread(() =>
     {
         if (_briefing is null) return;
-        if (_modes.ActiveMode != WinoApplicationMode.Mail && !_navigation.ChangeApplicationMode(WinoApplicationMode.Mail)) return;
         View.Window?.MakeKeyAndOrderFront(null);
-        // A mode switch can close the panel while it settles, so the panel opens on the next turn.
-        NSApplication.SharedApplication.BeginInvokeOnMainThread(() =>
-        {
-            if (!_briefingOpen && _briefing is not null) ToggleBriefing(View);
-        });
+        if (!_briefingOpen) ToggleBriefing(View);
     });
+
+    /// <summary>A side panel floats over the page it was opened on; a mode switch replaces that page, so the panel closes.</summary>
+    private void CloseSidePanes()
+    {
+        if (_briefingOpen) SetBriefingOpen(false);
+        if (_agendaOpen) SetAgendaOpen(false, returnFocus: false);
+    }
 
     private void SetBriefingOpen(bool open)
     {
@@ -688,10 +690,10 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     private void AgendaAvailabilityChanged(object? sender, EventArgs args)
         => NSApplication.SharedApplication.BeginInvokeOnMainThread(() => { if (!Bindings.IsDisposed) ApplyAgenda(); });
 
-    /// <summary>As on Windows: the Agenda is offered only in Mail, and leaving Mail or turning the setting off closes it.</summary>
+    /// <summary>As on Windows: the Agenda is offered in every mode while it is available, and turning the setting off closes it.</summary>
     private void ApplyAgenda()
     {
-        var offered = _agenda?.IsAvailable == true && (_modes.ActiveMode ?? ViewModel.CurrentMode) == WinoApplicationMode.Mail;
+        var offered = _agenda?.IsAvailable == true;
         if (!offered && _agendaOpen) SetAgendaOpen(false, returnFocus: false);
         _toolbar?.SetAgenda(offered, _agendaOpen);
     }
@@ -734,7 +736,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             else panel.Closed();
         }
         _agendaOpen = open;
-        _toolbar?.SetAgenda(_agenda?.IsAvailable == true && (_modes.ActiveMode ?? ViewModel.CurrentMode) == WinoApplicationMode.Mail, open);
+        _toolbar?.SetAgenda(_agenda?.IsAvailable == true, open);
         FollowOutsideClicks();
     }
 
