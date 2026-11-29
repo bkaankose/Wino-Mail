@@ -11,11 +11,11 @@
     <WinoRendererRoot Condition="'$(WinoRendererRoot)' == '' and '$(WINO_RENDERER_ROOT)' != ''">$(WINO_RENDERER_ROOT)</WinoRendererRoot>
     <WinoRendererSource Condition="'$(WinoRendererSource)' == '' and '$(WinoRendererRoot)' != ''">Project</WinoRendererSource>
     <WinoRendererSource Condition="'$(WinoRendererSource)' == ''">Package</WinoRendererSource>
-    <WinoRendererRoot Condition="'$(WinoRendererSource)' == 'Project' and '$(WinoRendererRoot)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">D:\Wino-Mail-Renderer.worktrees\wino-integration</WinoRendererRoot>
+    <WinoRendererRoot Condition="'$(WinoRendererSource)' == 'Project' and '$(WinoRendererRoot)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">D:\Wino-Tuval.worktrees\wino-integration</WinoRendererRoot>
     <WinoRendererDirectory Condition="'$(WinoRendererSource)' == 'Project' and '$(WinoRendererRoot)' != ''">$([MSBuild]::EnsureTrailingSlash('$(WinoRendererRoot)'))</WinoRendererDirectory>
   </PropertyGroup>
 
   <Target Name="WinoRendererRootRequired" BeforeTargets="ResolveProjectReferences;_CheckForInvalidConfigurationAndPlatform" Condition="'$(WinoRendererSource)' == 'Project' and '$(WinoRendererRoot)' == ''">
-    <Error Text="The native mail renderer checkout is not set. Set the WINO_RENDERER_ROOT environment variable or pass -p:WinoRendererRoot=&lt;path to the Wino-Mail-Renderer checkout&gt;." />
+    <Error Text="The native mail renderer checkout is not set. Set the WINO_RENDERER_ROOT environment variable or pass -p:WinoRendererRoot=&lt;path to the Wino-Tuval checkout&gt;." />
   </Target>
 </Project>
