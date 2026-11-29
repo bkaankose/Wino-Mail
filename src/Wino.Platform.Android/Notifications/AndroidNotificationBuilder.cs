@@ -306,7 +306,23 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
         }
     }
 
-    private async Task CreateSingleNotificationAsync(MailCopy mailItem, MailAccount? account)
+    /// <summary>
+    /// The notification for a snoozed conversation that came back (Windows BuildScheduledMailSnoozeAsync): a new-mail
+    /// notification for its newest mail with "Back from snooze" in the header line. False when the mail is gone.
+    /// </summary>
+    public async Task<bool> CreateMailSnoozeNotificationAsync(Guid mailUniqueId)
+    {
+        var mailItem = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
+        if (mailItem?.AssignedFolder is null) return false;
+
+        var account = await _accountService.GetAccountAsync(mailItem.AssignedFolder.MailAccountId).ConfigureAwait(false);
+        if (!NotificationSettingsResolver.ResolveMail(_preferences, account?.Preferences).IsEnabled) return true;
+        await RefreshBadgeCountAsync().ConfigureAwait(false);
+        await CreateSingleNotificationAsync(mailItem, account, Translator.MailListGroup_BackFromSnooze).ConfigureAwait(false);
+        return true;
+    }
+
+    private async Task CreateSingleNotificationAsync(MailCopy mailItem, MailAccount? account, string? headline = null)
     {
         var accountPreferences = account?.Preferences;
         if (!ShouldDeliver(NotificationKind.Mail, accountPreferences, "mail")) return;
@@ -358,7 +374,7 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
             Actions: hidesContent
                 ? [.. new[] { first, second }.Where(action => !NotificationContentRules.IsReplyAction(action)).Select(MailAction)]
                 : [MailAction(first), MailAction(second)],
-            SubText: account?.Address));
+            SubText: headline is null ? account?.Address : string.Join(" · ", new[] { headline, account?.Address }.Where(part => !string.IsNullOrWhiteSpace(part)))));
 
         if (account is not null) PostGroupSummary(account);
     }

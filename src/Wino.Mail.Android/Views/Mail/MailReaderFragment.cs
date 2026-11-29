@@ -15,6 +15,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Menus;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.Rendering;
@@ -444,8 +445,28 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         if (includeReplies)
             foreach (var slot in _plan.Primary)
                 if (slot is { Item: { } item } && IsReplyOperation(slot.Operation) && slot.Operation != _fabOperation) Add(item);
+        var snoozeActions = new Dictionary<int, Action>();
+        int nextSnoozeId = SnoozeFirstId;
+        int RegisterSnooze(Action run)
+        {
+            int id = nextSnoozeId++;
+            snoozeActions[id] = run;
+            return id;
+        }
         foreach (var item in _plan.Overflow)
-            if (item.Operation != MailOperation.Seperator) Add(item);
+        {
+            if (item.Operation is MailOperation.Seperator or MailOperation.Unsnooze) continue;
+            if (item.Operation == MailOperation.Snooze)
+            {
+                var unsnooze = _plan.Overflow.FirstOrDefault(static candidate => candidate.Operation == MailOperation.Unsnooze);
+                var snooze = item;
+                MailSnoozeMenu.Add(popup.Menu, 0, entries.Count + 1, item.IsEnabled, unsnooze is not null, RegisterSnooze,
+                    () => { if (unsnooze is not null) Observe(viewModel.OperationClickedCommand.ExecuteAsync(unsnooze)); },
+                    untilUtc => Snooze(viewModel, snooze, untilUtc));
+                continue;
+            }
+            Add(item);
+        }
         const int ReaderViewId = 1000;
         const int ThemeId = 1001;
         popup.Menu.Add(1, ReaderViewId, 1000, Translator.Reader_ReaderView)?.SetCheckable(true)?.SetChecked(viewModel.IsReaderViewEnabled);
@@ -463,6 +484,9 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
                     viewModel.IsDarkWebviewRenderer = _dark;
                     ApplyReaderPresentation();
                     break;
+                case int id when snoozeActions.TryGetValue(id, out var run):
+                    run();
+                    break;
                 case int index when index >= 0 && index < entries.Count:
                     if (entries[index].Operation == MailOperation.Move && TryShowMove()) break;
                     Observe(viewModel.OperationClickedCommand.ExecuteAsync(entries[index]));
@@ -470,6 +494,27 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
             }
         };
         popup.Show();
+    }
+
+    private const int SnoozeFirstId = 2000;
+
+    /// <summary>
+    /// A Snooze preset for the open message goes through the list's request path with its time (as the list's menu does);
+    /// "Pick a date and time", or a reader without a list, opens the Snooze until dialog.
+    /// </summary>
+    private void Snooze(MailRenderingPageViewModel viewModel, MailOperationMenuItem snooze, DateTime? untilUtc)
+    {
+        var list = MainApplication.Services?.GetService<AndroidNavigationService>()?.ShellContentEntry?.ViewModel as MailListPageViewModel;
+        if (CurrentItem?.MailCopy is MailCopy mail && list is not null)
+        {
+            Observe(list.ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Snooze, new[] { mail })
+            {
+                SnoozeUntilUtc = untilUtc,
+                StartSnoozeAtCustomTime = untilUtc is null
+            }));
+            return;
+        }
+        Observe(viewModel.OperationClickedCommand.ExecuteAsync(snooze));
     }
 
     // ---- Header ----

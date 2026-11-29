@@ -78,6 +78,10 @@ public class WinoMailRowView : FrameLayout
         };
         p.Pin.Icon = WinoIconGlyph.Pin;
         p.Pin.GlyphSize = 12;
+        p.Ignored.Icon = WinoIconGlyph.Ignore;
+        p.Ignored.GlyphSize = 14;
+        p.Snoozed.Icon = WinoIconGlyph.Clock;
+        p.Snoozed.GlyphSize = 14;
         p.Attachment.Icon = WinoIconGlyph.Attachment;
         p.Attachment.GlyphSize = 14;
         p.Flag.Icon = WinoIconGlyph.Flag;
@@ -128,6 +132,8 @@ public class WinoMailRowView : FrameLayout
         public readonly TextView Draft = root.Require<TextView>(Resource.Id.wino_row_draft);
         public readonly TextView Sender = root.Require<TextView>(Resource.Id.wino_row_sender);
         public readonly WinoIconView Pin = root.Require<WinoIconView>(Resource.Id.wino_row_pin);
+        public readonly WinoIconView Ignored = root.Require<WinoIconView>(Resource.Id.wino_row_ignored);
+        public readonly WinoIconView Snoozed = root.Require<WinoIconView>(Resource.Id.wino_row_snoozed);
         public readonly WinoIconView Attachment = root.Require<WinoIconView>(Resource.Id.wino_row_attachment);
         public readonly WinoIconView Flag = root.Require<WinoIconView>(Resource.Id.wino_row_flag);
         public readonly WinoIconView Busy = root.Require<WinoIconView>(Resource.Id.wino_row_busy);
@@ -229,6 +235,8 @@ public class WinoMailRowView : FrameLayout
             ApplyNickname(p.NicknameRight, model, AccountNicknamePosition.Right);
         }
         Show(p.Pin, old?.IsPinned, model.IsPinned);
+        Show(p.Ignored, old?.IsIgnored, model.IsIgnored);
+        Show(p.Snoozed, old?.IsSnoozed, model.IsSnoozed);
         Show(p.Attachment, old?.HasAttachments, model.HasAttachments);
         Show(p.Flag, old?.IsFlagged, model.IsFlagged);
         Show(p.Busy, old?.IsBusy, model.IsBusy);
@@ -405,6 +413,8 @@ public class WinoMailRowView : FrameLayout
             p.Attachment.SetTextColor(_palette.Caution);
             p.Flag.SetTextColor(_palette.Flagged);
             p.Pin.SetTextColor(_palette.SecondaryText);
+            p.Ignored.SetTextColor(_palette.SecondaryText);
+            p.Snoozed.SetTextColor(_palette.SecondaryText);
             p.Busy.SetTextColor(_palette.SecondaryText);
             p.Chevron.SetTextColor(_palette.SecondaryText);
         }

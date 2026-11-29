@@ -12,7 +12,9 @@ namespace Wino.Mail.Controls.Android.MailList;
 /// <summary>One entry of the flattened list: a group strip or a projection row, keyed by stable identity.</summary>
 public abstract record WinoMailListEntry(string Key);
 
-public sealed record WinoMailListHeaderEntry(string Key, string Title) : WinoMailListEntry(Key);
+/// <param name="GroupKey">The projection group's key.</param>
+/// <param name="ActionText">The text of the button at the header's trailing edge; null shows none.</param>
+public sealed record WinoMailListHeaderEntry(string Key, string Title, object? GroupKey = null, string? ActionText = null) : WinoMailListEntry(Key);
 
 public sealed record WinoMailListRowEntry(string Key, MailListRow Row) : WinoMailListEntry(Key);
 
@@ -29,6 +31,7 @@ public sealed class WinoMailListAdapter : RecyclerView.Adapter
 {
     private const int HeaderType = 0;
     private const int RowType = 1;
+    private const int HeaderActionType = 2;
 
     /// <summary>The view type of mail rows (pool sizing).</summary>
     public const int RowViewType = RowType;
@@ -37,6 +40,7 @@ public sealed class WinoMailListAdapter : RecyclerView.Adapter
 
     private readonly Func<MailListRow, WinoMailRowModel?> _map;
     private readonly Func<object?, string> _groupTitle;
+    private readonly Func<object?, string?>? _groupAction;
     private RecyclerView? _recyclerView;
     private readonly Handler _handler = new(Looper.MainLooper ?? throw new InvalidOperationException("The main looper is unavailable."));
     private readonly Dictionary<string, long> _ids = new(StringComparer.Ordinal);
@@ -52,10 +56,12 @@ public sealed class WinoMailListAdapter : RecyclerView.Adapter
 
     /// <param name="map">Maps a projection row to its row model; null skips the row's content.</param>
     /// <param name="groupTitle">The title of a projection group key (shared <c>MailRowPresentation.GroupTitle</c>).</param>
-    public WinoMailListAdapter(Func<MailListRow, WinoMailRowModel?> map, Func<object?, string> groupTitle)
+    /// <param name="groupAction">The text of a group header's trailing button for a group key; null for none.</param>
+    public WinoMailListAdapter(Func<MailListRow, WinoMailRowModel?> map, Func<object?, string> groupTitle, Func<object?, string?>? groupAction = null)
     {
         _map = map;
         _groupTitle = groupTitle;
+        _groupAction = groupAction;
         HasStableIds = true;
     }
 
@@ -67,6 +73,9 @@ public sealed class WinoMailListAdapter : RecyclerView.Adapter
 
     /// <summary>A row's sender picture was tapped (the page starts or extends multi-select).</summary>
     public event EventHandler<MailListRow>? RowAvatarTapped;
+
+    /// <summary>A group header's trailing button was tapped; the argument is the group key.</summary>
+    public event EventHandler<object?>? GroupActionInvoked;
 
     /// <summary>The selection keys changed through <see cref="SetSelected"/>, <see cref="SelectOnly"/> or <see cref="ClearSelection"/>.</summary>
     public event EventHandler? SelectionChanged;
@@ -283,7 +292,11 @@ public sealed class WinoMailListAdapter : RecyclerView.Adapter
                 var headerKey = "G:" + title;
                 if (!seen.Add(headerKey)) headerKey += "#" + index;
                 seen.Add(headerKey);
-                entries.Add(previousHeaders.TryGetValue(headerKey, out var header) && header.Title == title ? header : new WinoMailListHeaderEntry(headerKey, title));
+                var actionText = _groupAction?.Invoke(group.Key);
+                entries.Add(previousHeaders.TryGetValue(headerKey, out var header) && header.Title == title && header.ActionText == actionText
+                    && Equals(header.GroupKey, group.Key)
+                    ? header
+                    : new WinoMailListHeaderEntry(headerKey, title, group.Key, actionText));
             }
             foreach (var row in group)
             {
@@ -299,7 +312,12 @@ public sealed class WinoMailListAdapter : RecyclerView.Adapter
 
     public override int ItemCount => _entries.Count;
 
-    public override int GetItemViewType(int position) => _entries[position] is WinoMailListHeaderEntry ? HeaderType : RowType;
+    public override int GetItemViewType(int position) => _entries[position] switch
+    {
+        WinoMailListHeaderEntry { ActionText: not null } => HeaderActionType,
+        WinoMailListHeaderEntry => HeaderType,
+        _ => RowType
+    };
 
     public override long GetItemId(int position)
     {
@@ -315,7 +333,14 @@ public sealed class WinoMailListAdapter : RecyclerView.Adapter
     public override RecyclerView.ViewHolder OnCreateViewHolder(ViewGroup parent, int viewType)
     {
         var context = parent.RequireContext();
-        if (viewType == HeaderType) return new HeaderHolder(WinoMailGroupHeaderView.Create(context, parent));
+        if (viewType == HeaderType) return new HeaderHolder(WinoMailGroupHeaderView.Create(context, parent), null, null);
+        if (viewType == HeaderActionType)
+        {
+            var (root, title, action) = WinoMailGroupHeaderView.CreateWithAction(context, parent);
+            var headerHolder = new HeaderHolder(root, title, action);
+            action.Click += (_, _) => GroupActionInvoked?.Invoke(this, headerHolder.GroupKey);
+            return headerHolder;
+        }
 
         var view = new WinoMailRowView(context)
         {
@@ -340,7 +365,14 @@ public sealed class WinoMailListAdapter : RecyclerView.Adapter
         {
             case (HeaderHolder header, WinoMailListHeaderEntry entry):
                 header.Title.Text = entry.Title;
+                header.GroupKey = entry.GroupKey;
                 WinoMailGroupHeaderView.RefreshTheme(header.Title);
+                if (header.Action is { } action)
+                {
+                    action.Text = entry.ActionText;
+                    action.ContentDescription = $"{entry.ActionText}, {entry.Title}";
+                    action.SetTextColor(WinoColors.AccentText(action.RequireContext()));
+                }
                 break;
             case (RowHolder rowHolder, WinoMailListRowEntry entry):
                 BindRow(rowHolder, entry.Row);
@@ -453,9 +485,11 @@ public sealed class WinoMailListAdapter : RecyclerView.Adapter
         return (_isSelectionMode, _isSelectionMode && selected, !_isSelectionMode && selected);
     }
 
-    private sealed class HeaderHolder(TextView title) : RecyclerView.ViewHolder(title)
+    private sealed class HeaderHolder(View root, TextView? title, Google.Android.Material.Button.MaterialButton? action) : RecyclerView.ViewHolder(root)
     {
-        public TextView Title { get; } = title;
+        public TextView Title { get; } = title ?? (TextView)root;
+        public Google.Android.Material.Button.MaterialButton? Action { get; } = action;
+        public object? GroupKey { get; set; }
     }
 
     private sealed class RowHolder(WinoMailRowView view) : RecyclerView.ViewHolder(view)

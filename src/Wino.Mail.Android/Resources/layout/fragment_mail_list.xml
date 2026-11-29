@@ -150,6 +150,16 @@
               style="@style/Widget.Wino.Mail.EmptyTitle"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content" />
+
+          <TextView
+              android:id="@+id/mail_empty_description"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="4dp"
+              android:gravity="center"
+              android:textAppearance="@style/TextAppearance.WinoKit.Body"
+              android:textColor="@color/wino_text_secondary"
+              android:visibility="gone" />
         </LinearLayout>
 
         <com.google.android.material.progressindicator.CircularProgressIndicator

@@ -63,6 +63,7 @@ public sealed partial class MailListFragment : WinoFragment<MailListPageViewMode
     private TextView? _otherInbox;
     private View? _empty;
     private TextView? _emptyTitle;
+    private TextView? _emptyDescription;
     private WinoIconView? _emptyGlyph;
     private CircularProgressIndicator? _loading;
     private MaterialButton? _onlineSearch;

@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using System.Globalization;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wino.Authentication;
@@ -155,7 +156,9 @@ public static class AndroidPlatformRegistration
             KeyboardShortcuts: false, FileBackup: false, Purchases: false,
             // One row density and no hover; the system decides background work, so sync intervals are fixed.
             PointerHover: false, MailListDensity: false, PresentationDetection: false, ConfigurableSyncIntervals: false,
-            BadgeLaunchNavigation: false, AddressFirstAccountSetup: true));
+            BadgeLaunchNavigation: false, AddressFirstAccountSetup: true,
+            // The Snooze until and Block sender dialogs exist (AndroidDialogService.Triage).
+            MailTriage: true));
         return services;
     }
 
@@ -174,6 +177,8 @@ public static class AndroidPlatformRegistration
         services.Replace(ServiceDescriptor.Singleton<INotificationBuilder>(provider => provider.GetRequiredService<AndroidNotificationBuilder>()));
         services.AddSingleton(provider => new AndroidReminderScheduler(provider.GetRequiredService<Context>(), alarmReceiverType,
             provider.GetRequiredService<ICalendarService>(), provider.GetRequiredService<INotificationBuilder>(), provider.GetRequiredService<AndroidReminderState>()));
+        services.AddSingleton(provider => new AndroidMailSnoozeScheduler(provider.GetRequiredService<Context>(), alarmReceiverType,
+            provider.GetRequiredService<IMailSnoozeService>(), provider.GetRequiredService<AndroidNotificationBuilder>(), provider.GetRequiredService<IMessenger>()));
         services.AddSingleton(provider => new AndroidPendingChangesScheduler(provider.GetRequiredService<Context>(), workerType,
             provider.GetRequiredService<ISynchronizationManager>()));
         return services;
