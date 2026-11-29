@@ -11,6 +11,8 @@ using Wino.Mail.Controls.UIKit.MailList;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.UIKit.Phone.Shell;
 using Wino.Mail.ViewModels.Data;
+using Wino.Presentation.Bindings;
+using Wino.Mail.ViewModels;
 using Wino.Presentation.UIKit;
 using Wino.Mail.UIKit.Views.Mail;
 using Wino.Mail.Controls.Core.MailRow;
@@ -43,6 +45,13 @@ public sealed partial class MailListPageViewController
         IsClosable = true
     };
     private readonly UIView _syncBarRow = new() { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
+    private readonly WinoInfoBar _automaticRepliesBar = new(WinoInfoBarSeverity.Informational, Translator.AutomaticReplies_NoticeTitle, null)
+    {
+        ActionTitle = Translator.AutomaticReplies_TurnOff,
+        IsClosable = true,
+        Hidden = true
+    };
+    private readonly UIView _automaticRepliesRow = new() { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
     private readonly UIButton _otherInboxButton = new(UIButtonType.System) { TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly UIView _otherInboxRow = new() { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
     private readonly UIButton _onlineSearchButton = new(UIButtonType.System) { TranslatesAutoresizingMaskIntoConstraints = false };
@@ -103,6 +112,10 @@ public sealed partial class MailListPageViewController
         _syncBar.ActionInvoked += (_, _) => Observe(ViewModel.EnableFolderSynchronizationCommand.ExecuteAsync(null));
         _syncBar.Closed += (_, _) => { _syncBarDismissed = true; UpdateSyncBar(); };
         WinoLayout.Fill(_syncBar, _syncBarRow, 2, 8, 6, 8);
+
+        // Windows AutomaticRepliesInfoBar, above the sync-disabled bar.
+        WinoLayout.Fill(_automaticRepliesBar, _automaticRepliesRow, 2, 8, 6, 8);
+        BindAutomaticRepliesBar();
 
         // Windows OtherInboxUnreadNoticeLink.
         var otherConfiguration = UIButtonConfiguration.PlainButtonConfiguration;
@@ -168,7 +181,7 @@ public sealed partial class MailListPageViewController
         _loadingSpinner = _loadingState.UseSpinner();
         _loadingState.Title.Hidden = true;
 
-        foreach (var view in new UIView[] { _headerRow, _syncBarRow, _otherInboxRow, ScopeBarRow, listHost, _onlineSearchRow })
+        foreach (var view in new UIView[] { _headerRow, _automaticRepliesRow, _syncBarRow, _otherInboxRow, ScopeBarRow, listHost, _onlineSearchRow })
             page.Column.AddArrangedSubview(view);
 
         // The undo bar stacks above the status bar; both float over the bottom of the list.
@@ -435,6 +448,34 @@ public sealed partial class MailListPageViewController
     }
 
     // ---- Bars ----
+
+    /// <summary>Turn off runs the notice's command; the close button hides the notice for that account until its state changes.</summary>
+    private void BindAutomaticRepliesBar()
+    {
+        var notice = ViewModel.AutomaticRepliesNotice;
+        Bindings.Own(new PropertyBinding<AutomaticReplyNoticeViewModel, bool>(notice, nameof(notice.IsOpen), n => n.IsOpen, open =>
+        {
+            _automaticRepliesBar.Hidden = !open;
+            _automaticRepliesRow.Hidden = !open;
+        }, Dispatcher, ReportError));
+        Bindings.Own(new PropertyBinding<AutomaticReplyNoticeViewModel, string>(notice, nameof(notice.Message), n => n.Message,
+            message => _automaticRepliesBar.Message = message, Dispatcher, ReportError));
+        var turnOff = Bindings.Own(new CommandBinding(notice.TurnOffCommand, () => null,
+            enabled => _automaticRepliesBar.IsActionEnabled = enabled, Dispatcher, ReportError));
+        EventHandler invoked = (_, _) => turnOff.Execute();
+        EventHandler<WinoInfoBarClosedEventArgs> closed = (_, args) =>
+        {
+            _automaticRepliesRow.Hidden = true;
+            if (args.Reason == WinoInfoBarCloseReason.CloseButton) notice.Dismiss();
+        };
+        _automaticRepliesBar.ActionInvoked += invoked;
+        _automaticRepliesBar.Closed += closed;
+        Bindings.Own(new ActionDisposable(() =>
+        {
+            _automaticRepliesBar.ActionInvoked -= invoked;
+            _automaticRepliesBar.Closed -= closed;
+        }));
+    }
 
     private void UpdateSyncBar()
     {

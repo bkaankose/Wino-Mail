@@ -234,6 +234,13 @@ public sealed class WinoInfoBar : WinoSurfaceView
         }
     }
 
+    /// <summary>Enables the action button, for an action that cannot run now (a command's CanExecute).</summary>
+    public bool IsActionEnabled
+    {
+        get => _action.Enabled;
+        set => _action.Enabled = value;
+    }
+
     /// <summary>Shows the trailing close (X) button (WinUI InfoBar.IsClosable). Off by default.</summary>
     public bool IsClosable
     {

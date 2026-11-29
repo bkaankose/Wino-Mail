@@ -24,6 +24,7 @@ public static partial class UIKitViewRegistration
         services.AddTransient<AccountUnreadBadgePageViewController>();
         services.AddTransient<AliasManagementPageViewController>();
         services.AddTransient<AppPreferencesPageViewController>();
+        services.AddTransient<AutomaticRepliesPageViewController>();
         services.AddTransient<ApplicationThemeEditorPageViewController>();
         services.AddTransient<ApplicationThemeGalleryPageViewController>();
         services.AddTransient<CalendarAccountSettingsPageViewController>();
