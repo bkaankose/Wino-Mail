@@ -7,7 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     AutomationProperties.AutomationId="BlockSenderDialog"
     CloseButtonText="{x:Bind domain:Translator.Buttons_Cancel, Mode=OneTime}"
-    DefaultButton="Close"
+    DefaultButton="Primary"
     PrimaryButtonStyle="{ThemeResource AccentButtonStyle}"
     PrimaryButtonText="{x:Bind domain:Translator.MailOperation_BlockSender, Mode=OneTime}"
     Style="{StaticResource WinoDialogStyle}"
