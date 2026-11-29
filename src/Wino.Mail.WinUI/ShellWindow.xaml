@@ -206,19 +206,19 @@
                                 </Grid>
                             </ToggleButton>
                             <ToggleButton
-                                x:Name="UpcomingEventsToggleButton"
+                                x:Name="AgendaToggleButton"
                                 Width="38"
                                 Height="38"
                                 Padding="0"
-                                AutomationProperties.AutomationId="ShellUpcomingEventsToggleButton"
-                                AutomationProperties.Name="{x:Bind domain:Translator.UpcomingEvents_Title, Mode=OneTime}"
+                                AutomationProperties.AutomationId="ShellAgendaToggleButton"
+                                AutomationProperties.Name="{x:Bind domain:Translator.AgendaPane_Title, Mode=OneTime}"
                                 Background="Transparent"
                                 BorderBrush="Transparent"
-                                Click="UpcomingEventsToggleButtonClicked"
-                                ToolTipService.ToolTip="{x:Bind domain:Translator.UpcomingEvents_Title, Mode=OneTime}"
+                                Click="AgendaToggleButtonClicked"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.AgendaPane_Title, Mode=OneTime}"
                                 Visibility="Collapsed">
                                 <Viewbox Width="22" Height="22">
-                                    <coreControls:WinoFontIcon Icon="CalendarAgenda" />
+                                    <coreControls:WinoFontIcon Icon="Calendar" />
                                 </Viewbox>
                             </ToggleButton>
                             <Button

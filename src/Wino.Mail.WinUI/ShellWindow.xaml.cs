@@ -667,30 +667,30 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         SyncSidePaneToggleButtons();
     }
 
-    private async void UpcomingEventsToggleButtonClicked(object sender, RoutedEventArgs e)
+    private async void AgendaToggleButtonClicked(object sender, RoutedEventArgs e)
     {
-        await SidePaneHost.ToggleAsync(ShellSidePaneKind.UpcomingEvents);
+        await SidePaneHost.ToggleAsync(ShellSidePaneKind.Agenda);
         SyncSidePaneToggleButtons();
     }
 
     private void SidePaneHostActivePaneChanged(object? sender, EventArgs e) => SyncSidePaneToggleButtons();
 
-    private void SidePaneHostPaneAvailabilityChanged(object? sender, EventArgs e) => RefreshUpcomingEventsButtonVisibility();
+    private void SidePaneHostPaneAvailabilityChanged(object? sender, EventArgs e) => RefreshAgendaButtonVisibility();
 
     private void SyncSidePaneToggleButtons()
     {
         DailyBriefingToggleButton.IsChecked = SidePaneHost.ActivePane == ShellSidePaneKind.DailyBriefing;
-        UpcomingEventsToggleButton.IsChecked = SidePaneHost.ActivePane == ShellSidePaneKind.UpcomingEvents;
+        AgendaToggleButton.IsChecked = SidePaneHost.ActivePane == ShellSidePaneKind.Agenda;
     }
 
-    private void RefreshUpcomingEventsButtonVisibility()
+    private void RefreshAgendaButtonVisibility()
     {
         var isOffered = StatePersistanceService.ApplicationMode == WinoApplicationMode.Mail
-                        && SidePaneHost.IsAvailable(ShellSidePaneKind.UpcomingEvents);
+                        && SidePaneHost.IsAvailable(ShellSidePaneKind.Agenda);
 
-        UpcomingEventsToggleButton.Visibility = isOffered ? Visibility.Visible : Visibility.Collapsed;
+        AgendaToggleButton.Visibility = isOffered ? Visibility.Visible : Visibility.Collapsed;
         if (!isOffered)
-            SidePaneHost.Close(ShellSidePaneKind.UpcomingEvents);
+            SidePaneHost.Close(ShellSidePaneKind.Agenda);
     }
 
     private async Task RefreshDailyBriefingStateAsync()
@@ -795,7 +795,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         {
             SidePaneHost.Close();
             RefreshDailyBriefingButtonVisibility();
-            RefreshUpcomingEventsButtonVisibility();
+            RefreshAgendaButtonVisibility();
 
             var applicationMode = StatePersistanceService.ApplicationMode;
 

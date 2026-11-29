@@ -8,15 +8,15 @@ using Wino.Mail.ViewModels.Calendar.Data;
 
 namespace Wino.Mail.WinUI.Controls;
 
-public sealed partial class UpcomingEventsPanel : UserControl, IShellSidePane
+public sealed partial class AgendaPanel : UserControl, IShellSidePane
 {
-    public UpcomingEventsPanel()
+    public AgendaPanel()
     {
         InitializeComponent();
     }
 
-    public UpcomingEventsPaneViewModel ViewModel { get; } =
-        WinoApplication.Current.Services.GetRequiredService<UpcomingEventsPaneViewModel>();
+    public AgendaPaneViewModel ViewModel { get; } =
+        WinoApplication.Current.Services.GetRequiredService<AgendaPaneViewModel>();
 
     public event EventHandler? CloseRequested;
 
@@ -49,13 +49,13 @@ public sealed partial class UpcomingEventsPanel : UserControl, IShellSidePane
 
     private void EventClicked(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: UpcomingEventItem item })
+        if (sender is Button { Tag: AgendaPaneItem item })
             ViewModel.OpenEventCommand.Execute(item);
     }
 
     private void JoinClicked(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: UpcomingEventItem item })
+        if (sender is Button { Tag: AgendaPaneItem item })
             ViewModel.JoinEventCommand.Execute(item);
     }
 }

@@ -41,7 +41,7 @@ public sealed partial class ShellSidePaneHost : UserControl
     public event EventHandler? PaneAvailabilityChanged;
 
     public bool IsAvailable(ShellSidePaneKind kind)
-        => kind != ShellSidePaneKind.UpcomingEvents || UpcomingEventsPane.ViewModel.IsAvailable;
+        => kind != ShellSidePaneKind.Agenda || AgendaPane.ViewModel.IsAvailable;
 
     public async Task OpenAsync(ShellSidePaneKind kind)
     {
@@ -135,14 +135,14 @@ public sealed partial class ShellSidePaneHost : UserControl
     private IShellSidePane GetPane(ShellSidePaneKind kind) => kind switch
     {
         ShellSidePaneKind.DailyBriefing => DailyBriefingPane,
-        ShellSidePaneKind.UpcomingEvents => UpcomingEventsPane,
+        ShellSidePaneKind.Agenda => AgendaPane,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     private void ShowOnly(ShellSidePaneKind kind)
     {
         DailyBriefingPane.Visibility = kind == ShellSidePaneKind.DailyBriefing ? Visibility.Visible : Visibility.Collapsed;
-        UpcomingEventsPane.Visibility = kind == ShellSidePaneKind.UpcomingEvents ? Visibility.Visible : Visibility.Collapsed;
+        AgendaPane.Visibility = kind == ShellSidePaneKind.Agenda ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private float PanelWidth() => (float)(ActualWidth > 0 ? ActualWidth : Width);

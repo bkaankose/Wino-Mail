@@ -1,5 +1,5 @@
 ﻿<UserControl
-    x:Class="Wino.Mail.WinUI.Controls.UpcomingEventsPanel"
+    x:Class="Wino.Mail.WinUI.Controls.AgendaPanel"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:calendarData="using:Wino.Mail.ViewModels.Calendar.Data"
@@ -8,14 +8,14 @@
     xmlns:local="using:Wino.Mail.WinUI.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
-    AutomationProperties.AutomationId="UpcomingEventsPanel"
-    AutomationProperties.Name="{x:Bind domain:Translator.UpcomingEvents_Title, Mode=OneTime}"
+    AutomationProperties.AutomationId="AgendaPanel"
+    AutomationProperties.Name="{x:Bind domain:Translator.AgendaPane_Title, Mode=OneTime}"
     Loaded="OnLoaded"
     Unloaded="OnUnloaded"
     mc:Ignorable="d">
 
     <UserControl.Resources>
-        <DataTemplate x:Key="UpcomingEventTemplate" x:DataType="calendarData:UpcomingEventItem">
+        <DataTemplate x:Key="AgendaEventTemplate" x:DataType="calendarData:AgendaPaneItem">
             <Grid ColumnSpacing="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -25,7 +25,7 @@
                     Padding="8,6"
                     HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch"
-                    AutomationProperties.AutomationId="UpcomingEventRow"
+                    AutomationProperties.AutomationId="AgendaEventRow"
                     AutomationProperties.Name="{x:Bind AccessibleText}"
                     Click="EventClicked"
                     Style="{ThemeResource SubtleButtonStyle}"
@@ -75,7 +75,7 @@
                     Grid.Column="1"
                     Padding="10,3"
                     VerticalAlignment="Center"
-                    AutomationProperties.AutomationId="UpcomingEventJoinButton"
+                    AutomationProperties.AutomationId="AgendaEventJoinButton"
                     AutomationProperties.Name="{x:Bind JoinAccessibleText}"
                     Click="JoinClicked"
                     Content="{x:Bind domain:Translator.Companion_Join}"
@@ -84,7 +84,7 @@
             </Grid>
         </DataTemplate>
 
-        <DataTemplate x:Key="UpcomingDayTemplate" x:DataType="calendarData:UpcomingEventsDay">
+        <DataTemplate x:Key="AgendaDayTemplate" x:DataType="calendarData:AgendaPaneDay">
             <StackPanel Spacing="2">
                 <Grid Margin="8,0,8,2" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
@@ -106,9 +106,9 @@
                     Margin="8,0"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind domain:Translator.UpcomingEvents_NothingToday}"
+                    Text="{x:Bind domain:Translator.AgendaPane_NothingToday}"
                     Visibility="{x:Bind IsEmpty}" />
-                <ItemsRepeater ItemTemplate="{StaticResource UpcomingEventTemplate}" ItemsSource="{x:Bind Events}" />
+                <ItemsRepeater ItemTemplate="{StaticResource AgendaEventTemplate}" ItemsSource="{x:Bind Events}" />
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
@@ -133,13 +133,13 @@
                 VerticalAlignment="Center"
                 AutomationProperties.HeadingLevel="Level1"
                 Style="{StaticResource BodyStrongTextBlockStyle}"
-                Text="{x:Bind domain:Translator.UpcomingEvents_Title, Mode=OneTime}" />
+                Text="{x:Bind domain:Translator.AgendaPane_Title, Mode=OneTime}" />
             <Button
                 Grid.Column="1"
                 Width="34"
                 Height="32"
                 Padding="0"
-                AutomationProperties.AutomationId="UpcomingEventsOpenCalendarButton"
+                AutomationProperties.AutomationId="AgendaOpenCalendarButton"
                 AutomationProperties.Name="{x:Bind domain:Translator.Companion_OpenCalendar, Mode=OneTime}"
                 Background="Transparent"
                 BorderThickness="0"
@@ -152,12 +152,12 @@
                 Width="34"
                 Height="32"
                 Padding="0"
-                AutomationProperties.AutomationId="UpcomingEventsCloseButton"
-                AutomationProperties.Name="{x:Bind domain:Translator.UpcomingEvents_ClosePane, Mode=OneTime}"
+                AutomationProperties.AutomationId="AgendaCloseButton"
+                AutomationProperties.Name="{x:Bind domain:Translator.AgendaPane_ClosePane, Mode=OneTime}"
                 Background="Transparent"
                 BorderThickness="0"
                 Click="CloseClicked"
-                ToolTipService.ToolTip="{x:Bind domain:Translator.UpcomingEvents_ClosePane, Mode=OneTime}">
+                ToolTipService.ToolTip="{x:Bind domain:Translator.AgendaPane_ClosePane, Mode=OneTime}">
                 <local:WinoFontIcon FontSize="13" Icon="Dismiss" />
             </Button>
         </Grid>
@@ -166,12 +166,12 @@
             Grid.Row="1"
             Margin="16,0,16,12"
             HorizontalAlignment="Stretch"
-            AutomationProperties.AutomationId="UpcomingEventsNewEventButton"
-            AutomationProperties.Name="{x:Bind domain:Translator.UpcomingEvents_NewEvent, Mode=OneTime}"
+            AutomationProperties.AutomationId="AgendaNewEventButton"
+            AutomationProperties.Name="{x:Bind domain:Translator.AgendaPane_NewEvent, Mode=OneTime}"
             Command="{x:Bind ViewModel.NewEventCommand}">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <local:WinoFontIcon FontSize="14" Icon="Add" />
-                <TextBlock Text="{x:Bind domain:Translator.UpcomingEvents_NewEvent, Mode=OneTime}" />
+                <TextBlock Text="{x:Bind domain:Translator.AgendaPane_NewEvent, Mode=OneTime}" />
             </StackPanel>
         </Button>
 
@@ -180,13 +180,13 @@
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="0,1,0,0">
             <ScrollViewer
-                AutomationProperties.AutomationId="UpcomingEventsScrollViewer"
-                AutomationProperties.Name="{x:Bind domain:Translator.UpcomingEvents_Title, Mode=OneTime}"
+                AutomationProperties.AutomationId="AgendaScrollViewer"
+                AutomationProperties.Name="{x:Bind domain:Translator.AgendaPane_Title, Mode=OneTime}"
                 VerticalScrollBarVisibility="Auto"
                 Visibility="{x:Bind ViewModel.ShowContent, Mode=OneWay}">
                 <ItemsRepeater
                     Margin="8,12,8,16"
-                    ItemTemplate="{StaticResource UpcomingDayTemplate}"
+                    ItemTemplate="{StaticResource AgendaDayTemplate}"
                     ItemsSource="{x:Bind ViewModel.Days, Mode=OneTime}">
                     <ItemsRepeater.Layout>
                         <StackLayout Spacing="16" />
@@ -209,7 +209,7 @@
                     HorizontalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind domain:Translator.UpcomingEvents_Loading, Mode=OneTime}" />
+                    Text="{x:Bind domain:Translator.AgendaPane_Loading, Mode=OneTime}" />
             </StackPanel>
 
             <StackPanel
@@ -222,11 +222,11 @@
                 <TextBlock
                     HorizontalAlignment="Center"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
-                    Text="{x:Bind domain:Translator.UpcomingEvents_EmptyTitle, Mode=OneTime}" />
+                    Text="{x:Bind domain:Translator.AgendaPane_EmptyTitle, Mode=OneTime}" />
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind domain:Translator.UpcomingEvents_EmptyMessage, Mode=OneTime}"
+                    Text="{x:Bind domain:Translator.AgendaPane_EmptyMessage, Mode=OneTime}"
                     TextAlignment="Center"
                     TextWrapping="Wrap" />
             </StackPanel>
@@ -244,7 +244,7 @@
                 <TextBlock
                     HorizontalAlignment="Center"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
-                    Text="{x:Bind domain:Translator.UpcomingEvents_ErrorTitle, Mode=OneTime}" />
+                    Text="{x:Bind domain:Translator.AgendaPane_ErrorTitle, Mode=OneTime}" />
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
@@ -253,7 +253,7 @@
                     TextWrapping="Wrap" />
                 <Button
                     HorizontalAlignment="Center"
-                    AutomationProperties.AutomationId="UpcomingEventsRetryButton"
+                    AutomationProperties.AutomationId="AgendaRetryButton"
                     Command="{x:Bind ViewModel.RetryCommand}"
                     Content="{x:Bind domain:Translator.Companion_Retry, Mode=OneTime}" />
             </StackPanel>
