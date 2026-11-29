@@ -7,10 +7,13 @@ using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Exceptions;
+using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Reminders;
+using Wino.Services.Interfaces;
 
 namespace Wino.Mail.ViewModels.Requests;
 
@@ -22,14 +25,19 @@ namespace Wino.Mail.ViewModels.Requests;
 public sealed class MailTriageCoordinator(
     IMailDialogService dialogService,
     IMailSnoozeService snoozeService,
-    IAppLockService appLock)
+    IAppLockService appLock,
+    IIgnoredThreadService ignoredThreads,
+    IFolderService folderService,
+    IMailService mailService,
+    IWinoRequestDelegator requestDelegator)
 {
     private readonly ILogger _logger = Log.ForContext<MailTriageCoordinator>();
 
     public static bool IsTriageOperation(MailOperation operation)
-        => operation is MailOperation.Snooze or MailOperation.Unsnooze;
+        => operation is MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.Ignore or MailOperation.StopIgnoring;
 
-    public async Task ExecuteAsync(MailOperationPreperationRequest request)
+    /// <param name="showError">Shows a pipeline error the way every other mail operation shows it.</param>
+    public async Task ExecuteAsync(MailOperationPreperationRequest request, Action<Exception> showError)
     {
         var mails = request.MailItems?.Where(mail => mail != null).ToList() ?? [];
         if (mails.Count == 0) return;
@@ -49,6 +57,15 @@ public sealed class MailTriageCoordinator(
                     break;
                 case MailOperation.Unsnooze:
                     await snoozeService.UnsnoozeAsync(mails, MailSnoozeChangeReason.Unsnoozed).ConfigureAwait(false);
+                    break;
+                case MailOperation.Ignore:
+                    await IgnoreAsync(mails, showError).ConfigureAwait(false);
+                    break;
+                case MailOperation.StopIgnoring:
+                    foreach (var conversation in Conversations(mails))
+                    {
+                        await ignoredThreads.StopIgnoringAsync(conversation.AccountId, conversation.ThreadId).ConfigureAwait(false);
+                    }
                     break;
             }
         }
@@ -88,6 +105,102 @@ public sealed class MailTriageCoordinator(
             InfoBarMessageType.Information,
             Translator.UndoActions_Button,
             () => _ = UndoSnoozeAsync(mails, previous));
+    }
+
+    private static List<(Guid AccountId, string ThreadId)> Conversations(IEnumerable<MailCopy> mails)
+        => mails
+            .Where(mail => !string.IsNullOrWhiteSpace(mail.ThreadId))
+            .Select(mail => (AccountId: MailConversationIdentity.AccountId(mail), ThreadId: mail.ThreadId!))
+            .Distinct()
+            .ToList();
+
+    /// <summary>
+    /// Archives the conversation and marks it read through the request pipeline, and keeps a marker so the rule hook
+    /// does the same with every later reply. The Archive folder is checked first, so a missing folder leaves no marker.
+    /// </summary>
+    private async Task IgnoreAsync(List<MailCopy> mails, Action<Exception> showError)
+    {
+        var conversations = Conversations(mails);
+        if (conversations.Count == 0) return;
+
+        foreach (var accountId in conversations.Select(conversation => conversation.AccountId).Distinct())
+        {
+            if (await folderService.GetSpecialFolderByAccountIdAsync(accountId, SpecialFolderType.Archive).ConfigureAwait(false) == null)
+            {
+                showError(new UnavailableSpecialFolderException(SpecialFolderType.Archive, accountId));
+                return;
+            }
+        }
+
+        var toArchive = new List<MailCopy>();
+        foreach (var (accountId, threadId) in conversations)
+        {
+            await ignoredThreads.IgnoreAsync(accountId, threadId).ConfigureAwait(false);
+
+            foreach (var uniqueId in await ignoredThreads.GetMailIdsToArchiveAsync(accountId, threadId).ConfigureAwait(false))
+            {
+                if (await mailService.GetSingleMailItemAsync(uniqueId).ConfigureAwait(false) is { } mail)
+                    toArchive.Add(mail);
+            }
+        }
+
+        // An ignored conversation does not come back from a snooze either.
+        await snoozeService.UnsnoozeAsync(mails, MailSnoozeChangeReason.Dropped).ConfigureAwait(false);
+
+        // If the server refuses the archive, the mails come back but the conversation stays ignored; the next reply is
+        // archived by the rule hook, and Stop ignoring is the way out.
+        var unread = toArchive.Where(mail => !mail.IsRead).ToList();
+        if (unread.Count > 0)
+        {
+            var readResult = await requestDelegator.ExecuteWithResultAsync(new MailOperationPreperationRequest(MailOperation.MarkAsRead, unread)).ConfigureAwait(false);
+            if (readResult.Error is { } readError) showError(readError);
+        }
+
+        if (toArchive.Count > 0)
+        {
+            var archiveResult = await requestDelegator.ExecuteWithResultAsync(new MailOperationPreperationRequest(MailOperation.Archive, toArchive)).ConfigureAwait(false);
+            if (archiveResult.Error is { } archiveError)
+            {
+                showError(archiveError);
+                return;
+            }
+        }
+
+        var archivedIds = toArchive.Select(mail => mail.UniqueId).ToList();
+        dialogService.InfoBarMessage(
+            Translator.MailIgnore_InfoTitle,
+            Translator.MailIgnore_InfoMessage,
+            InfoBarMessageType.Information,
+            Translator.MailOperation_StopIgnoring,
+            () => _ = UndoIgnoreAsync(conversations, archivedIds, showError));
+    }
+
+    private async Task UndoIgnoreAsync(List<(Guid AccountId, string ThreadId)> conversations, List<Guid> archivedIds, Action<Exception> showError)
+    {
+        try
+        {
+            foreach (var (accountId, threadId) in conversations)
+            {
+                await ignoredThreads.StopIgnoringAsync(accountId, threadId).ConfigureAwait(false);
+            }
+
+            var archived = new List<MailCopy>();
+            foreach (var uniqueId in archivedIds)
+            {
+                if (await mailService.GetSingleMailItemAsync(uniqueId).ConfigureAwait(false) is { AssignedFolder.SpecialFolderType: SpecialFolderType.Archive } mail)
+                    archived.Add(mail);
+            }
+
+            if (archived.Count > 0)
+            {
+                var result = await requestDelegator.ExecuteWithResultAsync(new MailOperationPreperationRequest(MailOperation.UnArchive, archived)).ConfigureAwait(false);
+                if (result.Error is { } error) showError(error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Undoing an ignored conversation failed.");
+        }
     }
 
     private async Task UndoSnoozeAsync(List<MailCopy> mails, List<MailSnooze> previous)

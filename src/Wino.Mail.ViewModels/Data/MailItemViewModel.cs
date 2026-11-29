@@ -90,6 +90,10 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
 
     public bool IsSnoozed => SnoozedUntilUtc.HasValue || IsBackFromSnooze;
 
+    /// <summary>The conversation is ignored: its replies are archived and marked as read when they arrive.</summary>
+    [ObservableProperty]
+    public partial bool IsIgnoredThread { get; set; }
+
     public string SnoozeIndicatorText => IsBackFromSnooze
         ? Translator.MailListGroup_BackFromSnooze
         : SnoozedUntilUtc is { } untilUtc

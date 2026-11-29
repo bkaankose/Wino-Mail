@@ -15,7 +15,8 @@ namespace Wino.Services;
 public class ContextMenuItemService(
     IMailProviderRegistry providers,
     IMailSnoozeService snoozeService = null,
-    IPlatformCapabilities capabilities = null) : IContextMenuItemService
+    IPlatformCapabilities capabilities = null,
+    IIgnoredThreadService ignoredThreads = null) : IContextMenuItemService
 {
     public virtual IEnumerable<FolderOperationMenuItem> GetFolderContextMenuActions(bool isSticky, bool isSystemFolder, bool canRenameAndDelete = true, bool canCreateSubFolder = true, bool canEmpty = true)
     {
@@ -131,9 +132,8 @@ public class ContextMenuItemService(
 
         AddSnoozeActions(operationList, selectedItems, isSecondary: false);
 
-        // Ignore
         if (!isDraftOrSent)
-            operationList.Add(MailOperationMenuItem.Create(MailOperation.Ignore));
+            AddIgnoreAction(operationList, selectedItems, isSecondary: false);
 
         // Seperator
         operationList.Add(MailOperationMenuItem.Create(MailOperation.Seperator));
@@ -211,6 +211,9 @@ public class ContextMenuItemService(
 
         AddSnoozeActions(actionList, new[] { mailItem }, isSecondary: true);
 
+        if (!mailItem.IsDraft && mailItem.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Sent or SpecialFolderType.Draft))
+            AddIgnoreAction(actionList, new[] { mailItem }, isSecondary: true);
+
         if (IsFocusedInboxMail(mailItem))
         {
             var moveOperation = mailItem.IsFocused ? MailOperation.MoveToOther : MailOperation.MoveToFocused;
@@ -241,6 +244,26 @@ public class ContextMenuItemService(
 
         if (snoozable.All(item => snoozeService.Find(item) != null))
             operationList.Add(MailOperationMenuItem.Create(MailOperation.Unsnooze, true, isSecondary));
+    }
+
+    /// <summary>
+    /// Ignore conversation, or Stop ignoring when every selected conversation is ignored. Offered only for accounts whose
+    /// synchronizer runs Wino's rules on new mail, and disabled for mail without a conversation.
+    /// </summary>
+    private void AddIgnoreAction(List<MailOperationMenuItem> operationList, IReadOnlyCollection<MailCopy> selectedItems, bool isSecondary)
+    {
+        if (ignoredThreads == null || selectedItems.Count == 0)
+            return;
+
+        if (!selectedItems.All(item => item.AssignedAccount is { } account && providers.GetTraits(account.ProviderType).RunsLocalMailRules))
+            return;
+
+        var hasConversation = selectedItems.All(static item => !string.IsNullOrWhiteSpace(item.ThreadId));
+
+        if (hasConversation && selectedItems.All(ignoredThreads.IsIgnored))
+            operationList.Add(MailOperationMenuItem.Create(MailOperation.StopIgnoring, true, isSecondary));
+        else
+            operationList.Add(MailOperationMenuItem.Create(MailOperation.Ignore, hasConversation, isSecondary));
     }
 
     private static bool CanSnooze(MailCopy mail)

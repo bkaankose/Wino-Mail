@@ -68,7 +68,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     IRecipient<LanguageChanged>,
     IRecipient<PreferenceChangedMessage>,
     IRecipient<AccountMailActionsUpdated>,
-    IRecipient<MailSnoozeChanged>
+    IRecipient<MailSnoozeChanged>,
+    IRecipient<IgnoredThreadChanged>
 {
     private Guid? trackingSynchronizationId = null;
     private int completedTrackingSynchronizationCount = 0;
@@ -399,9 +400,12 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IMailShellClient shellMenuProvider = null,
                                  IWinoAccountIntelligenceSnapshotService entitlementService = null,
                                  IAppLockService appLockService = null,
-                                 IMailSnoozeService snoozeService = null) : base(messenger)
+                                 IMailSnoozeService snoozeService = null,
+                                 IIgnoredThreadService ignoredThreads = null) : base(messenger)
     {
         _snoozeService = snoozeService;
+        _ignoredThreads = ignoredThreads;
+        _ = _ignoredThreads?.InitializeAsync();
         ShellMenuProvider = shellMenuProvider;
         _appLockService = appLockService;
 
@@ -453,6 +457,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         };
 
         ApplySnoozeState(item);
+        item.IsIgnoredThread = _ignoredThreads?.IsIgnored(mailCopy) == true;
         return item;
     }
 
@@ -3951,6 +3956,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Register<PreferenceChangedMessage>(this);
         Messenger.Register<AccountMailActionsUpdated>(this);
         Messenger.Register<MailSnoozeChanged>(this);
+        Messenger.Register<IgnoredThreadChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -3974,6 +3980,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Unregister<PreferenceChangedMessage>(this);
         Messenger.Unregister<AccountMailActionsUpdated>(this);
         Messenger.Unregister<MailSnoozeChanged>(this);
+        Messenger.Unregister<IgnoredThreadChanged>(this);
     }
 
     public async void Receive(MailOperationRequested message)

@@ -57,6 +57,7 @@ public sealed class GmailProviderModule(
         AppliesMailSynchronizationRange = true,
         SupportsMailSynchronizationRangeChange = true,
         TracksMailChangesPerAccount = true,
+        RunsLocalMailRules = true,
         LiveCoverage = LiveCoverageKind.RelayMailbox
     };
 

@@ -69,6 +69,12 @@ public sealed record MailProviderTraits
 
     public bool SupportsProviderMailFilters { get; init; }
 
+    /// <summary>
+    /// The synchronizer runs Wino's own rules on new mail (local filters, ignored conversations, blocked senders),
+    /// so the actions that depend on them are offered.
+    /// </summary>
+    public bool RunsLocalMailRules { get; init; }
+
     /// <summary>Receiving mail moved from another account needs the opt-in <see cref="ProviderFeature.CrossAccountMoveImport"/>.</summary>
     public bool MailImportRequiresAuthorization { get; init; }
 

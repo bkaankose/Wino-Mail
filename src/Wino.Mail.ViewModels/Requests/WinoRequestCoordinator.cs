@@ -50,11 +50,11 @@ public sealed class WinoRequestCoordinator(
             return Cancelled;
         }
 
-        // Snooze keeps its state on this device; nothing reaches the request pipeline.
+        // Snooze and ignored conversations keep their state on this device; Ignore queues its archive itself.
         if (MailTriageCoordinator.IsTriageOperation(request.Action))
         {
             if (triage is not null)
-                await triage.ExecuteAsync(request);
+                await triage.ExecuteAsync(request, ShowMailOperationError);
 
             return Cancelled;
         }

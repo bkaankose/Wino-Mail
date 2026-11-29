@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:domain="using:Wino.Core.Domain"
     xmlns:enums="using:Wino.Core.Domain.Enums"
     xmlns:intelligenceCore="using:Wino.Mail.Controls.Core.IntelligenceTileBar"
     xmlns:mail="using:Wino.Core.Domain.Entities.Mail"
@@ -226,6 +227,15 @@
                             TextTrimming="CharacterEllipsis"
                             Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ReadReceiptDisplayText), Mode=OneWay}" />
                         <coreControls:WinoFontIcon
+                            x:Name="IgnoredThreadIndicatorIcon"
+                            VerticalAlignment="Center"
+                            x:Load="{x:Bind IsIgnoredThread, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind domain:Translator.MailIgnore_RowTooltip, Mode=OneTime}"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Icon="Ignore"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.MailIgnore_RowTooltip, Mode=OneTime}" />
+                        <coreControls:WinoFontIcon
                             x:Name="SnoozeIndicatorIcon"
                             VerticalAlignment="Center"
                             x:Load="{x:Bind IsSnoozed, Mode=OneWay}"
@@ -392,6 +402,15 @@
                             Text="{x:Bind ReadReceiptDisplayText, Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
                             Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ReadReceiptDisplayText), Mode=OneWay}" />
+                        <coreControls:WinoFontIcon
+                            x:Name="IgnoredThreadIndicatorIcon"
+                            VerticalAlignment="Center"
+                            x:Load="{x:Bind IsIgnoredThread, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind domain:Translator.MailIgnore_RowTooltip, Mode=OneTime}"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Icon="Ignore"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.MailIgnore_RowTooltip, Mode=OneTime}" />
                         <coreControls:WinoFontIcon
                             x:Name="SnoozeIndicatorIcon"
                             VerticalAlignment="Center"
@@ -585,6 +604,15 @@
                                 Text="{x:Bind ReadReceiptDisplayText, Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis"
                                 Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ReadReceiptDisplayText), Mode=OneWay}" />
+                            <coreControls:WinoFontIcon
+                                x:Name="IgnoredThreadIndicatorIcon"
+                                VerticalAlignment="Center"
+                                x:Load="{x:Bind IsIgnoredThread, Mode=OneWay}"
+                                AutomationProperties.Name="{x:Bind domain:Translator.MailIgnore_RowTooltip, Mode=OneTime}"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Icon="Ignore"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.MailIgnore_RowTooltip, Mode=OneTime}" />
                             <coreControls:WinoFontIcon
                                 x:Name="SnoozeIndicatorIcon"
                                 VerticalAlignment="Center"

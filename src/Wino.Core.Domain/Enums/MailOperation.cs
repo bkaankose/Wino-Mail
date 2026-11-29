@@ -83,5 +83,6 @@ public enum MailOperation
     CreateTask,
     CreateEvent,
     Snooze,
-    Unsnooze
+    Unsnooze,
+    StopIgnoring
 }

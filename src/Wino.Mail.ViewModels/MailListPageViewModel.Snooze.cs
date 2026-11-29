@@ -21,6 +21,30 @@ namespace Wino.Mail.ViewModels;
 public partial class MailListPageViewModel
 {
     private readonly IMailSnoozeService _snoozeService;
+    private readonly IIgnoredThreadService _ignoredThreads;
+
+    public async void Receive(IgnoredThreadChanged message)
+    {
+        try
+        {
+            await ExecuteUIThread(() =>
+            {
+                foreach (var item in ((IEnumerable<MailItemViewModel>)MailCollection.Items).ToList())
+                {
+                    if (item.MailCopy is { } mail
+                        && string.Equals(mail.ThreadId, message.ThreadId, StringComparison.Ordinal)
+                        && MailConversationIdentity.AccountId(mail) == message.AccountId)
+                    {
+                        item.IsIgnoredThread = message.IsIgnored;
+                    }
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not show an ignored conversation change in the mail list.");
+        }
+    }
 
     public bool IsSnoozedView => ActiveFolder is ISnoozedMenuItem;
 

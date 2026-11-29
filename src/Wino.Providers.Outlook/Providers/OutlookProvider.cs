@@ -57,6 +57,7 @@ public sealed class OutlookProviderModule(
         SupportsProfileInfoSync = true,
         SupportsFocusedInbox = true,
         SupportsProviderMailFilters = true,
+        RunsLocalMailRules = true,
         MailImportRequiresAuthorization = true,
         RemovesDeclinedEvents = true,
         AppliesMailSynchronizationRange = true,

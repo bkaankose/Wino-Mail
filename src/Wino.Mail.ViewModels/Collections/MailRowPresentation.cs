@@ -143,6 +143,7 @@ public static class MailRowPresentation
         var snoozed = leaves.FirstOrDefault(static leaf => leaf.IsSnoozed);
         var snoozeText = snoozed?.SnoozeIndicatorText ?? string.Empty;
         if (snoozeText.Length > 0) accessible.Add(snoozeText);
+        if (leaves.Any(static leaf => leaf.IsIgnoredThread)) accessible.Add(Translator.MailIgnore_RowTooltip);
 
         return new MailRowContent(
             Kind(row.Kind),
