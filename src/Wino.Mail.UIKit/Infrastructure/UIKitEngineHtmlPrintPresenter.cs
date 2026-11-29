@@ -33,9 +33,12 @@ public sealed class UIKitEngineHtmlPrintPresenter(MailEngineHost engineHost, IUI
         return await operation;
     }
 
-    // The source is created, laid out and disposed on the main thread, where the print sheet asks for the pages.
     private async Task<PrintingResult> PresentAsync(HtmlPrintRequest request)
     {
+        // UIKit drops the print sheet if it is presented while the "Print calendar" sheet is still closing.
+        for (var wait = 0; wait < 40 && IsSheetClosing(); wait++)
+            await Task.Delay(25);
+
         if (host.TopViewController?.ViewIfLoaded is not { Window: not null } anchor) return PrintingResult.Unavailable;
         if (!UIPrintInteractionController.PrintingAvailable) return PrintingResult.Unavailable;
         if (IsPresenting) return PrintingResult.Abandoned;
@@ -61,6 +64,9 @@ public sealed class UIKitEngineHtmlPrintPresenter(MailEngineHost engineHost, IUI
             source?.Dispose();
         }
     }
+
+    private bool IsSheetClosing()
+        => host.TopViewController?.ViewIfLoaded?.Window?.RootViewController?.PresentedViewController is { IsBeingDismissed: true };
 
     private static CGRect AnchorRect(UIView anchor)
     {
