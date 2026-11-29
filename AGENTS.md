@@ -82,6 +82,10 @@ The maintainer commits straight to `main`, and release notes are drafted from th
 - Name every worktree branch after the issue it works on, so the branch shows which `Refs: #N` its commits will carry: `<type>/<N>-<short-slug>` with `fix` or `feature` as the type, for example `fix/1073-sync-range-backfill`. Work on several issues lists each number (`fix/1186-1199-context-menu`). Work without an issue first goes through the issue search above; only work that confirmedly has none gets a plain descriptive name (`build/…`, `docs/…`, `feature/…`).
 - Maintainer only: for user-visible work in another repository (API, relay, website), run `scripts/release/release.ps1 add "<user-facing text>"` when the user asks for it in the notes.
 
+## User docs
+
+[docs/feature-map.md](docs/feature-map.md) lists every user-visible feature, where it is on each platform, and what it needs. The website docs (`content/docs` in the Wino-Account-Web repository) are written from it; the two repositories share no code. A change that adds, moves, renames or removes a user-visible feature, or changes where it is on a platform, updates the feature map in the same commit. The website is brought up to date periodically from `git diff <last synced commit>..main -- docs/feature-map.md`.
+
 ## Shared coding rules
 
 - Treat nullable diagnostics as real defects. Guard missing items and owners explicitly; two null account IDs comparing equal does not make either account safe to dereference. Do not hide errors with null-forgiving operators, warning suppressions, disabled analyzers, or weakened Release settings.
