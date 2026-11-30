@@ -65,6 +65,9 @@
     <!-- Wino.Core.ML uses ONNX Runtime; its iOS xcframework comes from the package's build targets, which do not flow
          through project references, so the app references the package itself. -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+    <!-- ONNX Runtime's managed library has a __Internal P/Invoke for the onnxruntime-extensions entry point, which its
+         xcframework does not define and Wino never calls; the CoreCLR build would force it with -u and fail to link. -->
+    <ReferenceNativeSymbol Include="RegisterCustomOps" SymbolType="Function" SymbolMode="Ignore" />
   </ItemGroup>
   <!-- The Framework7 WinoIcons fonts (icons/README.md) as Fonts/WinoIcons*.ttf; WinoIcons.Register loads them at launch. -->
   <ItemGroup>
