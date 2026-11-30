@@ -18,7 +18,7 @@ The contracts every other project builds on: service interfaces, entities, enums
 
 ## Running a change
 
-Build this project alone first; it targets plain `net10.0`:
+Build this project alone first; it targets plain `net11.0`:
 
 ```powershell
 dotnet build src/Wino.Core.Domain/Wino.Core.Domain.csproj

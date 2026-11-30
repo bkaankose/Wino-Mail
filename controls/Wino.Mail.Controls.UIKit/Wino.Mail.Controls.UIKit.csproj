@@ -3,7 +3,7 @@
        C# surface wherever the concept exists, and the shared models from Wino.Mail.Controls.Core and
        Wino.Presentation.Core. References no platform service project. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-ios</TargetFramework>
+    <TargetFramework>net11.0-ios</TargetFramework>
     <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
     <RootNamespace>Wino.Mail.Controls.UIKit</RootNamespace>
     <Nullable>enable</Nullable>

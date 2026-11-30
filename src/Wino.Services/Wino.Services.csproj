@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<Platforms>x86;x64;arm64</Platforms>
 		<ProduceReferenceAssembly>true</ProduceReferenceAssembly>
 		<IsTrimmable>true</IsTrimmable>
@@ -20,10 +20,9 @@
 		<PackageReference Include="Konscious.Security.Cryptography.Argon2" />
 		<PackageReference Include="MailKit" />
 		<PackageReference Include="MimeKit" />
-		<!-- Direct reference so the audited 10.0.13 wins over MimeKit's 10.0.0 (no transitive pinning). -->
+		<!-- Direct reference so the audited version in Directory.Packages.props wins over MimeKit's 10.0.0 (no transitive pinning). -->
 		<PackageReference Include="System.Security.Cryptography.Pkcs" />
 		<PackageReference Include="Ical.Net" />
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
 		<PackageReference Include="Microsoft.Extensions.Logging" />
 		<PackageReference Include="Sentry.Serilog" />
 		<PackageReference Include="Serilog" />

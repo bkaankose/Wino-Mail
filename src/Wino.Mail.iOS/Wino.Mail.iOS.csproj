@@ -3,7 +3,7 @@
        which sizes itself for the iPad. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-ios</TargetFramework>
+    <TargetFramework>net11.0-ios</TargetFramework>
     <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
     <WinoTargetPlatform>iOS</WinoTargetPlatform>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
@@ -12,7 +12,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Wino.Mail.iOS</RootNamespace>
-    <!-- Mono runtime: AOT on device, the simulator's JIT in Debug. Native AOT stays off (build/Wino.iOS.targets). -->
+    <!-- CoreCLR: ReadyToRun with the interpreter as fallback. Native AOT stays off (build/Wino.iOS.targets). -->
     <PublishAot>false</PublishAot>
   </PropertyGroup>
   <!-- The iOS SDK resolves the RID before Directory.Build.targets (G report): builds default to the simulator, so a
@@ -24,13 +24,6 @@
        Entitlements.plist; pass -p:CodesignKey=... -p:CodesignProvision=... to override. Simulator builds are signed ad
        hoc by the SDK without custom entitlements: the keychain groups and aps-environment would make the SDK look for
        a provisioning profile, which a simulator build does not have. -->
-  <!-- Device builds run AOT only. Generic virtual methods closed over value types, such as Kiota's
-       ISerializationWriter.WriteEnumValue<T> for Graph enums, cannot be pre-compiled and threw
-       ExecutionEngineException on every Outlook sync. "-all" keeps every assembly AOT-compiled and enables the
-       interpreter only as the fallback for those methods. -->
-  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('ios-'))">
-    <MtouchInterpreter Condition="'$(MtouchInterpreter)' == ''">-all</MtouchInterpreter>
-  </PropertyGroup>
   <PropertyGroup>
     <!-- The SDK would pick up Entitlements.plist by convention for every build, the simulator included. -->
     <EnableDefaultCodesignEntitlements>false</EnableDefaultCodesignEntitlements>
@@ -72,6 +65,9 @@
     <!-- Wino.Core.ML uses ONNX Runtime; its iOS xcframework comes from the package's build targets, which do not flow
          through project references, so the app references the package itself. -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+    <!-- ONNX Runtime's managed library has a __Internal P/Invoke for the onnxruntime-extensions entry point, which its
+         xcframework does not define and Wino never calls; the CoreCLR build would force it with -u and fail to link. -->
+    <ReferenceNativeSymbol Include="RegisterCustomOps" SymbolType="Function" SymbolMode="Ignore" />
   </ItemGroup>
   <!-- The Framework7 WinoIcons fonts (icons/README.md) as Fonts/WinoIcons*.ttf; WinoIcons.Register loads them at launch. -->
   <ItemGroup>

@@ -2,9 +2,9 @@
   <!-- The renderer glue both Apple apps share, with no AppKit or UIKit type: the backend factory, PDF export and the
        memory-pressure trim. It narrows to one target framework by RID like Wino.Platform.Apple. -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0-macos;net10.0-ios</TargetFrameworks>
-    <TargetFrameworks Condition="$(RuntimeIdentifier.StartsWith('osx-')) or $(RuntimeIdentifiers.StartsWith('osx-'))">net10.0-macos</TargetFrameworks>
-    <TargetFrameworks Condition="$(RuntimeIdentifier.StartsWith('ios-')) or $(RuntimeIdentifier.StartsWith('iossimulator-')) or $(RuntimeIdentifiers.StartsWith('ios'))">net10.0-ios</TargetFrameworks>
+    <TargetFrameworks>net11.0-macos;net11.0-ios</TargetFrameworks>
+    <TargetFrameworks Condition="$(RuntimeIdentifier.StartsWith('osx-')) or $(RuntimeIdentifiers.StartsWith('osx-'))">net11.0-macos</TargetFrameworks>
+    <TargetFrameworks Condition="$(RuntimeIdentifier.StartsWith('ios-')) or $(RuntimeIdentifier.StartsWith('iossimulator-')) or $(RuntimeIdentifiers.StartsWith('ios'))">net11.0-ios</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <WinoRendererAppleBackendOnly>true</WinoRendererAppleBackendOnly>

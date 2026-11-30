@@ -1,6 +1,6 @@
 # Wino.Mail.Android
 
-The Android app: Android Views with XML layouts, AndroidX and Material Components, written in C# over the shared services and ViewModels. Mono runs JIT in Debug and full AOT with full trimming in Release; Native AOT stays off. This file is binding for `src/Wino.Mail.Android` and `src/Wino.Platform.Android`.
+The Android app: Android Views with XML layouts, AndroidX and Material Components, written in C# over the shared services and ViewModels. It runs on CoreCLR: JIT in Debug, ReadyToRun with full trimming in Release; Native AOT stays off. This file is binding for `src/Wino.Mail.Android` and `src/Wino.Platform.Android`.
 
 ## Read first
 

@@ -9,19 +9,19 @@ Presentation decisions are in [macOS design decisions](../macos-design-decisions
 ## Requirements
 
 - A Mac with Apple Silicon for F5 debugging. Intel Macs can run the x64 and universal builds.
-- The .NET SDK selected by `global.json`, with the matching `macos` and `ios` workloads: `dotnet workload install macos ios`. The Apple shared libraries (`Wino.Platform.Apple`, `Wino.Core.Apple.Bindings`, `Wino.Mail.Rendering.Apple`) also target `net10.0-ios`, and builds without a RID, such as the solution build, restore that target too.
+- The .NET SDK selected by `global.json`, with the matching `macos` and `ios` workloads: `dotnet workload install macos ios`. The Apple shared libraries (`Wino.Platform.Apple`, `Wino.Core.Apple.Bindings`, `Wino.Mail.Rendering.Apple`) also target `net11.0-ios`, and builds without a RID, such as the solution build, restore that target too.
 - The Xcode version that the installed workload requires, selected with `xcode-select`.
 - VS Code with Microsoft's C# extension, running on the Mac (locally or as a remote extension host on the Mac).
 
-Last verified combination (2026-11-23): macOS 27.2.1 on Apple Silicon, .NET SDK 10.0.404 (runtime 10.0.15, workload set 10.0.404), macOS workload 27.2.10000, Xcode 27.2 (27B52). Debug arm64 and x64 built, and the signed Native AOT Release ran against a real Outlook account; the F5 breakpoint check was not repeated.
+Last verified combination (2026-11-30): macOS 27.2.1 on Apple Silicon, .NET SDK 11.0.100 (runtime 11.0.0, workload set 11.0.100.1), macOS workload 27.2.11039, Xcode 27.2 (27B52). Debug arm64 and x64 built. The app was not run on this combination: the ad hoc Debug build stopped at the system prompt for access to the existing `com.winomail.macos` container, and Release and the F5 breakpoint check were not run.
 After an SDK, workload, or Xcode update, rebuild arm64 and x64 and repeat the F5 breakpoint check below.
 
 ## Platform selection
 
-Shared projects choose their target frameworks from `WinoTargetPlatform`. On a Mac host the build resolves `MacOS` automatically, so shared projects build only their portable `net10.0` target and no Windows runtime defaults apply.
+Shared projects choose their target frameworks from `WinoTargetPlatform`. On a Mac host the build resolves `MacOS` automatically, so shared projects build only their portable `net11.0` target and no Windows runtime defaults apply.
 Explicit `-p:WinoTargetPlatform=MacOS` still wins and is the documented form for scripts and tasks.
 iOS builds on the same host pass `-p:WinoTargetPlatform=iOS` explicitly; the host never selects it. Its policy is in `build/Wino.iOS.targets`, and the [iOS development](development-ios.md) guide covers the iOS app.
-The Apple shared libraries multi-target `net10.0-macos;net10.0-ios` and narrow their targets by RID: an `osx-*` RID builds only `net10.0-macos`, because restoring the iOS target for an `osx-*` RID fails with NU1102.
+The Apple shared libraries multi-target `net11.0-macos;net11.0-ios` and narrow their targets by RID: an `osx-*` RID builds only `net11.0-macos`, because restoring the iOS target for an `osx-*` RID fails with NU1102.
 
 Pass `WinoTargetRuntimeIdentifier` globally with the native RID for single-architecture builds. The SDK clears `RuntimeIdentifier` on portable reference builds, and this selector keeps the ML project's restore and compile consistent:
 
@@ -37,7 +37,7 @@ dotnet build src/Wino.Mail.MacOS/Wino.Mail.MacOS.csproj -c Debug -r osx-x64 -p:W
 dotnet build WinoMail.MacOS.slnx -c Debug -p:WinoTargetPlatform=MacOS -p:EnableWindowsTargeting=true
 ```
 
-Output is `src/Wino.Mail.MacOS/bin/Debug/net10.0-macos/<RID>/Wino Mail.app`. The bundle's native launcher is `Contents/MacOS/Wino.Mail.MacOS`.
+Output is `src/Wino.Mail.MacOS/bin/Debug/net11.0-macos/<RID>/Wino Mail.app`. The bundle's native launcher is `Contents/MacOS/Wino.Mail.MacOS`.
 Debug runs on CoreCLR (`UseMonoRuntime=false`); the bundle contains `libcoreclr.dylib`. Release is published with Native AOT: `Contents/MacOS/Wino.Mail.MacOS` is the whole app compiled to one native executable. `build/Wino.MacOS.targets` makes any trim or AOT warning fail the publish and roots Ical.Net and the EWS client, as Windows and Linux do. The AppKit libraries stay outside the shared Release analyzer gate; portable libraries keep their Release AOT and trimming analyzers.
 
 ## Identity, signing, and sandbox

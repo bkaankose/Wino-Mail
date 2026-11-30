@@ -3,8 +3,8 @@
        or the project targets an -ios framework. iOS builds pass -p:WinoTargetPlatform=iOS explicitly;
        a Mac host still resolves MacOS by default. -->
 
-  <!-- The iOS head and its UIKit libraries use the iOS workload's Mono runtime
-       (AOT on device, interpreter in the simulator), not Native AOT.
+  <!-- The iOS head and its UIKit libraries use the iOS workload's CoreCLR runtime (ReadyToRun with the
+       interpreter as fallback), not Native AOT.
        The portable libraries and Windows release retain their AOT analyzer gates. -->
   <PropertyGroup Condition="$(TargetFramework.Contains('-ios'))">
     <IsAotCompatible>false</IsAotCompatible>
@@ -25,7 +25,7 @@
        for build on an Apple Silicon Mac and ios-arm64 for publish. The head project sets
        ios-arm64 for Release builds in its own project file, or callers pass -r.
 
-       Trimming (MtouchLink/TrimMode) is left at the SDK defaults: Xamarin.Shared.Sdk.Trimming.props is
-       evaluated after this file (CustomAfterDirectoryBuildTargets) and already picks SdkOnly for simulator
-       and device builds. -->
+       Trimming (TrimMode) is left at the SDK defaults: Xamarin.Shared.Sdk.Trimming.props is evaluated after
+       this file (CustomAfterDirectoryBuildTargets) and picks the mode for simulator and device builds. Never set
+       PublishTrimmed here: on .NET 11 an explicit value is a build error outside Native AOT. -->
 </Project>

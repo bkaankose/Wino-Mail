@@ -30,7 +30,7 @@ Last verified combination (2026-11-20, Ubuntu 26.04 under WSL2): .NET SDK 10.0.4
 
 The five Linux projects set `WinoTargetPlatform=Linux` in their project files, so no command passes it. The host never selects `Linux`: a plain `dotnet build` of a shared project on Linux still resolves no platform, as before.
 `Directory.Build.targets` imports [build/Wino.Linux.targets](../../build/Wino.Linux.targets) for them. It sets the runtime identifiers (`linux-x64`, `linux-arm64`) and marks the assemblies as Linux-only, because the WebKitGTK bindings are annotated as unsupported on Windows and macOS.
-The projects are plain `net10.0`, so the shared Release gate applies to them unchanged: the Native AOT, trimming and single-file analyzers with warnings as errors.
+The projects are plain `net11.0`, so the shared Release gate applies to them unchanged: the Native AOT, trimming and single-file analyzers with warnings as errors.
 
 ## Projects
 
@@ -47,7 +47,7 @@ The projects are plain `net10.0`, so the shared Release gate applies to them unc
 ```sh
 dotnet build src/Wino.Mail.Linux/Wino.Mail.Linux.csproj                 # Debug
 dotnet build src/Wino.Mail.Linux/Wino.Mail.Linux.csproj -c Release      # the gate; must end with 0 warnings
-src/Wino.Mail.Linux/bin/Debug/net10.0/wino-mail
+src/Wino.Mail.Linux/bin/Debug/net11.0/wino-mail
 ```
 
 In a GNOME session the login keyring is already unlocked and the command above is all that is needed. Data goes to `$XDG_DATA_HOME/wino-mail` (`~/.local/share/wino-mail`) and temporary files to `$XDG_CACHE_HOME/wino-mail`.
@@ -63,7 +63,7 @@ mkdir -p "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME"
 dbus-run-session -- bash -c '
   eval "$(printf %s wino-development | gnome-keyring-daemon --unlock --components=secrets)"
   export GNOME_KEYRING_CONTROL
-  exec src/Wino.Mail.Linux/bin/Debug/net10.0/wino-mail "$@"' wino-mail --lab-lease "$lease"
+  exec src/Wino.Mail.Linux/bin/Debug/net11.0/wino-mail "$@"' wino-mail --lab-lease "$lease"
 ```
 
 The keyring password in that command protects throwaway development data only. Under WSLg the window appears on the Windows desktop.
@@ -162,7 +162,7 @@ The fixture applies only while the app's light or dark matches its `mode`. Rewri
 ### Desktop entry and the `wino://` scheme
 
 ```sh
-scripts/development/linux/install-desktop-entry.sh [--default-mail] src/Wino.Mail.Linux/bin/Debug/net10.0/wino-mail
+scripts/development/linux/install-desktop-entry.sh [--default-mail] src/Wino.Mail.Linux/bin/Debug/net11.0/wino-mail
 gio open wino://anything        # reaches the running instance; the log records the activation
 scripts/development/linux/install-desktop-entry.sh --remove
 ```
@@ -234,7 +234,7 @@ A real GNOME Shell runs without a display, which is how screenshots are taken on
 
 ```sh
 gnome-shell --headless --no-x11 --wayland-display wino-headless --virtual-monitor 1440x900 &
-WAYLAND_DISPLAY=wino-headless GDK_BACKEND=wayland src/Wino.Mail.Linux/bin/Debug/net10.0/wino-mail &
+WAYLAND_DISPLAY=wino-headless GDK_BACKEND=wayland src/Wino.Mail.Linux/bin/Debug/net11.0/wino-mail &
 ```
 
 - The shell starts in the overview. Leave it by setting the `OverviewActive` property of `org.gnome.Shell` to false over D-Bus.

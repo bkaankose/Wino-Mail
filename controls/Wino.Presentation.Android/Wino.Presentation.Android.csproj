@@ -4,7 +4,7 @@
        dp/insets helpers. Ships the shared Wino colour, dimension and zone resources. References no platform service
        project. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <WinoTargetPlatform>Android</WinoTargetPlatform>
     <RootNamespace>Wino.Presentation.Android</RootNamespace>

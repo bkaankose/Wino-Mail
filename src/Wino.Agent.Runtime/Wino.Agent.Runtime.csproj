@@ -4,7 +4,7 @@
 	     (the app implements IAgentPlanExecutor) and references only Wino.Core.Domain (entities, read-only query
 	     shapes) and the API contracts. No platform code, no Wino.Core, no Wino.Services. -->
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<Platforms>x86;x64;arm64</Platforms>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>

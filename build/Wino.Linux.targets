@@ -1,6 +1,6 @@
 <Project>
   <!-- Linux build policy, imported by Directory.Build.targets when WinoTargetPlatform is Linux.
-       The GTK projects are plain net10.0 projects, so the shared Release gate (Native AOT, trimming and
+       The GTK projects are plain net11.0 projects, so the shared Release gate (Native AOT, trimming and
        warnings as errors) applies to them unchanged. -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' == '' and '$(RuntimeIdentifiers)' == ''">
     <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
@@ -30,13 +30,15 @@
     <TrimmerRootAssembly Include="Exchange.WebServices.NETCore" />
   </ItemGroup>
 
+  <!-- From .NET 11 the Native AOT compiler reads per-assembly trim settings from ResolvedFileToPublish and no longer
+       runs PrepareForILLink. _PrepareTrimConfiguration is an SDK-internal target: recheck this hook on an SDK move. -->
   <Target Name="WinoCollapseUpstreamTrimWarnings"
-          AfterTargets="PrepareForILLink"
+          AfterTargets="_PrepareTrimConfiguration"
           Condition="'$(WinoIsReleaseBuild)' == 'true' and '$(PublishAot)' == 'true'">
     <ItemGroup>
-      <ManagedAssemblyToLink Condition="'%(Filename)' == 'Ical.Net' or '%(Filename)' == 'Exchange.WebServices.NETCore'">
+      <ResolvedFileToPublish Condition="'%(Extension)' == '.dll' and ('%(Filename)' == 'Ical.Net' or '%(Filename)' == 'Exchange.WebServices.NETCore')">
         <TrimmerSingleWarn>true</TrimmerSingleWarn>
-      </ManagedAssemblyToLink>
+      </ResolvedFileToPublish>
     </ItemGroup>
   </Target>
 </Project>

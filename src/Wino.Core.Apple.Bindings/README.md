@@ -2,7 +2,7 @@
 
 Managed bindings for Apple APIs and native frameworks that .NET for macOS and iOS does not cover:
 Swift-only Apple frameworks such as StoreKit 2, and third-party Objective-C frameworks such as Sparkle.
-The project targets `net10.0-macos` (macOS 14.0) and `net10.0-ios` (iOS/iPadOS 17.0); Sparkle is only part
+The project targets `net11.0-macos` (macOS 14.0) and `net11.0-ios` (iOS/iPadOS 17.0); Sparkle is only part
 of the macOS target. Each Swift module is a folder:
 
 ```
@@ -50,7 +50,7 @@ Swift code that needs a UI framework branches with `#if canImport(AppKit)` / `#e
   stays empty; Objective-C modules keep their API definition in their own folder (`Sparkle/SparkleApiDefinition.cs`).
 - Builds with `-p:WinoMacDistribution=AppStore` leave out modules that must not ship in the Mac App Store
   (Sparkle) and build into `bin|obj/<Configuration>-AppStore/`, so the two variants never share outputs.
-  The `net10.0-ios` target never contains Sparkle.
+  The `net11.0-ios` target never contains Sparkle.
 - The xcframework folders contain symbolic links (macOS slice). A Windows checkout without
   `core.symlinks` stores them as small text files, which the Mac build rejects (MT7091). Build the Mac
   app from a checkout made on the Mac, or restore the links before building.

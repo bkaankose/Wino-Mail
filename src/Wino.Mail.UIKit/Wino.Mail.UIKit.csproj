@@ -3,7 +3,7 @@
        which runs on iPhone and iPad: dispatcher, controller lifecycle, navigation host over the shared
        NavigationCoordinator, dialogs, theme, print and file presenters, and the onboarding pages. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-ios</TargetFramework>
+    <TargetFramework>net11.0-ios</TargetFramework>
     <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
     <WinoTargetPlatform>iOS</WinoTargetPlatform>
     <RootNamespace>Wino.Mail.UIKit</RootNamespace>

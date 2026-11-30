@@ -4,7 +4,7 @@
        in MainApplication (AndroidComposition). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <TargetSdkVersion>36</TargetSdkVersion>
     <WinoTargetPlatform>Android</WinoTargetPlatform>
@@ -15,7 +15,7 @@
     <RootNamespace>Wino.Mail.Android</RootNamespace>
     <!-- Sentry's Android integration requires compressed assemblies (a build error otherwise). -->
     <AndroidEnableAssemblyCompression>true</AndroidEnableAssemblyCompression>
-    <!-- Mono runtime: JIT in Debug, full AOT with LLVM in Release (build/Wino.Android.targets). -->
+    <!-- CoreCLR: JIT in Debug, ReadyToRun with the JIT in Release (build/Wino.Android.targets). -->
     <PublishAot>false</PublishAot>
   </PropertyGroup>
   <!-- Debug builds target the emulator ABI of this host: android-arm64 on Apple silicon (pass -r android-x64 on Windows

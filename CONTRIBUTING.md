@@ -18,7 +18,7 @@ AI-assisted changes must obey the same architecture, coding rules, and maintaine
 
 ## Development requirements
 
-Wino has four applications: a packaged WinUI 3 app for Windows, a native AppKit app for macOS, a UIKit app for iPhone and iPad, and an Android app. They share the .NET 10 backend and use the .NET SDK from [`global.json`](global.json).
+Wino has four applications: a packaged WinUI 3 app for Windows, a native AppKit app for macOS, a UIKit app for iPhone and iPad, and an Android app. They share the .NET 11 backend and use the .NET SDK from [`global.json`](global.json).
 
 For Windows, install WinApp CLI 0.7 or later and enable Windows Developer Mode.
 For VS Code debugging, install Microsoft's C# extension.
@@ -96,7 +96,7 @@ The dependency rules:
 - `Wino.Core` and the shared projects below it reference no provider project. Shared code asks `IMailProviderRegistry` for a provider's module and its `MailProviderTraits`; it never switches on the provider type.
 - A provider project references `Wino.Core` only, and never another provider project. Only the application heads and `Wino.Hosting` reference the providers.
 - No dialog, navigation, theme, or dispatcher contract is used below `Wino.Mail.ViewModels`, in any form: a member, local or return type, a type argument, `GetService<T>()`, a cast, `typeof` or a type pattern. The `WINOUI001` analyzer fails the build otherwise. The backend takes answers as data on the request or returns a typed result to the ViewModel.
-- The portable projects target plain `net10.0` and carry no CsWinRT reference. The Windows heads list the shared types WinUI receives in their `WinRTExposedTypes.cs` files.
+- The portable projects target plain `net11.0` and carry no CsWinRT reference. The Windows heads list the shared types WinUI receives in their `WinRTExposedTypes.cs` files.
 
 ### Request flow
 

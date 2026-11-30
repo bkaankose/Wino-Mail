@@ -2,7 +2,7 @@
 # Copies the macOS Debug build into "Wino Lab.app" with bundle id com.winomail.macos.lab (its own sandbox container,
 # apart from the installed Wino Mail profile), re-signed ad hoc with the build's entitlements.
 set -e
-SRC=${WINO_REPO:-$(cd "$(dirname "$0")/../../.." && pwd)}/src/Wino.Mail.MacOS/bin/Debug/net10.0-macos/osx-arm64/"Wino Mail.app"
+SRC=${WINO_REPO:-$(cd "$(dirname "$0")/../../.." && pwd)}/src/Wino.Mail.MacOS/bin/Debug/net11.0-macos/osx-arm64/"Wino Mail.app"
 LAB=${WINO_LAB_APP:-$HOME/Desktop/wino-lab-app/"Wino Lab.app"}
 rm -rf "$LAB"; cp -R "$SRC" "$LAB"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.winomail.macos.lab" -c "Set :CFBundleName Wino Lab" "$LAB/Contents/Info.plist"

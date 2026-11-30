@@ -122,7 +122,7 @@ Keep the old publisher data during this rollout. Do not copy the local database 
 If a package source requires authentication, obtain access from the project maintainers before running a build.
 Build tools and SDKs must be installed on the developer's machine; the release script discovers them but does not install them.
 
-The script finds these tools automatically. It uses MSBuild through the .NET SDK because the project targets .NET 10.
+The script finds these tools automatically. It uses MSBuild through the .NET SDK because the project targets .NET 11.
 The Visual Studio application does not need to run.
 
 ## Sideload signing setup

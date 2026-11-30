@@ -2,7 +2,7 @@
   <!-- Android platform services for the Android app (Wino.Mail.Android): paths, Keystore-backed protection, secure items
        and the platform adapters, registered by AddAndroidPlatformServices. No presentation references. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <WinoTargetPlatform>Android</WinoTargetPlatform>
     <Nullable>enable</Nullable>

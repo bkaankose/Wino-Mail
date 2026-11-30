@@ -248,7 +248,7 @@ if ! "$DOTNET" publish "$PROJECT" -c Release -nologo \
 fi
 info "Log: $BUILD_LOG"
 
-BIN="$PROJECT_DIR/bin/Release/net10.0-macos"
+BIN="$PROJECT_DIR/bin/Release/net11.0-macos"
 if [ "$ARCH" = "arm64" ]; then APP_SRC="$BIN/osx-arm64/$APP_NAME"; else APP_SRC="$BIN/$APP_NAME"; fi
 [ -d "$APP_SRC" ] || APP_SRC="$(find "$BIN" -maxdepth 2 -type d -name "$APP_NAME" | head -1)"
 [ -n "$APP_SRC" ] && [ -d "$APP_SRC" ] || fail "The publish did not produce $APP_NAME under $BIN."

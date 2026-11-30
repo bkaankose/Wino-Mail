@@ -4,7 +4,7 @@
        are XML layouts with native Views and Material Components. Rules come from Wino.Mail.Controls.Core and
        Wino.Presentation.Core; references no platform service project and no ViewModel. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <WinoTargetPlatform>Android</WinoTargetPlatform>
     <RootNamespace>Wino.Mail.Controls.Android</RootNamespace>

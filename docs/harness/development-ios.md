@@ -14,7 +14,7 @@ Presentation decisions are in [iOS design decisions](../ios-design-decisions.md)
 - The Xcode version that the installed workload requires, selected with `xcode-select`, with the iOS SDK.
 - An iOS Simulator runtime. A fresh Xcode has none: `xcodebuild -downloadPlatform iOS` (several GB). Check with `xcrun simctl list runtimes`.
 
-Last verified combination (2026-11-23): .NET SDK 10.0.404 (workload set 10.0.404), iOS workload 27.2.10000, Xcode 27.2 (27B52), iOS 27.0 Simulator runtime. The Simulator Debug build passed; it was not run in a Simulator on this combination.
+Last verified combination (2026-11-30): macOS 27.2.1, .NET SDK 11.0.100 (workload set 11.0.100.1), iOS workload 27.2.11039, Xcode 27.2 (27B52), iOS 27.0 Simulator runtime. The Simulator Debug build passed, and the app started on CoreCLR in an iPhone 18 Pro simulator and showed the shell.
 
 ## Platform selection
 
@@ -27,9 +27,9 @@ Runtime identifiers come from the iOS SDK, not from Wino policy:
 - `dotnet build` of the app uses `iossimulator-arm64` on Apple Silicon.
 - The head sets `ios-arm64` for Release builds when no RID is passed; `dotnet publish` uses `ios-arm64`.
 
-Multi-targeted Apple libraries (`net10.0-macos;net10.0-ios`) narrow to `net10.0-ios` when an `ios-*` or `iossimulator-*` RID is passed, and to `net10.0-macos` for an `osx-*` RID. Use the unversioned `net10.0-ios` target framework in every iOS project: libraries resolve platform version 26.0 and the app 27.0, and a library pinned to a newer version than its consumer cannot be referenced.
+Multi-targeted Apple libraries (`net11.0-macos;net11.0-ios`) narrow to `net11.0-ios` when an `ios-*` or `iossimulator-*` RID is passed, and to `net11.0-macos` for an `osx-*` RID. Use the unversioned `net11.0-ios` target framework in every iOS project: libraries resolve platform version 26.0 and the app 27.0, and a library pinned to a newer version than its consumer cannot be referenced.
 
-The app runs on the Mono runtime with the SDK defaults (no interpreter setting was needed for the Simulator). Native AOT stays off.
+The app runs on CoreCLR with the SDK defaults: ReadyToRun with the interpreter as the fallback for code it cannot precompile (Mono's `MtouchInterpreter` no longer applies and is not set). Native AOT stays off.
 
 ## Build
 
@@ -38,7 +38,7 @@ dotnet build src/Wino.Mail.iOS/Wino.Mail.iOS.csproj -c Debug -r iossimulator-arm
 dotnet build WinoMail.iOS.slnx -c Debug -p:WinoTargetPlatform=iOS -p:EnableWindowsTargeting=true
 ```
 
-Output is `src/Wino.Mail.iOS/bin/Debug/net10.0-ios/iossimulator-arm64/Wino.Mail.iOS.app`; the display name is "Wino Mail". A single library builds the same way, for example `dotnet build src/Wino.Platform.Apple/Wino.Platform.Apple.csproj -f net10.0-ios -p:WinoTargetPlatform=iOS`.
+Output is `src/Wino.Mail.iOS/bin/Debug/net11.0-ios/iossimulator-arm64/Wino.Mail.iOS.app`; the display name is "Wino Mail". A single library builds the same way, for example `dotnet build src/Wino.Platform.Apple/Wino.Platform.Apple.csproj -f net11.0-ios -p:WinoTargetPlatform=iOS`.
 
 `WinoMail.iOS.slnx` has four folders: `/iOS/` (head, UIKit projects, `Wino.Platform.iOS`, UIKit controls), `/Apple/` (`Wino.Platform.Apple`, `Wino.Core.Apple.Bindings`, `Wino.Mail.Rendering.Apple`), and `/Shared/`.
 
@@ -101,7 +101,7 @@ Preserve application data, Keychain items, and the bundle identifier.
 ```sh
 xcrun simctl list devices available
 xcrun simctl boot "iPhone 18 Pro"
-xcrun simctl install booted src/Wino.Mail.iOS/bin/Debug/net10.0-ios/iossimulator-arm64/Wino.Mail.iOS.app
+xcrun simctl install booted src/Wino.Mail.iOS/bin/Debug/net11.0-ios/iossimulator-arm64/Wino.Mail.iOS.app
 xcrun simctl launch --console-pty booted com.winomail.macos
 xcrun simctl io booted screenshot iphone.png
 ```

@@ -4,7 +4,7 @@
        and rewrites the alert, then records the message id in the shared Keychain so the app does not notify again.
        It references no Wino project on purpose: the extension runs in about 24 MB. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-ios</TargetFramework>
+    <TargetFramework>net11.0-ios</TargetFramework>
     <OutputType>Library</OutputType>
     <IsAppExtension>true</IsAppExtension>
     <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
@@ -17,9 +17,6 @@
     <RootNamespace>Wino.Mail.iOS.NotificationService</RootNamespace>
     <PublishAot>false</PublishAot>
     <EnableDefaultCodesignEntitlements>false</EnableDefaultCodesignEntitlements>
-  </PropertyGroup>
-  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('ios-'))">
-    <MtouchInterpreter Condition="'$(MtouchInterpreter)' == ''">-all</MtouchInterpreter>
   </PropertyGroup>
   <!-- Signing mirrors the app: development identity and the extension's development profile, or the App Store pair. -->
   <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('ios-')) and '$(WinoIOSDistribution)' != 'AppStore'">

@@ -1,6 +1,6 @@
 # Wino.Platform.Apple
 
-The Foundation-level services that the macOS and iOS apps share: paths, the Keychain store, credential and token stores, the App Store client, notifications, state persistence, the reader runtime and the browser sign-in brokers. It targets `net10.0-macos;net10.0-ios`. A change here ships in two apps.
+The Foundation-level services that the macOS and iOS apps share: paths, the Keychain store, credential and token stores, the App Store client, notifications, state persistence, the reader runtime and the browser sign-in brokers. It targets `net11.0-macos;net11.0-ios`. A change here ships in two apps.
 
 ## Read first
 
