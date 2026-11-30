@@ -50,6 +50,14 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
         _table.EstimatedSectionFooterHeight = 0;
         _table.SeparatorInsetReference = UITableViewSeparatorInsetReference.CellEdges;
         _source.Selected = entry => { if (entry.Page is { } page) Navigate(page); };
+        _source.ValueOf = page => page switch
+        {
+            WinoPage.WinoAccountManagementPage => ViewModel.IsWinoAccountSignedIn && !string.IsNullOrWhiteSpace(ViewModel.WinoAccountDisplayName)
+                ? ViewModel.WinoAccountDisplayName
+                : Translator.Mobile_Settings_Value_SignIn,
+            WinoPage.WinoIntelligencePage => _catalog.CanAccessIntelligence ? Translator.Mobile_Settings_Value_Active : null,
+            _ => null,
+        };
         _table.Source = _source;
         // The table is the page so the bars find it: the large title folds as it scrolls and the toolbar insets it.
         View = _table;
@@ -82,9 +90,8 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
 
         // HasAccounts is announced after the account list is refilled.
         Bind(nameof(ViewModel.HasAccounts), vm => vm.HasAccounts, _ => _source.MailAccounts.Update(ViewModel.Accounts));
-        Bind(nameof(ViewModel.IsWinoAccountSignedIn), vm => vm.IsWinoAccountSignedIn, _ => UpdateWinoAccountCard());
-        Bind(nameof(ViewModel.WinoAccountDisplayName), vm => vm.WinoAccountDisplayName, _ => UpdateWinoAccountCard());
-        Bind(nameof(ViewModel.WinoAccountAvatarPath), vm => vm.WinoAccountAvatarPath, _ => UpdateWinoAccountCard());
+        Bind(nameof(ViewModel.IsWinoAccountSignedIn), vm => vm.IsWinoAccountSignedIn, _ => _table.ReloadData());
+        Bind(nameof(ViewModel.WinoAccountDisplayName), vm => vm.WinoAccountDisplayName, _ => _table.ReloadData());
         Reload();
 
         WeakReferenceMessenger.Default.Register<LanguageChanged>(this);
@@ -113,25 +120,6 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
     {
         base.ViewWillDisappear(animated);
         if (UsesToolbarSearch) NavigationController?.SetToolbarHidden(true, animated);
-    }
-
-    private void UpdateWinoAccountCard()
-    {
-        var vm = ViewModel;
-        _source.WinoAccount.Update(vm.IsWinoAccountSignedIn, vm.WinoAccountDisplayName, vm.WinoAccountEmail, LoadPicture(vm.WinoAccountAvatarPath));
-    }
-
-    private UIImage? LoadPicture(string? path)
-    {
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path)) return UIImage.FromFile(path);
-        }
-        catch (Exception exception)
-        {
-            Serilog.Log.Warning(exception, "Could not load the Wino Account picture.");
-        }
-        return null;
     }
 
     private void Reload()
@@ -171,13 +159,11 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
         public const double UntitledHeaderHeight = 12;
         /// <summary>A titled header: about 35pt between groups with the 13pt title sitting at its foot.</summary>
         public const double TitledHeaderHeight = 38;
-        private const double GlyphSize = 22;
         /// <summary>Leading padding plus the glyph column and its gap: separators start at the row text.</summary>
-        private const double TextInset = 16 + 28 + 12;
+        private const double TextInset = 16 + WinoSettingsStyle.TileSize + 12;
 
         public List<SettingsCatalogSection> Sections { get; set; } = [];
         public MailAccountsCardCell MailAccounts { get; } = new();
-        public WinoAccountRowCell WinoAccount { get; } = new();
         public string? Query { get; set; }
         public Action<SettingsCatalogEntry>? Selected { get; set; }
 
@@ -235,24 +221,22 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
         public override UITableViewCell GetCell(UITableView tableView, NSIndexPath indexPath)
         {
             var entry = Visible[indexPath.Section].Entries[indexPath.Row];
-            if (!IsSearching && entry.Page == WinoPage.WinoAccountManagementPage) return GroupBackground(WinoAccount);
             if (!IsSearching && entry.Page == WinoPage.ManageAccountsPage) return GroupBackground(MailAccounts);
             var cell = tableView.DequeueReusableCell(CellId, indexPath);
-            // A search result explains itself with its description under the title.
+            // Title rows only: the value sits at the trailing edge; a search result explains itself with its description.
             var content = IsSearching ? UIListContentConfiguration.SubtitleCellConfiguration : UIListContentConfiguration.ValueCellConfiguration;
             content.Text = entry.Title;
-            content.TextProperties.Font = WinoStyle.Scaled(16);
-            content.TextProperties.Color = WinoStyle.PrimaryText;
-            content.SecondaryText = IsSearching ? entry.Description : null;
-            content.SecondaryTextProperties.Font = WinoStyle.Scaled(IsSearching ? 13 : 16);
-            content.SecondaryTextProperties.Color = WinoStyle.SecondaryText;
+            content.TextProperties.Font = WinoSettingsStyle.Body;
+            content.TextProperties.Color = WinoSettingsStyle.Label;
+            content.SecondaryText = IsSearching ? entry.Description : ValueOf?.Invoke(entry.Page);
+            content.SecondaryTextProperties.Font = IsSearching ? WinoSettingsStyle.Footnote : WinoSettingsStyle.Body;
+            content.SecondaryTextProperties.Color = WinoSettingsStyle.SecondaryLabel;
             content.SecondaryTextProperties.NumberOfLines = IsSearching ? 2 : 1;
             content.PrefersSideBySideTextAndSecondaryText = !IsSearching;
-            var glyph = WinoStyle.ScaledIcon(GlyphSize, tableView.TraitCollection);
-            content.Image = WinoIcons.Image(entry.Icon, glyph, WinoStyle.Accent);
-            content.ImageProperties.ReservedLayoutSize = new CoreGraphics.CGSize(glyph + 6, glyph);
-            content.ImageProperties.MaximumSize = new CoreGraphics.CGSize(glyph, glyph);
-            content.ImageToTextPadding = 12;
+            content.Image = WinoSettingsStyle.TileImage(entry.Icon, WinoSettingsStyle.TileColor(TileFamily(entry.Page)));
+            content.ImageProperties.ReservedLayoutSize = new CoreGraphics.CGSize(WinoSettingsStyle.TileSize, WinoSettingsStyle.TileSize);
+            content.ImageProperties.MaximumSize = new CoreGraphics.CGSize(WinoSettingsStyle.TileSize, WinoSettingsStyle.TileSize);
+            content.ImageToTextPadding = (nfloat)WinoSettingsStyle.TitleGap;
             content.DirectionalLayoutMargins = new NSDirectionalEdgeInsets(IsSearching ? 8 : 11, 16, IsSearching ? 8 : 11, 12);
             cell.ContentConfiguration = content;
             GroupBackground(cell);
@@ -260,6 +244,22 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
             cell.Accessory = UITableViewCellAccessory.DisclosureIndicator;
             return cell;
         }
+
+        /// <summary>The value at the trailing edge of a root row (the Wino Account name, the Intelligence state).</summary>
+        public Func<WinoPage?, string?>? ValueOf { get; set; }
+
+        /// <summary>The iOS tile colour family of a root row (design/tokens.json tile-*).</summary>
+        private static string TileFamily(WinoPage? page) => page switch
+        {
+            WinoPage.NotificationSettingsPage or WinoPage.UnreadBadgeSettingsPage => "red",
+            WinoPage.MailPreferencesPage or WinoPage.MessageListPage => "blue",
+            WinoPage.ReadComposePanePage => "blue",
+            WinoPage.PersonalizationPage or WinoPage.WinoIntelligencePage => "indigo",
+            WinoPage.PrivacySecurityPage or WinoPage.ToDoPreferenceSettingsPage => "green",
+            WinoPage.EmailTemplatesPage or WinoPage.CalendarPreferenceSettingsPage or WinoPage.CalendarRenderingSettingsPage => "orange",
+            WinoPage.ContactsPreferenceSettingsPage or WinoPage.WinoAccountManagementPage => "teal",
+            _ => "gray",
+        };
 
         /// <summary>The settings group surface: GroupFill with the 20pt corners of every settings page.</summary>
         private static UITableViewCell GroupBackground(UITableViewCell cell)

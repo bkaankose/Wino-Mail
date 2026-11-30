@@ -6453,5 +6453,7 @@
   "DraftCheck_TextFixed": "The text color was changed. Ctrl+Z undoes it.",
   "Reader_EarlierMessageRowTitle": "Earlier message",
   "SettingsRendering_ConversationFolding_Title": "Fold each earlier message separately",
-  "SettingsRendering_ConversationFolding_Description": "Every earlier message in a conversation gets its own row with the sender, so you can open one at a time"
+  "SettingsRendering_ConversationFolding_Description": "Every earlier message in a conversation gets its own row with the sender, so you can open one at a time",
+  "Mobile_Settings_Value_SignIn": "Sign in",
+  "Mobile_Settings_Value_Active": "Active"
 }
