@@ -56,7 +56,7 @@
     <!-- 1.7.261102100 or later is required to package a Native AOT build with the .NET 11 SDK (WindowsAppSDK issue 6897). -->
     <PackageVersion Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261119100" />
     <PackageVersion Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
-    <PackageVersion Include="Wino.Mail.Contracts" Version="4.0.0-alpha.1" />
+    <PackageVersion Include="Wino.Mail.Contracts" Version="4.0.0-alpha.2" />
     <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
     <PackageVersion Include="MimeKit" Version="4.18.1" />
     <PackageVersion Include="morelinq" Version="4.4.0" />
