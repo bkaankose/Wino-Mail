@@ -21,7 +21,7 @@ internal sealed record InlineBinding(HtmlNode? Node, string? Literal, string Ope
         foreach (HtmlAttribute item in (IEnumerable<HtmlAttribute>)node.Attributes)
         {
             stringBuilder.Append(' ').Append(item.OriginalName).Append("=\"")
-                .Append(HtmlText.QuoteRawAttribute(item.Value))
+                .Append(HtmlText.QuoteRawAttribute(item.Value ?? string.Empty))
                 .Append('"');
         }
         stringBuilder.Append('>');
