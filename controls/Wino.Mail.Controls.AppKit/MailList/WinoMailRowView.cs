@@ -728,12 +728,13 @@ public class WinoMailRowView : NSTableCellView
 
         // The address is secondary to the name (issue #1244): regular weight and secondary colour, even on unread rows.
         var paragraph = new NSMutableParagraphStyle { LineBreakMode = NSLineBreakMode.TruncatingTail };
-        var text = new NSMutableAttributedString(name, new NSStringAttributes
+        var text = new NSMutableAttributedString();
+        text.Append(new NSAttributedString(name, new NSStringAttributes
         {
             Font = unread ? SenderUnreadFont : ReadFont,
             ForegroundColor = WinoStyle.PrimaryText,
             ParagraphStyle = paragraph
-        });
+        }));
         text.Append(new NSAttributedString(" " + _model.SenderAddressSuffix, new NSStringAttributes
         {
             Font = ReadFont,
