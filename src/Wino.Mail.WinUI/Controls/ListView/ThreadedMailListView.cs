@@ -68,6 +68,10 @@ public sealed partial class ThreadedMailListView : WinoMailListView
         };
         if (mails.Any(item => item.IsFlagged)) details.Add(Translator.Accessibility_MailItemFlagged);
         if (mails.Any(item => item.HasAttachments)) details.Add(Translator.Accessibility_MailItemHasAttachments);
+        if ((mails.FirstOrDefault(static item => item.IsSnoozed) ?? mails.FirstOrDefault(static item => item.HasTimeIndicator)) is { } timed)
+            details.Add(timed.SnoozeIndicatorText);
+        if (mails.FirstOrDefault(static item => item.IsSendScheduled) is { } scheduled)
+            details.Add(scheduled.ScheduledSendIndicatorText);
         if (row.IsThreadHead && row.Thread is { } thread)
         {
             details.Add(string.Format(culture, Translator.Accessibility_MailThreadMessageCount, thread.Count));

@@ -397,7 +397,7 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
         foreach (var blocked in result.BlockedResources)
         {
             if (ToDomainReason(blocked) is { } reason)
-                model.BlockedResources.Add(new BlockedRemoteResource(blocked.Host, blocked.Url, reason));
+                model.BlockedResources.Add(new BlockedRemoteResource(blocked.Host, blocked.Url, reason, blocked.Tracker));
         }
 
         return model;

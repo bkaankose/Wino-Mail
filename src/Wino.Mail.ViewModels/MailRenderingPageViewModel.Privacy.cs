@@ -172,11 +172,14 @@ public partial class MailRenderingPageViewModel
         var blocked = renderModel.BlockedResources.ToList();
         var report = renderModel.Trackers;
         var trackers = blocked.Where(IsTracker).ToList();
-        var blockedTrackerCount = report?.BlockedCount ?? trackers.Count;
-        var loadedTrackerCount = report?.LoadedCount ?? 0;
-        var blockedImageCount = Math.Max(0, blocked.Count - blockedTrackerCount);
-        var hosts = blocked.Select(r => r.Host).Where(h => !string.IsNullOrEmpty(h)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var mode = decision.EffectiveMode;
+
+        // With everything loading, the only trackers left unfetched are images that are never laid out (display: none),
+        // which load nothing either way and are not counted as blocked.
+        var blockedTrackerCount = mode == RemoteContentMode.LoadEverything ? 0 : report?.BlockedCount ?? trackers.Count;
+        var loadedTrackerCount = report?.LoadedCount ?? 0;
+        var blockedImageCount = blocked.Count - trackers.Count;
+        var hosts = blocked.Select(r => r.Host).Where(h => !string.IsNullOrEmpty(h)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var rule = isTransient || decision.Reason is not (RemoteContentDecisionReason.AddressRule or RemoteContentDecisionReason.DomainRule)
             ? null
             : decision.Rule;
@@ -357,7 +360,8 @@ public partial class MailRenderingPageViewModel
     }
 
     private static bool IsTracker(BlockedRemoteResource resource)
-        => resource.Reason != BlockedResourceReason.RemoteContent ||
+        => resource.IsTracker ||
+           resource.Reason != BlockedResourceReason.RemoteContent ||
            (!string.IsNullOrEmpty(resource.Host) && TrackerDetector.IsKnownTrackerHost(resource.Host));
 
     private static List<PrivacyBlockedHost> GroupBlockedHosts(List<BlockedRemoteResource> trackers)

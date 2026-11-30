@@ -95,6 +95,24 @@ public sealed partial class ComposePage : ComposePageAbstract,
         ComposeEditor.IsEditorDarkMode = _isApplicationThemeDark;
         ViewModel.CloseRequested += ViewModel_CloseRequested;
         BuildRewriteModesFlyout();
+        RegisterFollowUpChoices();
+    }
+
+    // The choice follows IsChecked rather than Click: a screen reader toggles a radio item through UI Automation without clicking it.
+    private void RegisterFollowUpChoices()
+    {
+        foreach (var item in FollowUpFlyout.Items.OfType<RadioMenuFlyoutItem>())
+        {
+            item.RegisterPropertyChangedCallback(RadioMenuFlyoutItem.IsCheckedProperty, FollowUpChoiceCheckedChanged);
+        }
+    }
+
+    private void FollowUpChoiceCheckedChanged(DependencyObject sender, DependencyProperty property)
+    {
+        if (sender is RadioMenuFlyoutItem { IsChecked: true, Tag: int days } && ViewModel.FollowUpDays != days)
+        {
+            ViewModel.SetFollowUpDaysCommand.Execute(days);
+        }
     }
 
     /// <summary>One menu item per tone, in catalog order. Choosing one rewrites the draft.</summary>

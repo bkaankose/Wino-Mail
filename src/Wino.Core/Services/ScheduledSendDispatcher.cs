@@ -183,6 +183,9 @@ public sealed class ScheduledSendDispatcher
             return false;
         }
 
+        // The draft keeps the time it was written; recipients see when it was sent.
+        mime.Date = DateTimeOffset.Now;
+
         var request = new SendDraftPreparationRequest(draft, alias, sentFolder, draftFolder, account.Preferences,
                                                       mime.GetBase64MimeMessage(), ScheduledSendId: row.Id);
 

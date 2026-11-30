@@ -668,52 +668,48 @@
                                     <coreControls:WinoFontIcon Icon="Reminder" />
                                 </AppBarButton.Icon>
                                 <AppBarButton.Flyout>
-                                    <MenuFlyout Placement="Bottom">
+                                    <MenuFlyout x:Name="FollowUpFlyout" Placement="Bottom">
                                         <RadioMenuFlyoutItem
                                             AutomationProperties.AutomationId="ComposeFollowUpOff"
-                                            Command="{x:Bind ViewModel.SetFollowUpDaysCommand}"
                                             GroupName="ComposerFollowUp"
                                             IsChecked="{x:Bind winuiHelpers:XamlHelpers.AreEqual(ViewModel.FollowUpDays, 0), Mode=OneWay}"
                                             Text="{x:Bind domain:Translator.Composer_FollowUpOff, Mode=OneTime}">
-                                            <RadioMenuFlyoutItem.CommandParameter>
+                                            <RadioMenuFlyoutItem.Tag>
                                                 <x:Int32>0</x:Int32>
-                                            </RadioMenuFlyoutItem.CommandParameter>
+                                            </RadioMenuFlyoutItem.Tag>
                                         </RadioMenuFlyoutItem>
                                         <RadioMenuFlyoutItem
                                             AutomationProperties.AutomationId="ComposeFollowUpOneDay"
-                                            Command="{x:Bind ViewModel.SetFollowUpDaysCommand}"
                                             GroupName="ComposerFollowUp"
                                             IsChecked="{x:Bind winuiHelpers:XamlHelpers.AreEqual(ViewModel.FollowUpDays, 1), Mode=OneWay}"
                                             Text="{x:Bind domain:Translator.MailFollowUp_PresetOneDay, Mode=OneTime}">
-                                            <RadioMenuFlyoutItem.CommandParameter>
+                                            <RadioMenuFlyoutItem.Tag>
                                                 <x:Int32>1</x:Int32>
-                                            </RadioMenuFlyoutItem.CommandParameter>
+                                            </RadioMenuFlyoutItem.Tag>
                                             <RadioMenuFlyoutItem.Icon>
                                                 <coreControls:WinoFontIcon Icon="Reminder" />
                                             </RadioMenuFlyoutItem.Icon>
                                         </RadioMenuFlyoutItem>
                                         <RadioMenuFlyoutItem
                                             AutomationProperties.AutomationId="ComposeFollowUpThreeDays"
-                                            Command="{x:Bind ViewModel.SetFollowUpDaysCommand}"
                                             GroupName="ComposerFollowUp"
                                             IsChecked="{x:Bind winuiHelpers:XamlHelpers.AreEqual(ViewModel.FollowUpDays, 3), Mode=OneWay}"
                                             Text="{x:Bind domain:Translator.MailFollowUp_PresetThreeDays, Mode=OneTime}">
-                                            <RadioMenuFlyoutItem.CommandParameter>
+                                            <RadioMenuFlyoutItem.Tag>
                                                 <x:Int32>3</x:Int32>
-                                            </RadioMenuFlyoutItem.CommandParameter>
+                                            </RadioMenuFlyoutItem.Tag>
                                             <RadioMenuFlyoutItem.Icon>
                                                 <coreControls:WinoFontIcon Icon="Reminder" />
                                             </RadioMenuFlyoutItem.Icon>
                                         </RadioMenuFlyoutItem>
                                         <RadioMenuFlyoutItem
                                             AutomationProperties.AutomationId="ComposeFollowUpOneWeek"
-                                            Command="{x:Bind ViewModel.SetFollowUpDaysCommand}"
                                             GroupName="ComposerFollowUp"
                                             IsChecked="{x:Bind winuiHelpers:XamlHelpers.AreEqual(ViewModel.FollowUpDays, 7), Mode=OneWay}"
                                             Text="{x:Bind domain:Translator.MailFollowUp_PresetOneWeek, Mode=OneTime}">
-                                            <RadioMenuFlyoutItem.CommandParameter>
+                                            <RadioMenuFlyoutItem.Tag>
                                                 <x:Int32>7</x:Int32>
-                                            </RadioMenuFlyoutItem.CommandParameter>
+                                            </RadioMenuFlyoutItem.Tag>
                                             <RadioMenuFlyoutItem.Icon>
                                                 <coreControls:WinoFontIcon Icon="Reminder" />
                                             </RadioMenuFlyoutItem.Icon>
