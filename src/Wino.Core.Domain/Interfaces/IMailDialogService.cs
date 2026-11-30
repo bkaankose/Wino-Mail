@@ -42,6 +42,13 @@ public interface IMailDialogService : IDialogServiceBase
     Task<DateTime?> ShowSnoozeDialogAsync(bool startAtCustomTime) => Task.FromResult<DateTime?>(null);
 
     /// <summary>
+    /// Asks when a draft is sent: a preset or a picked date and time in the future. A head without the dialog returns
+    /// null, and nothing is scheduled.
+    /// </summary>
+    /// <returns>The send time in UTC, or null when the user cancels.</returns>
+    Task<DateTime?> ShowSendLaterDialogAsync() => Task.FromResult<DateTime?>(null);
+
+    /// <summary>
     /// Confirms blocking a sender and asks whether their mail already in the Inbox moves too. A head without the dialog
     /// declines, and nothing is blocked.
     /// </summary>

@@ -36,6 +36,13 @@ public partial class OutlookSynchronizer
         return message;
     }
 
+    // PidTagDeferredSendTime: Exchange keeps the sent message in the Outbox and sends it at this time.
+    internal static SingleValueLegacyExtendedProperty CreateDeferredSendTimeProperty(DateTime sendAtUtc) => new()
+    {
+        Id = "SystemTime 0x3FEF",
+        Value = DateTime.SpecifyKind(sendAtUtc, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture)
+    };
+
     public override async Task<DraftUpdateIdentity> UpdateDraftAsync(DraftUpdateSnapshot snapshot,
         MailCopy draft, CancellationToken cancellationToken = default)
     {

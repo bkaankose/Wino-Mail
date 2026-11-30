@@ -91,6 +91,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
     [NotifyCanExecuteChangedFor(nameof(DiscardCommand))]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SendLaterCommand))]
     [NotifyCanExecuteChangedFor(nameof(SendToServerCommand))]
     [ObservableProperty]
     public partial MimeMessage CurrentMimeMessage { get; set; } = null;
@@ -107,6 +108,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     [NotifyPropertyChangedFor(nameof(ShouldShowSendButton))]
     [NotifyCanExecuteChangedFor(nameof(DiscardCommand))]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SendLaterCommand))]
     [NotifyCanExecuteChangedFor(nameof(SendToServerCommand))]
     public partial MailItemViewModel CurrentMailDraftItem { get; set; }
 
@@ -114,6 +116,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     [NotifyPropertyChangedFor(nameof(ShouldShowSendToServerButton))]
     [NotifyCanExecuteChangedFor(nameof(DiscardCommand))]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SendLaterCommand))]
     [NotifyCanExecuteChangedFor(nameof(SendToServerCommand))]
     public partial bool IsDraftBusy { get; set; }
 
@@ -140,6 +143,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DiscardCommand))]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SendLaterCommand))]
     [NotifyCanExecuteChangedFor(nameof(SendToServerCommand))]
     public partial MailAccount ComposingAccount { get; set; }
 
@@ -155,9 +159,11 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     public partial bool IsDraggingOverImagesDropZone { get; set; }
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SendLaterCommand))]
     public partial bool IsSmimeSignatureEnabled { get; set; }
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SendLaterCommand))]
     public partial bool IsSmimeEncryptionEnabled { get; set; }
 
     [ObservableProperty]
@@ -252,8 +258,10 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                                 IAttachmentFileService attachmentFileService = null,
                                 IWinoIntelligenceCoordinator intelligenceCoordinator = null,
                                 ISignatureService signatureService = null,
-                                IMailProviderRegistry providerRegistry = null) : base(messenger)
+                                IMailProviderRegistry providerRegistry = null,
+                                IScheduledSendService scheduledSendService = null) : base(messenger)
     {
+        _scheduledSendService = scheduledSendService;
         _signatureService = signatureService;
         _providerRegistry = providerRegistry;
         ContactService = contactService;
@@ -453,13 +461,19 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     [RelayCommand(CanExecute = nameof(canSendWithRequestedSmime))]
     private async Task SendAsync()
     {
-        bool shouldSign = IsSmimeSignatureEnabled;
-        bool shouldEncrypt = IsSmimeEncryptionEnabled;
-        if (!IsSmimeAvailable && (shouldSign || shouldEncrypt))
+        if (!await ValidateBeforeSendAsync()) return;
+
+        await SendCoreAsync(null);
+    }
+
+    /// <summary>The checks of Send: recipients, subject, sending address and the draft checks. False keeps the composer open.</summary>
+    private async Task<bool> ValidateBeforeSendAsync()
+    {
+        if (!IsSmimeAvailable && (IsSmimeSignatureEnabled || IsSmimeEncryptionEnabled))
         {
             _dialogService.InfoBarMessage(Translator.Info_UnsupportedFunctionalityTitle,
                 Translator.Info_UnsupportedFunctionalityDescription, InfoBarMessageType.Warning);
-            return;
+            return false;
         }
 
         // TODO: More detailed mail validations.
@@ -469,26 +483,36 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             await _dialogService.ShowMessageAsync(Translator.DialogMessage_ComposerMissingRecipientMessage,
                                                  Translator.DialogMessage_ComposerValidationFailedTitle,
                                                  WinoCustomMessageDialogIcon.Warning);
-            return;
+            return false;
         }
 
         if (string.IsNullOrEmpty(Subject))
         {
             var isConfirmed = await _dialogService.ShowConfirmationDialogAsync(Translator.DialogMessage_EmptySubjectConfirmationMessage, Translator.DialogMessage_EmptySubjectConfirmation, Translator.Buttons_Yes);
 
-            if (!isConfirmed) return;
+            if (!isConfirmed) return false;
         }
 
         if (SelectedAlias == null)
         {
             _dialogService.InfoBarMessage(Translator.DialogMessage_AliasNotSelectedTitle, Translator.DialogMessage_AliasNotSelectedMessage, InfoBarMessageType.Error);
-            return;
+            return false;
         }
 
-        if (!await ConfirmDraftChecksAsync()) return;
+        return await ConfirmDraftChecksAsync();
+    }
+
+    /// <summary>Sends the draft now, or with a deferred send time the account's server honours. True when the send was queued.</summary>
+    private async Task<bool> SendCoreAsync(DateTime? deferredSendUtc)
+    {
+        bool shouldSign = IsSmimeSignatureEnabled;
+        bool shouldEncrypt = IsSmimeEncryptionEnabled;
 
         // Save mime changes before sending.
-        if (!await UpdateMimeChangesAsync().ConfigureAwait(false)) return;
+        if (!await UpdateMimeChangesAsync().ConfigureAwait(false)) return false;
+
+        if (_scheduledSendService != null && CurrentMailDraftItem?.UniqueId is { } scheduledDraftId)
+            await _scheduledSendService.CancelAsync(scheduledDraftId).ConfigureAwait(false);
 
         isUpdatingMimeBlocked = true;
 
@@ -579,7 +603,8 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                                                                               sentFolder,
                                                                               CurrentMailDraftItem.MailCopy.AssignedFolder,
                                                                               CurrentMailDraftItem.MailCopy.AssignedAccount.Preferences,
-                                                                              base64EncodedMessage);
+                                                                              base64EncodedMessage,
+                                                                              deferredSendUtc);
 
             await ExecuteUIThread(() =>
             {
@@ -587,6 +612,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             });
 
             await _worker.ExecuteAsync(draftSendPreparationRequest);
+            return true;
         }
         catch (Exception ex)
         {
@@ -600,6 +626,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                 throw;
 
             _dialogService.InfoBarMessage(Translator.AppLock_LockedTitle, ex.Message, InfoBarMessageType.Warning);
+            return false;
         }
     }
 
@@ -927,7 +954,8 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         await Task.WhenAll(
             UpdatePendingOperationStateAsync(),
             LoadEmailTemplatesAsync(),
-            TryPrepareComposeAsync(true))
+            TryPrepareComposeAsync(true),
+            LoadScheduledSendAsync())
             .ConfigureAwait(false);
     }
 
@@ -1025,6 +1053,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
         Messenger.Register<SynchronizationActionsCompleted>(this);
         Messenger.Register<AccountSynchronizerStateChanged>(this);
+        Messenger.Register<ScheduledSendChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -1034,6 +1063,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
         Messenger.Unregister<SynchronizationActionsCompleted>(this);
         Messenger.Unregister<AccountSynchronizerStateChanged>(this);
+        Messenger.Unregister<ScheduledSendChanged>(this);
     }
 
     private async Task<bool> InitializeComposerAccountAsync()
@@ -1451,6 +1481,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         StopObservingDraftMapping();
         IsDraftSyncFailed = value?.MailCopy?.IsDraftSyncFailed == true;
         OnPropertyChanged(nameof(DraftSyncErrorMessage));
+        ApplyScheduledSend(value == null ? null : _scheduledSendService?.Find(value.UniqueId));
 
         // A rewrite belongs to the draft it was made from.
         RewriteSession.Reset();
@@ -1512,6 +1543,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
         DiscardCommand.NotifyCanExecuteChanged();
         SendCommand.NotifyCanExecuteChanged();
+        SendLaterCommand.NotifyCanExecuteChanged();
         SendToServerCommand.NotifyCanExecuteChanged();
     }
 

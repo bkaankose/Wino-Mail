@@ -65,6 +65,7 @@ public static class ServicesContainerSetup
         services.AddTransient<ICalendarService, CalendarService>();
         services.AddTransient<IMailService, MailService>();
         services.AddSingleton<IMailSnoozeService, MailSnoozeService>();
+        services.AddSingleton<IScheduledSendService, ScheduledSendService>();
         services.AddSingleton<IIgnoredThreadService, IgnoredThreadService>();
         services.AddTransient<IPop3PersistenceService, Pop3PersistenceService>();
         services.AddTransient<IMailCategoryService, MailCategoryService>();

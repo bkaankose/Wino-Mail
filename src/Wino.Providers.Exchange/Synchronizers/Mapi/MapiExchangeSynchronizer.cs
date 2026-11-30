@@ -855,6 +855,9 @@ IExchangeAuthenticator exchangeAuthenticator,
         }, request, request);
     }
 
+    // PidTagDeferredSendTime (PT_SYSTIME): the server keeps the submitted message in the Outbox until this time.
+    private const uint PidTagDeferredSendTime = 0x3FEF0040;
+
     /// <summary>
     /// Creates the message in the Outbox and submits it; the transport files the copy in Sent Items and removes the
     /// original. On-premises Exchange sends as the mailbox. Once the message is submitted, removing the draft is best
@@ -875,6 +878,9 @@ IExchangeAuthenticator exchangeAuthenticator,
             var sentFolderId = TryParseFolderId(sentFolder, out var sentId) ? sentId : logon.SentItemsFolderId;
 
             var outgoing = MapiOutgoingMessageMapper.FromMime(MailKitSmtpTransport.CreateSmtpMessage(preparation.Mime));
+            if (preparation.DeferredSendUtc is { } deferredSendUtc)
+                outgoing.ExtraProperties.Add(TaggedPropertyValue.SysTime(PidTagDeferredSendTime, DateTime.SpecifyKind(deferredSendUtc, DateTimeKind.Utc)));
+
             await MapiMessageComposer.SendAsync(session, logon.OutboxFolderId, sentFolderId, outgoing, cancellationToken, Diagnostics, interactive: true).ConfigureAwait(false);
 
             if (!draft.IsLocalDraft && TryParseMapiId(draft.Id, out var draftMessageId))

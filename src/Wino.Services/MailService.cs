@@ -48,6 +48,7 @@ public partial class MailService : BaseDatabaseService, IMailService
     private readonly ISentMailReceiptService _sentMailReceiptService;
     private readonly IMailCategoryService _mailCategoryService;
     private readonly IMailSnoozeService _mailSnoozeService;
+    private readonly IScheduledSendService _scheduledSends;
     private readonly IMailProviderRegistry _providers;
     private readonly IWinoAccountProfileService _winoAccountProfileService;
     private readonly IMailIntelligenceStore _localIntelligenceStore;
@@ -69,8 +70,10 @@ public partial class MailService : BaseDatabaseService, IMailService
                        IMailIntelligenceStore localIntelligenceStore = null,
                        DraftUpdateRegistry draftUpdates = null,
                        IRecipientHistoryService recipientHistoryService = null,
-                       IMailSnoozeService mailSnoozeService = null) : base(databaseService, messenger)
+                       IMailSnoozeService mailSnoozeService = null,
+                       IScheduledSendService scheduledSends = null) : base(databaseService, messenger)
     {
+        _scheduledSends = scheduledSends;
         _mailSnoozeService = mailSnoozeService;
         _providers = providers;
         _draftUpdates = draftUpdates;
@@ -1579,6 +1582,9 @@ public partial class MailService : BaseDatabaseService, IMailService
 
         await Connection.DeleteAsync<MailCopy>(mailCopy.UniqueId).ConfigureAwait(false);
         await Connection.ExecuteAsync("DELETE FROM MailCategoryAssignment WHERE MailCopyUniqueId = ?", mailCopy.UniqueId).ConfigureAwait(false);
+
+        if (mailCopy.IsDraft && _scheduledSends != null)
+            await _scheduledSends.CancelAsync(mailCopy.UniqueId).ConfigureAwait(false);
 
         // If there are no more copies exists of the same mail, delete the MIME file as well.
         var isMailExists = await IsMailExistsAsync(mailCopy.Id).ConfigureAwait(false);

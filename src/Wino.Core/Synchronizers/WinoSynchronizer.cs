@@ -25,6 +25,7 @@ using Wino.Core.Requests.Category;
 using Wino.Core.Requests.Folder;
 using Wino.Core.Requests.Mail;
 using Wino.Core.Domain.Messaging.Client.Calendar;
+using Wino.Core.Domain.Messaging.Server;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
@@ -578,10 +579,12 @@ public abstract class WinoSynchronizer<TBaseRequest, TMessageType, TCalendarEven
                         await ExecuteNativeRequestsAsync(nativeRequests, requestToken).ConfigureAwait(false);
 
                     LogTracedRequests("provider-batch-completed", requestCopies);
+                    ReportScheduledSendAttempts(requestCopies, null);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     LogTracedRequests("provider-batch-failed", requestCopies, ex);
+                    ReportScheduledSendAttempts(requestCopies, ex);
                     foreach (var createDraftRequest in requestCopies
                                  .OfType<CreateDraftRequest>()
                                  .Where(request => request.Item?.IsLocalDraft == true))
@@ -927,6 +930,19 @@ public abstract class WinoSynchronizer<TBaseRequest, TMessageType, TCalendarEven
     /// </summary>
     private void PublishUnreadItemChanges()
         => Messenger.Send(new RefreshUnreadCountsMessage(Account.Id));
+
+    // A provider can fail one send without throwing; its revert clears IsUiChangeApplied, which tells the two apart.
+    private void ReportScheduledSendAttempts(IEnumerable<IRequestBase> requests, Exception exception)
+    {
+        foreach (var request in requests.OfType<SendDraftRequest>())
+        {
+            if (request.Request.ScheduledSendId is not { } scheduledSendId)
+                continue;
+
+            var succeeded = exception == null && request.IsUiChangeApplied;
+            Messenger.Send(new ScheduledSendAttempted(scheduledSendId, succeeded, succeeded ? null : exception?.Message));
+        }
+    }
 
     private void LogTracedRequests(string stage, IEnumerable<IRequestBase> requests, Exception exception = null)
     {

@@ -277,6 +277,7 @@ VALUES
             Connection.CreateTableAsync<MailFilterAction>(),
             Connection.CreateTableAsync<MailFilterExecution>(),
             Connection.CreateTableAsync<MailSnooze>(),
+            Connection.CreateTableAsync<ScheduledSend>(),
             Connection.CreateTableAsync<IgnoredMailThread>(),
             Connection.CreateTableAsync<AccountProviderFeature>(),
             Connection.CreateTableAsync<MailItemFolder>(),

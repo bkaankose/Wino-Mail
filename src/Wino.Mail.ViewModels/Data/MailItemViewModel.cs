@@ -120,6 +120,30 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
         }
     }
 
+    /// <summary>When Wino sends this draft from its local send-later queue; null when it is not scheduled.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSendScheduled))]
+    [NotifyPropertyChangedFor(nameof(ScheduledSendIndicatorText))]
+    public partial DateTime? ScheduledSendUtc { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScheduledSendIndicatorText))]
+    public partial bool IsScheduledSendFailed { get; set; }
+
+    public bool IsSendScheduled => ScheduledSendUtc.HasValue;
+
+    public string ScheduledSendIndicatorText => IsScheduledSendFailed
+        ? Translator.SendLater_FailedTooltip
+        : ScheduledSendUtc is { } sendAtUtc
+            ? string.Format(Translator.SendLater_ScheduledFormat, Wino.Core.Domain.Models.Reminders.SnoozePresets.FormatShort(DateTime.SpecifyKind(sendAtUtc, DateTimeKind.Utc).ToLocalTime(), DateTime.Now))
+            : string.Empty;
+
+    public void ApplyScheduledSend(ScheduledSend scheduledSend)
+    {
+        ScheduledSendUtc = scheduledSend?.SendAtUtc;
+        IsScheduledSendFailed = scheduledSend?.IsFailed == true;
+    }
+
     // Compatibility state for non-mail-list surfaces. The active threaded mail
     // list never writes this property; native container selection is authoritative.
     [ObservableProperty]

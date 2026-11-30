@@ -58,6 +58,7 @@ public sealed class OutlookProviderModule(
         SupportsFocusedInbox = true,
         SupportsProviderMailFilters = true,
         SupportsAutomaticReplies = true,
+        SupportsServerScheduledSend = true,
         AutomaticRepliesRequiredFeature = ProviderFeature.MailFilters,
         RunsLocalMailRules = true,
         MailImportRequiresAuthorization = true,

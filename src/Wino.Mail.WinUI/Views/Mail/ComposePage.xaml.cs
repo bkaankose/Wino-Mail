@@ -82,6 +82,8 @@ public sealed partial class ComposePage : ComposePageAbstract,
 
     public Visibility GetPopOutButtonVisibility() => SupportsPopOut ? Visibility.Visible : Visibility.Collapsed;
 
+    public InfoBarSeverity GetScheduledSendSeverity(bool isFailed) => isFailed ? InfoBarSeverity.Warning : InfoBarSeverity.Informational;
+
     private readonly List<IDisposable> _disposables = [];
     private readonly IKeyboardShortcutService _keyboardShortcutService = WinoApplication.Current.Services.GetRequiredService<IKeyboardShortcutService>();
     private readonly IWinoLogger _logger = WinoApplication.Current.Services.GetRequiredService<IWinoLogger>();

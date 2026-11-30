@@ -24,16 +24,18 @@ public sealed partial class SnoozeDialogPreset
 }
 
 /// <summary>
-/// Asks until when a conversation is snoozed. A preset row closes the dialog at once; Snooze takes the picked date and
-/// time, which must lie in the future.
+/// Asks until when a conversation is snoozed, or when a draft is sent later. A preset row closes the dialog at once;
+/// the primary button takes the picked date and time, which must lie in the future.
 /// </summary>
 public sealed partial class SnoozeMailDialog : ContentDialog
 {
     private readonly bool _startAtCustomTime;
 
-    public SnoozeMailDialog(bool startAtCustomTime)
+    public SnoozeMailDialog(bool startAtCustomTime, string? dialogTitle = null, string? confirmButtonText = null)
     {
         _startAtCustomTime = startAtCustomTime;
+        DialogTitle = dialogTitle ?? Translator.MailSnooze_DialogTitle;
+        ConfirmButtonText = confirmButtonText ?? Translator.MailOperation_Snooze;
 
         var now = DateTime.Now;
         foreach (var preset in SnoozePresets.ForMail(now))
@@ -49,6 +51,10 @@ public sealed partial class SnoozeMailDialog : ContentDialog
     }
 
     internal List<SnoozeDialogPreset> Presets { get; } = [];
+
+    internal string DialogTitle { get; }
+
+    internal string ConfirmButtonText { get; }
 
     /// <summary>The chosen wake time in UTC; null when the dialog was cancelled.</summary>
     public DateTime? SelectedUntilUtc { get; private set; }

@@ -23,7 +23,8 @@ public sealed class ApplicationRuntimeInitialization(
     Func<ISyncCoordinator>? syncCoordinator = null,
     Func<IAppPolicyAcceptanceSyncService?>? policySync = null,
     Func<IEnumerable<IStartupInitializer>>? startupInitializers = null,
-    Func<ICredentialStoreMigrationService?>? credentialMigration = null)
+    Func<ICredentialStoreMigrationService?>? credentialMigration = null,
+    Func<ScheduledSendDispatcher>? scheduledSends = null)
 {
     private int _completedStep;
     private bool _startupInitializersCompleted;
@@ -83,7 +84,22 @@ public sealed class ApplicationRuntimeInitialization(
     public Task RunBackgroundStartupAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.WhenAll(_entitlementRefresh, pictures().BackfillAsync(), StartPushRelayAsync(cancellationToken));
+        return Task.WhenAll(_entitlementRefresh, pictures().BackfillAsync(), StartPushRelayAsync(cancellationToken), StartScheduledSendsAsync());
+    }
+
+    private async Task StartScheduledSendsAsync()
+    {
+        if (scheduledSends is null)
+            return;
+
+        try
+        {
+            await scheduledSends().StartAsync();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Scheduled sends could not start.");
+        }
     }
 
     /// <summary>The desktop socket follows the relay registration; it starts after the registration service.</summary>

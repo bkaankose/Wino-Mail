@@ -7,14 +7,14 @@
     xmlns:dialogs="using:Wino.Mail.WinUI.Dialogs"
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="{x:Bind domain:Translator.MailSnooze_DialogTitle, Mode=OneTime}"
+    Title="{x:Bind DialogTitle, Mode=OneTime}"
     AutomationProperties.AutomationId="SnoozeMailDialog"
     CloseButtonText="{x:Bind domain:Translator.Buttons_Cancel, Mode=OneTime}"
     DefaultButton="Primary"
     Opened="DialogOpened"
     PrimaryButtonClick="SnoozeClicked"
     PrimaryButtonStyle="{ThemeResource AccentButtonStyle}"
-    PrimaryButtonText="{x:Bind domain:Translator.MailOperation_Snooze, Mode=OneTime}"
+    PrimaryButtonText="{x:Bind ConfirmButtonText, Mode=OneTime}"
     Style="{StaticResource WinoDialogStyle}"
     mc:Ignorable="d">
 
@@ -27,7 +27,7 @@
         <ListView
             x:Name="PresetList"
             AutomationProperties.AutomationId="SnoozePresetList"
-            AutomationProperties.Name="{x:Bind domain:Translator.MailSnooze_DialogTitle, Mode=OneTime}"
+            AutomationProperties.Name="{x:Bind DialogTitle, Mode=OneTime}"
             IsItemClickEnabled="True"
             ItemClick="PresetClicked"
             ItemsSource="{x:Bind Presets, Mode=OneTime}"

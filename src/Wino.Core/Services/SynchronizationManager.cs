@@ -842,6 +842,10 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
 
         if (allRequests.All(request => request is SendDraftRequest))
         {
+            // Wino sends a scheduled draft by itself; nobody is there to undo it.
+            if (allRequests.Any(request => request is SendDraftRequest { Request.ScheduledSendId: not null }))
+                return null;
+
             if (_preferencesService?.IsUndoSendingDraftsEnabled != true)
                 return null;
 

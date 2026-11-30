@@ -3641,6 +3641,9 @@ IAuthenticator authenticator,
         var conversationId = sendDraftPreparationRequest.MailItem.ThreadId;
         var outlookMessage = CreateDraftPatch(mimeMessage);
 
+        if (sendDraftPreparationRequest.DeferredSendUtc is { } deferredSendUtc)
+            outlookMessage.SingleValueExtendedProperties = [CreateDeferredSendTimeProperty(deferredSendUtc)];
+
         var patchDraftRequest = _graphClient.Me.Messages[mailCopyId].ToPatchRequestInformation(outlookMessage);
         var patchDraftBundle = new HttpRequestBundle<RequestInformation>(patchDraftRequest, request, request);
 

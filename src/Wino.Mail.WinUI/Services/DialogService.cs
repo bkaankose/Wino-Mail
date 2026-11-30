@@ -183,6 +183,18 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.SelectedUntilUtc;
     }
 
+    public async Task<DateTime?> ShowSendLaterDialogAsync()
+    {
+        var dialog = new SnoozeMailDialog(false, Translator.SendLater_DialogTitle, Translator.SendLater_DialogConfirm)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.SelectedUntilUtc;
+    }
+
     public async Task<BlockSenderConfirmation> ShowBlockSenderDialogAsync(string address, string deletedFolderName, bool runsOnServer)
     {
         var dialog = new BlockSenderDialog(address, deletedFolderName, runsOnServer)

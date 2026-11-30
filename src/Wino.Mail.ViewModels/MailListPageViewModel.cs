@@ -407,8 +407,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IAppLockService appLockService = null,
                                  IMailSnoozeService snoozeService = null,
                                  IIgnoredThreadService ignoredThreads = null,
-                                 ISenderBlockService senderBlocks = null) : base(messenger)
+                                 ISenderBlockService senderBlocks = null,
+                                 IScheduledSendService scheduledSends = null) : base(messenger)
     {
+        _scheduledSends = scheduledSends;
+        _ = _scheduledSends?.InitializeAsync();
         _senderBlocks = senderBlocks;
         _snoozeService = snoozeService;
         _ignoredThreads = ignoredThreads;
@@ -470,6 +473,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         };
 
         ApplySnoozeState(item);
+        ApplyScheduledSendState(item);
         item.IsIgnoredThread = _ignoredThreads?.IsIgnored(mailCopy) == true;
         return item;
     }
@@ -3970,6 +3974,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Register<AccountMailActionsUpdated>(this);
         AutomaticRepliesNotice.RegisterRecipients();
         Messenger.Register<MailSnoozeChanged>(this);
+        Messenger.Register<ScheduledSendChanged>(this);
         Messenger.Register<IgnoredThreadChanged>(this);
     }
 
@@ -3995,6 +4000,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Unregister<AccountMailActionsUpdated>(this);
         AutomaticRepliesNotice.UnregisterRecipients();
         Messenger.Unregister<MailSnoozeChanged>(this);
+        Messenger.Unregister<ScheduledSendChanged>(this);
         Messenger.Unregister<IgnoredThreadChanged>(this);
     }
 

@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+﻿using System;
+using System.Text.Json.Serialization;
 using MimeKit;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
@@ -12,7 +13,9 @@ public record SendDraftPreparationRequest(MailCopy MailItem,
                                           MailItemFolder SentFolder,
                                           MailItemFolder DraftFolder,
                                           MailAccountPreferences AccountPreferences,
-                                          string Base64MimeMessage)
+                                          string Base64MimeMessage,
+                                          DateTime? DeferredSendUtc = null,
+                                          Guid? ScheduledSendId = null)
 {
     [JsonIgnore]
     private MimeMessage mime;

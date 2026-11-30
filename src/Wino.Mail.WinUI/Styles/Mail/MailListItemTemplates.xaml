@@ -251,6 +251,16 @@
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Icon="Clock"
                             ToolTipService.ToolTip="{x:Bind SnoozeIndicatorText, Mode=OneWay}" />
+                        <coreControls:WinoFontIcon
+                            x:Name="ScheduledSendIndicatorIcon"
+                            VerticalAlignment="Center"
+                            x:Load="{x:Bind IsSendScheduled, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}"
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Icon="Clock"
+                            ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
                         <ContentPresenter
                             x:Name="AttachmentSymbolPresenter"
                             VerticalAlignment="Center"
@@ -434,6 +444,16 @@
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Icon="Clock"
                             ToolTipService.ToolTip="{x:Bind SnoozeIndicatorText, Mode=OneWay}" />
+                        <coreControls:WinoFontIcon
+                            x:Name="ScheduledSendIndicatorIcon"
+                            VerticalAlignment="Center"
+                            x:Load="{x:Bind IsSendScheduled, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}"
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Icon="Clock"
+                            ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
                         <ContentPresenter
                             x:Name="AttachmentSymbolPresenter"
                             VerticalAlignment="Center"
@@ -643,6 +663,16 @@
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Icon="Clock"
                                 ToolTipService.ToolTip="{x:Bind SnoozeIndicatorText, Mode=OneWay}" />
+                            <coreControls:WinoFontIcon
+                                x:Name="ScheduledSendIndicatorIcon"
+                                VerticalAlignment="Center"
+                                x:Load="{x:Bind IsSendScheduled, Mode=OneWay}"
+                                AutomationProperties.Name="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Icon="Clock"
+                                ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
                             <ContentPresenter
                                 x:Name="AttachmentSymbolPresenter"
                                 VerticalAlignment="Center"

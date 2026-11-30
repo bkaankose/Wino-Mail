@@ -111,6 +111,9 @@ public sealed record MailProviderTraits
     /// <summary>The synchronizer can send a read receipt (an RFC 8098 disposition notification) for a received message.</summary>
     public bool SendsReadReceipts { get; init; }
 
+    /// <summary>The server holds a message sent with a deferred send time and sends it then; otherwise Wino sends it at that time.</summary>
+    public bool SupportsServerScheduledSend { get; init; }
+
     /// <summary>What delivers live mail updates on desktop.</summary>
     public LiveCoverageKind LiveCoverage { get; init; }
 }

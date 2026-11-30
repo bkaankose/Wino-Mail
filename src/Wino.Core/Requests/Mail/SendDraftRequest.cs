@@ -33,6 +33,8 @@ public record SendDraftRequest(SendDraftPreparationRequest Request)
 
     public bool ExcludeMustHaveFolders => false;
 
+    public bool IsUiChangeApplied => Volatile.Read(ref isUiChangeApplied) == 1;
+
     public override MailSynchronizerOperation Operation => MailSynchronizerOperation.Send;
 
     public override void ApplyUIChanges(IUIMessageSender sender)

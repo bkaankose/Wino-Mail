@@ -63,14 +63,16 @@ public sealed class ExchangeProviderModule(
     };
 
     // EWS and MAPI read and write the mailbox's category list (MS-OXOCFG) and each mail's categories, reach the Inbox
-    // rules (MS-OXWSRULES, MS-OXORULE) and the automatic replies (MS-OXWSOOF, over the EWS endpoint on both).
+    // rules (MS-OXWSRULES, MS-OXORULE) and the automatic replies (MS-OXWSOOF, over the EWS endpoint on both). Both send
+    // with PidTagDeferredSendTime, which the server holds in the Outbox until that time.
     private MailProviderTraits EwsTraits => field ??= Traits with
     {
         SupportsCategorySync = true,
         SynchronizesCategoryAssignments = true,
         CategorySource = MailCategorySource.Exchange,
         SupportsProviderMailFilters = true,
-        SupportsAutomaticReplies = true
+        SupportsAutomaticReplies = true,
+        SupportsServerScheduledSend = true
     };
 
     // MAPI reads the mailbox's addresses from its address book entry; EWS has no operation that returns all of them.

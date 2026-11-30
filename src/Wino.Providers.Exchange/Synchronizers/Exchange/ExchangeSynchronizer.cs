@@ -806,6 +806,9 @@ IExchangeAuthenticator exchangeAuthenticator,
         }, request, request);
     }
 
+    // PidTagDeferredSendTime: the server keeps the message in the Outbox and sends it at this time.
+    private static readonly ExtendedPropertyDefinition DeferredSendTimeProperty = new(0x3FEF, MapiPropertyType.SystemTime);
+
     /// <summary>
     /// Sends the composed MIME and keeps a copy in Sent Items. On-premises Exchange sends as the mailbox. Once the
     /// server accepted the message, removing the draft is best effort: reporting a failure after that point would
@@ -824,6 +827,9 @@ IExchangeAuthenticator exchangeAuthenticator,
             {
                 MimeContent = new EwsMimeContent("UTF-8", await ToMimeBytesAsync(outgoing, cancellationToken).ConfigureAwait(false))
             };
+
+            if (preparation.DeferredSendUtc is { } deferredSendUtc)
+                message.SetExtendedProperty(DeferredSendTimeProperty, DateTime.SpecifyKind(deferredSendUtc, DateTimeKind.Utc));
 
             var sentFolderId = preparation.SentFolder?.RemoteFolderId;
             if (!string.IsNullOrEmpty(sentFolderId))

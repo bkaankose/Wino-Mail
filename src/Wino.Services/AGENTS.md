@@ -4,7 +4,7 @@ Storage and everything around it: the SQLite database and its schema, the MIME f
 
 ## Hard stops
 
-- **The database changes only after the server confirms.** A service here writes what a synchronizer's change processor reports after a successful network call. It never writes a guessed result, and there is no offline queue and no retry queue. The pipeline is described in [Wino.Core](../Wino.Core/AGENTS.md).
+- **The database changes only after the server confirms.** A service here writes what a synchronizer's change processor reports after a successful network call. It never writes a guessed result, and there is no offline queue and no retry queue. The one owner-approved exception is `ScheduledSendService`, the local send-later queue for accounts whose server cannot schedule a message. The pipeline is described in [Wino.Core](../Wino.Core/AGENTS.md).
 - **Existing installs keep their data.** The schema version is in `DatabaseService.cs` (`CurrentSchemaVersion`, file `Wino210.db`). Upgrades are inline steps in `EnsureSchemaUpgradesAsync`. Ask the owner before a change that renames, drops or rewrites existing data, or that changes a token, credential or settings format.
 - **One log file.** Add no log file and no Serilog sink. Log when state changes, never on every timer tick or skipped item. A line that can repeat goes through `Logging/ThrottledLog.cs`.
 - **No UI contract below the ViewModels.** `WINOUI001` fails the build when a dialog, navigation, theme or dispatcher contract is used in this project, including through `GetService<T>()`, a local, a return type, a cast or `typeof`. A service that needs a decision returns it to its caller; a notice goes out as `InfoBarMessageRequested` through `IMessenger`.

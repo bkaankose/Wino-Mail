@@ -31,7 +31,7 @@ Keep the module contract small. Add a member only when shared code would otherwi
 
 ## Hard stops
 
-- **The database changes only after the server confirms.** Route every server-changing action through the pipeline above, with both `ApplyUIChanges` and `RevertUIChanges`. Never write a guessed result to the database, and add no offline queue and no retry queue. If a server operation needs several calls, say what state a failure between them leaves on the server.
+- **The database changes only after the server confirms.** Route every server-changing action through the pipeline above, with both `ApplyUIChanges` and `RevertUIChanges`. Never write a guessed result to the database, and add no offline queue and no retry queue. The owner-approved exception is the send-later queue: `ScheduledSendDispatcher` sends due drafts of `IScheduledSendService` through the normal send request, once, and marks a failure instead of retrying. If a server operation needs several calls, say what state a failure between them leaves on the server.
 - **No reference to a provider project**, here or in `Wino.Services`, `Wino.Authentication`, `Wino.Core.Domain` or `Wino.Mail.ViewModels`. A provider project never references another provider project. When two providers need the same code, it lives here.
 - **Fixes to a synchronizer follow the RFC or the provider's documented API and are generic.** Add no per-server exception. For a server that misbehaves, write a note for the owner.
 - **A fix must not break data that existing users have already synced.**

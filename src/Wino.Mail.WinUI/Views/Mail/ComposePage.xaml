@@ -236,22 +236,40 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <muxc:InfoBar
-            x:Name="DraftSyncFailedInfoBar"
-            Title="{x:Bind domain:Translator.Draft_SyncFailedInfoBarTitle, Mode=OneTime}"
-            Grid.Row="0"
-            x:Load="{x:Bind ViewModel.IsDraftSyncFailed, Mode=OneWay}"
-            IsClosable="False"
-            IsOpen="{x:Bind ViewModel.IsDraftSyncFailed, Mode=OneWay}"
-            Message="{x:Bind ViewModel.DraftSyncErrorMessage, Mode=OneWay}"
-            Severity="Warning">
-            <muxc:InfoBar.ActionButton>
-                <Button
-                    AutomationProperties.AutomationId="ComposeRetryDraftUploadButton"
-                    Command="{x:Bind ViewModel.SendToServerCommand}"
-                    Content="{x:Bind domain:Translator.Draft_RetryUpload, Mode=OneTime}" />
-            </muxc:InfoBar.ActionButton>
-        </muxc:InfoBar>
+        <StackPanel Grid.Row="0">
+            <muxc:InfoBar
+                x:Name="DraftSyncFailedInfoBar"
+                Title="{x:Bind domain:Translator.Draft_SyncFailedInfoBarTitle, Mode=OneTime}"
+                x:Load="{x:Bind ViewModel.IsDraftSyncFailed, Mode=OneWay}"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsDraftSyncFailed, Mode=OneWay}"
+                Message="{x:Bind ViewModel.DraftSyncErrorMessage, Mode=OneWay}"
+                Severity="Warning">
+                <muxc:InfoBar.ActionButton>
+                    <Button
+                        AutomationProperties.AutomationId="ComposeRetryDraftUploadButton"
+                        Command="{x:Bind ViewModel.SendToServerCommand}"
+                        Content="{x:Bind domain:Translator.Draft_RetryUpload, Mode=OneTime}" />
+                </muxc:InfoBar.ActionButton>
+            </muxc:InfoBar>
+
+            <muxc:InfoBar
+                x:Name="ScheduledSendInfoBar"
+                Title="{x:Bind ViewModel.ScheduledSendInfoTitle, Mode=OneWay}"
+                x:Load="{x:Bind ViewModel.IsSendScheduled, Mode=OneWay}"
+                AutomationProperties.AutomationId="ComposeScheduledSendInfoBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsSendScheduled, Mode=OneWay}"
+                Message="{x:Bind ViewModel.ScheduledSendInfoMessage, Mode=OneWay}"
+                Severity="{x:Bind GetScheduledSendSeverity(ViewModel.IsScheduledSendFailed), Mode=OneWay}">
+                <muxc:InfoBar.ActionButton>
+                    <Button
+                        AutomationProperties.AutomationId="ComposeCancelScheduledSendButton"
+                        Command="{x:Bind ViewModel.CancelScheduledSendCommand}"
+                        Content="{x:Bind domain:Translator.SendLater_CancelSchedule, Mode=OneTime}" />
+                </muxc:InfoBar.ActionButton>
+            </muxc:InfoBar>
+        </StackPanel>
 
         <Border
             Grid.Row="1"
@@ -374,21 +392,80 @@
                                 </AppBarButton.Icon>
                             </AppBarButton>
 
-                            <!--  Send is the one thing this page exists for, so it is the only accented control on it.  -->
+                            <!--  Send is the one thing this page exists for, so it is the only accented control on it. SplitButton has no accent style, so its brushes point at the accent button's.  -->
                             <AppBarElementContainer VerticalContentAlignment="Center" Visibility="{x:Bind ViewModel.ShouldShowSendButton, Mode=OneWay}">
-                                <Button
+                                <SplitButton
                                     Height="32"
                                     Margin="4,0,8,0"
                                     VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ComposePageAppBarButton4"
                                     AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Send, Mode=OneTime}"
-                                    Command="{x:Bind ViewModel.SendCommand}"
-                                    Style="{StaticResource AccentButtonStyle}">
+                                    Command="{x:Bind ViewModel.SendCommand}">
+                                    <SplitButton.Resources>
+                                        <ResourceDictionary>
+                                            <ResourceDictionary.ThemeDictionaries>
+                                                <ResourceDictionary x:Key="Default">
+                                                    <StaticResource x:Key="SplitButtonBackground" ResourceKey="AccentButtonBackground" />
+                                                    <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                                                    <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="AccentButtonBackgroundPressed" />
+                                                    <StaticResource x:Key="SplitButtonBackgroundDisabled" ResourceKey="AccentButtonBackgroundDisabled" />
+                                                    <StaticResource x:Key="SplitButtonForeground" ResourceKey="AccentButtonForeground" />
+                                                    <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="AccentButtonForegroundPointerOver" />
+                                                    <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="AccentButtonForegroundPressed" />
+                                                    <StaticResource x:Key="SplitButtonForegroundDisabled" ResourceKey="AccentButtonForegroundDisabled" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrush" ResourceKey="AccentButtonBorderBrush" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrushPointerOver" ResourceKey="AccentButtonBorderBrushPointerOver" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="AccentButtonBorderBrushPressed" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrushDisabled" ResourceKey="AccentButtonBorderBrushDisabled" />
+                                                </ResourceDictionary>
+                                                <ResourceDictionary x:Key="Light">
+                                                    <StaticResource x:Key="SplitButtonBackground" ResourceKey="AccentButtonBackground" />
+                                                    <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                                                    <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="AccentButtonBackgroundPressed" />
+                                                    <StaticResource x:Key="SplitButtonBackgroundDisabled" ResourceKey="AccentButtonBackgroundDisabled" />
+                                                    <StaticResource x:Key="SplitButtonForeground" ResourceKey="AccentButtonForeground" />
+                                                    <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="AccentButtonForegroundPointerOver" />
+                                                    <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="AccentButtonForegroundPressed" />
+                                                    <StaticResource x:Key="SplitButtonForegroundDisabled" ResourceKey="AccentButtonForegroundDisabled" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrush" ResourceKey="AccentButtonBorderBrush" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrushPointerOver" ResourceKey="AccentButtonBorderBrushPointerOver" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="AccentButtonBorderBrushPressed" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrushDisabled" ResourceKey="AccentButtonBorderBrushDisabled" />
+                                                </ResourceDictionary>
+                                                <ResourceDictionary x:Key="HighContrast">
+                                                    <StaticResource x:Key="SplitButtonBackground" ResourceKey="AccentButtonBackground" />
+                                                    <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                                                    <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="AccentButtonBackgroundPressed" />
+                                                    <StaticResource x:Key="SplitButtonBackgroundDisabled" ResourceKey="AccentButtonBackgroundDisabled" />
+                                                    <StaticResource x:Key="SplitButtonForeground" ResourceKey="AccentButtonForeground" />
+                                                    <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="AccentButtonForegroundPointerOver" />
+                                                    <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="AccentButtonForegroundPressed" />
+                                                    <StaticResource x:Key="SplitButtonForegroundDisabled" ResourceKey="AccentButtonForegroundDisabled" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrush" ResourceKey="AccentButtonBorderBrush" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrushPointerOver" ResourceKey="AccentButtonBorderBrushPointerOver" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="AccentButtonBorderBrushPressed" />
+                                                    <StaticResource x:Key="SplitButtonBorderBrushDisabled" ResourceKey="AccentButtonBorderBrushDisabled" />
+                                                </ResourceDictionary>
+                                            </ResourceDictionary.ThemeDictionaries>
+                                        </ResourceDictionary>
+                                    </SplitButton.Resources>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <coreControls:WinoFontIcon FontSize="14" Icon="Send" />
                                         <TextBlock Text="{x:Bind domain:Translator.Buttons_Send, Mode=OneTime}" />
                                     </StackPanel>
-                                </Button>
+                                    <SplitButton.Flyout>
+                                        <MenuFlyout Placement="Bottom">
+                                            <MenuFlyoutItem
+                                                AutomationProperties.AutomationId="ComposeSendLaterMenuItem"
+                                                Command="{x:Bind ViewModel.SendLaterCommand}"
+                                                Text="{x:Bind domain:Translator.Buttons_SendLater, Mode=OneTime}">
+                                                <MenuFlyoutItem.Icon>
+                                                    <coreControls:WinoFontIcon Icon="Clock" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                        </MenuFlyout>
+                                    </SplitButton.Flyout>
+                                </SplitButton>
                             </AppBarElementContainer>
 
                             <AppBarElementContainer VerticalContentAlignment="Center" Visibility="{x:Bind ViewModel.ShouldShowSendToServerButton, Mode=OneWay}">

@@ -54,6 +54,7 @@ public static class CoreContainerSetup
         services.AddSingleton<ISynchronizationManager>(provider => provider.GetRequiredService<SynchronizationManager>());
         services.AddSingleton<IDraftUpdateCoordinator>(provider => provider.GetRequiredService<SynchronizationManager>().DraftUpdates);
         services.AddTransient<IApplicationLocalRequestExecutor, ApplicationLocalRequestExecutor>();
+        services.AddSingleton<ScheduledSendDispatcher>();
         services.AddSingleton(provider => new ApplicationRuntimeInitialization(
             () => provider.GetRequiredService<IDatabaseService>(),
             () => provider.GetRequiredService<IMailIntelligenceStore>(),
@@ -69,7 +70,8 @@ public static class CoreContainerSetup
             () => provider.GetRequiredService<ISyncCoordinator>(),
             () => provider.GetService<IAppPolicyAcceptanceSyncService>(),
             () => provider.GetServices<IStartupInitializer>(),
-            () => provider.GetService<ICredentialStoreMigrationService>()));
+            () => provider.GetService<ICredentialStoreMigrationService>(),
+            () => provider.GetRequiredService<ScheduledSendDispatcher>()));
         services.AddSingleton<IApplicationRuntime>(provider => new ApplicationRuntime(
             provider.GetRequiredService<ISynchronizationManager>(),
             provider.GetRequiredService<IAccountService>(),
