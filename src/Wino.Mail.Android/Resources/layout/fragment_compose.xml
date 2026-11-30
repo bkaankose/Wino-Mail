@@ -107,6 +107,13 @@
               android:layout_height="wrap_content"
               android:visibility="gone" />
 
+          <com.winomail.controls.WinoInfoBar
+              android:id="@+id/compose_scheduled_send"
+              style="@style/Widget.Wino.Compose.InfoBar"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:visibility="gone" />
+
           <LinearLayout
               android:id="@+id/compose_from_row"
               style="@style/Widget.Wino.Compose.FieldRow.WithButton">

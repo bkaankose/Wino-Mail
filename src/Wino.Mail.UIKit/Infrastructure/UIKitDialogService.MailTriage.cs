@@ -22,19 +22,29 @@ public sealed partial class UIKitDialogService
     /// lie in the future. "Pick a date and time" opens with the calendar shown.
     /// </summary>
     public Task<DateTime?> ShowSnoozeDialogAsync(bool startAtCustomTime)
+        => ShowSnoozePickerAsync(startAtCustomTime, Translator.MailSnooze_DialogTitle, Translator.MailOperation_Snooze, false);
+
+    public Task<DateTime?> ShowSendLaterDialogAsync()
+        => ShowSnoozePickerAsync(false, Translator.SendLater_DialogTitle, Translator.SendLater_DialogConfirm, false);
+
+    private Task<DateTime?> ShowSnoozePickerAsync(bool startAtCustomTime, string title, string confirmText, bool isFollowUp)
         => PresentAsync<DateTime?>(async presenter =>
         {
             DateTime? chosen = null;
             var now = DateTime.Now;
-            var form = new FormSheet(Translator.MailSnooze_DialogTitle, null, Translator.MailOperation_Snooze) { PrefersLargeDetent = startAtCustomTime };
+            var form = new FormSheet(title, null, confirmText) { PrefersLargeDetent = startAtCustomTime };
+
+            var presetTimes = isFollowUp
+                ? FollowUpPresets.For(now).Select(static preset => (preset.Title, preset.Local)).ToList()
+                : SnoozePresets.ForMail(now).Select(static preset => (preset.Title, preset.Local)).ToList();
 
             var presets = WinoLayout.VStack(0);
             presets.Alignment = UIStackViewAlignment.Fill;
-            foreach (var preset in SnoozePresets.ForMail(now))
+            foreach (var preset in presetTimes)
             {
                 if (presets.ArrangedSubviews.Length > 0) presets.AddArrangedSubview(new WinoSeparator(leadingInset: 46));
                 var untilUtc = DateTime.SpecifyKind(preset.Local, DateTimeKind.Local).ToUniversalTime();
-                var row = SnoozePresetRow(preset.Title, SnoozePresets.FormatShort(preset.Local, now));
+                var row = SnoozePresetRow(preset.Title, SnoozePresets.FormatShort(preset.Local, now), isFollowUp ? WinoIconGlyph.Reminder : WinoIconGlyph.Clock);
                 row.Clicked += (_, _) =>
                 {
                     chosen = untilUtc;
@@ -46,7 +56,9 @@ public sealed partial class UIKitDialogService
             WinoLayout.Fill(presets, presetCard);
             form.AddRow(null, presetCard);
 
-            var initial = SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.AddDays(1);
+            var initial = isFollowUp
+                ? now.AddDays(3)
+                : SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.AddDays(1);
             var picker = new UIDatePicker
             {
                 Mode = UIDatePickerMode.DateAndTime,
@@ -73,9 +85,9 @@ public sealed partial class UIKitDialogService
 
     private static DateTime PickedUtc(UIDatePicker picker) => DateTime.SpecifyKind((DateTime)picker.Date, DateTimeKind.Utc);
 
-    private static WinoPressableView SnoozePresetRow(string title, string time)
+    private static WinoPressableView SnoozePresetRow(string title, string time, WinoIconGlyph glyph)
     {
-        var icon = new WinoIconView(WinoIconGlyph.Clock, 18, WinoStyle.Accent);
+        var icon = new WinoIconView(glyph, 18, WinoStyle.Accent);
         var titleLabel = WinoStyle.Label(title, WinoStyle.Body, WinoStyle.PrimaryText);
         var timeLabel = WinoStyle.Label(time, WinoStyle.Body, WinoStyle.SecondaryText);
         WinoLayout.Priorities(timeLabel, UILayoutConstraintAxis.Horizontal, 1000, 1000);

@@ -26,7 +26,7 @@ namespace Wino.Mail.UIKit.Views.Mail;
 /// S/MIME, read receipt, editor theme, discard). Inside one Wino zone: the draft-upload failure bar, From, To / Cc /
 /// Bcc token fields with the recipient suggestion list, Subject, the Wino Intelligence rewrite strip, the attachment
 /// tray, the find bar and the body in the native mail renderer's editor, whose keyboard accessory is the Format / Insert / Options bar.
-/// Partials: Toolbar, Recipients, Attachments, Rewrite, Extras, Options, Find, Drop and Debug.
+/// Partials: Toolbar, Recipients, Attachments, Rewrite, Extras, Options, SendLater, Find, Drop and Debug.
 /// </summary>
 public sealed partial class ComposePageViewController(ComposePageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IServiceProvider services)
     : WinoViewController<ComposePageViewModel>(viewModel, dispatcher, logger), IReaderFrameChild
@@ -116,6 +116,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             if (ViewModel.SendToServerCommand.CanExecute(null)) Observe(ViewModel.SendToServerCommand.ExecuteAsync(null));
         };
         WinoLayout.Fill(_syncFailedBar, _syncFailedHost, 10, 12, 4, 12);
+        BuildScheduledSendBar();
 
         // ---- From ----
         _fromButton.Configuration = FromConfiguration(string.Empty);
@@ -164,7 +165,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         bodyHost.SetContentCompressionResistancePriority(1, UILayoutConstraintAxis.Vertical);
 
         _content.Alignment = UIStackViewAlignment.Fill;
-        foreach (var view in new UIView[] { _syncFailedHost, fromRow, ToField, CcField, BccField, subjectRow, BuildRewriteStrip(), BuildAttachmentTray(), BuildFindBar(), bodyHost })
+        foreach (var view in new UIView[] { _syncFailedHost, _scheduledSendHost, fromRow, ToField, CcField, BccField, subjectRow, BuildRewriteStrip(), BuildAttachmentTray(), BuildFindBar(), bodyHost })
             _content.AddArrangedSubview(view);
         WinoLayout.Fill(_content, _zone.ContentView);
         BuildSuggestionList(_zone.ContentView);
@@ -249,6 +250,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
     {
         _sendButton.PrimaryActionTriggered += (_, _) => Observe(SendOrUploadAsync());
         _sendButton.AccessibilityLabel = Translator.Buttons_Send;
+        _sendButton.Menu = SendMenu();
         UpdateSendButton();
         _sendItem = new UIBarButtonItem(_sendButton) { AccessibilityLabel = Translator.Buttons_Send };
         _attachItem.Image = WinoIcons.Image(WinoIconGlyph.Attachment, 20, null, Translator.Composer_AttachFiles);
@@ -379,6 +381,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         BindRewrite();
         BindExtras();
         BindSecurityOptions();
+        BindScheduledSend();
         BindRecipientSuggestions();
         BindMentions();
 

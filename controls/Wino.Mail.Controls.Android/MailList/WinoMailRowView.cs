@@ -285,6 +285,7 @@ public class WinoMailRowView : FrameLayout
 
     private void ApplySenderText()
     {
+        var p = Parts;
         var name = SenderText(_model);
         if (string.IsNullOrEmpty(_model.SenderAddressSuffix))
         {

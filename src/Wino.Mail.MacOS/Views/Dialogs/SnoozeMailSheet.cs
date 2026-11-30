@@ -12,9 +12,9 @@ using Wino.Presentation.AppKit;
 namespace Wino.Mail.MacOS.Views.Dialogs;
 
 /// <summary>
-/// "Snooze until" (Windows SnoozeMailDialog) as a window sheet: the presets with their time close the sheet at once;
-/// Snooze takes the picked date and time, which must lie in the future. Escape cancels, Return snoozes, closing the
-/// parent cancels.
+/// "Snooze until", "Send later" and "Remind me if no reply" (Windows SnoozeMailDialog) as a window sheet: the presets
+/// with their time close the sheet at once; the confirm button takes the picked date and time, which must lie in the
+/// future. Escape cancels, Return confirms, closing the parent cancels.
 /// </summary>
 internal sealed class SnoozeMailSheet
 {
@@ -29,20 +29,23 @@ internal sealed class SnoozeMailSheet
     private readonly bool _startAtCustomTime;
     private Action<DateTime?>? _finish;
 
-    public SnoozeMailSheet(bool startAtCustomTime)
+    public SnoozeMailSheet(bool startAtCustomTime, string? dialogTitle = null, string? confirmButtonText = null, bool isFollowUp = false)
     {
         _startAtCustomTime = startAtCustomTime;
+        var title = dialogTitle ?? Translator.MailSnooze_DialogTitle;
         _sheet = new NSWindow(new CGRect(0, 0, SheetWidth, 300), NSWindowStyle.Titled, NSBackingStore.Buffered, false);
         _sheet.ReleaseWhenClosed(false);
-        _sheet.Title = Translator.MailSnooze_DialogTitle;
+        _sheet.Title = title;
 
-        var heading = WinoStyle.Label(Translator.MailSnooze_DialogTitle, WinoStyle.Heading);
+        var heading = WinoStyle.Label(title, WinoStyle.Heading);
 
         var now = DateTime.Now;
-        var presets = SnoozePresets.ForMail(now);
+        var presets = isFollowUp
+            ? FollowUpPresets.For(now).Select(static preset => (preset.Title, preset.Local)).ToList()
+            : SnoozePresets.ForMail(now).Select(static preset => (preset.Title, preset.Local)).ToList();
         var presetStack = WinoLayout.VStack(2);
         presetStack.Alignment = NSLayoutAttribute.Leading;
-        WinoAccessibility.Label(presetStack, Translator.MailSnooze_DialogTitle);
+        WinoAccessibility.Label(presetStack, title);
         var font = NSFont.SystemFontOfSize(NSFont.SystemFontSize);
         foreach (var preset in presets)
         {
@@ -52,7 +55,7 @@ internal sealed class SnoozeMailSheet
             {
                 Title = preset.Title,
                 AttributedTitle = TitleWithDetail(preset.Title, timeText, font, SheetWidth - 40 - 40),
-                Image = WinoIcons.Image(WinoIconGlyph.Clock, 16),
+                Image = WinoIcons.Image(isFollowUp ? WinoIconGlyph.Reminder : WinoIconGlyph.Clock, 16),
                 ImagePosition = NSCellImagePosition.ImageLeading,
                 BezelStyle = NSBezelStyle.Recessed,
                 ShowsBorderOnlyWhileMouseInside = true,
@@ -67,7 +70,9 @@ internal sealed class SnoozeMailSheet
         }
 
         var pickHeading = WinoStyle.Label(Translator.ToDoPage_ReminderPickDateTime, WinoStyle.BodyStrong);
-        var initial = SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.AddDays(1);
+        var initial = isFollowUp
+            ? now.AddDays(3).AddSeconds(-now.Second)
+            : SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.AddDays(1);
         _picker = new NSDatePicker
         {
             DatePickerStyle = NSDatePickerStyle.TextFieldAndStepper,
@@ -84,7 +89,7 @@ internal sealed class SnoozeMailSheet
         _error.PreferredMaxLayoutWidth = (nfloat)(SheetWidth - 40);
 
         _cancel = new NSButton { Title = Translator.Buttons_Cancel, BezelStyle = NSBezelStyle.Rounded, KeyEquivalent = "\u001b" };
-        _confirm = new NSButton { Title = Translator.MailOperation_Snooze, BezelStyle = NSBezelStyle.Rounded, KeyEquivalent = "\r" };
+        _confirm = new NSButton { Title = confirmButtonText ?? Translator.MailOperation_Snooze, BezelStyle = NSBezelStyle.Rounded, KeyEquivalent = "\r" };
         var buttons = WinoLayout.HStack(WinoStyle.Space2, WinoLayout.Spacer(), _cancel, _confirm);
 
         var stack = WinoLayout.VStack(WinoStyle.Space3, heading, presetStack, pickHeading, _picker, _error, buttons);

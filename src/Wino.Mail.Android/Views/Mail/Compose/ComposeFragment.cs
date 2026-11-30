@@ -79,6 +79,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
 
         BuildInsets(view);
         BuildBar(view, context, viewModel);
+        BuildSendLater(view, viewModel, dispatcher);
         BuildFrom(view, context, viewModel);
         BuildRecipients(view, context, viewModel, dispatcher);
         BuildSubject(view, context, viewModel, dispatcher);
@@ -643,7 +644,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
     private const int ImportanceHigh = 10, ImportanceNormal = 11, ImportanceLow = 12;
     private const int SignatureNone = 100, SignatureFirst = 101;
 
-    /// <summary>Cc/Bcc, importance, read receipt, signature, template (only with templates), editor theme and Discard.</summary>
+    /// <summary>Send later, Cc/Bcc, importance, read receipt, signature, template (only with templates), editor theme and Discard.</summary>
     private void ShowMore() => Observe(ShowMoreAsync());
 
     private async Task ShowMoreAsync()
@@ -653,6 +654,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
         if (_more is not { IsAttachedToWindow: true, Context: { } context }) return;
         var popup = new PopupMenu(context, _more);
         var menu = popup.Menu;
+        AddSendLaterItem(menu, 0);
         var ccBcc = menu.Add(0, MoreCcBcc, 0, Translator.Composer_CcBcc);
         ccBcc?.SetCheckable(true);
         ccBcc?.SetChecked(viewModel.IsCCBCCVisible);
@@ -716,6 +718,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
                 case MoreTemplate: ShowTemplates(viewModel); break;
                 case MoreTheme: SetEditorTheme(!_darkEditor); break;
                 case MoreDiscard: Observe(DiscardAsync()); break;
+                case int id: HandleSendLaterMenuItem(id, viewModel); break;
             }
         };
         popup.Show();

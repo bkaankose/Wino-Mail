@@ -67,7 +67,7 @@ public static class MailRowMapper
             IsDraft = content.IsDraft,
             IsBusy = content.IsBusy,
             HasAttachments = content.HasAttachments,
-            SnoozeText = content.SnoozeText,
+            SnoozeText = content.SnoozeText.Length > 0 ? content.SnoozeText : MailRowPresentation.Leaves(row).FirstOrDefault(static leaf => leaf.IsSendScheduled)?.ScheduledSendIndicatorText ?? string.Empty,
             IgnoredText = MailRowPresentation.Leaves(row).Any(static leaf => leaf.IsIgnoredThread) ? Translator.MailIgnore_RowTooltip : string.Empty,
             Tiles = Tiles(MailRowPresentation.Leaves(row)),
             Density = densityOverride ?? Density(preferences),

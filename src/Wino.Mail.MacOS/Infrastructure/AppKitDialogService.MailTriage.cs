@@ -8,11 +8,14 @@ using Wino.Mail.MacOS.Views.Dialogs;
 
 namespace Wino.Mail.MacOS.Infrastructure;
 
-/// <summary>The questions behind Snooze and Block sender (Windows SnoozeMailDialog and BlockSenderDialog).</summary>
+/// <summary>The questions behind Snooze, Send later, Remind me if no reply and Block sender (Windows SnoozeMailDialog and BlockSenderDialog).</summary>
 public sealed partial class AppKitDialogService
 {
     public Task<DateTime?> ShowSnoozeDialogAsync(bool startAtCustomTime)
         => PresentAsync(window => new SnoozeMailSheet(startAtCustomTime).PresentAsync(window));
+
+    public Task<DateTime?> ShowSendLaterDialogAsync()
+        => PresentAsync(window => new SnoozeMailSheet(false, Translator.SendLater_DialogTitle, Translator.SendLater_DialogConfirm).PresentAsync(window));
 
     /// <summary>
     /// An alert sheet: where the sender's new mail goes, who runs the block, and the "also move" checkbox. Block sender

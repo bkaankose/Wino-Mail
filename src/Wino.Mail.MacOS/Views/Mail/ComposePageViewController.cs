@@ -106,6 +106,8 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         var syncFailedHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
         WinoLayout.Fill(_syncFailedBar, syncFailedHost, 10, 12, 0, 12);
 
+        var scheduledSendHost = BuildScheduledSendBar();
+
         // ---- Command row ----
         _sendButton = new ComposeSendButton(() => IsSendKeyEquivalentInScope()) { Title = Translator.Buttons_Send, BezelStyle = NSBezelStyle.Rounded, TranslatesAutoresizingMaskIntoConstraints = false };
         _sendButton.Image = WinoIcons.Image(WinoIconGlyph.Send, 14, null, Translator.Buttons_Send);
@@ -140,7 +142,8 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         _draftStatus.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
         _popOutButton = ToolbarButton(WinoIconGlyph.OpenInNewWindow, Translator.Buttons_PopOut, TogglePopOut);
         var discard = ToolbarButton(WinoIconGlyph.Delete, Translator.Buttons_Discard, () => Observe(ViewModel.DiscardCommand.ExecuteAsync(null)));
-        var commandRow = WinoLayout.HStack(8, _sendButton, _sendToServerButton, attach, signature, template, rewrite, WinoLayout.Spacer(), _draftSpinner, _draftStatus, _popOutButton, discard);
+        var sendGroup = WinoLayout.HStack(1, _sendButton, BuildSendOptionsButton());
+        var commandRow = WinoLayout.HStack(8, sendGroup, _sendToServerButton, attach, signature, template, rewrite, WinoLayout.Spacer(), _draftSpinner, _draftStatus, _popOutButton, discard);
         commandRow.SetCustomSpacing(4, _draftSpinner);
 
         commandRow.AccessibilityElement = true;
@@ -215,7 +218,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         };
         var rewriteStrip = BuildRewriteStrip();
         var findBar = BuildFindBar();
-        foreach (var view in new NSView[] { syncFailedHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, editorHost, _attachmentHost })
+        foreach (var view in new NSView[] { syncFailedHost, scheduledSendHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, editorHost, _attachmentHost })
         {
             stack.AddArrangedSubview(view);
             view.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
@@ -365,6 +368,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         BindRewrite();
         BindExtras();
         BindSecurityOptions();
+        BindSendLater();
         BindSendShortcut();
         BindRecipientPopup();
         BindMentions();
@@ -490,6 +494,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
     private void UpdateSendButtons()
     {
         _sendButton.Hidden = !ViewModel.ShouldShowSendButton;
+        _sendOptionsButton.Hidden = !ViewModel.ShouldShowSendButton;
         _sendToServerButton.Hidden = !ViewModel.ShouldShowSendToServerButton;
     }
 

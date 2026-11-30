@@ -39,7 +39,7 @@ public static class MailRowMapper
             IsDraft = content.IsDraft,
             IsBusy = content.IsBusy,
             HasAttachments = content.HasAttachments,
-            IsSnoozed = content.SnoozeText.Length > 0,
+            IsSnoozed = content.SnoozeText.Length > 0 || MailRowPresentation.Leaves(row).Any(static leaf => leaf.IsSendScheduled),
             IsIgnored = MailRowPresentation.Leaves(row).Any(static leaf => leaf.IsIgnoredThread),
             Tiles = MailRowPresentation.HasTiles(row) ? Tiles(MailRowPresentation.Leaves(row)) : Array.Empty<WinoMailRowTile>(),
             Density = density,

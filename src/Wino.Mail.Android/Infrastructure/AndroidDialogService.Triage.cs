@@ -22,23 +22,34 @@ namespace Wino.Mail.Android.Infrastructure;
 public sealed partial class AndroidDialogService
 {
     public Task<DateTime?> ShowSnoozeDialogAsync(bool startAtCustomTime)
+        => ShowTimePickerDialogAsync(startAtCustomTime, Translator.MailSnooze_DialogTitle, Translator.MailOperation_Snooze, false);
+
+    public Task<DateTime?> ShowSendLaterDialogAsync()
+        => ShowTimePickerDialogAsync(false, Translator.SendLater_DialogTitle, Translator.SendLater_DialogConfirm, false);
+
+    /// <summary>Snooze until, Send later and Remind me if no reply share one form: presets, then a date and a time picker.</summary>
+    private Task<DateTime?> ShowTimePickerDialogAsync(bool startAtCustomTime, string title, string confirmText, bool isFollowUp)
         => FormAsync<DateTime?>(activity =>
         {
             var now = DateTime.Now;
-            var form = new AndroidFormDialog<DateTime?>(activity, Translator.MailSnooze_DialogTitle, null, Translator.MailOperation_Snooze);
+            var form = new AndroidFormDialog<DateTime?>(activity, title, null, confirmText);
 
             // From the menu's "Pick a date and time" the presets were just offered, so only the pickers show.
             if (!startAtCustomTime)
             {
-                foreach (var preset in SnoozePresets.ForMail(now))
+                var presets = isFollowUp
+                    ? FollowUpPresets.For(now).Select(static preset => (preset.Title, preset.Local))
+                    : SnoozePresets.ForMail(now).Select(static preset => (preset.Title, preset.Local));
+                foreach (var (presetTitle, local) in presets)
                 {
-                    var local = preset.Local;
-                    form.Add(SnoozePresetRow(activity, preset.Title, SnoozePresets.FormatShort(local, now),
+                    form.Add(SnoozePresetRow(activity, presetTitle, SnoozePresets.FormatShort(local, now),
                         () => form.Finish(DateTime.SpecifyKind(local, DateTimeKind.Local).ToUniversalTime())), Resource.Dimension.wino_space_hairline);
                 }
             }
 
-            var picked = SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.Date.AddDays(1).AddHours(9);
+            var picked = isFollowUp
+                ? new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Local).AddDays(3)
+                : SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.Date.AddDays(1).AddHours(9);
             form.Add(WinoTokens.Style(new TextView(activity) { Text = Translator.ToDoPage_ReminderPickDateTime }, WinoTextStyle.BodyStrong),
                 startAtCustomTime ? 0 : Resource.Dimension.wino_space_l);
 
