@@ -70,7 +70,13 @@
   <fraction name="wino_m3_settings_value_max">45%</fraction>
   <dimen name="wino_m3_settings_chevron">12dp</dimen>
   <dimen name="wino_m3_settings_entity_leading">40dp</dimen>
-  <dimen name="wino_m3_settings_group_radius">12dp</dimen>
+  <dimen name="wino_m3_settings_group_radius">20dp</dimen>
+  <dimen name="wino_m3_settings_row_radius">4dp</dimen>
+  <dimen name="wino_m3_settings_segment_gap">2dp</dimen>
+  <dimen name="wino_m3_settings_banner_radius">16dp</dimen>
+  <dimen name="wino_m3_settings_bar_radius">28dp</dimen>
+  <dimen name="wino_m3_settings_bar_min_height">72dp</dimen>
+  <dimen name="wino_m3_settings_illustration_height">120dp</dimen>
   <dimen name="wino_m3_settings_group_stroke">1dp</dimen>
   <dimen name="wino_m3_settings_group_margin">8dp</dimen>
   <dimen name="wino_m3_settings_section_gap">16dp</dimen>

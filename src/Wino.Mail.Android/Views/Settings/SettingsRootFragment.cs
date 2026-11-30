@@ -125,7 +125,7 @@ public sealed class SettingsRootFragment : SettingsPageFragment<SettingOptionsPa
         return header;
     }
 
-    /// <summary>A 56 dp Material 3 list item (canvas Settings): colourful glyph in a 40 dp slot, title (and the description in search results), value, chevron.</summary>
+    /// <summary>A Material list item (design RootList, Android): a single-colour glyph in a 40 dp slot, the title, the fact as its summary line; no chevron. Search results add the description.</summary>
     private View RowFor(SettingsCatalogEntry entry, bool showDescription)
     {
         var context = Ctx;
@@ -138,8 +138,8 @@ public sealed class SettingsRootFragment : SettingsPageFragment<SettingOptionsPa
         mask.SetCornerRadius(WinoTokens.PxF(context, Resource.Dimension.wino_radius_small));
         row.Background = new RippleDrawable(global::Android.Content.Res.ColorStateList.ValueOf(WinoColors.SubtleFill(context)), null, mask);
 
-        var glyph = new WinoIconView(context) { Icon = entry.Icon, GlyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_m3_settings_leading_glyph), Colorful = true, Gravity = GravityFlags.Center };
-        glyph.SetTextColor(WinoColors.Accent(context));
+        var glyph = new WinoIconView(context) { Icon = entry.Icon, GlyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_m3_settings_leading_glyph), Colorful = false, Gravity = GravityFlags.Center };
+        glyph.SetTextColor(WinoTokens.Color(context, Resource.Color.md_on_surface_variant));
         row.AddView(glyph, new LinearLayout.LayoutParams(WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_leading_slot), WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_leading_slot)));
 
         var texts = new LinearLayout(context) { Orientation = Orientation.Vertical };
@@ -149,13 +149,7 @@ public sealed class SettingsRootFragment : SettingsPageFragment<SettingOptionsPa
         row.AddView(texts, textLayout);
 
         if (entry.Page is { } page && Value(page) is { Length: > 0 } value)
-        {
-            var label = Text(value, WinoTextStyle.Description, maxLines: 1);
-            row.AddView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { MarginStart = WinoTokens.Px(context, Resource.Dimension.wino_space_s) });
-        }
-        var chevron = new WinoIconView(context) { Icon = WinoIconGlyph.ChevronRight, GlyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_glyph_xs) };
-        chevron.SetTextColor(WinoColors.SecondaryText(context));
-        row.AddView(chevron, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { MarginStart = WinoTokens.Px(context, Resource.Dimension.wino_space_m) });
+            texts.AddView(Text(value, WinoTextStyle.SettingsRowValue, maxLines: 1));
         row.ContentDescription = entry.Title;
 
         if (entry.Page is { } target)

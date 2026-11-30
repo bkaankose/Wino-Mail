@@ -496,9 +496,9 @@ public sealed class SettingsBinder
         return button;
     }
 
-    /// <summary>The pickers open a Material 3 modal bottom sheet titled with the control's accessible name.</summary>
+    /// <summary>The pickers open a Material radio dialog titled with the control's accessible name (design ChoiceRow).</summary>
     private void ShowMenu(View anchor, IReadOnlyList<string> items, int selected, Action<int> chosen)
-        => WinoChoiceSheet.Show(_context, anchor.ContentDescription, items, selected, index =>
+        => WinoSettingsChoiceDialog.Show(_context, anchor.ContentDescription, items, selected, index =>
         {
             try { chosen(index); }
             catch (Exception exception) { Views.Error(exception); }

@@ -285,6 +285,22 @@ public abstract class SettingsPageFragment<TViewModel> : WinoFragment<TViewModel
         return Add(label);
     }
 
+    /// <summary>The intro of a feature at the top of its page (design PageIntro): the illustration, the title and one sentence.</summary>
+    protected void Intro(WinoSettingsArt art, string title, string? text, params string[] chips)
+        => Add(new WinoSettingsPageIntro(Ctx, art, title, text, chips.Length > 0 ? chips : null), fullWidth: true);
+
+    /// <summary>The page's main switch (design MainSwitch) above the dependent groups that follow it.</summary>
+    protected WinoSettingsMainSwitch MainSwitch(string? title, View control)
+    {
+        var bar = new WinoSettingsMainSwitch(Ctx, title, control);
+        var inset = WinoTokens.Px(Ctx, Resource.Dimension.wino_m3_settings_content_padding);
+        var host = new LinearLayout(Ctx) { Orientation = Orientation.Vertical };
+        host.SetPadding(inset, 0, inset, 0);
+        host.AddView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        Add(host, fullWidth: true);
+        return bar;
+    }
+
     /// <summary>Pushes another Settings page through the shared router (Windows breadcrumb navigation).</summary>
     protected static void Navigate(WinoPage page, object? parameter = null)
     {

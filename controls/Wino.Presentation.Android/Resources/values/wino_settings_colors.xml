@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Colour tokens of code-built Settings views and dialogs (light; values-night has the dark pair). -->
+<!-- Colour tokens of code-built Settings views and dialogs (light). The md_* names are the Android Settings tokens of
+     design/tokens.json; values-night has the dark pair. An application theme's accent replaces md_primary at run time. -->
 <resources>
   <color name="wino_raised_fill">#FFFFFFFF</color>
   <color name="wino_strong_stroke">#24000000</color>
@@ -14,13 +15,24 @@
   <color name="wino_badge_fill">#FFE81123</color>
   <color name="wino_on_badge">#FFFFFFFF</color>
   <color name="wino_default_accent">#FF0078D7</color>
-  <!-- Settings rows and sections (canvas Android settings boards): the list under the sections, the section card, its
-       outline and row separators, values and chevrons, and the error colour of destructive action rows. -->
-  <color name="wino_settings_list_fill">#FFF7F7F8</color>
-  <color name="wino_settings_group_fill">#FFFFFFFF</color>
-  <color name="wino_settings_group_stroke">#14000000</color>
-  <color name="wino_settings_row_divider">#0F000000</color>
-  <color name="wino_settings_value">#FF5C5C5C</color>
-  <color name="wino_settings_chevron">#FF8A8A8A</color>
-  <color name="wino_settings_destructive">#FFB3261E</color>
+  <color name="md_surface">#FFF7F7F8</color>
+  <color name="md_group">#FFFFFFFF</color>
+  <color name="md_on_surface">#FF1B1B1F</color>
+  <color name="md_on_surface_variant">#FF5C5C5C</color>
+  <color name="md_outline">#FFD9D9DE</color>
+  <color name="md_outline_strong">#FF74777F</color>
+  <color name="md_surface_variant">#FFE6E6EB</color>
+  <color name="md_primary">#FF0062CB</color>
+  <color name="md_on_primary">#FFFFFFFF</color>
+  <color name="md_primary_container">#FFD6E6FB</color>
+  <color name="md_on_primary_container">#FF001C3A</color>
+  <color name="md_error">#FFB3261E</color>
+  <color name="wino_settings_tile_red">#FFFF3B30</color>
+  <color name="wino_settings_list_fill">@color/md_surface</color>
+  <color name="wino_settings_group_fill">@color/md_group</color>
+  <color name="wino_settings_group_stroke">@color/md_outline</color>
+  <color name="wino_settings_row_divider">@color/md_outline</color>
+  <color name="wino_settings_value">@color/md_on_surface_variant</color>
+  <color name="wino_settings_chevron">@color/md_on_surface_variant</color>
+  <color name="wino_settings_destructive">@color/md_error</color>
 </resources>

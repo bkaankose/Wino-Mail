@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Colour tokens of code-built Settings views and dialogs (dark). -->
+<!-- Colour tokens of code-built Settings views and dialogs (dark). The md_* pair of values/wino_settings_colors.xml. -->
 <resources>
   <color name="wino_raised_fill">#0FFFFFFF</color>
   <color name="wino_strong_stroke">#29FFFFFF</color>
   <color name="wino_pill_fill">#24FFFFFF</color>
   <color name="wino_toggle_wash">#1FFFFFFF</color>
-  <color name="wino_settings_list_fill">#FF1E1E23</color>
-  <color name="wino_settings_group_fill">#FF2A2A30</color>
-  <color name="wino_settings_group_stroke">#14FFFFFF</color>
-  <color name="wino_settings_row_divider">#12FFFFFF</color>
-  <color name="wino_settings_value">#FFC5C5C5</color>
-  <color name="wino_settings_chevron">#FF8E8E93</color>
-  <color name="wino_settings_destructive">#FFF2B8B5</color>
+  <color name="md_surface">#FF1E1E23</color>
+  <color name="md_group">#FF2A2A30</color>
+  <color name="md_on_surface">#FFE4E4E8</color>
+  <color name="md_on_surface_variant">#FFB9B9C2</color>
+  <color name="md_outline">#FF3A3A42</color>
+  <color name="md_outline_strong">#FF8E9099</color>
+  <color name="md_surface_variant">#FF3A3A42</color>
+  <color name="md_primary">#FF9CCBFF</color>
+  <color name="md_on_primary">#FF003258</color>
+  <color name="md_primary_container">#FF0B4A80</color>
+  <color name="md_on_primary_container">#FFD6E6FB</color>
+  <color name="md_error">#FFF2B8B5</color>
 </resources>

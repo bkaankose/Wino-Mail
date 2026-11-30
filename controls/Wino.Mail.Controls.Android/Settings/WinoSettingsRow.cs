@@ -60,13 +60,13 @@ public sealed class WinoSettingsRow : LinearLayout
         _supporting.Ellipsize = TextUtils.TruncateAt.End;
         _supporting.Visibility = ViewStates.Gone;
         texts.AddView(_supporting);
-        AddView(texts, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
 
         _value = WinoTokens.Style(new TextView(context), WinoTextStyle.SettingsRowValue);
-        _value.SetSingleLine(true);
+        _value.SetMaxLines(2);
         _value.Ellipsize = TextUtils.TruncateAt.End;
         _value.Visibility = ViewStates.Gone;
-        AddView(_value, new LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { MarginStart = gap });
+        texts.AddView(_value);
+        AddView(texts, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
 
         _trailing = new FrameLayout(context) { Visibility = ViewStates.Gone };
         AddView(_trailing, new LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { MarginStart = gap });
@@ -310,6 +310,11 @@ public sealed class WinoSettingsRow : LinearLayout
                 break;
             case WinoSettingsRowKind.Value:
                 value = WinoSettingsRules.ValueOf(card);
+                if (ChoiceDialogFits(WinoSettingsControls.Choice(card.Content ?? card.BottomContent)) is { } choice)
+                {
+                    tap = () => WinoSettingsChoiceDialog.Show(this.RequireContext(), title, choice.Items(), choice.SelectedIndex(), choice.Select);
+                    break;
+                }
                 chevron = true;
                 tap = () => WinoSettingsNavigation.Open(this, _source);
                 break;
@@ -364,9 +369,23 @@ public sealed class WinoSettingsRow : LinearLayout
 
     private static string Describe(string title, string? value) => string.IsNullOrWhiteSpace(value) ? title : $"{title}, {value}";
 
+    /// <summary>A picker with two to seven short options opens the radio dialog on its row; anything else opens the page.</summary>
+    private static WinoSettingsChoice? ChoiceDialogFits(WinoSettingsChoice? choice)
+    {
+        if (choice is null) return null;
+        var items = choice.Items();
+        if (items.Count < 2 || items.Count > MaximumDialogOptions) return null;
+        return items.Any(item => item.Contains('\n')) ? null : choice;
+    }
+
+    /// <summary>The most options a settings choice shows in its dialog (design ChoiceRow: two to seven).</summary>
+    public const int MaximumDialogOptions = 7;
+
+    /// <summary>Android rows carry no chevron; only an external link (a glyph set by its card) is drawn.</summary>
     private void SetChevron(bool shown)
     {
-        var visibility = shown ? ViewStates.Visible : ViewStates.Gone;
+        bool drawn = shown && _chevron.Icon != WinoIconGlyph.ChevronRight;
+        var visibility = drawn ? ViewStates.Visible : ViewStates.Gone;
         if (_chevron.Visibility != visibility) _chevron.Visibility = visibility;
     }
 
@@ -396,6 +415,7 @@ public sealed class WinoSettingsRow : LinearLayout
         }
     }
 
+    /// <summary>The current value is the summary line under the title (never a description).</summary>
     private void SetValue(string? value)
     {
         if (_value.Text != (value ?? string.Empty)) _value.Text = value ?? string.Empty;

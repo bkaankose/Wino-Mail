@@ -28,7 +28,8 @@ public enum WinoTextStyle
     SettingsRowTitle,
     SettingsRowValue,
     SettingsSectionHeader,
-    SettingsFooter
+    SettingsFooter,
+    SettingsPageIntroTitle
 }
 
 /// <summary>
@@ -76,6 +77,7 @@ public static class WinoTokens
         WinoTextStyle.SettingsRowValue => Resource.Style.TextAppearance_WinoKit_SettingsRowValue,
         WinoTextStyle.SettingsSectionHeader => Resource.Style.TextAppearance_WinoKit_SettingsSectionHeader,
         WinoTextStyle.SettingsFooter => Resource.Style.TextAppearance_WinoKit_SettingsFooter,
+        WinoTextStyle.SettingsPageIntroTitle => Resource.Style.TextAppearance_WinoKit_SettingsPageIntroTitle,
         _ => Resource.Style.TextAppearance_WinoKit_Body
     };
 

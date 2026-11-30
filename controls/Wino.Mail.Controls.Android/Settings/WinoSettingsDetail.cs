@@ -36,7 +36,9 @@ public static class WinoSettingsDetailBuilder
             {
                 case WinoSettingsExpander expander:
                     description = expander.HeaderCard.Description;
-                    AddControls(expander.HeaderCard, asItem: false);
+                    if (WinoSettingsControls.KindOf(expander.HeaderCard.Content) == WinoSettingsControlKind.Toggle && expander.HeaderCard.Content is { } switchControl)
+                        AddMainSwitch(expander, switchControl);
+                    else AddControls(expander.HeaderCard, asItem: false);
                     foreach (var item in expander.Items) AddItem(item);
                     break;
                 case WinoSettingsCard card:
@@ -46,6 +48,7 @@ public static class WinoSettingsDetailBuilder
                 default:
                     return _sections;
             }
+            Attach();
 
             if (!string.IsNullOrWhiteSpace(description))
             {
@@ -55,6 +58,38 @@ public static class WinoSettingsDetailBuilder
                 else _sections.Add(FooterOnly(description));
             }
             return _sections;
+        }
+
+        /// <summary>The page's main switch: the header's switch in a bar, and the dependents below it shown only while it is on.</summary>
+        private void AddMainSwitch(WinoSettingsExpander expander, View switchControl)
+        {
+            var inset = WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_content_padding);
+            var holder = new FrameLayout(context);
+            holder.SetPadding(inset, WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_section_gap), inset, 0);
+            holder.AddView(new WinoSettingsMainSwitch(context, expander.HeaderCard.Header, switchControl), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            _sections.Add(holder);
+            var toggle = WinoSettingsControls.ToggleOf(switchControl);
+            if (toggle is null) return;
+            int first = _sections.Count;
+            void Sync()
+            {
+                var visibility = toggle.Checked ? ViewStates.Visible : ViewStates.Gone;
+                for (int index = first; index < _sections.Count; index++)
+                    if (_sections[index].Visibility != visibility) _sections[index].Visibility = visibility;
+            }
+            _dependentsSync.Add(new KeyValuePair<CompoundButton, Action>(toggle, Sync));
+        }
+
+        private readonly List<KeyValuePair<CompoundButton, Action>> _dependentsSync = [];
+
+        /// <summary>Hooks the dependents of the main switch to its switch once the sections exist.</summary>
+        public void Attach()
+        {
+            foreach (var pair in _dependentsSync)
+            {
+                pair.Value();
+                pair.Key.CheckedChange += (_, _) => pair.Value();
+            }
         }
 
         private TextView FooterOnly(string text)

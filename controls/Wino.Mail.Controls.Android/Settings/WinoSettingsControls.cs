@@ -91,7 +91,7 @@ public static class WinoSettingsControls
 
     public static bool IsDestructive(View view) => Table.TryGetValue(view, out var info) && info.IsDestructive;
 
-    public static WinoSettingsChoice? Choice(View view) => Unwrap(view) is { } control && Table.TryGetValue(control, out var info) ? info.Choice : null;
+    public static WinoSettingsChoice? Choice(View? view) => Unwrap(view) is { } control && Table.TryGetValue(control, out var info) ? info.Choice : null;
 
     /// <summary>
     /// The control inside a plain one-child row (pages wrap a dropdown or stepper in a row to keep its own width), or
