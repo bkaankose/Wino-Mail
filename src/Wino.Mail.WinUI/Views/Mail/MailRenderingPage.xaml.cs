@@ -117,6 +117,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             FoldRowTemplate = FluentFoldRowTemplate.Instance
         };
         _messageReader.InsightsChanged += MessageReader_InsightsChanged;
+        _messageReader.TrackersChanged += MessageReader_TrackersChanged;
 
         InitializeWinoIntelligenceHeader();
 

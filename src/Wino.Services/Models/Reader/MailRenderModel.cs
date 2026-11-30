@@ -34,6 +34,11 @@ public class MailRenderModel
     /// </summary>
     public int RemoteImageCount { get; set; }
 
+    /// <summary>
+    /// The trackers the native reader found, blocked or loaded. Null when the HTML pipeline rendered the message.
+    /// </summary>
+    public MailTrackerReport Trackers { get; set; }
+
     public MailRenderModel(string renderHtml, MailRenderingOptions mailRenderingOptions = null, string accessibleText = "")
     {
         RenderHtml = renderHtml;

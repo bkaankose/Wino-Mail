@@ -58,12 +58,14 @@ public sealed partial class EngineMailMessageReader
             return;
 
         _watchedReader?.InsightsChanged -= Reader_InsightsChanged;
+        _watchedReader?.TrackersChanged -= Reader_TrackersChanged;
         _watchedReader = reader;
 
         if (reader is null)
             return;
 
         reader.InsightsChanged += Reader_InsightsChanged;
+        reader.TrackersChanged += Reader_TrackersChanged;
 
         // The pass may have finished before the session was watched.
         if (reader.Insights is not null)

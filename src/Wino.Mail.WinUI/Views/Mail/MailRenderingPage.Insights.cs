@@ -26,6 +26,9 @@ public sealed partial class MailRenderingPage
     private void MessageReader_InsightsChanged(object? sender, MailReaderInsights insights)
         => ViewModel.ShowInsights(insights);
 
+    private void MessageReader_TrackersChanged(object? sender, MailTrackerReport report)
+        => ViewModel.ShowTrackers(report);
+
     private void ActionCard_ExpansionChanged(object? sender, bool isExpanded)
         => ViewModel.AreActionCardsExpanded = isExpanded;
 

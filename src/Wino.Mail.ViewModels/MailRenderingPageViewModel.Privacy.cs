@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -24,6 +25,8 @@ namespace Wino.Mail.ViewModels;
 public partial class MailRenderingPageViewModel
 {
     private const int PrivacyHostListLimit = 3;
+
+    private PrivacyRenderState? _privacyRenderState;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPrivacyDecision))]
@@ -124,6 +127,7 @@ public partial class MailRenderingPageViewModel
 
     private void ResetPrivacyState()
     {
+        _privacyRenderState = null;
         CurrentDecision = null;
         BlockedTrackerCount = 0;
         BlockedResourceCount = 0;
@@ -143,11 +147,34 @@ public partial class MailRenderingPageViewModel
         PrivacyMenuItems.Clear();
     }
 
+    /// <summary>
+    /// Shows the native reader's tracker report when it changes after the message was rendered. A report that comes
+    /// while a newer render of the reader page is still running is left to that render's own model.
+    /// </summary>
+    public void ShowTrackers(MailTrackerReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+
+        if (_privacyRenderState is not { } state || state.RenderVersion != Volatile.Read(ref _messageRenderVersion))
+            return;
+
+        if (ReferenceEquals(state.Trackers, report))
+            return;
+
+        state.RenderModel.Trackers = report;
+        ApplyPrivacyState(state.RenderModel, state.Decision, state.IsJunk, state.IsTransient);
+    }
+
     private void ApplyPrivacyState(MailRenderModel renderModel, RemoteContentDecision decision, bool isJunk, bool isTransient)
     {
+        _privacyRenderState = new PrivacyRenderState(renderModel, decision, isJunk, isTransient, Volatile.Read(ref _messageRenderVersion), renderModel.Trackers);
+
         var blocked = renderModel.BlockedResources.ToList();
+        var report = renderModel.Trackers;
         var trackers = blocked.Where(IsTracker).ToList();
-        var blockedImageCount = blocked.Count - trackers.Count;
+        var blockedTrackerCount = report?.BlockedCount ?? trackers.Count;
+        var loadedTrackerCount = report?.LoadedCount ?? 0;
+        var blockedImageCount = Math.Max(0, blocked.Count - blockedTrackerCount);
         var hosts = blocked.Select(r => r.Host).Where(h => !string.IsNullOrEmpty(h)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var mode = decision.EffectiveMode;
         var rule = isTransient || decision.Reason is not (RemoteContentDecisionReason.AddressRule or RemoteContentDecisionReason.DomainRule)
@@ -160,8 +187,10 @@ public partial class MailRenderingPageViewModel
         CurrentDecision = decision;
         BlockedResources = blocked;
         BlockedResourceCount = blocked.Count;
-        BlockedTrackerCount = trackers.Count;
-        PrivacyBlockedHosts = mode == RemoteContentMode.BlockTrackers ? GroupBlockedHosts(trackers) : [];
+        BlockedTrackerCount = blockedTrackerCount;
+        PrivacyBlockedHosts = mode != RemoteContentMode.BlockTrackers
+            ? []
+            : report != null ? GetBlockedTrackerHosts(report) : GroupBlockedHosts(trackers);
 
         IsJunkBlocked = isJunk && mode == RemoteContentMode.BlockAll;
         IsSenderBlockedByRule = !IsJunkBlocked && mode == RemoteContentMode.BlockAll && rule?.Policy == RemoteContentSenderPolicy.Block;
@@ -172,13 +201,13 @@ public partial class MailRenderingPageViewModel
             ? PrivacyButtonState.Blocked
             : hasRuleLoadingEverything
                 ? PrivacyButtonState.Rule
-                : trackers.Count > 0 ? PrivacyButtonState.Count : PrivacyButtonState.Plain;
+                : blockedTrackerCount > 0 ? PrivacyButtonState.Count : PrivacyButtonState.Plain;
 
         PrivacyButtonAutomationName = PrivacyState switch
         {
-            PrivacyButtonState.Count => trackers.Count == 1
+            PrivacyButtonState.Count => blockedTrackerCount == 1
                 ? Translator.Reader_Privacy_ButtonCountOne
-                : string.Format(Translator.Reader_Privacy_ButtonCount, trackers.Count),
+                : string.Format(Translator.Reader_Privacy_ButtonCount, blockedTrackerCount),
             PrivacyButtonState.Blocked => Translator.Reader_Privacy_ButtonBlocked,
             PrivacyButtonState.Rule => Translator.Reader_Privacy_ButtonRule,
             _ => Translator.Reader_Privacy_ButtonPlain
@@ -187,28 +216,28 @@ public partial class MailRenderingPageViewModel
         PrivacyPolicyLine = mode switch
         {
             RemoteContentMode.LoadEverything => Translator.Reader_Privacy_PolicyLoadedEverything,
-            RemoteContentMode.BlockTrackers => trackers.Count switch
+            RemoteContentMode.BlockTrackers => blockedTrackerCount switch
             {
                 0 => Translator.Reader_Privacy_PolicyTrackersBlocked,
                 1 => Translator.Reader_Privacy_PolicyOneTrackerBlocked,
-                _ => string.Format(Translator.Reader_Privacy_PolicyTrackersBlockedCount, trackers.Count)
+                _ => string.Format(Translator.Reader_Privacy_PolicyTrackersBlockedCount, blockedTrackerCount)
             },
             _ => Translator.Reader_Privacy_PolicyRemoteContentBlocked
         };
 
-        PrivacyReasonLine = GetReasonLine(decision, mode, trackers.Count);
-        PrivacyDetailLine = GetDetailLine(decision, mode, isJunk, isTransient, renderModel.RemoteImageCount, blockedImageCount, trackers.Count, hosts);
+        PrivacyReasonLine = GetReasonLine(decision, mode, blockedTrackerCount);
+        PrivacyDetailLine = GetDetailLine(decision, mode, isJunk, isTransient, renderModel.RemoteImageCount, blockedImageCount, blockedTrackerCount, loadedTrackerCount, hosts);
 
         var withheldMessage = hosts.Count == 1
             ? string.Format(Translator.Reader_Privacy_WithheldMessageOneSite, blocked.Count)
             : string.Format(Translator.Reader_Privacy_WithheldMessage, blocked.Count, hosts.Count);
         WithheldBarMessage = $"{withheldMessage} {Translator.Reader_Privacy_WithheldNote}";
         RuleBarTitle = rule == null ? string.Empty : string.Format(Translator.Reader_Privacy_RuleBarTitle, rule.Pattern);
-        RuleBarMessage = trackers.Count == 0
+        RuleBarMessage = blockedTrackerCount == 0
             ? string.Format(Translator.Reader_Privacy_RuleBarImagesMessage, blockedImageCount)
-            : string.Format(Translator.Reader_Privacy_RuleBarMessage, blockedImageCount, trackers.Count);
+            : string.Format(Translator.Reader_Privacy_RuleBarMessage, blockedImageCount, blockedTrackerCount);
 
-        RebuildPrivacyMenu(decision, rule, isJunk, isTransient, trackers.Count);
+        RebuildPrivacyMenu(decision, rule, isJunk, isTransient, blockedTrackerCount);
     }
 
     private string GetReasonLine(RemoteContentDecision decision, RemoteContentMode mode, int trackerCount)
@@ -247,6 +276,7 @@ public partial class MailRenderingPageViewModel
                                  int remoteImageCount,
                                  int blockedImageCount,
                                  int trackerCount,
+                                 int loadedTrackerCount,
                                  List<string> hosts)
     {
         switch (mode)
@@ -291,7 +321,12 @@ public partial class MailRenderingPageViewModel
                         GetPolicyTitle(decision.Rule.Policy));
                 }
 
-                return Translator.Reader_Privacy_DetailNothingBlocked;
+                return loadedTrackerCount switch
+                {
+                    0 => Translator.Reader_Privacy_DetailNothingBlocked,
+                    1 => Translator.Reader_Privacy_DetailOneTrackerLoaded,
+                    _ => string.Format(Translator.Reader_Privacy_DetailTrackersLoaded, loadedTrackerCount)
+                };
         }
     }
 
@@ -331,21 +366,33 @@ public partial class MailRenderingPageViewModel
 
         foreach (var group in trackers.GroupBy(r => (Host: string.IsNullOrEmpty(r.Host) ? r.Url : r.Host, r.Reason)))
         {
-            var reasonText = group.Key.Reason switch
-            {
-                BlockedResourceReason.TinyImage => Translator.Reader_Privacy_ResourceTinyImage,
-                BlockedResourceReason.HiddenImage => Translator.Reader_Privacy_ResourceHiddenImage,
-                BlockedResourceReason.TrackingPath => Translator.Reader_Privacy_ResourceTrackingPath,
-                _ => Translator.Reader_Privacy_ResourceKnownTracker
-            };
-
             var count = group.Count();
-            var description = count > 1 ? string.Format(Translator.Reader_Privacy_ResourceCount, reasonText, count) : reasonText;
-
-            hosts.Add(new PrivacyBlockedHost(group.Key.Host, description, count));
+            hosts.Add(new PrivacyBlockedHost(group.Key.Host, GetTrackerDescription(group.Key.Reason, null, count), count));
         }
 
         return hosts;
+    }
+
+    private static List<PrivacyBlockedHost> GetBlockedTrackerHosts(MailTrackerReport report)
+        => report.Sources
+            .Where(static source => source.Blocked)
+            .Select(static source => new PrivacyBlockedHost(source.Host, GetTrackerDescription(source.Reason, source.Service, source.Count), source.Count))
+            .ToList();
+
+    private static string GetTrackerDescription(BlockedResourceReason reason, string? service, int count)
+    {
+        var reasonText = reason switch
+        {
+            BlockedResourceReason.TinyImage => Translator.Reader_Privacy_ResourceTinyImage,
+            BlockedResourceReason.HiddenImage => Translator.Reader_Privacy_ResourceHiddenImage,
+            BlockedResourceReason.TrackingPath => Translator.Reader_Privacy_ResourceTrackingPath,
+            _ => Translator.Reader_Privacy_ResourceKnownTracker
+        };
+
+        if (!string.IsNullOrWhiteSpace(service))
+            reasonText = string.Format(Translator.Reader_Privacy_ResourceService, service, reasonText);
+
+        return count > 1 ? string.Format(Translator.Reader_Privacy_ResourceCount, reasonText, count) : reasonText;
     }
 
     /// <summary>
@@ -380,7 +427,11 @@ public partial class MailRenderingPageViewModel
         var hasDomain = !string.IsNullOrEmpty(domain);
 
         PrivacyMenuItem LoadOnce(string hint, bool recommended = false)
-            => new(PrivacyMenuAction.LoadOnce, Translator.Reader_Privacy_LoadOnce, hint, WinoIconGlyph.ArrowClockwise, IsRecommended: recommended);
+            => new(PrivacyMenuAction.LoadOnce,
+                   Translator.Reader_Privacy_LoadOnce,
+                   GetLoadOnceMode() == RemoteContentMode.BlockTrackers ? string.Format(Translator.Reader_Privacy_TrackersStayBlocked, hint) : hint,
+                   WinoIconGlyph.ArrowClockwise,
+                   IsRecommended: recommended);
         PrivacyMenuItem LoadTrackersOnce()
             => new(PrivacyMenuAction.LoadTrackersOnce, Translator.Reader_Privacy_LoadThemOnce, Translator.Reader_Privacy_UntilWinoCloses, WinoIconGlyph.ArrowClockwise);
         PrivacyMenuItem BlockOnce()
@@ -392,6 +443,9 @@ public partial class MailRenderingPageViewModel
 
         if (isJunk)
         {
+            if (mode == RemoteContentMode.BlockTrackers && trackerCount > 0)
+                items.Add(LoadTrackersOnce());
+
             items.Add(mode == RemoteContentMode.BlockAll ? LoadOnce(Translator.Reader_Privacy_UntilWinoCloses) : BlockOnce());
         }
         else
@@ -415,6 +469,9 @@ public partial class MailRenderingPageViewModel
             else if (isTransient)
             {
                 var appliedRule = decision.Rule;
+
+                if (mode == RemoteContentMode.BlockTrackers && trackerCount > 0)
+                    items.Add(LoadTrackersOnce());
 
                 if (appliedRule != null)
                 {
@@ -468,7 +525,8 @@ public partial class MailRenderingPageViewModel
     [RelayCommand]
     private Task InvokePrivacyMenuItemAsync(PrivacyMenuItem? item) => item?.Action switch
     {
-        PrivacyMenuAction.LoadOnce or PrivacyMenuAction.LoadTrackersOnce => LoadOnceAsync(),
+        PrivacyMenuAction.LoadOnce => LoadOnceAsync(),
+        PrivacyMenuAction.LoadTrackersOnce => LoadTrackersOnceAsync(),
         PrivacyMenuAction.BlockOnce => BlockOnceAsync(),
         PrivacyMenuAction.AlwaysLoadFromAddress => AddSenderRuleAsync(new SenderRuleRequest(RemoteContentSenderPolicy.LoadEverything, RemoteContentRuleKind.Address)),
         PrivacyMenuAction.AlwaysLoadFromDomain => AddSenderRuleAsync(new SenderRuleRequest(RemoteContentSenderPolicy.LoadEverything, RemoteContentRuleKind.Domain)),
@@ -482,25 +540,33 @@ public partial class MailRenderingPageViewModel
     };
 
     /// <summary>
-    /// Loads everything for the open message until Wino closes. A message blocked by a Block rule
-    /// loads only for this render, so the rule applies again the next time it opens.
+    /// Loads the open message's remote content until Wino closes. Trackers stay blocked unless the user's mode
+    /// loads everything; "Load them once" loads them too. A message blocked by a Block rule loads only for this
+    /// render, so the rule applies again the next time it opens.
     /// </summary>
     [RelayCommand]
-    private Task LoadOnceAsync()
+    private Task LoadOnceAsync() => LoadOnceAsync(GetLoadOnceMode());
+
+    [RelayCommand]
+    private Task LoadTrackersOnceAsync() => LoadOnceAsync(RemoteContentMode.LoadEverything);
+
+    private RemoteContentMode GetLoadOnceMode()
+        => PreferencesService.RemoteContentMode == RemoteContentMode.LoadEverything
+            ? RemoteContentMode.LoadEverything
+            : RemoteContentMode.BlockTrackers;
+
+    private Task LoadOnceAsync(RemoteContentMode mode)
     {
         var decision = CurrentDecision;
 
         if (decision?.Rule is { Policy: RemoteContentSenderPolicy.Block } &&
             decision.Reason is RemoteContentDecisionReason.AddressRule or RemoteContentDecisionReason.DomainRule)
         {
-            return RerenderForPrivacyAsync(RemoteContentMode.LoadEverything);
+            return RerenderForPrivacyAsync(mode);
         }
 
-        return SetSessionOverrideAsync(RemoteContentMode.LoadEverything);
+        return SetSessionOverrideAsync(mode);
     }
-
-    [RelayCommand]
-    private Task LoadTrackersOnceAsync() => LoadOnceAsync();
 
     [RelayCommand]
     private Task BlockOnceAsync() => SetSessionOverrideAsync(RemoteContentMode.BlockAll);
@@ -641,3 +707,6 @@ public partial class MailRenderingPageViewModel
 
 /// <summary>A sender rule the reader creates for the open message's sender address or domain.</summary>
 public sealed record SenderRuleRequest(RemoteContentSenderPolicy Policy, RemoteContentRuleKind Kind);
+
+/// <summary>What the privacy state was last built from, so a later tracker report can rebuild it.</summary>
+internal sealed record PrivacyRenderState(MailRenderModel RenderModel, RemoteContentDecision Decision, bool IsJunk, bool IsTransient, int RenderVersion, MailTrackerReport? Trackers);

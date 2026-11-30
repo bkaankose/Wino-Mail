@@ -444,6 +444,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Links": "Remove tracking parameters from links", "Confirm before opening links", and "Open links in" (a browser per account).
   - "Always show the sender's address next to their name".
   - Junk always blocks all remote content.
+  - In a message, the shield button shows how many trackers were blocked and lists the sites they came from, with the tracking service when it is known. "Load once" loads the images but keeps trackers blocked (unless the mode is "Load everything"); "Load them once" loads the trackers too.
 - **Where:** All platforms: Settings > Mail > Privacy & security, and > "Sender rules".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/PrivacySecurityPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/RemoteContentRulesPage.xaml`

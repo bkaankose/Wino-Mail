@@ -165,6 +165,7 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
         _presentation.Insights = ToInsightKinds(options);
         _presentation.Languages = DateLanguages;
         _presentation.ApplyTo(_view);
+        BeginTrackerReport();
         WatchInsights();
 
         // A re-render of the open message (another remote content mode) keeps its content and its scroll position.
@@ -244,7 +245,9 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
 
         LogRender(request.MimePath, result, content, loadMilliseconds, firstFrameMilliseconds);
 
-        return CreateRenderModel(options, content.Analysis, result, accessibleText);
+        var model = CreateRenderModel(options, content.Analysis, result, accessibleText);
+        EndTrackerReport(model, result.Trackers);
+        return model;
     }
 
     /// <summary>
@@ -322,6 +325,8 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
     {
         if (_reportedInsights is not null)
             ResetInsights();
+
+        BeginTrackerReport();
 
         _content?.Dispose();
         _content = null;
