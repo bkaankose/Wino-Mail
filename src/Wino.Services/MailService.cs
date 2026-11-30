@@ -49,6 +49,7 @@ public partial class MailService : BaseDatabaseService, IMailService
     private readonly IMailCategoryService _mailCategoryService;
     private readonly IMailSnoozeService _mailSnoozeService;
     private readonly IScheduledSendService _scheduledSends;
+    private readonly IMailFollowUpService _followUps;
     private readonly IMailProviderRegistry _providers;
     private readonly IWinoAccountProfileService _winoAccountProfileService;
     private readonly IMailIntelligenceStore _localIntelligenceStore;
@@ -71,8 +72,10 @@ public partial class MailService : BaseDatabaseService, IMailService
                        DraftUpdateRegistry draftUpdates = null,
                        IRecipientHistoryService recipientHistoryService = null,
                        IMailSnoozeService mailSnoozeService = null,
-                       IScheduledSendService scheduledSends = null) : base(databaseService, messenger)
+                       IScheduledSendService scheduledSends = null,
+                       IMailFollowUpService followUps = null) : base(databaseService, messenger)
     {
+        _followUps = followUps;
         _scheduledSends = scheduledSends;
         _mailSnoozeService = mailSnoozeService;
         _providers = providers;
@@ -324,6 +327,38 @@ public partial class MailService : BaseDatabaseService, IMailService
         if (options.IsSearch || (!_mailSnoozeService.HasAny && !options.IsSnoozedView)) return options;
 
         return options with { SnoozeNowUtc = DateTime.UtcNow };
+    }
+
+    /// <summary>
+    /// The sent mails of conversations back as a follow-up, for an Inbox list. A new conversation the user started has
+    /// no Inbox mail, so the folder query cannot find it; the follow-up joins the Back from snooze group of the Inbox.
+    /// </summary>
+    private async Task<List<MailCopy>> FetchDueFollowUpSentMailsAsync(MailListInitializationOptions options)
+    {
+        if (options.SnoozeNowUtc is not { } nowUtc || options.IsSnoozedView || options.IsSearch || options.IsCategoryView
+            || options.FilterType != FilterOptionType.All || options.SenderKind != MailSenderKind.Any)
+        {
+            return [];
+        }
+
+        var inboxAccountIds = options.Folders
+            .Where(folder => folder?.SpecialFolderType == SpecialFolderType.Inbox)
+            .Select(folder => folder.MailAccountId)
+            .Distinct()
+            .ToList();
+        if (inboxAccountIds.Count == 0) return [];
+
+        var accountPlaceholders = string.Join(",", inboxAccountIds.Select(_ => "?"));
+        var parameters = new List<object>(inboxAccountIds.Count + 2);
+        parameters.AddRange(inboxAccountIds.Select(id => (object)id));
+        parameters.Add((int)SpecialFolderType.Sent);
+        parameters.Add(nowUtc);
+
+        return await Connection.QueryAsync<MailCopy>(
+            "SELECT MailCopy.* FROM MailCopy INNER JOIN MailItemFolder ON MailCopy.FolderId = MailItemFolder.Id " +
+            $"WHERE MailItemFolder.MailAccountId IN ({accountPlaceholders}) AND MailItemFolder.SpecialFolderType = ? AND MailCopy.IsDraft = 0 " +
+            $"AND EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.Kind = {(int)MailSnoozeKind.FollowUp} AND MailSnooze.SnoozedUntilUtc <= ? AND {SnoozeMatchClause})",
+            [.. parameters]).ConfigureAwait(false);
     }
 
     private static (string Query, object[] Parameters) BuildMailFetchQuery(
@@ -704,6 +739,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                 pinnedOnly: true,
                 includeExistingUniqueIds: false);
             pinned = await Connection.QueryAsync<MailCopy>(pinnedQuery, pinnedParameters).ConfigureAwait(false);
+            pinned.AddRange(await FetchDueFollowUpSentMailsAsync(options).ConfigureAwait(false));
             cancellationToken.ThrowIfCancellationRequested();
         }
 
@@ -776,6 +812,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             pinnedOnly: true,
             includeExistingUniqueIds: false);
         var pinned = await Connection.QueryAsync<MailCopy>(query, parameters).ConfigureAwait(false);
+        pinned.AddRange(await FetchDueFollowUpSentMailsAsync(options).ConfigureAwait(false));
         return await ExpandAndHydrateAsync(
             pinned,
             options,
@@ -1958,6 +1995,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         mailCopyToInsert.AssignedFolder = localFolder;
 
         var addedMail = await InsertMailAsync(mailCopyToInsert, reportUiChange: false).ConfigureAwait(false);
+        await ObserveFollowUpAsync(addedMail).ConfigureAwait(false);
         return (addedMail, removedMail);
     }
 
@@ -2072,6 +2110,7 @@ public partial class MailService : BaseDatabaseService, IMailService
 
         await Task.WhenAll(mimeSaveTask, insertMailTask).ConfigureAwait(false);
         await _sentMailReceiptService.TrackSentMailAsync(mailCopy, mimeMessage).ConfigureAwait(false);
+        await ObserveFollowUpAsync(mailCopy).ConfigureAwait(false);
         await _sentMailReceiptService.ProcessIncomingReceiptAsync(mailCopy, mimeMessage).ConfigureAwait(false);
         await RecordRecipientHistoryAsync(account, mailCopy, package).ConfigureAwait(false);
     }
@@ -2202,6 +2241,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         {
             await ReplaceMailCategoriesForPackageAsync(accountId, pendingInsert.MailCopy, pendingInsert.Package).ConfigureAwait(false);
             await _sentMailReceiptService.TrackSentMailAsync(pendingInsert.MailCopy, pendingInsert.MimeMessage).ConfigureAwait(false);
+            await ObserveFollowUpAsync(pendingInsert.MailCopy).ConfigureAwait(false);
             await _sentMailReceiptService.ProcessIncomingReceiptAsync(pendingInsert.MailCopy, pendingInsert.MimeMessage).ConfigureAwait(false);
         }
 
@@ -2209,6 +2249,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         {
             await ReplaceMailCategoriesForPackageAsync(accountId, pendingUpdate.MailCopy, pendingUpdate.Package).ConfigureAwait(false);
             await _sentMailReceiptService.TrackSentMailAsync(pendingUpdate.MailCopy, pendingUpdate.MimeMessage).ConfigureAwait(false);
+            await ObserveFollowUpAsync(pendingUpdate.MailCopy).ConfigureAwait(false);
             await _sentMailReceiptService.ProcessIncomingReceiptAsync(pendingUpdate.MailCopy, pendingUpdate.MimeMessage).ConfigureAwait(false);
         }
 
@@ -2300,6 +2341,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                 existingMailCopy: existingCopyItem).ConfigureAwait(false);
             await ReplaceMailCategoriesForPackageAsync(accountId, mailCopy, package).ConfigureAwait(false);
             await _sentMailReceiptService.TrackSentMailAsync(mailCopy, mimeMessage).ConfigureAwait(false);
+            await ObserveFollowUpAsync(mailCopy).ConfigureAwait(false);
             await _sentMailReceiptService.ProcessIncomingReceiptAsync(mailCopy, mimeMessage).ConfigureAwait(false);
 
             return false;
@@ -2315,6 +2357,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             await InsertMailAsync(mailCopy, reportUiChange: !package.SuppressUiChange).ConfigureAwait(false);
             await ReplaceMailCategoriesForPackageAsync(accountId, mailCopy, package).ConfigureAwait(false);
             await _sentMailReceiptService.TrackSentMailAsync(mailCopy, mimeMessage).ConfigureAwait(false);
+            await ObserveFollowUpAsync(mailCopy).ConfigureAwait(false);
             await _sentMailReceiptService.ProcessIncomingReceiptAsync(mailCopy, mimeMessage).ConfigureAwait(false);
 
             if (isFirstCopyForHistory)
@@ -3192,6 +3235,21 @@ SELECT EXISTS(
         var addedMails = onlineArchiveIdSet.Except(localArchiveIdSet).ToArray();
 
         return new GmailArchiveComparisonResult(addedMails, removedMails);
+    }
+
+    /// <summary>Lets the follow-up reminders see a stored mail. A failure there never fails the synchronization that stored it.</summary>
+    private async Task ObserveFollowUpAsync(MailCopy mailCopy)
+    {
+        if (_followUps == null || mailCopy == null) return;
+
+        try
+        {
+            await _followUps.ObserveStoredMailAsync(mailCopy).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Could not check a stored mail against the follow-up reminders.");
+        }
     }
 
     private async Task<HashSet<string>> GetOwnAddressesAsync(MailAccount account)

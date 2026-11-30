@@ -44,6 +44,8 @@ public static class MailOperationDisplay
         MailOperation.StopIgnoring => Translator.MailOperation_StopIgnoring,
         MailOperation.BlockSender => Translator.MailOperation_BlockSender,
         MailOperation.UnblockSender => Translator.MailOperation_UnblockSender,
+        MailOperation.FollowUp => Translator.MailOperation_FollowUp,
+        MailOperation.CancelFollowUp => Translator.MailOperation_CancelFollowUp,
         _ => string.Empty
     };
 
@@ -78,6 +80,7 @@ public static class MailOperationDisplay
         MailOperation.Snooze or MailOperation.Unsnooze => WinoIconGlyph.Clock,
         MailOperation.StopIgnoring => WinoIconGlyph.Alert,
         MailOperation.BlockSender or MailOperation.UnblockSender => WinoIconGlyph.MailBlocked,
+        MailOperation.FollowUp or MailOperation.CancelFollowUp => WinoIconGlyph.Reminder,
         _ => WinoIconGlyph.None
     };
 

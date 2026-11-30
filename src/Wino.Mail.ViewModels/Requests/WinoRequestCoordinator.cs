@@ -34,7 +34,8 @@ public sealed class WinoRequestCoordinator(
     IAccountService accountService,
     Links.ConnectedItemsCoordinator? connectedItems = null,
     MailTriageCoordinator? triage = null,
-    IMailSnoozeService? snoozeService = null)
+    IMailSnoozeService? snoozeService = null,
+    IMailFollowUpService? followUps = null)
 {
     private static readonly WinoRequestDelegationResult Cancelled = new(0, null);
 
@@ -284,6 +285,8 @@ public sealed class WinoRequestCoordinator(
     /// <summary>A conversation that leaves its folder (archived, deleted, moved) also leaves the Back from snooze group.</summary>
     private async Task DropSnoozesOfMovedMailAsync(MailOperationPreperationRequest request)
     {
+        await CancelFollowUpsOfDeletedMailAsync(request);
+
         if (snoozeService is null || !snoozeService.HasAny) return;
 
         if (request.Action is not (MailOperation.Archive or MailOperation.SoftDelete or MailOperation.HardDelete
@@ -299,6 +302,23 @@ public sealed class WinoRequestCoordinator(
         catch (Exception ex)
         {
             Log.Warning(ex, "Could not remove the snooze of mail that left its folder.");
+        }
+    }
+
+    /// <summary>A sent message the user deletes or marks as junk needs no reminder any more.</summary>
+    private async Task CancelFollowUpsOfDeletedMailAsync(MailOperationPreperationRequest request)
+    {
+        if (followUps is null || !followUps.HasAny) return;
+
+        if (request.Action is not (MailOperation.SoftDelete or MailOperation.HardDelete or MailOperation.MoveToJunk)) return;
+
+        try
+        {
+            await followUps.CancelAsync(request.MailItems);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not remove the follow-up reminder of deleted mail.");
         }
     }
 

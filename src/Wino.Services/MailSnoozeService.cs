@@ -93,16 +93,21 @@ public sealed class MailSnoozeService : BaseDatabaseService, IMailSnoozeService,
         if (snooze == null) return null;
 
         var matchClause = string.IsNullOrWhiteSpace(snooze.ThreadId) ? "MailCopy.Id = ?" : "MailCopy.ThreadId = ?";
+
+        // A follow-up is about the user's own sent message, which may be the only mail of its conversation.
+        var excludedTypes = snooze.Kind == MailSnoozeKind.FollowUp
+            ? new[] { SpecialFolderType.Deleted, SpecialFolderType.Junk, SpecialFolderType.Draft }
+            : new[] { SpecialFolderType.Deleted, SpecialFolderType.Junk, SpecialFolderType.Sent, SpecialFolderType.Draft };
+        var placeholders = string.Join(", ", excludedTypes.Select(_ => "?"));
+        var parameters = new List<object> { snooze.MailAccountId };
+        parameters.AddRange(excludedTypes.Select(type => (object)(int)type));
+        parameters.Add((object?)snooze.ThreadId ?? snooze.MailCopyId ?? string.Empty);
+
         var mails = await Connection.QueryAsync<MailCopy>(
             "SELECT MailCopy.* FROM MailCopy INNER JOIN MailItemFolder ON MailCopy.FolderId = MailItemFolder.Id " +
-            $"WHERE MailItemFolder.MailAccountId = ? AND MailItemFolder.SpecialFolderType NOT IN (?, ?, ?, ?) AND MailCopy.IsDraft = 0 AND {matchClause} " +
+            $"WHERE MailItemFolder.MailAccountId = ? AND MailItemFolder.SpecialFolderType NOT IN ({placeholders}) AND MailCopy.IsDraft = 0 AND {matchClause} " +
             "ORDER BY MailCopy.CreationDate DESC LIMIT 1",
-            snooze.MailAccountId,
-            (int)SpecialFolderType.Deleted,
-            (int)SpecialFolderType.Junk,
-            (int)SpecialFolderType.Sent,
-            (int)SpecialFolderType.Draft,
-            (object?)snooze.ThreadId ?? snooze.MailCopyId ?? string.Empty).ConfigureAwait(false);
+            [.. parameters]).ConfigureAwait(false);
 
         return mails.Count > 0 ? mails[0].UniqueId : null;
     }
@@ -224,6 +229,44 @@ public sealed class MailSnoozeService : BaseDatabaseService, IMailSnoozeService,
             rows = _rows.Where(row => row.MailAccountId == accountId && string.Equals(row.ThreadId, threadId, StringComparison.Ordinal)).ToList();
 
         await RemoveAsync(rows, MailSnoozeChangeReason.Ended).ConfigureAwait(false);
+    }
+
+    public async Task<MailSnooze?> WakeForFollowUpAsync(Guid accountId, string? threadId, string? mailCopyId)
+    {
+        if (accountId == Guid.Empty || (string.IsNullOrWhiteSpace(threadId) && string.IsNullOrWhiteSpace(mailCopyId))) return null;
+
+        await InitializeAsync().ConfigureAwait(false);
+
+        var hasThread = !string.IsNullOrWhiteSpace(threadId);
+        var now = DateTime.UtcNow;
+        MailSnooze row;
+        lock (_rowsLock)
+        {
+            var existing = _rows.FirstOrDefault(candidate => candidate.MailAccountId == accountId && (hasThread
+                ? string.Equals(candidate.ThreadId, threadId, StringComparison.Ordinal)
+                : string.IsNullOrWhiteSpace(candidate.ThreadId) && string.Equals(candidate.MailCopyId, mailCopyId, StringComparison.Ordinal)));
+            if (existing != null) return Copy(existing);
+
+            row = new MailSnooze
+            {
+                Id = Guid.NewGuid(),
+                MailAccountId = accountId,
+                ThreadId = hasThread ? threadId : null,
+                MailCopyId = hasThread ? null : mailCopyId,
+                // Not later than the last wake check, so the wake timer does not report this row as woken a second time.
+                SnoozedUntilUtc = now < _lastWakeCheckUtc ? now : _lastWakeCheckUtc,
+                CreatedAtUtc = now,
+                Kind = MailSnoozeKind.FollowUp
+            };
+        }
+
+        await Connection.InsertAsync(row, typeof(MailSnooze)).ConfigureAwait(false);
+        lock (_rowsLock)
+            _rows.Add(row);
+
+        _logger.Information("A sent message got no reply; its conversation is back.");
+        ReportUIChange(new MailSnoozeChanged(MailSnoozeChangeReason.Woke, [Copy(row)]));
+        return Copy(row);
     }
 
     public async Task RemoveOrphansAsync()

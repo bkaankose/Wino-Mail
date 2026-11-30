@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Serilog;
+using Wino.Core.Domain.Entities.Mail;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.NotificationHost.Contracts;
@@ -68,11 +70,32 @@ public sealed class MailSnoozeToastScheduler : IRecipient<MailSnoozeChanged>
 
     public void Receive(MailSnoozeChanged message)
     {
-        // A wake changes nothing Windows has planned.
+        // A wake changes nothing Windows has planned. A follow-up is created already due, so Windows never had it
+        // planned; it is shown from here, while Wino runs.
         if (message.Reason == MailSnoozeChangeReason.Woke)
+        {
+            foreach (var row in message.Rows.Where(static row => row.Kind == MailSnoozeKind.FollowUp))
+            {
+                _ = ShowFollowUpAsync(row);
+            }
+
             return;
+        }
 
         _ = ReplanAsync();
+    }
+
+    private async Task ShowFollowUpAsync(MailSnooze row)
+    {
+        try
+        {
+            if (await _snoozeService.GetRepresentativeMailIdAsync(row).ConfigureAwait(false) is { } mailUniqueId)
+                await _notificationBuilder.CreateMailFollowUpNotificationAsync(mailUniqueId, $"mail-followup-{row.Id:N}").ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Could not show the no-reply notification of a follow-up.");
+        }
     }
 
     public async Task ReplanAsync()

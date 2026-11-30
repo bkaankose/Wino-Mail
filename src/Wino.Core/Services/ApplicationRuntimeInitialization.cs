@@ -24,7 +24,8 @@ public sealed class ApplicationRuntimeInitialization(
     Func<IAppPolicyAcceptanceSyncService?>? policySync = null,
     Func<IEnumerable<IStartupInitializer>>? startupInitializers = null,
     Func<ICredentialStoreMigrationService?>? credentialMigration = null,
-    Func<ScheduledSendDispatcher>? scheduledSends = null)
+    Func<ScheduledSendDispatcher>? scheduledSends = null,
+    Func<IMailFollowUpService>? followUps = null)
 {
     private int _completedStep;
     private bool _startupInitializersCompleted;
@@ -84,7 +85,8 @@ public sealed class ApplicationRuntimeInitialization(
     public Task RunBackgroundStartupAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.WhenAll(_entitlementRefresh, pictures().BackfillAsync(), StartPushRelayAsync(cancellationToken), StartScheduledSendsAsync());
+        return Task.WhenAll(_entitlementRefresh, pictures().BackfillAsync(), StartPushRelayAsync(cancellationToken), StartScheduledSendsAsync(),
+            StartFollowUpsAsync());
     }
 
     private async Task StartScheduledSendsAsync()
@@ -99,6 +101,23 @@ public sealed class ApplicationRuntimeInitialization(
         catch (Exception ex)
         {
             Serilog.Log.Warning(ex, "Scheduled sends could not start.");
+        }
+    }
+
+    private async Task StartFollowUpsAsync()
+    {
+        if (followUps is null)
+            return;
+
+        try
+        {
+            var service = followUps();
+            await service.InitializeAsync();
+            await service.RemoveOrphansAsync();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Follow-up reminders could not start.");
         }
     }
 

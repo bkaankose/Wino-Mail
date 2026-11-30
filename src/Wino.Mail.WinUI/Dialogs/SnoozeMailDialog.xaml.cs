@@ -24,30 +24,43 @@ public sealed partial class SnoozeDialogPreset
 }
 
 /// <summary>
-/// Asks until when a conversation is snoozed, or when a draft is sent later. A preset row closes the dialog at once;
-/// the primary button takes the picked date and time, which must lie in the future.
+/// Asks until when a conversation is snoozed, when a draft is sent later, or by when a sent message should get a reply.
+/// A preset row closes the dialog at once; the primary button takes the picked date and time, which must lie in the
+/// future.
 /// </summary>
 public sealed partial class SnoozeMailDialog : ContentDialog
 {
     private readonly bool _startAtCustomTime;
 
-    public SnoozeMailDialog(bool startAtCustomTime, string? dialogTitle = null, string? confirmButtonText = null)
+    public SnoozeMailDialog(bool startAtCustomTime, string? dialogTitle = null, string? confirmButtonText = null, bool isFollowUp = false)
     {
         _startAtCustomTime = startAtCustomTime;
         DialogTitle = dialogTitle ?? Translator.MailSnooze_DialogTitle;
         ConfirmButtonText = confirmButtonText ?? Translator.MailOperation_Snooze;
 
         var now = DateTime.Now;
-        foreach (var preset in SnoozePresets.ForMail(now))
+        if (isFollowUp)
         {
-            Presets.Add(new SnoozeDialogPreset(preset.Title, preset.Local, now));
+            foreach (var preset in FollowUpPresets.For(now))
+            {
+                Presets.Add(new SnoozeDialogPreset(preset.Title, preset.Local, now));
+            }
+        }
+        else
+        {
+            foreach (var preset in SnoozePresets.ForMail(now))
+            {
+                Presets.Add(new SnoozeDialogPreset(preset.Title, preset.Local, now));
+            }
         }
 
         InitializeComponent();
 
-        var tomorrowMorning = SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.AddDays(1);
-        SnoozeDatePicker.Date = new DateTimeOffset(tomorrowMorning.Date);
-        SnoozeTimePicker.Time = tomorrowMorning.TimeOfDay;
+        var initial = isFollowUp
+            ? now.AddDays(3)
+            : SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.AddDays(1);
+        SnoozeDatePicker.Date = new DateTimeOffset(initial.Date);
+        SnoozeTimePicker.Time = isFollowUp ? new TimeSpan(initial.Hour, initial.Minute, 0) : initial.TimeOfDay;
     }
 
     internal List<SnoozeDialogPreset> Presets { get; } = [];

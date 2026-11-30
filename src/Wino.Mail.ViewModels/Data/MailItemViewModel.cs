@@ -79,30 +79,53 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
     /// <summary>The wake time while the conversation is snoozed; null when it is not snoozed or has come back.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSnoozed))]
+    [NotifyPropertyChangedFor(nameof(HasTimeIndicator))]
     [NotifyPropertyChangedFor(nameof(SnoozeIndicatorText))]
     public partial DateTime? SnoozedUntilUtc { get; set; }
 
     /// <summary>The conversation's snooze time came and the user has not opened or hidden it yet.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSnoozed))]
+    [NotifyPropertyChangedFor(nameof(HasTimeIndicator))]
     [NotifyPropertyChangedFor(nameof(SnoozeIndicatorText))]
     public partial bool IsBackFromSnooze { get; set; }
 
+    /// <summary>The conversation is back because nobody replied to the user's sent message by its reminder time.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SnoozeIndicatorText))]
+    public partial bool IsFollowUpDue { get; set; }
+
+    /// <summary>When Wino reminds the user if nobody replies to this sent message; null when there is no reminder.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTimeIndicator))]
+    [NotifyPropertyChangedFor(nameof(SnoozeIndicatorText))]
+    public partial DateTime? FollowUpDueAtUtc { get; set; }
+
     public bool IsSnoozed => SnoozedUntilUtc.HasValue || IsBackFromSnooze;
+
+    /// <summary>The row shows the clock: a snooze, a conversation back from one, or a reminder waiting for a reply.</summary>
+    public bool HasTimeIndicator => IsSnoozed || FollowUpDueAtUtc.HasValue;
 
     /// <summary>The conversation is ignored: its replies are archived and marked as read when they arrive.</summary>
     [ObservableProperty]
     public partial bool IsIgnoredThread { get; set; }
 
     public string SnoozeIndicatorText => IsBackFromSnooze
-        ? Translator.MailListGroup_BackFromSnooze
+        ? IsFollowUpDue ? Translator.MailFollowUp_NoReplyYet : Translator.MailListGroup_BackFromSnooze
         : SnoozedUntilUtc is { } untilUtc
             ? string.Format(Translator.MailSnooze_UntilFormat, Wino.Core.Domain.Models.Reminders.SnoozePresets.FormatShort(untilUtc.ToLocalTime(), DateTime.Now))
-            : string.Empty;
+            : FollowUpDueAtUtc is { } followUpUtc
+                ? string.Format(Translator.MailFollowUp_PendingFormat, Wino.Core.Domain.Models.Reminders.SnoozePresets.FormatShort(DateTime.SpecifyKind(followUpUtc, DateTimeKind.Utc).ToLocalTime(), DateTime.Now))
+                : string.Empty;
+
+    /// <summary>Shows the reminder waiting on this sent message, or clears it for a null row.</summary>
+    public void ApplyFollowUp(MailFollowUpReminder followUp) => FollowUpDueAtUtc = followUp?.DueAtUtc;
 
     /// <summary>Shows the snooze state of the conversation's row, or clears it for a null row.</summary>
     public void ApplySnooze(MailSnooze snooze, DateTime nowUtc)
     {
+        IsFollowUpDue = snooze?.Kind == MailSnoozeKind.FollowUp && snooze.IsDue(nowUtc);
+
         if (snooze == null)
         {
             SnoozedUntilUtc = null;

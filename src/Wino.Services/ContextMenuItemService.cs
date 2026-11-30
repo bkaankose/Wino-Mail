@@ -18,7 +18,8 @@ public class ContextMenuItemService(
     IMailSnoozeService snoozeService = null,
     IPlatformCapabilities capabilities = null,
     IIgnoredThreadService ignoredThreads = null,
-    ISenderBlockService senderBlocks = null) : IContextMenuItemService
+    ISenderBlockService senderBlocks = null,
+    IMailFollowUpService followUps = null) : IContextMenuItemService
 {
     public virtual IEnumerable<FolderOperationMenuItem> GetFolderContextMenuActions(bool isSticky, bool isSystemFolder, bool canRenameAndDelete = true, bool canCreateSubFolder = true, bool canEmpty = true)
     {
@@ -133,6 +134,7 @@ public class ContextMenuItemService(
         }
 
         AddSnoozeActions(operationList, selectedItems, isSecondary: false);
+        AddFollowUpActions(operationList, selectedItems, isSecondary: false);
 
         if (!isDraftOrSent)
             AddIgnoreAction(operationList, selectedItems, isSecondary: false);
@@ -216,6 +218,7 @@ public class ContextMenuItemService(
         AddBlockSenderAction(actionList, new[] { mailItem }, isSecondary: true);
 
         AddSnoozeActions(actionList, new[] { mailItem }, isSecondary: true);
+        AddFollowUpActions(actionList, new[] { mailItem }, isSecondary: true);
 
         if (!mailItem.IsDraft && mailItem.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Sent or SpecialFolderType.Draft))
             AddIgnoreAction(actionList, new[] { mailItem }, isSecondary: true);
@@ -250,6 +253,30 @@ public class ContextMenuItemService(
 
         if (snoozable.All(item => snoozeService.Find(item) != null))
             operationList.Add(MailOperationMenuItem.Create(MailOperation.Unsnooze, true, isSecondary));
+    }
+
+    /// <summary>
+    /// Remind me if no reply for the user's own sent mail, and Cancel reminder when every selected sent mail has one.
+    /// Offered only where the head can ask for the time and notify; disabled for mail without a Message-ID to watch.
+    /// </summary>
+    private void AddFollowUpActions(List<MailOperationMenuItem> operationList, IReadOnlyCollection<MailCopy> selectedItems, bool isSecondary)
+    {
+        if (capabilities?.MailFollowUp != true || followUps == null || selectedItems.Count == 0)
+            return;
+
+        var sentMails = selectedItems
+            .Where(item => !item.IsDraft
+                && item.AssignedAccount is { } account
+                && (item.AssignedFolder?.SpecialFolderType == SpecialFolderType.Sent || IsOwnMail(item, account))
+                && item.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Draft or SpecialFolderType.Deleted or SpecialFolderType.Junk))
+            .ToList();
+        if (sentMails.Count == 0)
+            return;
+
+        operationList.Add(MailOperationMenuItem.Create(MailOperation.FollowUp, sentMails.Any(static item => !string.IsNullOrWhiteSpace(item.MessageId)), isSecondary));
+
+        if (sentMails.All(item => followUps.Find(item) != null))
+            operationList.Add(MailOperationMenuItem.Create(MailOperation.CancelFollowUp, true, isSecondary));
     }
 
     /// <summary>

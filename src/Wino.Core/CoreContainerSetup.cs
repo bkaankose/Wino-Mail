@@ -71,7 +71,8 @@ public static class CoreContainerSetup
             () => provider.GetService<IAppPolicyAcceptanceSyncService>(),
             () => provider.GetServices<IStartupInitializer>(),
             () => provider.GetService<ICredentialStoreMigrationService>(),
-            () => provider.GetRequiredService<ScheduledSendDispatcher>()));
+            () => provider.GetRequiredService<ScheduledSendDispatcher>(),
+            () => provider.GetRequiredService<IMailFollowUpService>()));
         services.AddSingleton<IApplicationRuntime>(provider => new ApplicationRuntime(
             provider.GetRequiredService<ISynchronizationManager>(),
             provider.GetRequiredService<IAccountService>(),

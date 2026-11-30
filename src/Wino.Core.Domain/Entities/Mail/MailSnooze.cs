@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using SQLite;
+using Wino.Core.Domain.Enums;
 
 namespace Wino.Core.Domain.Entities.Mail;
 
@@ -29,6 +30,9 @@ public class MailSnooze
 
     /// <summary>When a head without an operating-system schedule showed the wake notification.</summary>
     public DateTime? NotifiedAtUtc { get; set; }
+
+    /// <summary>A follow-up row brings back a sent message nobody replied to; it is created already due.</summary>
+    public MailSnoozeKind Kind { get; set; }
 
     public MailSnooze Clone() => (MailSnooze)MemberwiseClone();
 

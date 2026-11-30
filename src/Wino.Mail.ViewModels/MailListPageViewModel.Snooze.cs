@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
@@ -109,6 +110,27 @@ public partial class MailListPageViewModel
         }
     }
 
+    /// <summary>
+    /// A follow-up brought a sent mail into a folder it is not in; once the follow-up ends, a conversation with no mail of
+    /// its own in the folder leaves the list.
+    /// </summary>
+    private async Task RemoveFollowUpSentRowsAsync(IBaseFolderMenuItem folder, List<MailCopy> matched)
+    {
+        if (matched.Count == 0) return;
+
+        var folderIds = folder.HandlingFolders.Select(handlingFolder => handlingFolder.Id).ToHashSet();
+        var foreign = matched
+            .Where(mail => !folderIds.Contains(mail.FolderId))
+            .Where(mail => !matched.Any(other => folderIds.Contains(other.FolderId)
+                && MailConversationIdentity.AccountId(other) == MailConversationIdentity.AccountId(mail)
+                && !string.IsNullOrWhiteSpace(mail.ThreadId)
+                && string.Equals(other.ThreadId, mail.ThreadId, StringComparison.Ordinal)))
+            .ToList();
+
+        if (foreign.Count > 0)
+            await MailCollection.RemoveRangeAsync(foreign);
+    }
+
     public async void Receive(MailSnoozeChanged message)
     {
         try
@@ -173,6 +195,11 @@ public partial class MailListPageViewModel
                 await InitializeFolderAsync();
                 break;
         }
+
+        // Unsnoozed and Ended reload the folder above, and the reloaded list no longer carries the sent mail.
+        if (message.Reason is MailSnoozeChangeReason.Cleared or MailSnoozeChangeReason.Dropped && !isSnoozedView && !isSearch
+            && message.Rows.Any(static row => row.Kind == MailSnoozeKind.FollowUp))
+            await RemoveFollowUpSentRowsAsync(folder, matched);
 
         await ExecuteUIThread(NotifyItemFoundState);
     }

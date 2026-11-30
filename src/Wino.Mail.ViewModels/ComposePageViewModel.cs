@@ -259,8 +259,10 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                                 IWinoIntelligenceCoordinator intelligenceCoordinator = null,
                                 ISignatureService signatureService = null,
                                 IMailProviderRegistry providerRegistry = null,
-                                IScheduledSendService scheduledSendService = null) : base(messenger)
+                                IScheduledSendService scheduledSendService = null,
+                                IMailFollowUpService followUpService = null) : base(messenger)
     {
+        _followUpService = followUpService;
         _scheduledSendService = scheduledSendService;
         _signatureService = signatureService;
         _providerRegistry = providerRegistry;
@@ -611,6 +613,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                 IsDraftBusy = true;
             });
 
+            await ApplyOutgoingFollowUpAsync(assignedAccount.Id, CurrentMailDraftItem.MailCopy.ThreadId, deferredSendUtc ?? DateTime.UtcNow);
             await _worker.ExecuteAsync(draftSendPreparationRequest);
             return true;
         }
@@ -618,6 +621,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         {
             await ExecuteUIThread(() => IsDraftBusy = false);
             isUpdatingMimeBlocked = false;
+
+            if (ComposingAccount is { } failedAccount)
+                await CancelOutgoingFollowUpAsync(failedAccount.Id);
 
             // Stopping the draft updates dropped the pending server update, and S/MIME replaced the body in place.
             await UpdateMimeChangesAsync().ConfigureAwait(false);
@@ -1482,6 +1488,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         IsDraftSyncFailed = value?.MailCopy?.IsDraftSyncFailed == true;
         OnPropertyChanged(nameof(DraftSyncErrorMessage));
         ApplyScheduledSend(value == null ? null : _scheduledSendService?.Find(value.UniqueId));
+        ResetFollowUpForDraft(value?.UniqueId);
 
         // A rewrite belongs to the draft it was made from.
         RewriteSession.Reset();

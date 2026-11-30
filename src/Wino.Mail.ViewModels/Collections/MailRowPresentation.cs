@@ -141,7 +141,7 @@ public static class MailRowPresentation
         if (item.IsDraft) accessible.Add(Translator.Draft);
         if (threadCount > 1) accessible.Add(threadCount.ToString(Culture));
 
-        var snoozed = leaves.FirstOrDefault(static leaf => leaf.IsSnoozed);
+        var snoozed = leaves.FirstOrDefault(static leaf => leaf.IsSnoozed) ?? leaves.FirstOrDefault(static leaf => leaf.HasTimeIndicator);
         var snoozeText = snoozed?.SnoozeIndicatorText ?? string.Empty;
         if (snoozeText.Length > 0) accessible.Add(snoozeText);
         if (leaves.FirstOrDefault(static leaf => leaf.IsSendScheduled)?.ScheduledSendIndicatorText is { Length: > 0 } scheduledText)

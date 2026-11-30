@@ -84,5 +84,8 @@ public interface INotificationBuilder
     /// Shows that a WinoRelay test push reached this device. Platforms without a push channel keep the default no-op.
     /// </summary>
     Task CreateLiveNotificationsTestNotificationAsync() => Task.CompletedTask;
+
+    /// <summary>Shows that nobody replied to a sent message by its reminder time. Platforms without it keep the default no-op.</summary>
+    Task CreateMailFollowUpNotificationAsync(Guid mailUniqueId, string tag) => Task.CompletedTask;
 }
 

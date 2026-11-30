@@ -49,6 +49,13 @@ public interface IMailDialogService : IDialogServiceBase
     Task<DateTime?> ShowSendLaterDialogAsync() => Task.FromResult<DateTime?>(null);
 
     /// <summary>
+    /// Asks when to be reminded if nobody replies to a sent message: a preset or a picked date and time in the future.
+    /// A head without the dialog returns null, and no reminder is set.
+    /// </summary>
+    /// <returns>The reminder time in UTC, or null when the user cancels.</returns>
+    Task<DateTime?> ShowFollowUpDialogAsync(bool startAtCustomTime) => Task.FromResult<DateTime?>(null);
+
+    /// <summary>
     /// Confirms blocking a sender and asks whether their mail already in the Inbox moves too. A head without the dialog
     /// declines, and nothing is blocked.
     /// </summary>

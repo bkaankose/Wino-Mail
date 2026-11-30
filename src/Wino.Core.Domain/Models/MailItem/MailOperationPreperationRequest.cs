@@ -21,10 +21,10 @@ namespace Wino.Core.Domain.Models.MailItem;
 /// refused with a MailOperationDecisionRequiredException. </param>
 public record MailOperationPreperationRequest(MailOperation Action, IEnumerable<MailCopy> MailItems, bool ToggleExecution, bool IgnoreHardDeleteProtection, IMailItemFolder MoveTargetFolder)
 {
-    /// <summary>The wake time of a Snooze the caller already knows, such as a menu preset. Null asks the user.</summary>
+    /// <summary>The wake time of a Snooze, or the reminder time of a FollowUp, the caller already knows, such as a menu preset. Null asks the user.</summary>
     public DateTime? SnoozeUntilUtc { get; init; }
 
-    /// <summary>A Snooze without a time opens its dialog at the date and time pickers instead of the presets.</summary>
+    /// <summary>A Snooze or FollowUp without a time opens its dialog at the date and time pickers instead of the presets.</summary>
     public bool StartSnoozeAtCustomTime { get; init; }
 
     public MailOperationPreperationRequest(MailOperation action,

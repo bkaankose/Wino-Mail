@@ -88,6 +88,9 @@ public partial class ComposePageViewModel : IRecipient<ScheduledSendChanged>
         try
         {
             await _scheduledSendService.ScheduleAsync(draft, utc);
+
+            // The reminder waits as an unbound row until the queued send stores its sent copy.
+            await ApplyOutgoingFollowUpAsync(account.Id, draft.ThreadId, utc);
         }
         catch (Exception ex)
         {
@@ -104,6 +107,9 @@ public partial class ComposePageViewModel : IRecipient<ScheduledSendChanged>
         try
         {
             await _scheduledSendService.CancelAsync(draft.UniqueId);
+
+            if (ComposingAccount is { } account)
+                await CancelOutgoingFollowUpAsync(account.Id);
         }
         catch (Exception ex)
         {

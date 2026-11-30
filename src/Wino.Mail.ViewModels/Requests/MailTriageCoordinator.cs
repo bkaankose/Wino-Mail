@@ -30,13 +30,14 @@ public sealed class MailTriageCoordinator(
     IFolderService folderService,
     IMailService mailService,
     IWinoRequestDelegator requestDelegator,
-    ISenderBlockService senderBlocks)
+    ISenderBlockService senderBlocks,
+    IMailFollowUpService followUps)
 {
     private readonly ILogger _logger = Log.ForContext<MailTriageCoordinator>();
 
     public static bool IsTriageOperation(MailOperation operation)
         => operation is MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.Ignore or MailOperation.StopIgnoring
-            or MailOperation.BlockSender or MailOperation.UnblockSender;
+            or MailOperation.BlockSender or MailOperation.UnblockSender or MailOperation.FollowUp or MailOperation.CancelFollowUp;
 
     /// <param name="showError">Shows a pipeline error the way every other mail operation shows it.</param>
     public async Task ExecuteAsync(MailOperationPreperationRequest request, Action<Exception> showError)
@@ -62,6 +63,12 @@ public sealed class MailTriageCoordinator(
                     break;
                 case MailOperation.Ignore:
                     await IgnoreAsync(mails, showError).ConfigureAwait(false);
+                    break;
+                case MailOperation.FollowUp:
+                    await FollowUpAsync(mails, request.SnoozeUntilUtc, request.StartSnoozeAtCustomTime).ConfigureAwait(false);
+                    break;
+                case MailOperation.CancelFollowUp:
+                    await followUps.CancelAsync(mails).ConfigureAwait(false);
                     break;
                 case MailOperation.BlockSender:
                     await BlockSenderAsync(mails, showError).ConfigureAwait(false);
@@ -113,6 +120,72 @@ public sealed class MailTriageCoordinator(
             InfoBarMessageType.Information,
             Translator.UndoActions_Button,
             () => _ = UndoSnoozeAsync(mails, previous));
+    }
+
+    /// <summary>
+    /// Sets the reminder on the newest sent message of each selected conversation. A conversation someone already
+    /// replied to gets none, and says so.
+    /// </summary>
+    private async Task FollowUpAsync(List<MailCopy> selectedMails, DateTime? knownDueUtc, bool startAtCustomTime)
+    {
+        var sentMails = selectedMails
+            .Where(mail => !mail.IsDraft
+                && !string.IsNullOrWhiteSpace(mail.MessageId)
+                && mail.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Draft or SpecialFolderType.Deleted or SpecialFolderType.Junk)
+                && (mail.AssignedFolder?.SpecialFolderType == SpecialFolderType.Sent || IsFromAccount(mail)))
+            .GroupBy(mail => MailConversationIdentity.ThreadKey(mail) ?? mail.UniqueId.ToString("N"))
+            .Select(conversation => conversation.OrderByDescending(mail => mail.CreationDate).First())
+            .ToList();
+        if (sentMails.Count == 0) return;
+
+        var dueUtc = knownDueUtc ?? await dialogService.ShowFollowUpDialogAsync(startAtCustomTime).ConfigureAwait(false);
+        if (dueUtc is not { } due || due <= DateTime.UtcNow) return;
+
+        var previous = sentMails
+            .Select(followUps.Find)
+            .OfType<MailFollowUpReminder>()
+            .DistinctBy(row => row.Id)
+            .ToList();
+
+        var stored = new List<MailFollowUpReminder>();
+        foreach (var mail in sentMails)
+        {
+            if (await followUps.SetAsync(mail, due).ConfigureAwait(false) is { } row)
+                stored.Add(row);
+        }
+
+        if (stored.Count == 0)
+        {
+            dialogService.InfoBarMessage(Translator.MailFollowUp_AlreadyRepliedTitle, Translator.MailFollowUp_AlreadyRepliedMessage, InfoBarMessageType.Information);
+            return;
+        }
+
+        var remindAt = SnoozePresets.FormatShort(due.ToLocalTime(), DateTime.Now);
+        dialogService.InfoBarMessage(
+            Translator.MailFollowUp_InfoTitle,
+            string.Format(Translator.MailFollowUp_InfoMessage, remindAt),
+            InfoBarMessageType.Information,
+            Translator.UndoActions_Button,
+            () => _ = UndoFollowUpAsync(sentMails, previous));
+    }
+
+    private static bool IsFromAccount(MailCopy mail)
+        => mail.AssignedAccount is { Address: { Length: > 0 } address }
+           && string.Equals(mail.FromAddress?.Trim(), address.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private async Task UndoFollowUpAsync(List<MailCopy> mails, List<MailFollowUpReminder> previous)
+    {
+        try
+        {
+            await followUps.CancelAsync(mails).ConfigureAwait(false);
+
+            if (previous.Count > 0)
+                await followUps.RestoreAsync(previous).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Undoing a follow-up reminder failed.");
+        }
     }
 
     private static List<(Guid AccountId, string ThreadId)> Conversations(IEnumerable<MailCopy> mails)

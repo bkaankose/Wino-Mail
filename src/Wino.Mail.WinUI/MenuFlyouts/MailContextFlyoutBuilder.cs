@@ -86,6 +86,18 @@ internal static class MailContextFlyoutBuilder
                 continue;
             }
 
+            if (action.Operation == MailOperation.FollowUp)
+            {
+                MailOperationMenuItem? cancelAction = null;
+                if (index + 1 < actions.Count && actions[index + 1].Operation == MailOperation.CancelFollowUp)
+                {
+                    cancelAction = actions[++index];
+                }
+
+                items.Add(CreateFollowUpItem(action, cancelAction, shortcutResolver, selected));
+                continue;
+            }
+
             if (action.Operation == MailOperation.Move)
             {
                 items.Add(CreateMoveItem(
@@ -265,6 +277,59 @@ internal static class MailContextFlyoutBuilder
             IsEnabled = snoozeAction.IsEnabled,
             Items = children,
             AutomationId = "MailContextSnooze"
+        };
+    }
+
+    /// <summary>
+    /// The Remind me if no reply submenu: Cancel reminder for a message that has one, the waiting times with their
+    /// moment at the trailing edge, and the custom date and time, which opens the reminder dialog at its pickers.
+    /// </summary>
+    private static ContextFlyoutSubMenuEntry CreateFollowUpItem(
+        MailOperationMenuItem followUpAction,
+        MailOperationMenuItem? cancelAction,
+        ContextFlyoutShortcutResolver shortcutResolver,
+        Action<MailContextFlyoutSelection> selected)
+    {
+        var children = new List<ContextFlyoutMenuEntry>();
+
+        if (cancelAction != null)
+        {
+            children.Add(CreateOperationItem(cancelAction, shortcutResolver, selected));
+            AddSeparatorIfNeeded(children);
+        }
+
+        var now = DateTime.Now;
+        foreach (var preset in FollowUpPresets.For(now))
+        {
+            var dueUtc = DateTime.SpecifyKind(preset.Local, DateTimeKind.Local).ToUniversalTime();
+            children.Add(new ContextFlyoutCommandEntry
+            {
+                Text = preset.Title,
+                SearchKeywords = Translator.MailOperation_FollowUp,
+                Icon = CreateIcon(WinoIconGlyph.Reminder),
+                Shortcut = new ContextFlyoutShortcut(SnoozePresets.FormatShort(preset.Local, now)),
+                Command = CreateCommand(() => selected(new MailContextFlyoutSelection(Operation: followUpAction, SnoozeUntilUtc: dueUtc))),
+                AutomationId = $"MailContextFollowUp_{preset.Kind}"
+            });
+        }
+
+        AddSeparatorIfNeeded(children);
+        children.Add(new ContextFlyoutCommandEntry
+        {
+            Text = Translator.ToDoPage_ReminderPickDateTime,
+            SearchKeywords = Translator.MailOperation_FollowUp,
+            Icon = CreateIcon(WinoIconGlyph.Calendar),
+            Command = CreateCommand(() => selected(new MailContextFlyoutSelection(Operation: followUpAction, SnoozePickCustom: true))),
+            AutomationId = "MailContextFollowUp_PickDateTime"
+        });
+
+        return new ContextFlyoutSubMenuEntry
+        {
+            Text = XamlHelpers.GetOperationString(MailOperation.FollowUp),
+            Icon = CreateIcon(WinoIconGlyph.Reminder),
+            IsEnabled = followUpAction.IsEnabled,
+            Items = children,
+            AutomationId = "MailContextFollowUp"
         };
     }
 

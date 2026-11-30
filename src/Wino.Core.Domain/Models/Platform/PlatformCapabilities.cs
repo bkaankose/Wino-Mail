@@ -33,4 +33,5 @@ public sealed record PlatformCapabilities(
     bool VoiceControl = false,
     bool AppLock = false,
     bool FlaggedMailTaskView = false,
-    bool MailTriage = false) : IPlatformCapabilities;
+    bool MailTriage = false,
+    bool MailFollowUp = false) : IPlatformCapabilities;

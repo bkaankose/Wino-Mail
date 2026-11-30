@@ -46,6 +46,12 @@ public interface IMailSnoozeService
     /// <summary>Ends the snooze of a conversation that received a new mail.</summary>
     Task EndForThreadAsync(Guid accountId, string threadId);
 
+    /// <summary>
+    /// Brings a conversation back in the Back from snooze group because a sent message in it got no reply. A
+    /// conversation that already has a row keeps it. Reports the Woke change for a new row.
+    /// </summary>
+    Task<MailSnooze?> WakeForFollowUpAsync(Guid accountId, string? threadId, string? mailCopyId);
+
     /// <summary>Deletes rows whose conversation has no mail left outside Deleted and Junk.</summary>
     Task RemoveOrphansAsync();
 }

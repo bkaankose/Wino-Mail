@@ -87,4 +87,10 @@ public interface IPlatformCapabilities
     /// A head turns it on once it has both dialogs.
     /// </summary>
     bool MailTriage => false;
+
+    /// <summary>
+    /// The head asks for a follow-up reminder time and shows the no-reply notification, so the mail menus offer Remind
+    /// me if no reply. A head turns it on once it has the dialog.
+    /// </summary>
+    bool MailFollowUp => false;
 }

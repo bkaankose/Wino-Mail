@@ -845,7 +845,8 @@ public static class XamlHelpers
             MailOperation.CreateTask => WinoIconGlyph.TaskList,
             MailOperation.CreateEvent => WinoIconGlyph.Calendar,
             MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
-                or MailOperation.BlockSender or MailOperation.UnblockSender => MailOperationDisplay.GetGlyph(operation),
+                or MailOperation.BlockSender or MailOperation.UnblockSender
+                or MailOperation.FollowUp or MailOperation.CancelFollowUp => MailOperationDisplay.GetGlyph(operation),
             _ => WinoIconGlyph.None,
         };
     }
@@ -931,7 +932,8 @@ public static class XamlHelpers
             MailOperation.CreateTask => Translator.MailOperation_CreateTask,
             MailOperation.CreateEvent => Translator.MailOperation_CreateEvent,
             MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
-                or MailOperation.BlockSender or MailOperation.UnblockSender => MailOperationDisplay.GetTitle(operation),
+                or MailOperation.BlockSender or MailOperation.UnblockSender
+                or MailOperation.FollowUp or MailOperation.CancelFollowUp => MailOperationDisplay.GetTitle(operation),
             _ => "unknown",
         };
     }

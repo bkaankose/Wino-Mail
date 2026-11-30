@@ -668,6 +668,36 @@ public class NotificationBuilder : INotificationBuilder
         return notification;
     }
 
+    /// <summary>Tells that nobody replied to a sent message by its reminder time. Open goes to the sent message.</summary>
+    public async Task CreateMailFollowUpNotificationAsync(Guid mailUniqueId, string tag)
+    {
+        var mailItem = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
+        if (mailItem?.AssignedFolder == null)
+            return;
+
+        var account = await _accountService.GetAccountAsync(mailItem.AssignedFolder.MailAccountId).ConfigureAwait(false);
+        var accountPreferences = account?.Preferences;
+        var settings = NotificationSettingsResolver.ResolveMail(_preferencesService, accountPreferences);
+        if (!settings.IsEnabled)
+            return;
+
+        var builder = CreateBuilder();
+        builder.AddText(Translator.MailFollowUp_NoReplyYet);
+
+        if (NotificationSettingsResolver.HidesNotificationContent(accountPreferences) || settings.Content == MailNotificationContent.Nothing)
+            builder.AddText(NotificationContentRules.ComposeHiddenMailText(1));
+        else
+            builder.AddText(string.IsNullOrWhiteSpace(mailItem.Subject) ? Translator.MailItemNoSubject : mailItem.Subject);
+
+        builder.AddArgument(Constants.ToastMailUniqueIdKey, mailItem.UniqueId.ToString());
+        builder.AddArgument(Constants.ToastActionKey, MailOperation.Navigate.ToString());
+        builder.AddArgument(Constants.ToastModeKey, Constants.ToastModeMail);
+        builder.AddButton(CreateDismissButton());
+        SetSound(builder, settings.Sound);
+
+        await ShowNotificationAsync(NotificationHostApplication.Mail, builder, tag, accountPreferences).ConfigureAwait(false);
+    }
+
     private async Task<AppNotificationBuilder> BuildSingleMailNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences)
     {
         var settings = NotificationSettingsResolver.ResolveMail(_preferencesService, accountPreferences);

@@ -277,6 +277,7 @@ VALUES
             Connection.CreateTableAsync<MailFilterAction>(),
             Connection.CreateTableAsync<MailFilterExecution>(),
             Connection.CreateTableAsync<MailSnooze>(),
+            Connection.CreateTableAsync<MailFollowUpReminder>(),
             Connection.CreateTableAsync<ScheduledSend>(),
             Connection.CreateTableAsync<IgnoredMailThread>(),
             Connection.CreateTableAsync<AccountProviderFeature>(),
@@ -381,6 +382,9 @@ VALUES
                 $"UPDATE {nameof(CardDavAddressBookState)} SET {nameof(CardDavAddressBookState.SyncToken)} = NULL, {nameof(CardDavAddressBookState.CollectionTag)} = NULL")
                 .ConfigureAwait(false);
         }
+
+        // CreateTablesAsync adds the snooze kind as a nullable column; rows from before it are plain snoozes.
+        await Connection.ExecuteAsync($"UPDATE {nameof(MailSnooze)} SET {nameof(MailSnooze.Kind)} = 0 WHERE {nameof(MailSnooze.Kind)} IS NULL").ConfigureAwait(false);
 
         // Left behind by the retired CardDAV outbox and conflict resolver.
         await Connection.ExecuteAsync("DROP TABLE IF EXISTS CardDavOutboxItem").ConfigureAwait(false);
@@ -1034,6 +1038,8 @@ SET {nameof(KeyboardShortcut.Action)} =
 
     private async Task EnsureIndexesAsync()
     {
+        await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_MailFollowUpReminder_Account_MessageId ON MailFollowUpReminder(MailAccountId, MessageId)").ConfigureAwait(false);
+
         // Contact indexes
         await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_ContactEmailAddress_NormalizedAddress ON ContactEmailAddress(NormalizedAddress)").ConfigureAwait(false);
         await Connection.ExecuteAsync("CREATE UNIQUE INDEX IF NOT EXISTS IX_ContactEmailAddress_Contact_Normalized ON ContactEmailAddress(ContactId, NormalizedAddress) WHERE NormalizedAddress IS NOT NULL AND NormalizedAddress <> ''").ConfigureAwait(false);
