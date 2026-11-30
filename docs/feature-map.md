@@ -523,7 +523,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`
 
 ### Send later
-- **What:** The composer's Send button has a menu with "Send later", which asks for a date and time. Outlook and Exchange (EWS and MAPI) accounts hand the message to the server, which sends it from the Outbox even when Wino is closed; delete it from the Outbox to cancel. Other accounts keep the draft with "Scheduled for …" in the message list and "Scheduled to send …" with "Cancel schedule" in the composer; Wino sends it at that time, or at its next start if it was closed. A failed send leaves the draft with "Scheduled send failed". Signed or encrypted messages can't be scheduled on those accounts.
+- **What:** The composer's Send button has a menu with "Send later", which asks for a date and time. Outlook and Exchange (EWS and MAPI) accounts hand the message to the server, which sends it at that time even when Wino is closed; it can no longer be cancelled from Wino. Other accounts keep the draft with "Scheduled for …" in the message list and "Scheduled to send …" with "Cancel schedule" in the composer; Wino sends it at that time, or at its next start if it was closed. A failed send leaves the draft with "Scheduled send failed". Signed or encrypted messages can't be scheduled on those accounts.
 - **Where:**
   - Windows: the arrow beside "Send" in the composer.
   - macOS, iPhone, iPad, Android, Linux: not yet.
