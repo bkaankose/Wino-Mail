@@ -41,10 +41,13 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
         _mailView.AddGestureRecognizer(new NSClickGestureRecognizer(MailView_Clicked) { DelaysPrimaryMouseButtonEvents = false });
         _reader.FoldRowTemplate = AppKitFoldRowTemplate.Instance;
         _reader.InsightsChanged += Reader_InsightsChanged;
+        _reader.TrackersChanged += Reader_TrackersChanged;
         _reader.Attach();
     }
 
     private void Reader_InsightsChanged(object? sender, MailReaderInsights insights) => ViewModel.ShowInsights(insights);
+
+    private void Reader_TrackersChanged(object? sender, MailTrackerReport report) => ViewModel.ShowTrackers(report);
 
     private void ApplyReaderPresentation()
     {

@@ -43,6 +43,7 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
         InitializeDateTap();
         _reader.FoldRowTemplate = UIKitFoldRowTemplate.Instance;
         _reader.InsightsChanged += Reader_InsightsChanged;
+        _reader.TrackersChanged += Reader_TrackersChanged;
         WinoTraits.OnAppearanceChanged(_mailView, _ => AppearanceChanged());
         // Increase Contrast (Darker System Colors) changes the mail's colours while it is open.
         var contrast = Foundation.NSNotificationCenter.DefaultCenter.AddObserver(UIView.DarkerSystemColorsStatusDidChangeNotification, _ =>
@@ -54,6 +55,8 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
     }
 
     private void Reader_InsightsChanged(object? sender, MailReaderInsights insights) => ViewModel.ShowInsights(insights);
+
+    private void Reader_TrackersChanged(object? sender, MailTrackerReport report) => ViewModel.ShowTrackers(report);
 
     private void ApplyReaderPresentation()
     {

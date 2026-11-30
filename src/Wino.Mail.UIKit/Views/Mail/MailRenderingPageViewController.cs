@@ -626,6 +626,8 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         if (_reader is not { } reader || _disposedReader) return;
         // The print presenter's reader getter returns null from here on, so print and PDF report Unavailable.
         _disposedReader = true;
+        reader.InsightsChanged -= Reader_InsightsChanged;
+        reader.TrackersChanged -= Reader_TrackersChanged;
         _linkTarget.Clear();
         try { await reader.ClearAsync(); reader.Detach(); }
         catch (Exception exception) { ReportError(exception); }
