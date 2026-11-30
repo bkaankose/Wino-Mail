@@ -38,12 +38,11 @@ public sealed class IOSAppAttestProvider : IDeviceAttestationProvider
             throw new PlatformNotSupportedException("App Attest is not available on this device.");
 
         // A key can be attested once; every registration starts from a fresh key and remembers its id for assertions.
-        var keyId = await service.GenerateKeyAsync().ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+        var keyId = await service.GenerateKeyAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
 
         var clientDataHash = SHA256.HashData(Encoding.UTF8.GetBytes(nonce));
         using var hash = NSData.FromArray(clientDataHash);
-        using var attestation = await service.AttestKeyAsync(keyId, hash).ConfigureAwait(false);
+        using var attestation = await service.AttestKeyAsync(keyId, hash).WaitAsync(cancellationToken).ConfigureAwait(false);
 
         _secureItems.Write(Scope, KeyIdAccount, Encoding.UTF8.GetBytes(keyId), SecureItemAccess.ThisDeviceOnlyAfterFirstUnlock);
         return new DeviceAttestation(DeviceAttestationKind.AppAttest, keyId, attestation.GetBase64EncodedString(NSDataBase64EncodingOptions.None));
@@ -58,8 +57,17 @@ public sealed class IOSAppAttestProvider : IDeviceAttestationProvider
             return null;
 
         using var hash = NSData.FromArray(SHA256.HashData(clientData));
-        using var assertion = await service.GenerateAssertionAsync(keyId, hash).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-        return assertion.GetBase64EncodedString(NSDataBase64EncodingOptions.None);
+        try
+        {
+            using var assertion = await service.GenerateAssertionAsync(keyId, hash).WaitAsync(cancellationToken).ConfigureAwait(false);
+            return assertion.GetBase64EncodedString(NSDataBase64EncodingOptions.None);
+        }
+        // After a reinstall App Attest answers DCErrorInvalidInput for a key id from the previous install, not DCErrorInvalidKey.
+        catch (NSErrorException error) when (error.Error.Domain == DCErrorDomain && error.Error.Code is (nint)DCError.InvalidKey or (nint)DCError.InvalidInput)
+        {
+            throw new DeviceAttestationKeyInvalidException("The App Attest key is no longer held by this device.", error);
+        }
     }
+
+    private const string DCErrorDomain = "com.apple.devicecheck.error";
 }

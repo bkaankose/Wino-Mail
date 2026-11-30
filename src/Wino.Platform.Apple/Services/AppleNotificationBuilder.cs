@@ -118,6 +118,8 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
         UNUserNotificationCenter.Current.SetNotificationCategories(AppleNotificationCategories.Create(first, second));
     }
 
+    public Task<bool> EnsureAuthorizationAsync() => AuthorizeAsync();
+
     private async Task<bool> AuthorizeAsync()
     {
         RegisterCategories();

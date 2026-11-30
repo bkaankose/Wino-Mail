@@ -471,11 +471,16 @@ public sealed class PushRelayTokenProvider : IPushRelayTokenProvider
         }
         finally
         {
-            lock (_gate)
-            {
-                if (generation == _generation)
-                    _pending = null;
-            }
+            ClearPending(generation);
+        }
+    }
+
+    private void ClearPending(int generation)
+    {
+        lock (_gate)
+        {
+            if (generation == _generation)
+                _pending = null;
         }
     }
 
@@ -508,7 +513,20 @@ public sealed class PushRelayTokenProvider : IPushRelayTokenProvider
                     : new PushRelayProblem(PushRelayErrorCodes.SignInRequired, 0, Detail: "No device credential and no Wino Account session."));
             }
 
-            var assertion = await CreateAssertionAsync(credential, cancellationToken).ConfigureAwait(false);
+            RelayDeviceAssertion? assertion;
+            try
+            {
+                assertion = await CreateAssertionAsync(credential, cancellationToken).ConfigureAwait(false);
+            }
+            catch (DeviceAttestationKeyInvalidException ex)
+            {
+                _logger.Information("The App Attest key is no longer valid (app reinstalled or restored); registering the relay device again.");
+                await ForgetDeviceAsync(cancellationToken).ConfigureAwait(false);
+                await GetDeviceCredentialAsync(cancellationToken).ConfigureAwait(false);
+                throw new PushRelayApiException(new PushRelayProblem(PushRelayErrorCodes.Unauthorized, 401,
+                    Reason: PushRelayAuthReasons.DeviceRevoked, Detail: ex.Message));
+            }
+
             string? errorCode;
             if (assertion is null && RequiresAssertion(credential))
             {

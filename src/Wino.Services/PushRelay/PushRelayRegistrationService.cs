@@ -460,13 +460,17 @@ public sealed class PushRelayRegistrationService : IPushRelayRegistrationService
         }
         finally
         {
-            lock (_gate)
-            {
-                if (ReferenceEquals(_currentPass, pass))
-                    _currentPass = null;
-            }
-
+            ClearCurrentPass(pass);
             _passLock.Release();
+        }
+    }
+
+    private void ClearCurrentPass(CancellationTokenSource pass)
+    {
+        lock (_gate)
+        {
+            if (ReferenceEquals(_currentPass, pass))
+                _currentPass = null;
         }
     }
 

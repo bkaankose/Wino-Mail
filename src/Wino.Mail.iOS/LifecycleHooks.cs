@@ -1,8 +1,10 @@
 using BackgroundTasks;
+using CommunityToolkit.Mvvm.Messaging;
 using Foundation;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.UI;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.ViewModels.Lifecycle;
 using Wino.Platform.Apple.Services;
@@ -13,7 +15,8 @@ namespace Wino.Mail.iOS;
 /// Notification categories, the response delegate's services, calendar reminders, snooze wake notifications and the badge (Mac
 /// AppDelegate.Notifications). The delegate itself is installed before launching finishes so a cold-launch tap is kept.
 /// </summary>
-internal sealed class NotificationsLifecycleHook(IServiceProvider services, AppleNotificationResponseHandler responses) : IApplicationLifecycleHook
+internal sealed class NotificationsLifecycleHook(IServiceProvider services, AppleNotificationResponseHandler responses)
+    : IApplicationLifecycleHook, IRecipient<AccountCreatedMessage>
 {
     public async Task ServicesReadyAsync()
     {
@@ -29,6 +32,31 @@ internal sealed class NotificationsLifecycleHook(IServiceProvider services, Appl
         await services.GetRequiredService<Wino.Platform.iOS.PushRelay.RelayExtensionAccountDirectory>().StartAsync();
         // Contact pictures go to the App Group so the extension can attach the same avatar the app would.
         _ = services.GetRequiredService<Wino.Platform.iOS.PushRelay.RelayExtensionPictureMirror>().StartAsync();
+        services.GetRequiredService<IMessenger>().Register<AccountCreatedMessage>(this);
+        _ = RequestAuthorizationWhenAccountExistsAsync();
+    }
+
+    public void Receive(AccountCreatedMessage message) => _ = RequestAuthorizationAsync();
+
+    // iOS shows its permission prompt only when asked, and a fresh install has no reason to ask before the first notification.
+    private async Task RequestAuthorizationWhenAccountExistsAsync()
+    {
+        try
+        {
+            var accounts = await services.GetRequiredService<IAccountService>().GetAccountsAsync();
+            if (accounts is { Count: > 0 }) await RequestAuthorizationAsync();
+        }
+        catch (Exception error) { Serilog.Log.Warning(error, "Reading the accounts for the notification permission failed."); }
+    }
+
+    private async Task RequestAuthorizationAsync()
+    {
+        try
+        {
+            if (services.GetRequiredService<INotificationBuilder>() is AppleNotificationBuilder builder)
+                await builder.EnsureAuthorizationAsync();
+        }
+        catch (Exception error) { Serilog.Log.Warning(error, "The notification permission could not be requested."); }
     }
 
     public async Task StoppingAsync(bool runtimeStarted)

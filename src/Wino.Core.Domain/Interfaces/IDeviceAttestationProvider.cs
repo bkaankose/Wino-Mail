@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Enums;
@@ -40,7 +41,10 @@ public interface IDeviceAttestationProvider
     /// <summary>
     /// App Attest: an assertion (base64) with the key <paramref name="keyId"/> whose client data hash is SHA-256 of
     /// <paramref name="clientData"/>. Bound key: an ECDSA P-256 SHA-256 signature (base64) over <paramref name="clientData"/>.
-    /// Null when the key is gone; other kinds return null.
+    /// Throws <see cref="DeviceAttestationKeyInvalidException"/> when the platform no longer holds the key; other kinds return null.
     /// </summary>
     Task<string?> CreateAssertionAsync(string keyId, byte[] clientData, CancellationToken cancellationToken = default);
 }
+
+/// <summary>The platform no longer holds the attestation key, for example after the app was reinstalled or restored.</summary>
+public sealed class DeviceAttestationKeyInvalidException(string message, Exception? innerException = null) : Exception(message, innerException);
