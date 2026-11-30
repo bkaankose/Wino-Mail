@@ -78,16 +78,16 @@ The composer is a rendering-frame route. The calendar page attaches itself as th
 
 | Project | Target | Role |
 | --- | --- | --- |
-| `src/Wino.Platform.Apple` | `net10.0-macos;net10.0-ios` | Foundation-level services shared by both Apple apps: paths, configuration, Keychain store and secret protector, credential and token stores, App Store client, notification builder, categories and response handler, sounds, state persistence, reader runtime |
-| `src/Wino.Core.Apple.Bindings` | `net10.0-macos;net10.0-ios` | StoreKit 2 Swift bridge for both; Sparkle for the macOS target only ([README](../src/Wino.Core.Apple.Bindings/README.md)) |
-| `src/Wino.Platform.iOS` | `net10.0-ios` | UIKit-only services: clipboard, external launcher, attachments, rating, MSAL host, Google custom-scheme receiver, badge, notification image and sound hooks, and unavailable stubs (startup, presence, Shift key, S/MIME) |
-| `src/Wino.Mail.UIKit` | `net10.0-ios` | Idiom-neutral infrastructure (dispatcher, navigation service over `NavigationCoordinator`, page registry, dialog service, theme service, presenters, Debug bridge) and shared pages (onboarding, reader, compose, idle, Settings, Wino Account sheets, briefing, What's New, Contacts, To Do) |
-| `src/Wino.Mail.UIKit.Phone` | `net10.0-ios` | The shell for iPhone and iPad: tab bar, Mailboxes, list pages and registries, and the iPad landscape pairing (`Shell/PadModeContainer`) |
-| `src/Wino.Mail.iOS` | `net10.0-ios` (Exe) | App head: `AppDelegate`, `SceneDelegate`, `Composition.cs`, lifecycle hooks, `Info.plist`, `Entitlements.plist`, asset catalog, bundle resources |
-| `controls/Wino.Presentation.Core` | `net10.0` | Typed bindings, design tokens, `WinoThemeSurface`, control rules that use Domain types |
-| `controls/Wino.Presentation.UIKit` | `net10.0-ios` | UIKit twin of `Wino.Presentation.AppKit`: `WinoLayout`, `WinoIcons`, `WinoStyle`, zones, `ThemeBackdropView`, `WinoBarBackdropView` |
-| `controls/Wino.Mail.Controls.UIKit` | `net10.0-ios` | UIKit twin of `Wino.Mail.Controls.AppKit`: mail, shell, contact and task cells, avatars, pills, chips, info bar, settings cards and binder, mode switcher, mini-calendar, calendar surface, briefing card |
-| `src/Wino.Mail.Rendering.Apple` | `net10.0-macos;net10.0-ios` | The native mail renderer's Apple glue for both heads (backend factory, PDF export, memory pressure); the UIKit view comes from the renderer repository |
+| `src/Wino.Platform.Apple` | `net11.0-macos;net11.0-ios` | Foundation-level services shared by both Apple apps: paths, configuration, Keychain store and secret protector, credential and token stores, App Store client, notification builder, categories and response handler, sounds, state persistence, reader runtime |
+| `src/Wino.Core.Apple.Bindings` | `net11.0-macos;net11.0-ios` | StoreKit 2 Swift bridge for both; Sparkle for the macOS target only ([README](../src/Wino.Core.Apple.Bindings/README.md)) |
+| `src/Wino.Platform.iOS` | `net11.0-ios` | UIKit-only services: clipboard, external launcher, attachments, rating, MSAL host, Google custom-scheme receiver, badge, notification image and sound hooks, and unavailable stubs (startup, presence, Shift key, S/MIME) |
+| `src/Wino.Mail.UIKit` | `net11.0-ios` | Idiom-neutral infrastructure (dispatcher, navigation service over `NavigationCoordinator`, page registry, dialog service, theme service, presenters, Debug bridge) and shared pages (onboarding, reader, compose, idle, Settings, Wino Account sheets, briefing, What's New, Contacts, To Do) |
+| `src/Wino.Mail.UIKit.Phone` | `net11.0-ios` | The shell for iPhone and iPad: tab bar, Mailboxes, list pages and registries, and the iPad landscape pairing (`Shell/PadModeContainer`) |
+| `src/Wino.Mail.iOS` | `net11.0-ios` (Exe) | App head: `AppDelegate`, `SceneDelegate`, `Composition.cs`, lifecycle hooks, `Info.plist`, `Entitlements.plist`, asset catalog, bundle resources |
+| `controls/Wino.Presentation.Core` | `net11.0` | Typed bindings, design tokens, `WinoThemeSurface`, control rules that use Domain types |
+| `controls/Wino.Presentation.UIKit` | `net11.0-ios` | UIKit twin of `Wino.Presentation.AppKit`: `WinoLayout`, `WinoIcons`, `WinoStyle`, zones, `ThemeBackdropView`, `WinoBarBackdropView` |
+| `controls/Wino.Mail.Controls.UIKit` | `net11.0-ios` | UIKit twin of `Wino.Mail.Controls.AppKit`: mail, shell, contact and task cells, avatars, pills, chips, info bar, settings cards and binder, mode switcher, mini-calendar, calendar surface, briefing card |
+| `src/Wino.Mail.Rendering.Apple` | `net11.0-macos;net11.0-ios` | The native mail renderer's Apple glue for both heads (backend factory, PDF export, memory pressure); the UIKit view comes from the renderer repository |
 
 `Wino.Platform.*` never references presentation projects. Logic both UIKit and AppKit need goes to `controls/Wino.Mail.Controls.Core` (pure math) or `Wino.Presentation.Core/Controls` (rules that use Domain types).
 

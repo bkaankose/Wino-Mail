@@ -104,7 +104,7 @@ The maintainer commits straight to `main`, and release notes are drafted from th
 There are no test projects, written tests, mocks or fakes in this repository or in any other Wino repository, and none are added. Verify a change by running the real code and reporting what it printed.
 
 - Write one C# file in your scratchpad, outside the repository, and run it with `dotnet run <file>.cs`. A first line `#:project <absolute path to a .csproj>` references a repository project, so the script needs no project file.
-- Add `#:property TargetFramework=net10.0` below it. Outside the repository `global.json` does not apply, and the newest installed SDK would build the script for a newer .NET than the apps run on.
+- Add `#:property TargetFramework=net11.0` below it. Outside the repository `global.json` does not apply, and the newest installed SDK would build the script for a newer .NET than the apps run on.
 - Use the real services, the real network and a real database in an empty scratch folder. Replace nothing with a stand-in.
 - A script disables reflection-based JSON. To print an object as JSON, add the line `#:property JsonSerializerIsReflectionEnabledByDefault=true`.
 - Keep scripts out of the repository, and never point one at the installed app's data folder.
@@ -175,7 +175,7 @@ Mac F5 prepares the debugger, then runs a plain `dotnet build`. The iOS workspac
 | Windows package, trimming, or Native AOT | Windows Release build without launch |
 | macOS signing, entitlements, or release inputs | Native Release arm64 and x64 builds and bundle identity, signature, and entitlement checks |
 | iOS signing, entitlements, or `Info.plist` | Signed device build and bundle identity, signature, and entitlement checks |
-| Android release inputs (manifest, signing, trimming, Mono AOT) | Release Mono AOT `android-arm64` build and the 16 KB page-size check |
+| Android release inputs (manifest, signing, trimming, ReadyToRun) | Release `android-arm64` build and the 16 KB page-size check |
 | Shared production code, dependencies, or build configuration | Windows Debug x64 build and Release x64 gate, the Android Debug build, and the macOS and iOS builds as a handoff when no Mac is available |
 
 Windows production changes always need the Release gate, run without launching or deploying. Its command, XAML formatting and the UI check commands are in [src/Wino.Mail.WinUI/AGENTS.md](src/Wino.Mail.WinUI/AGENTS.md).

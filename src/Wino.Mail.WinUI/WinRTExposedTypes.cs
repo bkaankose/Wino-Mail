@@ -32,7 +32,7 @@ using Wino.Mail.ViewModels.MenuItems;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
 using WinRT;
 
-// Wino.Mail.ViewModels is a portable net10.0 library without CsWinRT, so the CCW vtables for its
+// Wino.Mail.ViewModels is a portable net11.0 library without CsWinRT, so the CCW vtables for its
 // types handed to WinUI are generated here. A shared type that reaches an items source or a
 // WinUI property without being listed gets no vtable and fails only in the Native AOT build.
 // Wino.Mail.Controls.Core types are listed in Wino.Mail.Controls.WinUI, which both apps load.

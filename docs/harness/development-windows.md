@@ -15,7 +15,7 @@ The macOS application has its own [macOS development guide](development-macos.md
 - VS Code with Microsoft's C# extension for F5 debugging
 - PowerShell 7.2 or later (`pwsh`) for the F5 helper
 
-NuGet restore supplies the Windows App SDK. The app targets .NET 10 and defaults to x64 for development.
+NuGet restore supplies the Windows App SDK. The app targets .NET 11 and defaults to x64 for development.
 Microsoft documents [WinApp project mode](https://github.com/microsoft/WinAppCli/blob/main/docs/usage.md#project-mode-net-sdk-projects) and [VS Code C# debugging](https://code.visualstudio.com/docs/csharp/debugger-settings).
 
 ## Native AOT and build safety — critical

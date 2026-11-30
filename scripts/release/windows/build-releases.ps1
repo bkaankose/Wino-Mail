@@ -156,7 +156,7 @@ function Get-ReleaseTools {
         } | Select-Object -First 1
     if ($null -eq $sdk) { throw 'The Windows SDK packaging tools are missing.' }
     return [pscustomobject]@{
-        # Use the repository-pinned SDK's MSBuild. VS 2022's SDK resolver cannot load .NET 10.
+        # Use the repository-pinned SDK's MSBuild. VS 2022's SDK resolver cannot load .NET 11.
         MSBuild = $dotnet; MakeAppx = Join-Path $sdk.FullName 'x64/makeappx.exe'
         MakePri = Join-Path $sdk.FullName 'x64/makepri.exe'
         SignTool = if ($Selection.Store -or $Selection.Beta -or $Selection.Sideload) { Join-Path $sdk.FullName 'x64/signtool.exe' } else { $null }

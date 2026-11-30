@@ -23,7 +23,7 @@ The host that runs the shared backend, up to the ViewModels, without an app. A s
 
 ```csharp
 #:project D:/Wino-Mail/src/Wino.Hosting/Wino.Hosting.csproj
-#:property TargetFramework=net10.0
+#:property TargetFramework=net11.0
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.AutoDiscovery;
 using Wino.Hosting;
@@ -39,7 +39,7 @@ foreach (var interaction in wino.Interactions)   // what ViewModels asked of a s
     Console.WriteLine(interaction);
 ```
 
-Point `#:project` at the checkout you are working in. The data root must be empty or one a host created before. Keep `#:property TargetFramework=net10.0`: outside the repository `global.json` does not apply, so the newest installed SDK would otherwise build the script for a newer .NET than the apps run on.
+Point `#:project` at the checkout you are working in. The data root must be empty or one a host created before. Keep `#:property TargetFramework=net11.0`: outside the repository `global.json` does not apply, so the newest installed SDK would otherwise build the script for a newer .NET than the apps run on.
 
 **Options.** `WinoHostOptions` has three settings; leave the last two alone and the host composes exactly what it always does.
 

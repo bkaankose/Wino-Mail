@@ -2,7 +2,7 @@
   <!-- The Linux app: GTK 4 and libadwaita through Gir.Core over the shared services and ViewModels. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Platforms>x64;arm64</Platforms>
     <WinoTargetPlatform>Linux</WinoTargetPlatform>
     <RootNamespace>Wino.Mail.Linux</RootNamespace>

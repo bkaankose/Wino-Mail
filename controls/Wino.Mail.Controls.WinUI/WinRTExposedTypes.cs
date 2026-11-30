@@ -6,7 +6,7 @@ using Wino.Mail.Controls.Core.HoverActions;
 using Wino.Mail.Controls.Core.IntelligenceTileBar;
 using WinRT;
 
-// Wino.Mail.Controls.Core is a portable net10.0 library without CsWinRT, so the CCW vtables for its
+// Wino.Mail.Controls.Core is a portable net11.0 library without CsWinRT, so the CCW vtables for its
 // types handed to WinUI are generated here. This library is loaded by both the app and the
 // playground, so one list serves both. A closed MailListCollection<TItem> is listed by the app
 // that names TItem.

@@ -130,10 +130,10 @@ The first canvas's extra boards (T0) were not published there; the Material 3 ca
 
 | Project | Target | Role |
 | --- | --- | --- |
-| `src/Wino.Mail.Android` | `net10.0-android` (Exe) | Head: `MainApplication`, `MainActivity`, `AndroidComposition`, navigation over the shared `NavigationCoordinator`, window size class service, fragments and XML layouts, manifest, assets linked from WinUI |
-| `src/Wino.Platform.Android` | `net10.0-android` | Paths, Keystore key provider, secure item store, dispatcher, launcher, clipboard, reader runtime, presence, authentication hosts |
-| `controls/Wino.Presentation.Android` | `net10.0-android` | Android twin of `Wino.Presentation.UIKit`: units, insets, WinoIcons, colours, theme surfaces, zones, backdrops, bindings |
-| `controls/Wino.Mail.Controls.Android` | `net10.0-android` | Android twin of `Wino.Mail.Controls.UIKit`: mail rows and list adapter, swipes, shell rows, settings cards, avatars, pills, chips, info bar, calendar surfaces, contact and task rows |
+| `src/Wino.Mail.Android` | `net11.0-android` (Exe) | Head: `MainApplication`, `MainActivity`, `AndroidComposition`, navigation over the shared `NavigationCoordinator`, window size class service, fragments and XML layouts, manifest, assets linked from WinUI |
+| `src/Wino.Platform.Android` | `net11.0-android` | Paths, Keystore key provider, secure item store, dispatcher, launcher, clipboard, reader runtime, presence, authentication hosts |
+| `controls/Wino.Presentation.Android` | `net11.0-android` | Android twin of `Wino.Presentation.UIKit`: units, insets, WinoIcons, colours, theme surfaces, zones, backdrops, bindings |
+| `controls/Wino.Mail.Controls.Android` | `net11.0-android` | Android twin of `Wino.Mail.Controls.UIKit`: mail rows and list adapter, swipes, shell rows, settings cards, avatars, pills, chips, info bar, calendar surfaces, contact and task rows |
 
 `Wino.Platform.Android` never references presentation projects. Control logic both Apple and Android need goes to `controls/Wino.Mail.Controls.Core` or `Wino.Presentation.Core`.
 

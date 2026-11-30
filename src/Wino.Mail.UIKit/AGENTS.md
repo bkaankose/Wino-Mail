@@ -16,7 +16,7 @@ The iPhone and iPad app: UIKit views written in C# over the shared services and 
 
 - The bundle id `com.winomail.macos` is shared with the Mac app. Keep it, and keep the user's app data and Keychain items.
 - Pass `-p:WinoTargetPlatform=iOS` on every build. The host never selects iOS.
-- Use the unversioned `net10.0-ios` target framework in every iOS project. Minimum OS is 17.0.
+- Use the unversioned `net11.0-ios` target framework in every iOS project. Minimum OS is 17.0.
 - The relay's APNs flag must match `aps-environment`.
 - Debug bridge commands are registered only inside `#if DEBUG`.
 - Never build a `UIButton` subclass with `base(UIButtonType.System)`.

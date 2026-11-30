@@ -3,7 +3,7 @@
        registry (pushes and sheets) and its shell host. On iPad a wide landscape window shows each tab's list beside
        the item it opens (Shell/PadModeContainer). References Wino.Mail.UIKit. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-ios</TargetFramework>
+    <TargetFramework>net11.0-ios</TargetFramework>
     <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
     <WinoTargetPlatform>iOS</WinoTargetPlatform>
     <RootNamespace>Wino.Mail.UIKit.Phone</RootNamespace>

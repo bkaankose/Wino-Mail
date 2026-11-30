@@ -4,7 +4,7 @@ Branch `feature/1216-linux-gtk`, issue #1216. Consolidated on 2026-11-20 from su
 
 The surveys (`S0n`), the spike projects and the UI test helpers named below were working files of the planning agents, kept outside the repository; they are not part of it.
 
-Stack: GTK 4 + libadwaita (minimum 1.8) through Gir.Core 0.8.1, WebKitGTK 6.0, plain `net10.0`, Native AOT gate kept. Target: Ubuntu + GNOME on Wayland.
+Stack: GTK 4 + libadwaita (minimum 1.8) through Gir.Core 0.8.1, WebKitGTK 6.0, plain `net11.0`, Native AOT gate kept. Target: Ubuntu + GNOME on Wayland.
 
 ## Status
 

@@ -3,7 +3,7 @@
        colours, fonts and the Wino zone surfaces. Same member names as the AppKit library, so page code ports
        mechanically. References no platform service project. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-ios</TargetFramework>
+    <TargetFramework>net11.0-ios</TargetFramework>
     <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
     <RootNamespace>Wino.Presentation.UIKit</RootNamespace>
     <Nullable>enable</Nullable>

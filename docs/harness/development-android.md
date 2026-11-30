@@ -11,21 +11,21 @@ Presentation decisions are in [Android design decisions](../android-design-decis
 
 Android builds run on a Mac or on Windows.
 
-- The .NET SDK selected by `global.json` (10.0.401), with the `android` workload: `dotnet workload install android`.
+- The .NET SDK selected by `global.json` (11.0.100), with the `android` workload: `dotnet workload install android`.
 - A JDK: Microsoft OpenJDK 17 (21 is also supported). Set `JAVA_HOME` to it.
 - The Android SDK with platform 36, build tools, platform tools, the emulator, and system images. Set `ANDROID_HOME` to it, and put `platform-tools`, `emulator`, and `cmdline-tools/latest/bin` on `PATH`.
 
-**Workload set pitfall.** Installing or updating a workload can move the machine's workload set. On 14 Oct 2026 `dotnet workload install android` moved it to 10.0.402, which replaced the iOS Mono AOT packs and broke the iOS Simulator build (`mono-aot-cross` missing). Pin the set back after any workload install, then check every Apple and Android build:
+**Workload set pitfall.** Installing or updating a workload can move the machine's workload set. On 14 Oct 2026 `dotnet workload install android` moved it to a newer set, which replaced the iOS packs and broke the iOS Simulator build. Pin the set back to the SDK's own set after any workload install, then check every Apple and Android build:
 
 ```sh
-dotnet workload update --version 10.0.401.1
+dotnet workload update --version 11.0.100
 dotnet workload --info
 ```
 
 Install the SDK and JDK-dependent parts once through the build, then add the emulator and images with `sdkmanager`:
 
 ```sh
-dotnet build src/Wino.Mail.Android/Wino.Mail.Android.csproj -t:InstallAndroidDependencies -f net10.0-android \
+dotnet build src/Wino.Mail.Android/Wino.Mail.Android.csproj -t:InstallAndroidDependencies -f net11.0-android \
   -p:AndroidSdkDirectory="$HOME/Library/Android/sdk" -p:JavaSdkDirectory="$HOME/Library/Java/jdk-17" \
   -p:AcceptAndroidSDKLicenses=True -p:WinoTargetPlatform=Android
 sdkmanager "emulator" "system-images;android-36;google_apis_playstore;arm64-v8a" \
@@ -58,7 +58,7 @@ Install the same SDK, workload, and JDK. Use `x86_64` system images instead of `
 Android builds pass `-p:WinoTargetPlatform=Android` on every command. The host never selects it: a Mac host resolves `MacOS` and a Windows host `Windows`. The head and the Android libraries also set it in their project files, but portable references such as `Wino.Core.ML` see only the global property, so a command without it builds those for the host platform.
 `Directory.Build.targets` imports [build/Wino.Android.targets](../../build/Wino.Android.targets) when `WinoTargetPlatform` is `Android` or the target framework contains `-android`. That file:
 
-- sets `IsAotCompatible=false` and `PublishAot=false` for `-android` targets. The app runs on Mono: JIT in Debug, full AOT without LLVM and full trimming (`TrimMode=full`) for Release (LLVM miscompiles async file reads, [dotnet/runtime#104167](https://github.com/dotnet/runtime/issues/104167); keep it off until a fixed runtime ships) apps (the condition tests `AndroidApplication`, because the SDK turns an app's `OutputType` `Exe` into `Library`). Native AOT for Android is experimental in .NET 10 and stays off. `-android` projects are exempt from the shared Release gate; portable libraries keep their Native AOT and trimming gates.
+- sets `IsAotCompatible=false` and `PublishAot=false` for `-android` targets. The app runs on CoreCLR: JIT in Debug, and in Release the workload's ReadyToRun defaults with the JIT for the rest, plus full trimming (`TrimMode=full`) for apps (the condition tests `AndroidApplication`, because the SDK turns an app's `OutputType` `Exe` into `Library`). The Mono AOT properties (`RunAOTCompilation`, `AndroidEnableProfiledAot`, `EnableLLVM`) no longer apply and are not set; `RunAOTCompilation=false` is error XA1044. R8 is not enabled (`AndroidLinkTool` unset), so Java code is neither shrunk nor obfuscated. Native AOT for Android is experimental in .NET 11 and stays off. `-android` projects are exempt from the shared Release gate; portable libraries keep their Native AOT and trimming gates.
 - defaults `SupportedOSPlatformVersion` to 24 (Android 7.0), the minimum for Play automatic protection. The head targets SDK 36.
 
 With `WinoTargetPlatform=Android`, `Wino.Core.ML` defines `WINO_ML_UNSUPPORTED` and leaves out ONNX Runtime and the Magika model: Android has no content-type classification, and attachments open through the system.
@@ -180,7 +180,7 @@ Open the repository folder and pick `WinoMail.Android.slnx` with **.NET: Open So
 | --- | --- |
 | Android views, fragments, layouts, controls, navigation, or activation | Android Debug build, plus manual checks on the phone and tablet emulators |
 | Android platform services | Android Debug build, plus manual checks of the affected service; sign-in needs the registrations above |
-| Release inputs (manifest, signing, trimming, AOT, packaging) | Release Mono AOT build and the 16 KB page-size check ([Android release packages](../releases-android.md)) |
+| Release inputs (manifest, signing, trimming, ReadyToRun, packaging) | Release `android-arm64` build and the 16 KB page-size check ([Android release packages](../releases-android.md)) |
 | Shared code used by the Android app | The Android Debug build, plus the Windows, Mac, and iOS checks in [AGENTS.md](../../AGENTS.md) |
 
 Manual checks cover the three width classes (phone portrait, phone landscape, tablet), light and dark, rotation and dark-mode recreation without losing the page, back navigation, font scale, and TalkBack. A build does not prove UI behavior. The API 24 emulator checks that the app still starts on the minimum OS.
@@ -189,7 +189,7 @@ Manual checks cover the three width classes (phone portrait, phone landscape, ta
 
 | Symptom | Cause and fix |
 | --- | --- |
-| iOS build fails at `AOTCompile` after an Android workload install | The workload set moved. Run `dotnet workload update --version 10.0.401.1`. |
+| iOS build fails at `AOTCompile` after an Android workload install | The workload set moved. Run `dotnet workload update --version 11.0.100`. |
 | Release restore fails with NU1902/NU1903 for `System.Security.Cryptography.Pkcs` 10.0.0 | Known issue: a pre-existing advisory in the shared graph, an error in Release. Until the package is updated, builds that must proceed pass `-p:NuGetAudit=false`; report it as a known issue, not a fix. Debug shows it as warnings. |
 | App closes at start after `adb install` | Fast deployment. Use `-t:Install` or `-t:Run`. |
 | Manifest merge fails after a package update | An AndroidX or Play services version needs a minSdk above 24. Keep the previous version. `androidx.webkit` 1.15 and `play-services-auth` 21.x were held back for the old API 23 floor and can move to versions that need 24. |

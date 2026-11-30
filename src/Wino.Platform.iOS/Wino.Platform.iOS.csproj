@@ -2,7 +2,7 @@
   <!-- UIKit-only platform services for the iOS app (Wino.Mail.iOS). Services shared with the Mac app live in
        Wino.Platform.Apple; this project adds the iOS implementations and AddIOSPlatformServices. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-ios</TargetFramework>
+    <TargetFramework>net11.0-ios</TargetFramework>
     <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
     <WinoTargetPlatform>iOS</WinoTargetPlatform>
     <Nullable>enable</Nullable>

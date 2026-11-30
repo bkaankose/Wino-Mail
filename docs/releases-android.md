@@ -11,7 +11,7 @@ The head reads the version from `src/Wino.Mail.WinUI/Package.appxmanifest`, like
 
 ## Release build
 
-Release builds of the head use Mono full AOT and full trimming for `android-arm64`, without LLVM: with LLVM, async `FileStream` reads throw on Android and no mail renders ([dotnet/runtime#104167](https://github.com/dotnet/runtime/issues/104167), open) ([build/Wino.Android.targets](../build/Wino.Android.targets)). `PublishAot` stays false.
+Release builds of the head run on CoreCLR with the workload's ReadyToRun defaults and full trimming for `android-arm64` ([build/Wino.Android.targets](../build/Wino.Android.targets)). `PublishAot` stays false. R8 is not enabled, so Java code is neither shrunk nor obfuscated; Google Play's code optimization requirement (February 2027, for apps with more than 10 MB of DEX code) may need `AndroidLinkTool=r8`, which on .NET 11 also obfuscates private members by default.
 
 ```sh
 dotnet publish src/Wino.Mail.Android/Wino.Mail.Android.csproj -c Release -r android-arm64 -p:WinoTargetPlatform=Android \
@@ -22,7 +22,7 @@ A clean publish takes about 8 to 9 minutes on an Apple silicon Mac. Delete `src/
 
 Full trimming removes managed types that nothing references in code. Views that layouts inflate by their Java name are kept by `ILLink.Descriptors.xml` in `controls/Wino.Presentation.Android` and `controls/Wino.Mail.Controls.Android`; add every new `[Register]`ed view that only XML uses there, or the Release app fails with `ClassNotFoundException` while inflating. Debug builds do not trim, so they do not show the failure.
 
-The signed package is `com.winomail.android-Signed.apk` or `.aab` in `src/Wino.Mail.Android/bin/Release/net10.0-android/android-arm64/publish/`. Without signing properties the SDK signs with the machine's debug keystore, which is enough for local testing (`adb install -r` works for Release APKs, which contain every assembly). Play rejects a debug-signed AAB.
+The signed package is `com.winomail.android-Signed.apk` or `.aab` in `src/Wino.Mail.Android/bin/Release/net11.0-android/android-arm64/publish/`. Without signing properties the SDK signs with the machine's debug keystore, which is enough for local testing (`adb install -r` works for Release APKs, which contain every assembly). Play rejects a debug-signed AAB.
 
 Known issue: restore of a Release build fails with NU1902/NU1903 for `System.Security.Cryptography.Pkcs` 10.0.0, a pre-existing advisory in the shared graph. Until the package is updated, local Release builds pass `-p:NuGetAudit=false`. This is a workaround for a known issue, not release policy.
 
@@ -64,11 +64,11 @@ Every LOAD segment must show `0x4000`. `llvm-readelf` is in NDK r28c (`sdkmanage
 - Google Play Billing and purchases (Unlimited Accounts and Wino Account): out of v1.
 - Release and upload scripts under `scripts/release/android`, and the translation prompt the other release scripts run.
 - Firebase project and `google-services.json` for push relay notifications.
-- Sentry symbol upload for the AOT build.
+- Sentry symbol upload for the ReadyToRun build.
 
 ## Native AOT
 
-`PublishAot=true` is experimental for Android in .NET 10 and stays off. A spike on 15 Oct 2026 (head only, in a scratch copy) built an APK of 61.2 MB with one 121.6 MB `libWino.Mail.Android.so` and 11 trim/AOT warnings (4 IL3050 in Mono.Android and Java.Interop, 7 IL207x in Ical.Net). It reached Welcome on Android 16 and crashed with SIGSEGV in `libWino.Mail.Android.so` at start on Android 6.0.
+`PublishAot=true` is experimental for Android in .NET 11 and stays off. A spike on .NET 10 on 15 Oct 2026 (head only, in a scratch copy) built an APK of 61.2 MB with one 121.6 MB `libWino.Mail.Android.so` and 11 trim/AOT warnings (4 IL3050 in Mono.Android and Java.Interop, 7 IL207x in Ical.Net). It reached Welcome on Android 16 and crashed with SIGSEGV in `libWino.Mail.Android.so` at start on Android 6.0.
 
 ## Status (15 October 2026)
 
