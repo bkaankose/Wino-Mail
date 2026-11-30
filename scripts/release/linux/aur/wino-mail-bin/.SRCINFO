@@ -1,6 +1,6 @@
 pkgbase = wino-mail-bin
 	pkgdesc = Mail, calendar, contacts and To Do in one app (beta)
-	pkgver = 2.2.16beta263311118
+	pkgver = 2.2.17beta263341008
 	pkgrel = 1
 	url = https://www.winomail.app
 	arch = x86_64
@@ -24,14 +24,14 @@ pkgbase = wino-mail-bin
 	optdepends = enchant: spell checking in the composer
 	optdepends = hunspell-en_us: English dictionary for spell checking
 	optdepends = krb5: Kerberos (GSSAPI) sign-in
-	provides = wino-mail=2.2.16beta263311118
+	provides = wino-mail=2.2.17beta263341008
 	conflicts = wino-mail
 	options = !strip
 	options = !debug
 	options = !zipman
 	options = !emptydirs
 	options = !lto
-	source = https://download.winomail.app/linux/beta/wino-mail-2.2.16beta263311118-1-x86_64.pkg.tar.zst
-	sha256sums = 3dfd8971ea37f157f293635a4108a37094a33421965c25caa15869c81ecd7249
+	source = https://download.winomail.app/linux/beta/wino-mail-2.2.17beta263341008-1-x86_64.pkg.tar.zst
+	sha256sums = 04031b797b59346232a088a4b4a1a2251369444aa979846e7810540052db1a23
 
 pkgname = wino-mail-bin
