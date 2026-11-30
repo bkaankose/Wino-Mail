@@ -14,7 +14,7 @@ using Wino.Mail.Api.Contracts.Store;
 using Wino.Mail.Api.Contracts.Users;
 using Wino.Mail.Api.Contracts.Assistant;
 using Wino.Mail.Contracts.Intelligence;
-using Wino.Mail.AI.Abstractions;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Core.Domain.Interfaces;
 

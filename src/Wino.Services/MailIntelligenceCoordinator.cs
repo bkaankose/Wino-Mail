@@ -16,11 +16,12 @@ using Wino.Core.Domain.Intelligence.Keys;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.SemanticIndexing;
-using Wino.Mail.AI.Abstractions;
-using Wino.Mail.AI.ContentProcessing;
 using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Contracts.Intelligence;
 using Wino.Services.Extensions;
+using Wino.Mail.Contracts.Content;
+using Wino.Mail.Contracts.Envelope;
+using Wino.Services.ContentProcessing;
 
 namespace Wino.Services;
 
@@ -707,7 +708,7 @@ public sealed class MailIntelligenceCoordinator(
     /// key (it rotated), the key is fetched again and the request rebuilt once.
     /// </summary>
     private async Task<T> WithTransportKeyAsync<T>(
-        Func<Mail.AI.Cryptography.ContentEncryptionPublicKey, Task<T>> send,
+        Func<ContentEncryptionPublicKey, Task<T>> send,
         CancellationToken cancellationToken)
     {
         var transportKey = await transportKeys.GetAsync(cancellationToken).ConfigureAwait(false);

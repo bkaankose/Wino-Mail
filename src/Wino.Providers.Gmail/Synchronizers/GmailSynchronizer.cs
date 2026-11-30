@@ -43,7 +43,6 @@ using Wino.Core.Requests.Calendar;
 using Wino.Core.Requests.Folder;
 using Wino.Core.Requests.Mail;
 using Wino.Core.Requests.Tasks;
-using Wino.Mail.AI.Abstractions;
 using MailBodyLocator = Wino.Core.Domain.Models.Intelligence.MailBodyLocator;
 using Wino.Services;
 using Wino.Core.Domain.Messaging.UI;
@@ -63,6 +62,7 @@ using DriveFile = global::Wino.Providers.Gmail.Google.Apis.Drive.v3.Data.File;
 using GmailFilter = global::Wino.Providers.Gmail.Google.Apis.Gmail.v1.Data.Filter;
 using GmailMessagePart = global::Wino.Providers.Gmail.Google.Apis.Gmail.v1.Data.MessagePart;
 using GoogleCalendarService = Wino.Providers.Gmail.Google.CalendarService;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Providers.Gmail.Synchronizers;
 
@@ -3332,11 +3332,11 @@ IGmailChangeProcessor gmailChangeProcessor,
         return string.Join(' ', terms);
     }
 
-    private static IReadOnlyList<global::Wino.Mail.AI.Abstractions.MailAddress> ParseSemanticFrom(GmailMessagePart part)
+    private static IReadOnlyList<global::Wino.Mail.Contracts.Content.MailAddress> ParseSemanticFrom(GmailMessagePart part)
     {
         var value = part?.Headers?.FirstOrDefault(x => string.Equals(x.Name, "From", StringComparison.OrdinalIgnoreCase))?.Value;
         return !string.IsNullOrWhiteSpace(value) && InternetAddressList.TryParse(value, out var addresses)
-            ? addresses.Mailboxes.Select(x => new global::Wino.Mail.AI.Abstractions.MailAddress(x.Address, x.Name)).ToArray()
+            ? addresses.Mailboxes.Select(x => new global::Wino.Mail.Contracts.Content.MailAddress(x.Address, x.Name)).ToArray()
             : [];
     }
 

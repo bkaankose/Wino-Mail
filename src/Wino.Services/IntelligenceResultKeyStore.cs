@@ -10,8 +10,7 @@ using System.Threading.Tasks;
 using Wino.Core.Domain.Entities.Intelligence;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Intelligence.Keys;
-using Wino.Mail.AI.Abstractions;
-using Wino.Mail.AI.Cryptography;
+using Wino.Mail.Contracts.Envelope;
 
 namespace Wino.Services;
 

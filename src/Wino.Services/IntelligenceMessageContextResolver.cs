@@ -8,9 +8,9 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.SemanticIndexing;
-using Wino.Mail.AI.Abstractions;
 using Wino.Services.Interfaces;
 using MailBodyLocator = Wino.Core.Domain.Models.Intelligence.MailBodyLocator;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Services;
 

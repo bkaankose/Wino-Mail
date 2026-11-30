@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.SemanticIndexing;
 using Wino.Mail.Api.Contracts.Ai;
-using Wino.Mail.AI.Abstractions;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Core.Domain.Models.Intelligence;
 

@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Mail.Api.Contracts.Ai;
-using Wino.Mail.AI.Abstractions;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Core.Domain.Interfaces;
 

@@ -49,7 +49,6 @@ using Wino.Core.Requests.Category;
 using Wino.Core.Requests.Folder;
 using Wino.Core.Requests.Mail;
 using Wino.Core.Requests.Tasks;
-using Wino.Mail.AI.Abstractions;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Synchronizers;
 using Wino.Providers.Outlook.Extensions;
@@ -63,6 +62,7 @@ using Wino.Services.Models.MailItem;
 using MailBodyLocator = Wino.Core.Domain.Models.Intelligence.MailBodyLocator;
 using GlobalizationCultureInfo = System.Globalization.CultureInfo;
 using GraphTaskStatus = Microsoft.Graph.Models.TaskStatus;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Providers.Outlook.Synchronizers;
 

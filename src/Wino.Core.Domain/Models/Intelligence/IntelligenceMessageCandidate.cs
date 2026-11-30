@@ -1,7 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using Wino.Mail.AI.Abstractions;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Core.Domain.Models.Intelligence;
 

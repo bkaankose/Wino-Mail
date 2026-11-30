@@ -12,7 +12,8 @@ using SQLite;
 using Wino.Core.Domain.Entities.Intelligence;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Intelligence;
-using Wino.Mail.AI.Abstractions;
+using Wino.Mail.Contracts.Content;
+using Wino.Mail.Contracts.Intelligence;
 
 namespace Wino.Services;
 

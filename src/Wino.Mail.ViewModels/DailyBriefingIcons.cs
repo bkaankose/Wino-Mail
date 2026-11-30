@@ -1,7 +1,7 @@
 using System;
-using Wino.Mail.AI.Abstractions;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Contracts.Intelligence;
 
 namespace Wino.Mail.ViewModels;
 

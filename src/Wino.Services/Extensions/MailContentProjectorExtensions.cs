@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
-using Wino.Mail.AI.Abstractions;
-using Wino.Mail.AI.ContentProcessing;
+using Wino.Mail.Contracts.Content;
+using Wino.Services.ContentProcessing;
 
 namespace Wino.Services.Extensions;
 

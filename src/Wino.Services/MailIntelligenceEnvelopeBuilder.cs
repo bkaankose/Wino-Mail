@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Wino.Mail.AI.Abstractions;
-using Wino.Mail.AI.Cryptography;
 using Wino.Mail.Contracts.Intelligence;
+using Wino.Mail.Contracts.Content;
+using Wino.Mail.Contracts.Envelope;
 
 namespace Wino.Services;
 

@@ -23,8 +23,6 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.PushRelay;
 using Wino.Core.Domain.Models.Voice;
-using Wino.Mail.AI.Abstractions;
-using Wino.Mail.AI.Cryptography;
 using Wino.Mail.Api.Contracts.Ai;
 using Wino.Mail.Api.Contracts.Auth;
 using Wino.Mail.Api.Contracts.Billing;
@@ -33,6 +31,8 @@ using Wino.Mail.Api.Contracts.Store;
 using Wino.Mail.Api.Contracts.Users;
 using Wino.Mail.Api.Contracts.Assistant;
 using Wino.Mail.Contracts.Intelligence;
+using Wino.Mail.Contracts.Content;
+using Wino.Mail.Contracts.Envelope;
 
 namespace Wino.Services;
 

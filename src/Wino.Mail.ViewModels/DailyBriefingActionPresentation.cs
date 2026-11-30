@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Wino.Core.Domain;
-using Wino.Mail.AI.Abstractions;
+using Wino.Mail.Contracts.Intelligence;
 
 namespace Wino.Mail.ViewModels;
 

@@ -1,7 +1,7 @@
 #nullable enable
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
-using Wino.Mail.AI.Abstractions;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Core.Domain.Models.Intelligence;
 

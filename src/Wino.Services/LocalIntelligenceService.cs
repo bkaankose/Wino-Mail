@@ -201,7 +201,7 @@ public sealed class LocalIntelligenceService : ILocalIntelligenceService,
     private static IReadOnlySet<string> ResolveEnabledLabels(Core.Domain.Entities.Shared.MailAccount account)
     {
         var enabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var label in Enum.GetValues<Wino.Mail.AI.Abstractions.MailSmartLabel>())
+        foreach (var label in Enum.GetValues<Wino.Mail.Contracts.Intelligence.MailSmartLabel>())
         {
             if (IntelligenceVisibilityPolicy.IsVisible(account.Preferences, label))
             {

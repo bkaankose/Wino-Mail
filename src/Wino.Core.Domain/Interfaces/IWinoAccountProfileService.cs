@@ -9,8 +9,8 @@ using Wino.Mail.Api.Contracts.Ai;
 using Wino.Mail.Api.Contracts.Auth;
 using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Api.Contracts.Users;
-using Wino.Mail.AI.Abstractions;
 using System.Collections.Generic;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Core.Domain.Interfaces;
 

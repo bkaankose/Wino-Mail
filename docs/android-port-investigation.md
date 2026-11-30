@@ -75,7 +75,7 @@ Verified against the restored packages in `Directory.Packages.props` and public 
 | Sentry.Serilog 6.12 | `Sentry` supports .NET for Android directly and embeds the native Android SDK | Init in `Application.OnCreate`; `WinoLogger` already calls `SentrySdk.Init` |
 | Serilog + File/Debug sinks | Managed | Log under `FilesDir/Logs` |
 | HtmlAgilityPack, HtmlKit, Ical.Net 5, NodaTime, morelinq, Nito.AsyncEx, TimePeriodLibrary, EmailValidation, CommunityToolkit.Mvvm 8.4, Konscious Argon2 | Managed (`net8.0`/`netstandard` assets) | |
-| Wino.Mail.Contracts, Wino.Mail.AI.* (own packages) | `net10.0` only | Fine for `net10.0-android` |
+| Wino.Mail.Contracts (own package; it replaced the Wino.Mail.AI.* packages) | `net10.0` only | Fine for `net10.0-android` |
 | System.Security.Cryptography.ProtectedData | Windows only | Already isolated in `Wino.Platform.Windows` |
 | Wino.SourceGenerators | Analyzer | Unchanged |
 

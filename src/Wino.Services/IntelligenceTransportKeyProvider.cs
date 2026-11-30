@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Serilog;
 using Wino.Core.Domain.Interfaces;
-using Wino.Mail.AI.Cryptography;
+using Wino.Mail.Contracts.Envelope;
 
 namespace Wino.Services;
 

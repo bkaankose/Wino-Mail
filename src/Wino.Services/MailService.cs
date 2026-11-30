@@ -24,7 +24,6 @@ using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Misc;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
-using Wino.Mail.AI.Abstractions;
 using Wino.Mail.Contracts.Intelligence;
 using Wino.Services.Extensions;
 using Wino.Core.Domain.Messaging.UI;

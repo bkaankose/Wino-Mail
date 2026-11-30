@@ -15,14 +15,14 @@ using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.SemanticIndexing;
-using Wino.Mail.AI.Abstractions;
-using Wino.Mail.AI.ContentProcessing;
 using Wino.Mail.Api.Contracts.Ai;
 using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Contracts.Intelligence;
 using Wino.Services.Extensions;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Interfaces;
+using Wino.Mail.Contracts.Content;
+using Wino.Services.ContentProcessing;
 
 namespace Wino.Services;
 

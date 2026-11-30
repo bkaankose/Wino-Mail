@@ -6,13 +6,13 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
-using Wino.Mail.AI.Abstractions;
 using Wino.Mail.Api.Contracts.Ai;
 using Wino.Mail.Api.Contracts.Auth;
 using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Api.Contracts.Users;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Services;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Mail.MacOS.Views.Settings;
 

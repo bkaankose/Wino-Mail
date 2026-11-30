@@ -6,13 +6,13 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Navigation;
-using Wino.Mail.AI.Abstractions;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.UIKit.Views.Extras;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Lifecycle;
 using Wino.Presentation.UIKit;
+using Wino.Mail.Contracts.Intelligence;
 
 namespace Wino.Mail.UIKit.Views.Mail;
 

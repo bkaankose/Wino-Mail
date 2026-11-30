@@ -13,14 +13,14 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.SemanticIndexing;
-using Wino.Mail.AI.Abstractions;
-using Wino.Mail.AI.ContentProcessing;
 using Wino.Mail.Controls.Core.IntelligenceHeader;
 using Wino.Mail.Controls.Core.IntelligenceTileBar;
 using Wino.Mail.ViewModels.Data;
 using Wino.Services.Extensions;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Interfaces;
+using Wino.Mail.Contracts.Content;
+using Wino.Services.ContentProcessing;
 
 namespace Wino.Mail.ViewModels.Intelligence;
 

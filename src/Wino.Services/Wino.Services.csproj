@@ -30,8 +30,6 @@
 		<PackageReference Include="Serilog.Sinks.Debug" />
 		<PackageReference Include="Serilog.Sinks.File" />
 		<PackageReference Include="SkiaSharp" />
-		<PackageReference Include="Wino.Mail.AI.Abstractions" />
-		<PackageReference Include="Wino.Mail.AI.ContentProcessing" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />

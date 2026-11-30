@@ -38,7 +38,6 @@ using Wino.Core.Misc;
 using Wino.Core.Services;
 using Wino.Services;
 using Wino.Services.Extensions;
-using Wino.Mail.AI.Abstractions;
 using Wino.Core.Domain.Messaging.Server;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Interfaces;
@@ -53,6 +52,7 @@ using Wino.Providers.Imap.Synchronizers.ImapSync;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
 using MailBodyLocator = Wino.Core.Domain.Models.Intelligence.MailBodyLocator;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Providers.Imap.Synchronizers;
 

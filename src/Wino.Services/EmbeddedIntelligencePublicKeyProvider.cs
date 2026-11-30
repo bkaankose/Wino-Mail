@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
-using Wino.Mail.AI.Cryptography;
+using Wino.Mail.Contracts.Envelope;
 
 namespace Wino.Services;
 

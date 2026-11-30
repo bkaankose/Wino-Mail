@@ -6,9 +6,6 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Services.PushRelay;
 using Wino.Core.Domain.Intelligence.Keys;
 using CommunityToolkit.Mvvm.Messaging;
-using Wino.Mail.AI.Abstractions;
-using Wino.Mail.AI.Cryptography;
-using Wino.Mail.AI.ContentProcessing;
 using Wino.Services.CalDav;
 using Wino.Services.CardDav;
 using Wino.Services.Dav;
@@ -17,6 +14,8 @@ using Wino.Services.Security;
 using Wino.Core.ML;
 using Wino.Services.Activation;
 using Wino.Services.Interfaces;
+using Wino.Mail.Contracts.Envelope;
+using Wino.Services.ContentProcessing;
 
 namespace Wino.Services;
 

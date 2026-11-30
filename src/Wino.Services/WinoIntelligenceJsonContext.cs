@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 using Wino.Core.Domain.Models.Intelligence;
-using Wino.Mail.AI.Abstractions;
+using Wino.Mail.Contracts.Content;
 
 namespace Wino.Services;
 

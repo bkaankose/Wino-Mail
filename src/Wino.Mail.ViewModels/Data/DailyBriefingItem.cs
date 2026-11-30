@@ -6,7 +6,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Intelligence;
-using Wino.Mail.AI.Abstractions;
+using Wino.Mail.Contracts.Content;
+using Wino.Mail.Contracts.Intelligence;
 
 namespace Wino.Mail.ViewModels.Data;
 

@@ -3,11 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Intelligence;
-using Wino.Mail.AI.Abstractions;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.Android.Views.Extras;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
+using Wino.Mail.Contracts.Intelligence;
 
 namespace Wino.Mail.Android.Views.Debug;
 
