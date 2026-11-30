@@ -154,6 +154,50 @@ public abstract class SettingsPageViewController<TViewModel>(TViewModel viewMode
         return Add(group);
     }
 
+    /// <summary>A row that opens another page or runs an action; the value sits at the trailing edge.</summary>
+    protected WinoSettingsRow NavigationRow(string title, Action activated, string? value = null)
+    {
+        var row = new WinoSettingsRow(title) { Value = value, Accessory = WinoSettingsAccessory.Chevron, Activates = true };
+        row.Activated += (_, _) =>
+        {
+            try { activated(); }
+            catch (Exception exception) { ReportError(exception); }
+        };
+        return row;
+    }
+
+    /// <summary>A read-only row: a title and its value, with no action.</summary>
+    protected static WinoSettingsRow InfoRow(string title, string? value) => new(title) { Value = value };
+
+    /// <summary>One option of a choice shown inline on a page: a checkmark on the selected row, and the second line when it needs one.</summary>
+    protected static WinoSettingsRow OptionRow(string title, string? subtitle, bool selected, Action chosen)
+    {
+        var row = new WinoSettingsRow(title) { Subtitle = subtitle, IsChecked = selected, Activates = true };
+        row.Activated += (_, _) => chosen();
+        return row;
+    }
+
+    /// <summary>An action row that runs a command, accent text (red when destructive), dimmed while CanExecute is false.</summary>
+    protected WinoSettingsRow CommandRow(string title, ICommand command, bool destructive = false)
+        => Bind.ActionRow(title, command, null, destructive);
+
+    /// <summary>An action row that runs an action, accent text (red when destructive).</summary>
+    protected static WinoSettingsRow ActionRowFor(string title, Action action, bool destructive = false)
+    {
+        var row = new WinoSettingsRow(title) { Activates = true, IsAction = !destructive, IsDestructive = destructive };
+        row.Activated += (_, _) => action();
+        return row;
+    }
+
+    /// <summary>The page intro card of a feature (illustration or tile, title, sentence, chips and buttons).</summary>
+    protected WinoSettingsPageIntro Intro(string title, string text, WinoSettingsIllustration? illustration = null,
+        (WinoIconGlyph Glyph, string Family)? tile = null)
+        => Add(new WinoSettingsPageIntro(title, text, illustration, tile));
+
+    /// <summary>A banner above the first group: one sentence, at most one action.</summary>
+    protected WinoSettingsBanner Banner(WinoSettingsBannerTone tone, string? message, string? actionTitle = null, Action? action = null)
+        => Add(new WinoSettingsBanner(tone, message, actionTitle, action));
+
     protected WinoSettingsCard Card(string header, string? description, WinoIconGlyph icon = WinoIconGlyph.None, UIView? content = null)
         => new(header, string.IsNullOrWhiteSpace(description) ? null : description, icon, content);
 

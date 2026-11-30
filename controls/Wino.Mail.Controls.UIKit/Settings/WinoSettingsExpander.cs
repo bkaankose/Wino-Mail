@@ -278,6 +278,9 @@ public class WinoSettingsGroup : UIView
                 expander.IsGrouped = true;
                 CurrentSection().AddRow(expander);
                 break;
+            case WinoSettingsRow settingsRow:
+                CurrentSection().AddRow(settingsRow);
+                break;
             default:
                 _rows.AddArrangedSubview(row);
                 break;
@@ -344,6 +347,7 @@ public class WinoSettingsGroup : UIView
                 var separated = !view.Hidden && !first;
                 if (view is WinoSettingsCard card) card.ShowsTopSeparator = separated;
                 else if (view is WinoSettingsExpander expander) expander.HeaderCard.ShowsTopSeparator = separated;
+                else if (view is WinoSettingsRow settingsRow) settingsRow.ShowsTopSeparator = separated;
                 if (!view.Hidden) first = false;
             }
             // An all-hidden surface would still draw its stroke as a line.

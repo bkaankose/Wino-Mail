@@ -423,6 +423,166 @@ public sealed class SettingsBinder
         WinoSettingsCard.NotifyValueChanged(button);
     }
 
+    /// <summary>A switch row: the whole row toggles the switch, and the switch writes the source.</summary>
+    public WinoSettingsRow SwitchRow<T>(T source, string title, string property, Func<T, bool> read, Action<T, bool> write, bool emphasized = false)
+        where T : INotifyPropertyChanged
+    {
+        var toggle = Switch(source, property, read, write, title);
+        var row = new WinoSettingsRow(title) { Trailing = toggle, Activates = true, IsEmphasized = emphasized };
+        row.Activated += (_, _) =>
+        {
+            toggle.Switch.SetState(!toggle.Switch.On, true);
+            toggle.Switch.SendActionForControlEvents(UIControlEvent.ValueChanged);
+        };
+        return row;
+    }
+
+    /// <summary>A switch row whose change runs a command (Windows ToggleButton + Command).</summary>
+    public WinoSettingsRow CommandSwitchRow<T>(T source, string title, string property, Func<T, bool> read, ICommand command)
+        where T : INotifyPropertyChanged
+    {
+        var toggle = CommandSwitch(source, property, read, command, title);
+        var row = new WinoSettingsRow(title) { Trailing = toggle, Activates = true };
+        row.Activated += (_, _) =>
+        {
+            toggle.Switch.SetState(!toggle.Switch.On, true);
+            toggle.Switch.SendActionForControlEvents(UIControlEvent.ValueChanged);
+        };
+        return row;
+    }
+
+    /// <summary>
+    /// A pop-up row for one of a few short options: the whole row is the menu button, and the selected option shows at
+    /// the trailing edge with an up-down glyph.
+    /// </summary>
+    public WinoSettingsRow ChoiceRow<T>(T source, string title, IReadOnlyList<string> items, string property, Func<T, int> read, Action<T, int> write)
+        where T : INotifyPropertyChanged
+    {
+        var row = new WinoSettingsRow(title) { Accessory = WinoSettingsAccessory.UpDown };
+        var menu = new UIButton { ShowsMenuAsPrimaryAction = true, BackgroundColor = UIColor.Clear };
+        PropertyBinding<T, int>? binding = null;
+        void Render(int selected)
+        {
+            var actions = new UIMenuElement[items.Count];
+            for (int index = 0; index < items.Count; index++)
+            {
+                int captured = index;
+                var action = UIAction.Create(items[index] ?? string.Empty, null, null, _ => Guard(() =>
+                {
+                    if (binding is null) return;
+                    binding.UpdateSource(captured);
+                    binding.Refresh();
+                }));
+                action.State = index == selected ? UIMenuElementState.On : UIMenuElementState.Off;
+                actions[index] = action;
+            }
+            menu.Menu = UIMenu.Create(actions);
+            row.Value = selected >= 0 && selected < items.Count ? items[selected] : string.Empty;
+        }
+        binding = Own(new PropertyBinding<T, int>(source, property, read,
+            value => Render(SettingsValueRules.SelectableIndex(value, items.Count)), _dispatcher, _error, write));
+        row.SetHitTarget(menu);
+        return row;
+    }
+
+    /// <summary>A pop-up row over items with identity, bound to a selected item (the same menu as <see cref="ChoiceRow{T}"/>).</summary>
+    public WinoSettingsRow ChoiceRow<T, TItem>(T source, string title, Func<T, IReadOnlyList<TItem>?> items, Func<TItem, string> text,
+        string property, Func<T, TItem?> read, Action<T, TItem> write, string? itemsProperty = null)
+        where T : INotifyPropertyChanged where TItem : class
+    {
+        var row = new WinoSettingsRow(title) { Accessory = WinoSettingsAccessory.UpDown };
+        var menu = new UIButton { ShowsMenuAsPrimaryAction = true, BackgroundColor = UIColor.Clear };
+        var current = new List<TItem>();
+        PropertyBinding<T, TItem?>? selection = null;
+        void Render(TItem? selected)
+        {
+            var actions = new UIMenuElement[current.Count];
+            for (int index = 0; index < current.Count; index++)
+            {
+                var option = current[index];
+                var action = UIAction.Create(SafeText(text, option), null, null, _ => Guard(() =>
+                {
+                    if (selection is null) return;
+                    selection.UpdateSource(option);
+                    selection.Refresh();
+                }));
+                action.State = selected is not null && Equals(option, selected) ? UIMenuElementState.On : UIMenuElementState.Off;
+                actions[index] = action;
+            }
+            menu.Menu = UIMenu.Create(actions);
+            row.Value = selected is null ? string.Empty : SafeText(text, selected);
+        }
+        void Rebuild(IReadOnlyList<TItem>? values)
+        {
+            current.Clear();
+            if (values is not null) current.AddRange(values);
+            Render(read(source));
+        }
+        if (itemsProperty is not null)
+            Own(new PropertyBinding<T, IReadOnlyList<TItem>?>(source, itemsProperty, items, Rebuild, _dispatcher, _error));
+        else
+            Rebuild(items(source));
+        selection = Own(new PropertyBinding<T, TItem?>(source, property, read, Render, _dispatcher, _error,
+            (target, value) => { if (value is not null) write(target, value); }));
+        row.SetHitTarget(menu);
+        return row;
+    }
+
+    /// <summary>A row with a stepper and a field on its trailing edge, for a small number with a unit.</summary>
+    public WinoSettingsRow StepperRow<T>(T source, string title, string property, Func<T, int> read, Action<T, int> write,
+        int minimum, int maximum, int increment = 1, string? suffix = null)
+        where T : INotifyPropertyChanged
+        => new(title) { Trailing = Stepper(source, property, read, write, minimum, maximum, increment, suffix, title) };
+
+    /// <summary>A row with a compact time picker on its trailing edge.</summary>
+    public WinoSettingsRow TimeRow<T>(T source, string title, string property, Func<T, TimeSpan> read, Action<T, TimeSpan> write)
+        where T : INotifyPropertyChanged
+        => new(title) { Trailing = TimePicker(source, property, read, write, title) };
+
+    /// <summary>Two or three options that change the page: a segmented control on a line of its own.</summary>
+    public WinoSettingsRow SegmentedRow<T>(T source, string title, IReadOnlyList<string> labels, string property, Func<T, int> read, Action<T, int> write)
+        where T : INotifyPropertyChanged
+        => new(title) { Detail = Segmented(source, labels, property, read, write) };
+
+    /// <summary>A text field on the trailing edge, title on the leading edge.</summary>
+    public WinoSettingsRow TextRow<T>(T source, string title, string property, Func<T, string?> read, Action<T, string> write, string? placeholder = null)
+        where T : INotifyPropertyChanged
+    {
+        var field = TextField(source, property, read, write, placeholder ?? title, 0);
+        field.BorderStyle = UITextBorderStyle.None;
+        field.TextAlignment = UITextAlignment.Right;
+        field.TextColor = WinoSettingsStyle.SecondaryLabel;
+        field.ReturnKeyType = UIReturnKeyType.Done;
+        return new WinoSettingsRow(title) { Trailing = field };
+    }
+
+    /// <summary>A row that runs an action now (accent text, red when destructive).</summary>
+    public WinoSettingsRow ActionRow(string title, Action action, bool destructive = false)
+    {
+        var row = new WinoSettingsRow(title) { Activates = true, IsAction = !destructive, IsDestructive = destructive };
+        row.Activated += (_, _) => Guard(action);
+        return row;
+    }
+
+    /// <summary>A row that runs a command, dimmed while CanExecute is false.</summary>
+    public WinoSettingsRow ActionRow(string title, ICommand command, Func<object?>? parameter = null, bool destructive = false)
+    {
+        var row = new WinoSettingsRow(title) { Activates = true, IsAction = !destructive, IsDestructive = destructive };
+        var binding = Own(new CommandBinding(command, parameter ?? (() => null), enabled => row.IsRowEnabled = enabled, _dispatcher, _error));
+        row.Activated += (_, _) => binding.Execute();
+        return row;
+    }
+
+    /// <summary>A row whose value follows a view model property.</summary>
+    public WinoSettingsRow ValueRow<T>(T source, string title, string property, Func<T, string?> read, Action? activated = null, WinoSettingsAccessory accessory = WinoSettingsAccessory.Chevron)
+        where T : INotifyPropertyChanged
+    {
+        var row = new WinoSettingsRow(title) { Accessory = accessory, Activates = activated is not null };
+        if (activated is not null) row.Activated += (_, _) => Guard(activated);
+        Own(new PropertyBinding<T, string?>(source, property, read, value => row.Value = value, _dispatcher, _error));
+        return row;
+    }
+
     private T Own<T>(T disposable) where T : IDisposable => _scope.Own(disposable);
 
     private void Guard(Action action)
