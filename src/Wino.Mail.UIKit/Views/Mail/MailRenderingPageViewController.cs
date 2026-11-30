@@ -419,7 +419,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
 
     private MailReaderCommand Command(MailOperationMenuItem item)
         => new(item.Operation, MailOperationDisplay.GetGlyph(item.Operation),
-            item.Operation is MailOperation.Snooze or MailOperation.BlockSender ? $"{MailReaderCommandLayout.BarTitle(item.Operation)}…" : MailReaderCommandLayout.BarTitle(item.Operation),
+            item.Operation is MailOperation.Snooze or MailOperation.FollowUp or MailOperation.BlockSender ? $"{MailReaderCommandLayout.BarTitle(item.Operation)}…" : MailReaderCommandLayout.BarTitle(item.Operation),
             () => Observe(ViewModel.OperationClickedCommand.ExecuteAsync(item)), item.IsEnabled,
             item.Operation == MailOperation.Move ? (Action<UIView>)(anchor => ShowMove(item, anchor)) : null);
 

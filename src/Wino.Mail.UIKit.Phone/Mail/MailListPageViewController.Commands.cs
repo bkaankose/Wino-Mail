@@ -312,6 +312,13 @@ public sealed partial class MailListPageViewController
                 group.Add(SnoozeSubmenu(available, unsnooze, targets));
                 continue;
             }
+            if (available.Operation == MailOperation.FollowUp)
+            {
+                MailOperationMenuItem? cancelFollowUp = null;
+                if (index + 1 < actions.Length && actions[index + 1].Operation == MailOperation.CancelFollowUp) cancelFollowUp = actions[++index];
+                group.Add(FollowUpSubmenu(available, cancelFollowUp, targets));
+                continue;
+            }
             if (available.Operation == MailOperation.Seperator)
             {
                 if (group.Count > 0) elements.Add(PhoneBarItems.Inline(group.ToArray()));
@@ -336,7 +343,7 @@ public sealed partial class MailListPageViewController
         return elements.ToArray();
     }
 
-    private static bool AsksForMore(MailOperation operation) => operation is MailOperation.Move or MailOperation.Snooze or MailOperation.BlockSender;
+    private static bool AsksForMore(MailOperation operation) => operation is MailOperation.Move or MailOperation.Snooze or MailOperation.FollowUp or MailOperation.BlockSender;
 
     /// <summary>
     /// The Snooze submenu (Windows MailContextFlyoutBuilder.CreateSnoozeItem, Mac SnoozeMenuItem): Unsnooze for a snoozed
@@ -367,6 +374,34 @@ public sealed partial class MailListPageViewController
             UIMenuIdentifier.None, default, groups.ToArray());
     }
 
+    /// <summary>
+    /// The "Remind me if no reply" submenu (Windows MailContextFlyoutBuilder.CreateFollowUpItem): Cancel reminder when one
+    /// is set, the waiting times with their due time as the subtitle, and "Pick a date and time".
+    /// </summary>
+    private UIMenu FollowUpSubmenu(MailOperationMenuItem followUp, MailOperationMenuItem? cancelFollowUp, IReadOnlyList<MailItemViewModel> targets)
+    {
+        var groups = new List<UIMenuElement>();
+        if (cancelFollowUp is not null)
+            groups.Add(PhoneBarItems.Inline(PhoneBarItems.Action(MailOperationDisplay.GetTitle(MailOperation.CancelFollowUp), MailOperationDisplay.GetGlyph(MailOperation.CancelFollowUp),
+                () => RunSnooze(MailOperation.CancelFollowUp, targets, null, false), cancelFollowUp.IsEnabled)));
+
+        var now = DateTime.Now;
+        var presets = new List<UIMenuElement>();
+        foreach (var preset in FollowUpPresets.For(now))
+        {
+            var dueUtc = DateTime.SpecifyKind(preset.Local, DateTimeKind.Local).ToUniversalTime();
+            var action = PhoneBarItems.Action(preset.Title, WinoIconGlyph.Reminder, () => RunSnooze(MailOperation.FollowUp, targets, dueUtc, false), followUp.IsEnabled);
+            action.Subtitle = SnoozePresets.FormatShort(preset.Local, now);
+            presets.Add(action);
+        }
+        groups.Add(PhoneBarItems.Inline(presets.ToArray()));
+        groups.Add(PhoneBarItems.Inline(PhoneBarItems.Action($"{Translator.ToDoPage_ReminderPickDateTime}…", WinoIconGlyph.Calendar,
+            () => RunSnooze(MailOperation.FollowUp, targets, null, true), followUp.IsEnabled)));
+
+        return UIMenu.Create(MailOperationDisplay.GetTitle(MailOperation.FollowUp), WinoIcons.TemplateImage(MailOperationDisplay.GetGlyph(MailOperation.FollowUp), 18),
+            UIMenuIdentifier.None, default, groups.ToArray());
+    }
+
     private void RunSnooze(MailOperation operation, IReadOnlyList<MailItemViewModel> targets, DateTime? untilUtc, bool pickCustom)
         => Observe(RunSnoozeAsync(operation, targets, untilUtc, pickCustom));
 
@@ -379,7 +414,7 @@ public sealed partial class MailListPageViewController
             StartSnoozeAtCustomTime = pickCustom
         });
         // Snoozed rows leave the list; the selection they were picked from has nothing left to act on.
-        if (_selectionMode && !_released) ViewModel.IsMultiSelectionModeEnabled = false;
+        if ((operation is MailOperation.Snooze or MailOperation.Unsnooze) && _selectionMode && !_released) ViewModel.IsMultiSelectionModeEnabled = false;
     }
 
     /// <summary>The Create submenu (Task, Event) that sits below Move.</summary>

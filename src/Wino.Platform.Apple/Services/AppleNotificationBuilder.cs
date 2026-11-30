@@ -412,6 +412,36 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
         return true;
     }
 
+    /// <summary>Tells that nobody replied to a sent message by its reminder time (Windows CreateMailFollowUpNotificationAsync).</summary>
+    public async Task CreateMailFollowUpNotificationAsync(Guid mailUniqueId, string tag)
+    {
+        var mailItem = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
+        if (mailItem?.AssignedFolder == null) return;
+
+        var accountPreferences = (await _accountService.GetAccountAsync(mailItem.AssignedFolder.MailAccountId).ConfigureAwait(false))?.Preferences;
+        var settings = NotificationSettingsResolver.ResolveMail(_preferences, accountPreferences);
+        var hidesContent = NotificationSettingsResolver.HidesNotificationContent(accountPreferences);
+        var body = hidesContent || settings.Content == MailNotificationContent.Nothing
+            ? NotificationContentRules.ComposeHiddenMailText(1)
+            : string.IsNullOrWhiteSpace(mailItem.Subject) ? Translator.MailItemNoSubject : mailItem.Subject;
+
+        await ShowAsync(new NotificationRequest(
+            Identifier: tag,
+            Title: Translator.MailFollowUp_NoReplyYet,
+            Subtitle: null,
+            Body: body,
+            Category: hidesContent ? AppleNotificationCategories.MailHidden : AppleNotificationCategories.Mail,
+            ThreadIdentifier: mailItem.AssignedFolder.MailAccountId.ToString(),
+            UserInfo: new Dictionary<string, string>
+            {
+                [Constants.ToastMailUniqueIdKey] = mailItem.UniqueId.ToString(),
+                [Constants.ToastActionKey] = MailOperation.Navigate.ToString(),
+                [Constants.ToastModeKey] = Constants.ToastModeMail
+            },
+            Sound: _sounds.ResolveMail(accountPreferences)),
+            NotificationKind.Mail, accountPreferences).ConfigureAwait(false);
+    }
+
     public void RemoveNotification(Guid mailUniqueId) => RemoveNotifications([mailUniqueId]);
 
     private void RemoveNotifications(IEnumerable<Guid>? mailUniqueIds)

@@ -27,6 +27,9 @@ public sealed partial class UIKitDialogService
     public Task<DateTime?> ShowSendLaterDialogAsync()
         => ShowSnoozePickerAsync(false, Translator.SendLater_DialogTitle, Translator.SendLater_DialogConfirm, false);
 
+    public Task<DateTime?> ShowFollowUpDialogAsync(bool startAtCustomTime)
+        => ShowSnoozePickerAsync(startAtCustomTime, Translator.MailFollowUp_DialogTitle, Translator.MailFollowUp_DialogPrimaryButton, true);
+
     private Task<DateTime?> ShowSnoozePickerAsync(bool startAtCustomTime, string title, string confirmText, bool isFollowUp)
         => PresentAsync<DateTime?>(async presenter =>
         {

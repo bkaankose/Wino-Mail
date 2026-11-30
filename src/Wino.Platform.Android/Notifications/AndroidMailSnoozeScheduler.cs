@@ -2,6 +2,8 @@ using Android.App;
 using Android.Content;
 using AndroidX.Core.App;
 using CommunityToolkit.Mvvm.Messaging;
+using Wino.Core.Domain.Entities.Mail;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
 
@@ -49,10 +51,16 @@ public sealed class AndroidMailSnoozeScheduler(Context context, Type alarmReceiv
     }
 
     public void Receive(MailSnoozeChanged message)
-        => _ = message.Reason == MailSnoozeChangeReason.Woke ? WakeAsync() : ScheduleNextAsync();
+        => _ = message.Reason == MailSnoozeChangeReason.Woke ? WakeCoreAsync(message.Rows, CancellationToken.None) : ScheduleNextAsync();
 
     /// <summary>Shows the snoozes that came due since the last handled time, then sets the alarm for the next one.</summary>
-    public async Task<int> WakeAsync(CancellationToken cancellationToken = default)
+    public Task<int> WakeAsync(CancellationToken cancellationToken = default) => WakeCoreAsync(Array.Empty<MailSnooze>(), cancellationToken);
+
+    /// <param name="woken">
+    /// Rows a wake message reported. A follow-up is created already due, at or before the last handled time, so the
+    /// handled window never contains it; it is shown from here instead.
+    /// </param>
+    private async Task<int> WakeCoreAsync(IReadOnlyList<MailSnooze> woken, CancellationToken cancellationToken)
     {
         var shown = 0;
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -61,15 +69,17 @@ public sealed class AndroidMailSnoozeScheduler(Context context, Type alarmReceiv
             var nowUtc = DateTime.UtcNow;
             // A first run has nothing to catch up: snoozes before it were never this record's to show.
             var fromUtc = HandledUntilUtc ?? nowUtc;
+            var due = woken.Where(row => row.Kind == MailSnoozeKind.FollowUp && Utc(row.SnoozedUntilUtc) <= fromUtc).ToList();
             if (nowUtc > fromUtc)
             {
                 var snoozes = await snoozeService.GetAllAsync().ConfigureAwait(false);
-                foreach (var snooze in snoozes.Where(row => Utc(row.SnoozedUntilUtc) > fromUtc && Utc(row.SnoozedUntilUtc) <= nowUtc).OrderBy(row => row.SnoozedUntilUtc))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (await snoozeService.GetRepresentativeMailIdAsync(snooze).ConfigureAwait(false) is not { } mailUniqueId) continue;
-                    if (await notificationBuilder.CreateMailSnoozeNotificationAsync(mailUniqueId).ConfigureAwait(false)) shown++;
-                }
+                due.AddRange(snoozes.Where(row => Utc(row.SnoozedUntilUtc) > fromUtc && Utc(row.SnoozedUntilUtc) <= nowUtc).OrderBy(row => row.SnoozedUntilUtc));
+            }
+            foreach (var snooze in due)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (await snoozeService.GetRepresentativeMailIdAsync(snooze).ConfigureAwait(false) is not { } mailUniqueId) continue;
+                if (await notificationBuilder.CreateMailSnoozeNotificationAsync(mailUniqueId, snooze.Kind == MailSnoozeKind.FollowUp).ConfigureAwait(false)) shown++;
             }
             RecordHandled(nowUtc);
             await ScheduleNextCoreAsync().ConfigureAwait(false);

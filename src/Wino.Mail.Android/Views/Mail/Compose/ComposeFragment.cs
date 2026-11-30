@@ -644,7 +644,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
     private const int ImportanceHigh = 10, ImportanceNormal = 11, ImportanceLow = 12;
     private const int SignatureNone = 100, SignatureFirst = 101;
 
-    /// <summary>Send later, Cc/Bcc, importance, read receipt, signature, template (only with templates), editor theme and Discard.</summary>
+    /// <summary>Send later, Cc/Bcc, importance, read receipt, Remind me, signature, template (only with templates), editor theme and Discard.</summary>
     private void ShowMore() => Observe(ShowMoreAsync());
 
     private async Task ShowMoreAsync()
@@ -672,6 +672,8 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
         var receipt = menu.Add(0, MoreReadReceipt, 2, Translator.Composer_RequestReadReceipt);
         receipt?.SetCheckable(true);
         receipt?.SetChecked(viewModel.IsReadReceiptRequested);
+
+        AddFollowUpSubmenu(menu, 2, viewModel);
 
         var signatures = viewModel.AvailableSignatures.ToList();
         if (signatures.Count > 0)
@@ -718,7 +720,9 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
                 case MoreTemplate: ShowTemplates(viewModel); break;
                 case MoreTheme: SetEditorTheme(!_darkEditor); break;
                 case MoreDiscard: Observe(DiscardAsync()); break;
-                case int id: HandleSendLaterMenuItem(id, viewModel); break;
+                case int id:
+                    if (!HandleSendLaterMenuItem(id, viewModel)) HandleFollowUpMenuItem(id, viewModel);
+                    break;
             }
         };
         popup.Show();

@@ -47,7 +47,8 @@ public sealed partial class ComposePageViewController
             EditorToolbarItem.Divider(),
             new EditorToolbarItem(_smimeGroup, SmimeMenuItem, () => ViewModel.IsSmimeAvailable),
             new EditorToolbarItem(_readReceiptButton, () => CheckItem(Translator.Composer_RequestReadReceipt, ViewModel.IsReadReceiptRequested, true,
-                () => ViewModel.IsReadReceiptRequested = !ViewModel.IsReadReceiptRequested))
+                () => ViewModel.IsReadReceiptRequested = !ViewModel.IsReadReceiptRequested)),
+            BuildFollowUpOption()
         ];
     }
 

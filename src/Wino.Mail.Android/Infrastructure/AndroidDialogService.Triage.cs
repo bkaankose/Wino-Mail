@@ -27,6 +27,9 @@ public sealed partial class AndroidDialogService
     public Task<DateTime?> ShowSendLaterDialogAsync()
         => ShowTimePickerDialogAsync(false, Translator.SendLater_DialogTitle, Translator.SendLater_DialogConfirm, false);
 
+    public Task<DateTime?> ShowFollowUpDialogAsync(bool startAtCustomTime)
+        => ShowTimePickerDialogAsync(startAtCustomTime, Translator.MailFollowUp_DialogTitle, Translator.MailFollowUp_DialogPrimaryButton, true);
+
     /// <summary>Snooze until, Send later and Remind me if no reply share one form: presets, then a date and a time picker.</summary>
     private Task<DateTime?> ShowTimePickerDialogAsync(bool startAtCustomTime, string title, string confirmText, bool isFollowUp)
         => FormAsync<DateTime?>(activity =>

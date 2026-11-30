@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using UserNotifications;
+using Wino.Core.Domain.Entities.Mail;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
 
@@ -57,8 +59,33 @@ public sealed class AppleMailSnoozeScheduler : IRecipient<MailSnoozeChanged>
         await ReplanAsync().ConfigureAwait(false);
     }
 
-    // A wake also replans, so a snooze beyond the planned window takes the place of the one that fired.
-    public void Receive(MailSnoozeChanged message) => _ = ReplanAsync();
+    // A wake also replans, so a snooze beyond the planned window takes the place of the one that fired. A follow-up is
+    // created already due, so the notification center never had it planned; it is shown from here, while Wino runs.
+    public void Receive(MailSnoozeChanged message)
+    {
+        if (message.Reason == MailSnoozeChangeReason.Woke)
+        {
+            foreach (var row in message.Rows.Where(static row => row.Kind == MailSnoozeKind.FollowUp))
+                _ = ShowFollowUpAsync(row);
+        }
+
+        _ = ReplanAsync();
+    }
+
+    private async Task ShowFollowUpAsync(MailSnooze row)
+    {
+        if (_builder is null) return;
+
+        try
+        {
+            if (await _snoozeService.GetRepresentativeMailIdAsync(row).ConfigureAwait(false) is { } mailUniqueId)
+                await _builder.CreateMailFollowUpNotificationAsync(mailUniqueId, $"mail-followup-{row.Id:N}").ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Warning(exception, "Could not show the no-reply notification of a follow-up.");
+        }
+    }
 
     public async Task ReplanAsync()
     {

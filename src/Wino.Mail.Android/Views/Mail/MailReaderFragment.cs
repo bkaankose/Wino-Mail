@@ -456,7 +456,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         }
         foreach (var item in _plan.Overflow)
         {
-            if (item.Operation is MailOperation.Seperator or MailOperation.Unsnooze) continue;
+            if (item.Operation is MailOperation.Seperator or MailOperation.Unsnooze or MailOperation.CancelFollowUp) continue;
             if (item.Operation == MailOperation.Snooze)
             {
                 var unsnooze = _plan.Overflow.FirstOrDefault(static candidate => candidate.Operation == MailOperation.Unsnooze);
@@ -464,6 +464,15 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
                 MailSnoozeMenu.Add(popup.Menu, 0, entries.Count + 1, item.IsEnabled, unsnooze is not null, RegisterSnooze,
                     () => { if (unsnooze is not null) Observe(viewModel.OperationClickedCommand.ExecuteAsync(unsnooze)); },
                     untilUtc => Snooze(viewModel, snooze, untilUtc));
+                continue;
+            }
+            if (item.Operation == MailOperation.FollowUp)
+            {
+                var cancel = _plan.Overflow.FirstOrDefault(static candidate => candidate.Operation == MailOperation.CancelFollowUp);
+                var followUp = item;
+                MailSnoozeMenu.AddFollowUp(popup.Menu, 0, entries.Count + 1, item.IsEnabled, cancel is not null, RegisterSnooze,
+                    () => { if (cancel is not null) Observe(viewModel.OperationClickedCommand.ExecuteAsync(cancel)); },
+                    dueUtc => Snooze(viewModel, followUp, dueUtc));
                 continue;
             }
             Add(item);
@@ -500,15 +509,15 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
     private const int SnoozeFirstId = 2000;
 
     /// <summary>
-    /// A Snooze preset for the open message goes through the list's request path with its time (as the list's menu does);
-    /// "Pick a date and time", or a reader without a list, opens the Snooze until dialog.
+    /// A Snooze or Remind me if no reply preset for the open message goes through the list's request path with its time
+    /// (as the list's menu does); "Pick a date and time", or a reader without a list, opens the operation's dialog.
     /// </summary>
     private void Snooze(MailRenderingPageViewModel viewModel, MailOperationMenuItem snooze, DateTime? untilUtc)
     {
         var list = MainApplication.Services?.GetService<AndroidNavigationService>()?.ShellContentEntry?.ViewModel as MailListPageViewModel;
         if (CurrentItem?.MailCopy is MailCopy mail && list is not null)
         {
-            Observe(list.ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Snooze, new[] { mail })
+            Observe(list.ExecuteMailOperationAsync(new MailOperationPreperationRequest(snooze.Operation, new[] { mail })
             {
                 SnoozeUntilUtc = untilUtc,
                 StartSnoozeAtCustomTime = untilUtc is null

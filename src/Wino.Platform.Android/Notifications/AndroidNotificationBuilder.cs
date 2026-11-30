@@ -308,9 +308,10 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
 
     /// <summary>
     /// The notification for a snoozed conversation that came back (Windows BuildScheduledMailSnoozeAsync): a new-mail
-    /// notification for its newest mail with "Back from snooze" in the header line. False when the mail is gone.
+    /// notification for its newest mail with "Back from snooze" in the header line, or "No reply yet" for a follow-up
+    /// reminder (Windows CreateMailFollowUpNotificationAsync). False when the mail is gone.
     /// </summary>
-    public async Task<bool> CreateMailSnoozeNotificationAsync(Guid mailUniqueId)
+    public async Task<bool> CreateMailSnoozeNotificationAsync(Guid mailUniqueId, bool isFollowUp = false)
     {
         var mailItem = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
         if (mailItem?.AssignedFolder is null) return false;
@@ -318,7 +319,8 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
         var account = await _accountService.GetAccountAsync(mailItem.AssignedFolder.MailAccountId).ConfigureAwait(false);
         if (!NotificationSettingsResolver.ResolveMail(_preferences, account?.Preferences).IsEnabled) return true;
         await RefreshBadgeCountAsync().ConfigureAwait(false);
-        await CreateSingleNotificationAsync(mailItem, account, Translator.MailListGroup_BackFromSnooze).ConfigureAwait(false);
+        await CreateSingleNotificationAsync(mailItem, account,
+            isFollowUp ? Translator.MailFollowUp_NoReplyYet : Translator.MailListGroup_BackFromSnooze).ConfigureAwait(false);
         return true;
     }
 

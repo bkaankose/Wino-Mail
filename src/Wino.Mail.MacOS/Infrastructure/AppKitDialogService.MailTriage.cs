@@ -17,6 +17,9 @@ public sealed partial class AppKitDialogService
     public Task<DateTime?> ShowSendLaterDialogAsync()
         => PresentAsync(window => new SnoozeMailSheet(false, Translator.SendLater_DialogTitle, Translator.SendLater_DialogConfirm).PresentAsync(window));
 
+    public Task<DateTime?> ShowFollowUpDialogAsync(bool startAtCustomTime)
+        => PresentAsync(window => new SnoozeMailSheet(startAtCustomTime, Translator.MailFollowUp_DialogTitle, Translator.MailFollowUp_DialogPrimaryButton, isFollowUp: true).PresentAsync(window));
+
     /// <summary>
     /// An alert sheet: where the sender's new mail goes, who runs the block, and the "also move" checkbox. Block sender
     /// is the first, default button.

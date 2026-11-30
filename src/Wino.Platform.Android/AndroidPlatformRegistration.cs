@@ -157,8 +157,8 @@ public static class AndroidPlatformRegistration
             // One row density and no hover; the system decides background work, so sync intervals are fixed.
             PointerHover: false, MailListDensity: false, PresentationDetection: false, ConfigurableSyncIntervals: false,
             BadgeLaunchNavigation: false, AddressFirstAccountSetup: true,
-            // The Snooze until and Block sender dialogs exist (AndroidDialogService.Triage).
-            MailTriage: true));
+            // The Snooze until, Remind me if no reply and Block sender dialogs exist (AndroidDialogService.Triage).
+            MailTriage: true, MailFollowUp: true));
         return services;
     }
 

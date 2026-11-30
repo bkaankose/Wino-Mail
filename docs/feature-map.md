@@ -314,7 +314,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Create" > "Task" / "Event".
   - "Set flag" / "Clear flag", "Mark as read" / "Mark as unread".
   - "Snooze", "Ignore conversation", "Block sender".
-  - "Remind me if no reply" / "Cancel reminder" (your own sent messages; Windows only for now).
+  - "Remind me if no reply" / "Cancel reminder" (your own sent messages; not on Linux yet).
   - "Move to Junk" / "Mark as Not Junk".
   - "Move to Focused" / "Move to Other", "Always Move to Focused" / "Always Move to Other".
   - "Pin" / "Unpin", "Category".
@@ -348,8 +348,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Follow-up reminder
 - **What:** "Remind me if no reply" on a message you sent ("In 1 day", "In 3 days", "In 1 week" or a picked date and time). The row shows "Reminder if no reply by …". When someone else replies, the reminder goes away. If nobody replied by then, the conversation comes back at the top of the Inbox in the "Back from snooze" group with "No reply yet", and a "No reply yet" notification shows while Wino runs. A reminder fires only after the account synchronized since Wino started, so a reply that is not downloaded yet is not missed. "Cancel reminder" removes it; deleting the message or moving it to Junk does too. Setting one on a message someone already replied to says "No reminder needed".
 - **Where:**
-  - Windows: context menu or the open message's More menu > "Remind me if no reply"; in the composer, the "Remind me" option (works with "Send" and "Send later").
-  - macOS, iPhone, iPad, Android, Linux: not yet.
+  - Windows, macOS: context menu or the open message's More menu > "Remind me if no reply"; in the composer, the "Remind me" option (works with "Send" and "Send later"). On macOS it is in the composer toolbar's Options tab.
+  - iPhone, iPad, Android: the list's More actions and the reader's More menu > "Remind me if no reply"; in the composer, More > "Remind me".
+  - Linux: not yet.
 - **Needs:** Stored on this device only. Not synced to the server or to other devices. Auto-replies count as replies.
 - **Code:** `src/Wino.Services/MailFollowUpService.cs`, `src/Wino.Core.Domain/Entities/Mail/MailFollowUpReminder.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.FollowUp.cs`
 
@@ -504,7 +505,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Attach files", drag and drop on desktop.
   - "Importance".
   - "Request read receipt".
-  - "Remind me" if nobody replies (Windows; see Follow-up reminder).
+  - "Remind me" if nobody replies (not on Linux yet; see Follow-up reminder).
   - @mentions ("People to mention").
   - Recipient suggestions ("Don't suggest this address").
   - Find and replace.

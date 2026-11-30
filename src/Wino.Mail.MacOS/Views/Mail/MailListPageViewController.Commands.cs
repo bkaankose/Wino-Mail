@@ -288,6 +288,15 @@ public sealed partial class MailListPageViewController
                 continue;
             }
 
+            if (action.Operation == MailOperation.FollowUp)
+            {
+                MailOperationMenuItem? cancelFollowUp = null;
+                if (index + 1 < actions.Count && actions[index + 1].Operation == MailOperation.CancelFollowUp) cancelFollowUp = actions[++index];
+                menu.AddItem(FollowUpMenuItem(action, cancelFollowUp, targets));
+                previousWasSeparator = false;
+                continue;
+            }
+
             if (action.Operation == MailOperation.Seperator)
             {
                 if (!previousWasSeparator) menu.AddItem(NSMenuItem.SeparatorItem);
@@ -367,6 +376,53 @@ public sealed partial class MailListPageViewController
             Submenu = submenu,
             Enabled = snooze.IsEnabled,
             Image = MailOperationPresentation.Image(MailOperation.Snooze)
+        };
+    }
+
+    /// <summary>
+    /// The Remind me if no reply submenu (Windows MailContextFlyoutBuilder.CreateFollowUpItem): Cancel reminder for a
+    /// message that has one, the waiting times with their moment at the trailing edge, and "Pick a date and time".
+    /// </summary>
+    private NSMenuItem FollowUpMenuItem(MailOperationMenuItem followUp, MailOperationMenuItem? cancelFollowUp, IReadOnlyList<MailItemViewModel> targets)
+    {
+        var submenu = new NSMenu { AutoEnablesItems = false };
+        if (cancelFollowUp is not null)
+        {
+            submenu.AddItem(new NSMenuItem(MailOperationDisplay.GetTitle(MailOperation.CancelFollowUp),
+                (_, _) => RunSnooze(MailOperation.CancelFollowUp, targets, null, false))
+            {
+                Enabled = cancelFollowUp.IsEnabled,
+                Image = MailOperationPresentation.Image(MailOperation.CancelFollowUp)
+            });
+            submenu.AddItem(NSMenuItem.SeparatorItem);
+        }
+
+        var now = DateTime.Now;
+        var presets = FollowUpPresets.For(now).Select(preset => (preset, Time: SnoozePresets.FormatShort(preset.Local, now))).ToArray();
+        var font = NSFont.MenuFontOfSize(0);
+        var tab = SnoozeMailSheet.DetailTabLocation(font, presets.Select(static entry => (entry.preset.Title, entry.Time)));
+        foreach (var (preset, time) in presets)
+        {
+            var dueUtc = DateTime.SpecifyKind(preset.Local, DateTimeKind.Local).ToUniversalTime();
+            submenu.AddItem(new NSMenuItem(preset.Title, (_, _) => RunSnooze(MailOperation.FollowUp, targets, dueUtc, false))
+            {
+                AttributedTitle = SnoozeMailSheet.TitleWithDetail(preset.Title, time, font, tab),
+                Image = WinoIcons.Image(WinoIconGlyph.Reminder, 16),
+                ToolTip = $"{preset.Title}, {time}"
+            });
+        }
+
+        submenu.AddItem(NSMenuItem.SeparatorItem);
+        submenu.AddItem(new NSMenuItem($"{Translator.ToDoPage_ReminderPickDateTime}…", (_, _) => RunSnooze(MailOperation.FollowUp, targets, null, true))
+        {
+            Image = WinoIcons.Image(WinoIconGlyph.Calendar, 16)
+        });
+
+        return new NSMenuItem(MailOperationDisplay.GetTitle(MailOperation.FollowUp))
+        {
+            Submenu = submenu,
+            Enabled = followUp.IsEnabled,
+            Image = MailOperationPresentation.Image(MailOperation.FollowUp)
         };
     }
 

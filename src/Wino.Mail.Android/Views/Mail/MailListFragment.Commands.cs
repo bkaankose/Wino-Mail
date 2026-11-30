@@ -217,7 +217,7 @@ public sealed partial class MailListFragment
 
     /// <summary>
     /// More, in the Windows context menu's order: the top row's Reply, Reply all and Forward, a divider, the Create
-    /// submenu (Task, Event), Flag, the rest of the shared actions (with the Snooze submenu) and Pin. Archive, Delete and Move stay on the toolbar.
+    /// submenu (Task, Event), Flag, the rest of the shared actions (with the Snooze and Remind me if no reply submenus) and Pin. Archive, Delete and Move stay on the toolbar.
     /// </summary>
     private void ShowMoreActions(View anchor)
     {
@@ -282,13 +282,29 @@ public sealed partial class MailListFragment
             }));
             EndSelectionMode();
         }
+        void FollowUp(DateTime? dueUtc)
+        {
+            Observe(viewModel.ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.FollowUp, selected.Select(static item => item.MailCopy))
+            {
+                SnoozeUntilUtc = dueUtc,
+                StartSnoozeAtCustomTime = dueUtc is null
+            }));
+            EndSelectionMode();
+        }
         foreach (var action in available)
         {
-            if (action.Placement != MailOperationMenuPlacement.Menu || IsToolbarAction(action.Operation) || action.Operation == MailOperation.Unsnooze) continue;
+            if (action.Placement != MailOperationMenuPlacement.Menu || IsToolbarAction(action.Operation)
+                || action.Operation is MailOperation.Unsnooze or MailOperation.CancelFollowUp) continue;
             if (action.Operation == MailOperation.Snooze)
             {
                 MailSnoozeMenu.Add(popup.Menu, 0, nextId, action.IsEnabled, available.Any(static candidate => candidate.Operation == MailOperation.Unsnooze),
                     Register, () => RunAndClose(MailOperation.Unsnooze, selected), Snooze);
+                continue;
+            }
+            if (action.Operation == MailOperation.FollowUp)
+            {
+                MailSnoozeMenu.AddFollowUp(popup.Menu, 0, nextId, action.IsEnabled, available.Any(static candidate => candidate.Operation == MailOperation.CancelFollowUp),
+                    Register, () => RunAndClose(MailOperation.CancelFollowUp, selected), FollowUp);
                 continue;
             }
             var title = MailOperationDisplay.GetTitle(action.Operation);

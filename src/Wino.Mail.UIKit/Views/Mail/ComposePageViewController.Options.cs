@@ -11,13 +11,14 @@ namespace Wino.Mail.UIKit.Views.Mail;
 
 /// <summary>
 /// Options extras (Mac Options partial, Windows OptionsCustomContent): the S/MIME menu (sign, the signing certificate,
-/// encrypt) and the read-receipt toggle. The S/MIME command is hidden where the platform has no S/MIME, and its items
-/// are disabled without a certificate, with the reason as the menu subtitle.
+/// encrypt), the read-receipt toggle and the follow-up reminder. The S/MIME command is hidden where the platform has no
+/// S/MIME, and its items are disabled without a certificate, with the reason as the menu subtitle.
 /// </summary>
 public sealed partial class ComposePageViewController
 {
     private EditorToolbarButton? _smimeButton;
     private EditorToolbarButton? _readReceiptButton;
+    private EditorToolbarButton? _followUpButton;
 
     private EditorToolbarItem[] BuildSecurityOptions()
     {
@@ -27,11 +28,13 @@ public sealed partial class ComposePageViewController
             ViewModel.IsReadReceiptRequested = !ViewModel.IsReadReceiptRequested;
             ScheduleAutosave();
         });
+        _followUpButton = new EditorToolbarButton(WinoIconGlyph.Reminder, Translator.Composer_FollowUp, null, () => [FollowUpMenu()]);
         return
         [
             EditorToolbarItem.Divider(),
             new EditorToolbarItem(_smimeButton, () => ViewModel.IsSmimeAvailable),
-            new EditorToolbarItem(_readReceiptButton)
+            new EditorToolbarItem(_readReceiptButton),
+            new EditorToolbarItem(_followUpButton)
         ];
     }
 
@@ -40,6 +43,7 @@ public sealed partial class ComposePageViewController
         Bind(nameof(ViewModel.IsSmimeSignatureEnabled), vm => vm.IsSmimeSignatureEnabled, _ => UpdateSecurityButtons());
         Bind(nameof(ViewModel.IsSmimeEncryptionEnabled), vm => vm.IsSmimeEncryptionEnabled, _ => UpdateSecurityButtons());
         Bind(nameof(ViewModel.IsReadReceiptRequested), vm => vm.IsReadReceiptRequested, on => { if (_readReceiptButton is not null) _readReceiptButton.IsActive = on; });
+        Bind(nameof(ViewModel.FollowUpDays), vm => vm.FollowUpDays, days => { if (_followUpButton is not null) _followUpButton.IsActive = days > 0; });
         Bind(nameof(ViewModel.AreCertificatesAvailable), vm => vm.AreCertificatesAvailable, _ => UpdateSecurityButtons());
         NotifyCollectionChangedEventHandler certificates = (_, _) => _ = Dispatcher.ExecuteOnUIThread(UpdateSecurityButtons);
         ViewModel.AvailableCertificates.CollectionChanged += certificates;
@@ -98,7 +102,24 @@ public sealed partial class ComposePageViewController
         return menu;
     }
 
-    /// <summary>The Options group of the More menu: S/MIME (where available) and the read receipt.</summary>
+    /// <summary>
+    /// "Remind me if no reply" (Windows FollowUpButton): Off or a waiting time, armed when the message is sent or
+    /// scheduled. The menu is built when it opens, so the check follows <c>FollowUpDays</c>.
+    /// </summary>
+    private UIMenu FollowUpMenu()
+    {
+        var current = ViewModel.FollowUpDays;
+        return EditorFormatToolbar.Inline(new[]
+        {
+            (Title: Translator.Composer_FollowUpOff, Days: 0),
+            (Title: Translator.MailFollowUp_PresetOneDay, Days: 1),
+            (Title: Translator.MailFollowUp_PresetThreeDays, Days: 3),
+            (Title: Translator.MailFollowUp_PresetOneWeek, Days: 7)
+        }.Select(item => (UIMenuElement)EditorFormatToolbar.Action(item.Title, () => ViewModel.SetFollowUpDaysCommand.Execute(item.Days), current == item.Days,
+            image: item.Days > 0 ? WinoIcons.Image(WinoIconGlyph.Reminder, 16) : null)), Translator.Composer_FollowUp);
+    }
+
+    /// <summary>The Options group of the More menu: S/MIME (where available), the read receipt and the follow-up reminder.</summary>
     private IEnumerable<UIMenuElement> SecurityMenuItems()
     {
         if (ViewModel.IsSmimeAvailable) yield return SmimeMenu();
@@ -107,5 +128,6 @@ public sealed partial class ComposePageViewController
             ViewModel.IsReadReceiptRequested = !ViewModel.IsReadReceiptRequested;
             ScheduleAutosave();
         }, ViewModel.IsReadReceiptRequested, image: WinoIcons.Image(WinoIconGlyph.MailCheckmark, 16));
+        yield return EditorFormatToolbar.Submenu(Translator.Composer_FollowUp, FollowUpMenu().Children, WinoIcons.Image(WinoIconGlyph.Reminder, 16));
     }
 }

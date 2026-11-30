@@ -369,6 +369,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         BindExtras();
         BindSecurityOptions();
         BindSendLater();
+        BindFollowUp();
         BindSendShortcut();
         BindRecipientPopup();
         BindMentions();

@@ -156,6 +156,7 @@ internal static class Composition
             // The Dock badge launches the app; there is one Dock tile, so the taskbar identity never follows the mode.
             PointerHover: true, MailListDensity: true, PresentationDetection: true, ConfigurableSyncIntervals: true,
             BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, FlaggedMailTaskView: true, MailTriage: true,
+            MailFollowUp: true,
 #if WINO_APPSTORE
             AppleAppStore: true
 #else
