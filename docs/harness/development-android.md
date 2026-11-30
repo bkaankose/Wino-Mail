@@ -34,7 +34,7 @@ sdkmanager "emulator" "system-images;android-36;google_apis_playstore;arm64-v8a"
 
 The 16 KB page-size check needs `llvm-readelf` from NDK r28c: `sdkmanager "ndk;28.2.13676358"` ([Android release packages](../releases-android.md#16-kb-page-size-check)). Builds do not need the NDK.
 
-Last verified combination on the Mac (2026-10-14): .NET SDK 10.0.401, workload set 10.0.401.1, `android` workload 36.1.69, Microsoft OpenJDK 17.0.14 (`~/Library/Java/jdk-17`), Android SDK `~/Library/Android/sdk` with platform `android-36` and build tools 36.0.0.
+Last verified combination on the Mac (2026-11-30): .NET SDK 11.0.100, workload set 11.0.100.1, `android` workload 37.2.31, Microsoft OpenJDK 17.0.14 (`~/Library/Java/jdk-17`), Android SDK `~/Library/Android/sdk` with platforms `android-36` and `android-37.0` and build tools 36.0.0. The Debug build installed with `-t:Install` and started on CoreCLR on `Wino_Tablet_API36`.
 
 ### Emulators
 

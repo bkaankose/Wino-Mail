@@ -1,6 +1,6 @@
 # Wino.Mail.UIKit
 
-The iPhone and iPad app: UIKit views written in C# over the shared services and ViewModels. It runs on Mono; Native AOT stays off. This file is binding for `src/Wino.Mail.UIKit`, `src/Wino.Mail.UIKit.Phone` (the shell for iPhone and iPad), the head `src/Wino.Mail.iOS` and `src/Wino.Platform.iOS`.
+The iPhone and iPad app: UIKit views written in C# over the shared services and ViewModels. It runs on CoreCLR; Native AOT stays off. This file is binding for `src/Wino.Mail.UIKit`, `src/Wino.Mail.UIKit.Phone` (the shell for iPhone and iPad), the head `src/Wino.Mail.iOS` and `src/Wino.Platform.iOS`.
 
 ## Read first
 

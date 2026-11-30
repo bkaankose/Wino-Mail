@@ -6,8 +6,8 @@ Wino Mail is a native mail, calendar, contacts, and To Do client with four appli
 | --- | --- | --- | --- |
 | Windows | `src/Wino.Mail.WinUI` (WinUI 3, MSIX, Native AOT) | `WinoMail.slnx` | [Windows development](docs/harness/development-windows.md) |
 | macOS | `src/Wino.Mail.MacOS` (AppKit, CoreCLR in Debug, Native AOT in Release) | `WinoMail.MacOS.slnx` | [macOS development](docs/harness/development-macos.md) |
-| iOS and iPadOS | `src/Wino.Mail.iOS` (UIKit, Mono), UI projects `Wino.Mail.UIKit` and `.Phone` (the shell for iPhone and iPad) | `WinoMail.iOS.slnx` | [iOS development](docs/harness/development-ios.md) |
-| Android | `src/Wino.Mail.Android` (Android Views with XML layouts, AndroidX, Material, Mono) | `WinoMail.Android.slnx` | [Android development](docs/harness/development-android.md) |
+| iOS and iPadOS | `src/Wino.Mail.iOS` (UIKit, CoreCLR), UI projects `Wino.Mail.UIKit` and `.Phone` (the shell for iPhone and iPad) | `WinoMail.iOS.slnx` | [iOS development](docs/harness/development-ios.md) |
+| Android | `src/Wino.Mail.Android` (Android Views with XML layouts, AndroidX, Material, CoreCLR) | `WinoMail.Android.slnx` | [Android development](docs/harness/development-android.md) |
 
 A fifth head, Linux (issue #1216), is the GTK 4 and libadwaita application `src/Wino.Mail.Linux` (Gir.Core, WebKitGTK, CoreCLR) with Mail, Calendar, Contacts, To Do and Settings, solution `WinoMail.Linux.slnx`, guide [Linux development](docs/harness/development-linux.md). It is released as a beta for amd64 as a `.deb`, an Arch Linux package (also for Omarchy and the AUR) and a Fedora RPM ([Linux release guide](docs/releases-linux.md)).
 
