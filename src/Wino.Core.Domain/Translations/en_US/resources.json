@@ -6716,5 +6716,12 @@
   "Mobile_SenderRules_AddressOrDomain": "Address or domain",
   "Mobile_SenderRules_AddFooter": "Email address or domain, like news@contoso.com or contoso.com",
   "Mobile_CalendarPrefs_OverlapFooter": "Stacked puts overlapping events side by side.",
-  "Mobile_CalendarRendering_TokensFooter": "Uses date tokens such as ddd, dd and MMM."
+  "Mobile_CalendarRendering_TokensFooter": "Uses date tokens such as ddd, dd and MMM.",
+  "Mobile_Account_ProtocolLogging": "Protocol logging",
+  "Mobile_Account_Contacts": "Contacts",
+  "Mobile_Accounts_Upgrade": "Upgrade",
+  "Mobile_Accounts_UnlimitedFooter": "3 accounts are free. Upgrade for more.",
+  "Mobile_Accounts_Count": "{0} accounts",
+  "Mobile_Accounts_NeedsAttention": "Sign in again",
+  "Mobile_Aliases_Primary": "Primary"
 }
