@@ -6714,5 +6714,7 @@
   "Mobile_SenderRules_EmptyTitle": "No sender rules yet",
   "Mobile_SenderRules_EmptyText": "Add an address or a domain.",
   "Mobile_SenderRules_AddressOrDomain": "Address or domain",
-  "Mobile_SenderRules_AddFooter": "Email address or domain, like news@contoso.com or contoso.com"
+  "Mobile_SenderRules_AddFooter": "Email address or domain, like news@contoso.com or contoso.com",
+  "Mobile_CalendarPrefs_OverlapFooter": "Stacked puts overlapping events side by side.",
+  "Mobile_CalendarRendering_TokensFooter": "Uses date tokens such as ddd, dd and MMM."
 }

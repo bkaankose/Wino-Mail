@@ -1,18 +1,17 @@
-using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Mail.Controls.UIKit.Settings;
+using Wino.Presentation.UIKit;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
-using Wino.Presentation.UIKit;
 
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// People preferences: new contact destination, name display, sort order and suggested recipients (Windows
-/// ContactsPreferenceSettingsPage). The pop-ups sit under the card text on phone width; the specific address book
-/// pop-up follows the behaviour pop-up when the behaviour asks for one.
+/// People preferences (design/pages.js "people-prefs"): where new contacts go, the name order and sort, and clearing the
+/// suggested recipients. The address book row shows only for a specific location.
 /// </summary>
 public sealed class ContactsPreferenceSettingsPageViewController(ContactsPreferenceSettingsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<ContactsPreferenceSettingsPageViewModel>(viewModel, dispatcher, logger)
@@ -20,27 +19,25 @@ public sealed class ContactsPreferenceSettingsPageViewController(ContactsPrefere
     protected override void BuildPage()
     {
         var vm = ViewModel;
-        var behavior = Bind.PopUp<ContactsPreferenceSettingsPageViewModel, DestinationBehaviorOption>(vm, s => s.DestinationBehaviors.ToList(), o => o.DisplayText,
-            nameof(vm.SelectedDestinationBehavior), s => s.SelectedDestinationBehavior, (s, v) => s.SelectedDestinationBehavior = v);
-        var destination = Bind.PopUp<ContactsPreferenceSettingsPageViewModel, ContactDestinationPreferenceOption>(vm, s => s.Destinations.ToList(), o => o.DisplayText,
-            nameof(vm.SelectedDestination), s => s.SelectedDestination, (s, v) => s.SelectedDestination = v, itemsCollection: vm.Destinations);
+        var destination = Bind.ChoiceRow<ContactsPreferenceSettingsPageViewModel, ContactDestinationPreferenceOption>(vm, Translator.Mobile_People_AddressBook,
+            s => s.Destinations.ToList(), option => option.DisplayText,
+            nameof(vm.SelectedDestination), s => s.SelectedDestination, (s, v) => s.SelectedDestination = v, itemsProperty: nameof(vm.Destinations));
         Bind.Visible(destination, vm, nameof(vm.ShouldShowSpecificDestination), s => s.ShouldShowSpecificDestination);
-        var newContacts = WinoLayout.VStack(WinoStyle.Space2, behavior, destination);
-        newContacts.Alignment = UIStackViewAlignment.Fill;
 
-        AddGroup(null,
-            StackedCard(Translator.PeopleSettings_NewContacts_Header, null, WinoIconGlyph.Add, newContacts),
-            StackedCard(Translator.PeopleSettings_NameDisplay_Header, null, WinoIconGlyph.Person,
-                Bind.PopUp<ContactsPreferenceSettingsPageViewModel, ContactNameDisplayOption>(vm, s => s.NameDisplayOptions.ToList(), o => o.DisplayText,
-                    nameof(vm.SelectedNameDisplay), s => s.SelectedNameDisplay, (s, v) => s.SelectedNameDisplay = v)),
-            StackedCard(Translator.PeopleSettings_Sort_Header, null, WinoIconGlyph.ArrowSort,
-                Bind.PopUp<ContactsPreferenceSettingsPageViewModel, ContactSortOption>(vm, s => s.SortOptions.ToList(), o => o.DisplayText,
-                    nameof(vm.SelectedSort), s => s.SelectedSort, (s, v) => s.SelectedSort = v)));
+        AddSection(null, null,
+            Bind.ChoiceRow<ContactsPreferenceSettingsPageViewModel, DestinationBehaviorOption>(vm, Translator.Mobile_People_SaveNewContacts,
+                s => s.DestinationBehaviors.ToList(), option => option.DisplayText,
+                nameof(vm.SelectedDestinationBehavior), s => s.SelectedDestinationBehavior, (s, v) => s.SelectedDestinationBehavior = v),
+            destination);
+        AddSection(null, null,
+            Bind.ChoiceRow<ContactsPreferenceSettingsPageViewModel, ContactNameDisplayOption>(vm, Translator.Mobile_People_NameOrder,
+                s => s.NameDisplayOptions.ToList(), option => option.DisplayText,
+                nameof(vm.SelectedNameDisplay), s => s.SelectedNameDisplay, (s, v) => s.SelectedNameDisplay = v),
+            Bind.ChoiceRow<ContactsPreferenceSettingsPageViewModel, ContactSortOption>(vm, Translator.Mobile_People_SortBy,
+                s => s.SortOptions.ToList(), option => option.DisplayText,
+                nameof(vm.SelectedSort), s => s.SelectedSort, (s, v) => s.SelectedSort = v));
 
-        // An action row named after the setting shows "Clear" on its trailing side.
-        AddSection(null, Translator.IOS_SettingsHint_SuggestedRecipients,
-            Card(Translator.PeopleSettings_SuggestedRecipients_Header, null, WinoIconGlyph.History,
-                Bind.Button(Translator.PeopleSettings_SuggestedRecipients_Clear, vm.ClearSuggestedRecipientsCommand)));
+        AddSection(null, Translator.Mobile_People_Footer, CommandRow(Translator.Mobile_People_ClearSuggested, vm.ClearSuggestedRecipientsCommand));
     }
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)
