@@ -6772,5 +6772,7 @@
   "Mobile_FolderList_MoreFooter": "Hidden folders still sync and receive mail.",
   "Mobile_FilterEdit_Field": "Field",
   "Mobile_FilterEdit_Operator": "Operator",
-  "Mobile_FilterEdit_Value": "Value"
+  "Mobile_FilterEdit_Value": "Value",
+  "Mobile_ThemeEditor_Footer": "A theme has a light and a dark palette.",
+  "Mobile_ThemeEditor_DeleteTheme": "Delete theme"
 }
