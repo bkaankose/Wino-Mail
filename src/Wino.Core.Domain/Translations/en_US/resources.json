@@ -6774,5 +6774,7 @@
   "Mobile_FolderList_MoreFooter": "Hidden folders still sync and receive mail.",
   "Mobile_FilterEdit_Field": "Field",
   "Mobile_FilterEdit_Operator": "Operator",
-  "Mobile_FilterEdit_Value": "Value"
+  "Mobile_FilterEdit_Value": "Value",
+  "Mobile_ReaderActions_DiscardTitle": "Discard changes?",
+  "Mobile_ReaderActions_DiscardMessage": "Your unsaved changes will be lost."
 }

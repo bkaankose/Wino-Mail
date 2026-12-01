@@ -1,5 +1,7 @@
 using Android.Views;
 using Android.Widget;
+using AndroidX.Activity;
+using Google.Android.Material.Dialog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Android.Views.Settings.Accounts;
@@ -30,10 +32,16 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
 
     private WinoSettingsGroup? _toolbar;
     private BindingScope _rowScope = new();
+    private DiscardBackCallback? _back;
 
     protected override void BuildPage()
     {
         var vm = VM;
+
+        _back = new DiscardBackCallback(ConfirmDiscardThenBack);
+        RequireActivity().OnBackPressedDispatcher.AddCallback(ViewLifecycleOwner, _back);
+        Bind.Bind(vm, nameof(vm.IsDirty), s => s.IsDirty, dirty => { if (_back is not null) _back.Enabled = dirty; });
+        Bindings.Own(new ActionDisposable(() => _back?.Remove()));
 
         AddGroup(null,
             Card(Translator.Mobile_ReaderActions_ShowLabels, null, WinoIconGlyph.None,
@@ -50,6 +58,27 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
             ActionCard(Translator.Buttons_Discard, vm.DiscardCommand),
             ActionCard(Translator.ReaderActions_ResetToDefault, vm.ResetToDefaultCommand));
         Add(unsaved);
+    }
+
+    /// <summary>Back with unsaved changes asks first; Discard drops them and then leaves the page.</summary>
+    private void ConfirmDiscardThenBack()
+    {
+        new MaterialAlertDialogBuilder(Ctx)
+            .SetTitle(Translator.Mobile_ReaderActions_DiscardTitle)
+            .SetMessage(Translator.Mobile_ReaderActions_DiscardMessage)
+            .SetNegativeButton(Translator.Buttons_Cancel, (_, _) => { })
+            .SetPositiveButton(Translator.Buttons_Discard, (_, _) =>
+            {
+                if (VM.DiscardCommand.CanExecute(null)) VM.DiscardCommand.Execute(null);
+                if (_back is not null) _back.Enabled = false;
+                RequireActivity().OnBackPressedDispatcher.OnBackPressed();
+            })
+            .Show();
+    }
+
+    private sealed class DiscardBackCallback(Action handle) : OnBackPressedCallback(false)
+    {
+        public override void HandleOnBackPressed() => handle();
     }
 
     /// <summary>Rows bind to their items; a changed collection rebuilds them under a fresh scope.</summary>
