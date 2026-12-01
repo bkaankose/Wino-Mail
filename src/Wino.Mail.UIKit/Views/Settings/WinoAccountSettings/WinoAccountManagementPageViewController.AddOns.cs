@@ -13,13 +13,6 @@ namespace Wino.Mail.UIKit.Views.Settings.WinoAccountSettings;
 /// </summary>
 public sealed partial class WinoAccountManagementPageViewController
 {
-    private IEnumerable<UIView> AddOnCards()
-    {
-        yield return IntelligenceGroup();
-        yield return UnlimitedAccountsCard();
-        if (_capabilities.MicrosoftStore || _capabilities.AppleAppStore) yield return StoreRedeemCard();
-    }
-
     /// <summary>
     /// Wino Intelligence at a glance (Windows WinoAccountIntelligenceCard): active or not and the renewal date, then
     /// "See what's included" (the Wino Intelligence page, where usage and settings live) and Get or Renew as rows.

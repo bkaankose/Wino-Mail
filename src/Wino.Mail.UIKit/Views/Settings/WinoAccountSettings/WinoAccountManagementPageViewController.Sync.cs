@@ -12,21 +12,6 @@ namespace Wino.Mail.UIKit.Views.Settings.WinoAccountSettings;
 /// </summary>
 public sealed partial class WinoAccountManagementPageViewController
 {
-    private IEnumerable<UIView> SyncCards()
-    {
-        var vm = ViewModel;
-        var card = CommandCard(Translator.SettingsBackupRestore_Title, Translator.WinoAccount_Management_BackupRestoreDescription_Device, WinoIconGlyph.None, vm.OpenBackupRestoreCommand);
-        card.LeadingView = LeadingGlyph(WinoIconGlyph.Sync, WinoStyle.Informational);
-        card.AccessibilityIdentifier = "WinoAccountBackupRestoreCard";
-        yield return card;
-
-        var delete = CommandCard(Translator.WinoAccount_Management_DeleteAccount_Title, Translator.WinoAccount_Management_DeleteAccount_Description, WinoIconGlyph.None, vm.OpenAccountDeletionCommand);
-        delete.LeadingView = LeadingGlyph(WinoIconGlyph.Delete, WinoStyle.Critical);
-        delete.SetActionIcon(WinoIconGlyph.Open);
-        delete.AccessibilityIdentifier = "WinoAccountDeleteAccountCard";
-        yield return delete;
-    }
-
     private static WinoIconView LeadingGlyph(WinoIconGlyph glyph, UIColor tint)
     {
         var icon = new WinoIconView(glyph, 20, tint);
