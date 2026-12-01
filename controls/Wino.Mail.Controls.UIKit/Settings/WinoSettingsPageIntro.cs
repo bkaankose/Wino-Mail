@@ -98,9 +98,8 @@ public sealed class WinoSettingsPageIntro : UIView
         _text.TextAlignment = UITextAlignment.Center;
         parts.Add(_text);
 
-        _chips = WinoLayout.HStack(6);
+        _chips = WinoLayout.VStack(6);
         _chips.Alignment = UIStackViewAlignment.Center;
-        _chips.Distribution = UIStackViewDistribution.FillEqually;
         _chips.Hidden = true;
         parts.Add(_chips);
 
