@@ -11,7 +11,7 @@ using Wino.Mail.ViewModels.Calendar.Data;
 namespace Wino.Mail.UIKit.Views.Calendar;
 
 /// <summary>
-/// Debug bridge commands, the Mac set: calprev, calnext, caltoday, caltype Day|Week|WorkWeek|Month, calselect [N],
+/// Debug bridge commands, the Mac set: calprev, calnext, caltoday, caltype Day|Week|WorkWeek|Month|Year, calselect [N],
 /// calinfo, calnew [ACCOUNT], calnew-notes [HTML], cal-readonly-info, cal-details N, cal-details-showas N VALUE,
 /// cal-details-reminder N MINUTES, cal-attach-save [N], cal-range DAYINDEX HH:MM HH:MM [DAYINDEX2], calslot; plus the iOS
 /// additions calmenu N (the context menu of the Nth visible item), calquick NAME (saves the open quick event) and

@@ -11,11 +11,11 @@ namespace Wino.Mail.MacOS.Views.Calendar;
 /// <summary>
 /// The Windows CalendarTitleBarContent with native AppKit controls, laid out like Apple Calendar:
 /// previous/next as a momentary segmented control, the visible range text at 18pt, a Today button and
-/// the WinoCalendarTypeSelectorControl as a select-one segmented control (Day / Week / Month), then More with Print.
+/// the WinoCalendarTypeSelectorControl as a select-one segmented control (Day / Week / Month / Year), then More with Print.
 /// The Week segment opens the remembered week view (Week or Work week) and carries a menu that switches between them.
 /// AppKit owns pressing, keyboard focus, selection drawing and accessibility. Margin 4,0,7,8 like Windows.
 /// The page wires the arrows to the calendar rail and the rest to the calendar shell commands.
-/// The month rail runs vertically, so in the month view the arrows turn a quarter clockwise (left to
+/// The month rail runs vertically, so in the month and year views the arrows turn a quarter clockwise (left to
 /// up, right to down) with the Windows CalendarTitleBarContent ease (260 ms, cubic-bezier 0.16, 1, 0.3, 1).
 /// </summary>
 internal sealed class CalendarToolbarView : NSView
@@ -23,6 +23,7 @@ internal sealed class CalendarToolbarView : NSView
     private const int DaySegment = 0;
     private const int WeekSegment = 1;
     private const int MonthSegment = 2;
+    private const int YearSegment = 3;
 
     /// <summary>A quarter turn clockwise takes the left arrow to up and the right arrow to down.</summary>
     private const double MonthArrowRotationDegrees = 90;
@@ -91,11 +92,12 @@ internal sealed class CalendarToolbarView : NSView
         {
             TranslatesAutoresizingMaskIntoConstraints = false,
             TrackingMode = NSSegmentSwitchTracking.SelectOne,
-            SegmentCount = 3,
+            SegmentCount = 4,
             ControlSize = NSControlSize.Large
         };
         _displayType.SetLabel(Translator.CalendarTypeSelector_Day, DaySegment);
         _displayType.SetLabel(Translator.CalendarTypeSelector_Month, MonthSegment);
+        _displayType.SetLabel(Translator.CalendarTypeSelector_Year, YearSegment);
         WinoStyle.UseAccentSelection(_displayType);
         _displayType.Activated += (_, _) =>
         {
@@ -109,6 +111,7 @@ internal sealed class CalendarToolbarView : NSView
                 DaySegment => CalendarDisplayType.Day,
                 WeekSegment => DisplayedWeekType,
                 MonthSegment => CalendarDisplayType.Month,
+                YearSegment => CalendarDisplayType.Year,
                 _ => null
             };
             if (type is { } requested) DisplayTypeRequested?.Invoke(this, requested);
@@ -222,7 +225,7 @@ internal sealed class CalendarToolbarView : NSView
         set => _rangeText.StringValue = value ?? string.Empty;
     }
 
-    /// <summary>The display type the page reports; other values (such as Year) leave no segment selected.</summary>
+    /// <summary>The display type the page reports.</summary>
     public CalendarDisplayType SelectedType
     {
         set
@@ -233,6 +236,7 @@ internal sealed class CalendarToolbarView : NSView
                 CalendarDisplayType.Day => DaySegment,
                 CalendarDisplayType.Week or CalendarDisplayType.WorkWeek => WeekSegment,
                 CalendarDisplayType.Month => MonthSegment,
+                CalendarDisplayType.Year => YearSegment,
                 _ => -1
             };
             ApplyWeekType();
@@ -240,7 +244,7 @@ internal sealed class CalendarToolbarView : NSView
             bool animate = _hasSelectedType && _hasPresentedArrows && Window is not null &&
                            !NSWorkspace.SharedWorkspace.AccessibilityDisplayShouldReduceMotion;
             _hasSelectedType = true;
-            RotateArrows(value == CalendarDisplayType.Month ? MonthArrowRotationDegrees : 0, animate);
+            RotateArrows(value is CalendarDisplayType.Month or CalendarDisplayType.Year ? MonthArrowRotationDegrees : 0, animate);
         }
     }
 

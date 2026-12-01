@@ -8,9 +8,10 @@ namespace Wino.Mail.UIKit.Phone.Calendar;
 
 /// <summary>
 /// iPhone bridge commands: calagenda on|off, calheader (toggles the date selector), calpanel (describes it), calview
-/// Day|Week|WorkWeek|Month|list|calendars (picks a view menu item), calviewmenu (lists the menu), calcapsule (the Today
+/// Day|Week|WorkWeek|Month|Year|list|calendars (picks a view menu item), calviewmenu (lists the menu), calcapsule (the Today
 /// capsule state; "tap" taps it), calmonthtap YYYY-MM-DD [double] (taps or double-taps a compact month cell), calstrip
-/// [YYYY-MM-DD] (describes the week strip or taps a day), calheadertap N (taps the Nth Week header day), calopenday.
+/// [YYYY-MM-DD] (describes the week strip or taps a day), calheadertap N (taps the Nth Week header day), calopenday,
+/// calyeartap YYYY-MM-DD|month N (taps a date or the Nth month name of the year view).
 /// </summary>
 public sealed partial class CalendarPageViewController
 {
@@ -29,7 +30,7 @@ public sealed partial class CalendarPageViewController
         Register("calpanel", _ => _panel?.Describe() ?? "no panel");
         Register("calview", args =>
         {
-            if (args.Length == 0) return "usage: calview Day|Week|WorkWeek|Month|list|calendars";
+            if (args.Length == 0) return "usage: calview Day|Week|WorkWeek|Month|Year|list|calendars";
             switch (args[0].ToLowerInvariant())
             {
                 case "list":
@@ -69,6 +70,15 @@ public sealed partial class CalendarPageViewController
             if (_page is not { } page) return "no page";
             if (args.Length > 0 && DateOnly.TryParse(args[0], CultureInfo.InvariantCulture, out var date)) StripDateTapped(date);
             return $"visible={page.IsStripVisible} selected={page.Strip.SelectedDate:yyyy-MM-dd} weekStart={page.Strip.WeekStart:yyyy-MM-dd}";
+        });
+        Register("calyeartap", args =>
+        {
+            if (_yearView is not { } yearView || yearView.Hidden) return "the year view is not shown";
+            if (args.Length > 1 && args[0] == "month" && int.TryParse(args[1], CultureInfo.InvariantCulture, out var month))
+                return yearView.DebugPressMonth(month) ? $"pressed month {month} of {yearView.Year}" : "usage: calyeartap month 1-12";
+            if (args.Length > 0 && DateOnly.TryParse(args[0], CultureInfo.InvariantCulture, out var date))
+                return yearView.DebugPressDate(date) ? "pressed " + date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : $"{yearView.Year} does not show {args[0]}";
+            return "usage: calyeartap YYYY-MM-DD|month N";
         });
         Register("calpinch", args => args.Length > 0 && double.TryParse(args[0], CultureInfo.InvariantCulture, out var height)
             ? Surface.DebugPinch(height) : "usage: calpinch HOURHEIGHT");

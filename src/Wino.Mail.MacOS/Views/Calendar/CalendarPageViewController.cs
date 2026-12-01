@@ -20,7 +20,8 @@ namespace Wino.Mail.MacOS.Views.Calendar;
 
 /// <summary>
 /// Calendar mode content (Windows CalendarPage): the title bar content row (previous/next, range
-/// text, Today and the type selector) above the period surface in a 7pt Wino zone, plus the
+/// text, Today and the type selector) above the period surface in a 7pt Wino zone (the year view takes the
+/// surface's place while Year is selected), plus the
 /// 320pt event details zone on the right that hosts <see cref="EventDetailsPageViewController"/>.
 /// The event composer, also routed to the rendering frame, opens as a sheet.
 /// </summary>
@@ -37,6 +38,8 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
     private CalendarToolbarView _toolbar = null!;
     private WinoZoneView _zone = null!;
     private WinoCalendarSurfaceView _surface = null!;
+    private WinoCalendarYearView _yearView = null!;
+    private bool _showsYear;
     private CalendarReadinessView _readiness = null!;
     private WinoZoneView _detailsZone = null!;
     private NSView _detailsContent = null!;
@@ -93,6 +96,10 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
         _surface.ViewportPeriodChanged += SurfaceViewportPeriodChanged;
         _surface.TodayRequested += (_, _) => RequestToday();
         WinoLayout.Fill(_surface, _zone.ContentView);
+        _yearView = new WinoCalendarYearView { Hidden = true };
+        _yearView.DateInvoked += YearDateInvoked;
+        _yearView.MonthInvoked += YearMonthInvoked;
+        WinoLayout.Fill(_yearView, _zone.ContentView);
         _readiness = new CalendarReadinessView { Hidden = true };
         WinoLayout.Fill(_readiness, _zone.ContentView);
 
@@ -193,8 +200,8 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
         BindPrint();
         _toolbar.WeekViewType = ViewModel.WeekViewType;
         Bind(nameof(ViewModel.VisibleDateRangeText), vm => vm.VisibleDateRangeText, text => _toolbar.RangeText = text);
-        Bind(nameof(ViewModel.CurrentVisibleRange), vm => vm.CurrentVisibleRange, range => _surface.VisibleRange = range);
-        Bind(nameof(ViewModel.CurrentSettings), vm => vm.CurrentSettings, settings => _surface.Settings = settings);
+        Bind(nameof(ViewModel.CurrentVisibleRange), vm => vm.CurrentVisibleRange, ApplyVisibleRange);
+        Bind(nameof(ViewModel.CurrentSettings), vm => vm.CurrentSettings, settings => { _surface.Settings = settings; ApplyYear(); });
         Bind(nameof(ViewModel.CalendarItems), vm => vm.CalendarItems, items => _surface.Items = items);
         Bind(nameof(ViewModel.IsCalendarEnabled), vm => vm.IsCalendarEnabled, enabled => _surface.AlphaValue = enabled ? 1 : (nfloat)0.6);
         Bind(nameof(ViewModel.DisplayDetailsCalendarItemViewModel), vm => vm.DisplayDetailsCalendarItemViewModel, DetailsItemChanged);
@@ -229,8 +236,45 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
     {
         var readiness = ViewModel.Readiness;
         _readiness.Hidden = !readiness.IsBlocked;
-        _surface.Hidden = readiness.IsBlocked;
+        _surface.Hidden = readiness.IsBlocked || _showsYear;
+        _yearView.Hidden = readiness.IsBlocked || !_showsYear;
         if (readiness.IsBlocked) _readiness.Update(readiness.Title, readiness.Message, readiness.IsProgressVisible);
+    }
+
+    /// <summary>
+    /// The surface ignores a Year range; the year view shows it instead. Leaving the year view rebuilds the rail on the
+    /// new period, so it does not glide from the period it kept while hidden.
+    /// </summary>
+    private void ApplyVisibleRange(VisibleDateRange? range)
+    {
+        bool year = range?.DisplayType == CalendarDisplayType.Year;
+        if (year != _showsYear)
+        {
+            if (year) CloseQuickEvent();
+            else _surface.VisibleRange = null;
+            _showsYear = year;
+            ApplyReadiness();
+        }
+        _surface.VisibleRange = range;
+        ApplyYear();
+    }
+
+    private void ApplyYear()
+    {
+        if (ViewModel.CurrentVisibleRange is not { DisplayType: CalendarDisplayType.Year } range || ViewModel.CurrentSettings is not { } settings) return;
+        _yearView.Update(range.StartDate.Year, settings.FirstDayOfWeek, settings.CultureInfo, _dateContext.GetToday());
+    }
+
+    private void YearDateInvoked(object? sender, DateOnly date)
+    {
+        CloseQuickEvent();
+        _shell.OpenDayView(date);
+    }
+
+    private void YearMonthInvoked(object? sender, DateOnly firstOfMonth)
+    {
+        CloseQuickEvent();
+        _shell.OpenMonthView(firstOfMonth);
     }
 
     private void DetailsItemChanged(CalendarItemViewModel? item)
@@ -248,10 +292,10 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
 
     // ------------------------------------------------------------ rail navigation
 
-    /// <summary>Glides the rail by whole periods; before the surface shows a period the shell steps instead.</summary>
+    /// <summary>Glides the rail by whole periods; the year view and a surface that shows no period yet step through the shell.</summary>
     private void NavigatePeriods(int direction)
     {
-        if (_surface.NavigatePeriods(direction)) return;
+        if (!_showsYear && _surface.NavigatePeriods(direction)) return;
         var command = direction < 0 ? _shell.PreviousDateRangeCommand : _shell.NextDateRangeCommand;
         if (command.CanExecute(null)) command.Execute(null);
     }
@@ -519,7 +563,7 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
         => ViewModel.CalendarItems.Where(item => ViewModel.CurrentVisibleRange?.Contains(item.StartDate) == true).OrderBy(item => item.StartDate).ToList();
 
     /// <summary>
-    /// Debug bridge commands: calprev, calnext, caltoday, caltype Day|Week|WorkWeek|Month, calselect [N], calnew, calslot,
+    /// Debug bridge commands: calprev, calnext, caltoday, caltype Day|Week|WorkWeek|Month|Year, calselect [N], calnew, calslot,
     /// cal-readonly-info (read-only calendars, visible read-only items, quick event and details state), cal-details N.
     /// </summary>
     private void RegisterDebugCommands()

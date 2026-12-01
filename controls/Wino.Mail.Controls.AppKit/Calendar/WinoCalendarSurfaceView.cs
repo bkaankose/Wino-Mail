@@ -159,12 +159,14 @@ public sealed partial class WinoCalendarSurfaceView : NSView
     /// The period the view model shows. A confirmation of the period the rail settled on moves
     /// nothing; another period of the same kind glides there; a new display type or week layout
     /// rebuilds the rail on that period.
+    /// A Year range is ignored: the year view has its own surface and the rail keeps the period it showed last.
     /// </summary>
     public VisibleDateRange? VisibleRange
     {
         get => _range;
         set
         {
+            if (value?.DisplayType == CalendarDisplayType.Year) return;
             _range = value;
             if (value?.DisplayType != _lastDisplayType) { _scrolledToStart = false; _lastDisplayType = value?.DisplayType; }
             ApplyRange(fullRelayout: false);

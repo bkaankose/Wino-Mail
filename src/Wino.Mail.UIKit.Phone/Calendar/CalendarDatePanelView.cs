@@ -231,6 +231,7 @@ internal sealed class CalendarDatePanelView : UIView
                     _month.CircleDate = range.AnchorDate;
                     break;
                 case CalendarDisplayType.Month:
+                case CalendarDisplayType.Year:
                     _month.SelectedDates = new HashSet<DateOnly>();
                     _month.CircleDate = null;
                     break;

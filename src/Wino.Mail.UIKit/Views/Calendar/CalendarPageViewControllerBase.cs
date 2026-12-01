@@ -34,6 +34,7 @@ public abstract partial class CalendarPageViewControllerBase : WinoViewControlle
     private CalendarItemViewModel? _menuItem;
     private QuickEventViewController? _quickEvent;
     private CalendarItemViewModel? _selected;
+    private bool _showsYear;
 
     protected CalendarPageViewControllerBase(CalendarPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
         CalendarAppShellViewModel shell, IContextMenuItemService contextMenus, IDateContextProvider dateContext, IMailDialogService dialogs,
@@ -151,7 +152,7 @@ public abstract partial class CalendarPageViewControllerBase : WinoViewControlle
 
     private void BindSurface()
     {
-        Bind(nameof(ViewModel.CurrentVisibleRange), vm => vm.CurrentVisibleRange, range => { Surface.VisibleRange = range; VisibleRangeChanged(range); });
+        Bind(nameof(ViewModel.CurrentVisibleRange), vm => vm.CurrentVisibleRange, ApplyVisibleRange);
         Bind(nameof(ViewModel.CurrentSettings), vm => vm.CurrentSettings, settings => { Surface.Settings = settings; SettingsChanged(settings); });
         Bind(nameof(ViewModel.CalendarItems), vm => vm.CalendarItems, items => { Surface.Items = items; ItemsChanged(); });
         Bind(nameof(ViewModel.IsCalendarEnabled), vm => vm.IsCalendarEnabled, enabled => Surface.Alpha = enabled ? 1 : 0.6f);
@@ -166,6 +167,23 @@ public abstract partial class CalendarPageViewControllerBase : WinoViewControlle
         Bindings.Own(new PropertyBinding<ModeReadinessViewModel, string>(ViewModel.Readiness, nameof(ModeReadinessViewModel.Message),
             readiness => readiness.Message, _ => ApplyReadiness(), Dispatcher, ReportError));
         Bind(nameof(ViewModel.VisibleDateRangeText), vm => vm.VisibleDateRangeText, RangeTextChanged);
+    }
+
+    /// <summary>
+    /// The surface ignores a Year range (the idiom page shows the year view instead). Leaving the year view rebuilds the
+    /// rail on the new period, so it does not glide from the period it kept while hidden.
+    /// </summary>
+    private void ApplyVisibleRange(VisibleDateRange? range)
+    {
+        bool year = range?.DisplayType == CalendarDisplayType.Year;
+        if (year != _showsYear)
+        {
+            if (year) CloseQuickEvent();
+            else Surface.VisibleRange = null;
+            _showsYear = year;
+        }
+        Surface.VisibleRange = range;
+        VisibleRangeChanged(range);
     }
 
     /// <summary>Hooks for the idiom layouts (header pager, agenda, toolbar).</summary>

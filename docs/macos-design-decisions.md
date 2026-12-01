@@ -133,7 +133,7 @@ interaction yet):
 - Mail: Windows row template and group headers in zones, list header with pivots and filter, reader command bar.
 - Settings: cards with trailing controls, backdrop window, group headers, Personalization tiles, Keyboard
   shortcuts and Storage pages.
-- Calendar: week, work week, day and month surfaces, event details zone, quick event popover, composer sheet.
+- Calendar: week, work week, day and month surfaces, the year view (twelve month cards fitted to the zone, no events), event details zone, quick event popover, composer sheet.
 - To Do: list with detail drawer, quick add, smart views.
 - Contacts: grouped list, detail pane, editor.
 - Daily briefing panel, What's New window, Wino account popover.

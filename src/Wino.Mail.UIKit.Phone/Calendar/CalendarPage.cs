@@ -10,20 +10,21 @@ namespace Wino.Mail.UIKit.Phone.Calendar;
 /// The Calendar tab's root view (calendar refresh of 14 Nov 2026): one full-bleed surface under the bar and the floating
 /// tab bar, no zone. From the bar's bottom down: the week strip (Day, and the list in Day and Week), then the body. The
 /// body holds the surface slot (the timed surface or the month grid) and, in the compact month, the selected day's list
-/// under a 306pt grid; the agenda list covers the body when "Show as list" is on.
+/// under a 306pt grid; the agenda list covers the body when "Show as list" is on, and the year view covers it in Year.
 /// </summary>
 public sealed class CalendarPage : UIView
 {
     /// <summary>The periods of the view menu. The iPad adds Work week, which its wider grid has room for.</summary>
     public static readonly CalendarDisplayType[] DisplayTypes = PhoneShellViewController.IsPad
-        ? [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month]
-        : [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month];
+        ? [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month, CalendarDisplayType.Year]
+        : [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month, CalendarDisplayType.Year];
 
     public static string TitleOf(CalendarDisplayType type) => type switch
     {
         CalendarDisplayType.Day => Translator.CalendarTypeSelector_Day,
         CalendarDisplayType.WorkWeek => Translator.CalendarTypeSelector_WorkWeek,
         CalendarDisplayType.Month => Translator.CalendarTypeSelector_Month,
+        CalendarDisplayType.Year => Translator.CalendarTypeSelector_Year,
         _ => Translator.CalendarTypeSelector_Week
     };
 
@@ -32,6 +33,7 @@ public sealed class CalendarPage : UIView
         CalendarDisplayType.Day => WinoIconGlyph.CalendarToday,
         CalendarDisplayType.WorkWeek => WinoIconGlyph.CalendarWorkWeek,
         CalendarDisplayType.Month => WinoIconGlyph.Calendar,
+        CalendarDisplayType.Year => WinoIconGlyph.CalendarYear,
         _ => WinoIconGlyph.CalendarWeek
     };
 

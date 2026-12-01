@@ -19,12 +19,13 @@ namespace Wino.Mail.UIKit.Phone.Calendar;
 /// The Calendar tab on iPhone and iPad (calendar refresh of 14 Nov 2026, docs/design-prototypes/ios-refresh-20261114):
 /// the shell's account avatar leading with the date title beside it ("Sat, Nov 14", "Nov 9 – 15", "November 2026"),
 /// which opens the attached date selector (<see cref="CalendarDatePanelView"/>); trailing, the view menu (Day, Week,
-/// Work week on iPad, Month, Show as list, Calendars) and the event search. New event is the shell's floating button; a
+/// Work week on iPad, Month, Year, Show as list, Calendars) and the event search. New event is the shell's floating button; a
 /// Today capsule floats at the bottom leading edge while today is off screen. Day adds a week strip under the bar
 /// (<see cref="CalendarWeekStripView"/>); a narrow Month shows dots and the selected day's events under the grid. The
 /// surface's rail follows the finger through the periods; a tap on a Week header day or a double tap on a month cell
-/// opens that day. A tile tap pushes the event details, the composer opens as a full-screen sheet, and a long press on
-/// empty time opens the quick event sheet; a long press on a tile moves it (or resizes it from its bottom edge).
+/// opens that day. Year shows the twelve months fitted to the body (<see cref="WinoCalendarYearView"/>): a date opens Day,
+/// a month name opens Month, and a horizontal swipe changes the year. A tile tap pushes the event details, the composer
+/// opens as a full-screen sheet, and a long press on empty time opens the quick event sheet; a long press on a tile moves it (or resizes it from its bottom edge).
 /// Partial files: Agenda (the list and the month day list), Search (the event search), Print (Print calendar and Cmd+P),
 /// Debug (bridge commands).
 /// </summary>
@@ -32,6 +33,7 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
 {
     private readonly PhoneShellHost _host;
     private CalendarPage? _page;
+    private WinoCalendarYearView? _yearView;
     private bool _agendaOn;
     private CalendarDatePanelView? _panel;
     private UIButton? _titleButton;
@@ -64,6 +66,11 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         PlaceSurface(page.SurfaceSlot);
         BuildMonthList(page.MonthListSlot);
         BuildAgenda(page.Body);
+        var yearView = new WinoCalendarYearView { Hidden = true };
+        yearView.DateInvoked += YearDateInvoked;
+        yearView.MonthInvoked += YearMonthInvoked;
+        WinoLayout.Fill(yearView, page.Body);
+        _yearView = yearView;
         Surface.AllDayMaxLanes = PhoneShellViewController.IsPad ? CalendarItemOverflow.MaxAllDayLanes : 2;
         Surface.AllDayLaneHeight = PhoneShellViewController.IsPad ? 24 : 22;
         Surface.DayOpenRequested += SurfaceDayOpenRequested;
@@ -73,8 +80,8 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         page.Strip.DateTapped += (_, date) => StripDateTapped(date);
         _stripPaging = new CalendarPagingInteraction(page.Strip, () => !ViewModel.Readiness.IsBlocked && _panel?.IsOpen != true,
             direction => StripDateTapped(page.Strip.SelectedDate.AddDays(7 * direction)));
-        // The surface rails on its own; the agenda list still pages the period.
-        _paging = new CalendarPagingInteraction(page.Body, () => _agendaOn && !ViewModel.Readiness.IsBlocked && _panel?.IsOpen != true,
+        // The surface rails on its own; the agenda list and the year view still page the period.
+        _paging = new CalendarPagingInteraction(page.Body, () => (IsYear || _agendaOn) && !ViewModel.Readiness.IsBlocked && _panel?.IsOpen != true,
             direction => { if (direction > 0) GoNext(); else GoPrevious(); });
 
         var capsule = new CalendarTodayCapsule(TodayCapsuleTapped);
@@ -139,6 +146,8 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         page.BringSubviewToFront(capsule);
         if (_panel is { } panel) page.BringSubviewToFront(panel);
         Surface.GridBottomInset = Math.Max(0, (double)page.Bounds.Height - tabTop) + 16;
+        // The year view keeps its last row clear of the floating New event button and the Today capsule.
+        if (_yearView is { } yearView) yearView.BottomInset = Math.Max(0, (double)page.Bounds.Height - (centerY - floating / 2)) + 4;
         ApplyCompactMonth();
     }
 
@@ -171,8 +180,9 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         {
             SettleMonthSelection(range);
             SyncStrip(range.DisplayType == CalendarDisplayType.Day ? range.AnchorDate : null, feedback: false);
-            ReloadAgenda();
+            if (range.DisplayType != CalendarDisplayType.Year) ReloadAgenda();
         }
+        ApplyYear();
         UpdateTodayCapsule();
     }
 
@@ -182,6 +192,32 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         _firstDayOfWeek = settings.FirstDayOfWeek;
         _panel?.Refresh();
         SyncStrip(null, feedback: false);
+        ApplyYear();
+    }
+
+    private bool IsYear => _displayType == CalendarDisplayType.Year;
+
+    private void ApplyYear()
+    {
+        if (_yearView is not { } yearView || ViewModel.CurrentVisibleRange is not { DisplayType: CalendarDisplayType.Year } range
+            || ViewModel.CurrentSettings is not { } settings) return;
+        yearView.Update(range.StartDate.Year, settings.FirstDayOfWeek, settings.CultureInfo, DateContext.GetToday());
+    }
+
+    private void YearDateInvoked(object? sender, DateOnly date)
+    {
+        ClosePanel();
+        CloseQuickEvent();
+        _stripSelection = date;
+        Shell.OpenDayView(date);
+    }
+
+    private void YearMonthInvoked(object? sender, DateOnly firstOfMonth)
+    {
+        ClosePanel();
+        CloseQuickEvent();
+        _pendingMonthSelection = firstOfMonth;
+        Shell.OpenMonthView(firstOfMonth);
     }
 
     protected override void ItemsChanged()
@@ -277,6 +313,8 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
             case CalendarDisplayType.Day:
                 var day = range.AnchorDate;
                 return new NSAttributedString(At(day).ToString(day.Year == thisYear ? DateTimeDisplayFormatter.GetWeekdayMonthDayPattern(culture, abbreviatedWeekday: true, abbreviatedMonth: true) : DateTimeDisplayFormatter.GetLongDatePattern(culture, abbreviated: true), culture), primary);
+            case CalendarDisplayType.Year:
+                return new NSAttributedString(range.StartDate.Year.ToString(culture), primary);
             case CalendarDisplayType.Month:
                 var text = new NSMutableAttributedString(At(range.AnchorDate).ToString("MMMM", culture), primary);
                 text.Append(new NSAttributedString(" " + range.AnchorDate.Year.ToString(culture),
@@ -326,18 +364,19 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
     {
         var periods = CalendarPage.DisplayTypes.Select(type => (UIMenuElement)PhoneBarItems.Action(CalendarPage.TitleOf(type), CalendarPage.GlyphOf(type),
             () => PickView(type), on: type == _displayType || (type == CalendarDisplayType.Week && _displayType == CalendarDisplayType.WorkWeek && !CalendarPage.DisplayTypes.Contains(CalendarDisplayType.WorkWeek)))).ToArray();
-        var list = PhoneBarItems.Action(Translator.IOS_Calendar_ShowAsList, WinoIconGlyph.CalendarAgenda, () => SetAgenda(!_agendaOn), on: _agendaOn);
         var calendars = PhoneBarItems.Action(Translator.IOS_Calendar_Calendars, WinoIconGlyph.List, OpenCalendars);
-        UIMenuElement[] sections = PrintMenuSection() is { } print
-            ? [PhoneBarItems.Inline(periods), PhoneBarItems.Inline(list), PhoneBarItems.Inline(calendars), print]
-            : [PhoneBarItems.Inline(periods), PhoneBarItems.Inline(list), PhoneBarItems.Inline(calendars)];
-        return UIMenu.Create(string.Empty, sections);
+        var sections = new List<UIMenuElement> { PhoneBarItems.Inline(periods) };
+        // The year view has no list form; the list choice stays as it was for the other views.
+        if (!IsYear) sections.Add(PhoneBarItems.Inline(PhoneBarItems.Action(Translator.IOS_Calendar_ShowAsList, WinoIconGlyph.CalendarAgenda, () => SetAgenda(!_agendaOn), on: _agendaOn)));
+        sections.Add(PhoneBarItems.Inline(calendars));
+        if (PrintMenuSection() is { } print) sections.Add(print);
+        return UIMenu.Create(string.Empty, [.. sections]);
     }
 
     private void UpdateViewMenu()
     {
         if (_viewItem is not { } item) return;
-        item.Image = WinoIcons.TemplateImage(_agendaOn ? WinoIconGlyph.CalendarAgenda : CalendarPage.GlyphOf(_displayType), 22);
+        item.Image = WinoIcons.TemplateImage(_agendaOn && !IsYear ? WinoIconGlyph.CalendarAgenda : CalendarPage.GlyphOf(_displayType), 22);
         item.Menu = BuildViewMenu();
     }
 
@@ -480,7 +519,7 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
             else _pendingMonthSelection = date;
         }
         // In the agenda a picked day scrolls to its header when the list holds it.
-        if (!_agendaOn || !ScrollAgendaTo(date)) GoToDate(date);
+        if (IsYear || !_agendaOn || !ScrollAgendaTo(date)) GoToDate(date);
         ClosePanel();
     }
     void ICalendarPickerHost.ClosePicker() => ClosePanel();
@@ -506,9 +545,11 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
     private void ApplyContentVisibility()
     {
         bool blocked = ViewModel.Readiness.IsBlocked;
-        Surface.Hidden = blocked || _agendaOn;
-        SetAgendaHidden(blocked || !_agendaOn);
-        SetMonthListHidden(blocked || _agendaOn || _page?.IsCompactMonth != true);
+        bool year = IsYear;
+        Surface.Hidden = blocked || _agendaOn || year;
+        SetAgendaHidden(blocked || !_agendaOn || year);
+        SetMonthListHidden(blocked || _agendaOn || year || _page?.IsCompactMonth != true);
+        if (_yearView is { } yearView) yearView.Hidden = blocked || !year;
     }
 
     /// <summary>The event composer this page took from the rendering frame: a full-screen sheet.</summary>
@@ -524,6 +565,11 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         Surface.DayOpenRequested -= SurfaceDayOpenRequested;
         Surface.SlotClicked -= SurfaceSlotSelected;
         Surface.HourHeightChanged -= SurfaceHourHeightChanged;
+        if (_yearView is { } yearView)
+        {
+            yearView.DateInvoked -= YearDateInvoked;
+            yearView.MonthInvoked -= YearMonthInvoked;
+        }
         ReleaseAgenda();
         ReleaseSearch();
         ClosePanel();
