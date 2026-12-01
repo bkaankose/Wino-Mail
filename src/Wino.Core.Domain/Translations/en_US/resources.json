@@ -6733,5 +6733,6 @@
   "Mobile_ThemeEditor_Colors": "Colors",
   "Mobile_ThemeEditor_BaseColors": "Base colors",
   "Mobile_ThemeEditor_Default": "Default",
-  "Mobile_ThemeEditor_Changed": "{0} changed"
+  "Mobile_ThemeEditor_Changed": "{0} changed",
+  "Mobile_WinoAccount_AddOns": "Add-ons"
 }
