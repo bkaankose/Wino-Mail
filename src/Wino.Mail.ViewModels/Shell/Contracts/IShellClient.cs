@@ -71,6 +71,7 @@ public interface ICalendarShellClient : IShellMenuProvider
     ICommand NextDateRangeCommand { get; }
     IEnumerable GroupedAccountCalendars { get; }
     void OpenDayView(System.DateOnly date);
+    void OpenMonthView(System.DateOnly date);
 }
 
 /// <summary>

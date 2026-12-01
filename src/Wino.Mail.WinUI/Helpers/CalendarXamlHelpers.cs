@@ -137,6 +137,12 @@ public static class CalendarXamlHelpers
         return $"{calendarItemViewModel.Period.Start.ToString("d", settings.CultureInfo)} ({Translator.CalendarItemAllDay})";
     }
 
+    public static Microsoft.UI.Xaml.Visibility GetYearViewVisibility(VisibleDateRange? range)
+        => range?.DisplayType == CalendarDisplayType.Year ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+
+    public static Microsoft.UI.Xaml.Visibility GetPeriodViewVisibility(VisibleDateRange? range)
+        => range?.DisplayType == CalendarDisplayType.Year ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
+
     public static PopupPlacementMode GetDesiredPlacementModeForEventsDetailsPopup(
         CalendarItemViewModel calendarItemViewModel,
         CalendarDisplayType calendarDisplayType)

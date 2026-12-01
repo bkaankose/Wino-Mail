@@ -180,6 +180,10 @@ public sealed partial class CalendarPeriodControl : UserControl, INotifyProperty
 
     partial void OnVisibleRangeChanged(VisibleDateRange? newValue)
     {
+        // The year view has its own surface; the rail keeps the period it showed last.
+        if (newValue?.DisplayType == CalendarDisplayType.Year)
+            return;
+
         // The view model publishes a new range object on every load, also for the period already shown
         // (a settle, a sync, a settings change). Only a different period drops a click waiting to open
         // the quick event popup; otherwise a click right after a load opened nothing.

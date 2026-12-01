@@ -77,21 +77,31 @@
             BorderThickness="1"
             CornerRadius="7"
             Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.Readiness.IsBlocked), Mode=OneWay}">
-            <calendar:CalendarPeriodControl
-                x:Name="CalendarSurface"
-                CalendarItemDropped="CalendarSurfaceCalendarItemDropped"
-                CalendarItems="{x:Bind ViewModel.CalendarItems, Mode=OneWay}"
-                CalendarSettings="{x:Bind ViewModel.CurrentSettings, Mode=OneWay}"
-                DefaultHourBackground="{ThemeResource CalendarDefaultHourBackgroundBrush}"
-                EmptySlotTapped="CalendarSurfaceEmptySlotTapped"
-                HoverSlotBackground="{ThemeResource CalendarHoverHourBackgroundBrush}"
-                IsEnabled="{x:Bind ViewModel.IsCalendarEnabled, Mode=OneWay}"
-                RangeSelectionStarted="CalendarSurfaceRangeSelectionStarted"
-                SelectedDateTime="{x:Bind ViewModel.SelectedQuickEventDate, Mode=OneWay}"
-                SelectedEndDateTime="{x:Bind ViewModel.QuickEventSelectionEnd, Mode=OneWay}"
-                SelectedSlotBackground="{ThemeResource CalendarSelectedHourBackgroundBrush}"
-                VisibleRange="{x:Bind ViewModel.CurrentVisibleRange, Mode=OneWay}"
-                WorkHourBackground="{ThemeResource CalendarWorkHourBackgroundBrush}" />
+            <Grid>
+                <calendar:CalendarPeriodControl
+                    x:Name="CalendarSurface"
+                    CalendarItemDropped="CalendarSurfaceCalendarItemDropped"
+                    CalendarItems="{x:Bind ViewModel.CalendarItems, Mode=OneWay}"
+                    CalendarSettings="{x:Bind ViewModel.CurrentSettings, Mode=OneWay}"
+                    DefaultHourBackground="{ThemeResource CalendarDefaultHourBackgroundBrush}"
+                    EmptySlotTapped="CalendarSurfaceEmptySlotTapped"
+                    HoverSlotBackground="{ThemeResource CalendarHoverHourBackgroundBrush}"
+                    IsEnabled="{x:Bind ViewModel.IsCalendarEnabled, Mode=OneWay}"
+                    RangeSelectionStarted="CalendarSurfaceRangeSelectionStarted"
+                    SelectedDateTime="{x:Bind ViewModel.SelectedQuickEventDate, Mode=OneWay}"
+                    SelectedEndDateTime="{x:Bind ViewModel.QuickEventSelectionEnd, Mode=OneWay}"
+                    SelectedSlotBackground="{ThemeResource CalendarSelectedHourBackgroundBrush}"
+                    Visibility="{x:Bind winuiHelpers:CalendarXamlHelpers.GetPeriodViewVisibility(ViewModel.CurrentVisibleRange), Mode=OneWay}"
+                    VisibleRange="{x:Bind ViewModel.CurrentVisibleRange, Mode=OneWay}"
+                    WorkHourBackground="{ThemeResource CalendarWorkHourBackgroundBrush}" />
+
+                <calendar:CalendarYearControl
+                    x:Name="CalendarYearSurface"
+                    AutomationProperties.AutomationId="CalendarYearSurface"
+                    CalendarSettings="{x:Bind ViewModel.CurrentSettings, Mode=OneWay}"
+                    Visibility="{x:Bind winuiHelpers:CalendarXamlHelpers.GetYearViewVisibility(ViewModel.CurrentVisibleRange), Mode=OneWay}"
+                    VisibleRange="{x:Bind ViewModel.CurrentVisibleRange, Mode=OneWay}" />
+            </Grid>
         </Border>
 
         <!--  Blocked state. Replaces the time grid while Calendar cannot be used yet.  -->

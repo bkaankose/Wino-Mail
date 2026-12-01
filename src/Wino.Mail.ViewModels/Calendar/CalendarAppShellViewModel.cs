@@ -497,6 +497,12 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         NavigateCalendarDate(date.ToDateTime(TimeOnly.MinValue));
     }
 
+    public void OpenMonthView(DateOnly date)
+    {
+        SetDisplayTypeWithoutNavigation(CalendarDisplayType.Month);
+        NavigateCalendarDate(date.ToDateTime(TimeOnly.MinValue));
+    }
+
     private DateTime GetDisplayTypeSwitchDate()
     {
         var today = _dateContextProvider.GetToday();

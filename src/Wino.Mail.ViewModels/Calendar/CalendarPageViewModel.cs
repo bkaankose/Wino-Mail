@@ -1072,6 +1072,15 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
                 VisibleWeekNumberText = FormatWeekNumber(visibleRange, currentSettings);
             }).ConfigureAwait(false);
 
+            // The year view shows no events. The loaded window stays as it is, so returning to a
+            // nearby period reuses it.
+            if (visibleRange.DisplayType == CalendarDisplayType.Year)
+            {
+                await ExecuteUIThreadIfActiveAsync(lifetimeVersion, () => LastDisplayLoadSucceeded = true).ConfigureAwait(false);
+                loadSucceeded = true;
+                return;
+            }
+
             var loadedItems = new List<CalendarItemViewModel>();
 
             foreach (var missingRange in missingRanges)

@@ -82,6 +82,15 @@
                                             <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarMonth" />
                                         </AppBarToggleButton.Icon>
                                     </AppBarToggleButton>
+
+                                    <AppBarToggleButton
+                                        x:Name="PART_YearToggle"
+                                        AutomationProperties.AutomationId="PARTYearToggle"
+                                        Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
+                                        <AppBarToggleButton.Icon>
+                                            <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarYear" />
+                                        </AppBarToggleButton.Icon>
+                                    </AppBarToggleButton>
                                 </CommandBar.PrimaryCommands>
                             </CommandBar>
 

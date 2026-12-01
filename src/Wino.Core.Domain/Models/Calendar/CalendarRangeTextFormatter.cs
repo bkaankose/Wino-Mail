@@ -10,6 +10,11 @@ public sealed class CalendarRangeTextFormatter : ICalendarRangeTextFormatter
     {
         var culture = dateContextProvider.Culture;
 
+        if (range.DisplayType == CalendarDisplayType.Year)
+        {
+            return range.StartDate.ToString("yyyy", culture);
+        }
+
         if (range.DayCount >= 28)
         {
             return FormatMonth(range.PrimaryDate, culture);

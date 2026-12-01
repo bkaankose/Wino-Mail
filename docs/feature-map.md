@@ -672,6 +672,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Day, Week / Work week, and Month views. There is a Today button, a mini month in the sidebar, and calendars with color toggles. A "Tasks due in these days" strip shows tasks with due dates.
 - **Where:**
   - Windows, macOS, Linux: Calendar mode. Week and Work week share one toolbar button.
+  - Year view: Windows only, the Year button after Month. All 12 months of one year with today highlighted, no events; the arrows change the year, a date opens it in Day view and a month name opens it in Month view. Other platforms open Month when Year was the last view.
   - iPhone, iPad: the Calendar tab, with Day, Week and Month, plus Work week on iPad, and "Show as list" (agenda).
   - Android: Day, Week and Month with an agenda toggle on phones; tablets add Work week.
   - Week number: an option, "Week number" in Calendar Preferences, off by default. When on, Windows shows the calendar week ("CW 49") next to the date range in Day, Week and Work week; a range that crosses weeks shows "CW 52–1", and Month shows none. It follows the region's week rule and "First day of week". iPhone shows "Week 49" in the date panel.

@@ -95,6 +95,9 @@ public sealed class ConfigurationStatePersistenceService : ObservableObject, ISt
         set { if (SetProperty(ref _dayDisplayCount, Math.Max(1, value))) _configuration.Set(nameof(DayDisplayCount), _dayDisplayCount); }
     }
 
-    private static CalendarDisplayType ValidCalendar(CalendarDisplayType value) => Enum.IsDefined(value) ? value : CalendarDisplayType.Week;
+    // Only Windows draws the year view so far; a Year restored from a synced snapshot opens the month view here.
+    private static CalendarDisplayType ValidCalendar(CalendarDisplayType value)
+        => value == CalendarDisplayType.Year ? CalendarDisplayType.Month
+            : Enum.IsDefined(value) ? value : CalendarDisplayType.Week;
     private static double ValidLength(double value, double fallback) => double.IsFinite(value) && value >= 0 ? value : fallback;
 }

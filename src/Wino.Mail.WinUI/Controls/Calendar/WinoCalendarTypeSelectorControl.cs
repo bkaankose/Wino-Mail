@@ -20,6 +20,7 @@ public partial class WinoCalendarTypeSelectorControl : Control
     private const string PART_WeekIcon = nameof(PART_WeekIcon);
     private const string PART_WeekLabel = nameof(PART_WeekLabel);
     private const string PART_MonthToggle = nameof(PART_MonthToggle);
+    private const string PART_YearToggle = nameof(PART_YearToggle);
     private const string PART_MoreButton = nameof(PART_MoreButton);
 
     public static readonly DependencyProperty SelectedTypeProperty = DependencyProperty.Register(
@@ -76,6 +77,7 @@ public partial class WinoCalendarTypeSelectorControl : Control
     private RadioMenuFlyoutItem? _weekOption;
     private RadioMenuFlyoutItem? _workWeekOption;
     private AppBarToggleButton? _monthToggle;
+    private AppBarToggleButton? _yearToggle;
     private Button? _moreButton;
     private MenuFlyoutItem? _printItem;
     private KeyboardAccelerator? _printAccelerator;
@@ -106,12 +108,14 @@ public partial class WinoCalendarTypeSelectorControl : Control
         _weekIcon = GetTemplateChild(PART_WeekIcon) as WinoFontIcon;
         _weekLabel = GetTemplateChild(PART_WeekLabel) as TextBlock;
         _monthToggle = GetTemplateChild(PART_MonthToggle) as AppBarToggleButton;
+        _yearToggle = GetTemplateChild(PART_YearToggle) as AppBarToggleButton;
         _moreButton = GetTemplateChild(PART_MoreButton) as Button;
 
         Guard.IsNotNull(_todayButton, nameof(_todayButton));
         Guard.IsNotNull(_dayToggle, nameof(_dayToggle));
         Guard.IsNotNull(_weekSplitToggle, nameof(_weekSplitToggle));
         Guard.IsNotNull(_monthToggle, nameof(_monthToggle));
+        Guard.IsNotNull(_yearToggle, nameof(_yearToggle));
         Guard.IsNotNull(_moreButton, nameof(_moreButton));
 
         // Items of a flyout are not template children; they are read from the flyout in their declared order.
@@ -135,6 +139,7 @@ public partial class WinoCalendarTypeSelectorControl : Control
         _weekOption!.Click += WeekOptionClicked;
         _workWeekOption!.Click += WorkWeekOptionClicked;
         _monthToggle!.Click += MonthToggleClicked;
+        _yearToggle!.Click += YearToggleClicked;
 
         _printAccelerator = _moreButton.KeyboardAccelerators.Count > 0 ? _moreButton.KeyboardAccelerators[0] : null;
         if (_printAccelerator != null)
@@ -219,6 +224,8 @@ public partial class WinoCalendarTypeSelectorControl : Control
 
     private void MonthToggleClicked(object sender, RoutedEventArgs e) => SetSelectedType(CalendarDisplayType.Month);
 
+    private void YearToggleClicked(object sender, RoutedEventArgs e) => SetSelectedType(CalendarDisplayType.Year);
+
     private bool IsWeekTypeSelected => SelectedType is CalendarDisplayType.Week or CalendarDisplayType.WorkWeek;
 
     private CalendarDisplayType DisplayedWeekType
@@ -279,6 +286,11 @@ public partial class WinoCalendarTypeSelectorControl : Control
             _monthToggle.Click -= MonthToggleClicked;
         }
 
+        if (_yearToggle != null)
+        {
+            _yearToggle.Click -= YearToggleClicked;
+        }
+
         if (_printAccelerator != null)
         {
             _printAccelerator.Invoked -= PrintAcceleratorInvoked;
@@ -287,7 +299,7 @@ public partial class WinoCalendarTypeSelectorControl : Control
 
     private void UpdateToggleButtonStates()
     {
-        if (_dayToggle == null || _weekSplitToggle == null || _monthToggle == null)
+        if (_dayToggle == null || _weekSplitToggle == null || _monthToggle == null || _yearToggle == null)
         {
             return;
         }
@@ -299,6 +311,7 @@ public partial class WinoCalendarTypeSelectorControl : Control
         _dayToggle.IsChecked = SelectedType == CalendarDisplayType.Day;
         _weekSplitToggle.IsChecked = IsWeekTypeSelected;
         _monthToggle.IsChecked = SelectedType == CalendarDisplayType.Month;
+        _yearToggle.IsChecked = SelectedType == CalendarDisplayType.Year;
 
         AutomationProperties.SetName(_weekSplitToggle, weekText);
 
@@ -331,6 +344,9 @@ public partial class WinoCalendarTypeSelectorControl : Control
 
         if (_monthToggle != null)
             _monthToggle.Label = Translator.CalendarTypeSelector_Month;
+
+        if (_yearToggle != null)
+            _yearToggle.Label = Translator.CalendarTypeSelector_Year;
 
         if (_printItem != null)
             _printItem.Text = Translator.MailOperation_Print;

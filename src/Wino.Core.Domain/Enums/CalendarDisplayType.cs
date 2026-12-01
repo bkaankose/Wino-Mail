@@ -5,5 +5,6 @@ public enum CalendarDisplayType
     Day,
     Week,
     WorkWeek,
-    Month
+    Month,
+    Year
 }

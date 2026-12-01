@@ -45,7 +45,7 @@ public sealed partial class CalendarTitleBarContent : UserControl
 
     private void ApplyArrowRotation(bool animate)
     {
-        var angle = SelectedType == CalendarDisplayType.Month ? MonthArrowRotationDegrees : 0f;
+        var angle = SelectedType is CalendarDisplayType.Month or CalendarDisplayType.Year ? MonthArrowRotationDegrees : 0f;
 
         RotateArrow(PreviousArrow, angle, animate);
         RotateArrow(NextArrow, angle, animate);

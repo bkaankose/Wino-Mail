@@ -36,7 +36,7 @@ public static class CalendarRangeResolver
 
         var anchorDate = currentRange.AnchorDate;
 
-        if (currentRange.DisplayType == CalendarDisplayType.Month)
+        if (currentRange.DisplayType is CalendarDisplayType.Month or CalendarDisplayType.Year)
         {
             anchorDate = currentRange.Contains(today) ? today : currentRange.StartDate;
         }
@@ -58,6 +58,7 @@ public static class CalendarRangeResolver
             CalendarDisplayType.Week => currentRange.AnchorDate.AddDays(7 * normalizedDirection),
             CalendarDisplayType.WorkWeek => currentRange.AnchorDate.AddDays(7 * normalizedDirection),
             CalendarDisplayType.Month => currentRange.AnchorDate.AddMonths(normalizedDirection),
+            CalendarDisplayType.Year => currentRange.AnchorDate.AddYears(normalizedDirection),
             _ => currentRange.AnchorDate
         };
 
@@ -72,6 +73,7 @@ public static class CalendarRangeResolver
             CalendarDisplayType.Week => GetStartOfWeek(anchorDate, settings.FirstDayOfWeek),
             CalendarDisplayType.WorkWeek => GetStartOfWorkWeek(anchorDate, settings),
             CalendarDisplayType.Month => new DateOnly(anchorDate.Year, anchorDate.Month, 1),
+            CalendarDisplayType.Year => new DateOnly(anchorDate.Year, 1, 1),
             _ => anchorDate
         };
     }
@@ -84,6 +86,7 @@ public static class CalendarRangeResolver
             CalendarDisplayType.Week => startDate.AddDays(6),
             CalendarDisplayType.WorkWeek => startDate.AddDays(settings.WorkWeekDayCount - 1),
             CalendarDisplayType.Month => new DateOnly(anchorDate.Year, anchorDate.Month, DateTime.DaysInMonth(anchorDate.Year, anchorDate.Month)),
+            CalendarDisplayType.Year => new DateOnly(anchorDate.Year, 12, 31),
             _ => anchorDate
         };
     }

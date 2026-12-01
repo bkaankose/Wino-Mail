@@ -412,10 +412,34 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     }
 
     private void CalendarToolbarPreviousDateRequested(object? sender, EventArgs e)
-        => CalendarSurface.NavigatePeriods(-1);
+        => NavigatePeriods(-1);
 
     private void CalendarToolbarNextDateRequested(object? sender, EventArgs e)
-        => CalendarSurface.NavigatePeriods(1);
+        => NavigatePeriods(1);
+
+    private void NavigatePeriods(int direction)
+    {
+        if (ViewModel.CurrentVisibleRange is { DisplayType: CalendarDisplayType.Year } yearRange)
+        {
+            var anchorDate = yearRange.AnchorDate.AddYears(direction);
+            WeakReferenceMessenger.Default.Send(new LoadCalendarMessage(new CalendarDisplayRequest(CalendarDisplayType.Year, anchorDate)));
+            return;
+        }
+
+        CalendarSurface.NavigatePeriods(direction);
+    }
+
+    private void CalendarYearSurfaceDateInvoked(object? sender, CalendarYearDateEventArgs e)
+    {
+        CloseQuickEventPopup(clearSelection: true);
+        CalendarShellClient.OpenDayView(e.Date);
+    }
+
+    private void CalendarYearSurfaceMonthInvoked(object? sender, CalendarYearDateEventArgs e)
+    {
+        CloseQuickEventPopup(clearSelection: true);
+        CalendarShellClient.OpenMonthView(e.Date);
+    }
 
     // The rail settled on a period the view model has not loaded; the view model answers through
     // CurrentVisibleRange, which confirms the position without moving the rail again.
@@ -531,6 +555,8 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         CalendarSurface.PeriodSettled += CalendarSurfacePeriodSettled;
         CalendarSurface.TodayRequested += CalendarSurfaceTodayRequested;
         CalendarSurface.MonthDayDoubleTapped += CalendarSurfaceMonthDayDoubleTapped;
+        CalendarYearSurface.DateInvoked += CalendarYearSurfaceDateInvoked;
+        CalendarYearSurface.MonthInvoked += CalendarYearSurfaceMonthInvoked;
         CalendarSurface.EmptyAreaContextRequested += CalendarSurfaceEmptyAreaContextRequested;
         ViewModel.QuickEventCancellationRequested += ViewModelQuickEventCancellationRequested;
         CalendarSurface.ViewportPeriodChanged += CalendarSurfaceViewportPeriodChanged;
@@ -556,6 +582,8 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         CalendarSurface.PeriodSettled -= CalendarSurfacePeriodSettled;
         CalendarSurface.TodayRequested -= CalendarSurfaceTodayRequested;
         CalendarSurface.MonthDayDoubleTapped -= CalendarSurfaceMonthDayDoubleTapped;
+        CalendarYearSurface.DateInvoked -= CalendarYearSurfaceDateInvoked;
+        CalendarYearSurface.MonthInvoked -= CalendarYearSurfaceMonthInvoked;
         CalendarSurface.EmptyAreaContextRequested -= CalendarSurfaceEmptyAreaContextRequested;
         ViewModel.QuickEventCancellationRequested -= ViewModelQuickEventCancellationRequested;
         CalendarSurface.ViewportPeriodChanged -= CalendarSurfaceViewportPeriodChanged;

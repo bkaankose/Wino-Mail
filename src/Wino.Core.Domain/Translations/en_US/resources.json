@@ -499,6 +499,7 @@
   "CalendarTypeSelector_Week": "Week",
   "CalendarTypeSelector_WorkWeek": "Work Week",
   "CalendarTypeSelector_Month": "Month",
+  "CalendarTypeSelector_Year": "Year",
   "CalendarEventDetails_ShowAs": "Show as",
   "CalendarShowAs_Free": "Free",
   "CalendarShowAs_Tentative": "Tentative",
