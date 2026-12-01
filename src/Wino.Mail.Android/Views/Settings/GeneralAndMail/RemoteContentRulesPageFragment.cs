@@ -44,13 +44,13 @@ public sealed class RemoteContentRulesPageFragment : SettingsPageFragment<Remote
                 Bind.PopUp<RemoteContentRulesPageViewModel, RemoteContentPolicyOption>(vm, s => s.PolicyFilterOptions, option => option.Title,
                     nameof(vm.SelectedPolicyFilterOption), s => s.SelectedPolicyFilterOption, (s, v) => s.SelectedPolicyFilterOption = v)));
         Bind.Bind(vm, nameof(vm.CountText), s => s.CountText, text => filters.Title = text);
-        Bind.Visible(Add(filters), vm, nameof(vm.HasRules), s => s.HasRules);
+        Bind.Visible(Add(Hosted(filters)), vm, nameof(vm.HasRules), s => s.HasRules);
 
         var empty = new WinoSettingsPageIntro(Ctx, WinoSettingsArt.Empty, Translator.Mobile_SenderRules_EmptyTitle, Translator.Mobile_SenderRules_EmptyText, null);
         Bind.Visible(Add(empty), vm, nameof(vm.IsEmpty), s => s.IsEmpty);
 
         var noMatches = Group(null, Card(Translator.RemoteContentRules_NoMatches, null));
-        Bind.Visible(Add(noMatches), vm, nameof(vm.HasNoMatches), s => s.HasNoMatches);
+        Bind.Visible(Add(Hosted(noMatches)), vm, nameof(vm.HasNoMatches), s => s.HasNoMatches);
 
         _rules = Add(Group(null));
         Bind.Collection(vm.Rules, QueueRebuild);
@@ -59,6 +59,14 @@ public sealed class RemoteContentRulesPageFragment : SettingsPageFragment<Remote
 
         var showAll = Group(null, ActionCard(Translator.RemoteContentRules_ShowAll, vm.ShowAllCommand));
         Bind.Visible(Add(showAll), vm, nameof(vm.IsShowingSubset), s => s.IsShowingSubset);
+    }
+
+    /// <summary>A plain column that carries a group's visibility; the group hides itself when its rows are hidden.</summary>
+    private LinearLayout Hosted(View group)
+    {
+        var host = new LinearLayout(Ctx) { Orientation = Orientation.Vertical };
+        host.AddView(group, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        return host;
     }
 
     private void UpdateFooter()
