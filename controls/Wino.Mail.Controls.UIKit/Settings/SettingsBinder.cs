@@ -198,7 +198,12 @@ public sealed class SettingsBinder
         OnActivated(field, () => Commit(SettingsValueRules.ParseStepper(field.Text, read(source), minimum, maximum)), UIControlEvent.EditingDidEnd);
 
         var stack = WinoLayout.HStack(8, field, stepper);
-        if (!string.IsNullOrEmpty(suffix)) stack.AddArrangedSubview(WinoStyle.Label(suffix, WinoStyle.Body, WinoStyle.SecondaryText));
+        if (!string.IsNullOrEmpty(suffix))
+        {
+            var unit = WinoStyle.Label(suffix, WinoStyle.Body, WinoStyle.SecondaryText);
+            unit.SetContentCompressionResistancePriority(751, UILayoutConstraintAxis.Horizontal);
+            stack.AddArrangedSubview(unit);
+        }
         return stack;
     }
 
