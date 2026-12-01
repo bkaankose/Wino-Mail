@@ -279,31 +279,21 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
     private UIView StatusGroup()
     {
         var vm = ViewModel;
-        var active = Bind.Visible(Pill(Translator.WinoAccount_Management_ActiveShort, WinoStyle.Success, WinoStyle.Dynamic(WinoStyle.Hex(0xDFF6DD), WinoStyle.Hex(0x393D1B))),
-            vm, nameof(vm.IsLimitReached), s => s.IsWithinLimits);
-        var limit = Bind.Visible(Pill(Translator.WinoIntelligence_Status_LimitReached, WinoStyle.Critical, WinoStyle.Dynamic(WinoStyle.Hex(0xFDE7E9), WinoStyle.Hex(0x442726))),
-            vm, nameof(vm.IsLimitReached), s => s.IsLimitReached);
-        var status = Card(Translator.WinoIntelligence_SettingsTitle, null, WinoIconGlyph.None, WinoLayout.HStack(8, active, limit));
-        status.LeadingView = new BrandIconView(WinoIconGlyph.WinoIntelligence, 22);
-        Bind.Bind(vm, nameof(vm.SubscriptionRenewalLine), s => s.SubscriptionRenewalLine, text => status.Description = string.IsNullOrWhiteSpace(text) ? null : text);
-
-        // App Store subscriptions are managed in the App Store, so the plan row is left out there.
-        var manage = Bind.Button(Translator.WinoIntelligence_ManageSubscription, vm.ManageSubscriptionCommand);
-        manage.AccessibilityIdentifier = "WinoIntelligenceManageSubscriptionButton";
-        var plan = Bind.Visible(Card(Translator.WinoAccount_Management_SubscriptionLabel, null, WinoIconGlyph.None, manage),
-            vm, nameof(vm.CanManageSubscription), s => s.CanManageSubscription);
-
-        var group = Group(null, status, plan);
-        group.AccessibilityIdentifier = "WinoIntelligenceStatusExpander";
-        group.Add(Bar(WinoInfoBarSeverity.Informational, nameof(vm.ExhaustedBucketsText), s => s.HasExhaustedBuckets ? s.ExhaustedBucketsText : null, nameof(vm.HasExhaustedBuckets)));
+        var plan = InfoRow(Translator.Mobile_Intelligence_Plan, null);
+        Bind.Bind(vm, nameof(vm.IsLimitReached), s => s.IsLimitReached,
+            limited => plan.Value = limited ? Translator.WinoIntelligence_Status_LimitReached : Translator.WinoAccount_Management_ActiveShort);
+        var renews = InfoRow(Translator.Mobile_Intelligence_Renews, null);
+        Bind.Bind(vm, nameof(vm.SubscriptionRenewalLine), s => s.SubscriptionRenewalLine, text => renews.Value = string.IsNullOrWhiteSpace(text) ? null : text);
         _usageRows.Alignment = UIStackViewAlignment.Fill;
-        var usage = IntelligenceViews.Surface(_usageRows, 16, WinoSettingsStyle.CardRadius);
-        usage.AccessibilityIdentifier = "WinoIntelligenceUsageCard";
+        var usage = new WinoSettingsRow(Translator.Mobile_Intelligence_ThisMonth) { Detail = _usageRows };
         Bind.Visible(usage, vm, nameof(vm.IsIntelligenceUsageAvailable), s => s.IsIntelligenceUsageAvailable);
-        group.Add(usage);
-        var unavailable = Inset(Secondary(Translator.WinoAccount_Management_IntelligenceUsageUnavailable));
-        Bind.Visible(unavailable, vm, nameof(vm.IsIntelligenceUsageAvailable), s => !s.IsIntelligenceUsageAvailable);
-        group.Add(unavailable);
+        var manage = CommandRow(Translator.WinoIntelligence_ManageSubscription, vm.ManageSubscriptionCommand);
+        manage.AccessibilityIdentifier = "WinoIntelligenceManageSubscriptionButton";
+        Bind.Visible(manage, vm, nameof(vm.CanManageSubscription), s => s.CanManageSubscription);
+
+        var group = new WinoSettingsGroup();
+        group.Add(Bar(WinoInfoBarSeverity.Informational, nameof(vm.ExhaustedBucketsText), s => s.HasExhaustedBuckets ? s.ExhaustedBucketsText : null, nameof(vm.HasExhaustedBuckets)));
+        group.AddRange(plan, renews, usage, manage);
         return group;
     }
 
@@ -332,15 +322,9 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
     private UIView FeaturesGroup()
     {
         var vm = ViewModel;
-        var assistant = CommandCard(Translator.WinoIntelligence_Voice_Title, vm.AssistantHomeDescription, WinoIconGlyph.None, vm.OpenVoiceControlCommand);
-        assistant.AccessibilityIdentifier = "WinoIntelligenceVoiceCommandsCard";
-        assistant.LeadingView = AppLogo(32);
-        Bind.Bind(vm, nameof(vm.AssistantHomeDescription), s => s.AssistantHomeDescription, text => assistant.Description = text);
+        var assistant = NavigationRow(Translator.WinoIntelligence_Voice_Title, () => vm.OpenVoiceControlCommand.Execute(null));
         Bind.Visible(assistant, vm, nameof(vm.HasIntelligenceAccess), s => s.ShowVoiceCommandsCard);
-
-        var classification = CommandCard(Translator.WinoIntelligence_MailClassification_Title, Translator.WinoIntelligence_MailClassification_HomeDescription,
-            WinoIconGlyph.None, vm.OpenMailClassificationCommand);
-        classification.AccessibilityIdentifier = "WinoIntelligenceMailClassificationCard";
+        var classification = NavigationRow(Translator.Mobile_Intelligence_SmartLabels, () => vm.OpenMailClassificationCommand.Execute(null));
         return Group(null, assistant, classification);
     }
 
@@ -348,14 +332,15 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
     private UIView LanguagesGroup()
     {
         var vm = ViewModel;
-        var translate = Bind.PopUp<WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm, s => s.AvailableAiLanguages, o => o.Label,
-            nameof(vm.SelectedDefaultTranslationLanguage), s => s.SelectedDefaultTranslationLanguage, (s, v) => s.SelectedDefaultTranslationLanguage = v);
-        var summarize = Bind.PopUp<WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm, s => s.AvailableAiLanguages, o => o.Label,
-            nameof(vm.SelectedSummarizeLanguage), s => s.SelectedSummarizeLanguage, (s, v) => s.SelectedSummarizeLanguage = v);
-        var group = Group(Translator.WinoIntelligence_Languages_Title,
-            Card(Translator.SettingsAppPreferences_AiDefaultTranslationLanguage_Title, Translator.SettingsAppPreferences_AiDefaultTranslationLanguage_Description, WinoIconGlyph.None, translate),
-            Card(Translator.SettingsAppPreferences_AiSummarizeLanguage_Title, Translator.SettingsAppPreferences_AiSummarizeLanguage_Description, WinoIconGlyph.None, summarize));
-        group.Footer = Translator.WinoIntelligence_Languages_Description;
+        var translate = Bind.ChoiceRow<WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm, Translator.Mobile_Intelligence_Translate,
+            s => s.AvailableAiLanguages, option => option.Label,
+            nameof(vm.SelectedDefaultTranslationLanguage), s => s.SelectedDefaultTranslationLanguage, (s, v) => s.SelectedDefaultTranslationLanguage = v,
+            itemsProperty: nameof(vm.AvailableAiLanguages));
+        var summarize = Bind.ChoiceRow<WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm, Translator.Mobile_Intelligence_Summarize,
+            s => s.AvailableAiLanguages, option => option.Label,
+            nameof(vm.SelectedSummarizeLanguage), s => s.SelectedSummarizeLanguage, (s, v) => s.SelectedSummarizeLanguage = v,
+            itemsProperty: nameof(vm.AvailableAiLanguages));
+        var group = Group(Translator.Mobile_Intelligence_Languages, translate, summarize);
         group.AccessibilityIdentifier = "WinoIntelligenceLanguagesExpander";
         return group;
     }
@@ -365,22 +350,22 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
     {
         var vm = ViewModel;
         var busy = IntelligenceViews.Spinner();
-        var consent = new WinoTextSwitch(Translator.WinoAccount_Allowed, Translator.WinoAccount_NotAllowed, Translator.WinoIntelligence_Privacy_Title);
+        var consent = new WinoTextSwitch(Translator.WinoAccount_Allowed, Translator.WinoAccount_NotAllowed, Translator.Mobile_Intelligence_AIAccess);
         _consent = consent;
-        var card = Card(Translator.WinoIntelligence_Privacy_Title, Translator.WinoIntelligence_ProviderAccess_Description, WinoIconGlyph.None, Row(busy, consent));
-        card.AccessibilityIdentifier = "WinoIntelligenceProviderAccessCard";
-        Bind.Bind(vm, nameof(vm.ConsentAcceptedText), s => s.ConsentAcceptedText, text => card.Description = string.IsNullOrWhiteSpace(text)
-            ? Translator.WinoIntelligence_ProviderAccess_Description
-            : $"{Translator.WinoIntelligence_ProviderAccess_Description}\n{text}");
+        var access = new WinoSettingsRow(Translator.Mobile_Intelligence_AIAccess) { Trailing = WinoLayout.HStack(8, busy, consent) };
+        access.AccessibilityIdentifier = "WinoIntelligenceProviderAccessCard";
+        Bind.Bind(vm, nameof(vm.ConsentAcceptedText), s => s.ConsentAcceptedText, text => access.Subtitle = string.IsNullOrWhiteSpace(text) ? null : text);
         Bind.Bind(vm, nameof(vm.IsConsentBusy), s => s.IsConsentBusy, on => { IntelligenceViews.SetSpinning(busy, on); consent.IsEnabled = !on; });
         Bind.Bind(vm, nameof(vm.IsConsentGranted), s => s.IsConsentGranted, granted => { if (!_applyingConsent) consent.IsOn = granted; });
         EventHandler toggled = async (_, _) => await ConsentToggledAsync();
         consent.Toggled += toggled;
         Bindings.Own(new ActionDisposable(() => consent.Toggled -= toggled));
 
-        var policy = Bind.Button(Translator.WinoIntelligence_Policy_ReviewLink, vm.OpenConsentPolicyCommand);
+        var policy = CommandRow(Translator.Mobile_Intelligence_PrivacyPolicy, vm.OpenConsentPolicyCommand);
         policy.AccessibilityIdentifier = "WinoIntelligencePolicyReviewButton";
-        return Group(Translator.WinoIntelligence_Privacy_Header, card, ActionRow(policy));
+        var group = Group(Translator.Mobile_Intelligence_Privacy, access, policy);
+        group.Footer = Translator.Mobile_Intelligence_PrivacyFooter;
+        return group;
     }
 
     private async Task ConsentToggledAsync()
