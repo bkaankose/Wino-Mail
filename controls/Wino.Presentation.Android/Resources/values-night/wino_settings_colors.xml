@@ -17,4 +17,5 @@
   <color name="md_primary_container">#FF0B4A80</color>
   <color name="md_on_primary_container">#FFD6E6FB</color>
   <color name="md_error">#FFF2B8B5</color>
+  <color name="md_warn">#FFFFB340</color>
 </resources>

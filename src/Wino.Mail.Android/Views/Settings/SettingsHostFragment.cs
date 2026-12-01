@@ -22,6 +22,19 @@ public interface ISettingsPageTitleSource
     string? PageTitle { get; }
 }
 
+/// <summary>A page's one action in the top app bar (design bar buttons: Add, Save).</summary>
+public interface ISettingsPageBarSource
+{
+    /// <summary>The action's title, or null or empty when the page has no bar action.</summary>
+    string? BarActionTitle { get; }
+
+    /// <summary>The action's glyph; <see cref="WinoIconGlyph.None"/> shows the title only.</summary>
+    WinoIconGlyph BarActionGlyph { get; }
+
+    /// <summary>Runs the action (a command of the page's ViewModel).</summary>
+    void InvokeBarAction();
+}
+
 /// <summary>
 /// The Settings surface over the shell (plan section 1: Settings is never a mode; canvas boards Settings and
 /// SettingsMessageList). It shows the navigation service's Settings stack: on compact widths the top page (the root list
@@ -38,6 +51,9 @@ public sealed class SettingsHostFragment : WinoFragment
     private bool _twoPane;
     private bool _selectingDefault;
     private IMenuItem? _searchItem;
+    private IMenuItem? _barItem;
+    private bool _rootHeadingShown = true;
+    private const int BarItemId = 2;
 
     protected override int LayoutResource => Resource.Layout.fragment_settings_host;
 
@@ -64,7 +80,14 @@ public sealed class SettingsHostFragment : WinoFragment
                 _searchItem.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.Find, WinoTokens.Dp(context, Resource.Dimension.wino_glyph_xl), WinoColors.PrimaryText(context)));
                 _searchItem.SetShowAsAction(ShowAsAction.Always);
             }
-            EventHandler<AndroidX.AppCompat.Widget.Toolbar.MenuItemClickEventArgs> menu = (_, _) => RootList()?.ToggleSearch();
+            _barItem = _toolbar.Menu?.Add(0, BarItemId, 1, string.Empty);
+            _barItem?.SetShowAsAction(ShowAsAction.Always);
+            _barItem?.SetVisible(false);
+            EventHandler<AndroidX.AppCompat.Widget.Toolbar.MenuItemClickEventArgs> menu = (_, args) =>
+            {
+                if (args.Item?.ItemId == BarItemId) (TopPage() as ISettingsPageBarSource)?.InvokeBarAction();
+                else RootList()?.ToggleSearch();
+            };
             _toolbar.MenuItemClick += menu;
             Bindings.Own(new ActionDisposable(() =>
             {
@@ -236,6 +259,20 @@ public sealed class SettingsHostFragment : WinoFragment
     }
 
     /// <summary>Re-reads the shown page's title (pages whose title follows their content call this).</summary>
+    /// <summary>The root list reports whether its large title is on screen; the toolbar shows the title once it has scrolled away.</summary>
+    public void SetRootHeadingShown(bool shown)
+    {
+        if (_rootHeadingShown == shown) return;
+        _rootHeadingShown = shown;
+        UpdateChrome();
+    }
+
+    private object? TopPage()
+    {
+        if (_navigation is null || View is null || _navigation.SettingsEntries is not { Count: > 0 } entries) return null;
+        return entries[^1].Fragment ?? ChildFragmentManager.FindFragmentById(Resource.Id.settings_detail_host);
+    }
+
     public void UpdateChrome()
     {
         if (_navigation is null || View is null) return;
@@ -251,8 +288,20 @@ public sealed class SettingsHostFragment : WinoFragment
 
         if (_toolbar is not null)
         {
-            _toolbar.SetHeading(_twoPane || top.Page == WinoPage.SettingsPage ? Translator.MenuSettings : title);
+            string heading = _twoPane ? Translator.MenuSettings
+                : top.Page == WinoPage.SettingsPage ? (_rootHeadingShown ? string.Empty : Translator.MenuSettings)
+                : title;
+            _toolbar.SetHeading(heading);
             _searchItem?.SetVisible(rootShown);
+            if (_barItem is not null)
+            {
+                var bar = detail as ISettingsPageBarSource;
+                var barTitle = bar?.BarActionTitle;
+                _barItem.SetVisible(bar is not null && !string.IsNullOrEmpty(barTitle));
+                _barItem.SetTitle(barTitle ?? string.Empty);
+                var glyph = bar?.BarActionGlyph ?? WinoIconGlyph.None;
+                _barItem.SetIcon(glyph == WinoIconGlyph.None ? null : WinoIcons.Drawable(View.RequireContext(), glyph, WinoTokens.Dp(View.RequireContext(), Resource.Dimension.wino_glyph_xl), WinoColors.PrimaryText(View.RequireContext())));
+            }
         }
         if (_detailTitle is not null) _detailTitle.Text = title;
         // The page's own back arrow only when something is under it besides the list.

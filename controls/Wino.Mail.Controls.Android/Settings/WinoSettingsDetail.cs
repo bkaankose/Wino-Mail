@@ -294,14 +294,24 @@ public sealed class WinoSettingsChoiceSection : WinoSettingsGroup
             radio.SetMinimumHeight(0);
             WinoMaterialAccent.Tint(radio);
             row.AddView(radio, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
-            var title = WinoTokens.Style(new TextView(context) { Text = _items[index] }, WinoTextStyle.SettingsRowTitle);
+            var parts = _items[index].Split('\n', 2);
+            var texts = new LinearLayout(context) { Orientation = Orientation.Vertical };
+            var title = WinoTokens.Style(new TextView(context) { Text = parts[0] }, WinoTextStyle.SettingsRowTitle);
             title.SetMaxLines(2);
             title.Ellipsize = TextUtils.TruncateAt.End;
-            row.AddView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1)
+            texts.AddView(title);
+            if (parts.Length > 1 && parts[1].Length > 0)
+            {
+                var supporting = WinoTokens.Style(new TextView(context) { Text = parts[1] }, WinoTextStyle.Description);
+                supporting.SetMaxLines(2);
+                supporting.Ellipsize = TextUtils.TruncateAt.End;
+                texts.AddView(supporting);
+            }
+            row.AddView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1)
             {
                 MarginStart = WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_row_gap)
             });
-            row.ContentDescription = _items[index];
+            row.ContentDescription = _items[index].Replace('\n', ',');
             row.Foreground = new global::Android.Graphics.Drawables.RippleDrawable(
                 global::Android.Content.Res.ColorStateList.ValueOf(WinoColors.SubtleFill(context)), null,
                 new global::Android.Graphics.Drawables.ColorDrawable(global::Android.Graphics.Color.White));
