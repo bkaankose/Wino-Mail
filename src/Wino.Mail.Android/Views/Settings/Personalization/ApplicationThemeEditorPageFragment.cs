@@ -85,15 +85,15 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
         Wrap(paletteMode);
         Wrap(copy);
 
-        AddGroup(null,
-            StackedCard(Translator.ApplicationThemeEditor_Name, Translator.ApplicationThemeEditor_NameDescription, WinoIconGlyph.Rename, name),
-            StackedCard(Translator.ApplicationThemeEditor_EditingPalette, Translator.ApplicationThemeEditor_PaletteHint, WinoIconGlyph.DarkTheme, paletteContent));
+        var nameGroup = Add(new WinoSettingsGroup(Ctx, null, Translator.Mobile_ThemeEditor_Footer));
+        nameGroup.Add(StackedCard(Translator.ApplicationThemeEditor_Name, null, WinoIconGlyph.Rename, name));
+        nameGroup.Add(StackedCard(Translator.ApplicationThemeEditor_EditingPalette, null, WinoIconGlyph.DarkTheme, paletteContent));
 
         Add(BuildWallpaperGroup());
         Add(BuildColorsGroup());
 
         // Save is the bar action; Delete (edit mode, error colour) and Cancel are action rows.
-        var delete = ActionCard(Translator.Buttons_Delete, vm.DeleteCommand, destructive: true);
+        var delete = ActionCard(Translator.Mobile_ThemeEditor_DeleteTheme, vm.DeleteCommand, destructive: true);
         Bind.Visible(delete, vm, nameof(vm.IsEditMode), s => s.IsEditMode);
         AddGroup(null, delete, ActionCard(Translator.Buttons_Cancel, vm.CancelCommand));
 
