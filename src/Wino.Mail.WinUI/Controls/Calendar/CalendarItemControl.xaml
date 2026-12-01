@@ -50,7 +50,7 @@
                 ShowMode="Auto" />
         </Grid.ContextFlyout>
         <ToolTipService.ToolTip>
-            <ToolTip Content="{x:Bind helpers:CalendarXamlHelpers.GetEventToolTip(CalendarItem.DisplayTitle, CalendarItem.StateDescription), Mode=OneWay}" />
+            <ToolTip Content="{x:Bind helpers:CalendarXamlHelpers.GetEventToolTip(CalendarItem.DisplayTitle, CalendarItem.Location, CalendarItem.StateDescription), Mode=OneWay}" />
         </ToolTipService.ToolTip>
 
         <Border
@@ -104,13 +104,10 @@
                 Y2="0" />
         </Grid>
 
-        <StackPanel
+        <calendar:CalendarTileTextPanel
             x:Name="EventTextPanel"
             Grid.Column="1"
-            Margin="8,3,4,0"
-            VerticalAlignment="Top"
-            Spacing="2">
-            <!--  Spacing sits on the optional elements: Grid ColumnSpacing still applies around collapsed columns.  -->
+            Margin="8,3,4,2">
             <Grid x:Name="TitleRow">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -142,30 +139,63 @@
                     FontWeight="SemiBold"
                     Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                     HorizontalTextAlignment="Left"
-                    MaxLines="2"
                     Text="{x:Bind CalendarItem.DisplayTitle, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis"
-                    TextWrapping="Wrap" />
+                    TextWrapping="WrapWholeWords" />
             </Grid>
+
+            <TextBlock
+                x:Name="EventTimeTextBlock"
+                FontSize="11"
+                FontWeight="SemiBold"
+                Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
+                Text="{x:Bind CalendarItem.DisplayTimeRange, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis" />
+
+            <TextBlock
+                x:Name="EventLocationTextBlock"
+                FontSize="11"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{x:Bind CalendarItem.Location, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="WrapWholeWords"
+                Visibility="{x:Bind helpers:XamlHelpers.TextToVisibility(CalendarItem.Location), Mode=OneWay}" />
+
             <StackPanel
-                x:Name="EventDetailsPanel"
-                Spacing="2"
-                Visibility="Collapsed">
-                <TextBlock
-                    x:Name="EventTimeTextBlock"
-                    FontSize="11"
-                    FontWeight="SemiBold"
+                x:Name="AttributeStack"
+                Orientation="Horizontal"
+                Spacing="4">
+                <controls:WinoFontIcon
+                    FontSize="12"
                     Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
-                    Text="{x:Bind CalendarItem.DisplayTimeRange, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis" />
-                <TextBlock
-                    x:Name="EventLocationTextBlock"
-                    FontSize="11"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="{x:Bind CalendarItem.Location, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis" />
+                    Icon="QuestionCircle"
+                    Visibility="{x:Bind CalendarItem.NeedsResponse, Mode=OneWay}" />
+
+                <controls:WinoFontIcon
+                    FontSize="12"
+                    Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
+                    Icon="Airplane"
+                    Visibility="{x:Bind CalendarItem.IsOutOfOffice, Mode=OneWay}" />
+
+                <controls:WinoFontIcon
+                    FontSize="12"
+                    Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
+                    Icon="Home"
+                    Visibility="{x:Bind CalendarItem.IsWorkingElsewhere, Mode=OneWay}" />
+
+                <controls:WinoFontIcon
+                    FontSize="12"
+                    Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
+                    Icon="CalendarEventRepeat"
+                    Visibility="{x:Bind CalendarItem.IsRecurringEvent, Mode=OneWay}" />
+
+                <controls:WinoFontIcon
+                    FontSize="12"
+                    Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
+                    Icon="CalendarEventMuiltiDay"
+                    Visibility="{x:Bind CalendarItem.IsMultiDayEvent, Mode=OneWay}" />
             </StackPanel>
-        </StackPanel>
+        </calendar:CalendarTileTextPanel>
 
         <muxc:ProgressRing
             x:Name="BusyRing"
@@ -177,45 +207,6 @@
             VerticalAlignment="Top"
             IsActive="False"
             Visibility="Collapsed" />
-
-        <StackPanel
-            x:Name="AttributeStack"
-            Grid.Column="2"
-            Margin="0,4,5,0"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Top"
-            Orientation="Horizontal"
-            Spacing="4">
-            <controls:WinoFontIcon
-                FontSize="12"
-                Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
-                Icon="QuestionCircle"
-                Visibility="{x:Bind CalendarItem.NeedsResponse, Mode=OneWay}" />
-
-            <controls:WinoFontIcon
-                FontSize="12"
-                Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
-                Icon="Airplane"
-                Visibility="{x:Bind CalendarItem.IsOutOfOffice, Mode=OneWay}" />
-
-            <controls:WinoFontIcon
-                FontSize="12"
-                Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
-                Icon="Home"
-                Visibility="{x:Bind CalendarItem.IsWorkingElsewhere, Mode=OneWay}" />
-
-            <controls:WinoFontIcon
-                FontSize="12"
-                Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
-                Icon="CalendarEventRepeat"
-                Visibility="{x:Bind CalendarItem.IsRecurringEvent, Mode=OneWay}" />
-
-            <controls:WinoFontIcon
-                FontSize="12"
-                Foreground="{x:Bind TileTextBrush, Mode=OneWay}"
-                Icon="CalendarEventMuiltiDay"
-                Visibility="{x:Bind CalendarItem.IsMultiDayEvent, Mode=OneWay}" />
-        </StackPanel>
 
         <Border
             x:Name="SelectionBorder"
@@ -365,8 +356,6 @@
                         <Setter Target="EventTextPanel.Margin" Value="8,0,4,0" />
                         <Setter Target="EventTitleTextblock.HorizontalAlignment" Value="Stretch" />
                         <Setter Target="EventTitleTextblock.HorizontalTextAlignment" Value="Left" />
-                        <Setter Target="AttributeStack.VerticalAlignment" Value="Center" />
-                        <Setter Target="AttributeStack.Margin" Value="0,0,5,0" />
                     </VisualState.Setters>
                 </VisualState>
 
@@ -378,8 +367,6 @@
                         <Setter Target="StartTimeTextBlock.Visibility" Value="Visible" />
                         <Setter Target="PrivateGlyph.Margin" Value="0,2,4,0" />
                         <Setter Target="EventTitleTextblock.FontSize" Value="12" />
-                        <Setter Target="AttributeStack.VerticalAlignment" Value="Center" />
-                        <Setter Target="AttributeStack.Margin" Value="0,0,4,0" />
                     </VisualState.Setters>
                 </VisualState>
 
@@ -392,8 +379,6 @@
                         <Setter Target="EventTitleTextblock.FontSize" Value="12" />
                         <Setter Target="EventTitleTextblock.HorizontalAlignment" Value="Stretch" />
                         <Setter Target="EventTitleTextblock.HorizontalTextAlignment" Value="Left" />
-                        <Setter Target="AttributeStack.VerticalAlignment" Value="Center" />
-                        <Setter Target="AttributeStack.Margin" Value="0,0,4,0" />
                     </VisualState.Setters>
                 </VisualState>
 
@@ -414,7 +399,7 @@
             </VisualStateGroup>
 
             <VisualStateGroup x:Name="HeightStates">
-                <VisualState x:Name="TwoLineHeight" />
+                <VisualState x:Name="DefaultHeight" />
                 <VisualState x:Name="HiddenTextHeight">
                     <VisualState.Setters>
                         <Setter Target="TitleRow.Visibility" Value="Collapsed" />
@@ -427,8 +412,6 @@
                         <Setter Target="PrivateGlyph.Margin" Value="0,2,4,0" />
                         <Setter Target="EventTextPanel.Margin" Value="8,0,4,0" />
                         <Setter Target="EventTextPanel.VerticalAlignment" Value="Center" />
-                        <Setter Target="AttributeStack.Margin" Value="0,0,5,0" />
-                        <Setter Target="AttributeStack.VerticalAlignment" Value="Center" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="SingleLineHeight">
@@ -436,15 +419,9 @@
                         <Setter Target="EventTitleTextblock.MaxLines" Value="1" />
                     </VisualState.Setters>
                 </VisualState>
-                <VisualState x:Name="TwoLineWithTimeHeight">
+                <VisualState x:Name="FlowingHeight">
                     <VisualState.Setters>
-                        <Setter Target="EventDetailsPanel.Visibility" Value="Visible" />
-                        <Setter Target="EventLocationTextBlock.Visibility" Value="Collapsed" />
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="FullHeight">
-                    <VisualState.Setters>
-                        <Setter Target="EventDetailsPanel.Visibility" Value="Visible" />
+                        <Setter Target="EventTextPanel.ShowDetails" Value="True" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

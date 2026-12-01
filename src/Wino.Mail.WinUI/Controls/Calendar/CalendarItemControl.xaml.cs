@@ -19,24 +19,14 @@ namespace Wino.Mail.WinUI.Controls.Calendar;
 
 public sealed partial class CalendarItemControl : UserControl
 {
-    // Height tiers, from the XAML text metrics: the text panel starts 3 px down, a 13 px
-    // SemiBold title line is 18 px tall, an 11 px detail line 15 px, and lines are 2 px apart.
-    // Thresholds are fixed pixels; at text scaling above 100% the text can still clip.
+    // Height tiers, from the XAML text metrics: the text panel starts 3 px down and a 13 px SemiBold
+    // title line is 18 px tall. Taller timed tiles flow their text in CalendarTileTextPanel.
     private const double TextTopMargin = 3d;
     private const double TitleLineHeight = 18d;
-    private const double DetailLineHeight = 15d;
-    private const double LineSpacing = 2d;
-    private const double BottomSlack = 1d;
 
     private const double CompactTierMinHeight = 14d;
 
     private const double SingleLineTierMinHeight = TextTopMargin + TitleLineHeight;
-
-    private const double TwoLineTierMinHeight = TextTopMargin + (TitleLineHeight * 2d) + BottomSlack;
-
-    private const double TimeTierMinHeight = TextTopMargin + (TitleLineHeight * 2d) + LineSpacing + DetailLineHeight + BottomSlack;
-
-    private const double FullTierMinHeight = TimeTierMinHeight + LineSpacing + DetailLineHeight;
 
     private const double AttributeIconsMinWidth = 48d;
 
@@ -263,10 +253,8 @@ public sealed partial class CalendarItemControl : UserControl
         {
             < CompactTierMinHeight => "HiddenTextHeight",
             < SingleLineTierMinHeight => "CompactHeight",
-            _ when isSingleLineOnly || height < TwoLineTierMinHeight => "SingleLineHeight",
-            < TimeTierMinHeight => "TwoLineHeight",
-            < FullTierMinHeight => "TwoLineWithTimeHeight",
-            _ => "FullHeight"
+            _ when isSingleLineOnly => "SingleLineHeight",
+            _ => "FlowingHeight"
         };
 
         VisualStateManager.GoToState(this, heightState, false);

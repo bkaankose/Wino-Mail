@@ -26,8 +26,8 @@ public static class CalendarXamlHelpers
             calendarName
         }.Where(value => !string.IsNullOrWhiteSpace(value)));
 
-    public static string GetEventToolTip(string title, string stateDescription)
-        => string.IsNullOrWhiteSpace(stateDescription) ? title : $"{title}{Environment.NewLine}{stateDescription}";
+    public static string GetEventToolTip(string title, string location, string stateDescription)
+        => string.Join(Environment.NewLine, new[] { title, location, stateDescription }.Where(line => !string.IsNullOrWhiteSpace(line)));
 
     public static string GetEventDateAutomationName(DateTime start, DateTime end, bool isAllDay, CalendarSettings settings)
         => start == default ? string.Empty : CalendarAccessibilityFormatter.FormatPeriod(start, end, isAllDay, settings);
