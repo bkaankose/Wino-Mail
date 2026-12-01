@@ -26,7 +26,10 @@ public sealed class AutomaticRepliesPageFragment : SettingsPageFragment<Automati
 {
     public string? PageTitle => Translator.AutomaticReplies_Title;
 
-    public string? BarActionTitle => Translator.Buttons_Save;
+    private bool _formVisible;
+
+    /// <summary>Save exists only while the form does (the account is loaded and supports automatic replies).</summary>
+    public string? BarActionTitle => _formVisible ? Translator.Buttons_Save : null;
 
     public WinoIconGlyph BarActionGlyph => WinoIconGlyph.None;
 
@@ -46,6 +49,11 @@ public sealed class AutomaticRepliesPageFragment : SettingsPageFragment<Automati
 
         var form = Add(Stack(0));
         Bind.Visible(form, vm, nameof(vm.IsFormVisible), s => s.IsFormVisible);
+        Bind.Bind(vm, nameof(vm.IsFormVisible), s => s.IsFormVisible, visible =>
+        {
+            _formVisible = visible;
+            UpdateTitle();
+        });
         BuildEnabledAndSchedule(form);
         BuildMessages(form);
         BuildFooter(form);

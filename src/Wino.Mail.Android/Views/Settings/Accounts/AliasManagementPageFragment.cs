@@ -20,10 +20,11 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// and Delete sit in the row's 48 dp actions menu at phone width. With S/MIME available the nested rows hold the
 /// encryption switch and the signing certificate menu (enabled while encryption is on).
 /// </summary>
-public sealed class AliasManagementPageFragment : SettingsPageFragment<AliasManagementPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
+public sealed class AliasManagementPageFragment : SettingsPageFragment<AliasManagementPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource, ISettingsPageSecondBarSource
 {
     private WinoSettingsGroup? _aliases;
     private BindingScope? _rowScope;
+    private bool _canSynchronize;
 
     public string? PageTitle => Translator.SettingsManageAliases_Title;
 
@@ -33,15 +34,24 @@ public sealed class AliasManagementPageFragment : SettingsPageFragment<AliasMana
 
     public void InvokeBarAction() => AccountSettingsParts.Execute(VM.AddNewAliasCommand, null, ReportError);
 
+    public string? SecondBarActionTitle => _canSynchronize ? Translator.Buttons_SyncAliases : null;
+
+    public WinoIconGlyph SecondBarActionGlyph => WinoIconGlyph.Sync;
+
+    public void InvokeSecondBarAction() => AccountSettingsParts.Execute(VM.SyncAliasesCommand, null, ReportError);
+
     protected override void BuildPage()
     {
         var vm = VM;
         Bindings.Own(new ActionDisposable(() => _rowScope?.Dispose()));
-        var sync = ActionCard(Translator.Buttons_SyncAliases, vm.SyncAliasesCommand);
-        Bind.Visible(sync, vm, nameof(vm.CanSynchronizeAliases), s => s.CanSynchronizeAliases);
+        Bind.Bind(vm, nameof(vm.CanSynchronizeAliases), s => s.CanSynchronizeAliases, can =>
+        {
+            _canSynchronize = can;
+            UpdateTitle();
+        });
         var syncing = Card(Translator.AccountAlias_Synchronizing, null);
         Bind.Visible(syncing, vm, nameof(vm.IsSynchronizing), s => s.IsSynchronizing);
-        AddGroup(null, sync, syncing);
+        AddGroup(null, syncing);
 
         // Both Windows InfoBars on this page are IsClosable="True".
         var info = InfoBar(WinoInfoBarSeverity.Informational, Translator.AccountAlias_Info_Title, Translator.AccountAlias_Info_Message);

@@ -23,7 +23,7 @@ public sealed partial class WinoAccountManagementPageFragment
         var vm = VM;
         var addOn = vm.AiPackAddOn;
         var unlimited = vm.UnlimitedAccountsAddOn;
-        var group = new WinoSettingsGroup(Ctx, Translator.WinoAccount_Management_AddOnsSectionHeader);
+        var group = new WinoSettingsGroup(Ctx, Translator.Mobile_WinoAccount_AddOns);
 
         var intelligence = CommandCard(Translator.WinoAddOn_AI_PACK_Name, null, WinoIconGlyph.None, vm.OpenIntelligencePageCommand);
         void UpdateIntelligence() => intelligence.Value = addOn.IsPurchased

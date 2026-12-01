@@ -192,7 +192,7 @@ public sealed class SettingsRootFragment : SettingsPageFragment<SettingOptionsPa
         WinoPage.PersonalizationPage => ThemeName(),
         WinoPage.WinoAccountManagementPage => VM.IsWinoAccountSignedIn && !string.IsNullOrWhiteSpace(VM.WinoAccountDisplayName)
             ? VM.WinoAccountDisplayName
-            : Translator.Mobile_Settings_Value_SignIn,
+            : Translator.Mobile_Account_SignIn,
         WinoPage.WinoIntelligencePage => CanAccessIntelligence() ? Translator.Mobile_Settings_Value_Active : null,
         _ => null
     };

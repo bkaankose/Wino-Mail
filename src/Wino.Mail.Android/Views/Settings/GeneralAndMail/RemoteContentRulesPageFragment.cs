@@ -1,5 +1,9 @@
 using System.ComponentModel;
+using Android.Content;
 using Android.Views;
+using Android.Widget;
+using Google.Android.Material.Dialog;
+using Google.Android.Material.TextField;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Android.Views.Settings.Accounts;
@@ -13,29 +17,25 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 
 /// <summary>
 /// Sender rules (Windows RemoteContentRulesPage): the add form, the search and policy filter, then one row per rule
-/// with its policy and an actions menu that changes the policy or deletes the rule. The Windows table columns become
-/// the row's supporting text; the policy ComboBox becomes checked menu entries.
+/// with its policy as the summary line and an actions menu that changes the policy or deletes the rule. Add opens a
+/// dialog with the address field and the policy choice; the policy ComboBox becomes checked menu entries.
 /// </summary>
-public sealed class RemoteContentRulesPageFragment : SettingsPageFragment<RemoteContentRulesPageViewModel>
+public sealed class RemoteContentRulesPageFragment : SettingsPageFragment<RemoteContentRulesPageViewModel>, ISettingsPageBarSource
 {
     private WinoSettingsGroup? _rules;
     private BindingScope? _rowScope;
     private bool _rebuildQueued;
 
+    public string? BarActionTitle => Translator.RemoteContentRules_AddRule;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.Add;
+
+    public void InvokeBarAction() => ShowAddDialog();
+
     protected override void BuildPage()
     {
         var vm = VM;
         Bindings.Own(new ActionDisposable(() => _rowScope?.Dispose()));
-
-        var add = Group(Translator.RemoteContentRules_AddDialogTitle,
-            StackedCard(Translator.RemoteContentRules_ColumnSender, Translator.RemoteContentRules_PatternPlaceholder, WinoIconGlyph.None,
-                Bind.TextField(vm, nameof(vm.NewPattern), s => s.NewPattern, (s, v) => s.NewPattern = v, Translator.RemoteContentRules_PatternPlaceholder)),
-            StackedCard(Translator.RemoteContentRules_ColumnPolicy, null, WinoIconGlyph.None,
-                Bind.PopUp<RemoteContentRulesPageViewModel, RemoteContentPolicyOption>(vm, s => s.PolicyOptions, option => option.Title,
-                    nameof(vm.NewPolicyOption), s => s.NewPolicyOption, (s, v) => s.NewPolicyOption = v)),
-            ActionCard(Translator.RemoteContentRules_AddRule, vm.AddRuleCommand));
-        add.Footer = Translator.RemoteContentRules_SpoofingInfo;
-        Add(add);
 
         var filters = Group(vm.CountText,
             StackedCard(Translator.RemoteContentRules_SearchPlaceholder, null, WinoIconGlyph.None,
@@ -44,14 +44,13 @@ public sealed class RemoteContentRulesPageFragment : SettingsPageFragment<Remote
                 Bind.PopUp<RemoteContentRulesPageViewModel, RemoteContentPolicyOption>(vm, s => s.PolicyFilterOptions, option => option.Title,
                     nameof(vm.SelectedPolicyFilterOption), s => s.SelectedPolicyFilterOption, (s, v) => s.SelectedPolicyFilterOption = v)));
         Bind.Bind(vm, nameof(vm.CountText), s => s.CountText, text => filters.Title = text);
-        Bind.Visible(Add(filters), vm, nameof(vm.HasRules), s => s.HasRules);
+        Bind.Visible(Add(Hosted(filters)), vm, nameof(vm.HasRules), s => s.HasRules);
 
-        var empty = Group(null, Card(Translator.RemoteContentRules_EmptyTitle, null));
-        empty.Footer = Translator.RemoteContentRules_EmptyDescription;
+        var empty = new WinoSettingsPageIntro(Ctx, WinoSettingsArt.Empty, Translator.Mobile_SenderRules_EmptyTitle, Translator.Mobile_SenderRules_EmptyText, null);
         Bind.Visible(Add(empty), vm, nameof(vm.IsEmpty), s => s.IsEmpty);
 
         var noMatches = Group(null, Card(Translator.RemoteContentRules_NoMatches, null));
-        Bind.Visible(Add(noMatches), vm, nameof(vm.HasNoMatches), s => s.HasNoMatches);
+        Bind.Visible(Add(Hosted(noMatches)), vm, nameof(vm.HasNoMatches), s => s.HasNoMatches);
 
         _rules = Add(Group(null));
         Bind.Collection(vm.Rules, QueueRebuild);
@@ -62,10 +61,62 @@ public sealed class RemoteContentRulesPageFragment : SettingsPageFragment<Remote
         Bind.Visible(Add(showAll), vm, nameof(vm.IsShowingSubset), s => s.IsShowingSubset);
     }
 
+    /// <summary>A plain column that carries a group's visibility; the group hides itself when its rows are hidden.</summary>
+    private LinearLayout Hosted(View group)
+    {
+        var host = new LinearLayout(Ctx) { Orientation = Orientation.Vertical };
+        host.AddView(group, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        return host;
+    }
+
     private void UpdateFooter()
     {
         if (_rules is null) return;
-        _rules.Footer = VM.IsShowingSubset ? VM.ShowingText : Translator.RemoteContentRules_Footer;
+        _rules.Footer = VM.IsShowingSubset ? VM.ShowingText : Translator.Mobile_SenderRules_Footer;
+    }
+
+    /// <summary>The address or domain field and the policy choice; Add runs the ViewModel's command with both.</summary>
+    private void ShowAddDialog()
+    {
+        var vm = VM;
+        var context = Ctx;
+        var options = vm.PolicyOptions;
+        if (options.Length == 0) return;
+        int selected = Math.Max(0, Array.IndexOf(options, vm.NewPolicyOption));
+
+        var body = new LinearLayout(context) { Orientation = Orientation.Vertical };
+        var pattern = new TextInputLayout(context) { Hint = Translator.Mobile_SenderRules_AddressOrDomain, HelperText = Translator.Mobile_SenderRules_AddFooter };
+        var input = new TextInputEditText(context) { Text = vm.NewPattern };
+        pattern.AddView(input);
+        body.AddView(pattern, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+
+        var choice = new RadioGroup(context);
+        var ids = new int[options.Length];
+        for (int index = 0; index < options.Length; index++)
+        {
+            ids[index] = View.GenerateViewId();
+            choice.AddView(new RadioButton(context) { Id = ids[index], Text = options[index].Title, Checked = index == selected });
+        }
+        choice.CheckedChange += (_, args) =>
+        {
+            int index = Array.IndexOf(ids, args.CheckedId);
+            if (index >= 0) selected = index;
+        };
+        body.AddView(choice, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+
+        var scroll = new ScrollView(context);
+        scroll.AddView(body);
+        new MaterialAlertDialogBuilder(context)
+            .SetTitle(Translator.RemoteContentRules_AddDialogTitle)
+            .SetView(scroll)
+            .SetNegativeButton(Translator.Buttons_Cancel, (_, _) => { })
+            .SetPositiveButton(Translator.RemoteContentRules_AddRule, (_, _) =>
+            {
+                vm.NewPattern = input.Text?.Trim() ?? string.Empty;
+                vm.NewPolicyOption = options[selected];
+                AccountSettingsParts.Run(vm.AddRuleCommand.ExecuteAsync(null), ReportError);
+            })
+            .Show();
     }
 
     private void QueueRebuild()
@@ -114,13 +165,9 @@ public sealed class RemoteContentRulesPageFragment : SettingsPageFragment<Remote
 
         var more = AccountSettingsParts.MoreButton(Ctx, rows, AccountSettingsParts.ActionLabel(Translator.More, rule.DisplayName), entries);
 
-        var details = new List<string>();
-        if (rule.HasDetailText) details.Add(rule.DetailText);
-        details.Add($"{rule.PolicyText} · {rule.KindText}");
-        details.Add(rule.AddedText);
-
-        var card = new WinoSettingsCard(Ctx, rule.DisplayName, string.Join("\n", details), WinoIconGlyph.None, more)
+        var card = new WinoSettingsCard(Ctx, rule.DisplayName, null, WinoIconGlyph.None, more)
         {
+            Value = rule.PolicyText,
             LeadingView = AccountSettingsParts.Glyph(Ctx, rule.IsDomain ? WinoIconGlyph.Globe : WinoIconGlyph.Person, Resource.Dimension.wino_glyph_m)
         };
         card.ContentDescription = $"{rule.DisplayName}, {rule.PolicyText}, {rule.KindText}";

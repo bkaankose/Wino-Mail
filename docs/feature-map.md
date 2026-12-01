@@ -67,7 +67,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Add an account
 - **What:** You type your email address. Wino finds the provider and signs you in, then you choose what the account is used for (Mail, Calendar, People, To Do), its name, its color and how much mail to download ("Download mail from the last").
 - **Where:**
-  - All platforms: Welcome screen > "Get started by adding an account", or Settings > Manage Accounts > "Add Account".
+  - All platforms: Welcome screen > "Get started by adding an account", or Settings > Manage Accounts > "Add Account". On Android the Add Account action is the “+” button in the Manage Accounts app bar.
   - The address-first page ("Where is your mailbox?") has "Choose the provider", "Set up manually" and "Advanced setup".
 - **Needs:** Free use allows 3 mail accounts. More need the Unlimited Accounts add-on (see Wino Account).
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountSetupPage.xaml`, `src/Wino.Mail.ViewModels/Data/AccountSetupNavigation.cs`, `src/Wino.Core.Domain/Constants.cs` (`FreeAccountLimit = 3`)
@@ -446,7 +446,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Remote content and sender rules
 - **What:** Remote images and content are blocked until you choose "Load once" or add a rule. Settings on this page:
   - "Remote content": "Load everything from people in my contacts", "Load everything from people I've written to".
-  - "Sender rules": per-sender or per-domain rules that apply on every account on this device. "Edit rule" opens them from a message.
+  - "Sender rules": per-sender or per-domain rules that apply on every account on this device. "Edit rule" opens them from a message. On Android, "Add rule" is the top bar action and opens a dialog with the address and the policy.
   - "Links": "Remove tracking parameters from links", "Confirm before opening links", and "Open links in" (a browser per account).
   - "Always show the sender's address next to their name".
   - Junk always blocks all remote content.
@@ -570,7 +570,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Send from other addresses of the same mailbox. You can add, sync, copy, set a primary address and delete aliases. "Sender Display Name" is set per account.
 - **Where:**
   - Windows, macOS, Linux: (account) > Mail > "Sending" > "Aliases".
-  - iPhone, iPad, Android: Account details > Mail > "Aliases".
+  - iPhone, iPad, Android: Account details > Mail > "Aliases". On Android, "Sync aliases" is in the top bar for accounts that can sync aliases, and "Add alias" is the other bar action.
 - **Needs:** Outlook, Gmail and Exchange read aliases from the server. For IMAP you add them yourself.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AliasManagementPage.xaml`, `src/Wino.Mail.WinUI/Dialogs/CreateAccountAliasDialog.xaml`
 

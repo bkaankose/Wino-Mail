@@ -13,11 +13,10 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 
 /// <summary>
 /// Settings › Email templates › template (Windows CreateEmailTemplatePage, iOS CreateEmailTemplatePageViewController).
-/// The title follows the template name, with "Edit template" (or the new-template description) under it. Name and
-/// Description cards carry full-width fields; the Template content header precedes the rich text editor
-/// (<see cref="WinoHtmlTextEditor"/>, Wino's own composer), set up with the composer font, size, spell check and
-/// auto-correct preferences. The footer holds Delete (existing templates only) and the primary
-/// Save, which pass the editor HTML to the ViewModel; both return to the list. Navigation parameter: the template id, or
+/// The title follows the template name. Name, Note and Subject are full-width fields in one group; the Content header
+/// precedes the rich text editor (<see cref="WinoHtmlTextEditor"/>, Wino's own composer), set up with the composer font,
+/// size, spell check and auto-correct preferences. Delete (existing templates only) is its own group below the editor,
+/// and Save is the top app bar action; both return to the list. Navigation parameter: the template id, or
 /// none. The route runs OnNavigatedTo and then the template load (iOS InitializeAsync); the loaded HTML, and the edited
 /// HTML when the view is recreated, live in the entry.
 /// </summary>
@@ -68,13 +67,7 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
         _busy = false;
         _editorReady = false;
 
-        var intro = AddIntro(string.Empty);
-        if (intro.LayoutParameters is LinearLayout.LayoutParams introLayout) introLayout.BottomMargin = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_s);
-        Bind.Bind(vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate, existing => intro.Text = existing
-            ? Translator.SettingsEmailTemplates_EditPageTitle
-            : Translator.SettingsEmailTemplates_NewTemplateDescription);
-
-        // ---- Name and description ----
+        // ---- Name, note and subject ----
         var nameLayout = Bind.TextField(vm, nameof(vm.TemplateName), s => s.TemplateName, (s, v) => s.TemplateName = v,
             Translator.SettingsEmailTemplates_NamePlaceholder);
         _nameField = nameLayout.EditText;
@@ -83,29 +76,29 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
             nameField.ContentDescription = Translator.SettingsEmailTemplates_NameTitle;
             nameField.ImeOptions = global::Android.Views.InputMethods.ImeAction.Next;
         }
-        Add(StackedCard(Translator.SettingsEmailTemplates_NameTitle, Translator.SettingsEmailTemplates_NameDescription, WinoIconGlyph.Tag, nameLayout));
+        var fields = AddGroup(null);
+        fields.Add(StackedCard(Translator.SettingsEmailTemplates_NameTitle, null, WinoIconGlyph.None, nameLayout));
 
         var descriptionLayout = Bind.TextField(vm, nameof(vm.TemplateDescription), s => s.TemplateDescription, (s, v) => s.TemplateDescription = v,
-            Translator.SettingsEmailTemplates_DescriptionPlaceholder);
-        if (descriptionLayout.EditText is { } descriptionField) descriptionField.ContentDescription = Translator.SettingsEmailTemplates_DescriptionTitle;
-        Add(StackedCard(Translator.SettingsEmailTemplates_DescriptionTitle, Translator.SettingsEmailTemplates_DescriptionDescription, WinoIconGlyph.Note, descriptionLayout));
+            Translator.Mobile_Templates_Optional);
+        if (descriptionLayout.EditText is { } descriptionField) descriptionField.ContentDescription = Translator.Mobile_Templates_Note;
+        fields.Add(StackedCard(Translator.Mobile_Templates_Note, null, WinoIconGlyph.None, descriptionLayout));
 
         var subjectLayout = Bind.TextField(vm, nameof(vm.TemplateSubject), s => s.TemplateSubject, (s, v) => s.TemplateSubject = v,
             Translator.SettingsEmailTemplates_SubjectPlaceholder);
         if (subjectLayout.EditText is { } subjectField) subjectField.ContentDescription = Translator.SettingsEmailTemplates_SubjectTitle;
-        Add(StackedCard(Translator.SettingsEmailTemplates_SubjectTitle, Translator.SettingsEmailTemplates_SubjectDescription, WinoIconGlyph.Mail, subjectLayout));
+        fields.Add(StackedCard(Translator.SettingsEmailTemplates_SubjectTitle, null, WinoIconGlyph.None, subjectLayout));
 
-        // ---- Template content ----
-        var contentTitle = Text(Translator.SettingsEmailTemplates_ContentTitle, WinoTextStyle.BodyLargeStrong);
+        // ---- Content ----
+        var contentTitle = Text(Translator.Mobile_Templates_Content, WinoTextStyle.BodyLargeStrong);
         AndroidX.Core.View.ViewCompat.SetAccessibilityHeading(contentTitle, true);
-        var contentDescription = Text(Translator.SettingsEmailTemplates_ContentDescription, WinoTextStyle.Description);
-        var contentHeader = Stack(0, contentTitle, contentDescription);
+        var contentHeader = Stack(0, contentTitle);
         WinoTokens.Pad(contentHeader, Resource.Dimension.wino_space_2xs, Resource.Dimension.wino_space_ml, 0, Resource.Dimension.wino_space_xs);
         Add(contentHeader);
         Add(BuildEditor());
 
         // ---- Footer: Delete (existing only); Save is the bar action ----
-        var delete = SettingsBinder.CreateButton(Ctx, Translator.Buttons_Delete, outlined: true, WinoIconGlyph.Delete);
+        var delete = SettingsBinder.CreateButton(Ctx, Translator.Mobile_Templates_Delete, outlined: true, WinoIconGlyph.Delete);
         delete.SetTextColor(WinoColors.Critical(Ctx));
         delete.Icon = WinoIcons.Drawable(Ctx, WinoIconGlyph.Delete, WinoTokens.Dp(Ctx, Resource.Dimension.wino_glyph_m), WinoColors.Critical(Ctx));
         Bind.Views.Click(delete, () => Run(DeleteAsync()));
@@ -113,7 +106,7 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
 
 
         // Delete is an action row in the error colour, for existing templates only.
-        var deleteCard = Card(Translator.Buttons_Delete, null, WinoIconGlyph.None, delete);
+        var deleteCard = Card(Translator.Mobile_Templates_Delete, null, WinoIconGlyph.None, delete);
         deleteCard.IsDestructive = true;
         Bind.Visible(deleteCard, vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate);
         AddGroup(null, deleteCard);
