@@ -103,7 +103,7 @@ internal sealed class CoverageFolderCell : FrameLayout
         int inset = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs), vertical = WinoTokens.Px(context, Resource.Dimension.wino_space_hairline);
         AddView(_selection, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent) { LeftMargin = inset, RightMargin = inset, TopMargin = vertical, BottomMargin = vertical });
         _bar = new View(context) { Background = IntelligenceViews.Shape(context, WinoColors.Accent(context), null, Resource.Dimension.wino_radius_pill) };
-        AddView(_bar, new LayoutParams(WinoTokens.Px(context, Resource.Dimension.wino_winoaccount_folder_bar_width), WinoTokens.Px(context, Resource.Dimension.wino_winoaccount_folder_bar_height), GravityFlags.Start | GravityFlags.CenterVertical) { LeftMargin = inset });
+        AddView(_bar, new LayoutParams(WinoTokens.Px(context, Resource.Dimension.wino_winoaccount_folder_bar_width), WinoTokens.Px(context, Resource.Dimension.wino_winoaccount_folder_bar_height), GravityFlags.Start | GravityFlags.CenterVertical) { MarginStart = inset });
 
         var icon = new WinoIconView(context) { Icon = WinoIconGlyph.Folder, GlyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_glyph_m) };
         _name = IntelligenceViews.Label(context, string.Empty, WinoTextStyle.Body, maxLines: 1);

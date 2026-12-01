@@ -66,8 +66,9 @@ public sealed class AccountHubPageFragment : SettingsPageFragment<AccountHubPage
         };
         swatches.SelectionChanged += picked;
         Bindings.Own(new ActionDisposable(() => swatches.SelectionChanged -= picked));
-        var colorCard = StackedCard(Translator.Mobile_Account_Color, null, WinoIconGlyph.Color,
-            Stack(Resource.Dimension.wino_space_s, swatches.View, Row(Bind.Button(Translator.Buttons_Reset, vm.ResetColorCommand))));
+        var colorRow = Stack(Resource.Dimension.wino_space_s, Text(Translator.Mobile_Account_Color, WinoTextStyle.SettingsRowTitle), swatches.View,
+            Row(Bind.Button(Translator.Buttons_Reset, vm.ResetColorCommand)));
+        WinoTokens.Pad(colorRow, Resource.Dimension.wino_space_l, Resource.Dimension.wino_space_m, Resource.Dimension.wino_space_l, Resource.Dimension.wino_space_m);
 
         var pictureCard = Card(Translator.AccountDetailsPage_ProfilePictureTitle, vm.ProfilePictureDescription, WinoIconGlyph.Person);
         Bind.Bind(vm, nameof(vm.ProfilePictureDescription), s => s.ProfilePictureDescription, description => pictureCard.Description = description);
@@ -76,7 +77,10 @@ public sealed class AccountHubPageFragment : SettingsPageFragment<AccountHubPage
             Bind.Button(Translator.AccountDetailsPage_ProfilePictureRemove, vm.RemoveProfilePictureCommand),
             Bind.Button(Translator.AccountDetailsPage_ProfilePictureRefresh, vm.RefreshProfilePictureCommand));
 
-        AddGroup(null, identity, name, colorCard, pictureCard);
+        var identityGroup = Group(null, identity, name);
+        identityGroup.AddFlush(colorRow);
+        identityGroup.Add(pictureCard);
+        Add(identityGroup);
 
         _apps = Group(Translator.AccountHub_AppsHeader);
         _apps.Footer = Translator.Mobile_Account_AppsFooter;

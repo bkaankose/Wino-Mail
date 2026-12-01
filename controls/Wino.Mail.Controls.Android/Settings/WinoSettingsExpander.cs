@@ -142,6 +142,7 @@ public class WinoSettingsGroup : LinearLayout
         SetPadding(0, WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_section_gap), 0, 0);
         _preDraw = new PreDrawListener(FollowSync);
         _title = WinoTokens.Style(new TextView(context), WinoTextStyle.SettingsSectionHeader);
+        _title.TextAlignment = global::Android.Views.TextAlignment.ViewStart;
         WinoTokens.Pad(_title, Resource.Dimension.wino_m3_settings_header_start, 0, Resource.Dimension.wino_m3_settings_header_start, Resource.Dimension.wino_m3_settings_header_bottom);
         AndroidX.Core.View.ViewCompat.SetAccessibilityHeading(_title, true);
         AddView(_title, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
@@ -153,6 +154,7 @@ public class WinoSettingsGroup : LinearLayout
         AddView(_surface, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         _footer = WinoTokens.Style(new TextView(context), WinoTextStyle.SettingsFooter);
+        _footer.TextAlignment = global::Android.Views.TextAlignment.ViewStart;
         WinoSettingsRow.ApplyFooterLineHeight(_footer);
         _footer.CompoundDrawablePadding = WinoTokens.Px(context, Resource.Dimension.wino_space_s);
         WinoTokens.Pad(_footer, Resource.Dimension.wino_m3_settings_footer_start, Resource.Dimension.wino_m3_settings_footer_top, Resource.Dimension.wino_m3_settings_footer_start, 0);

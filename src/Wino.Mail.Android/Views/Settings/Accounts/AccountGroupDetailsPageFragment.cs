@@ -20,7 +20,7 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 
 /// <summary>
 /// Creates or edits an account group (Windows AccountGroupDetailsPage, iOS AccountGroupDetailsPageViewController): the
-/// name beside a preview of the tinted icon, Combine folders, the color and icon grids, the ordered accounts In group
+/// name beside a preview of the tinted icon, Combine folders, the color discs, the icon page, the ordered accounts In group
 /// (Move up, Move down and Remove; Android has no drag) and the Available accounts (Add, and the group they are in now),
 /// Save and Cancel, and Delete for saved groups. Save stays off until the group has a name and two accounts.
 /// </summary>
@@ -37,7 +37,7 @@ public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<Accou
 
     private readonly List<BindingScope> _listScopes = [];
     private readonly List<WinoIconView> _iconGlyphs = [];
-    private readonly List<(FrameLayout Tile, GradientDrawable Background)> _colorTiles = [];
+    private readonly List<AccountGroupColorDisc> _colorDiscs = [];
     private readonly List<(FrameLayout Tile, GradientDrawable Background)> _iconTiles = [];
     private IPictureStorageService? _pictures;
 
@@ -49,7 +49,7 @@ public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<Accou
         var vm = VM;
         _pictures = MainApplication.Services?.GetService<IPictureStorageService>();
         _iconGlyphs.Clear();
-        _colorTiles.Clear();
+        _colorDiscs.Clear();
         _iconTiles.Clear();
         Bindings.Own(new ActionDisposable(() =>
         {
@@ -66,8 +66,10 @@ public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<Accou
         var combineGroup = Add(new WinoSettingsGroup(Ctx, null, Translator.Mobile_AccountGroup_Footer));
         combineGroup.Add(combine);
 
-        Add(new WinoSettingsGroup(Ctx, Translator.AccountGroupDetailsPage_ColorHeader, Translator.AccountGroupDetailsPage_ColorDescription)).AddFlush(ColorGrid());
-        Add(new WinoSettingsGroup(Ctx, Translator.AccountGroupDetailsPage_IconHeader, Translator.AccountGroupDetailsPage_IconDescription)).AddFlush(IconGrid());
+        Add(new WinoSettingsGroup(Ctx, Translator.AccountGroupDetailsPage_ColorHeader, Translator.AccountGroupDetailsPage_ColorDescription)).AddFlush(ColorDiscs());
+        var iconCard = Card(Translator.AccountGroupDetailsPage_IconHeader, Translator.AccountGroupDetailsPage_IconDescription, WinoIconGlyph.None, IconGrid());
+        Bind.Bind(vm, nameof(vm.SelectedIconOption), s => s.SelectedIconOption, option => iconCard.Value = option?.DisplayName);
+        AddGroup(null, iconCard);
 
         MembersSection();
         AvailableSection();
@@ -108,21 +110,67 @@ public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<Accou
 
     private Color Tint(string? key) => WinoColors.AccountGroupColor(Ctx, key) ?? WinoColors.PrimaryText(Ctx);
 
-    /// <summary>"Aa" in each group color, Default first (Windows AccountGroupColorTemplate).</summary>
-    private View ColorGrid()
+    /// <summary>The group colors as 34 dp discs with a ring on the selection, Default first (the design swatch row).</summary>
+    private View ColorDiscs()
     {
         var vm = VM;
         var grid = Grid(Translator.AccountGroupDetailsPage_ColorHeader);
+        int side = WinoTokens.Px(Ctx, Resource.Dimension.wino_size_swatch_disc);
         foreach (var option in vm.ColorOptions)
         {
-            var sample = WinoTokens.Style(new TextView(Ctx) { Text = "Aa", Gravity = GravityFlags.Center }, WinoTextStyle.BodyStrong);
-            sample.SetTextColor(Tint(option.Key));
-            sample.ImportantForAccessibility = ImportantForAccessibility.No;
-            _colorTiles.Add(AddChoice(grid, sample, option.DisplayName, () => vm.SelectedColorOption = option));
+            var disc = new AccountGroupColorDisc(Ctx, Tint(option.Key))
+            {
+                ContentDescription = option.DisplayName,
+                Clickable = true,
+                Focusable = true
+            };
+            disc.Click += (_, _) => vm.SelectedColorOption = option;
+            _colorDiscs.Add(disc);
+            grid.AddView(disc, new ViewGroup.MarginLayoutParams(side, side));
         }
-        Bind.Bind(vm, nameof(vm.SelectedColorOption), s => s.SelectedColorOption,
-            selected => Select(_colorTiles, selected is null ? -1 : Array.IndexOf(vm.ColorOptions, selected)));
+        Bind.Bind(vm, nameof(vm.SelectedColorOption), s => s.SelectedColorOption, selected =>
+        {
+            int index = selected is null ? -1 : Array.IndexOf(vm.ColorOptions, selected);
+            for (int position = 0; position < _colorDiscs.Count; position++) _colorDiscs[position].IsSelected = position == index;
+        });
         return grid;
+    }
+
+    /// <summary>A colour disc: the fill is the group color; the selected disc has a ring in the accent color.</summary>
+    private sealed class AccountGroupColorDisc : View
+    {
+        private readonly Paint _fill;
+        private readonly Paint _ring;
+        private readonly float _stroke;
+        private bool _isSelected;
+
+        public AccountGroupColorDisc(global::Android.Content.Context context, Color color) : base(context)
+        {
+            _stroke = WinoTokens.PxF(context, Resource.Dimension.wino_stroke_hairline) * 2;
+            _fill = new Paint(PaintFlags.AntiAlias) { Color = color };
+            _ring = new Paint(PaintFlags.AntiAlias) { Color = WinoColors.Accent(context), StrokeWidth = _stroke };
+            _ring.SetStyle(Paint.Style.Stroke);
+        }
+
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set
+            {
+                if (_isSelected == value) return;
+                _isSelected = value;
+                Invalidate();
+            }
+        }
+
+        protected override void OnDraw(Canvas canvas)
+        {
+            base.OnDraw(canvas);
+            float radius = Math.Min(Width, Height) / 2f;
+            float disc = _isSelected ? radius - _stroke * 2 : radius - _stroke;
+            canvas.DrawCircle(Width / 2f, Height / 2f, disc, _fill);
+            if (_isSelected) canvas.DrawCircle(Width / 2f, Height / 2f, radius - _stroke / 2f, _ring);
+        }
     }
 
     /// <summary>The group icons, tinted with the selected color (Windows AccountGroupIconTemplate).</summary>
@@ -192,15 +240,17 @@ public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<Accou
     {
         var vm = VM;
         var rows = AccountSettingsParts.VColumn(Ctx);
-        var empty = Empty(null);
+        var members = Stack(0, rows);
         var section = Add(new WinoSettingsGroup(Ctx, Translator.Mobile_AccountGroup_InGroup));
-        section.AddFlush(Stack(0, rows, empty));
+        section.AddFlush(members);
 
         var required = Add(AccountSettingsParts.Label(Ctx, Translator.AccountGroupDetailsPage_MemberRequired, WinoTextStyle.Description, WinoColors.Caution(Ctx)));
         required.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite;
         Bind.Visible(required, vm, nameof(vm.IsMemberMissing), s => s.IsMemberMissing);
 
-        BindList(vm.MemberEntries, rows, member: true, () => empty.Visibility = vm.MemberEntries.Count == 0 ? ViewStates.Visible : ViewStates.Gone);
+        void UpdateMembers() => members.Visibility = vm.MemberEntries.Count == 0 ? ViewStates.Gone : ViewStates.Visible;
+        BindList(vm.MemberEntries, rows, member: true, UpdateMembers);
+        UpdateMembers();
     }
 
     /// <summary>Available: the other accounts, with the group they are in now.</summary>

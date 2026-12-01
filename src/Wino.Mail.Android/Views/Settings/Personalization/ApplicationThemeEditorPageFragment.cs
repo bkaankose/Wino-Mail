@@ -267,7 +267,7 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
         AddTo(image, replaceRow, Resource.Dimension.wino_space_m);
         Bind.Visible(image, vm, nameof(vm.HasWallpaper), s => s.HasWallpaper);
 
-        var group = new WinoSettingsGroup(Ctx, Translator.ApplicationThemeEditor_Wallpaper, Translator.ApplicationThemeEditor_WallpaperDescription);
+        var group = new WinoSettingsGroup(Ctx, Translator.ApplicationThemeEditor_Wallpaper);
         group.Add(Stack(0, empty, image));
         return group;
     }

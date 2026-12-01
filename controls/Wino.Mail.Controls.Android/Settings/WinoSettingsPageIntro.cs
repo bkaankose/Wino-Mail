@@ -34,25 +34,27 @@ public sealed class WinoSettingsPageIntro : LinearLayout
         banner.AddView(new WinoSettingsIllustration(context, art), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_illustration_height)));
         AddView(banner, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
         {
-            LeftMargin = inset,
-            RightMargin = inset,
+            MarginStart = inset,
+            MarginEnd = inset,
             TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_section_gap)
         });
 
         var heading = _heading = WinoTokens.Style(new TextView(context) { Text = title }, WinoTextStyle.SettingsPageIntroTitle);
+        heading.TextAlignment = global::Android.Views.TextAlignment.ViewStart;
         AndroidX.Core.View.ViewCompat.SetAccessibilityHeading(heading, true);
         AddView(heading, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
         {
-            LeftMargin = inset + side,
-            RightMargin = inset,
+            MarginStart = inset + side,
+            MarginEnd = inset,
             TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_m)
         });
 
         _body = WinoTokens.Style(new TextView(context) { Text = text }, WinoTextStyle.SettingsRowValue);
+        _body.TextAlignment = global::Android.Views.TextAlignment.ViewStart;
         AddView(_body, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
         {
-            LeftMargin = inset + side,
-            RightMargin = inset,
+            MarginStart = inset + side,
+            MarginEnd = inset,
             TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs)
         });
 
@@ -68,12 +70,12 @@ public sealed class WinoSettingsPageIntro : LinearLayout
                 outline.SetCornerRadius(WinoTokens.PxF(context, Resource.Dimension.wino_m3_settings_banner_radius));
                 label.Background = outline;
                 WinoTokens.Pad(label, Resource.Dimension.wino_space_s, Resource.Dimension.wino_space_2xs, Resource.Dimension.wino_space_s, Resource.Dimension.wino_space_2xs);
-                var layout = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { RightMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_s) };
+                var layout = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { MarginEnd = WinoTokens.Px(context, Resource.Dimension.wino_space_s) };
                 row.AddView(label, layout);
             }
             AddView(row, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             {
-                LeftMargin = inset + side,
+                MarginStart = inset + side,
                 TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_s)
             });
         }

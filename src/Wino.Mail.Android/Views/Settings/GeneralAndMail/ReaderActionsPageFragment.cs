@@ -55,7 +55,6 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
         var unsaved = Caption(Translator.ReaderActions_UnsavedChanges);
         Bind.Visible(unsaved, vm, nameof(vm.IsDirty), s => s.IsDirty);
         AddGroup(null,
-            ActionCard(Translator.Buttons_Discard, vm.DiscardCommand),
             ActionCard(Translator.ReaderActions_ResetToDefault, vm.ResetToDefaultCommand));
         Add(unsaved);
     }
@@ -106,8 +105,11 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
             icons.AddView(AccountSettingsParts.Glyph(Ctx, item.SecondIcon, Resource.Dimension.wino_glyph_m), AccountSettingsParts.RowItem(Ctx, marginStart: Resource.Dimension.wino_space_xs));
         row.AddView(icons);
 
-        var title = AccountSettingsParts.Label(Ctx, item.Title, WinoTextStyle.Body, maxLines: 1);
-        row.AddView(title, AccountSettingsParts.RowItem(Ctx, weight: 1, marginStart: Resource.Dimension.wino_space_m));
+        var title = AccountSettingsParts.Label(Ctx, item.Title, WinoTextStyle.Body, maxLines: 2);
+        title.TextAlignment = global::Android.Views.TextAlignment.ViewStart;
+        var titleLayout = AccountSettingsParts.RowItem(Ctx, weight: 1, marginStart: Resource.Dimension.wino_space_m);
+        titleLayout.MarginEnd = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_m);
+        row.AddView(title, titleLayout);
 
         row.AddView(rows.Switch(item, nameof(item.IsVisible), s => s.IsVisible, (s, v) => s.IsVisible = v, item.VisibilityAutomationName));
         rows.Bind(item, nameof(item.IsVisible), s => s.IsVisible, visible =>

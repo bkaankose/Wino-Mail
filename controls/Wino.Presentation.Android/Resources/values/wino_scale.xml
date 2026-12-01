@@ -37,6 +37,7 @@
   <dimen name="wino_size_swatch_small">24dp</dimen>
   <dimen name="wino_size_swatch">28dp</dimen>
   <dimen name="wino_size_swatch_large">32dp</dimen>
+  <dimen name="wino_size_swatch_disc">34dp</dimen>
   <dimen name="wino_size_avatar">36dp</dimen>
   <dimen name="wino_size_control">40dp</dimen>
   <dimen name="wino_size_touch">44dp</dimen>
