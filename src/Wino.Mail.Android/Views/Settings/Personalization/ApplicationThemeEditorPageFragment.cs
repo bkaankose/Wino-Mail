@@ -26,8 +26,17 @@ namespace Wino.Mail.Android.Views.Settings.Personalization;
 /// Colour rows show a swatch, the value, a hex field and the colour picker (Android has no system colour well); the
 /// Windows surface preview drawings are not drawn here, the live preview behind the page shows the result.
 /// </summary>
-public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<ApplicationThemeEditorPageViewModel>, ISettingsPageTitleSource
+public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<ApplicationThemeEditorPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
+    public string? BarActionTitle => Translator.Buttons_Save;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.None;
+
+    public void InvokeBarAction()
+    {
+        if (VM.SaveCommand.CanExecute(null)) VM.SaveCommand.Execute(null);
+    }
+
     private static readonly ThemeWallpaperAlignment[] FocalOrder =
     [
         ThemeWallpaperAlignment.TopLeft, ThemeWallpaperAlignment.Top, ThemeWallpaperAlignment.TopRight,
@@ -96,13 +105,10 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
         BindRows(vm.SurfaceOptions, surfaces, [], []);
         BindRows(vm.CalendarOptions, calendar, [], []);
 
-        // Footer: Cancel, Delete (edit mode) and Save.
-        // Footer actions as action rows: Save, Delete (edit mode, error colour) and Cancel.
-        var save = Bind.Button(Translator.Buttons_Save, () => { if (vm.SaveCommand.CanExecute(null)) vm.SaveCommand.Execute(null); }, primary: true);
-        Bind.Views.BindAny(vm, s => !s.IsSaving && !s.IsDeleting, enabled => save.Enabled = enabled);
+        // Save is the bar action; Delete (edit mode, error colour) and Cancel are action rows.
         var delete = ActionCard(Translator.Buttons_Delete, vm.DeleteCommand, destructive: true);
         Bind.Visible(delete, vm, nameof(vm.IsEditMode), s => s.IsEditMode);
-        AddGroup(null, Card(Translator.Buttons_Save, null, WinoIconGlyph.None, save), delete, ActionCard(Translator.Buttons_Cancel, vm.CancelCommand));
+        AddGroup(null, delete, ActionCard(Translator.Buttons_Cancel, vm.CancelCommand));
 
         Bind.Bind(vm, nameof(vm.WallpaperFit), s => s.WallpaperFit, _ => UpdateWallpaperPreview());
         Bind.Bind(vm, nameof(vm.WallpaperAlignment), s => s.WallpaperAlignment, _ => UpdateFocalButtons());

@@ -149,6 +149,42 @@ public sealed class SettingsBinder
             Choose));
     }
 
+    /// <summary>
+    /// A choice whose options have a second line: the value shows the selected title, and the choice opens its radio page
+    /// (a choice with a second line never opens the dialog; see the settings row rules).
+    /// </summary>
+    public MaterialButton PopUpDescribed<T, TItem>(T source, Func<T, IReadOnlyList<TItem>?> items, Func<TItem, string> title, Func<TItem, string?> description,
+        string property, Func<T, TItem?> read, Action<T, TItem> write)
+        where T : INotifyPropertyChanged
+    {
+        var button = CreateDropdown(_context, 0);
+        void Render(TItem? value) => button.Text = value is null ? string.Empty : SafeText(title, value);
+        var selection = Scope.Own(new PropertyBinding<T, TItem?>(source, property, read, Render, Views.Dispatcher, Views.Error,
+            (target, value) => { if (value is not null) write(target, value); }));
+        int SelectedIndex(IReadOnlyList<TItem> list)
+        {
+            var current = read(source);
+            for (int index = 0; index < list.Count; index++)
+                if (current is not null && Equals(list[index], current)) return index;
+            return -1;
+        }
+        void Choose(int index)
+        {
+            if (items(source) is not { } list || index < 0 || index >= list.Count) return;
+            selection.UpdateSource(list[index]);
+            selection.Refresh();
+        }
+        string Line(TItem item)
+        {
+            var name = SafeText(title, item);
+            return description(item) is { Length: > 0 } detail ? $"{name}\n{detail}" : name;
+        }
+        return WinoSettingsControls.Register(button, WinoSettingsControlKind.Choice, () => button.Text, new WinoSettingsChoice(
+            () => items(source) is { } list ? list.Select(Line).ToList() : new List<string>(),
+            () => items(source) is { } list ? SelectedIndex(list) : -1,
+            Choose));
+    }
+
     /// <summary>A numeric field between minus and plus buttons with bounds, bound to an integer property (Windows NumberBox).</summary>
     public LinearLayout Stepper<T>(T source, string property, Func<T, int> read, Action<T, int> write,
         int minimum, int maximum, int increment = 1, string? suffix = null, string? accessibilityLabel = null)

@@ -4,6 +4,7 @@ using Wino.Core.Domain;
 using Wino.Presentation.Android;
 using ActionDisposable = Wino.Mail.Android.Infrastructure.ActionDisposable;
 
+using Wino.Mail.Controls.Android.Settings;
 namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 
 /// <summary>Signed-out state: the account header, the offers list and the selected offer's detail panel.</summary>
@@ -17,7 +18,6 @@ public sealed partial class WinoAccountManagementPageFragment
         var vm = VM;
         var panel = Panel();
         AddTo(panel, SignedOutHeader());
-        AddTo(panel, SectionHeader(Translator.WinoAccount_Management_BenefitsSectionHeader));
         AddTo(panel, BenefitsGrid());
         var detail = new WinoAccountBenefitDetailPanel(Ctx);
         AddTo(panel, detail, Resource.Dimension.wino_space_s);
@@ -27,11 +27,7 @@ public sealed partial class WinoAccountManagementPageFragment
             var command = vm.SelectedBenefit?.CtaCommand;
             if (command?.CanExecute(null) == true) command.Execute(null);
         });
-        Bind.Bind(vm, nameof(vm.SelectedBenefit), s => s.SelectedBenefit, benefit =>
-        {
-            foreach (var tile in _benefitTiles) tile.IsSelected = ReferenceEquals(tile.Benefit, benefit);
-            detail.Show(benefit);
-        });
+        Bind.Bind(vm, nameof(vm.SelectedBenefit), s => s.SelectedBenefit, benefit => detail.Show(benefit));
         return panel;
     }
 
@@ -75,18 +71,9 @@ public sealed partial class WinoAccountManagementPageFragment
     private View BenefitsGrid()
     {
         var vm = VM;
-        var grid = Panel(BenefitSpacing);
-        _benefitTiles.Clear();
+        var group = new WinoSettingsGroup(Ctx, Translator.Mobile_WinoAccount_WhatYouGet, Translator.Mobile_WinoAccount_BenefitsFooter);
         foreach (var benefit in vm.Benefits.ToList())
-        {
-            var tile = new WinoAccountBenefitTileView(Ctx, benefit);
-            EventHandler selected = (_, _) => vm.SelectedBenefit = tile.Benefit;
-            tile.Selected += selected;
-            Bindings.Own(new ActionDisposable(() => tile.Selected -= selected));
-            _benefitTiles.Add(tile);
-            AddTo(grid, tile, BenefitSpacing);
-        }
-        grid.ContentDescription = Translator.WinoAccount_Management_BenefitsSectionHeader;
-        return grid;
+            group.Add(NavigationCard(benefit.Title, benefit.BadgeText, benefit.Icon, () => vm.SelectedBenefit = benefit));
+        return group;
     }
 }

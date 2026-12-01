@@ -6674,5 +6674,10 @@
   "Mobile_Aliases_Footer": "Gmail and Outlook aliases are found automatically. Add others yourself.",
   "Mobile_Aliases_Empty": "No aliases yet. This account sends from its own address.",
   "Mobile_Aliases_ReplyTo": "Reply-to",
-  "Mobile_CalendarAccount_Sync": "Sync"
+  "Mobile_CalendarAccount_Sync": "Sync",
+  "Mobile_WinoAccount_WhatYouGet": "What you get",
+  "Mobile_WinoAccount_BenefitsFooter": "Your mail and passwords never reach a Wino Account.",
+  "Mobile_Personalization_ModesFooter": "At least one mode stays on.",
+  "Mobile_MessageList_PreviewSample": "I have finished the table of operations and…",
+  "Mobile_MessageList_PreviewSubject": "Notes on the engine"
 }

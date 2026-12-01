@@ -25,8 +25,14 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 /// template". The route runs OnNavigatedTo and then the template load (iOS InitializeAsync); the entry remembers that the
 /// load finished so a recreated view does not flash the empty state.
 /// </summary>
-public sealed partial class EmailTemplatesPageFragment : SettingsPageFragment<EmailTemplatesPageViewModel>
+public sealed partial class EmailTemplatesPageFragment : SettingsPageFragment<EmailTemplatesPageViewModel>, ISettingsPageBarSource
 {
+    public string? BarActionTitle => Translator.SettingsEmailTemplates_NewTemplateTitle;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.Add;
+
+    public void InvokeBarAction() => VM.CreateTemplate();
+
     private const string LoadedKey = "EmailTemplates.Loaded";
 
     private WinoSettingsGroup? _list;
@@ -54,7 +60,6 @@ public sealed partial class EmailTemplatesPageFragment : SettingsPageFragment<Em
     {
         var vm = VM;
         // New template is an action row; the Windows intro is its section's footer.
-        AddGroup(null, ActionCard(Translator.SettingsEmailTemplates_NewTemplateTitle, vm.CreateTemplate)).Footer = Translator.SettingsEmailTemplates_Intro;
 
         _list = Add(new WinoSettingsGroup(Ctx, Translator.SettingsEmailTemplates_ListTitle) { Visibility = ViewStates.Gone });
 

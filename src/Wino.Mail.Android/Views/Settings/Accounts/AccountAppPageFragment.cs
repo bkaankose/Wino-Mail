@@ -57,7 +57,8 @@ public abstract class AccountAppPageFragment<TViewModel> : SettingsPageFragment<
         Bind.Visible(sourceText, vm, nameof(vm.IsSourceTextVisible), s => s.IsSourceTextVisible);
         Add(sourceText);
 
-        var server = CommandCard(vm.ServerRowTitle, vm.ServerRowDescription, WinoIconGlyph.Globe, vm.OpenServerSettingsCommand);
+        var server = NavigationCard(vm.ServerRowTitle, vm.ServerRowDescription, WinoIconGlyph.Globe,
+            () => { if (vm.OpenServerSettingsCommand.CanExecute(null)) vm.OpenServerSettingsCommand.Execute(null); });
         Bind.Bind(vm, nameof(vm.ServerRowDescription), s => s.ServerRowDescription, text => server.Description = text);
         Bind.Visible(server, vm, nameof(vm.IsServerRowVisible), s => s.IsServerRowVisible);
         Add(server);

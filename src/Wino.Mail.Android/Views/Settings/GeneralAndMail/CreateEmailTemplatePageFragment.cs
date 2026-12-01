@@ -21,14 +21,22 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 /// none. The route runs OnNavigatedTo and then the template load (iOS InitializeAsync); the loaded HTML, and the edited
 /// HTML when the view is recreated, live in the entry.
 /// </summary>
-public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<CreateEmailTemplatePageViewModel>, ISettingsPageTitleSource
+public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<CreateEmailTemplatePageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
+    public string? BarActionTitle => Translator.Buttons_Save;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.None;
+
+    public void InvokeBarAction()
+    {
+        if (CanSave) Run(SaveAsync());
+    }
+
     private const string HtmlKey = "CreateEmailTemplate.Html";
     private const string FocusedKey = "CreateEmailTemplate.Focused";
 
     private WinoHtmlTextEditor? _editor;
     private EditText? _nameField;
-    private MaterialButton? _save;
     private MaterialButton? _delete;
     private bool _busy;
     private bool _editorReady;
@@ -96,22 +104,19 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
         Add(contentHeader);
         Add(BuildEditor());
 
-        // ---- Footer: Delete (existing only) and Save ----
+        // ---- Footer: Delete (existing only); Save is the bar action ----
         var delete = SettingsBinder.CreateButton(Ctx, Translator.Buttons_Delete, outlined: true, WinoIconGlyph.Delete);
         delete.SetTextColor(WinoColors.Critical(Ctx));
         delete.Icon = WinoIcons.Drawable(Ctx, WinoIconGlyph.Delete, WinoTokens.Dp(Ctx, Resource.Dimension.wino_glyph_m), WinoColors.Critical(Ctx));
         Bind.Views.Click(delete, () => Run(DeleteAsync()));
         _delete = delete;
 
-        var save = SettingsBinder.CreateButton(Ctx, Translator.Buttons_Save, outlined: false, WinoIconGlyph.Save);
-        Bind.Views.Click(save, () => Run(SaveAsync()));
-        _save = save;
 
-        // Save and Delete are action rows (Delete in the error colour, existing templates only).
+        // Delete is an action row in the error colour, for existing templates only.
         var deleteCard = Card(Translator.Buttons_Delete, null, WinoIconGlyph.None, delete);
         deleteCard.IsDestructive = true;
         Bind.Visible(deleteCard, vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate);
-        AddGroup(null, Card(Translator.Buttons_Save, null, WinoIconGlyph.None, save), deleteCard);
+        AddGroup(null, deleteCard);
 
         // The title follows the name and whether the template already exists.
         Bind.Bind(vm, nameof(vm.TemplateName), s => s.TemplateName, _ => UpdateTitle());
@@ -122,7 +127,6 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
         {
             _editor = null;
             _nameField = null;
-            _save = null;
             _delete = null;
             _editorReady = false;
             _editorLoading = false;
@@ -181,7 +185,6 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
 
     private void Refresh()
     {
-        if (_save is { } save) save.Enabled = CanSave;
         if (_delete is { } delete) delete.Enabled = !_busy;
     }
 
