@@ -55,7 +55,6 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
         var unsaved = Caption(Translator.ReaderActions_UnsavedChanges);
         Bind.Visible(unsaved, vm, nameof(vm.IsDirty), s => s.IsDirty);
         AddGroup(null,
-            ActionCard(Translator.Buttons_Discard, vm.DiscardCommand),
             ActionCard(Translator.ReaderActions_ResetToDefault, vm.ResetToDefaultCommand));
         Add(unsaved);
     }
