@@ -6722,5 +6722,16 @@
   "Mobile_SenderRules_AddressOrDomain": "Address or domain",
   "Mobile_SenderRules_AddFooter": "Email address or domain, like news@contoso.com or contoso.com",
   "Mobile_CalendarPrefs_OverlapFooter": "Stacked puts overlapping events side by side.",
-  "Mobile_CalendarRendering_TokensFooter": "Uses date tokens such as ddd, dd and MMM."
+  "Mobile_CalendarRendering_TokensFooter": "Uses date tokens such as ddd, dd and MMM.",
+  "Mobile_Intelligence_Plan": "Plan",
+  "Mobile_Intelligence_TranslateTo": "Translate to",
+  "Mobile_Intelligence_SummarizeIn": "Summarize in",
+  "Mobile_Intelligence_PrivacyFooter": "Off stops Intelligence for every mailbox.",
+  "Mobile_Intelligence_PrivacyPolicy": "Privacy policy",
+  "Mobile_Intelligence_LanguagesHeader": "Languages",
+  "Mobile_Themes_Show": "Show",
+  "Mobile_ThemeEditor_Colors": "Colors",
+  "Mobile_ThemeEditor_BaseColors": "Base colors",
+  "Mobile_ThemeEditor_Default": "Default",
+  "Mobile_ThemeEditor_Changed": "{0} changed"
 }

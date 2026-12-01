@@ -67,15 +67,12 @@ public sealed class ApplicationThemeGalleryPageFragment : SettingsPageFragment<A
             SyncSelection();
         });
 
-        // Filter (scrolls sideways on a phone).
-        var filter = Bind.Segmented(vm,
-            [Translator.ApplicationThemeGallery_All, Translator.ApplicationThemeGallery_Dark, Translator.ApplicationThemeGallery_Light,
-             Translator.ApplicationThemeGallery_Both, Translator.ApplicationThemeGallery_Custom, Translator.ApplicationThemeGallery_Online],
-            nameof(vm.SelectedFilterIndex), s => s.SelectedFilterIndex, (s, value) => s.SelectedFilterIndex = value, fillWidth: false);
-        filter.ContentDescription = Translator.ApplicationThemeGallery_Title;
-        var filterScroll = new HorizontalScrollView(Ctx) { HorizontalScrollBarEnabled = false };
-        filterScroll.AddView(filter);
-        Add(filterScroll);
+        // One menu over the local filters; Online returns with its content (the ViewModel index stays in place).
+        string[] filters = [Translator.ApplicationThemeGallery_All, Translator.ApplicationThemeGallery_Dark, Translator.ApplicationThemeGallery_Light,
+            Translator.ApplicationThemeGallery_Both, Translator.ApplicationThemeGallery_Custom];
+        var filter = Card(Translator.Mobile_Themes_Show, null, WinoIconGlyph.None,
+            Bind.PopUp(vm, filters, nameof(vm.SelectedFilterIndex), s => s.SelectedFilterIndex, (s, value) => s.SelectedFilterIndex = value));
+        AddGroup(null, filter);
 
         var spinner = new CircularProgressIndicator(Ctx) { Indeterminate = true, IndicatorSize = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_xl) };
         var loading = Row(spinner, Caption(Translator.ApplicationThemeGallery_Loading));
