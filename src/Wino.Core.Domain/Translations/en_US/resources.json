@@ -6623,5 +6623,11 @@
   "Mobile_Accounts_CreateGroup": "Create account group",
   "Mobile_Accounts_Reorder": "Reorder accounts",
   "Mobile_Settings_Value_SignIn": "Sign in",
-  "Mobile_Settings_Value_Active": "Active"
+  "Mobile_Settings_Value_Active": "Active",
+  "Mobile_Settings_Value_On": "On",
+  "Mobile_Settings_Value_Off": "Off",
+  "Mobile_Notifications_DoNotDisturb": "Do Not Disturb is on. Alerts go to Notification Center.",
+  "Mobile_Notifications_SignInRequired": "Sign in to your Wino Account to get live notifications.",
+  "Mobile_Notifications_NotConnected": "Not connected",
+  "Mobile_NewMail_Sound": "Sound"
 }

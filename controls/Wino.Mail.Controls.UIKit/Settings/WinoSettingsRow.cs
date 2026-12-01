@@ -106,13 +106,20 @@ public sealed class WinoSettingsRow : UIView
         ]);
 
         IsAccessibilityElement = false;
+        UpdateLineVisibility();
     }
 
-    /// <summary>The row title. It wraps to two lines before it truncates.</summary>
+    /// <summary>The row title. It wraps to two lines before it truncates; an empty title leaves only the detail control.</summary>
     public string Title
     {
         get => _title.Text ?? string.Empty;
-        set { _title.Text = value ?? string.Empty; UpdateAccessibility(); }
+        set
+        {
+            _title.Text = value ?? string.Empty;
+            _title.Hidden = string.IsNullOrEmpty(value);
+            UpdateLineVisibility();
+            UpdateAccessibility();
+        }
     }
 
     /// <summary>The identity line under the title (an account address, a rule pattern). Never a description of the setting.</summary>
@@ -123,6 +130,7 @@ public sealed class WinoSettingsRow : UIView
         {
             _subtitle.Text = value ?? string.Empty;
             _subtitle.Hidden = string.IsNullOrEmpty(value);
+            UpdateLineVisibility();
             UpdateAccessibility();
         }
     }
@@ -282,7 +290,12 @@ public sealed class WinoSettingsRow : UIView
         _accessory.Hidden = _accessoryKind == WinoSettingsAccessory.None;
         _check.Hidden = !_isChecked;
         _trailingBox.Hidden = _trailing is null && _value.Hidden && _accessory.Hidden && _check.Hidden;
+        UpdateLineVisibility();
     }
+
+    /// <summary>The title line leaves the layout when it holds nothing, so a detail-only row takes no extra height.</summary>
+    private void UpdateLineVisibility()
+        => _line.Hidden = _title.Hidden && _subtitle.Hidden && _leading is null && _trailingBox.Hidden;
 
     private void ApplyTitleColor()
     {
