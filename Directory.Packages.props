@@ -6,7 +6,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). -->
-    <WinoRendererVersion>0.1.0-preview.9</WinoRendererVersion>
+    <WinoRendererVersion>0.1.0-preview.10</WinoRendererVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Wino.Tuval" Version="$(WinoRendererVersion)" />
