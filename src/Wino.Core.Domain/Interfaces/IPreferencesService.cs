@@ -727,6 +727,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     CalendarDisplayType CalendarWeekViewType { get; set; }
     double HourHeight { get; set; }
     bool IsCalendarCurrentTimeLineEnabled { get; set; }
+
+    /// <summary>
+    /// Setting: Whether the calendar title shows the week number next to the date range. Off by default.
+    /// </summary>
+    bool IsCalendarWeekNumberEnabled { get; set; }
     string CalendarTimedDayHeaderDateFormat { get; set; }
 
     /// <summary>

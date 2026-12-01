@@ -80,6 +80,16 @@ public sealed partial class CalendarTitleBarContent : UserControl
         set => VisibleDateRangeTextBlock.Text = value;
     }
 
+    public string VisibleWeekNumberText
+    {
+        get => VisibleWeekNumberTextBlock.Text;
+        set
+        {
+            VisibleWeekNumberTextBlock.Text = value;
+            VisibleWeekNumberTextBlock.Visibility = string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+
     public ICommand? TodayClickedCommand
     {
         get => CalendarTypeSelector.TodayClickedCommand;

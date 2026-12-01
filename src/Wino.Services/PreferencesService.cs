@@ -692,6 +692,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(IsCalendarCurrentTimeLineEnabled), value);
     }
 
+    public bool IsCalendarWeekNumberEnabled
+    {
+        get => _configurationService.Get(nameof(IsCalendarWeekNumberEnabled), false);
+        set => SetPropertyAndSave(nameof(IsCalendarWeekNumberEnabled), value);
+    }
+
     public string CalendarTimedDayHeaderDateFormat
     {
         get => _configurationService.Get(nameof(CalendarTimedDayHeaderDateFormat), "ddd dd");

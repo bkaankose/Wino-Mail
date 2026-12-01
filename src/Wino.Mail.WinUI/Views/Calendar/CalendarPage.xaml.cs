@@ -425,7 +425,10 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     // While the rail moves, the title names the period nearest to the viewport; the view model
     // writes the same text once that period settles and loads.
     private void CalendarSurfaceViewportPeriodChanged(object? sender, CalendarPeriodEventArgs e)
-        => CalendarToolbar.VisibleDateRangeText = ViewModel.FormatRangeText(e.DisplayType, e.AnchorDate);
+    {
+        CalendarToolbar.VisibleDateRangeText = ViewModel.FormatRangeText(e.DisplayType, e.AnchorDate);
+        CalendarToolbar.VisibleWeekNumberText = ViewModel.FormatWeekNumberText(e.DisplayType, e.AnchorDate);
+    }
 
     private void CalendarSurfaceEmptyAreaContextRequested(object? sender, CalendarEmptyAreaContextRequestedEventArgs e)
     {
@@ -468,7 +471,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
 
     private void ViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ViewModel.VisibleDateRangeText))
+        if (e.PropertyName is nameof(ViewModel.VisibleDateRangeText) or nameof(ViewModel.VisibleWeekNumberText))
         {
             RefreshCalendarToolbar();
         }
@@ -498,6 +501,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     private void RefreshCalendarToolbar()
     {
         CalendarToolbar.VisibleDateRangeText = CalendarShellClient.VisibleDateRangeText;
+        CalendarToolbar.VisibleWeekNumberText = ViewModel.VisibleWeekNumberText;
         CalendarToolbar.TodayClickedCommand = CalendarShellClient.TodayClickedCommand;
         CalendarToolbar.PrintClickedCommand = ViewModel.PrintCalendarCommand;
         CalendarToolbar.DisplayDayCount = CalendarShellClient.StatePersistenceService.DayDisplayCount;

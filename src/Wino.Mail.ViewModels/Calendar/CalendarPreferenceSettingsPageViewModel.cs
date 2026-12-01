@@ -102,6 +102,17 @@ public partial class CalendarPreferenceSettingsPageViewModel : CalendarSettingsS
         }
     }
 
+    public bool IsWeekNumberEnabled
+    {
+        get => PreferencesService.IsCalendarWeekNumberEnabled;
+        set
+        {
+            if (PreferencesService.IsCalendarWeekNumberEnabled == value) return;
+            PreferencesService.IsCalendarWeekNumberEnabled = value;
+            OnPropertyChanged();
+        }
+    }
+
     public Task InitializationTask { get; }
 
     /// <summary>The calendar sync interval is a choice only where the app runs its own timer (not on mobile).</summary>

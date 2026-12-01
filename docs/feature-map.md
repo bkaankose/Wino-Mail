@@ -674,6 +674,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Windows, macOS, Linux: Calendar mode. Week and Work week share one toolbar button.
   - iPhone, iPad: the Calendar tab, with Day, Week and Month, plus Work week on iPad, and "Show as list" (agenda).
   - Android: Day, Week and Month with an agenda toggle on phones; tablets add Work week.
+  - Week number: an option, "Week number" in Calendar Preferences, off by default. When on, Windows shows the calendar week ("CW 49") next to the date range in Day, Week and Work week; a range that crosses weeks shows "CW 52–1", and Month shows none. It follows the region's week rule and "First day of week". iPhone shows "Week 49" in the date panel.
 - **Needs:** An account with Calendar.
 - **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPage.xaml`, `src/Wino.Core.Domain/Enums/CalendarDisplayType.cs`
 
@@ -713,7 +714,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Calendar settings
 - **What:** Three places:
-  - Preferences: "Overlapping events", "Calendar sync interval", "Show tasks on the calendar", "Agenda in the title bar", "Group calendar accounts", "Startup account", "New Event button behavior".
+  - Preferences: "Overlapping events", "Calendar sync interval", "Show tasks on the calendar", "Agenda in the title bar", "Week number" (off by default), "Group calendar accounts", "Startup account", "New Event button behavior".
   - Rendering: "First day of week", "Working days", "Highlight working hours", "Hour height", "Current time line", "Clock format", day header format.
   - Per calendar ("Calendar Account Settings"): "Account Color", "Enable Synchronization", "Default Show As Status", "Default reminder", and the account's "Primary Calendar".
 - **Where:**

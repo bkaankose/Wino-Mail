@@ -63,16 +63,29 @@
                 </Button>
             </Grid>
 
-            <TextBlock
-                x:Name="VisibleDateRangeTextBlock"
+            <StackPanel
                 Grid.Column="1"
-                MaxHeight="30"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                FontSize="18"
                 IsHitTestVisible="False"
-                Style="{StaticResource BodyTextBlockStyle}"
-                TextAlignment="Center" />
+                Orientation="Horizontal"
+                Spacing="8">
+                <TextBlock
+                    x:Name="VisibleDateRangeTextBlock"
+                    MaxHeight="30"
+                    VerticalAlignment="Center"
+                    FontSize="18"
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    TextAlignment="Center" />
+                <TextBlock
+                    x:Name="VisibleWeekNumberTextBlock"
+                    VerticalAlignment="Center"
+                    FontSize="18"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    TextWrapping="NoWrap"
+                    Visibility="Collapsed" />
+            </StackPanel>
             <calendar:WinoCalendarTypeSelectorControl
                 x:Name="CalendarTypeSelector"
                 Grid.Column="2"

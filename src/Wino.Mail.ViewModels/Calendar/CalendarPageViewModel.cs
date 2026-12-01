@@ -224,6 +224,9 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
     public partial string VisibleDateRangeText { get; set; } = string.Empty;
 
     [ObservableProperty]
+    public partial string VisibleWeekNumberText { get; set; } = string.Empty;
+
+    [ObservableProperty]
     public partial DateRange LoadedDateWindow { get; set; }
 
     [ObservableProperty]
@@ -512,6 +515,7 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         HourSelectionStrings = [];
         CurrentVisibleRange = null;
         VisibleDateRangeText = string.Empty;
+        VisibleWeekNumberText = string.Empty;
         LoadedDateWindow = null;
         _loadedCalendarItems = new();
         CalendarItems = new();
@@ -968,6 +972,7 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         if (CurrentVisibleRange != null)
         {
             VisibleDateRangeText = _calendarRangeTextFormatter.Format(CurrentVisibleRange, _dateContextProvider);
+            VisibleWeekNumberText = FormatWeekNumber(CurrentVisibleRange, CurrentSettings);
         }
     }
 
@@ -987,6 +992,22 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
 
         return _calendarRangeTextFormatter.Format(range, _dateContextProvider);
     }
+
+    public string FormatWeekNumberText(CalendarDisplayType displayType, DateOnly anchorDate)
+    {
+        if (CurrentSettings == null)
+            return string.Empty;
+
+        var today = _dateContextProvider.GetToday();
+        var range = CalendarRangeResolver.Resolve(new CalendarDisplayRequest(displayType, anchorDate), CurrentSettings, today);
+
+        return FormatWeekNumber(range, CurrentSettings);
+    }
+
+    private string FormatWeekNumber(VisibleDateRange range, CalendarSettings settings)
+        => _preferencesService.IsCalendarWeekNumberEnabled
+            ? CalendarWeekNumber.Format(range, settings.FirstDayOfWeek, _dateContextProvider.Culture)
+            : string.Empty;
 
     public async Task ApplyDisplayRequestAsync(CalendarDisplayRequest request, bool forceReload = false, CalendarItemTarget pendingTarget = null)
     {
@@ -1048,6 +1069,7 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
                 EnsureSelectedQuickEventAccountCalendar();
                 CurrentVisibleRange = visibleRange;
                 VisibleDateRangeText = _calendarRangeTextFormatter.Format(visibleRange, _dateContextProvider);
+                VisibleWeekNumberText = FormatWeekNumber(visibleRange, currentSettings);
             }).ConfigureAwait(false);
 
             var loadedItems = new List<CalendarItemViewModel>();
@@ -1266,6 +1288,17 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         {
             _calendarSettingsRefresh.Request();
         }
+        else if (message.PropertyName == nameof(IPreferencesService.IsCalendarWeekNumberEnabled))
+        {
+            _ = ExecuteUIThread(RefreshWeekNumberText);
+        }
+    }
+
+    private void RefreshWeekNumberText()
+    {
+        VisibleWeekNumberText = CurrentVisibleRange != null && CurrentSettings != null
+            ? FormatWeekNumber(CurrentVisibleRange, CurrentSettings)
+            : string.Empty;
     }
 
     private async Task ApplyCalendarSettingsChangeAsync()
