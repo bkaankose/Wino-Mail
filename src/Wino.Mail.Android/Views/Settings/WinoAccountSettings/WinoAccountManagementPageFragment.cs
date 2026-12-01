@@ -136,24 +136,8 @@ public sealed partial class WinoAccountManagementPageFragment : SettingsPageFrag
         return bar;
     }
 
-    /// <summary>Windows SettingsSectionHeaderTextBlockStyle with its top margin, and an optional trailing control.</summary>
-    private View SectionHeader(string text, View? trailing = null)
-    {
-        var label = Text(text, WinoTextStyle.BodyLargeStrong);
-        if (OperatingSystem.IsAndroidVersionAtLeast(28)) label.AccessibilityHeading = true;
-        var row = trailing is null
-            ? IntelligenceViews.HStack(Ctx, Resource.Dimension.wino_space_s, label, label)
-            : IntelligenceViews.HStack(Ctx, Resource.Dimension.wino_space_s, label, label, trailing);
-        WinoTokens.Pad(row, Resource.Dimension.wino_space_3xs, Resource.Dimension.wino_space_l, Resource.Dimension.wino_space_3xs, Resource.Dimension.wino_space_2xs);
-        return row;
-    }
-
     /// <summary>A card surface like the Windows Border cards (card fill, card stroke).</summary>
     private FrameLayout Surface(View content, int padding, int radius) => IntelligenceViews.Surface(Ctx, content, padding, radius);
-
-    /// <summary>An accent text button (Windows HyperlinkButton) bound to a command.</summary>
-    private MaterialButton LinkButton(string title, ICommand command)
-        => Bind.Views.Command(IntelligenceViews.LinkButton(Ctx, title), command);
 
     /// <summary>A spinner shown while <paramref name="read"/> is true.</summary>
     private View BusySpinner<T>(T source, string property, Func<T, bool> read) where T : INotifyPropertyChanged

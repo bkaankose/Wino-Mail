@@ -61,7 +61,7 @@ public sealed class AccountUnreadBadgePageFragment : SettingsPageFragment<Accoun
         Add(source);
 
         _counted = Group(Translator.Mobile_Badges_FoldersToCount);
-        Bind.Visible(_counted, vm, nameof(vm.IsSelectedFoldersSource), s => s.IsSelectedFoldersSource);
+        Bind.Visible(_counted, vm, nameof(vm.IsInboxOnlySource), s => !s.IsInboxOnlySource);
         Add(_counted);
         _badged = Group(Translator.Mobile_Badges_FoldersWithBadge);
         Bind.Visible(_badged, vm, nameof(vm.AreFolderBadgesEnabled), s => s.AreFolderBadgesEnabled);

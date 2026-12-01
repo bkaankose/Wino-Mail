@@ -25,7 +25,7 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// account-limit card with its purchase button is not shown; the shared AddNewAccount command still explains the limit.
 /// Reorder runs the shared command, which opens the account reorder dialog.
 /// </summary>
-public sealed class ManageAccountsPageFragment : SettingsPageFragment<AccountManagementViewModel>
+public sealed class ManageAccountsPageFragment : SettingsPageFragment<AccountManagementViewModel>, ISettingsPageBarSource
 {
     private WinoSettingsGroup? _accounts;
     private WinoSettingsGroup? _merged;
@@ -33,13 +33,20 @@ public sealed class ManageAccountsPageFragment : SettingsPageFragment<AccountMan
     private BindingScope? _rowScope;
     private IPictureStorageService? _pictures;
 
+    public string? BarActionTitle => Translator.Buttons_AddAccount;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.Add;
+
+    public void InvokeBarAction()
+    {
+        if (VM.AddNewAccountCommand.CanExecute(null)) VM.AddNewAccountCommand.Execute(null);
+    }
+
     protected override void BuildPage()
     {
         var vm = VM;
         var services = MainApplication.Services;
         _pictures = services?.GetService<IPictureStorageService>();
-
-        AddGroup(null, ActionCard(Translator.Buttons_AddAccount, vm.AddNewAccountCommand));
 
         // Purchase entry points exist only where the platform sells (IPlatformCapabilities.Purchases, in the ViewModel).
         Bind.Visible(Add(Group(null, PurchaseCard())), vm, nameof(vm.IsPurchasePanelVisible), s => s.IsPurchasePanelVisible);

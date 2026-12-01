@@ -17,8 +17,17 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 /// actions above an open message and the action labels switch. A row's reorder menu moves it up or down (the folder
 /// customization pattern); changes stay in the ViewModel's working copy until Apply.
 /// </summary>
-public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActionsPageViewModel>
+public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActionsPageViewModel>, ISettingsPageBarSource
 {
+    public string? BarActionTitle => Translator.Buttons_Save;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.None;
+
+    public void InvokeBarAction()
+    {
+        if (VM.ApplyCommand.CanExecute(null)) VM.ApplyCommand.Execute(null);
+    }
+
     private LinearLayout? _rows;
     private BindingScope _rowScope = new();
 
@@ -42,7 +51,6 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
         var unsaved = Caption(Translator.ReaderActions_UnsavedChanges);
         Bind.Visible(unsaved, vm, nameof(vm.IsDirty), s => s.IsDirty);
         AddGroup(null,
-            ActionCard(Translator.Buttons_Apply, vm.ApplyCommand),
             ActionCard(Translator.Buttons_Discard, vm.DiscardCommand),
             ActionCard(Translator.ReaderActions_ResetToDefault, vm.ResetToDefaultCommand));
         Add(unsaved);

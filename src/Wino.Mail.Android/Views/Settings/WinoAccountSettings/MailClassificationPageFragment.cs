@@ -21,8 +21,10 @@ namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 /// provider access notice, Open daily briefing, then one row per mail account with its indexing switch; the row opens
 /// that account's Wino Intelligence page.
 /// </summary>
-public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAccountManagementPageViewModel>
+public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAccountManagementPageViewModel>, ISettingsPageTitleSource
 {
+    public string? PageTitle => Translator.SemanticIndex_PageTitle;
+
     private IPictureStorageService? _pictures;
     private WinoSettingsGroup? _mailboxes;
     private BindingScope? _rowScope;
@@ -66,6 +68,7 @@ public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAc
             Bind.Button(Translator.Buttons_Open, vm.OpenDailyBriefingCommand)));
 
         _mailboxes = AddGroup(Translator.WinoIntelligence_MailAccountsHeader);
+        _mailboxes.Footer = Translator.Mobile_SmartLabels_Footer;
         Bind.Collection(vm.IntelligenceMailboxes, QueueRebuild);
         QueueRebuild();
     }

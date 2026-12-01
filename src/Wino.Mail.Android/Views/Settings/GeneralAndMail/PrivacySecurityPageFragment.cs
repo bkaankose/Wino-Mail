@@ -28,8 +28,8 @@ public sealed class PrivacySecurityPageFragment : SettingsPageFragment<PrivacySe
         Bind.Bind(vm, nameof(vm.HeroDescription), s => s.HeroDescription, _ => intro.Update(vm.HeroTitle, vm.HeroDescription));
         Add(intro, fullWidth: true);
 
-        var mode = StackedCard(Translator.PrivacySecurity_RemoteContentHeader, null, WinoIconGlyph.Shield,
-            Bind.PopUp<PrivacySecurityPageViewModel, RemoteContentModeOption>(vm, s => s.ModeOptions, option => option.Title,
+        var mode = Card(Translator.PrivacySecurity_RemoteContentHeader, null, WinoIconGlyph.Shield,
+            Bind.PopUpDescribed<PrivacySecurityPageViewModel, RemoteContentModeOption>(vm, s => s.ModeOptions, option => option.Title, option => option.Tagline,
                 nameof(vm.SelectedMode), s => Array.Find(s.ModeOptions, option => option.Mode == s.SelectedMode), (s, option) => s.SelectedMode = option.Mode));
         AddGroup(Translator.PrivacySecurity_RemoteContentHeader,
             mode,

@@ -88,6 +88,7 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
         var modes = Expander(Translator.SettingsPersonalization_AppModes_Title, null, WinoIconGlyph.Grid, null,
             vm.AppModeOptions.Select(AppModeCard).ToArray());
         modes.OpensPage = true;
+        modes.Footer = Translator.Mobile_AppModes_Footer;
         modes.HeaderCard.Description = string.Format(System.Globalization.CultureInfo.CurrentCulture, Translator.Mobile_Personalization_ModesCount,
             vm.AppModeOptions.Count(option => option.IsShown), vm.AppModeOptions.Count);
         AddGroup(Translator.Mobile_Personalization_Navigation, modes,

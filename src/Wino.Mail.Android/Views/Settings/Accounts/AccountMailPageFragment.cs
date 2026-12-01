@@ -35,13 +35,13 @@ public sealed class AccountMailPageFragment : AccountAppPageFragment<AccountMail
             Bind.TextField(vm, nameof(vm.SenderName), s => s.SenderName, (s, v) => s.SenderName = v, Translator.AccountSettingsDialog_AccountNamePlaceholder));
         Bind.Visible(senderName, vm, nameof(vm.Account), s => s.IsSenderNameEditable);
 
-        var signature = CommandCard(Translator.SettingsSignature_Title, null, WinoIconGlyph.Signature, vm.EditSignatureCommand);
+        var signature = NavigationCard(Translator.SettingsSignature_Title, null, WinoIconGlyph.Signature, () => AccountSettingsParts.Execute(vm.EditSignatureCommand, null, ReportError));
         Bind.Bind(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled,
             on => signature.Description = on ? Translator.Android_Settings_On : Translator.Android_Settings_Off);
 
         var aliases = CommandCard(Translator.SettingsManageAliases_Title, null, WinoIconGlyph.PersonSwap, vm.EditAliasesCommand);
 
-        var automaticReplies = CommandCard(Translator.AutomaticReplies_Title, null, WinoIconGlyph.Reply, vm.ManageAutomaticRepliesCommand);
+        var automaticReplies = NavigationCard(Translator.AutomaticReplies_Title, null, WinoIconGlyph.Reply, () => AccountSettingsParts.Execute(vm.ManageAutomaticRepliesCommand, null, ReportError));
         Bind.Bind(vm, nameof(vm.AutomaticRepliesStatusText), s => s.AutomaticRepliesStatusText, text => automaticReplies.Description = text);
         Bind.Visible(automaticReplies, vm, nameof(vm.IsAutomaticRepliesEntryVisible), s => s.IsAutomaticRepliesEntryVisible);
 

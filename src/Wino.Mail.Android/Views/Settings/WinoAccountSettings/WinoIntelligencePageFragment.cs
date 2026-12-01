@@ -326,62 +326,47 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
 
     #region Subscribed
 
+    /// <summary>
+    /// The active state (design Wino Intelligence page): the plan and this month's usage with Manage subscription, the
+    /// Smart Labels and Daily Briefing row (with Wino Assistant where the platform has voice control), the languages and
+    /// Privacy.
+    /// </summary>
     private LinearLayout SubscribedPanel()
     {
         var vm = VM;
         var panel = new LinearLayout(Ctx) { Orientation = Orientation.Vertical };
-        AddPanel(panel, StatusSurface());
+        AddPanel(panel, StatusGroup());
 
         var assistant = CommandCard(Translator.WinoIntelligence_Voice_Title, vm.AssistantHomeDescription, WinoIconGlyph.None, vm.OpenVoiceControlCommand);
         assistant.LeadingView = new BrandIconView(Ctx, WinoIconGlyph.WinoIntelligence, Resource.Dimension.wino_glyph_l);
         Bind.Bind(vm, nameof(vm.AssistantHomeDescription), s => s.AssistantHomeDescription, text => assistant.Description = text);
         Bind.Visible(assistant, vm, nameof(vm.ShowVoiceCommandsCard), s => s.ShowVoiceCommandsCard);
         var classification = CommandCard(Translator.WinoIntelligence_MailClassification_Title, Translator.WinoIntelligence_MailClassification_HomeDescription,
-            WinoIconGlyph.Tag, vm.OpenMailClassificationCommand);
+            WinoIconGlyph.None, vm.OpenMailClassificationCommand);
         classification.ShowsChevron = true;
-        panel.AddView(Group(null, assistant, classification, LanguagesExpander()));
+        AddPanel(panel, Group(null, assistant, classification));
 
-        panel.AddView(PrivacyGroup());
+        AddPanel(panel, LanguagesGroup());
+        AddPanel(panel, PrivacyGroup());
         return panel;
     }
 
     /// <summary>
-    /// The status panel (Windows status expander, open on a phone): the brand tile, Wino Intelligence, the renewal line
-    /// and Active or Limit reached; then the allowance notice, the plan row with Manage subscription and Refresh, and one
-    /// meter per usage bucket.
+    /// The plan (Active, or the limit reached) and the renewal sentence as the footer; this month's usage meters with the
+    /// exhausted-allowance notice; Manage subscription and Refresh.
     /// </summary>
-    private View StatusSurface()
+    private WinoSettingsGroup StatusGroup()
     {
         var vm = VM;
-        var context = Ctx;
-        var active = IntelligenceViews.SuccessPill(context, Translator.WinoAccount_Management_ActiveShort);
-        Bind.Visible(active, vm, nameof(vm.IsWithinLimits), s => s.IsWithinLimits);
-        var limitReached = IntelligenceViews.NeutralPill(context, Translator.WinoIntelligence_Status_LimitReached);
-        Bind.Visible(limitReached, vm, nameof(vm.IsLimitReached), s => s.IsLimitReached);
-        var title = Text(Translator.WinoIntelligence_SettingsTitle, WinoTextStyle.Subtitle);
-        if (OperatingSystem.IsAndroidVersionAtLeast(28)) title.AccessibilityHeading = true;
-        var renewal = Bind.Label(vm, nameof(vm.SubscriptionRenewalLine), s => s.SubscriptionRenewalLine, WinoTextStyle.Description, maximumLines: 0);
-        var text = Stack(Resource.Dimension.wino_space_hairline, title, renewal);
-        var tile = new FrameLayout(context)
-        {
-            Background = IntelligenceViews.Shape(context, WinoColors.SettingsGroupFill(context), WinoColors.CardStroke(context), Resource.Dimension.wino_radius_small)
-        };
-        int tileSize = WinoTokens.Px(context, Resource.Dimension.wino_winoaccount_mailbox_icon) + WinoTokens.Px(context, Resource.Dimension.wino_space_l);
-        tile.AddView(new BrandIconView(context, WinoIconGlyph.WinoIntelligence, Resource.Dimension.wino_glyph_l),
-            new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Center));
-        tile.LayoutParameters = new LinearLayout.LayoutParams(tileSize, tileSize);
-        var header = IntelligenceViews.HStack(context, Resource.Dimension.wino_space_l, text, tile, text, Row(active, limitReached));
-        header.SetGravity(GravityFlags.CenterVertical);
+        var group = new WinoSettingsGroup(Ctx);
 
-        var exhausted = Bar(WinoInfoBarSeverity.Informational, nameof(vm.ExhaustedBucketsText), s => s.HasExhaustedBuckets ? s.ExhaustedBucketsText : null);
+        var plan = Text(string.Empty, WinoTextStyle.Description, maxLines: 1);
+        void UpdatePlan() => plan.Text = vm.IsLimitReached ? Translator.WinoIntelligence_Status_LimitReached : Translator.WinoAccount_Management_ActiveShort;
+        Bind.Bind(vm, nameof(vm.IsLimitReached), s => s.IsLimitReached, _ => UpdatePlan());
+        UpdatePlan();
+        group.Add(Card(Translator.Mobile_Intelligence_Plan, null, WinoIconGlyph.None, plan));
 
-        var planTitle = Text(Translator.WinoAccount_Management_SubscriptionLabel, WinoTextStyle.BodyStrong);
-        var manage = Bind.Views.Command(IntelligenceViews.LinkButton(context, Translator.WinoIntelligence_ManageSubscription), vm.ManageSubscriptionCommand);
-        Bind.Visible(manage, vm, nameof(vm.CanManageSubscription), s => s.CanManageSubscription);
-        var refresh = Bind.Button(Translator.Buttons_Refresh, vm.RefreshPurchasesCommand);
-        var plan = Stack(Resource.Dimension.wino_space_xs, planTitle, IntelligenceViews.Flow(context, [manage, refresh], Resource.Dimension.wino_space_s));
-
-        var usage = Stack(0);
+        var usage = Stack(Resource.Dimension.wino_space_l);
         void RebuildUsage()
         {
             usage.RemoveAllViews();
@@ -389,8 +374,8 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
             {
                 var name = Text(item.DisplayName, WinoTextStyle.Body, maxLines: 1);
                 var value = Text(item.Value, WinoTextStyle.Description);
-                var top = IntelligenceViews.HStack(context, Resource.Dimension.wino_space_s, name, name, value);
-                var meter = IntelligenceViews.Meter(context);
+                var top = IntelligenceViews.HStack(Ctx, Resource.Dimension.wino_space_s, name, name, value);
+                var meter = IntelligenceViews.Meter(Ctx);
                 meter.ContentDescription = item.DisplayName;
                 IntelligenceViews.SetMeter(meter, item.Percentage, item.IsExhausted);
                 AddTo(usage, Stack(Resource.Dimension.wino_space_xs, top, meter), Resource.Dimension.wino_space_l);
@@ -398,39 +383,33 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
         }
         Bind.Collection(vm.IntelligenceUsageItems, RebuildUsage);
         RebuildUsage();
+        var exhausted = Bar(WinoInfoBarSeverity.Informational, nameof(vm.ExhaustedBucketsText), s => s.HasExhaustedBuckets ? s.ExhaustedBucketsText : null);
         var unavailable = Text(Translator.WinoAccount_Management_IntelligenceUsageUnavailable, WinoTextStyle.Description);
         Bind.Visible(unavailable, vm, nameof(vm.IsIntelligenceUsageAvailable), s => !s.IsIntelligenceUsageAvailable);
+        group.Add(Stack(Resource.Dimension.wino_space_m, exhausted, usage, unavailable));
 
-        var column = Stack(Resource.Dimension.wino_space_l, header, exhausted);
-        AddSeparator(column, Resource.Dimension.wino_space_l);
-        AddTo(column, plan, Resource.Dimension.wino_space_l);
-        AddSeparator(column, Resource.Dimension.wino_space_l);
-        AddTo(column, usage, Resource.Dimension.wino_space_xs);
-        AddTo(column, unavailable, Resource.Dimension.wino_space_m);
-
-        var wash = WinoTokens.Color(context, Resource.Color.wino_winoaccount_brand_wash);
-        var surface = new FrameLayout(context) { Background = IntelligenceViews.Shape(context, wash, WinoColors.CardStroke(context), Resource.Dimension.wino_radius_small) };
-        WinoTokens.Pad(surface, Resource.Dimension.wino_space_l, Resource.Dimension.wino_space_l, Resource.Dimension.wino_space_l, Resource.Dimension.wino_space_l);
-        surface.AddView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        return surface;
+        group.Add(Bind.Visible(ActionCard(Translator.WinoIntelligence_ManageSubscription, vm.ManageSubscriptionCommand), vm, nameof(vm.CanManageSubscription), s => s.CanManageSubscription));
+        group.Add(ActionCard(Translator.Buttons_Refresh, vm.RefreshPurchasesCommand));
+        Bind.Bind(vm, nameof(vm.SubscriptionRenewalLine), s => s.SubscriptionRenewalLine, text => group.Footer = text);
+        return group;
     }
 
-    /// <summary>Languages: the default translation and summary languages.</summary>
-    private View LanguagesExpander()
+    /// <summary>Languages: the default translation and summary languages, each a picker row.</summary>
+    private WinoSettingsGroup LanguagesGroup()
     {
         var vm = VM;
         var translate = Bind.PopUp<WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm, s => s.AvailableAiLanguages, o => o.Label,
             nameof(vm.SelectedDefaultTranslationLanguage), s => s.SelectedDefaultTranslationLanguage, (s, v) => s.SelectedDefaultTranslationLanguage = v);
         var summarize = Bind.PopUp<WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm, s => s.AvailableAiLanguages, o => o.Label,
             nameof(vm.SelectedSummarizeLanguage), s => s.SelectedSummarizeLanguage, (s, v) => s.SelectedSummarizeLanguage = v);
-        return Expander(Translator.WinoIntelligence_Languages_Title, Translator.WinoIntelligence_Languages_Description, WinoIconGlyph.Translate, null,
-            StackedCard(Translator.SettingsAppPreferences_AiDefaultTranslationLanguage_Title, Translator.SettingsAppPreferences_AiDefaultTranslationLanguage_Description, WinoIconGlyph.None, Row(translate)),
-            StackedCard(Translator.SettingsAppPreferences_AiSummarizeLanguage_Title, Translator.SettingsAppPreferences_AiSummarizeLanguage_Description, WinoIconGlyph.None, Row(summarize)));
+        return Group(Translator.Mobile_Intelligence_LanguagesHeader,
+            Card(Translator.Mobile_Intelligence_TranslateTo, null, WinoIconGlyph.None, translate),
+            Card(Translator.Mobile_Intelligence_SummarizeIn, null, WinoIconGlyph.None, summarize));
     }
 
     /// <summary>
-    /// Privacy: the consent notices, the account-wide AI provider access switch, and Review privacy policy; what the
-    /// switch allows and when it was accepted are the section footer.
+    /// Privacy: the consent notices, the account-wide AI provider access switch and the privacy policy; what the switch
+    /// allows and when it was accepted are the section footer.
     /// </summary>
     private View PrivacyGroup()
     {
@@ -450,11 +429,11 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
         EventHandler toggled = async (_, _) => await ConsentToggledAsync();
         consent.Toggled += toggled;
         Bindings.Own(new ActionDisposable(() => consent.Toggled -= toggled));
-        group.Add(Card(Translator.WinoIntelligence_Privacy_Title, Translator.WinoIntelligence_ProviderAccess_Description, WinoIconGlyph.Shield, consent));
-        group.Add(ActionCard(Translator.WinoIntelligence_Policy_ReviewLink, vm.OpenConsentPolicyCommand));
+        group.Add(Card(Translator.WinoIntelligence_Privacy_Title, null, WinoIconGlyph.None, consent));
+        group.Add(ActionCard(Translator.Mobile_Intelligence_PrivacyPolicy, vm.OpenConsentPolicyCommand));
         Bind.Bind(vm, nameof(vm.ConsentAcceptedText), s => s.ConsentAcceptedText, text => group.Footer = string.IsNullOrWhiteSpace(text)
-            ? Translator.WinoIntelligence_ProviderAccess_Description
-            : $"{Translator.WinoIntelligence_ProviderAccess_Description} {text}");
+            ? Translator.Mobile_Intelligence_PrivacyFooter
+            : $"{Translator.Mobile_Intelligence_PrivacyFooter} {text}");
         return group;
     }
 

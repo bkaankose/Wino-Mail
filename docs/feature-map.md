@@ -19,7 +19,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - **Linux:** "Settings" in the app switcher, the header "More" menu, or Ctrl+comma. It opens a separate Settings window with the same sidebar.
 - Account settings:
   - **Windows, macOS and Linux:** Settings > Manage Accounts > (account) opens the account page. It has "Edit name, picture and color", an "Apps" section (Mail, Calendar, People, To Do), "Sign-in and servers", "Troubleshooting" and "Remove this account".
-  - **iPhone, iPad and Android:** one Account details page with General, Mail, Calendar, People and To Do sections.
+  - **iPhone and iPad:** one Account details page with General, Mail, Calendar, People and To Do sections.
+  - **Android:** the account page lists its apps as rows (Mail, Calendar, People, To Do); each row opens that app's own page with its switch, source and settings.
 - "Settings > Mail > Preferences" means the Preferences page in the Mail group. The Calendar, People and To Do groups each also have a page called "Preferences".
 - Settings pages appear only where the platform supports them (`src/Wino.Core.Domain/Models/Settings/SettingsPageAvailability.cs`):
 

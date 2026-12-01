@@ -26,8 +26,17 @@ namespace Wino.Mail.Android.Views.Settings.Personalization;
 /// Colour rows show a swatch, the value, a hex field and the colour picker (Android has no system colour well); the
 /// Windows surface preview drawings are not drawn here, the live preview behind the page shows the result.
 /// </summary>
-public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<ApplicationThemeEditorPageViewModel>, ISettingsPageTitleSource
+public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<ApplicationThemeEditorPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
+    public string? BarActionTitle => Translator.Buttons_Save;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.None;
+
+    public void InvokeBarAction()
+    {
+        if (VM.SaveCommand.CanExecute(null)) VM.SaveCommand.Execute(null);
+    }
+
     private static readonly ThemeWallpaperAlignment[] FocalOrder =
     [
         ThemeWallpaperAlignment.TopLeft, ThemeWallpaperAlignment.Top, ThemeWallpaperAlignment.TopRight,
@@ -80,29 +89,13 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
             StackedCard(Translator.ApplicationThemeEditor_Name, Translator.ApplicationThemeEditor_NameDescription, WinoIconGlyph.Rename, name),
             StackedCard(Translator.ApplicationThemeEditor_EditingPalette, Translator.ApplicationThemeEditor_PaletteHint, WinoIconGlyph.DarkTheme, paletteContent));
 
-        Add(BuildWallpaperExpander());
-        Add(BuildBaseAndAccentExpander());
+        Add(BuildWallpaperGroup());
+        Add(BuildColorsGroup());
 
-        var surfaces = Expander(Translator.ApplicationThemeEditor_Surfaces, Translator.ApplicationThemeEditor_SurfacesDescription, WinoIconGlyph.Grid, null);
-        Bind.Bind(vm, nameof(vm.OverriddenSurfaceCount), s => s.OverriddenSurfaceCount,
-            count => surfaces.HeaderCard.Description = DescribeCount(Translator.ApplicationThemeEditor_SurfacesDescription, count));
-        Add(surfaces);
-
-        var calendar = Expander(Translator.ApplicationThemeEditor_CalendarHours, Translator.ApplicationThemeEditor_CalendarHoursDescription, WinoIconGlyph.Calendar, null);
-        Bind.Bind(vm, nameof(vm.OverriddenCalendarCount), s => s.OverriddenCalendarCount, _ => calendar.HeaderCard.Description =
-            DescribeCount(Translator.ApplicationThemeEditor_CalendarHoursDescription, vm.CalendarOptions.Count(option => IsShown(option.Key) && option.IsOverridden)));
-        Add(calendar);
-
-        BindRows(vm.SurfaceOptions, surfaces, [], []);
-        BindRows(vm.CalendarOptions, calendar, [], []);
-
-        // Footer: Cancel, Delete (edit mode) and Save.
-        // Footer actions as action rows: Save, Delete (edit mode, error colour) and Cancel.
-        var save = Bind.Button(Translator.Buttons_Save, () => { if (vm.SaveCommand.CanExecute(null)) vm.SaveCommand.Execute(null); }, primary: true);
-        Bind.Views.BindAny(vm, s => !s.IsSaving && !s.IsDeleting, enabled => save.Enabled = enabled);
+        // Save is the bar action; Delete (edit mode, error colour) and Cancel are action rows.
         var delete = ActionCard(Translator.Buttons_Delete, vm.DeleteCommand, destructive: true);
         Bind.Visible(delete, vm, nameof(vm.IsEditMode), s => s.IsEditMode);
-        AddGroup(null, Card(Translator.Buttons_Save, null, WinoIconGlyph.None, save), delete, ActionCard(Translator.Buttons_Cancel, vm.CancelCommand));
+        AddGroup(null, delete, ActionCard(Translator.Buttons_Cancel, vm.CancelCommand));
 
         Bind.Bind(vm, nameof(vm.WallpaperFit), s => s.WallpaperFit, _ => UpdateWallpaperPreview());
         Bind.Bind(vm, nameof(vm.WallpaperAlignment), s => s.WallpaperAlignment, _ => UpdateFocalButtons());
@@ -115,8 +108,8 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
         if (view.LayoutParameters is LinearLayout.LayoutParams layout) layout.Width = ViewGroup.LayoutParams.WrapContent;
     }
 
-    private static string DescribeCount(string description, int count)
-        => count > 0 ? $"{description} {string.Format(Translator.ApplicationThemeEditor_CustomizedCountFormat, count)}" : description;
+    private static string ChangedSummary(int count)
+        => count > 0 ? string.Format(Translator.Mobile_ThemeEditor_Changed, count) : Translator.Mobile_ThemeEditor_Default;
 
     /// <summary>
     /// The Android calendar grid has no hover or selected slot fill, so those two colours are not offered; their saved
@@ -222,7 +215,7 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
 
     // ---- Wallpaper ----
 
-    private WinoSettingsExpander BuildWallpaperExpander()
+    private WinoSettingsGroup BuildWallpaperGroup()
     {
         var vm = VM;
         var browse = Bind.Button(Translator.Buttons_Browse, vm.ChooseWallpaperCommand);
@@ -274,11 +267,9 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
         AddTo(image, replaceRow, Resource.Dimension.wino_space_m);
         Bind.Visible(image, vm, nameof(vm.HasWallpaper), s => s.HasWallpaper);
 
-        var content = Stack(0, empty, image);
-        var expander = Expander(Translator.ApplicationThemeEditor_Wallpaper, Translator.ApplicationThemeEditor_WallpaperDescription, WinoIconGlyph.Image, null);
-        AddNested(expander, content, Resource.Dimension.wino_space_m, Resource.Dimension.wino_space_l, Resource.Dimension.wino_space_m, Resource.Dimension.wino_space_l);
-        expander.IsExpanded = true;
-        return expander;
+        var group = new WinoSettingsGroup(Ctx, Translator.ApplicationThemeEditor_Wallpaper, Translator.ApplicationThemeEditor_WallpaperDescription);
+        group.Add(Stack(0, empty, image));
+        return group;
     }
 
     private static string FocalName(ThemeWallpaperAlignment alignment) => alignment switch
@@ -356,9 +347,13 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
         return $"#{red / 64:X2}{green / 64:X2}{blue / 64:X2}";
     }
 
-    // ---- Base surfaces and accent ----
+    // ---- Colors ----
 
-    private WinoSettingsExpander BuildBaseAndAccentExpander()
+    /// <summary>
+    /// The Colors group (design Custom theme page): the presets (Start from), the system accent switch and the accent,
+    /// then the Base colors, Surfaces and Calendar hours pages. Each page holds one colour row per option.
+    /// </summary>
+    private WinoSettingsGroup BuildColorsGroup()
     {
         var vm = VM;
         var presets = new LinearLayout(Ctx) { Orientation = Orientation.Horizontal };
@@ -378,9 +373,8 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
         presetScroll.AddView(presets);
         var presetCard = StackedCard(Translator.ApplicationThemeEditor_Presets, null, WinoIconGlyph.None, presetScroll);
 
-
-        var useSystem = Bind.Switch(vm, nameof(vm.UseSystemAccent), s => s.UseSystemAccent, (s, value) => s.UseSystemAccent = value, Translator.ApplicationThemeEditor_UseSystemAccentColor);
-        var systemCard = Card(Translator.ApplicationThemeEditor_UseSystemAccentColor, null, WinoIconGlyph.None, useSystem);
+        var useSystem = Bind.Switch(vm, nameof(vm.UseSystemAccent), s => s.UseSystemAccent, (s, value) => s.UseSystemAccent = value, Translator.Mobile_Personalization_UseSystemAccent);
+        var systemCard = Card(Translator.Mobile_Personalization_UseSystemAccent, null, WinoIconGlyph.None, useSystem);
 
         var accentWell = new ThemeColorWell(Ctx, allowsAlpha: false, Translator.ApplicationThemeEditor_Accent);
         EventHandler<string> accentPicked = (_, hex) => { if (!string.Equals(vm.AccentColorHex, hex, StringComparison.OrdinalIgnoreCase)) vm.AccentColorHex = hex; };
@@ -390,12 +384,33 @@ public sealed class ApplicationThemeEditorPageFragment : SettingsPageFragment<Ap
         Bind.Bind(vm, nameof(vm.AccentColorHex), s => s.AccentColorHex, hex => accentWell.SetHex(hex));
         var accentControls = Row(accentWell, accentHex);
         ((LinearLayout.LayoutParams)accentHex.LayoutParameters!).Width = WinoTokens.Px(Ctx, Resource.Dimension.wino_size_field_narrow);
-        var accentCard = StackedCard(Translator.ApplicationThemeEditor_CustomAccent, null, WinoIconGlyph.None, accentControls);
+        var accentCard = StackedCard(Translator.ApplicationThemeEditor_Accent, null, WinoIconGlyph.None, accentControls);
+        Bind.Bind(vm, nameof(vm.AccentColorHex), s => s.AccentColorHex, hex => accentCard.Value = hex);
         Bind.Enabled(accentCard, vm, nameof(vm.UseSystemAccent), s => !s.UseSystemAccent);
 
-        var expander = Expander(Translator.ApplicationThemeEditor_BaseAndAccent, Translator.ApplicationThemeEditor_BaseAndAccentDescription, WinoIconGlyph.Color, null);
-        BindRows(vm.BaseSurfaceOptions, expander, [presetCard], [systemCard, accentCard]);
-        return expander;
+        var baseColors = Expander(Translator.Mobile_ThemeEditor_BaseColors, null, WinoIconGlyph.None, null);
+        baseColors.OpensPage = true;
+        BindRows(vm.BaseSurfaceOptions, baseColors, [], []);
+
+        var surfaces = Expander(Translator.ApplicationThemeEditor_Surfaces, null, WinoIconGlyph.None, null);
+        surfaces.OpensPage = true;
+        Bind.Bind(vm, nameof(vm.OverriddenSurfaceCount), s => s.OverriddenSurfaceCount, count => surfaces.HeaderCard.Description = ChangedSummary(count));
+        BindRows(vm.SurfaceOptions, surfaces, [], []);
+
+        var calendar = Expander(Translator.ApplicationThemeEditor_CalendarHours, null, WinoIconGlyph.None, null);
+        calendar.OpensPage = true;
+        Bind.Bind(vm, nameof(vm.OverriddenCalendarCount), s => s.OverriddenCalendarCount, _ => calendar.HeaderCard.Description =
+            ChangedSummary(vm.CalendarOptions.Count(option => IsShown(option.Key) && option.IsOverridden)));
+        BindRows(vm.CalendarOptions, calendar, [], []);
+
+        var group = new WinoSettingsGroup(Ctx, Translator.Mobile_ThemeEditor_Colors);
+        group.Add(presetCard);
+        group.Add(systemCard);
+        group.Add(accentCard);
+        group.Add(baseColors);
+        group.Add(surfaces);
+        group.Add(calendar);
+        return group;
     }
 
     /// <summary>A preset's swatch: half its light colour, half its dark colour.</summary>

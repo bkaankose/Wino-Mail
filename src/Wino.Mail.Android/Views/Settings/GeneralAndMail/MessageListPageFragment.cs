@@ -3,6 +3,7 @@ using Wino.Presentation.Android;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Controls.Android.Settings;
 using Wino.Mail.ViewModels;
 
 namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
@@ -10,7 +11,7 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 /// <summary>
 /// Message list in the Windows MessageListPage sections. The phone list has one row density and no pointer, so density
 /// and hover actions are unavailable (SettingAvailability: MailListDensity, HoverActions). A settings page is a list of
-/// titles (owner, 15 Oct 2026), so the Windows live preview row, which is not a setting, is not shown.
+/// titles. The live preview row (design MessageList) sits at the top and follows the sender picture and preview switches.
 /// </summary>
 public sealed class MessageListPageFragment : SettingsPageFragment<MessageListPageViewModel>
 {
@@ -18,6 +19,11 @@ public sealed class MessageListPageFragment : SettingsPageFragment<MessageListPa
     {
         var vm = VM;
         var p = vm.PreferencesService;
+
+        var preview = new WinoSettingsMailPreview(Ctx);
+        Bind.Bind(p, nameof(p.IsShowSenderPicturesEnabled), s => s.IsShowSenderPicturesEnabled, on => preview.ShowPicture(on));
+        Bind.Bind(p, nameof(p.IsShowPreviewEnabled), s => s.IsShowPreviewEnabled, on => preview.ShowPreview(on));
+        Add(preview, fullWidth: true);
 
         AddGroup(Translator.Mobile_MessageList_Rows,
             Card(Translator.Mobile_MessageList_SenderPictures, null, WinoIconGlyph.Person,

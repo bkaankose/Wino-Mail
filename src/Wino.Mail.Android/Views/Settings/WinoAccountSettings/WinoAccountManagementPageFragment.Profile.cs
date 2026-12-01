@@ -10,27 +10,31 @@ using Wino.Presentation.Android;
 namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 
 /// <summary>
-/// Signed-in state: the profile card (photo with its options, name with rename, email, save status, Change password and
-/// Sign out), then the add-ons and the management sections from the other partials.
+/// Signed-in state: the profile surface (photo with its options, name with rename, email and save status), then the
+/// rows from the other partials.
 /// </summary>
 public sealed partial class WinoAccountManagementPageFragment
 {
+    /// <summary>
+    /// Signed in (design Wino Account page): the identity surface, then Change password, the add-ons, Sign out and the
+    /// account deletion row.
+    /// </summary>
     private View SignedInPanel()
     {
+        var vm = VM;
         var panel = Panel();
         AddTo(panel, ProfileCard());
-        AddTo(panel, SectionHeader(Translator.WinoAccount_Management_AddOnsSectionHeader,
-            LinkButton(Translator.WinoAccount_Management_RefreshPurchases, VM.RefreshPurchasesCommand)));
-        foreach (var view in AddOnCards()) AddTo(panel, view);
-        AddTo(panel, SectionHeader(Translator.WinoAccount_Management_ManagementSectionHeader));
-        foreach (var view in SyncCards()) AddTo(panel, view);
+        AddTo(panel, Group(null, CommandCard(Translator.WinoAccount_ChangePassword_Title, null, WinoIconGlyph.Key, vm.ChangePasswordCommand)));
+        AddTo(panel, AddOnsGroup());
+        AddTo(panel, Group(null, ActionCard(Translator.WinoAccount_Management_SignOutTitle, vm.SignOutCommand)));
+        AddTo(panel, ManagementGroup());
         return panel;
     }
 
     /// <summary>
     /// Windows account header: the photo is replaced in place (tapping the picture, which carries the pencil badge,
     /// opens Change photo / Remove photo), the name has its own rename button, and save results show under the email
-    /// address. On phone width Change password and Sign out move under the identity.
+    /// address. Change password and Sign out are rows under the identity.
     /// </summary>
     private View ProfileCard()
     {
@@ -120,11 +124,9 @@ public sealed partial class WinoAccountManagementPageFragment
         top.AddView(identity, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1) { MarginStart = WinoTokens.Px(context, Resource.Dimension.wino_space_l) });
 
         var busyIndicator = BusySpinner(vm, nameof(vm.IsBusy), s => s.IsBusy);
-        var changePassword = Bind.Button(Translator.WinoAccount_ChangePassword_Title, vm.ChangePasswordCommand);
-        var signOut = Bind.Button(Translator.WinoAccount_Management_SignOutTitle, vm.SignOutCommand);
-        var actions = IntelligenceViews.Flow(context, [changePassword, signOut, busyIndicator], Resource.Dimension.wino_space_s);
+        identity.AddView(busyIndicator);
 
-        var stack = Stack(Resource.Dimension.wino_space_l, top, actions);
+        var stack = Stack(Resource.Dimension.wino_space_l, top);
         return Surface(stack, Resource.Dimension.wino_space_xl, Resource.Dimension.wino_radius_large);
     }
 

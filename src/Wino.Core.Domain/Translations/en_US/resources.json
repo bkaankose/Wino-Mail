@@ -6685,6 +6685,12 @@
   "Mobile_Aliases_Empty": "No aliases yet. This account sends from its own address.",
   "Mobile_Aliases_ReplyTo": "Reply-to",
   "Mobile_CalendarAccount_Sync": "Sync",
+  "Mobile_WinoAccount_WhatYouGet": "What you get",
+  "Mobile_WinoAccount_BenefitsFooter": "Your mail and passwords never reach a Wino Account.",
+  "Mobile_MessageList_PreviewSample": "I have finished the table of operations and…",
+  "Mobile_MessageList_PreviewSubject": "Notes on the engine",
+  "Mobile_SmartMailbox_DeviceFooter": "Labels and summaries stay on this device.",
+  "Mobile_SmartLabels_Footer": "Indexed accounts get smart labels and appear in the briefing.",
   "Mobile_MessageList_WorkFooter": "Work has its own swipe actions.",
   "Mobile_Rendering_FollowTheme": "Follow theme",
   "Mobile_Rendering_AdaptingColors": "Adapting colors",
@@ -6740,5 +6746,13 @@
   "Mobile_Intelligence_PrivacyFooter": "Off stops Intelligence for every mailbox.",
   "Mobile_Intelligence_Languages": "Languages",
   "Mobile_Intelligence_PrivacyPolicy": "Privacy policy",
-  "Mobile_Intelligence_SmartLabels": "Smart Labels and Daily Briefing"
+  "Mobile_Intelligence_SmartLabels": "Smart Labels and Daily Briefing",
+  "Mobile_Intelligence_TranslateTo": "Translate to",
+  "Mobile_Intelligence_SummarizeIn": "Summarize in",
+  "Mobile_Intelligence_LanguagesHeader": "Languages",
+  "Mobile_Themes_Show": "Show",
+  "Mobile_ThemeEditor_Colors": "Colors",
+  "Mobile_ThemeEditor_BaseColors": "Base colors",
+  "Mobile_ThemeEditor_Default": "Default",
+  "Mobile_ThemeEditor_Changed": "{0} changed"
 }

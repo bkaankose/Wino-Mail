@@ -17,8 +17,17 @@ namespace Wino.Mail.Android.Views.Settings.Personalization;
 /// with Retry, the current theme with "Create custom theme", the All/Dark/Light/Both/Custom/Online filter and the theme
 /// grid. Tapping a tile applies its theme live; custom tiles carry Edit, and a long press offers Edit and Delete.
 /// </summary>
-public sealed class ApplicationThemeGalleryPageFragment : SettingsPageFragment<ApplicationThemeGalleryPageViewModel>
+public sealed class ApplicationThemeGalleryPageFragment : SettingsPageFragment<ApplicationThemeGalleryPageViewModel>, ISettingsPageBarSource
 {
+    public string? BarActionTitle => Translator.ApplicationThemeGallery_Create;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.Add;
+
+    public void InvokeBarAction()
+    {
+        if (VM.CreateThemeCommand.CanExecute(null)) VM.CreateThemeCommand.Execute(null);
+    }
+
     private readonly List<(AppThemeBase Theme, ThemeTileView Tile)> _tiles = [];
     private ThemeGridLayout? _grid;
     private bool _reloadPending;
@@ -49,9 +58,7 @@ public sealed class ApplicationThemeGalleryPageFragment : SettingsPageFragment<A
         // The current theme is a list item (its preview, name and compatibility); Create custom theme is an action row.
         var currentCard = Card(string.Empty, null);
         currentCard.LeadingView = preview;
-        var create = ActionCard(Translator.ApplicationThemeGallery_Create, vm.CreateThemeCommand);
-        Bind.Visible(create, vm, nameof(vm.IsCreateThemeVisible), s => s.IsCreateThemeVisible);
-        AddGroup(Translator.ApplicationThemeGallery_CurrentTheme, currentCard, create);
+        AddGroup(Translator.ApplicationThemeGallery_CurrentTheme, currentCard);
         Bind.Bind(vm, nameof(vm.CurrentTheme), s => s.CurrentTheme, theme =>
         {
             preview.Show(theme);
@@ -60,15 +67,12 @@ public sealed class ApplicationThemeGalleryPageFragment : SettingsPageFragment<A
             SyncSelection();
         });
 
-        // Filter (scrolls sideways on a phone).
-        var filter = Bind.Segmented(vm,
-            [Translator.ApplicationThemeGallery_All, Translator.ApplicationThemeGallery_Dark, Translator.ApplicationThemeGallery_Light,
-             Translator.ApplicationThemeGallery_Both, Translator.ApplicationThemeGallery_Custom, Translator.ApplicationThemeGallery_Online],
-            nameof(vm.SelectedFilterIndex), s => s.SelectedFilterIndex, (s, value) => s.SelectedFilterIndex = value, fillWidth: false);
-        filter.ContentDescription = Translator.ApplicationThemeGallery_Title;
-        var filterScroll = new HorizontalScrollView(Ctx) { HorizontalScrollBarEnabled = false };
-        filterScroll.AddView(filter);
-        Add(filterScroll);
+        // One menu over the local filters; Online returns with its content (the ViewModel index stays in place).
+        string[] filters = [Translator.ApplicationThemeGallery_All, Translator.ApplicationThemeGallery_Dark, Translator.ApplicationThemeGallery_Light,
+            Translator.ApplicationThemeGallery_Both, Translator.ApplicationThemeGallery_Custom];
+        var filter = Card(Translator.Mobile_Themes_Show, null, WinoIconGlyph.None,
+            Bind.PopUp(vm, filters, nameof(vm.SelectedFilterIndex), s => s.SelectedFilterIndex, (s, value) => s.SelectedFilterIndex = value));
+        AddGroup(null, filter);
 
         var spinner = new CircularProgressIndicator(Ctx) { Indeterminate = true, IndicatorSize = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_xl) };
         var loading = Row(spinner, Caption(Translator.ApplicationThemeGallery_Loading));
