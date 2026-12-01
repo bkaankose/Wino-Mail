@@ -155,6 +155,7 @@ public sealed partial class MailFilterEditorPageFragment : SettingsPageFragment<
         group.Add(match);
 
         _conditionRows = AccountSettingsParts.VColumn(Ctx);
+        WinoTokens.Pad(_conditionRows, Resource.Dimension.wino_space_m, 0, Resource.Dimension.wino_space_m, 0);
         group.AddFlush(_conditionRows);
         var add = Bind.Button(Translator.MailFilterEditor_AddCondition, vm.AddCondition, icon: WinoIconGlyph.Add);
         group.Add(Row(add));
@@ -174,6 +175,7 @@ public sealed partial class MailFilterEditorPageFragment : SettingsPageFragment<
         Bind.Visible(exclusive, vm, nameof(vm.IsWinoManaged), s => s.IsWinoManaged);
 
         _actionRows = AccountSettingsParts.VColumn(Ctx);
+        WinoTokens.Pad(_actionRows, Resource.Dimension.wino_space_m, 0, Resource.Dimension.wino_space_m, 0);
         group.AddFlush(_actionRows);
 
         var add = Bind.Button(Translator.MailFilterEditor_AddAction, vm.AddAction, icon: WinoIconGlyph.Add);
