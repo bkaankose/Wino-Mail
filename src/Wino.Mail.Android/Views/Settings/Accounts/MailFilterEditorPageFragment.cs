@@ -144,76 +144,37 @@ public sealed partial class MailFilterEditorPageFragment : SettingsPageFragment<
     /// A bordered block with a tinted header band (badge, title, optional control under them) over a raised body, the
     /// Windows WHEN / THEN containers.
     /// </summary>
-    private (View Block, LinearLayout Body) RuleBlock(string badge, string title, Color tone, View? trailing)
-    {
-        var badgeLabel = AccountSettingsParts.Label(Ctx, badge, WinoTextStyle.CaptionStrong, WinoTokens.Color(Ctx, Resource.Color.wino_on_badge), maxLines: 1);
-        WinoTokens.Pad(badgeLabel, Resource.Dimension.wino_space_sm, Resource.Dimension.wino_space_3xs, Resource.Dimension.wino_space_sm, Resource.Dimension.wino_space_3xs);
-        badgeLabel.Background = AccountSettingsParts.Surface(Ctx, tone, null, Resource.Dimension.wino_radius_small);
-        var titleLabel = Text(title, WinoTextStyle.BodyStrong);
-        if (OperatingSystem.IsAndroidVersionAtLeast(28)) titleLabel.AccessibilityHeading = true;
-        var headerRow = AccountSettingsParts.HRow(Ctx);
-        headerRow.AddView(badgeLabel);
-        headerRow.AddView(titleLabel, AccountSettingsParts.RowItem(Ctx, weight: 1, marginStart: Resource.Dimension.wino_space_m));
-        var header = Stack(Resource.Dimension.wino_space_s, headerRow);
-        // The match-mode control sits under the badge at phone width (trailing on the Mac).
-        if (trailing is not null) AddTo(header, trailing, Resource.Dimension.wino_space_s);
-        WinoTokens.Pad(header, Resource.Dimension.wino_space_ml, Resource.Dimension.wino_space_sm, Resource.Dimension.wino_space_ml, Resource.Dimension.wino_space_sm);
-        header.SetMinimumHeight(WinoTokens.Px(Ctx, Resource.Dimension.wino_size_touch));
-        header.Background = Corners(WinoColors.WithAlpha(tone, 0.09), top: true);
-
-        var body = AccountSettingsParts.VColumn(Ctx);
-        WinoTokens.Pad(body, Resource.Dimension.wino_space_m, Resource.Dimension.wino_space_m, Resource.Dimension.wino_space_m, Resource.Dimension.wino_space_ml);
-        body.Background = Corners(AccountSettingsParts.RowFill(Ctx), top: false);
-
-        var block = AccountSettingsParts.VColumn(Ctx);
-        var inset = Resource.Dimension.wino_space_hairline;
-        WinoTokens.Pad(block, inset, inset, inset, inset);
-        block.Background = AccountSettingsParts.Surface(Ctx, Color.Transparent, WinoColors.ZoneStroke(Ctx), Resource.Dimension.wino_radius_large);
-        block.AddView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        block.AddView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        block.ContentDescription = $"{badge} {title}";
-        return (block, body);
-    }
-
-    private GradientDrawable Corners(Color fill, bool top)
-    {
-        // The block's radius less its hairline inset, so the bands follow the outline.
-        var radius = WinoTokens.PxF(Ctx, Resource.Dimension.wino_radius_large) - WinoTokens.PxF(Ctx, Resource.Dimension.wino_space_hairline);
-        var drawable = new GradientDrawable();
-        drawable.SetColor(fill);
-        drawable.SetCornerRadii(top ? [radius, radius, radius, radius, 0, 0, 0, 0] : [0, 0, 0, 0, radius, radius, radius, radius]);
-        return drawable;
-    }
-
-    private View WhenBlock()
+    /// <summary>The "If" section: the match mode, the condition rows and Add condition (spec filter-edit).</summary>
+    private WinoSettingsGroup WhenBlock()
     {
         var vm = VM;
+        var group = new WinoSettingsGroup(Ctx, Translator.Mobile_FilterEdit_IfHeader);
         var match = Bind.Segmented(vm, [Translator.MailFilterEditor_MatchAll, Translator.MailFilterEditor_MatchAny],
             nameof(vm.SelectedMatchModeIndex), s => s.SelectedMatchModeIndex, (s, v) => s.SelectedMatchModeIndex = v);
         match.ContentDescription = Translator.MailFilterEditor_Match;
-        var (block, body) = RuleBlock(Translator.MailFilterEditor_WhenBadge, Translator.MailFilterEditor_WhenTitle, WinoColors.Accent(Ctx), match);
+        group.Add(match);
 
         _conditionRows = AccountSettingsParts.VColumn(Ctx);
-        AccountSettingsParts.AddStretched(body, _conditionRows);
+        group.Add(_conditionRows);
         var add = Bind.Button(Translator.MailFilterEditor_AddCondition, vm.AddCondition, icon: WinoIconGlyph.Add);
-        AccountSettingsParts.AddStretched(body, Row(add), Resource.Dimension.wino_space_s);
+        group.Add(Row(add));
 
         Bind.Collection(vm.Conditions, QueueConditionsRebuild);
-        return block;
+        return group;
     }
 
-    private View ThenBlock()
+    /// <summary>The "Then" section: the exclusive-action note, the action rows, Add action and the footer (spec filter-edit).</summary>
+    private WinoSettingsGroup ThenBlock()
     {
         var vm = VM;
-        var (block, body) = RuleBlock(Translator.MailFilterEditor_ThenBadge, Translator.MailFilterEditor_ThenTitle, WinoColors.Success(Ctx), null);
+        var group = new WinoSettingsGroup(Ctx, Translator.Mobile_FilterEdit_ThenHeader, Translator.Mobile_FilterEdit_ThenFooter);
 
         var exclusive = InfoBar(WinoInfoBarSeverity.Informational, Translator.MailFilterEditor_ExclusiveActionTitle, Translator.MailFilterEditor_ExclusiveActionDescription);
-        AccountSettingsParts.AddStretched(body, exclusive);
-        ((LinearLayout.LayoutParams)exclusive.LayoutParameters!).BottomMargin = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_s);
+        group.Add(exclusive);
         Bind.Visible(exclusive, vm, nameof(vm.IsWinoManaged), s => s.IsWinoManaged);
 
         _actionRows = AccountSettingsParts.VColumn(Ctx);
-        AccountSettingsParts.AddStretched(body, _actionRows);
+        group.Add(_actionRows);
 
         var add = Bind.Button(Translator.MailFilterEditor_AddAction, vm.AddAction, icon: WinoIconGlyph.Add);
         var hint = Caption(string.Empty);
@@ -225,10 +186,10 @@ public sealed partial class MailFilterEditorPageFragment : SettingsPageFragment<
             hint.Visibility = vm.CanAddAction || exclusiveAction is null ? ViewStates.Gone : ViewStates.Visible;
         }
         Bind.Bind(vm, nameof(vm.CanAddAction), s => s.CanAddAction, _ => UpdateAddAction());
-        AccountSettingsParts.AddStretched(body, Stack(Resource.Dimension.wino_space_s, Row(add), hint), Resource.Dimension.wino_space_s);
+        group.Add(Stack(Resource.Dimension.wino_space_s, Row(add), hint));
 
         Bind.Collection(vm.Actions, QueueActionsRebuild);
-        return block;
+        return group;
     }
 
     /// <summary>The live natural-language summary under the blocks (Windows SubtleFillColorSecondary strip).</summary>
