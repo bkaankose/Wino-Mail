@@ -87,6 +87,7 @@ public sealed class WinoSettingsRow : UIView
         _body = WinoLayout.VStack(8, _line);
         _body.Alignment = UIStackViewAlignment.Fill;
         WinoLayout.Fill(_body, this, WinoSettingsStyle.RowVerticalInset, WinoSettingsStyle.SideInset, WinoSettingsStyle.RowVerticalInset, WinoSettingsStyle.SideInset);
+        _trailingBox.WidthAnchor.ConstraintLessThanOrEqualTo(WidthAnchor, 0.5f).Active = true;
 
         var minimumHeight = HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)WinoSettingsStyle.RowMinHeight);
         minimumHeight.Priority = 999;
