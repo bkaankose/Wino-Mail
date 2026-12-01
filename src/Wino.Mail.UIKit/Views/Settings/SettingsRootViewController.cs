@@ -33,6 +33,8 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
     private SearchUpdater? _searchUpdater;
     private bool? _lastCanAccessIntelligence;
 
+    private const double ContentMaxWidth = 836;
+
     public override void LoadView()
     {
         Title = Translator.MenuSettings;
@@ -103,6 +105,13 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
     [System.Runtime.Versioning.SupportedOSPlatformGuard("ios26.0")]
     [System.Runtime.Versioning.SupportedOSPlatformGuard("maccatalyst26.0")]
     private static bool UsesToolbarSearch => OperatingSystem.IsIOSVersionAtLeast(26);
+
+    public override void ViewDidLayoutSubviews()
+    {
+        base.ViewDidLayoutSubviews();
+        var side = System.Math.Max(16, (_table.Bounds.Width - ContentMaxWidth) / 2);
+        _table.DirectionalLayoutMargins = new NSDirectionalEdgeInsets(0, (nfloat)side, 0, (nfloat)side);
+    }
 
     public override void ViewWillAppear(bool animated)
     {
