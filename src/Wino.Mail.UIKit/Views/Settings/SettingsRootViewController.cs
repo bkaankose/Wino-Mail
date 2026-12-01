@@ -162,22 +162,43 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
         /// <summary>Leading padding plus the glyph column and its gap: separators start at the row text.</summary>
         private const double TextInset = 16 + WinoSettingsStyle.TileSize + 12;
 
-        public List<SettingsCatalogSection> Sections { get; set; } = [];
+        private List<SettingsCatalogSection> _sections = [];
+        private string? _query;
+        private List<SettingsCatalogSection> _visible = [];
+
+        public List<SettingsCatalogSection> Sections
+        {
+            get => _sections;
+            set { _sections = value; RebuildVisible(); }
+        }
+
         public MailAccountsCardCell MailAccounts { get; } = new();
-        public string? Query { get; set; }
+
+        public string? Query
+        {
+            get => _query;
+            set { _query = value; RebuildVisible(); }
+        }
+
         public Action<SettingsCatalogEntry>? Selected { get; set; }
 
         private bool IsSearching => !string.IsNullOrWhiteSpace(Query);
 
-        private List<SettingsCatalogSection> Visible
-            => IsSearching ? [new SettingsCatalogSection(null, catalog.Search(Query ?? string.Empty))] : Sections;
+        /// <summary>The sections the table reads. A snapshot, so the counts the table asks for never disagree with the rows it reads.</summary>
+        private List<SettingsCatalogSection> Visible => _visible;
+
+        private void RebuildVisible()
+            => _visible = IsSearching ? [new SettingsCatalogSection(null, catalog.Search(Query ?? string.Empty))] : _sections;
+
+        private SettingsCatalogSection? SectionAt(nint section)
+            => section >= 0 && section < Visible.Count ? Visible[(int)section] : null;
 
         public override nint NumberOfSections(UITableView tableView) => Visible.Count;
 
-        public override nint RowsInSection(UITableView tableView, nint section) => Visible[(int)section].Entries.Count;
+        public override nint RowsInSection(UITableView tableView, nint section) => SectionAt(section)?.Entries.Count ?? 0;
 
         public override nfloat GetHeightForHeader(UITableView tableView, nint section)
-            => (nfloat)(string.IsNullOrEmpty(Visible[(int)section].Title) ? UntitledHeaderHeight : UITableView.AutomaticDimension);
+            => (nfloat)(string.IsNullOrEmpty(SectionAt(section)?.Title) ? UntitledHeaderHeight : UITableView.AutomaticDimension);
 
         /// <summary>
         /// 44pt rows (iOS 26 cells otherwise grow past the inset-grouped density). Search results with a description,
@@ -199,7 +220,7 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
         /// <summary>The 13pt secondary section title at the foot of the gap between groups, aligned with the row text.</summary>
         public override UIView? GetViewForHeader(UITableView tableView, nint section)
         {
-            var title = Visible[(int)section].Title;
+            var title = SectionAt(section)?.Title;
             if (string.IsNullOrEmpty(title)) return null;
             var label = WinoStyle.Label(title, WinoSettingsStyle.GroupHeader, WinoStyle.SecondaryText, 0);
             label.AccessibilityTraits = UIAccessibilityTrait.Header;
