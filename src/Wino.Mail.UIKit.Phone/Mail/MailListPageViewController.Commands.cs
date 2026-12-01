@@ -43,8 +43,8 @@ public sealed partial class MailListPageViewController
     {
         _filterBarItem = PhoneBarItems.MenuButton(WinoIconGlyph.Filter, Translator.Accessibility_FilterMessages, _filterButton.Menu ?? UIMenu.Create([]));
         _selectBarItem = PhoneBarItems.Button(WinoIconGlyph.CheckmarkCircle, Translator.Buttons_Multiselect, () => ViewModel.IsMultiSelectionModeEnabled = true);
-        _cancelItem = new UIBarButtonItem(Translator.Buttons_Cancel, UIBarButtonItemStyle.Plain, (_, _) => ViewModel.IsMultiSelectionModeEnabled = false);
-        _selectAllItem = new UIBarButtonItem(Translator.MacOSMenu_SelectAll, UIBarButtonItemStyle.Plain, (_, _) => ToggleSelectAll());
+        _cancelItem = PhoneBarItems.Button(WinoIconGlyph.Dismiss, Translator.Buttons_Cancel, () => ViewModel.IsMultiSelectionModeEnabled = false);
+        _selectAllItem = PhoneBarItems.Button(WinoIconGlyph.SelectAll, Translator.MacOSMenu_SelectAll, ToggleSelectAll);
         var more = PhoneBarItems.RowButton(WinoIconGlyph.More, Translator.More, null);
         more.Menu = UIMenu.Create([UIDeferredMenuElement.CreateUncached(completion => completion(SelectionMenuElements(ViewModel.SelectedItems.ToArray())))]);
         _editButtons =
@@ -77,8 +77,8 @@ public sealed partial class MailListPageViewController
         if (_selectionMode)
         {
             NavigationItem.SetHidesBackButton(true, true);
-            NavigationItem.SetRightBarButtonItems([_cancelItem], true);
-            NavigationItem.SetLeftBarButtonItems([_selectAllItem], true);
+            NavigationItem.SetLeftBarButtonItems([_cancelItem], true);
+            NavigationItem.SetRightBarButtonItems([_selectAllItem], true);
         }
         else
         {
@@ -126,7 +126,12 @@ public sealed partial class MailListPageViewController
     {
         bool any = ViewModel.SelectedItemsCount > 0;
         foreach (var button in _editButtons) button.Enabled = any;
-        if (_selectAllItem is not null) _selectAllItem.Title = ViewModel.IsAllItemsSelected && any ? Translator.Buttons_UnselectAll : Translator.MacOSMenu_SelectAll;
+        if (_selectAllItem is not null)
+        {
+            bool allSelected = any && ViewModel.IsAllItemsSelected;
+            _selectAllItem.AccessibilityLabel = allSelected ? Translator.Buttons_UnselectAll : Translator.MacOSMenu_SelectAll;
+            _selectAllItem.TintColor = allSelected ? WinoStyle.Accent : null;
+        }
     }
 
     /// <summary>The table's multiple-selection interaction (two-finger pan) began: enter edit mode keeping its selection.</summary>

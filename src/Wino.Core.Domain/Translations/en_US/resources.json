@@ -6483,6 +6483,8 @@
   "Mobile_Reader_RecipientSummaryTwo": "to {0} and {1}",
   "Mobile_Reader_RecipientSummaryMore": "to {0}, {1} and {2} more",
   "Mobile_Reader_Date": "Date",
+  "Mobile_MailList_SelectedCount": "{0} selected",
+  "Mobile_MailList_SelectPrompt": "Select messages",
   "Mobile_MessageList_Actions": "Actions",
   "Mobile_MessageList_Grouping": "Grouping",
   "Mobile_MessageList_Inbox": "Inbox",

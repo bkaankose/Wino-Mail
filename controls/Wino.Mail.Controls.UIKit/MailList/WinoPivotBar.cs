@@ -46,6 +46,9 @@ public sealed class WinoPivotBar : UIView
         }
     }
 
+    /// <summary>Titles as "Focused 2" with no brackets, and no number when the count is zero (the iPhone list).</summary>
+    public bool PlainCounts { get; set; }
+
     public int SelectedIndex
     {
         get => (int)_segments.SelectedSegment;
@@ -56,9 +59,11 @@ public sealed class WinoPivotBar : UIView
     {
         _segments.RemoveAllSegments();
         for (int index = 0; index < items.Count; index++)
-            _segments.InsertSegment(WinoControlText.WithCount(items[index].Title, items[index].Count), index, false);
+            _segments.InsertSegment(PlainCounts ? PlainTitle(items[index]) : WinoControlText.WithCount(items[index].Title, items[index].Count), index, false);
         SelectedIndex = selectedIndex;
     }
+
+    private static string PlainTitle(WinoPivotItem item) => item.Count > 0 ? $"{item.Title} {item.Count}" : item.Title;
 
     private void SegmentChanged(object? sender, EventArgs args)
     {

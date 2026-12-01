@@ -162,7 +162,7 @@ public sealed partial class MailListPageViewController : WinoViewController<Mail
         if (!IsViewLoaded) return;
         // NavigationItem.Title, not Title: the list is the Mail stack's root, and its Title would rename the Mail tab.
         var folder = ViewModel.ActiveFolder?.FolderName ?? Translator.IOS_MailboxesTitle;
-        var selection = ViewModel.SelectedItemsCount > 0 ? string.Format(Translator.MailsSelected, ViewModel.SelectedItemsCount) : Translator.NoMailSelected;
+        var selection = ViewModel.SelectedItemsCount > 0 ? string.Format(Translator.Mobile_MailList_SelectedCount, ViewModel.SelectedItemsCount) : Translator.Mobile_MailList_SelectPrompt;
         // Beside the item zone the count shows there; the 400pt list bar keeps the folder name, which fits beside its buttons.
         if (NavigationController is ModeStackController { Pairing: { } pairing })
         {

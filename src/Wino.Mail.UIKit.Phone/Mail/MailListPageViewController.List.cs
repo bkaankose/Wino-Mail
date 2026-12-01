@@ -31,7 +31,7 @@ public sealed partial class MailListPageViewController
     private readonly Dictionary<string, string> _sectionTitles = new(StringComparer.Ordinal);
     private readonly HashSet<string> _backFromSnoozeSections = new(StringComparer.Ordinal);
     private readonly HashSet<string> _selectionKeys = new(StringComparer.Ordinal);
-    private readonly WinoPivotBar _pivotBar = new() { FillsWidth = true };
+    private readonly WinoPivotBar _pivotBar = new() { PlainCounts = true };
     private readonly UIButton _filterButton = new(UIButtonType.System) { ShowsMenuAsPrimaryAction = true, TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly UIButton _emptyFolderButton = new(UIButtonType.System) { Hidden = true, TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly UIButton _selectButton = new(UIButtonType.System) { TranslatesAutoresizingMaskIntoConstraints = false };
@@ -84,22 +84,30 @@ public sealed partial class MailListPageViewController
         // Header: the Focused/Other pivot as a segmented control, Empty folder (Junk) and the filter and sort pull-down.
         _pivotBar.SelectionChanged += (_, index) => PivotClicked(index);
         var filterConfiguration = UIButtonConfiguration.GrayButtonConfiguration;
-        filterConfiguration.ButtonSize = UIButtonConfigurationSize.Small;
-        filterConfiguration.Image = WinoIcons.TemplateImage(WinoIconGlyph.Filter, 14);
-        filterConfiguration.ImagePadding = 4;
+        filterConfiguration.CornerStyle = UIButtonConfigurationCornerStyle.Capsule;
+        filterConfiguration.Image = WinoIcons.TemplateImage(WinoIconGlyph.Filter, 17);
+        filterConfiguration.ImagePadding = 6;
+        filterConfiguration.ContentInsets = new NSDirectionalEdgeInsets(6, 12, 6, 12);
+        filterConfiguration.TitleTextAttributesTransformer = attributes =>
+        {
+            attributes[UIStringAttributeKey.Font] = WinoStyle.Scaled(15, UIFontWeight.Medium);
+            return attributes;
+        };
         _filterButton.Configuration = filterConfiguration;
+        _filterButton.HeightAnchor.ConstraintEqualTo((nfloat)36).Active = true;
         WinoAccessibility.Label(_filterButton, Translator.Accessibility_FilterMessages);
         WinoLayout.Priorities(_filterButton, UILayoutConstraintAxis.Horizontal, 1000, 1000);
         var emptyConfiguration = UIButtonConfiguration.PlainButtonConfiguration;
-        emptyConfiguration.Image = WinoIcons.TemplateImage(WinoIconGlyph.EmptyFolder, 18);
+        emptyConfiguration.Image = WinoIcons.TemplateImage(WinoIconGlyph.EmptyFolder, 24);
+        emptyConfiguration.ContentInsets = new NSDirectionalEdgeInsets(10, 10, 10, 10);
         _emptyFolderButton.Configuration = emptyConfiguration;
         WinoAccessibility.Label(_emptyFolderButton, Translator.FolderOperation_Empty);
         _emptyFolderButton.PrimaryActionTriggered += (_, _) => Observe(ViewModel.EmptyFolderCommand.ExecuteAsync(null));
         WinoLayout.Priorities(_emptyFolderButton, UILayoutConstraintAxis.Horizontal, 1000, 1000);
         // The select button enters edit mode (Windows multi-select toggle).
         var selectConfiguration = UIButtonConfiguration.PlainButtonConfiguration;
-        selectConfiguration.Image = WinoIcons.TemplateImage(WinoIconGlyph.CheckmarkCircle, 20);
-        selectConfiguration.ContentInsets = new NSDirectionalEdgeInsets(6, 6, 6, 6);
+        selectConfiguration.Image = WinoIcons.TemplateImage(WinoIconGlyph.CheckmarkCircle, 24);
+        selectConfiguration.ContentInsets = new NSDirectionalEdgeInsets(10, 10, 10, 10);
         _selectButton.Configuration = selectConfiguration;
         WinoAccessibility.Label(_selectButton, Translator.Buttons_Multiselect);
         _selectButton.PrimaryActionTriggered += (_, _) => ViewModel.IsMultiSelectionModeEnabled = true;
