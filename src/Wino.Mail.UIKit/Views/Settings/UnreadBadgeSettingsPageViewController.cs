@@ -10,24 +10,22 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// Unread badges: per-account contribution to the app badge and launch behaviour (Windows UnreadBadgeSettingsPage).
-/// Each account card keeps its switch trailing; the unread count and Configure sit under the text on phone width.
+/// Unread badges (design/pages.js "unread-badges"): an intro, one switch per account that counts toward the app icon
+/// badge, and one row per account that opens its badge page (Windows UnreadBadgeSettingsPage).
 /// </summary>
 public sealed class UnreadBadgeSettingsPageViewController(UnreadBadgeSettingsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<UnreadBadgeSettingsPageViewModel>(viewModel, dispatcher, logger)
 {
-    private readonly WinoSettingsGroup _accounts = new(Translator.UnreadBadges_Accounts_Title, Translator.UnreadBadges_Accounts_Description);
+    private readonly WinoSettingsGroup _countOnIcon = new(Translator.Mobile_UnreadBadges_CountOnIcon, Translator.Mobile_UnreadBadges_CountFooter);
+    private readonly WinoSettingsGroup _perAccount = new(Translator.Mobile_UnreadBadges_PerAccount);
     private BindingScope? _rowScope;
 
     protected override void BuildPage()
     {
         var vm = ViewModel;
-        // Opening the counted folder at launch needs a taskbar or Dock badge (not mobile).
-        if (vm.IsLaunchNavigationAvailable)
-            AddSection(null, Translator.IOS_SettingsHint_BadgeLaunch,
-                Card(Translator.UnreadBadges_Launch_Title, null, WinoIconGlyph.Open,
-                    Bind.Switch(vm, nameof(vm.IsLaunchNavigationEnabled), s => s.IsLaunchNavigationEnabled, (s, v) => s.IsLaunchNavigationEnabled = v, Translator.UnreadBadges_Launch_Title)));
-        Add(_accounts);
+        Intro(Translator.UnreadBadges_Title, Translator.Mobile_UnreadBadges_Text, WinoSettingsIllustration.Badge);
+        Add(_countOnIcon);
+        Add(_perAccount);
         Bind.Collection(vm.Accounts, RebuildAccounts);
     }
 
@@ -36,21 +34,19 @@ public sealed class UnreadBadgeSettingsPageViewController(UnreadBadgeSettingsPag
         _rowScope?.Dispose();
         _rowScope = Bindings.Own(new BindingScope());
         var rows = Bind.Child(_rowScope);
-        _accounts.Clear();
+        _countOnIcon.Clear();
+        _perAccount.Clear();
+
         foreach (var account in ViewModel.Accounts.ToList())
         {
-            // The row names the account and its badge rule; the pushed page keeps the switch and the count.
-            var card = new WinoSettingsCard(account.AccountName ?? string.Empty, null, WinoIconGlyph.Person,
-                rows.Switch(account, nameof(account.ContributesToTaskbar), a => a.ContributesToTaskbar, (a, v) => a.ContributesToTaskbar = v, Translator.UnreadBadges_Account_Contribute));
+            _countOnIcon.Add(rows.SwitchRow(account, account.AccountName ?? string.Empty, nameof(account.ContributesToTaskbar),
+                a => a.ContributesToTaskbar, (a, v) => a.ContributesToTaskbar = v));
 
-            var count = WinoStyle.Label(string.Format(Translator.UnreadBadges_Account_UnreadFormat, account.UnreadCount), WinoStyle.BodyStrong, WinoStyle.SecondaryText);
-            var configure = rows.Button(Translator.UnreadBadges_Account_Configure, ViewModel.ConfigureAccountCommand, () => account);
-            var footer = WinoLayout.HStack(WinoStyle.Space3, count, WinoLayout.Spacer(), configure);
-            footer.Alignment = UIStackViewAlignment.Center;
-            card.BottomContent = footer;
-            card.RowValueText = account.CountSourceDescription;
-            _accounts.Add(card);
+            var row = NavigationRow(account.AccountName ?? string.Empty, () => ViewModel.ConfigureAccountCommand.Execute(account),
+                string.Format(Translator.UnreadBadges_Account_UnreadFormat, account.UnreadCount));
+            _perAccount.Add(row);
         }
-        _accounts.Hidden = _accounts.RowCount == 0;
+        _countOnIcon.Hidden = _countOnIcon.RowCount == 0;
+        _perAccount.Hidden = _perAccount.RowCount == 0;
     }
 }

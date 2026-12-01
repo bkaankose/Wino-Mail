@@ -30,9 +30,7 @@ public sealed class CreateEmailTemplatePageViewController(
     private const double PreferredEditorHeight = 360;
 
     private WinoRichTextEditorView? _editor;
-    private UITextField? _nameField;
-    private UIButton? _save;
-    private UIButton? _delete;
+    private UIBarButtonItem? _save;
     private bool _busy;
     private bool _editorDisposed;
 
@@ -49,71 +47,24 @@ public sealed class CreateEmailTemplatePageViewController(
     {
         var vm = ViewModel;
 
-        // ---- Name and description ----
-        var nameField = Bind.TextField(vm, nameof(vm.TemplateName), s => s.TemplateName, (s, v) => s.TemplateName = v,
-            Translator.SettingsEmailTemplates_NamePlaceholder, 0);
-        WinoAccessibility.Label(nameField, Translator.SettingsEmailTemplates_NameTitle);
-        nameField.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)WinoStyle.MinimumHitTarget).Active = true;
-        nameField.ReturnKeyType = UIReturnKeyType.Next;
-        _nameField = nameField;
-        Add(StackedCard(Translator.SettingsEmailTemplates_NameTitle, Translator.SettingsEmailTemplates_NameDescription, WinoIconGlyph.Tag, nameField));
+        _save = BarButton(WinoIconGlyph.Save, Translator.Buttons_Save, () => Run(SaveAsync()));
 
-        var descriptionField = Bind.TextField(vm, nameof(vm.TemplateDescription), s => s.TemplateDescription, (s, v) => s.TemplateDescription = v,
-            Translator.SettingsEmailTemplates_DescriptionPlaceholder, 0);
-        WinoAccessibility.Label(descriptionField, Translator.SettingsEmailTemplates_DescriptionTitle);
-        descriptionField.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)WinoStyle.MinimumHitTarget).Active = true;
-        Add(StackedCard(Translator.SettingsEmailTemplates_DescriptionTitle, Translator.SettingsEmailTemplates_DescriptionDescription, WinoIconGlyph.Note, descriptionField));
-        Bind.OnActivated(nameField, () => descriptionField.BecomeFirstResponder(), UIControlEvent.EditingDidEndOnExit);
+        AddSection(null, null,
+            Bind.TextRow(vm, Translator.SettingsEmailTemplates_NameTitle, nameof(vm.TemplateName), s => s.TemplateName, (s, v) => s.TemplateName = v,
+                Translator.SettingsEmailTemplates_NamePlaceholder),
+            Bind.TextRow(vm, Translator.Mobile_Templates_Note, nameof(vm.TemplateDescription), s => s.TemplateDescription, (s, v) => s.TemplateDescription = v,
+                Translator.Mobile_Templates_Optional),
+            Bind.TextRow(vm, Translator.SettingsEmailTemplates_SubjectTitle, nameof(vm.TemplateSubject), s => s.TemplateSubject, (s, v) => s.TemplateSubject = v,
+                Translator.SettingsEmailTemplates_SubjectPlaceholder));
 
-        var subjectField = Bind.TextField(vm, nameof(vm.TemplateSubject), s => s.TemplateSubject, (s, v) => s.TemplateSubject = v,
-            Translator.SettingsEmailTemplates_SubjectPlaceholder, 0);
-        WinoAccessibility.Label(subjectField, Translator.SettingsEmailTemplates_SubjectTitle);
-        subjectField.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)WinoStyle.MinimumHitTarget).Active = true;
-        Add(StackedCard(Translator.SettingsEmailTemplates_SubjectTitle, Translator.SettingsEmailTemplates_SubjectDescription, WinoIconGlyph.Mail, subjectField));
+        var content = new WinoSettingsRow(string.Empty) { Detail = BuildEditor() };
+        AddSection(Translator.Mobile_Templates_Content, null, content);
 
-        // ---- Template content ----
-        var contentTitle = WinoStyle.Label(Translator.SettingsEmailTemplates_ContentTitle, WinoSettingsStyle.SectionTitle, WinoStyle.PrimaryText);
-        contentTitle.AccessibilityTraits = UIAccessibilityTrait.Header;
-        var contentDescription = WinoStyle.Label(Translator.SettingsEmailTemplates_ContentDescription, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        var contentHeader = WinoLayout.VStack(0, contentTitle, contentDescription);
-        contentHeader.Alignment = UIStackViewAlignment.Fill;
-        WinoLayout.Insets(contentHeader, 14, 4, 6, 0);
-        Add(contentHeader);
-        Add(BuildEditor());
-
-        // ---- Footer: Delete (existing only) and Save ----
-        var delete = SettingsBinder.CreateButton(Translator.Buttons_Delete, icon: WinoIconGlyph.Delete);
-        if (delete.Configuration is { } deleteStyle)
-        {
-            deleteStyle.BaseForegroundColor = WinoStyle.Critical;
-            deleteStyle.Image = WinoIcons.Image(WinoIconGlyph.Delete, 14, WinoStyle.Critical, Translator.Buttons_Delete);
-            delete.Configuration = deleteStyle;
-        }
-        WinoAccessibility.Label(delete, Translator.Buttons_Delete);
-        Bind.OnActivated(delete, () => Run(DeleteAsync()));
+        var delete = ActionRowFor(Translator.Mobile_Templates_Delete, () => Run(DeleteAsync()), destructive: true);
         Bind.Visible(delete, vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate);
-        _delete = delete;
+        AddSection(null, null, delete);
 
-        var save = SettingsBinder.CreateButton(Translator.Buttons_Save, primary: true, icon: WinoIconGlyph.Save);
-        Bind.OnActivated(save, () => Run(SaveAsync()));
-        EventHandler accentChanged = (_, _) =>
-        {
-            if (save.Configuration is not { } style) return;
-            style.BaseBackgroundColor = WinoStyle.Accent;
-            save.Configuration = style;
-        };
-        WinoStyle.AccentChanged += accentChanged;
-        Bindings.Own(new ActionDisposable(() => WinoStyle.AccentChanged -= accentChanged));
-        _save = save;
-
-        foreach (var button in new[] { delete, save })
-            button.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)WinoStyle.MinimumHitTarget).Active = true;
-        var footer = WinoLayout.HStack(WinoStyle.Space2, WinoLayout.Spacer(), delete, save);
-        footer.Alignment = UIStackViewAlignment.Center;
-        WinoLayout.Insets(footer, 8, 0, 0, 0);
-        Add(footer);
-
-        // The title and subtitle follow the name and whether the template already exists.
+        // The title follows the name and whether the template already exists.
         Bind.Bind(vm, nameof(vm.TemplateName), s => s.TemplateName, _ => PageTitleChanged?.Invoke(this, EventArgs.Empty));
         Bind.Bind(vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate, _ => PageTitleChanged?.Invoke(this, EventArgs.Empty));
         Refresh();
@@ -145,7 +96,6 @@ public sealed class CreateEmailTemplatePageViewController(
         await Dispatcher.ExecuteOnUIThread(() =>
         {
             dark = WinoTraits.IsDark(TraitCollection);
-            if (!ViewModel.IsExistingTemplate) _nameField?.BecomeFirstResponder();
         });
         await LoadEditorAsync(html, dark);
     }
@@ -168,7 +118,6 @@ public sealed class CreateEmailTemplatePageViewController(
     private void Refresh()
     {
         if (_save is { } save) save.Enabled = CanSave;
-        if (_delete is { } delete) delete.Enabled = !_busy;
     }
 
     /// <summary>The ViewModel validates the name (warning info bar), saves and goes back.</summary>

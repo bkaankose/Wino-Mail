@@ -114,6 +114,12 @@ public sealed class WinoSettingsPageIntro : UIView
     }
 
     /// <summary>The status chips under the sentence (Connected, a rule count), in the order given.</summary>
+    /// <summary>Replaces the feature name, for an intro whose title follows a setting (Privacy & security names the mode).</summary>
+    public void SetTitle(string title) => _title.Text = title;
+
+    /// <summary>Replaces the sentence under the title.</summary>
+    public void SetText(string text) => _text.Text = text;
+
     public void SetChips(params string[] chips)
     {
         foreach (var chip in _chips.ArrangedSubviews)

@@ -1,8 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using UIKit;
 using Wino.Core.Domain;
-using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
@@ -27,9 +25,8 @@ public sealed partial class EmailTemplatesPageViewController(
     IWinoLogger logger)
     : SettingsPageViewController<EmailTemplatesPageViewModel>(viewModel, dispatcher, logger)
 {
-    private readonly UIStackView _list = WinoLayout.VStack(WinoSettingsStyle.CardSpacing);
-    private readonly UIView _listHeader = new() { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
-    private UIView? _empty;
+    private readonly WinoSettingsGroup _templates = new();
+    private WinoSettingsPageIntro? _emptyIntro;
     private BindingScope? _rowScope;
     private bool _rebuildQueued;
     private bool _loaded;
@@ -40,19 +37,9 @@ public sealed partial class EmailTemplatesPageViewController(
         var create = BarButton(WinoIconGlyph.Add, Translator.SettingsEmailTemplates_NewTemplateTitle, ViewModel.CreateTemplate);
         create.AccessibilityHint = Translator.SettingsEmailTemplates_NewTemplateDescription;
 
-        var title = WinoStyle.Label(Translator.SettingsEmailTemplates_ListTitle, WinoSettingsStyle.SectionTitle, WinoStyle.PrimaryText);
-        title.AccessibilityTraits = UIAccessibilityTrait.Header;
-        WinoLayout.Fill(title, _listHeader, 8, 4, 6, 0);
-        Add(_listHeader);
-
-        _list.Alignment = UIStackViewAlignment.Fill;
-        _list.Hidden = true;
-        Add(_list);
-
-        var empty = EmptyState();
-        empty.Hidden = true;
-        _empty = Add(empty);
-
+        _emptyIntro = Intro(Translator.Mobile_Templates_EmptyTitle, Translator.Mobile_Templates_EmptyText, WinoSettingsIllustration.Empty);
+        _emptyIntro.Hidden = true;
+        Add(_templates);
         Bind.Collection(ViewModel.EmailTemplates, QueueRebuild);
     }
 
@@ -78,92 +65,21 @@ public sealed partial class EmailTemplatesPageViewController(
         });
     }
 
+    /// <summary>One row per template that opens its editor. With no templates the page shows the empty intro instead.</summary>
     private void Rebuild()
     {
         _rowScope?.Dispose();
         _rowScope = Bindings.Own(new BindingScope());
-        var rows = Bind.Child(_rowScope);
-        foreach (var view in _list.ArrangedSubviews)
-        {
-            _list.RemoveArrangedSubview(view);
-            view.RemoveFromSuperview();
-        }
+        _templates.Clear();
 
         var templates = ViewModel.EmailTemplates.ToList();
-        foreach (var template in templates) _list.AddArrangedSubview(TemplateCard(rows, template));
-
-        var hasItems = templates.Count > 0;
-        _listHeader.Hidden = !hasItems;
-        _list.Hidden = !hasItems;
-        if (_empty is not null) _empty.Hidden = !_loaded || hasItems;
-    }
-
-    /// <summary>One template card: Note glyph, name, description, italic preview, then Edit and Delete. A tap opens it.</summary>
-    private WinoSettingsCard TemplateCard(SettingsBinder rows, EmailTemplate template)
-    {
-        var name = string.IsNullOrWhiteSpace(template.Name) ? Translator.SettingsEmailTemplates_EditPageTitle : template.Name;
-        var preview = Preview(template.HtmlContent);
-        var description = string.IsNullOrWhiteSpace(template.Description) ? null : template.Description;
-
-        var edit = rows.Button(string.Empty, () => ViewModel.OpenTemplate(template), icon: WinoIconGlyph.Edit);
-        Label(edit, Translator.Buttons_Edit, name);
-        var delete = rows.Button(string.Empty, () => Run(DeleteAsync(template)), icon: WinoIconGlyph.Delete);
-        Label(delete, Translator.Buttons_Delete, name);
-        var buttons = WinoLayout.HStack(4, edit, delete);
-        buttons.Alignment = UIStackViewAlignment.Center;
-
-        var card = new WinoSettingsCard(name, description, WinoIconGlyph.Note, buttons) { IsClickable = true, ShowsChevron = false };
-        if (!string.IsNullOrEmpty(preview))
+        foreach (var template in templates)
         {
-            var previewLabel = WinoStyle.Label(preview, Italic(WinoSettingsStyle.CardDescription), WinoStyle.SecondaryText);
-            previewLabel.LineBreakMode = UILineBreakMode.TailTruncation;
-            card.BottomContent = previewLabel;
+            var name = string.IsNullOrWhiteSpace(template.Name) ? Translator.SettingsEmailTemplates_EditPageTitle : template.Name;
+            _templates.Add(NavigationRow(name, () => ViewModel.OpenTemplate(template)));
         }
-
-        EventHandler opened = (_, _) =>
-        {
-            try { ViewModel.OpenTemplate(template); }
-            catch (Exception exception) { ReportError(exception); }
-        };
-        card.Activated += opened;
-        rows.Scope.Own(new ActionDisposable(() => card.Activated -= opened));
-        return card;
-    }
-
-    private static UIFont Italic(UIFont font)
-        => font.FontDescriptor.CreateWithTraits(UIFontDescriptorSymbolicTraits.Italic) is { } italic ? UIFont.FromDescriptor(italic, 0) : font;
-
-    /// <summary>Icon-only buttons carry the action and the template name as their accessible name; 44pt touch targets.</summary>
-    private static void Label(UIButton button, string action, string name)
-    {
-        WinoLayout.Size(button, WinoStyle.MinimumHitTarget, WinoStyle.MinimumHitTarget);
-        WinoAccessibility.Label(button, $"{action}: {name}");
-    }
-
-    /// <summary>Same confirmation as the Windows editor's Delete, then the list reloads.</summary>
-    private async Task DeleteAsync(EmailTemplate template)
-    {
-        await ViewModel.DeleteTemplateAsync(template, dialogService);
-    }
-
-    /// <summary>Centred Note glyph, title and one-line hint; the bar's "+" creates the first template.</summary>
-    private UIView EmptyState()
-    {
-        var card = new WinoSurfaceView { CornerRadius = WinoSettingsStyle.CardRadius, Fill = WinoSettingsStyle.GroupFill, Stroke = WinoSettingsStyle.CardStroke, StrokeWidth = 1, TranslatesAutoresizingMaskIntoConstraints = false };
-        var glyph = new WinoIconView(WinoIconGlyph.Note, 36, WinoStyle.SecondaryText);
-        WinoLayout.Size(glyph, 36, 36);
-        var title = WinoStyle.Label(Translator.SettingsEmailTemplates_EmptyTitle, WinoStyle.Scaled(17, UIFontWeight.Semibold), WinoStyle.PrimaryText, 0);
-        title.TextAlignment = UITextAlignment.Center;
-        var hint = WinoStyle.Label(Translator.SettingsEmailTemplates_EmptyDescription, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        hint.TextAlignment = UITextAlignment.Center;
-
-        var stack = WinoLayout.VStack(8, glyph, title, hint);
-        stack.Alignment = UIStackViewAlignment.Center;
-        stack.SetCustomSpacing(12, glyph);
-        WinoLayout.Fill(stack, card, 36, 24, 36, 24);
-        hint.WidthAnchor.ConstraintLessThanOrEqualTo(360).Active = true;
-        glyph.IsAccessibilityElement = false;
-        return card;
+        _templates.Hidden = templates.Count == 0;
+        if (_emptyIntro is not null) _emptyIntro.Hidden = !_loaded || templates.Count > 0;
     }
 
     /// <summary>The template's text on one line: block breaks become spaces, markup and entities are removed.</summary>
@@ -191,10 +107,4 @@ public sealed partial class EmailTemplatesPageViewController(
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
-
-    private async void Run(Task operation)
-    {
-        try { await operation; }
-        catch (Exception exception) { ReportError(exception); }
-    }
 }
