@@ -624,6 +624,8 @@ public static class XamlHelpers
     {
         if (isDraft)
             return Translator.Draft;
+        else if (!(PreferencesService?.IsMailListGroupHeadersEnabled ?? true))
+            return Wino.Mail.ViewModels.Collections.MailRowPresentation.FormatListDate(receivedDate, timeFormatPreference);
         else
         {
             var localTime = receivedDate.ToLocalTime();

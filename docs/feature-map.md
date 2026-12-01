@@ -299,7 +299,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Show account name in combined account groups".
   - "Hover Actions" (left, center, right).
   - "Swipe Actions" ("Left Swipe", "Right Swipe").
-  - "Show group headers" and "Date grouping type".
+  - "Show group headers" and "Date grouping type". With group headers off, each message shows its date instead of only the time on Windows: the time for today, the weekday within the last week, then the date. macOS, iOS, Android and Linux always show it this way.
   - "Enable conversation threading" and "Thread item sorting".
   - "Other inbox notice".
   - "Mark as read when moved to Trash".
