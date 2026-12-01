@@ -52,16 +52,19 @@ public sealed class WinoSettingsRow : LinearLayout
 
         var texts = new LinearLayout(context) { Orientation = Orientation.Vertical };
         _title = WinoTokens.Style(new TextView(context), WinoTextStyle.SettingsRowTitle);
+        _title.TextAlignment = global::Android.Views.TextAlignment.ViewStart;
         _title.SetMaxLines(2);
         _title.Ellipsize = TextUtils.TruncateAt.End;
         texts.AddView(_title);
         _supporting = WinoTokens.Style(new TextView(context), WinoTextStyle.SettingsRowValue);
+        _supporting.TextAlignment = global::Android.Views.TextAlignment.ViewStart;
         _supporting.SetMaxLines(2);
         _supporting.Ellipsize = TextUtils.TruncateAt.End;
         _supporting.Visibility = ViewStates.Gone;
         texts.AddView(_supporting);
 
         _value = WinoTokens.Style(new TextView(context), WinoTextStyle.SettingsRowValue);
+        _value.TextAlignment = global::Android.Views.TextAlignment.ViewStart;
         _value.SetMaxLines(2);
         _value.Ellipsize = TextUtils.TruncateAt.End;
         _value.Visibility = ViewStates.Gone;

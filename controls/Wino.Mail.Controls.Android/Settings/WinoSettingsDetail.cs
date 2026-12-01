@@ -97,6 +97,7 @@ public static class WinoSettingsDetailBuilder
         private TextView FooterOnly(string text)
         {
             var footer = WinoTokens.Style(new TextView(context) { Text = text }, WinoTextStyle.SettingsFooter);
+            footer.TextAlignment = global::Android.Views.TextAlignment.ViewStart;
             WinoSettingsRow.ApplyFooterLineHeight(footer);
             WinoTokens.Pad(footer, Resource.Dimension.wino_m3_settings_footer_start, Resource.Dimension.wino_m3_settings_section_gap, Resource.Dimension.wino_m3_settings_footer_start, 0);
             return footer;
