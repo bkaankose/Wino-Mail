@@ -263,7 +263,7 @@ public sealed class WinoSettingsChoiceSection : WinoSettingsGroup
         Refresh();
     }
 
-    private void Refresh()
+    public void Refresh()
     {
         if (_choice is null) return;
         var items = _choice.Items();

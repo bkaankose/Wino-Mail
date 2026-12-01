@@ -3,6 +3,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.Android.Views.Settings.Accounts;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.AccountSettings;
 
 namespace Wino.Mail.Android.Views.Settings;
 
@@ -19,7 +20,17 @@ public static partial class SettingsPageRoutes
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
         registry.Register<ManageAccountsPageFragment, AccountManagementViewModel>(WinoPage.AccountManagementPage, host,
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
-        registry.Register<AccountDetailsPageFragment, AccountDetailsPageViewModel>(WinoPage.AccountDetailsPage, host,
+        registry.Register<AccountHubPageFragment, AccountHubPageViewModel>(WinoPage.AccountDetailsPage, host,
+            static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
+        registry.Register<AccountSignInPageFragment, AccountSignInPageViewModel>(WinoPage.AccountSignInPage, host);
+        registry.Register<AccountTroubleshootingPageFragment, AccountTroubleshootingPageViewModel>(WinoPage.AccountTroubleshootingPage, host);
+        registry.Register<AccountMailPageFragment, AccountMailSettingsPageViewModel>(WinoPage.AccountMailSettingsPage, host,
+            static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
+        registry.Register<AccountCalendarPageFragment, AccountCalendarSettingsPageViewModel>(WinoPage.AccountCalendarSettingsPage, host,
+            static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
+        registry.Register<AccountPeoplePageFragment, AccountPeopleSettingsPageViewModel>(WinoPage.AccountPeopleSettingsPage, host,
+            static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
+        registry.Register<AccountToDoPageFragment, AccountToDoSettingsPageViewModel>(WinoPage.AccountToDoSettingsPage, host,
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
         registry.Register<AccountGroupDetailsPageFragment, AccountGroupDetailsPageViewModel>(WinoPage.MergedAccountDetailsPage, host);
         registry.Register<AliasManagementPageFragment, AliasManagementPageViewModel>(WinoPage.AliasManagementPage, host,
