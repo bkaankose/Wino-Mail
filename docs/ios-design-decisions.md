@@ -99,7 +99,7 @@ Everything below runs in the iOS 27.0 Simulator (iPhone 18 Pro, iPad Pro 11-inch
 | Apple shared layer | Done: `Wino.Platform.Apple`, `Wino.Core.Apple.Bindings` with a three-slice StoreKit 2 xcframework. The Mac app builds unchanged. |
 | Head and shells | Both idioms launch to Welcome. Tab bar, split view, toolbar row, sidebar and mode card render. |
 | Mail | Mailboxes, folder list, reader with toolbar or command bar, compose, Move, search and filters, edit mode, thread expansion, briefing, What's New, EML sheet. The iPad pop-out composer went with the iPad shell (27 Oct 2026). |
-| Settings | The root list, ten pages and the Wino Account, alias, category, signature, reorder, certificate and purchase sheets render on both idioms (no account needed). |
+| Settings | The root list and every page of `design/pages.js` for iPhone and iPad use the Settings pages rules above (1 Dec 2026). The Wino Account, alias, category, signature, reorder, certificate and purchase sheets render on both idioms (no account needed). |
 | Contacts and To Do | List, card, editor (cancel and save); lists, tasks and detail on both idioms. |
 | Calendar | Merged with the other modes: day, week, work week (iPad), month, agenda (iPhone), event details, the event composer, the quick event and the calendars filter run on both idioms. |
 | Open | Onboarding and sign-in against real servers; the Google iOS OAuth client; device signing; background refresh and notifications on a device; Dark mode, Dynamic Type, rotation, Split View and Stage Manager, VoiceOver; pop-out reader; iPhone New Message with a real account. |
