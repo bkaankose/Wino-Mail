@@ -21,7 +21,7 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// app icon and folders; the account counts as inbox only or selected folders; and two folder lists (to count, and with a
 /// badge) as checkmark pages that dim until their switch or option is on.
 /// </summary>
-public sealed class AccountUnreadBadgePageViewController(AccountUnreadBadgePageViewModel viewModel, IPictureStorageService pictures, IDispatcher dispatcher, IWinoLogger logger)
+public sealed class AccountUnreadBadgePageViewController(AccountUnreadBadgePageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<AccountUnreadBadgePageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
 {
     private WinoSettingsRow? _countedRow;

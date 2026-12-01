@@ -20,7 +20,6 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// </summary>
 public sealed partial class EmailTemplatesPageViewController(
     EmailTemplatesPageViewModel viewModel,
-    IMailDialogService dialogService,
     IDispatcher dispatcher,
     IWinoLogger logger)
     : SettingsPageViewController<EmailTemplatesPageViewModel>(viewModel, dispatcher, logger)

@@ -15,7 +15,7 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// Storage (design/pages.js "storage"): the downloaded mail on this device with a scan action, then one row per account
 /// that shows its size and opens the account's page (design/pages.js "storage-account"), where the old mail is deleted.
 /// </summary>
-public sealed class StoragePageViewController(StoragePageViewModel viewModel, IPictureStorageService pictures, IDispatcher dispatcher, IWinoLogger logger)
+public sealed class StoragePageViewController(StoragePageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<StoragePageViewModel>(viewModel, dispatcher, logger)
 {
     private readonly WinoSettingsGroup _accounts = new(Translator.Mobile_Storage_Accounts);

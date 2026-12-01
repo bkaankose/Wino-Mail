@@ -48,7 +48,7 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
         Add(Section(PinnedKey, vm.PinnedFolders, Translator.FolderCustomization_SectionPinned, Translator.FolderCustomization_SectionPinnedDescription, WinoIconGlyph.Pin));
         var categories = Add(Section(CategoriesKey, vm.CategoryFolders, Translator.FolderCustomization_SectionCategories, Translator.FolderCustomization_SectionCategoriesDescription, WinoIconGlyph.Tag));
         Bind.Visible(categories, vm, nameof(vm.IsGmailAccount), s => s.IsGmailAccount);
-        Add(Section(MoreKey, vm.MoreFolders, Translator.FolderCustomization_SectionMore, Translator.Mobile_FolderList_Footer, WinoIconGlyph.More));
+        Add(Section(MoreKey, vm.MoreFolders, Translator.FolderCustomization_SectionMore, Translator.Mobile_FolderList_MoreFooter, WinoIconGlyph.More));
 
         AddGroup(null, ActionCard(Translator.FolderCustomization_Reset, vm.ResetCommand));
     }

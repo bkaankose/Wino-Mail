@@ -48,7 +48,7 @@ public sealed class WinoSettingsPageIntro : UIView
     private readonly UILabel _text;
 
     public WinoSettingsPageIntro(string title, string text, WinoSettingsIllustration? illustration = null,
-        (WinoIconGlyph Glyph, string Family)? tile = null)
+        (WinoIconGlyph Glyph, string Family)? tile = null, UIView? artwork = null)
     {
         TranslatesAutoresizingMaskIntoConstraints = false;
         var surface = new WinoSurfaceView
@@ -61,7 +61,11 @@ public sealed class WinoSettingsPageIntro : UIView
         WinoLayout.Fill(surface, this);
 
         var parts = new List<UIView>();
-        if (illustration is { } kind)
+        if (artwork is not null)
+        {
+            parts.Add(artwork);
+        }
+        else if (illustration is { } kind)
         {
             parts.Add(new WinoSettingsIllustrationView(kind));
         }
@@ -107,7 +111,7 @@ public sealed class WinoSettingsPageIntro : UIView
 
         var stack = WinoLayout.VStack(8, parts.ToArray());
         stack.Alignment = UIStackViewAlignment.Center;
-        if (illustration is not null || tile is not null) stack.SetCustomSpacing(12, parts[0]);
+        if (artwork is not null || illustration is not null || tile is not null) stack.SetCustomSpacing(12, parts[0]);
         surface.AddSubview(stack);
         WinoLayout.Fill(stack, surface, 20, 20, 18, 20);
         foreach (var view in parts) view.SetContentCompressionResistancePriority(750, UILayoutConstraintAxis.Horizontal);

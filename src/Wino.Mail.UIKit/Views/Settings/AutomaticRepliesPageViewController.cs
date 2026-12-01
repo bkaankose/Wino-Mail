@@ -75,8 +75,8 @@ public sealed class AutomaticRepliesPageViewController(AutomaticRepliesPageViewM
     {
         var vm = ViewModel;
 
-        var needsPermission = StatusBar(WinoInfoBarSeverity.Informational, Translator.AutomaticReplies_NeedsPermissionTitle, Translator.AutomaticReplies_NeedsPermissionMessage,
-            Translator.Buttons_Continue, vm.GrantPermissionCommand);
+        var needsPermission = StatusBar(WinoInfoBarSeverity.Informational, null, Translator.Mobile_AutoReplies_PermissionBanner,
+            Translator.Mobile_AutoReplies_GrantAccess, vm.GrantPermissionCommand);
         Bind.Visible(needsPermission, vm, nameof(vm.IsNeedsPermissionVisible), s => s.IsNeedsPermissionVisible);
 
         var permissionExpired = StatusBar(WinoInfoBarSeverity.Warning, Translator.AutomaticReplies_PermissionExpiredTitle, Translator.AutomaticReplies_PermissionExpiredMessage,
@@ -124,21 +124,17 @@ public sealed class AutomaticRepliesPageViewController(AutomaticRepliesPageViewM
     {
         var vm = ViewModel;
 
-        // Master switch and the time period.
-        var enabledCard = Card(Translator.AutomaticReplies_EnabledHeader, Translator.AutomaticReplies_EnabledDescription, WinoIconGlyph.None,
-            Bind.Switch(vm, nameof(vm.IsEnabled), s => s.IsEnabled, (s, v) => s.IsEnabled = v, Translator.AutomaticReplies_EnabledHeader));
-        Bind.Enabled(enabledCard, vm, nameof(vm.IsFormEditable), s => s.IsFormEditable);
+        // Master switch and the time period: rows on the page, the dates on compact date-and-time pickers.
+        var enabledRow = Bind.SwitchRow(vm, Translator.AutomaticReplies_Title, nameof(vm.IsEnabled), s => s.IsEnabled, (s, v) => s.IsEnabled = v, emphasized: true);
+        Bind.Enabled(enabledRow, vm, nameof(vm.IsFormEditable), s => s.IsFormEditable);
 
-        var scheduleCard = Card(Translator.AutomaticReplies_ScheduleHeader, Translator.AutomaticReplies_ScheduleDescription, WinoIconGlyph.None,
-            Bind.Switch(vm, nameof(vm.IsScheduled), s => s.IsScheduled, (s, v) => s.IsScheduled = v, Translator.AutomaticReplies_ScheduleHeader));
-        Bind.Enabled(scheduleCard, vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled);
+        var scheduleRow = Bind.SwitchRow(vm, Translator.Mobile_AutoReplies_OnlyPeriod, nameof(vm.IsScheduled), s => s.IsScheduled, (s, v) => s.IsScheduled = v);
+        Bind.Enabled(scheduleRow, vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled);
 
-        var starts = Card(Translator.AutomaticReplies_Starts, null, WinoIconGlyph.None,
-            MomentPicker(nameof(vm.StartDate), nameof(vm.StartTime), s => s.StartDate, s => s.StartTime, (s, date, time) => { s.StartDate = date; s.StartTime = time; },
-                Translator.AutomaticReplies_Starts));
-        var ends = Card(Translator.AutomaticReplies_Ends, null, WinoIconGlyph.None,
-            MomentPicker(nameof(vm.EndDate), nameof(vm.EndTime), s => s.EndDate, s => s.EndTime, (s, date, time) => { s.EndDate = date; s.EndTime = time; },
-                Translator.AutomaticReplies_Ends));
+        var starts = MomentRow(Translator.AutomaticReplies_Starts, nameof(vm.StartDate), nameof(vm.StartTime), s => s.StartDate, s => s.StartTime,
+            (s, date, time) => { s.StartDate = date; s.StartTime = time; });
+        var ends = MomentRow(Translator.AutomaticReplies_Ends, nameof(vm.EndDate), nameof(vm.EndTime), s => s.EndDate, s => s.EndTime,
+            (s, date, time) => { s.EndDate = date; s.EndTime = time; });
 
         var timeZone = Note(WinoStyle.Label(vm.TimeZoneCaption, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0));
         var validationText = Bind.Label(vm, nameof(vm.ScheduleValidationMessage), s => s.ScheduleValidationMessage, WinoSettingsStyle.CardDescription, WinoStyle.Critical, 0);
@@ -151,8 +147,8 @@ public sealed class AutomaticRepliesPageViewController(AutomaticRepliesPageViewM
             ends.Hidden = !scheduled;
             timeZone.Hidden = !scheduled;
             var rowsEnabled = vm.AreDetailsEnabled && scheduled;
-            starts.IsEnabled = rowsEnabled;
-            ends.IsEnabled = rowsEnabled;
+            starts.IsRowEnabled = rowsEnabled;
+            ends.IsRowEnabled = rowsEnabled;
         }
         Bind.Bind(vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled, _ => UpdateSchedule());
         Bind.Bind(vm, nameof(vm.IsScheduled), s => s.IsScheduled, _ => UpdateSchedule());
@@ -162,7 +158,7 @@ public sealed class AutomaticRepliesPageViewController(AutomaticRepliesPageViewM
             if (!validation.Hidden) Announce(message);
         });
 
-        var statusGroup = Group(null, enabledCard, scheduleCard, starts, ends, timeZone, validation);
+        var statusGroup = Group(null, enabledRow, scheduleRow, starts, ends, timeZone, validation);
 
         // First message.
         var internalEditor = new MessageEditor(Translator.AutomaticReplies_MessagePlaceholder);
@@ -178,13 +174,11 @@ public sealed class AutomaticRepliesPageViewController(AutomaticRepliesPageViewM
         var internalGroup = Group(vm.FirstSectionHeader, MessageSurface(internalEditor), internalFormatting, emptyCaution);
         Bind.Bind(vm, nameof(vm.FirstSectionHeader), s => s.FirstSectionHeader, header => internalGroup.Title = header);
 
-        // Second message: the audience is a value row whose page is the option list.
-        var audience = Bind.PopUp(vm,
-            new string[] { Translator.AutomaticReplies_AudienceNone, Translator.AutomaticReplies_AudienceContactsOnly, Translator.AutomaticReplies_AudienceAll },
+        // Second message: the audience is a value row with a menu of three choices.
+        var audience = Bind.ChoiceRow(vm, Translator.Mobile_AutoReplies_ReplyTo,
+            new string[] { Translator.AutomaticReplies_AudienceNone, Translator.Mobile_Privacy_MyContacts, Translator.AutomaticReplies_AudienceAll },
             nameof(vm.ExternalAudienceIndex), s => s.ExternalAudienceIndex, (s, v) => s.ExternalAudienceIndex = v);
-        WinoAccessibility.Label(audience, Translator.AutomaticReplies_AudienceHeader);
-        var audienceCard = Card(Translator.AutomaticReplies_AudienceHeader, null, WinoIconGlyph.None, audience);
-        Bind.Enabled(audienceCard, vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled);
+        Bind.Enabled(audience, vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled);
 
         var externalEditor = new MessageEditor(Translator.AutomaticReplies_MessagePlaceholder) { Label = Translator.AutomaticReplies_ExternalMessageLabel };
         BindMessage(externalEditor, nameof(vm.ExternalMessage), s => s.ExternalMessage, (s, v) => s.ExternalMessage = v);
@@ -196,10 +190,10 @@ public sealed class AutomaticRepliesPageViewController(AutomaticRepliesPageViewM
         Bind.Bind(vm, nameof(vm.SupportsSeparateExternalMessage), s => s.SupportsSeparateExternalMessage, _ => UpdateExternalFormatting());
         void UpdateExternalFormatting() => externalFormatting.Hidden = !(vm.ExternalMessageHadFormatting && vm.SupportsSeparateExternalMessage);
 
-        var externalGroup = Group(Translator.AutomaticReplies_OutsideHeader, audienceCard, externalSurface, externalFormatting);
+        var externalGroup = Group(Translator.AutomaticReplies_OutsideHeader, audience, externalSurface, externalFormatting);
 
         // Discard is an action row (like Reset); Save is the navigation bar's trailing button.
-        var discardGroup = Group(null, ActionRow(Bind.Button(Translator.Buttons_Discard, vm.DiscardCommand)));
+        var discardGroup = Group(null, CommandRow(Translator.Buttons_Discard, vm.DiscardCommand));
         BuildSaveItem();
 
         Add(statusGroup);
@@ -229,9 +223,15 @@ public sealed class AutomaticRepliesPageViewController(AutomaticRepliesPageViewM
         Bind.Bind(vm, nameof(vm.IsFormVisible), s => s.IsFormVisible, visible =>
         {
             UpdateFormVisibility();
-            if (visible) UIAccessibility.PostNotification(UIAccessibilityPostNotification.LayoutChanged, enabledCard);
+            if (visible) UIAccessibility.PostNotification(UIAccessibilityPostNotification.LayoutChanged, enabledRow);
         });
     }
+
+    /// <summary>A row with a compact date-and-time picker as its value, for Starts and Ends.</summary>
+    private WinoSettingsRow MomentRow(string title, string dateProperty, string timeProperty,
+        Func<AutomaticRepliesPageViewModel, DateTimeOffset?> readDate, Func<AutomaticRepliesPageViewModel, TimeSpan> readTime,
+        Action<AutomaticRepliesPageViewModel, DateTimeOffset, TimeSpan> write)
+        => new(title) { Trailing = MomentPicker(dateProperty, timeProperty, readDate, readTime, write, title) };
 
     private void BuildSaveItem()
     {

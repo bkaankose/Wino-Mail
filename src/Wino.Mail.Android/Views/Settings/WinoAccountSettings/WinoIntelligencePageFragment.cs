@@ -402,9 +402,9 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
             nameof(vm.SelectedDefaultTranslationLanguage), s => s.SelectedDefaultTranslationLanguage, (s, v) => s.SelectedDefaultTranslationLanguage = v);
         var summarize = Bind.PopUp<WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm, s => s.AvailableAiLanguages, o => o.Label,
             nameof(vm.SelectedSummarizeLanguage), s => s.SelectedSummarizeLanguage, (s, v) => s.SelectedSummarizeLanguage = v);
-        return Group(Translator.Mobile_Intelligence_Languages,
-            Card(Translator.Mobile_Intelligence_Translate, null, WinoIconGlyph.None, translate),
-            Card(Translator.Mobile_Intelligence_Summarize, null, WinoIconGlyph.None, summarize));
+        return Group(Translator.Mobile_Intelligence_LanguagesHeader,
+            Card(Translator.Mobile_Intelligence_TranslateTo, null, WinoIconGlyph.None, translate),
+            Card(Translator.Mobile_Intelligence_SummarizeIn, null, WinoIconGlyph.None, summarize));
     }
 
     /// <summary>

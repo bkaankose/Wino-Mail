@@ -291,6 +291,18 @@ public abstract class SettingsPageViewController<TViewModel>(TViewModel viewMode
         return item;
     }
 
+    /// <summary>A navigation bar text button ("Edit", "Done") that runs an action; the item is returned so its title can change.</summary>
+    protected UIBarButtonItem TextBarButton(string title, Action action)
+    {
+        var item = new UIBarButtonItem(title, UIBarButtonItemStyle.Plain, (_, _) =>
+        {
+            try { action(); }
+            catch (Exception exception) { ReportError(exception); }
+        });
+        AppendBarItem(item);
+        return item;
+    }
+
     /// <summary>A custom view (a busy spinner) in the navigation bar, placed like <see cref="BarButton(WinoIconGlyph, string, Action)"/>.</summary>
     protected UIBarButtonItem BarItem(UIView view, string label)
     {
