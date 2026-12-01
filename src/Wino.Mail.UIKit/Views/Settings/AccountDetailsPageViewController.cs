@@ -53,12 +53,11 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         AddSection(null, null, SubPageRow(Translator.AccountDetailsPage_ProfilePictureTitle, null, BuildPicturePage));
         AddSection(null, null, name, new WinoSettingsRow(string.Empty) { Detail = swatches }, CommandRow(Translator.Buttons_Reset, vm.ResetColorCommand));
 
-        var apps = AddSection(Translator.AccountHub_AppsHeader, Translator.Mobile_Account_AppsFooter,
+        AddSection(Translator.AccountHub_AppsHeader, Translator.Mobile_Account_AppsFooter,
             AppRow(Translator.AccountCapability_Mail, s => s.IsMailCapabilitySelected, nameof(vm.IsMailCapabilitySelected), BuildMailApp),
             AppRow(Translator.AccountCapability_Calendar, s => s.IsCalendarCapabilitySelected, nameof(vm.IsCalendarCapabilitySelected), BuildCalendarApp),
             AppRow(Translator.Mobile_Account_Contacts, s => s.IsContactsCapabilitySelected, nameof(vm.IsContactsCapabilitySelected), BuildContactsApp),
             AppRow(Translator.AccountCapability_ToDo, s => s.IsTasksCapabilitySelected, nameof(vm.IsTasksCapabilitySelected), BuildTasksApp));
-        Bind.Visible(apps, vm, nameof(vm.IsCapabilityEditable), s => s.IsCapabilityEditable);
 
         AddSection(Translator.Mobile_Account_AlertsHeader, null,
             NavigationRow(Translator.NotificationSettings_Title, () => Navigate(WinoPage.NotificationSettingsPage)),
@@ -105,6 +104,14 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         return row;
     }
 
+    /// <summary>The capability switch of an app page: only accounts whose capabilities can change show it.</summary>
+    private WinoSettingsGroup CapabilitySwitchSection(WinoSettingsRow row)
+    {
+        var section = AddSection(null, null, row);
+        Bind.Visible(section, ViewModel, nameof(ViewModel.IsCapabilityEditable), s => s.IsCapabilityEditable);
+        return section;
+    }
+
     /// <summary>The main switch of an app: turning it on or off applies the connected features at once.</summary>
     private WinoSettingsRow AppSwitch(string title, string property, Func<AccountDetailsPageViewModel, bool> read, Action<AccountDetailsPageViewModel, bool> write)
         => Bind.SwitchRow(ViewModel, title, property, read, (s, v) =>
@@ -116,7 +123,7 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
     private void BuildMailApp()
     {
         var vm = ViewModel;
-        AddSection(null, null, AppSwitch(Translator.AccountCapability_Mail, nameof(vm.IsMailCapabilitySelected), s => s.IsMailCapabilitySelected,
+        CapabilitySwitchSection(AppSwitch(Translator.AccountCapability_Mail, nameof(vm.IsMailCapabilitySelected), s => s.IsMailCapabilitySelected,
             (s, v) => s.IsMailCapabilitySelected = v));
 
         var details = AddSection(null, null,
@@ -158,7 +165,7 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
     private void BuildCalendarApp()
     {
         var vm = ViewModel;
-        AddSection(null, null, AppSwitch(Translator.AccountCapability_Calendar, nameof(vm.IsCalendarCapabilitySelected), s => s.IsCalendarCapabilitySelected,
+        CapabilitySwitchSection(AppSwitch(Translator.AccountCapability_Calendar, nameof(vm.IsCalendarCapabilitySelected), s => s.IsCalendarCapabilitySelected,
             (s, v) => s.IsCalendarCapabilitySelected = v));
 
         var primary = Bind.ChoiceRow<AccountDetailsPageViewModel, AccountCalendar>(vm, Translator.Mobile_AccountCalendar_Primary,
@@ -217,7 +224,7 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
     private void BuildContactsApp()
     {
         var vm = ViewModel;
-        AddSection(null, null, AppSwitch(Translator.Mobile_Account_Contacts, nameof(vm.IsContactsCapabilitySelected), s => s.IsContactsCapabilitySelected,
+        CapabilitySwitchSection(AppSwitch(Translator.Mobile_Account_Contacts, nameof(vm.IsContactsCapabilitySelected), s => s.IsContactsCapabilitySelected,
             (s, v) => s.IsContactsCapabilitySelected = v));
 
         var source = InfoRow(Translator.Mobile_Account_Source, null);
@@ -234,7 +241,7 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
     private void BuildTasksApp()
     {
         var vm = ViewModel;
-        AddSection(null, null, AppSwitch(Translator.AccountCapability_ToDo, nameof(vm.IsTasksCapabilitySelected), s => s.IsTasksCapabilitySelected,
+        CapabilitySwitchSection(AppSwitch(Translator.AccountCapability_ToDo, nameof(vm.IsTasksCapabilitySelected), s => s.IsTasksCapabilitySelected,
             (s, v) => s.IsTasksCapabilitySelected = v));
 
         var source = InfoRow(Translator.Mobile_Account_Source, null);
