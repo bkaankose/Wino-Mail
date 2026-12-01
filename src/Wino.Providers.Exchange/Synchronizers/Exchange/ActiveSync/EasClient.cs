@@ -396,9 +396,12 @@ internal sealed class EasClient : IDisposable
         }
         RequireSuccess(policy);
 
-        var document = policy.Element(provision + "Data")?.Element(provision + "EASProvisionDoc")
-            ?? throw InvalidResponse("Provision/EASProvisionDoc");
-        var evaluation = EasPolicy.Parse(document);
+        // Some servers put Data and EASProvisionDoc on foreign code pages (#1260); MS-ASPROV gives no way to read such a
+        // policy, so it is treated as one without limits and acknowledged like any other.
+        var document = policy.Element(provision + "Data")?.Element(provision + "EASProvisionDoc");
+        if (document == null)
+            Logger.Warning("The EAS policy for account {AccountId} has no readable EASProvisionDoc. Synchronizing without policy limits.", _account.Id);
+        var evaluation = EasPolicy.Parse(document ?? new XElement(provision + "EASProvisionDoc"));
         var unenforceable = evaluation.Unenforceable;
         if (unenforceable.Count > 0)
             Logger.Warning("The EAS policy for account {AccountId} asks for settings Wino cannot enforce: {Settings}. Acknowledging it as not applied.",
@@ -446,8 +449,13 @@ internal sealed class EasClient : IDisposable
         if (WipeDirectiveOf(response) is { } directive)
             await RemoteWipeAsync(directive, cancellationToken).ConfigureAwait(false);
 
-        ThrowOnAccountStatus(StatusOf(response));
-        RequireSuccess(response);
+        var status = StatusOf(response);
+        ThrowOnAccountStatus(status);
+
+        // Some servers omit the Provision status that MS-ASPROV requires (#1260); the Policy status, which every caller
+        // checks, then decides the result.
+        if (status != null)
+            RequireSuccess(response);
         return response;
     }
 
