@@ -67,7 +67,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Add an account
 - **What:** You type your email address. Wino finds the provider and signs you in, then you choose what the account is used for (Mail, Calendar, People, To Do), its name, its color and how much mail to download ("Download mail from the last").
 - **Where:**
-  - All platforms: Welcome screen > "Get started by adding an account", or Settings > Manage Accounts > "Add Account".
+  - All platforms: Welcome screen > "Get started by adding an account", or Settings > Manage Accounts > "Add Account". On Android the Add Account action is the “+” button in the Manage Accounts app bar.
   - The address-first page ("Where is your mailbox?") has "Choose the provider", "Set up manually" and "Advanced setup".
 - **Needs:** Free use allows 3 mail accounts. More need the Unlimited Accounts add-on (see Wino Account).
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountSetupPage.xaml`, `src/Wino.Mail.ViewModels/Data/AccountSetupNavigation.cs`, `src/Wino.Core.Domain/Constants.cs` (`FreeAccountLimit = 3`)
