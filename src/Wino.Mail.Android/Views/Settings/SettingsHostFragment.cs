@@ -35,6 +35,19 @@ public interface ISettingsPageBarSource
     void InvokeBarAction();
 }
 
+/// <summary>A page's second action in the top app bar, shown after the first (design bar buttons: Sync beside Add).</summary>
+public interface ISettingsPageSecondBarSource
+{
+    /// <summary>The action's title, or null or empty when the action is not shown.</summary>
+    string? SecondBarActionTitle { get; }
+
+    /// <summary>The action's glyph; <see cref="WinoIconGlyph.None"/> shows the title only.</summary>
+    WinoIconGlyph SecondBarActionGlyph { get; }
+
+    /// <summary>Runs the action (a command of the page's ViewModel).</summary>
+    void InvokeSecondBarAction();
+}
+
 /// <summary>
 /// The Settings surface over the shell (plan section 1: Settings is never a mode; canvas boards Settings and
 /// SettingsMessageList). It shows the navigation service's Settings stack: on compact widths the top page (the root list
@@ -52,8 +65,10 @@ public sealed class SettingsHostFragment : WinoFragment
     private bool _selectingDefault;
     private IMenuItem? _searchItem;
     private IMenuItem? _barItem;
+    private IMenuItem? _secondBarItem;
     private bool _rootHeadingShown = true;
     private const int BarItemId = 2;
+    private const int SecondBarItemId = 3;
 
     protected override int LayoutResource => Resource.Layout.fragment_settings_host;
 
@@ -83,9 +98,13 @@ public sealed class SettingsHostFragment : WinoFragment
             _barItem = _toolbar.Menu?.Add(0, BarItemId, 1, string.Empty);
             _barItem?.SetShowAsAction(ShowAsAction.Always);
             _barItem?.SetVisible(false);
+            _secondBarItem = _toolbar.Menu?.Add(0, SecondBarItemId, 2, string.Empty);
+            _secondBarItem?.SetShowAsAction(ShowAsAction.Always);
+            _secondBarItem?.SetVisible(false);
             EventHandler<AndroidX.AppCompat.Widget.Toolbar.MenuItemClickEventArgs> menu = (_, args) =>
             {
                 if (args.Item?.ItemId == BarItemId) (TopPage() as ISettingsPageBarSource)?.InvokeBarAction();
+                else if (args.Item?.ItemId == SecondBarItemId) (TopPage() as ISettingsPageSecondBarSource)?.InvokeSecondBarAction();
                 else RootList()?.ToggleSearch();
             };
             _toolbar.MenuItemClick += menu;
@@ -301,6 +320,15 @@ public sealed class SettingsHostFragment : WinoFragment
                 _barItem.SetTitle(barTitle ?? string.Empty);
                 var glyph = bar?.BarActionGlyph ?? WinoIconGlyph.None;
                 _barItem.SetIcon(glyph == WinoIconGlyph.None ? null : WinoIcons.Drawable(View.RequireContext(), glyph, WinoTokens.Dp(View.RequireContext(), Resource.Dimension.wino_glyph_xl), WinoColors.PrimaryText(View.RequireContext())));
+            }
+            if (_secondBarItem is not null)
+            {
+                var second = detail as ISettingsPageSecondBarSource;
+                var secondTitle = second?.SecondBarActionTitle;
+                _secondBarItem.SetVisible(second is not null && !string.IsNullOrEmpty(secondTitle));
+                _secondBarItem.SetTitle(secondTitle ?? string.Empty);
+                var secondGlyph = second?.SecondBarActionGlyph ?? WinoIconGlyph.None;
+                _secondBarItem.SetIcon(secondGlyph == WinoIconGlyph.None ? null : WinoIcons.Drawable(View.RequireContext(), secondGlyph, WinoTokens.Dp(View.RequireContext(), Resource.Dimension.wino_glyph_xl), WinoColors.PrimaryText(View.RequireContext())));
             }
         }
         if (_detailTitle is not null) _detailTitle.Text = title;
