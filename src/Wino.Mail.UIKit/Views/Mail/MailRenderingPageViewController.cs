@@ -43,7 +43,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     private static readonly double Gutter = IsPhone ? 16 : 24;
 
     /// <summary>The body card's distance from the zone edges (phone); the iPad keeps the header gutter.</summary>
-    private static readonly double CardMargin = IsPhone ? 12 : Gutter;
+    private static readonly double CardMargin = IsPhone ? 0 : Gutter;
 
     /// <summary>CSS pixels between the card edge and the mail text, kept when the mail zeroes its own body padding.</summary>
     private const float BodyInset = 16;
@@ -52,10 +52,17 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     private readonly UIKitSenderPictureProvider _pictures = services.GetRequiredService<UIKitSenderPictureProvider>();
     private readonly MailReaderCommandBar _commandBar = new();
     private readonly UILabel _subject = WinoStyle.Label(string.Empty, WinoStyle.Scaled(20, UIFontWeight.Bold), WinoStyle.PrimaryText, 0);
-    private readonly WinoContactPicture _avatar = new(40);
+    private readonly WinoContactPicture _avatar = new(44);
     private readonly UILabel _senderName = WinoStyle.Label(string.Empty, WinoStyle.BodyStrong);
     private readonly UILabel _senderAddress = WinoStyle.Label(string.Empty, WinoStyle.Description, WinoStyle.SecondaryText);
     private readonly UILabel _date = WinoStyle.Label(string.Empty, WinoStyle.Description, WinoStyle.SecondaryText);
+    private readonly UILabel _recipientSummary = WinoStyle.Label(string.Empty, WinoStyle.Subheadline, WinoStyle.SecondaryText);
+    private readonly WinoIconView _summaryChevron = new(WinoIconGlyph.ChevronRight, 11, WinoStyle.SecondaryText);
+    private readonly UILabel _detailFromName = WinoStyle.Label(string.Empty, WinoStyle.Subheadline);
+    private readonly UILabel _detailDate = WinoStyle.Label(string.Empty, WinoStyle.Subheadline);
+    private UIView? _detailsCard;
+    private UIView? _unsubscribeRow;
+    private bool _detailsOpen;
     private readonly UILabel _barSubject = WinoStyle.Label(string.Empty, WinoStyle.Scaled(16, UIFontWeight.Semibold), WinoStyle.PrimaryText);
     private bool _barSubjectShown;
     private readonly MailReaderStatusRow _statusRow = new();
@@ -108,21 +115,24 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         // ---- Header ----
         _subject.AccessibilityTraits = UIAccessibilityTrait.Header;
         _subject.UserInteractionEnabled = true;
-        _senderAddress.SetContentCompressionResistancePriority(200, UILayoutConstraintAxis.Horizontal);
+        _subject.Font = WinoStyle.ReaderSubject;
+        _senderName.Font = WinoStyle.BodyStrong;
         _senderName.SetContentCompressionResistancePriority(400, UILayoutConstraintAxis.Horizontal);
         _senderName.SetContentHuggingPriority(1, UILayoutConstraintAxis.Horizontal);
-        // The date's line carries the privacy button; the stack's first baseline is the date's.
-        var dateLine = WinoLayout.HStack(4, _date, BuildPrivacyButton());
-        dateLine.Alignment = UIStackViewAlignment.Center;
-        WinoLayout.Priorities(dateLine, UILayoutConstraintAxis.Horizontal, 1000, 1000);
-        var nameLine = WinoLayout.HStack(8, _senderName, dateLine);
-        nameLine.Alignment = UIStackViewAlignment.FirstBaseline;
-        var senderText = WinoLayout.VStack(1, nameLine, _senderAddress);
-        senderText.SetContentHuggingPriority(1, UILayoutConstraintAxis.Horizontal);
-        senderText.SetContentCompressionResistancePriority(200, UILayoutConstraintAxis.Horizontal);
-        AttachSenderLink(senderText);
         _date.SetContentCompressionResistancePriority(1000, UILayoutConstraintAxis.Horizontal);
         _date.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
+        var nameLine = WinoLayout.HStack(8, _senderName, _date);
+        nameLine.Alignment = UIStackViewAlignment.FirstBaseline;
+        AttachSenderLink(nameLine);
+
+        var glyphs = WinoLayout.HStack(8, BuildPrivacyButton(), _statusRow);
+        glyphs.Alignment = UIStackViewAlignment.Center;
+        glyphs.SetContentCompressionResistancePriority(1000, UILayoutConstraintAxis.Horizontal);
+        glyphs.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
+        var summaryLine = WinoLayout.HStack(4, BuildRecipientSummary(), glyphs);
+        summaryLine.Alignment = UIStackViewAlignment.Center;
+        var senderText = WinoLayout.VStack(2, nameLine, summaryLine);
+        senderText.SetContentHuggingPriority(1, UILayoutConstraintAxis.Horizontal);
         var senderRow = WinoLayout.HStack(12, _avatar, senderText);
         senderRow.Alignment = UIStackViewAlignment.Center;
 
@@ -149,13 +159,20 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         var invitationCard = BuildInvitationCard();
         var readReceiptCard = BuildReadReceiptCard();
 
-        // To, Cc and Bcc under the sender, indented to the name column (avatar 40 + spacing 12).
-        var recipients = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(BuildRecipientRows(), recipients, 0, 52, 0, 0);
+        // The details card holds From, To, Cc, Bcc and Date; it opens from the recipient summary line.
+        var detailsCard = BuildDetailsCard();
+        _detailsCard = detailsCard;
 
-        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, senderRow, recipients, _statusRow, _chips, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, 10, Gutter);
+        // The unsubscribe capsule sits in the text column (16pt inset + 44pt avatar + 12pt spacing = 72pt from the edge).
+        var unsubscribeIndent = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
+        WinoLayout.Size(unsubscribeIndent, 44, 1);
+        var unsubscribeRow = WinoLayout.HStack(12, unsubscribeIndent, _statusRow.UnsubscribeButton);
+        unsubscribeRow.Alignment = UIStackViewAlignment.Center;
+        unsubscribeRow.Hidden = true;
+        _unsubscribeRow = unsubscribeRow;
+
+        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, _chips, senderRow, detailsCard, unsubscribeRow, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, 10, Gutter);
         header.Alignment = UIStackViewAlignment.Fill;
-        header.SetCustomSpacing(4, senderRow);
         // The chip row hugs its chips from the leading edge.
         _chips.Alignment = UIStackViewAlignment.Center;
         _chips.Distribution = UIStackViewDistribution.Fill;
@@ -164,10 +181,10 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         WinoAccessibility.Help(_mailView, Translator.Reader_MessageBodyAutomationHelpText);
         var card = new WinoSurfaceView
         {
-            CornerRadius = WinoStyle.GroupRadius,
+            CornerRadius = IsPhone ? 0 : WinoStyle.GroupRadius,
             Fill = WinoStyle.Dynamic(UIColor.White, WinoStyle.Hex(0x1F1F22)),
-            Stroke = WinoStyle.ZoneStroke,
-            StrokeWidth = 0.5
+            Stroke = IsPhone ? UIColor.Clear : WinoStyle.ZoneStroke,
+            StrokeWidth = IsPhone ? 0 : 0.5
         };
         WinoLayout.Fill(_mailView, card, 1, 1, 1, 1);
         _webHeight = _mailView.HeightAnchor.ConstraintEqualTo(320);
@@ -257,6 +274,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
     {
         _currentItem = parameter as MailItemViewModel;
+        SetDetailsOpen(false);
         IntelligenceBeginItem(_currentItem);
         InitializeEngineReader();
         InitializeActionCards();
@@ -293,6 +311,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         {
             UpdatePrivacy();
             _statusRow.Update(ViewModel.CanUnsubscribe, ViewModel.IsSmimeSigned, ViewModel.SmimeSignaturesValid, ViewModel.IsSmimeEncrypted);
+            if (_unsubscribeRow is not null) _unsubscribeRow.Hidden = _statusRow.UnsubscribeButton.Hidden;
             UpdateRecipients();
             UpdateAttachments();
         });
@@ -342,6 +361,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _senderName.Text = name ?? string.Empty;
         _senderAddress.Text = string.Equals(name, ViewModel.FromAddress, StringComparison.OrdinalIgnoreCase) ? string.Empty : ViewModel.FromAddress ?? string.Empty;
         _senderAddress.Hidden = string.IsNullOrEmpty(_senderAddress.Text);
+        _detailFromName.Text = name ?? string.Empty;
         _avatar.SetIdentity(name, ViewModel.FromAddress);
         _avatar.Image = _pictures.Get(ViewModel.FromAddress);
     }
@@ -351,6 +371,67 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         UpdateRecipientRows();
         _date.Text = HeaderDate(ViewModel.CreationDate, ViewModel.PreferencesService.MailTimeFormatPreference);
         _date.AccessibilityLabel = MailRowPresentation.FormatAccessibleDate(ViewModel.CreationDate);
+        _detailDate.Text = MailRowPresentation.FormatAccessibleDate(ViewModel.CreationDate);
+        _recipientSummary.Text = RecipientSummaryText();
+    }
+
+    /// <summary>"to A", "to A and B", or "to A, B and N more" over To and Cc, in the order the rows show them.</summary>
+    private string RecipientSummaryText()
+    {
+        var names = ViewModel.ToItems.Concat(ViewModel.CcItems)
+            .Select(contact => (string.IsNullOrWhiteSpace(contact.Name) ? contact.Address : contact.Name) ?? string.Empty)
+            .Where(name => name.Length > 0)
+            .ToArray();
+        return names.Length switch
+        {
+            0 => string.Empty,
+            1 => string.Format(Translator.Mobile_Reader_RecipientSummary, names[0]),
+            2 => string.Format(Translator.Mobile_Reader_RecipientSummaryTwo, names[0], names[1]),
+            _ => string.Format(Translator.Mobile_Reader_RecipientSummaryMore, names[0], names[1], names.Length - 2)
+        };
+    }
+
+    private UIView BuildRecipientSummary()
+    {
+        var line = WinoLayout.HStack(4, _recipientSummary, _summaryChevron);
+        line.Alignment = UIStackViewAlignment.Center;
+        line.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
+        line.SetContentCompressionResistancePriority(250, UILayoutConstraintAxis.Horizontal);
+        line.AddGestureRecognizer(new UITapGestureRecognizer(ToggleDetails));
+        line.IsAccessibilityElement = true;
+        line.AccessibilityTraits = UIAccessibilityTrait.Button;
+        return line;
+    }
+
+    private void ToggleDetails() => SetDetailsOpen(!_detailsOpen);
+
+    private void SetDetailsOpen(bool open)
+    {
+        _detailsOpen = open;
+        if (_detailsCard is not null) _detailsCard.Hidden = !open;
+        _summaryChevron.Icon = open ? WinoIconGlyph.ChevronDown : WinoIconGlyph.ChevronRight;
+        View?.LayoutIfNeeded();
+    }
+
+    private UIView BuildDetailsCard()
+    {
+        var from = DetailRow(Translator.ComposerFrom.Trim(), WinoLayout.VStack(2, _detailFromName, _senderAddress));
+        var date = DetailRow(Translator.Mobile_Reader_Date, _detailDate);
+        var rows = WinoLayout.VStack(12, from, BuildRecipientRows(), date);
+        rows.Alignment = UIStackViewAlignment.Fill;
+        var card = new WinoSurfaceView { CornerRadius = 14, Fill = WinoStyle.GroupFill, Hidden = true, TranslatesAutoresizingMaskIntoConstraints = false };
+        WinoLayout.Fill(WinoLayout.Insets(rows, 12, 14, 12, 14), card);
+        return card;
+    }
+
+    /// <summary>A 44pt label column with its value beside it (Footnote labels, Subheadline values).</summary>
+    private static UIView DetailRow(string title, UIView value)
+    {
+        var label = WinoStyle.Label(title, WinoStyle.Description, WinoStyle.SecondaryText);
+        label.WidthAnchor.ConstraintEqualTo((nfloat)44).Active = true;
+        var row = WinoLayout.HStack(12, label, value);
+        row.Alignment = UIStackViewAlignment.FirstBaseline;
+        return row;
     }
 
     /// <summary>

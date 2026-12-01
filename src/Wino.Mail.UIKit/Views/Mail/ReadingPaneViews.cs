@@ -748,11 +748,12 @@ public sealed class MailReaderStatusRow : UIView
     public MailReaderStatusRow()
     {
         TranslatesAutoresizingMaskIntoConstraints = false;
-        var configuration = UIButtonConfiguration.PlainButtonConfiguration;
+        var configuration = UIButtonConfiguration.GrayButtonConfiguration;
         configuration.Title = Translator.Unsubscribe;
         configuration.Image = WinoIcons.Image(WinoIconGlyph.PersonDelete, 14, null, Translator.Unsubscribe);
         configuration.ImagePadding = 4;
-        configuration.ContentInsets = new NSDirectionalEdgeInsets(4, 0, 4, 0);
+        configuration.CornerStyle = UIButtonConfigurationCornerStyle.Capsule;
+        configuration.ContentInsets = new NSDirectionalEdgeInsets(6, 12, 6, 12);
         configuration.TitleTextAttributesTransformer = attributes =>
         {
             attributes[UIStringAttributeKey.Font] = WinoStyle.Caption;
@@ -783,10 +784,13 @@ public sealed class MailReaderStatusRow : UIView
         WinoLayout.Size(_encrypted, 18, 18);
         WinoAccessibility.Element(_encrypted, UIAccessibilityTrait.Image, Translator.SmimeEncryptedTooltip);
 
-        var stack = WinoLayout.HStack(10, _unsubscribe, _signature, _encrypted);
+        var stack = WinoLayout.HStack(8, _encrypted, _signature);
         WinoLayout.Fill(stack, this);
         Hidden = true;
     }
+
+    /// <summary>The unsubscribe capsule; the reader places it under its details, outside the glyph row.</summary>
+    public UIButton UnsubscribeButton => _unsubscribe;
 
     public event EventHandler? UnsubscribeInvoked;
 
@@ -799,7 +803,7 @@ public sealed class MailReaderStatusRow : UIView
         _signaturesValid = signaturesValid;
         _signatureBadge.Fill = signaturesValid ? WinoStyle.Success : WinoStyle.Caution;
         _encrypted.Hidden = !isEncrypted;
-        Hidden = !canUnsubscribe && !isSigned && !isEncrypted;
+        Hidden = !isSigned && !isEncrypted;
     }
 
     public string Dump()
