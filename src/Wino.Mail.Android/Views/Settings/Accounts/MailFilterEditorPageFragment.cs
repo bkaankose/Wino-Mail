@@ -75,15 +75,17 @@ public sealed partial class MailFilterEditorPageFragment : SettingsPageFragment<
 
         var name = Bind.TextField(vm, nameof(vm.FilterName), s => s.FilterName, (s, v) => s.FilterName = v, Translator.MailFilterEditor_NamePlaceholder);
         name.ContentDescription = Translator.MailFilterEditor_Name;
-        Add(StackedCard(Translator.MailFilterEditor_Name, null, WinoIconGlyph.Tag, name));
+        var nameCard = StackedCard(Translator.MailFilterEditor_Name, null, WinoIconGlyph.Tag, name);
 
-        Add(SectionLabel(Translator.MailFilterEditor_Management));
-        Add(ManagementOptions());
+        var runsOn = Card(Translator.MailFilterEditor_Management, null, WinoIconGlyph.None, ManagementOptions());
+        Bind.Bind(vm, nameof(vm.SelectedManagementType), s => s.SelectedManagementType, _ => runsOn.Value = vm.IsWinoManaged ? Translator.MailFilterEditor_WinoManaged : Translator.MailFilterEditor_ProviderManaged);
 
         var source = FolderPopUp(Bind, vm, s => s.Folders, nameof(vm.SelectedSourceFolder), s => s.SelectedSourceFolder, (s, v) => s.SelectedSourceFolder = v, vm.Folders);
         source.ContentDescription = Translator.MailFilterEditor_SourceFolder;
         var sourceCard = StackedCard(Translator.MailFilterEditor_SourceFolder, null, WinoIconGlyph.Folder, source);
-        Bind.Visible(Add(sourceCard), vm, nameof(vm.IsWinoManaged), s => s.IsWinoManaged);
+        Bind.Visible(sourceCard, vm, nameof(vm.IsWinoManaged), s => s.IsWinoManaged);
+
+        AddGroup(null, nameCard, runsOn, sourceCard);
 
         Spaced(Add(WhenBlock()), Resource.Dimension.wino_space_sm);
         Spaced(Add(ThenBlock()), Resource.Dimension.wino_space_s);
@@ -107,14 +109,6 @@ public sealed partial class MailFilterEditorPageFragment : SettingsPageFragment<
     private void Spaced(View view, int top)
     {
         if (view.LayoutParameters is LinearLayout.LayoutParams layout) layout.TopMargin = WinoTokens.Px(Ctx, top);
-    }
-
-    private TextView SectionLabel(string text)
-    {
-        var label = Text(text, WinoTextStyle.BodyLargeStrong);
-        if (OperatingSystem.IsAndroidVersionAtLeast(28)) label.AccessibilityHeading = true;
-        WinoTokens.Pad(label, Resource.Dimension.wino_space_hairline, Resource.Dimension.wino_space_sm, 0, Resource.Dimension.wino_space_3xs);
-        return label;
     }
 
     /// <summary>"Runs on": Wino on this device and Email provider as two pressable cards, the selected one outlined in accent.</summary>
