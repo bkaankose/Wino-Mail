@@ -293,7 +293,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Message list settings
 - **What:** These are all on the Message List page:
-  - Mail density ("Mail Spacing").
+  - Mail density ("Mail Spacing": Compact, Medium, Spacious).
   - "Show Sender Avatars", with "Gravatar" and "Domain icons (Favicons)", and "Clear cached avatars".
   - "Show Preview Text" and "Clock format".
   - "Show account name in combined account groups".
@@ -306,7 +306,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Configure for" sets quick actions per account; "Use All accounts actions" uses the shared set.
 - **Where:**
   - All platforms: Settings > Mail > Message List.
-  - Hover actions and density are on Windows, macOS and Linux only.
+  - Hover actions are on Windows, macOS and Linux only. Density is on every platform, including iPhone, iPad and Android, where a phone that never chose a density starts at Medium.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/MessageListPage.xaml`, `src/Wino.Mail.ViewModels/MessageListPageViewModel.cs`
 

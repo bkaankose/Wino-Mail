@@ -23,9 +23,9 @@ Build, emulator, and verification commands are in [Android development](harness/
 | Look | The theme wallpaper paints behind everything, bars are translucent (blurred on API 31 and later), content sits in one rounded zone (10 dp), glyphs come from the WinoIcons fonts in the Material Rounded set (20 Oct 2026; fixed, not a setting), text uses Roboto. Material icons only for menu, back, close, and overflow. Material 3 DayNight theme with Wino tokens; no dynamic colour. |
 | New mail | FAB on compact, rail button on medium, toolbar button on expanded. The drawer keeps the Windows "New mail" row. |
 | Reader commands | Compact: a 64 dp top app bar with Back, Mark unread, and the overflow; a bottom app bar with Archive, Delete, Move, and Flag and Reply as the tonal FAB (Material pass, 14 Oct). Medium and expanded: the reader's top command bar, as on Windows. |
-| Mail list | A 64 dp small top app bar (menu, title, search, overflow; no subtitle) and a 40 dp header row: Focused/Other as a compact 32 dp segmented button without a check, the active-filter chip, and the filter button at the row's end (owner, 18 Oct). A folder without Focused/Other keeps the filter in the search bar. The overflow holds Select only: New mail is the FAB and Settings opens from the drawer. Date groups are list subheaders. Multi-select is a contextual `ActionMode`. Swipes through `ItemTouchHelper`. There is no Sync button: pull to refresh is the only way to synchronize. Undo and status messages are snackbars. |
+| Mail list | A 64 dp small top app bar (menu, title, search, overflow; no subtitle) and a 40 dp header row: Focused/Other as a compact 32 dp segmented button without a check, the active-filter chip, and the filter button at the row's end (owner, 18 Oct). A folder without Focused/Other keeps the filter in the search bar. The overflow holds Select only: New mail is the FAB and Settings opens from the drawer. Date groups are list subheaders. Rows follow the density preference on phones and tablets (Settings > Message List > Density); a phone that never chose one starts at Medium. Multi-select is a contextual `ActionMode`. Swipes through `ItemTouchHelper`. There is no Sync button: pull to refresh is the only way to synchronize. Undo and status messages are snackbars. |
 | Sheets and dialogs | Move to folder, filters, the daily briefing (compact), and pickers are bottom sheets. On medium and expanded widths the daily briefing is a 400 dp side sheet; its app bar action shows only through the shared entitlement rule (`DailyBriefingAvailability`). Prompts are Material alert dialogs with consequence-led buttons; undo uses a snackbar. |
-| Not on phones | Hover actions, density, reading-pane options, Companion, extra windows, tray, and global hotkeys. Keyboard shortcuts remain for hardware keyboards. |
+| Not on phones | Hover actions, reading-pane options, Companion, extra windows, tray, and global hotkeys. Keyboard shortcuts remain for hardware keyboards. |
 | Settings | Settings keep the Windows groups, names, and order. Rows, groups and pages follow [Mobile settings rules](#mobile-settings-rules-1-dec-2026). |
 | Gmail sign-in | Play services `AuthorizationClient` (on-device access token, silent re-authorization, no server, no refresh token on the device). Without Play services, or for an account with a stored Google token, the shared `GmailAuthenticator` loopback flow in a Custom Tab with the existing desktop client. |
 | Outlook sign-in | MSAL Android in the system browser, redirect `msauth://com.winomail.android/<signature hash>`. The broker (Microsoft Authenticator) is off until its result handling can be tested. |
@@ -150,6 +150,18 @@ The first canvas's extra boards (T0) were not published there; the Material 3 ca
 | `controls/Wino.Mail.Controls.Android` | `net11.0-android` | Android twin of `Wino.Mail.Controls.UIKit`: mail rows and list adapter, swipes, shell rows, settings cards, avatars, pills, chips, info bar, calendar surfaces, contact and task rows |
 
 `Wino.Platform.Android` never references presentation projects. Control logic both Apple and Android need goes to `controls/Wino.Mail.Controls.Core` or `Wino.Presentation.Core`.
+
+## Mail list density (2 Dec 2026)
+
+Settings > Message List > Density is a Material segmented control under the preview, with the same options as iOS. Rows (`WinoMailRowSizes`, `wino_mail_row.xml`):
+
+| Density | Avatar | Sender | Subject | Preview | Minimum height |
+| --- | --- | --- | --- | --- | --- |
+| Compact | 32 dp | 14 sp | 14 sp | none | 60 dp |
+| Medium | 40 dp | 16 sp | 14 sp | 14 sp, one line | 76 dp |
+| Spacious | 48 dp | 16 sp | 14 sp | 14 sp, two lines | 96 dp |
+
+The density applies on phones and on tablets. A phone that never chose one starts at Medium; the start-up writes that value once (`MainApplication`). The density is not previewed on the Android settings page; the preview row keeps its fixed look.
 
 ## Verification
 
