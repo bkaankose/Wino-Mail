@@ -17,6 +17,8 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 /// </summary>
 public sealed class ReadComposePanePageFragment : SettingsPageFragment<ReadComposePanePageViewModel>
 {
+    private sealed record DarkModeMethodOption(int Index, string Title, string? Detail);
+
     /// <summary>The Android system font families, used when the shared font list is unavailable.</summary>
     private static readonly List<string> SystemFamilies =
         ["sans-serif", "sans-serif-condensed", "sans-serif-light", "sans-serif-medium", "serif", "monospace", "serif-monospace", "casual", "cursive"];
@@ -26,7 +28,11 @@ public sealed class ReadComposePanePageFragment : SettingsPageFragment<ReadCompo
         var vm = VM;
         var p = vm.PreferencesService;
         var fonts = AvailableFonts();
-        var darkModeMethods = new string[] { Translator.SettingsReaderDarkModeMethod_Adaptive, Translator.SettingsReaderDarkModeMethod_Inverted };
+        DarkModeMethodOption[] darkModeMethods =
+        [
+            new(0, Translator.Mobile_Rendering_AdaptingColors, Translator.PrivacySecurity_Recommended),
+            new(1, Translator.Mobile_Rendering_InvertingEverything, null)
+        ];
 
         var readerPreview = Text(Translator.SettingsRendering_FontPreviewText, WinoTextStyle.Body);
         void UpdateReader() => ApplyPreviewFont(readerPreview, vm.CurrentReaderFont, vm.CurrentReaderFontSize);
@@ -58,8 +64,11 @@ public sealed class ReadComposePanePageFragment : SettingsPageFragment<ReadCompo
                 Bind.PopUp(vm, vm.ReaderContentThemeOptions, nameof(vm.SelectedReaderContentThemeIndex),
                     s => s.SelectedReaderContentThemeIndex, (s, v) => s.SelectedReaderContentThemeIndex = v)),
             Card(Translator.Mobile_Rendering_DarkenBy, Translator.Mobile_Rendering_DarkenFooter, WinoIconGlyph.None,
-                Bind.PopUp(vm, darkModeMethods, nameof(vm.SelectedReaderDarkModeMethodIndex),
-                    s => s.SelectedReaderDarkModeMethodIndex, (s, v) => s.SelectedReaderDarkModeMethodIndex = v)));
+                Bind.PopUpDescribed<ReadComposePanePageViewModel, DarkModeMethodOption>(vm, _ => darkModeMethods, option => option.Title, option => option.Detail,
+                    nameof(vm.SelectedReaderDarkModeMethodIndex),
+                    s => s.SelectedReaderDarkModeMethodIndex >= 0 && s.SelectedReaderDarkModeMethodIndex < darkModeMethods.Length
+                        ? darkModeMethods[s.SelectedReaderDarkModeMethodIndex] : null,
+                    (s, option) => s.SelectedReaderDarkModeMethodIndex = option.Index)));
         darkMode.OpensPage = true;
         Bind.Bind(vm, nameof(vm.SelectedReaderContentThemeIndex), s => s.SelectedReaderContentThemeIndex, _ => darkMode.HeaderCard.Description = SelectedThemeText(vm));
         darkMode.HeaderCard.Description = SelectedThemeText(vm);
