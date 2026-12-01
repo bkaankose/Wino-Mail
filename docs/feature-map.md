@@ -183,7 +183,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Rename the account, change, refresh or remove its profile picture, and pick an "Account color".
 - **Where:**
   - Windows, macOS, Linux: Settings > Manage Accounts > (account) > "Edit name, picture and color".
-  - iPhone, iPad, Android: Account details > General.
+  - iPhone, iPad: Account details; the picture is a detail page, and the name and color are rows at the top.
+  - Android: Account details > General.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountHubPage.xaml`
 
@@ -191,7 +192,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Turn Mail, Calendar, People and To Do on or off for each account.
 - **Where:**
   - Windows, macOS, Linux: Settings > Manage Accounts > (account) > "Apps".
-  - iPhone, iPad, Android: Account details.
+  - iPhone, iPad: Account details > Apps. Mail, Calendar, Contacts and To Do each open their own page with a main switch; there are no account tabs on iPhone and iPad.
+  - Android: Account details.
 - **Needs:** The provider must offer that app (see Supported providers).
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountHubPage.xaml`
 
@@ -199,7 +201,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Shows the connection state. Here you can "Sign in again", update the password, and edit the server settings (IMAP, SMTP, CalDAV, CardDAV, Exchange "Connection method").
 - **Where:**
   - Windows, macOS, Linux: (account) > "Sign-in and servers".
-  - iPhone, iPad, Android: Account details. IMAP accounts have "Open settings" there; Exchange accounts have password and sign-in rows. This folding-in is inferred and unverified.
+  - iPhone, iPad: Account details > "Server settings" (IMAP and CalDAV settings; Exchange connection and sign-in rows).
+  - Android: Account details. IMAP accounts have "Open settings" there; Exchange accounts have password and sign-in rows. This folding-in is inferred and unverified.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountSignInPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/ImapCalDavSettingsPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/ExchangeSettingsPage.xaml`
 

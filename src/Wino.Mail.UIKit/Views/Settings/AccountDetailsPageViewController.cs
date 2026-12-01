@@ -50,6 +50,7 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         };
         swatches.SelectionChanged += picked;
         Bindings.Own(new ActionDisposable(() => swatches.SelectionChanged -= picked));
+        AddSection(null, null, SubPageRow(Translator.AccountDetailsPage_ProfilePictureTitle, null, BuildPicturePage));
         AddSection(null, null, name, new WinoSettingsRow(string.Empty) { Detail = swatches }, CommandRow(Translator.Buttons_Reset, vm.ResetColorCommand));
 
         var apps = AddSection(Translator.AccountHub_AppsHeader, Translator.Mobile_Account_AppsFooter,
@@ -61,7 +62,8 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
 
         AddSection(Translator.Mobile_Account_AlertsHeader, null,
             NavigationRow(Translator.NotificationSettings_Title, () => Navigate(WinoPage.NotificationSettingsPage)),
-            NavigationRow(Translator.SettingsUnreadBadges_Card_Title, () => vm.ConfigureUnreadBadgesCommand.Execute(null)));
+            NavigationRow(Translator.SettingsUnreadBadges_Card_Title, () => vm.ConfigureUnreadBadgesCommand.Execute(null)),
+            Bind.SwitchRow(vm, Translator.SettingsHideNotificationContent_Title, nameof(vm.IsNotificationContentHidden), s => s.IsNotificationContentHidden, (s, v) => s.IsNotificationContentHidden = v));
 
         var server = AddSection(null, Translator.Mobile_Account_ServerFooter,
             NavigationRow(Translator.Mobile_Account_ServerSettings, () => vm.EditImapCalDavSettingsCommand.Execute(null)),
@@ -77,6 +79,21 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)
         => ViewModel.InitializeAsync(mode, parameter);
+
+    /// <summary>The profile picture: the current picture, its description, and the change, remove and refresh actions.</summary>
+    private void BuildPicturePage()
+    {
+        var vm = ViewModel;
+        var picture = new WinoAccountIconView(40);
+        Bind.Bind(vm, nameof(vm.Account), s => s.Account, account =>
+            picture.Account = account is null ? null : MailAccountIconInfoFactory.Create(account, pictures));
+        var current = new WinoSettingsRow(Translator.AccountDetailsPage_ProfilePictureTitle, picture);
+        var group = AddSection(null, null, current,
+            CommandRow(Translator.AccountDetailsPage_ProfilePictureChange, vm.ChangeProfilePictureCommand),
+            CommandRow(Translator.AccountDetailsPage_ProfilePictureRemove, vm.RemoveProfilePictureCommand, destructive: true),
+            CommandRow(Translator.AccountDetailsPage_ProfilePictureRefresh, vm.RefreshProfilePictureCommand));
+        Bind.Bind(vm, nameof(vm.ProfilePictureDescription), s => s.ProfilePictureDescription, text => group.Footer = text);
+    }
 
     /// <summary>An app row: its value is On or Off, and the row opens the app's page.</summary>
     private WinoSettingsRow AppRow(string title, Func<AccountDetailsPageViewModel, bool> read, string property, Action build)
