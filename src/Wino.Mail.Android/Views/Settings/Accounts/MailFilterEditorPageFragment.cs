@@ -23,7 +23,7 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// Save filter. Navigation parameter: <see cref="MailFilterEditorNavigationParameter"/>. Rows are in
 /// MailFilterEditorPageFragment.Rows.cs.
 /// </summary>
-public sealed partial class MailFilterEditorPageFragment : SettingsPageFragment<MailFilterEditorPageViewModel>, ISettingsPageTitleSource
+public sealed partial class MailFilterEditorPageFragment : SettingsPageFragment<MailFilterEditorPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
     private const string TitleKey = "MailFilterEditor.Title";
 
@@ -89,15 +89,20 @@ public sealed partial class MailFilterEditorPageFragment : SettingsPageFragment<
         Spaced(Add(ThenBlock()), Resource.Dimension.wino_space_s);
         Spaced(Add(SummaryStrip()), Resource.Dimension.wino_space_s);
 
-        Spaced(Add(Card(Translator.MailFilterEditor_Enabled, Translator.MailFilterEditor_EnabledDescription, WinoIconGlyph.Sparkle,
-            Bind.Switch(vm, nameof(vm.IsEnabled), s => s.IsEnabled, (s, v) => s.IsEnabled = v, Translator.MailFilterEditor_Enabled))), Resource.Dimension.wino_space_s);
-        Add(Card(Translator.MailFilterEditor_StopProcessing, Translator.MailFilterEditor_StopProcessingDescription, WinoIconGlyph.Stop,
-            Bind.Switch(vm, nameof(vm.StopProcessing), s => s.StopProcessing, (s, v) => s.StopProcessing = v, Translator.MailFilterEditor_StopProcessing)));
+        AddGroup(null,
+            Card(Translator.MailFilterEditor_Enabled, null, WinoIconGlyph.Sparkle,
+                Bind.Switch(vm, nameof(vm.IsEnabled), s => s.IsEnabled, (s, v) => s.IsEnabled = v, Translator.MailFilterEditor_Enabled)),
+            Card(Translator.Mobile_FilterEdit_StopOthers, null, WinoIconGlyph.Stop,
+                Bind.Switch(vm, nameof(vm.StopProcessing), s => s.StopProcessing, (s, v) => s.StopProcessing = v, Translator.Mobile_FilterEdit_StopOthers)));
 
-        var save = ActionCard(Translator.MailFilterEditor_Save, () => AccountSettingsParts.Run(vm.SaveAsync(), ReportError));
-        Bind.Enabled(save, vm, nameof(vm.IsSaving), s => !s.IsSaving);
-        AddGroup(null, save, ActionCard(Translator.Buttons_Cancel, () => vm.NavigationService.GoBack()));
+        AddGroup(null, ActionCard(Translator.Buttons_Cancel, () => vm.NavigationService.GoBack()));
     }
+
+    public string? BarActionTitle => Translator.MailFilterEditor_Save;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.None;
+
+    public void InvokeBarAction() => AccountSettingsParts.Run(VM.SaveAsync(), ReportError);
 
     private void Spaced(View view, int top)
     {

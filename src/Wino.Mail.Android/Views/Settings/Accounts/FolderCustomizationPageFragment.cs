@@ -45,26 +45,18 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
             _scopes.Clear();
         }));
 
-        var account = Bind.Label(vm, nameof(vm.AccountName), s => s.AccountName, WinoTextStyle.BodyLargeStrong);
-        var description = Text(Translator.FolderCustomization_Description, WinoTextStyle.Description);
-        Add(Stack(Resource.Dimension.wino_space_3xs, account, description));
-        AddGroup(null, ActionCard(Translator.FolderCustomization_Reset, vm.ResetCommand));
-
         Add(Section(PinnedKey, vm.PinnedFolders, Translator.FolderCustomization_SectionPinned, Translator.FolderCustomization_SectionPinnedDescription, WinoIconGlyph.Pin));
         var categories = Add(Section(CategoriesKey, vm.CategoryFolders, Translator.FolderCustomization_SectionCategories, Translator.FolderCustomization_SectionCategoriesDescription, WinoIconGlyph.Tag));
         Bind.Visible(categories, vm, nameof(vm.IsGmailAccount), s => s.IsGmailAccount);
-        Add(Section(MoreKey, vm.MoreFolders, Translator.FolderCustomization_SectionMore, Translator.FolderCustomization_SectionMoreDescription, WinoIconGlyph.More));
+        Add(Section(MoreKey, vm.MoreFolders, Translator.FolderCustomization_SectionMore, Translator.Mobile_FolderList_Footer, WinoIconGlyph.More));
 
-        var footer = Add(AccountSettingsParts.Label(Ctx, Translator.FolderCustomization_Footer, WinoTextStyle.Caption, WinoColors.TertiaryText(Ctx)));
-        ((LinearLayout.LayoutParams)footer.LayoutParameters!).TopMargin = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_xs);
+        AddGroup(null, ActionCard(Translator.FolderCustomization_Reset, vm.ResetCommand));
     }
 
-    private WinoSettingsExpander Section(string key, ObservableCollection<FolderCustomizationItemViewModel> items, string title, string description, WinoIconGlyph icon)
+    private WinoSettingsGroup Section(string key, ObservableCollection<FolderCustomizationItemViewModel> items, string title, string description, WinoIconGlyph icon)
     {
         var count = Caption(string.Empty);
-        var expander = new WinoSettingsExpander(Ctx, title, description, icon, null, isExpanded: true);
-        // The folder count reads under the description at phone width.
-        expander.HeaderCard.BottomContent = count;
+        var group = new WinoSettingsGroup(Ctx, title) { Footer = description };
 
         var rows = AccountSettingsParts.VColumn(Ctx);
         var empty = AccountSettingsParts.Label(Ctx, Translator.FolderCustomization_EmptySection, WinoTextStyle.Caption, WinoColors.TertiaryText(Ctx), maxLines: 2);
@@ -74,11 +66,11 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
         var body = Stack(0, rows, empty);
         var emptyGap = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_s);
         ((LinearLayout.LayoutParams)empty.LayoutParameters!).SetMargins(0, emptyGap, 0, emptyGap);
-        // Rows run the expander's width; the folder glyph lines up with the header glyph.
-        AddNested(expander, body, 0, Resource.Dimension.wino_space_l, 0, Resource.Dimension.wino_space_xs);
+        WinoTokens.Pad(body, Resource.Dimension.wino_space_l, 0, Resource.Dimension.wino_space_xs, 0);
+        group.Add(body);
         _sections[key] = (rows, items, count, empty);
         Bind.Collection(items, () => RebuildSection(key));
-        return expander;
+        return group;
     }
 
     private void RebuildSection(string key)

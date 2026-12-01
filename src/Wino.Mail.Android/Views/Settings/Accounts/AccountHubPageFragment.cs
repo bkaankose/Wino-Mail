@@ -84,7 +84,7 @@ public sealed class AccountHubPageFragment : SettingsPageFragment<AccountHubPage
         Bind.Collection(vm.Apps, RebuildApps);
 
         var alerts = Group(Translator.Mobile_Account_AlertsHeader,
-            NavigationCard(Translator.SettingsNotifications_Title, null, WinoIconGlyph.Alert, () => OpenAccountPage(WinoPage.NotificationSettingsPage)),
+            NavigationCard(Translator.SettingsNotifications_Title, null, WinoIconGlyph.Alert, () => Navigate(WinoPage.NotificationSettingsPage)),
             NavigationCard(Translator.UnreadBadges_Title, null, WinoIconGlyph.AlertBadge, () => OpenAccountPage(WinoPage.AccountUnreadBadgePage)));
         Add(alerts);
 

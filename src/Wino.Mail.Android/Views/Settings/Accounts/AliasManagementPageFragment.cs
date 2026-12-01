@@ -20,12 +20,18 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// and Delete sit in the row's 48 dp actions menu at phone width. With S/MIME available the nested rows hold the
 /// encryption switch and the signing certificate menu (enabled while encryption is on).
 /// </summary>
-public sealed class AliasManagementPageFragment : SettingsPageFragment<AliasManagementPageViewModel>, ISettingsPageTitleSource
+public sealed class AliasManagementPageFragment : SettingsPageFragment<AliasManagementPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
     private WinoSettingsGroup? _aliases;
     private BindingScope? _rowScope;
 
     public string? PageTitle => Translator.SettingsManageAliases_Title;
+
+    public string? BarActionTitle => Translator.Buttons_AddNewAlias;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.Add;
+
+    public void InvokeBarAction() => AccountSettingsParts.Execute(VM.AddNewAliasCommand, null, ReportError);
 
     protected override void BuildPage()
     {
@@ -35,7 +41,7 @@ public sealed class AliasManagementPageFragment : SettingsPageFragment<AliasMana
         Bind.Visible(sync, vm, nameof(vm.CanSynchronizeAliases), s => s.CanSynchronizeAliases);
         var syncing = Card(Translator.AccountAlias_Synchronizing, null);
         Bind.Visible(syncing, vm, nameof(vm.IsSynchronizing), s => s.IsSynchronizing);
-        AddGroup(null, ActionCard(Translator.Buttons_AddNewAlias, vm.AddNewAliasCommand), sync, syncing);
+        AddGroup(null, sync, syncing);
 
         // Both Windows InfoBars on this page are IsClosable="True".
         var info = InfoBar(WinoInfoBarSeverity.Informational, Translator.AccountAlias_Info_Title, Translator.AccountAlias_Info_Message);
@@ -57,10 +63,11 @@ public sealed class AliasManagementPageFragment : SettingsPageFragment<AliasMana
         var loading = Caption(Translator.AccountAlias_Loading);
         Bind.Visible(Add(loading), vm, nameof(vm.IsLoading), s => s.IsLoading);
 
-        var empty = Card(Translator.AccountAlias_Empty_Title, Translator.AccountAlias_Empty_Description, WinoIconGlyph.Mail);
+        var empty = Card(Translator.AccountAlias_Empty_Title, Translator.Mobile_Aliases_Empty, WinoIconGlyph.Mail);
         Bind.Visible(Add(empty), vm, nameof(vm.IsEmptyStateVisible), s => s.IsEmptyStateVisible);
 
         _aliases = Add(Group(null));
+        _aliases.Footer = Translator.Mobile_Aliases_Footer;
         Bind.Bind(vm, nameof(vm.AccountAliases), s => s.AliasItems, Rebuild);
     }
 

@@ -24,17 +24,22 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// text. Navigation parameter: the account id. The ViewModel loads in the route's initializer; this view loads the
 /// folder names the summaries use and keeps them with the page entry.
 /// </summary>
-public sealed class MailFiltersPageFragment : SettingsPageFragment<MailFiltersPageViewModel>, ISettingsPageTitleSource
+public sealed class MailFiltersPageFragment : SettingsPageFragment<MailFiltersPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
     private const string FolderNamesKey = "MailFilters.FolderNames";
 
     private WinoSettingsGroup? _localGroup;
     private WinoSettingsGroup? _providerGroup;
-    private View? _footer;
     private BindingScope? _rowScope;
     private bool _rebuildQueued;
 
     public string? PageTitle => Translator.MailFilters_Title;
+
+    public string? BarActionTitle => Translator.MailFilters_NewFilter;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.Add;
+
+    public void InvokeBarAction() => VM.CreateFilter();
 
     // The page's own description replaces the catalogue line (iOS PageDescription).
     protected override bool ShowsPageDescription => false;
@@ -53,16 +58,12 @@ public sealed class MailFiltersPageFragment : SettingsPageFragment<MailFiltersPa
     {
         var vm = VM;
         Bindings.Own(new ActionDisposable(() => _rowScope?.Dispose()));
-        AddIntro(Translator.MailFilters_Description);
 
-        // Header row: New filter and Refresh provider rules.
+        // New filter is the page's bar action; Refresh provider rules closes the list (below the provider rules).
         var spinner = new CircularProgressIndicator(Ctx) { Indeterminate = true, IndicatorSize = WinoTokens.Px(Ctx, Resource.Dimension.wino_glyph_l) };
         Bind.Visible(spinner, vm, nameof(vm.IsBusy), s => s.IsBusy);
-        // New filter and Refresh provider rules are action rows; the busy ring sits after them.
         var refresh = ActionCard(Translator.MailFilters_Refresh, () => AccountSettingsParts.Run(vm.LoadAsync(vm.Account?.Id ?? Guid.Empty), ReportError));
-        Bind.Visible(refresh, vm, nameof(vm.IsProviderFiltersConnectedVisible), s => s.IsProviderFiltersConnectedVisible);
         Bind.Enabled(refresh, vm, nameof(vm.IsBusy), s => !s.IsBusy);
-        AddGroup(null, ActionCard(Translator.MailFilters_NewFilter, vm.CreateFilter), refresh);
         Add(spinner);
 
         var gmail = InfoBar(WinoInfoBarSeverity.Informational, Translator.MailFilters_ProviderFeatureTitle, Translator.MailFilters_GmailProviderUnavailableDescription);
@@ -78,10 +79,12 @@ public sealed class MailFiltersPageFragment : SettingsPageFragment<MailFiltersPa
 
         Add(EmptyState());
 
-        _localGroup = Add(Group(Translator.MailFilterEditor_WinoManaged));
-        _providerGroup = Add(Group(string.Empty));
-        _footer = Add(Text(Translator.MailFilters_OrderFooter, WinoTextStyle.Description));
-        ((LinearLayout.LayoutParams)_footer.LayoutParameters!).TopMargin = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_s);
+        _localGroup = Add(Group(Translator.AccountSetup_Choice_OnThisDevice));
+        _localGroup.Footer = Translator.Mobile_MailFilters_Footer;
+        _providerGroup = Add(Group(Translator.Mobile_MailFilters_OutlookRules));
+        var refreshGroup = Group(null, refresh);
+        Bind.Visible(refreshGroup, vm, nameof(vm.IsProviderFiltersConnectedVisible), s => s.IsProviderFiltersConnectedVisible);
+        Add(refreshGroup);
 
         // The ViewModel clears and refills the collection; coalesce those changes into one rebuild.
         Bind.Collection(vm.Filters, QueueRebuild);
@@ -173,7 +176,6 @@ public sealed class MailFiltersPageFragment : SettingsPageFragment<MailFiltersPa
         _providerGroup.Title = string.Format(Translator.MailFilters_ProviderGroup, ProviderName());
         _localGroup.Visibility = local.Count == 0 ? ViewStates.Gone : ViewStates.Visible;
         _providerGroup.Visibility = provider.Count == 0 ? ViewStates.Gone : ViewStates.Visible;
-        if (_footer is not null) _footer.Visibility = items.Count == 0 ? ViewStates.Gone : ViewStates.Visible;
     }
 
     private string ProviderName() => VM.Account?.ProviderType == MailProviderType.Outlook ? "Outlook" : "Gmail";

@@ -22,9 +22,15 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// picker, the messages are text rows that open the field), and Save and Discard as action rows. Loading and the
 /// permission sign-in show a centred progress indicator. Navigation parameter: the account id.
 /// </summary>
-public sealed class AutomaticRepliesPageFragment : SettingsPageFragment<AutomaticRepliesPageViewModel>, ISettingsPageTitleSource
+public sealed class AutomaticRepliesPageFragment : SettingsPageFragment<AutomaticRepliesPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
     public string? PageTitle => Translator.AutomaticReplies_Title;
+
+    public string? BarActionTitle => Translator.Buttons_Save;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.None;
+
+    public void InvokeBarAction() => Run(VM.SaveCommand);
 
     public static async Task InitializeAsync(AutomaticRepliesPageViewModel viewModel, Wino.Core.Domain.Models.Navigation.NavigationMode mode, object? parameter)
     {
@@ -49,8 +55,9 @@ public sealed class AutomaticRepliesPageFragment : SettingsPageFragment<Automati
     {
         var vm = VM;
 
-        var needsPermission = StatusBar(WinoInfoBarSeverity.Informational, Translator.AutomaticReplies_NeedsPermissionTitle,
-            Translator.AutomaticReplies_NeedsPermissionMessage, Translator.Buttons_Continue, () => Run(vm.GrantPermissionCommand));
+        var needsPermission = new WinoSettingsBanner(Ctx, Translator.Mobile_AutoReplies_PermissionBanner, warning: false,
+            Translator.Mobile_AutoReplies_GrantAccess, () => Run(vm.GrantPermissionCommand));
+        Add(needsPermission);
         Bind.Visible(needsPermission, vm, nameof(vm.Availability), s => s.IsNeedsPermissionVisible);
         Bind.Visible(needsPermission, vm, nameof(vm.IsLoading), s => s.IsNeedsPermissionVisible);
 
@@ -117,25 +124,26 @@ public sealed class AutomaticRepliesPageFragment : SettingsPageFragment<Automati
     private void BuildEnabledAndSchedule(LinearLayout form)
     {
         var vm = VM;
-        var enabled = Card(Translator.AutomaticReplies_EnabledHeader, Translator.AutomaticReplies_EnabledDescription, WinoIconGlyph.Reply,
-            Bind.Switch(vm, nameof(vm.IsEnabled), s => s.IsEnabled, (s, v) => s.IsEnabled = v, Translator.AutomaticReplies_EnabledHeader));
+        var enabled = Bind.Switch(vm, nameof(vm.IsEnabled), s => s.IsEnabled, (s, v) => s.IsEnabled = v, Translator.AutomaticReplies_EnabledHeader);
         Bind.Enabled(enabled, vm, nameof(vm.IsFormEditable), s => s.IsFormEditable);
+        AddTo(form, MainSwitchBar(Translator.AutomaticReplies_EnabledHeader, enabled), 0);
 
-        var schedule = Card(Translator.AutomaticReplies_ScheduleHeader, Translator.AutomaticReplies_ScheduleDescription, WinoIconGlyph.Clock,
-            Bind.Switch(vm, nameof(vm.IsScheduled), s => s.IsScheduled, (s, v) => s.IsScheduled = v, Translator.AutomaticReplies_ScheduleHeader));
-        Bind.Enabled(schedule, vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled);
+        var schedule = Bind.Switch(vm, nameof(vm.IsScheduled), s => s.IsScheduled, (s, v) => s.IsScheduled = v, Translator.Mobile_AutoReplies_OnlyPeriod);
+        var scheduleCard = Card(Translator.Mobile_AutoReplies_OnlyPeriod, null, WinoIconGlyph.Clock, schedule);
+        Bind.Enabled(scheduleCard, vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled);
 
-        var startDate = DateRow(Translator.AutomaticReplies_StartDate, nameof(vm.StartDate), s => s.StartDate, (s, v) => s.StartDate = v);
-        var startTime = TimeRow(Translator.AutomaticReplies_StartTime, nameof(vm.StartTime), s => s.StartTime, (s, v) => s.StartTime = v);
-        var endDate = DateRow(Translator.AutomaticReplies_EndDate, nameof(vm.EndDate), s => s.EndDate, (s, v) => s.EndDate = v);
-        var endTime = TimeRow(Translator.AutomaticReplies_EndTime, nameof(vm.EndTime), s => s.EndTime, (s, v) => s.EndTime = v);
-        foreach (var row in new[] { startDate, startTime, endDate, endTime })
-        {
-            Bind.Visible(row, vm, nameof(vm.IsScheduled), s => s.IsScheduled);
-            Bind.Enabled(row, vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled);
-        }
+        var starts = DateTimeRow(Translator.AutomaticReplies_Starts, nameof(vm.StartDate), s => s.StartDate, (s, v) => s.StartDate = v,
+            nameof(vm.StartTime), s => s.StartTime, (s, v) => s.StartTime = v);
+        var ends = DateTimeRow(Translator.AutomaticReplies_Ends, nameof(vm.EndDate), s => s.EndDate, (s, v) => s.EndDate = v,
+            nameof(vm.EndTime), s => s.EndTime, (s, v) => s.EndTime = v);
+        Bind.Enabled(starts, vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled);
+        Bind.Enabled(ends, vm, nameof(vm.AreDetailsEnabled), s => s.AreDetailsEnabled);
+        Bind.Visible(starts, vm, nameof(vm.IsScheduled), s => s.IsScheduled);
+        Bind.Visible(ends, vm, nameof(vm.IsScheduled), s => s.IsScheduled);
 
-        AddTo(form, Group(null, enabled, schedule, startDate, startTime, endDate, endTime), 0);
+        var schedules = Group(null, scheduleCard, starts, ends);
+        Bind.Visible(schedules, vm, nameof(vm.IsEnabled), s => s.IsEnabled);
+        AddTo(form, schedules, 0);
 
         var timeZone = Note(vm.TimeZoneCaption, WinoColors.SecondaryText(Ctx));
         Bind.Visible(timeZone, vm, nameof(vm.IsScheduled), s => s.IsScheduled);
@@ -146,6 +154,37 @@ public sealed class AutomaticRepliesPageFragment : SettingsPageFragment<Automati
         Bind.Bind(vm, nameof(vm.ScheduleValidationMessage), s => s.ScheduleValidationMessage, text => validation.Text = text);
         Bind.Visible(validation, vm, nameof(vm.IsScheduleValidationVisible), s => s.IsScheduleValidationVisible);
         AddNote(form, validation);
+    }
+
+    /// <summary>The page's main switch bar (design MainSwitch), inset like the section headers.</summary>
+    private LinearLayout MainSwitchBar(string title, View control)
+    {
+        var host = new LinearLayout(Ctx) { Orientation = Orientation.Vertical };
+        int inset = WinoTokens.Px(Ctx, Resource.Dimension.wino_m3_settings_content_padding);
+        host.SetPadding(inset, 0, inset, 0);
+        host.AddView(new WinoSettingsMainSwitch(Ctx, title, control), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        return host;
+    }
+
+    /// <summary>"Starts" or "Ends": one row with the date and time. Tapping opens the date picker, then the time picker.</summary>
+    private WinoSettingsCard DateTimeRow(string title, string dateProperty, Func<AutomaticRepliesPageViewModel, DateTimeOffset?> readDate, Action<AutomaticRepliesPageViewModel, DateTimeOffset?> writeDate,
+        string timeProperty, Func<AutomaticRepliesPageViewModel, TimeSpan> readTime, Action<AutomaticRepliesPageViewModel, TimeSpan> writeTime)
+    {
+        var vm = VM;
+        var value = Text(null, WinoTextStyle.Description);
+        void Render()
+        {
+            value.Text = readDate(vm) is { } day
+                ? $"{day.Date.ToString("d", CultureInfo.CurrentCulture)}, {DateTime.Today.Add(readTime(vm)).ToString("t", CultureInfo.CurrentCulture)}"
+                : string.Empty;
+        }
+        Bind.Bind(vm, dateProperty, readDate, _ => Render());
+        Bind.Bind(vm, timeProperty, readTime, _ => Render());
+        return NavigationCard(title, null, WinoIconGlyph.Calendar, () => PickDate(title, readDate(vm), date =>
+        {
+            writeDate(vm, date);
+            PickTime(title, readTime(vm), time => writeTime(vm, time));
+        }), value);
     }
 
     private void BuildMessages(LinearLayout form)
@@ -206,7 +245,6 @@ public sealed class AutomaticRepliesPageFragment : SettingsPageFragment<Automati
     {
         var vm = VM;
         AddTo(form, Group(null,
-            ActionCard(Translator.Buttons_Save, vm.SaveCommand),
             ActionCard(Translator.Buttons_Discard, vm.DiscardCommand)), 0);
 
         var spinner = new CircularProgressIndicator(Ctx) { Indeterminate = true, IndicatorSize = WinoTokens.Px(Ctx, Resource.Dimension.wino_glyph_l) };
@@ -216,25 +254,7 @@ public sealed class AutomaticRepliesPageFragment : SettingsPageFragment<Automati
         AddNote(form, saving);
     }
 
-    /// <summary>A "Title · date ›" row that opens the Material date picker.</summary>
-    private WinoSettingsCard DateRow(string title, string property, Func<AutomaticRepliesPageViewModel, DateTimeOffset?> read, Action<AutomaticRepliesPageViewModel, DateTimeOffset?> write)
-    {
-        var vm = VM;
-        var value = Text(null, WinoTextStyle.Description);
-        Bind.Bind(vm, property, read, date => value.Text = date is { } day ? day.Date.ToString("d", CultureInfo.CurrentCulture) : string.Empty);
-        return NavigationCard(title, null, WinoIconGlyph.Calendar, () => PickDate(title, read(vm), date => write(vm, date)), value);
-    }
-
-    /// <summary>A "Title · time ›" row that opens the Material time picker in the system's 12 or 24 hour format.</summary>
-    private WinoSettingsCard TimeRow(string title, string property, Func<AutomaticRepliesPageViewModel, TimeSpan> read, Action<AutomaticRepliesPageViewModel, TimeSpan> write)
-    {
-        var vm = VM;
-        var value = Text(null, WinoTextStyle.Description);
-        Bind.Bind(vm, property, read, time => value.Text = DateTime.Today.Add(time).ToString("t", CultureInfo.CurrentCulture));
-        return NavigationCard(title, null, WinoIconGlyph.Clock, () => PickTime(title, read(vm), time => write(vm, time)), value);
-    }
-
-    private void PickDate(string title, DateTimeOffset? current, Action<DateTimeOffset> picked)
+        private void PickDate(string title, DateTimeOffset? current, Action<DateTimeOffset> picked)
     {
         if (WinoMaterialAccent.FragmentManager(Ctx) is not { IsStateSaved: false } manager) return;
         var day = (current ?? DateTimeOffset.Now).Date;

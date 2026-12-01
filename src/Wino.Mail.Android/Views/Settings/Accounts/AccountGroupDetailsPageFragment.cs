@@ -24,8 +24,17 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// (Move up, Move down and Remove; Android has no drag) and the Available accounts (Add, and the group they are in now),
 /// Save and Cancel, and Delete for saved groups. Save stays off until the group has a name and two accounts.
 /// </summary>
-public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<AccountGroupDetailsPageViewModel>, ISettingsPageTitleSource
+public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<AccountGroupDetailsPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
+    public string? BarActionTitle => Translator.Buttons_Save;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.None;
+
+    public void InvokeBarAction()
+    {
+        if (VM.SaveCommand.CanExecute(null)) VM.SaveCommand.Execute(null);
+    }
+
     private readonly List<BindingScope> _listScopes = [];
     private readonly List<WinoIconView> _iconGlyphs = [];
     private readonly List<(FrameLayout Tile, GradientDrawable Background)> _colorTiles = [];
@@ -54,7 +63,7 @@ public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<Accou
 
         var combine = Card(Translator.AccountGroupDetailsPage_CombineFoldersHeader, Translator.AccountGroupDetailsPage_CombineFoldersDescription, WinoIconGlyph.None,
             Bind.Switch(vm, nameof(vm.CombineFolders), s => s.CombineFolders, (s, value) => s.CombineFolders = value, Translator.AccountGroupDetailsPage_CombineFoldersHeader));
-        var combineGroup = Add(new WinoSettingsGroup(Ctx, null, Translator.AccountGroupDetailsPage_CombineFoldersDescription));
+        var combineGroup = Add(new WinoSettingsGroup(Ctx, null, Translator.Mobile_AccountGroup_Footer));
         combineGroup.Add(combine);
 
         Add(new WinoSettingsGroup(Ctx, Translator.AccountGroupDetailsPage_ColorHeader, Translator.AccountGroupDetailsPage_ColorDescription)).AddFlush(ColorGrid());
@@ -63,9 +72,7 @@ public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<Accou
         MembersSection();
         AvailableSection();
 
-        AddGroup(null,
-            ActionCard(Translator.Buttons_Save, vm.SaveCommand),
-            ActionCard(Translator.Buttons_Cancel, vm.CancelCommand));
+        AddGroup(null, ActionCard(Translator.Buttons_Cancel, vm.CancelCommand));
 
         var delete = ActionCard(Translator.AccountGroupDetailsPage_DeleteGroup, vm.DeleteGroupCommand, destructive: true);
         var deleteGroup = Add(new WinoSettingsGroup(Ctx, null, Translator.AccountGroupDetailsPage_DeleteGroupDescription));
@@ -186,7 +193,7 @@ public sealed class AccountGroupDetailsPageFragment : SettingsPageFragment<Accou
         var vm = VM;
         var rows = AccountSettingsParts.VColumn(Ctx);
         var empty = Empty(null);
-        var section = Add(new WinoSettingsGroup(Ctx, Translator.AccountGroupDetailsPage_InGroupHeader));
+        var section = Add(new WinoSettingsGroup(Ctx, Translator.Mobile_AccountGroup_InGroup));
         section.AddFlush(Stack(0, rows, empty));
 
         var required = Add(AccountSettingsParts.Label(Ctx, Translator.AccountGroupDetailsPage_MemberRequired, WinoTextStyle.Description, WinoColors.Caution(Ctx)));
