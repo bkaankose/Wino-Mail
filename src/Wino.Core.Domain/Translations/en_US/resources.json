@@ -6768,5 +6768,9 @@
   "Mobile_SmartMailbox_IndexThisAccount": "Index this account",
   "Mobile_SmartMailbox_Indexed": "Indexed",
   "Mobile_SmartMailbox_ShowInWino": "Show in Wino",
-  "Mobile_SmartMailbox_DeleteIndexedData": "Delete indexed data"
+  "Mobile_SmartMailbox_DeleteIndexedData": "Delete indexed data",
+  "Mobile_FolderList_MoreFooter": "Hidden folders still sync and receive mail.",
+  "Mobile_FilterEdit_Field": "Field",
+  "Mobile_FilterEdit_Operator": "Operator",
+  "Mobile_FilterEdit_Value": "Value"
 }

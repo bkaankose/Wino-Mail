@@ -88,12 +88,18 @@ internal sealed class SettingsDragList<T> : UIView, ISettingsDragList where T : 
     public int Count => _items.Count;
     public IList<T> Items => _items;
     public SettingsDragGroup Group => _group;
+
+    /// <summary>Trailing swipe actions of a row; a row with none has no swipe.</summary>
+    public Func<T, UIContextualAction[]>? TrailingActions { get; set; }
     public UITableView Table => _table;
 
     /// <summary>Whether rows show reorder handles (the group lets this list drop on itself).</summary>
     public bool CanReorder => _group.CanDrop(this, this);
 
     /// <summary>Shown behind the table while the list is empty (a dashed placeholder).</summary>
+    /// <summary>Editing shows the reorder handles and hides the swipe actions; the list starts with the table's own setting.</summary>
+    public void SetReordering(bool on) => _table.SetEditing(on, true);
+
     public void SetEmptyView(UIView view, double height)
     {
         _emptyView?.RemoveFromSuperview();
@@ -192,6 +198,14 @@ internal sealed class SettingsDragList<T> : UIView, ISettingsDragList where T : 
             var view = index >= 0 && index < owner._items.Count ? makeRow(owner._items[index], index) : new UIView();
             cell.Host(view, owner._rowSpacing);
             return cell;
+        }
+
+        public override UISwipeActionsConfiguration? GetTrailingSwipeActionsConfiguration(UITableView tableView, NSIndexPath indexPath)
+        {
+            var index = indexPath.Row;
+            if (owner.TrailingActions is null || index < 0 || index >= owner._items.Count) return null;
+            var actions = owner.TrailingActions(owner._items[index]);
+            return actions.Length == 0 ? null : UISwipeActionsConfiguration.FromActions(actions);
         }
 
         public override bool CanEditRow(UITableView tableView, NSIndexPath indexPath) => owner.CanReorder;
