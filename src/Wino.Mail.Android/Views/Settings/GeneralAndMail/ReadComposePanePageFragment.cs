@@ -38,57 +38,83 @@ public sealed class ReadComposePanePageFragment : SettingsPageFragment<ReadCompo
         Bind.Bind(vm, nameof(vm.CurrentComposerFont), s => s.CurrentComposerFont, _ => UpdateComposer());
         Bind.Bind(vm, nameof(vm.CurrentComposerFontSize), s => s.CurrentComposerFontSize, _ => UpdateComposer());
 
+        // Default font and compose font are pages: the value is the font and its size.
+        var readerFont = Expander(Translator.SettingsRendering_ReaderFont_Title, null, WinoIconGlyph.TextFont, null,
+            StackedCard(Translator.Mobile_Rendering_Font, null, WinoIconGlyph.None,
+                Bind.PopUp<ReadComposePanePageViewModel, string>(vm, _ => fonts, font => font,
+                    nameof(vm.CurrentReaderFont), s => s.CurrentReaderFont, (s, v) => s.CurrentReaderFont = v)),
+            StackedCard(Translator.Mobile_Rendering_Size, null, WinoIconGlyph.None,
+                Bind.Stepper(vm, nameof(vm.CurrentReaderFontSize), s => s.CurrentReaderFontSize, (s, v) => s.CurrentReaderFontSize = v, 8, 48,
+                    suffix: Translator.Mobile_Rendering_Pt, accessibilityLabel: Translator.Mobile_Rendering_Size)),
+            StackedCard(Translator.SettingsFontPreview_Title, null, WinoIconGlyph.None, readerPreview));
+        readerFont.OpensPage = true;
+        void SummarizeReader() => readerFont.HeaderCard.Description = $"{vm.CurrentReaderFont} {vm.CurrentReaderFontSize}";
+        Bind.Bind(vm, nameof(vm.CurrentReaderFont), s => s.CurrentReaderFont, _ => SummarizeReader());
+        Bind.Bind(vm, nameof(vm.CurrentReaderFontSize), s => s.CurrentReaderFontSize, _ => SummarizeReader());
+        SummarizeReader();
+
+        var darkMode = Expander(Translator.Mobile_Rendering_DarkMode, null, WinoIconGlyph.DarkEditor, null,
+            Card(Translator.SettingsReaderMessageColors_Title, null, WinoIconGlyph.None,
+                Bind.PopUp(vm, vm.ReaderContentThemeOptions, nameof(vm.SelectedReaderContentThemeIndex),
+                    s => s.SelectedReaderContentThemeIndex, (s, v) => s.SelectedReaderContentThemeIndex = v)),
+            Card(Translator.Mobile_Rendering_DarkenBy, Translator.Mobile_Rendering_DarkenFooter, WinoIconGlyph.None,
+                Bind.PopUp(vm, darkModeMethods, nameof(vm.SelectedReaderDarkModeMethodIndex),
+                    s => s.SelectedReaderDarkModeMethodIndex, (s, v) => s.SelectedReaderDarkModeMethodIndex = v)));
+        darkMode.OpensPage = true;
+        Bind.Bind(vm, nameof(vm.SelectedReaderContentThemeIndex), s => s.SelectedReaderContentThemeIndex, _ => darkMode.HeaderCard.Description = SelectedThemeText(vm));
+        darkMode.HeaderCard.Description = SelectedThemeText(vm);
+
         AddGroup(Translator.SettingsRendering_ReadingHeader,
-            Expander(Translator.SettingsRendering_ReaderFont_Title, Translator.SettingsRendering_ReaderFont_Description, WinoIconGlyph.TextFont, null,
-                StackedCard(Translator.SettingsFontFamily_Title, null, WinoIconGlyph.None,
-                    Bind.PopUp<ReadComposePanePageViewModel, string>(vm, _ => fonts, font => font,
-                        nameof(vm.CurrentReaderFont), s => s.CurrentReaderFont, (s, v) => s.CurrentReaderFont = v)),
-                StackedCard(Translator.SettingsFontSize_Title, null, WinoIconGlyph.None,
-                    Bind.Stepper(vm, nameof(vm.CurrentReaderFontSize), s => s.CurrentReaderFontSize, (s, v) => s.CurrentReaderFontSize = v, 8, 48,
-                        accessibilityLabel: Translator.SettingsFontSize_Title)),
-                StackedCard(Translator.SettingsFontPreview_Title, null, WinoIconGlyph.None, readerPreview)),
-            Expander(Translator.SettingsReaderDarkMode_Title, Translator.SettingsReaderDarkMode_Description, WinoIconGlyph.DarkEditor, null,
-                Card(Translator.SettingsReaderMessageColors_Title, Translator.SettingsReaderMessageColors_Description, WinoIconGlyph.None,
-                    Bind.PopUp(vm, vm.ReaderContentThemeOptions, nameof(vm.SelectedReaderContentThemeIndex),
-                        s => s.SelectedReaderContentThemeIndex, (s, v) => s.SelectedReaderContentThemeIndex = v)),
-                Card(Translator.SettingsReaderDarkModeMethod_Title, Translator.SettingsReaderDarkModeMethod_Description, WinoIconGlyph.None,
-                    Bind.PopUp(vm, darkModeMethods, nameof(vm.SelectedReaderDarkModeMethodIndex),
-                        s => s.SelectedReaderDarkModeMethodIndex, (s, v) => s.SelectedReaderDarkModeMethodIndex = v))),
+            readerFont,
+            darkMode,
             FoldingExpander(p),
-            Card(Translator.SettingsRendering_Linkify_Title, Translator.SettingsRendering_Linkify_Description, WinoIconGlyph.Link,
-                Bind.Switch(p, nameof(p.RenderPlaintextLinks), s => s.RenderPlaintextLinks, (s, v) => s.RenderPlaintextLinks = v, Translator.SettingsRendering_Linkify_Title)));
+            Card(Translator.Mobile_Rendering_Clickable, null, WinoIconGlyph.Link,
+                Bind.Switch(p, nameof(p.RenderPlaintextLinks), s => s.RenderPlaintextLinks, (s, v) => s.RenderPlaintextLinks = v, Translator.Mobile_Rendering_Clickable)));
 
         AddGroup(Translator.SettingsRendering_SmartContentHeader,
             CardsExpander(p),
-            Card(Translator.SettingsRendering_Dates_Title, Translator.SettingsRendering_Dates_Description, WinoIconGlyph.Calendar,
-                Bind.Switch(p, nameof(p.IsDateDetectionEnabled), s => s.IsDateDetectionEnabled, (s, v) => s.IsDateDetectionEnabled = v, Translator.SettingsRendering_Dates_Title)));
+            Card(Translator.Mobile_Rendering_Dates, null, WinoIconGlyph.Calendar,
+                Bind.Switch(p, nameof(p.IsDateDetectionEnabled), s => s.IsDateDetectionEnabled, (s, v) => s.IsDateDetectionEnabled = v, Translator.Mobile_Rendering_Dates)));
 
+        var composerFont = Expander(Translator.Mobile_Rendering_ComposeFont, null, WinoIconGlyph.TextFont, null,
+            StackedCard(Translator.Mobile_Rendering_Font, null, WinoIconGlyph.None,
+                Bind.PopUp<ReadComposePanePageViewModel, string>(vm, _ => fonts, font => font,
+                    nameof(vm.CurrentComposerFont), s => s.CurrentComposerFont, (s, v) => s.CurrentComposerFont = v)),
+            StackedCard(Translator.Mobile_Rendering_Size, null, WinoIconGlyph.None,
+                Bind.Stepper(vm, nameof(vm.CurrentComposerFontSize), s => s.CurrentComposerFontSize, (s, v) => s.CurrentComposerFontSize = v, 8, 48,
+                    suffix: Translator.Mobile_Rendering_Pt, accessibilityLabel: Translator.Mobile_Rendering_Size)),
+            StackedCard(Translator.SettingsFontPreview_Title, null, WinoIconGlyph.None, composerPreview));
+        composerFont.OpensPage = true;
+        void SummarizeComposer() => composerFont.HeaderCard.Description = $"{vm.CurrentComposerFont} {vm.CurrentComposerFontSize}";
+        Bind.Bind(vm, nameof(vm.CurrentComposerFont), s => s.CurrentComposerFont, _ => SummarizeComposer());
+        Bind.Bind(vm, nameof(vm.CurrentComposerFontSize), s => s.CurrentComposerFontSize, _ => SummarizeComposer());
+        SummarizeComposer();
+
+        var draftChecks = DraftChecksExpander(p);
         AddGroup(Translator.SettingsRendering_WritingHeader,
-            Expander(Translator.SettingsRendering_ComposerFont_Title, Translator.SettingsRendering_ComposerFont_Description, WinoIconGlyph.TextFont, null,
-                StackedCard(Translator.SettingsFontFamily_Title, null, WinoIconGlyph.None,
-                    Bind.PopUp<ReadComposePanePageViewModel, string>(vm, _ => fonts, font => font,
-                        nameof(vm.CurrentComposerFont), s => s.CurrentComposerFont, (s, v) => s.CurrentComposerFont = v)),
-                StackedCard(Translator.SettingsFontSize_Title, null, WinoIconGlyph.None,
-                    Bind.Stepper(vm, nameof(vm.CurrentComposerFontSize), s => s.CurrentComposerFontSize, (s, v) => s.CurrentComposerFontSize = v, 8, 48,
-                        accessibilityLabel: Translator.SettingsFontSize_Title)),
-                StackedCard(Translator.SettingsFontPreview_Title, null, WinoIconGlyph.None, composerPreview)),
-            Card(Translator.SettingsComposer_ReplyStyle_Title, Translator.SettingsComposer_ReplyStyle_Description, WinoIconGlyph.TextQuote,
+            composerFont,
+            Card(Translator.SettingsComposer_ReplyStyle_Title, null, WinoIconGlyph.TextQuote,
                 Bind.PopUp(vm, vm.ReplyStyleOptions, nameof(vm.SelectedReplyStyleIndex),
                     s => s.SelectedReplyStyleIndex, (s, v) => s.SelectedReplyStyleIndex = v)),
-            SpellCheckExpander(vm, p),
-            MentionsExpander(vm, p),
-            Card(Translator.SettingsRendering_PasteFormatting_Title, Translator.SettingsRendering_PasteFormatting_Description, WinoIconGlyph.ClipboardPaste,
+            Card(Translator.Mobile_Rendering_KeepFormatting, null, WinoIconGlyph.ClipboardPaste,
                 Bind.Switch(p, nameof(p.IsComposerPasteFormattingEnabled), s => s.IsComposerPasteFormattingEnabled, (s, v) => s.IsComposerPasteFormattingEnabled = v,
-                    Translator.SettingsRendering_PasteFormatting_Title)));
+                    Translator.Mobile_Rendering_KeepFormatting)),
+            draftChecks);
 
-        AddGroup(Translator.SettingsRendering_DraftChecks_Title, DraftChecksExpander(p));
+        AddGroup(Translator.Mobile_Rendering_Spelling, SpellCheckExpander(vm, p));
+        AddGroup(Translator.Mobile_Rendering_Mentions, MentionsExpander(vm, p));
 
         AddGroup(Translator.SettingsRendering_RelatedHeader,
-            NavigationCard(Translator.PrivacySecurity_Title, Translator.SettingsRendering_RelatedPrivacy_Description, WinoIconGlyph.Shield,
+            NavigationCard(Translator.PrivacySecurity_Title, null, WinoIconGlyph.Shield,
                 () => vm.OpenPrivacySettingsCommand.Execute(null)),
-            NavigationCard(Translator.ReaderActions_Title, Translator.SettingsRendering_RelatedReaderActions_Description, WinoIconGlyph.ReOrderDotsVertical,
+            NavigationCard(Translator.ReaderActions_Title, null, WinoIconGlyph.ReOrderDotsVertical,
                 () => vm.OpenReaderActionsCommand.Execute(null)));
     }
+
+    private static string SelectedThemeText(ReadComposePanePageViewModel vm)
+        => vm.ReaderContentThemeOptions is { } options && vm.SelectedReaderContentThemeIndex >= 0 && vm.SelectedReaderContentThemeIndex < options.Count
+            ? options[vm.SelectedReaderContentThemeIndex]
+            : string.Empty;
 
     private WinoSettingsExpander FoldingExpander(IPreferencesService p)
     {
@@ -96,10 +122,9 @@ public sealed class ReadComposePanePageFragment : SettingsPageFragment<ReadCompo
             Translator.SettingsRendering_Folding_Title);
         var conversation = Bind.Switch(p, nameof(p.IsConversationFoldingEnabled), s => s.IsConversationFoldingEnabled, (s, v) => s.IsConversationFoldingEnabled = v,
             Translator.SettingsRendering_ConversationFolding_Title);
-        var conversationCard = Card(Translator.SettingsRendering_ConversationFolding_Title, Translator.SettingsRendering_ConversationFolding_Description,
-            WinoIconGlyph.None, conversation);
+        var conversationCard = Card(Translator.Mobile_Rendering_CollapseEach, null, WinoIconGlyph.None, conversation);
         Bind.Enabled(conversationCard, p, nameof(p.IsReaderFoldingEnabled), s => s.IsReaderFoldingEnabled);
-        return Expander(Translator.SettingsRendering_Folding_Title, Translator.SettingsRendering_Folding_Description, WinoIconGlyph.TextQuote, folding, conversationCard);
+        return Expander(Translator.Mobile_Rendering_Collapse, null, WinoIconGlyph.TextQuote, folding, conversationCard);
     }
 
     private WinoSettingsExpander CardsExpander(IPreferencesService p)
@@ -108,25 +133,24 @@ public sealed class ReadComposePanePageFragment : SettingsPageFragment<ReadCompo
             Translator.SettingsRendering_ActionCards_Title);
         var confirmation = Bind.Switch(p, nameof(p.IsActionCardConfirmationEnabled), s => s.IsActionCardConfirmationEnabled, (s, v) => s.IsActionCardConfirmationEnabled = v,
             Translator.SettingsRendering_ActionCardConfirmation_Title);
-        var confirmationCard = Card(Translator.SettingsRendering_ActionCardConfirmation_Title, Translator.SettingsRendering_ActionCardConfirmation_Description,
-            WinoIconGlyph.None, confirmation);
+        var confirmationCard = Card(Translator.Mobile_Rendering_AskLinks, null, WinoIconGlyph.None, confirmation);
         Bind.Enabled(confirmationCard, p, nameof(p.IsActionCardsEnabled), s => s.IsActionCardsEnabled);
-        return Expander(Translator.SettingsRendering_ActionCards_Title, Translator.SettingsRendering_ActionCards_Description, WinoIconGlyph.Ticket, cards, confirmationCard);
+        return Expander(Translator.SettingsRendering_ActionCards_Title, null, WinoIconGlyph.Ticket, cards, confirmationCard);
     }
 
     private WinoSettingsExpander SpellCheckExpander(ReadComposePanePageViewModel vm, IPreferencesService p)
     {
         var spellCheck = Bind.Switch(p, nameof(p.IsComposerSpellCheckEnabled), s => s.IsComposerSpellCheckEnabled, (s, v) => s.IsComposerSpellCheckEnabled = v,
-            Translator.SettingsComposerSpellCheckEnabled_Title);
-        var autoCorrect = Card(Translator.SettingsComposerAutoCorrect_Title, Translator.SettingsComposerAutoCorrect_Description, WinoIconGlyph.None,
+            Translator.Mobile_Rendering_CheckSpelling);
+        var autoCorrect = Card(Translator.SettingsComposerAutoCorrect_Title, null, WinoIconGlyph.None,
             Bind.Switch(p, nameof(p.IsComposerAutoCorrectEnabled), s => s.IsComposerAutoCorrectEnabled, (s, v) => s.IsComposerAutoCorrectEnabled = v,
                 Translator.SettingsComposerAutoCorrect_Title));
-        var language = StackedCard(Translator.SettingsComposerSpellCheckLanguage_Title, null, WinoIconGlyph.None,
+        var language = StackedCard(Translator.Mobile_Rendering_Language, null, WinoIconGlyph.None,
             Bind.PopUp<ReadComposePanePageViewModel, AppLanguageModel>(vm, s => s.AvailableSpellCheckLanguages, item => item.DisplayName,
                 nameof(vm.CurrentSpellCheckLanguage), s => s.CurrentSpellCheckLanguage, (s, v) => s.CurrentSpellCheckLanguage = v));
         Bind.Enabled(autoCorrect, p, nameof(p.IsComposerSpellCheckEnabled), s => s.IsComposerSpellCheckEnabled);
         Bind.Enabled(language, p, nameof(p.IsComposerSpellCheckEnabled), s => s.IsComposerSpellCheckEnabled);
-        return Expander(Translator.SettingsComposerSpellCheck_Title, Translator.SettingsComposerSpellCheck_Description, WinoIconGlyph.TextProofingTools, spellCheck,
+        return Expander(Translator.Mobile_Rendering_CheckSpelling, null, WinoIconGlyph.TextProofingTools, spellCheck,
             autoCorrect, language);
     }
 
@@ -134,15 +158,15 @@ public sealed class ReadComposePanePageFragment : SettingsPageFragment<ReadCompo
     {
         var mentions = Bind.Switch(p, nameof(p.IsComposerMentionSuggestionEnabled), s => s.IsComposerMentionSuggestionEnabled, (s, v) => s.IsComposerMentionSuggestionEnabled = v,
             Translator.SettingsComposerMentions_Title);
-        var recipient = Card(Translator.SettingsComposerMentions_AddTo, Translator.SettingsComposerMentions_AddTo_Description, WinoIconGlyph.None,
+        var recipient = Card(Translator.SettingsComposerMentions_AddTo, null, WinoIconGlyph.None,
             Bind.PopUp(vm, vm.MentionRecipientOptions, nameof(vm.SelectedMentionRecipientIndex),
                 s => s.SelectedMentionRecipientIndex, (s, v) => s.SelectedMentionRecipientIndex = v));
-        var format = Card(Translator.SettingsComposerMentions_Format, Translator.SettingsComposerMentions_Format_Description, WinoIconGlyph.None,
+        var format = Card(Translator.Mobile_Rendering_Insert, null, WinoIconGlyph.None,
             Bind.PopUp(vm, vm.MentionFormatOptions, nameof(vm.SelectedMentionFormatIndex),
                 s => s.SelectedMentionFormatIndex, (s, v) => s.SelectedMentionFormatIndex = v));
         Bind.Enabled(recipient, p, nameof(p.IsComposerMentionSuggestionEnabled), s => s.IsComposerMentionSuggestionEnabled);
         Bind.Enabled(format, p, nameof(p.IsComposerMentionSuggestionEnabled), s => s.IsComposerMentionSuggestionEnabled);
-        return Expander(Translator.SettingsComposerMentions_Title, Translator.SettingsComposerMentions_Description, WinoIconGlyph.PersonTag, mentions,
+        return Expander(Translator.Mobile_Rendering_SuggestContacts, null, WinoIconGlyph.PersonTag, mentions,
             recipient, format);
     }
 
@@ -150,14 +174,15 @@ public sealed class ReadComposePanePageFragment : SettingsPageFragment<ReadCompo
     {
         var checks = Bind.Switch(p, nameof(p.IsDraftCheckEnabled), s => s.IsDraftCheckEnabled, (s, v) => s.IsDraftCheckEnabled = v,
             Translator.SettingsRendering_DraftChecks_Title);
-        var pictures = DraftCheckCard(p, Translator.SettingsRendering_DraftCheckImages, nameof(p.IsDraftImageDescriptionCheckEnabled),
+        var pictures = DraftCheckCard(p, Translator.Mobile_Rendering_Pictures, nameof(p.IsDraftImageDescriptionCheckEnabled),
             s => s.IsDraftImageDescriptionCheckEnabled, (s, v) => s.IsDraftImageDescriptionCheckEnabled = v);
-        var readable = DraftCheckCard(p, Translator.SettingsRendering_DraftCheckReadableText, nameof(p.IsDraftReadableTextCheckEnabled),
+        var readable = DraftCheckCard(p, Translator.Mobile_Rendering_HardToRead, nameof(p.IsDraftReadableTextCheckEnabled),
             s => s.IsDraftReadableTextCheckEnabled, (s, v) => s.IsDraftReadableTextCheckEnabled = v);
-        var size = DraftCheckCard(p, Translator.SettingsRendering_DraftCheckSize, nameof(p.IsDraftMessageSizeCheckEnabled),
+        var size = DraftCheckCard(p, Translator.Mobile_Rendering_TooLarge, nameof(p.IsDraftMessageSizeCheckEnabled),
             s => s.IsDraftMessageSizeCheckEnabled, (s, v) => s.IsDraftMessageSizeCheckEnabled = v);
-        return Expander(Translator.SettingsRendering_DraftChecks_Title, Translator.SettingsRendering_DraftChecks_Description, WinoIconGlyph.Send, checks,
-            pictures, readable, size);
+        var draftChecks = Expander(Translator.SettingsRendering_DraftChecks_Title, null, WinoIconGlyph.Send, checks, pictures, readable, size);
+        draftChecks.OpensPage = true;
+        return draftChecks;
     }
 
     private WinoSettingsCard DraftCheckCard(IPreferencesService p, string title, string property,

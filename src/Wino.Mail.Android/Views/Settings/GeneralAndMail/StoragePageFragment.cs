@@ -1,5 +1,6 @@
 using Android.Views;
 using Android.Widget;
+using Google.Android.Material.Button;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
@@ -25,14 +26,14 @@ public sealed class StoragePageFragment : SettingsPageFragment<StoragePageViewMo
     protected override void BuildPage()
     {
         var vm = VM;
-        var summary = Bind.Label(vm, nameof(vm.SummaryText), s => s.SummaryText, maximumLines: 0);
-        var scan = Bind.Button(Translator.SettingsStorage_ScanFolder, vm.RefreshStorageCommand, primary: true);
+        var summary = Card(string.Empty, null, WinoIconGlyph.Storage, null);
+        Bind.Bind(vm, nameof(vm.SummaryText), s => s.SummaryText, text => summary.Header = text);
+        var scan = ActionCard(Translator.Mobile_Storage_ScanAgain, vm.RefreshStorageCommand);
         Bind.Enabled(scan, vm, nameof(vm.IsBusy), s => !s.IsBusy);
-        var hero = Card(Translator.SettingsStorage_Title, Translator.SettingsStorage_Description, WinoIconGlyph.Storage, scan);
-        hero.BottomContent = summary;
-        AddGroup(null, hero);
+        var overview = AddGroup(null, summary, scan);
+        overview.Footer = Translator.Mobile_Storage_Footer;
 
-        _accounts = Add(new WinoSettingsGroup(Ctx));
+        _accounts = Add(new WinoSettingsGroup(Ctx, Translator.Mobile_Storage_Accounts));
         Bindings.Own(new Wino.Mail.Android.Infrastructure.ActionDisposable(() => _rowScope?.Dispose()));
         Bind.Collection(vm.AccountStorageItems, RebuildAccounts);
     }
@@ -53,31 +54,19 @@ public sealed class StoragePageFragment : SettingsPageFragment<StoragePageViewMo
             if (pictures is not null) icon.Account = MailAccountIconInfoFactory.Create(item.Account, pictures);
             expander.HeaderCard.LeadingView = icon;
             rows.Bind(item, nameof(item.SizeDescription), i => i.SizeDescription, text => expander.HeaderCard.Description = text);
+            expander.OpensPage = true;
+            expander.Footer = Translator.Mobile_Storage_AccountFooter;
 
-            var deleteAll = rows.Button(Translator.SettingsStorage_DeleteAll_Button, item.DeleteAllCommand, () => item);
-            expander.Add(rows.Enabled(new WinoSettingsCard(Ctx, Translator.SettingsStorage_DeleteAll_Title, Translator.SettingsStorage_DeleteAll_Description, WinoIconGlyph.None, deleteAll),
-                item, nameof(item.IsBusy), i => !i.IsBusy));
+            expander.Add(rows.Enabled(ActionCard(Translator.Mobile_Storage_DeleteAll, item.DeleteAllCommand, () => item, destructive: true), item, nameof(item.IsBusy), i => !i.IsBusy));
 
-            // Four period buttons do not fit beside the text on a phone: a 2×2 grid under it.
-            var older = Stack(Resource.Dimension.wino_space_s,
-                EqualRow(rows.Button(Translator.SettingsStorage_DeleteOld_1Month, item.DeleteOneMonthCommand, () => item),
-                         rows.Button(Translator.SettingsStorage_DeleteOld_3Months, item.DeleteThreeMonthsCommand, () => item)),
-                EqualRow(rows.Button(Translator.SettingsStorage_DeleteOld_6Months, item.DeleteSixMonthsCommand, () => item),
-                         rows.Button(Translator.SettingsStorage_DeleteOld_1Year, item.DeleteYearCommand, () => item)));
-            var olderCard = new WinoSettingsCard(Ctx, Translator.SettingsStorage_DeleteOld_Title, Translator.SettingsStorage_DeleteOld_Description);
-            older.LayoutParameters = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
-            olderCard.BottomContent = older;
-            expander.Add(rows.Enabled(olderCard, item, nameof(item.IsBusy), i => !i.IsBusy));
+            var olderAnchor = new MaterialButton(Ctx);
+            var commands = new System.Windows.Input.ICommand?[] { null, item.DeleteOneMonthCommand, item.DeleteThreeMonthsCommand, item.DeleteSixMonthsCommand, item.DeleteYearCommand };
+            WinoSettingsControls.Register(olderAnchor, WinoSettingsControlKind.Choice, () => Translator.Mobile_Storage_Choose,
+                new WinoSettingsChoice(() => new[] { Translator.Mobile_Storage_Month1, Translator.Mobile_Storage_Months3, Translator.Mobile_Storage_Months6, Translator.Mobile_Storage_Year1 },
+                    () => -1, index => commands[index + 1]?.Execute(null)));
+            expander.Add(rows.Enabled(Card(Translator.Mobile_Storage_DeleteOlder, null, WinoIconGlyph.None, olderAnchor), item, nameof(item.IsBusy), i => !i.IsBusy));
             accounts.Add(expander);
         }
         accounts.Visibility = accounts.RowCount == 0 ? ViewStates.Gone : ViewStates.Visible;
-    }
-
-    private LinearLayout EqualRow(View first, View second)
-    {
-        var row = new LinearLayout(Ctx) { Orientation = Orientation.Horizontal };
-        row.AddView(first, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
-        row.AddView(second, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1) { MarginStart = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_s) });
-        return row;
     }
 }

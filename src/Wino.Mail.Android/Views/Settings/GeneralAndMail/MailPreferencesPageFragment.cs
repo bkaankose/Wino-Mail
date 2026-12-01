@@ -21,51 +21,46 @@ public sealed class MailPreferencesPageFragment : SettingsPageFragment<MailPrefe
             nameof(vm.StartupAccount), s => s.StartupAccount, (s, v) => s.StartupAccount = v,
             itemsCollection: vm.StartupAccounts);
 
-        AddGroup(null,
-            StackedCard(Translator.SettingsStartupItem_Title, Translator.SettingsStartupItem_Description, WinoIconGlyph.Home, startup),
-            vm.IsSyncIntervalAvailable ? StackedCard(Translator.SettingsAppPreferences_EmailSyncInterval_Title, Translator.SettingsAppPreferences_EmailSyncInterval_Description, WinoIconGlyph.Sync,
-                Bind.Stepper(vm, nameof(vm.EmailSyncIntervalMinutes), s => s.EmailSyncIntervalMinutes, (s, v) => s.EmailSyncIntervalMinutes = v, 1, 1440,
-                    accessibilityLabel: Translator.SettingsAppPreferences_EmailSyncInterval_Title)) : null,
-            StackedCard(Translator.SettingsAppPreferences_SearchMode_Title, Translator.SettingsAppPreferences_SearchMode_Description, WinoIconGlyph.Find,
+        var startupGroup = AddGroup(Translator.Mobile_MailPreferences_StartupSearch,
+            StackedCard(Translator.Mobile_MailPreferences_OpenAtStartup, null, WinoIconGlyph.Home, startup),
+            StackedCard(Translator.Mobile_MailPreferences_DefaultSearch, null, WinoIconGlyph.Find,
                 Bind.PopUp<MailPreferencesPageViewModel, string>(vm, s => s.SearchModes, item => item,
                     nameof(vm.SelectedDefaultSearchMode), s => s.SelectedDefaultSearchMode, (s, v) => s.SelectedDefaultSearchMode = v)));
+        startupGroup.Footer = Translator.Mobile_MailPreferences_StartupFooter;
 
-        // Undo: the switch stays trailing; its interval stepper sits under the text.
-        var undoSend = Card(Translator.SettingsAppPreferences_UndoSendingDrafts_Title, Translator.SettingsAppPreferences_UndoSendingDrafts_Description, WinoIconGlyph.Send,
-            Bind.Switch(p, nameof(p.IsUndoSendingDraftsEnabled), s => s.IsUndoSendingDraftsEnabled, (s, v) => s.IsUndoSendingDraftsEnabled = v, Translator.SettingsAppPreferences_UndoSendingDrafts_Title));
-        undoSend.BottomContent = Bind.Enabled(
+        // Undo: each switch opens its wait, shown only while the switch is on.
+        var undoSend = Bind.Switch(p, nameof(p.IsUndoSendingDraftsEnabled), s => s.IsUndoSendingDraftsEnabled, (s, v) => s.IsUndoSendingDraftsEnabled = v, Translator.Mobile_MailPreferences_UndoSend);
+        var undoSendWait = StackedCard(Translator.Mobile_MailPreferences_Wait, null, WinoIconGlyph.None,
             Bind.Stepper(vm, nameof(vm.UndoSendingDraftsIntervalInSeconds), s => s.UndoSendingDraftsIntervalInSeconds, (s, v) => s.UndoSendingDraftsIntervalInSeconds = v, 1, 10,
-                accessibilityLabel: Translator.SettingsAppPreferences_UndoSendingDrafts_Title),
-            p, nameof(p.IsUndoSendingDraftsEnabled), s => s.IsUndoSendingDraftsEnabled);
-
-        var undoDelete = Card(Translator.SettingsAppPreferences_UndoDeletingMails_Title, Translator.SettingsAppPreferences_UndoDeletingMails_Description, WinoIconGlyph.Delete,
-            Bind.Switch(p, nameof(p.IsUndoDeletingMailsEnabled), s => s.IsUndoDeletingMailsEnabled, (s, v) => s.IsUndoDeletingMailsEnabled = v, Translator.SettingsAppPreferences_UndoDeletingMails_Title));
-        undoDelete.BottomContent = Bind.Enabled(
+                suffix: Translator.Mobile_MailPreferences_Seconds, accessibilityLabel: Translator.Mobile_MailPreferences_Wait));
+        var undoDelete = Bind.Switch(p, nameof(p.IsUndoDeletingMailsEnabled), s => s.IsUndoDeletingMailsEnabled, (s, v) => s.IsUndoDeletingMailsEnabled = v, Translator.Mobile_MailPreferences_UndoDelete);
+        var undoDeleteWait = StackedCard(Translator.Mobile_MailPreferences_Wait, null, WinoIconGlyph.None,
             Bind.Stepper(vm, nameof(vm.UndoDeletingMailsIntervalInSeconds), s => s.UndoDeletingMailsIntervalInSeconds, (s, v) => s.UndoDeletingMailsIntervalInSeconds = v, 1, 10,
-                accessibilityLabel: Translator.SettingsAppPreferences_UndoDeletingMails_Title),
-            p, nameof(p.IsUndoDeletingMailsEnabled), s => s.IsUndoDeletingMailsEnabled);
+                suffix: Translator.Mobile_MailPreferences_Seconds, accessibilityLabel: Translator.Mobile_MailPreferences_Wait));
 
-        // Mark as read: the Windows radio buttons become a dropdown; the delay applies to the timer option.
-        var markOptions = new[] { Translator.SettingsMarkAsRead_WhenSelected, Translator.SettingsMarkAsRead_DontChange, Translator.SettingsMarkAsRead_Timer };
+        var undoGroup = AddGroup(Translator.Mobile_MailPreferences_Undo,
+            Expander(Translator.Mobile_MailPreferences_UndoSend, null, WinoIconGlyph.Send, undoSend, undoSendWait),
+            Expander(Translator.Mobile_MailPreferences_UndoDelete, null, WinoIconGlyph.Delete, undoDelete, undoDeleteWait));
+        undoGroup.Footer = Translator.Mobile_MailPreferences_UndoFooter;
+
+        // Reading: the mark-as-read option; its delay shows only for "After a delay".
+        var markOptions = new[] { Translator.Mobile_MailPreferences_WhenOpened, Translator.Mobile_MailPreferences_Never, Translator.Mobile_MailPreferences_AfterDelay };
         var delay = Bind.Stepper(vm, nameof(vm.MarkAsDelay), s => s.MarkAsDelay, (s, v) => s.MarkAsDelay = v, 0, 120,
-            accessibilityLabel: Translator.SettingsMarkAsRead_SecondsToWait);
+            suffix: Translator.Mobile_MailPreferences_Seconds, accessibilityLabel: Translator.Mobile_MailPreferences_Delay);
+        var delayCard = StackedCard(Translator.Mobile_MailPreferences_Delay, null, WinoIconGlyph.None, delay);
+        Bind.Visible(delayCard, vm, nameof(vm.SelectedMarkAsOptionIndex), s => s.SelectedMarkAsOptionIndex == 2);
+        AddGroup(Translator.Mobile_MailPreferences_Reading,
+            StackedCard(Translator.Mobile_MailPreferences_MarkAsRead, null, WinoIconGlyph.MarkRead,
+                Bind.PopUp(vm, markOptions, nameof(vm.SelectedMarkAsOptionIndex), s => s.SelectedMarkAsOptionIndex, (s, v) => s.SelectedMarkAsOptionIndex = v)),
+            delayCard,
+            Card(Translator.Mobile_MailPreferences_SelectNext, null, WinoIconGlyph.List,
+                Bind.Switch(p, nameof(p.AutoSelectNextItem), s => s.AutoSelectNextItem, (s, v) => s.AutoSelectNextItem = v, Translator.Mobile_MailPreferences_SelectNext)));
 
-        AddGroup(null,
-            Expander(Translator.SettingsAppPreferences_UndoActions_Title, Translator.SettingsAppPreferences_UndoActions_Description, WinoIconGlyph.ArrowUndo, null,
-                undoSend,
-                undoDelete),
-            Expander(Translator.SettingsMarkAsRead_Title, Translator.SettingsMarkAsRead_Description, WinoIconGlyph.MarkRead, null,
-                StackedCard(Translator.SettingsMarkAsRead_Title, null, WinoIconGlyph.None,
-                    Bind.PopUp(vm, markOptions, nameof(vm.SelectedMarkAsOptionIndex), s => s.SelectedMarkAsOptionIndex, (s, v) => s.SelectedMarkAsOptionIndex = v)),
-                Bind.Enabled(StackedCard(Translator.SettingsMarkAsRead_SecondsToWait, null, WinoIconGlyph.None, delay),
-                    vm, nameof(vm.SelectedMarkAsOptionIndex), s => s.SelectedMarkAsOptionIndex == 2)));
-
-        AddGroup(null,
-            Card(Translator.SettingsAutoSelectNextItem_Title, Translator.SettingsAutoSelectNextItem_Description, WinoIconGlyph.List,
-                Bind.Switch(p, nameof(p.AutoSelectNextItem), s => s.AutoSelectNextItem, (s, v) => s.AutoSelectNextItem = v, Translator.SettingsAutoSelectNextItem_Title)),
-            Card(Translator.SettingsDeleteProtection_Title, Translator.SettingsDeleteProtection_Description, WinoIconGlyph.ShieldError,
-                Bind.Switch(p, nameof(p.IsHardDeleteProtectionEnabled), s => s.IsHardDeleteProtectionEnabled, (s, v) => s.IsHardDeleteProtectionEnabled = v, Translator.SettingsDeleteProtection_Title)),
-            Card(Translator.SettingsEmptyJunkFolderCommand_Title, Translator.SettingsEmptyJunkFolderCommand_Description, WinoIconGlyph.Delete,
-                Bind.Switch(p, nameof(p.IsShowEmptyJunkFolderEnabled), s => s.IsShowEmptyJunkFolderEnabled, (s, v) => s.IsShowEmptyJunkFolderEnabled = v, Translator.SettingsEmptyJunkFolderCommand_Title)));
+        var deleting = AddGroup(Translator.Mobile_MailPreferences_Deleting,
+            Card(Translator.Mobile_MailPreferences_ConfirmPermanentDelete, null, WinoIconGlyph.ShieldError,
+                Bind.Switch(p, nameof(p.IsHardDeleteProtectionEnabled), s => s.IsHardDeleteProtectionEnabled, (s, v) => s.IsHardDeleteProtectionEnabled = v, Translator.Mobile_MailPreferences_ConfirmPermanentDelete)),
+            Card(Translator.Mobile_MailPreferences_ShowEmptyJunk, null, WinoIconGlyph.Delete,
+                Bind.Switch(p, nameof(p.IsShowEmptyJunkFolderEnabled), s => s.IsShowEmptyJunkFolderEnabled, (s, v) => s.IsShowEmptyJunkFolderEnabled = v, Translator.Mobile_MailPreferences_ShowEmptyJunk)));
+        deleting.Footer = Translator.Mobile_MailPreferences_EmptyJunkFooter;
     }
 }

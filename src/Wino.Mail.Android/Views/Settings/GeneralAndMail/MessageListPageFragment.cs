@@ -19,58 +19,57 @@ public sealed class MessageListPageFragment : SettingsPageFragment<MessageListPa
         var vm = VM;
         var p = vm.PreferencesService;
 
-        var clearCache = Card(string.Empty, null, WinoIconGlyph.None, Bind.Button(Translator.SettingsMailList_ClearAvatarsCache_Button, vm.ClearAvatarsCacheCommand));
-        var senderPictures = Expander(Translator.SettingsShowSenderPictures_Title, Translator.SettingsShowSenderPictures_Description, WinoIconGlyph.Person,
-            Bind.Switch(p, nameof(p.IsShowSenderPicturesEnabled), s => s.IsShowSenderPicturesEnabled, (s, v) => s.IsShowSenderPicturesEnabled = v, Translator.SettingsShowSenderPictures_Title),
-            clearCache);
-
-        AddGroup(Translator.SettingsMessageList_SectionRows,
-            senderPictures,
-            Card(Translator.SettingsShowPreviewText_Title, Translator.SettingsShowPreviewText_Description, WinoIconGlyph.TextDescription,
-                Bind.Switch(p, nameof(p.IsShowPreviewEnabled), s => s.IsShowPreviewEnabled, (s, v) => s.IsShowPreviewEnabled = v, Translator.SettingsShowPreviewText_Title)),
-            StackedCard(Translator.SettingsTimeFormat_Title, Translator.SettingsTimeFormat_Description, WinoIconGlyph.Clock,
+        AddGroup(Translator.Mobile_MessageList_Rows,
+            Card(Translator.Mobile_MessageList_SenderPictures, null, WinoIconGlyph.Person,
+                Bind.Switch(p, nameof(p.IsShowSenderPicturesEnabled), s => s.IsShowSenderPicturesEnabled, (s, v) => s.IsShowSenderPicturesEnabled = v, Translator.Mobile_MessageList_SenderPictures)),
+            Card(Translator.Mobile_MessageList_PreviewText, null, WinoIconGlyph.TextDescription,
+                Bind.Switch(p, nameof(p.IsShowPreviewEnabled), s => s.IsShowPreviewEnabled, (s, v) => s.IsShowPreviewEnabled = v, Translator.Mobile_MessageList_PreviewText)),
+            StackedCard(Translator.Mobile_MessageList_Clock, null, WinoIconGlyph.Clock,
                 Bind.PopUp(vm, vm.TimeFormatPreferenceOptions, nameof(vm.SelectedTimeFormatPreferenceIndex), s => s.SelectedTimeFormatPreferenceIndex, (s, v) => s.SelectedTimeFormatPreferenceIndex = v)),
-            StackedCard(Translator.SettingsShowAccountNickname_Title, Translator.SettingsShowAccountNickname_Description, WinoIconGlyph.PersonTag,
+            StackedCard(Translator.Mobile_MessageList_AccountName, null, WinoIconGlyph.PersonTag,
                 Bind.PopUp(vm, vm.AccountNicknamePositionOptions, nameof(vm.SelectedAccountNicknamePositionIndex), s => s.SelectedAccountNicknamePositionIndex, (s, v) => s.SelectedAccountNicknamePositionIndex = v)));
 
+        // Swipe actions are a page: a switch whose page holds the scope and the two swipes (design swipe, main switch).
         static bool SwipeOn(IPreferencesService s) => s.IsSwipeActionsEnabled;
-        AddGroup(Translator.SettingsMessageList_SectionQuickActions,
-            Expander(Translator.SettingsSwipeActions_Title, Translator.SettingsSwipeActions_Description, WinoIconGlyph.ArrowSwap,
-                Bind.Switch(p, nameof(p.IsSwipeActionsEnabled), s => s.IsSwipeActionsEnabled, (s, v) => s.IsSwipeActionsEnabled = v, Translator.SettingsSwipeActions_Title),
-                CustomisedAccountsNote(vm),
-                Bind.Enabled(SwipeScopeCard(vm), p, nameof(p.IsSwipeActionsEnabled), SwipeOn),
-                Bind.Enabled(StackedCard(Translator.SettingsSwipeActionLeft, null, WinoIconGlyph.None,
-                    Bind.PopUp(vm, vm.AvailableSwipeActionsTranslations, nameof(vm.LeftSwipeActionIndex), s => s.LeftSwipeActionIndex, (s, v) => s.LeftSwipeActionIndex = v)),
-                    p, nameof(p.IsSwipeActionsEnabled), SwipeOn),
-                Bind.Enabled(StackedCard(Translator.SettingsSwipeActionRight, null, WinoIconGlyph.None,
-                    Bind.PopUp(vm, vm.AvailableSwipeActionsTranslations, nameof(vm.RightSwipeActionIndex), s => s.RightSwipeActionIndex, (s, v) => s.RightSwipeActionIndex = v)),
-                    p, nameof(p.IsSwipeActionsEnabled), SwipeOn)),
-            Card(Translator.SettingsMailListActionBar_Title, Translator.SettingsMailListActionBar_Description, WinoIconGlyph.Window,
-                Bind.Switch(p, nameof(p.IsMailListActionBarEnabled), s => s.IsMailListActionBarEnabled, (s, v) => s.IsMailListActionBarEnabled = v, Translator.SettingsMailListActionBar_Title)));
+        var swipe = Expander(Translator.Mobile_MessageList_SwipeActions, null, WinoIconGlyph.ArrowSwap,
+            Bind.Switch(p, nameof(p.IsSwipeActionsEnabled), s => s.IsSwipeActionsEnabled, (s, v) => s.IsSwipeActionsEnabled = v, Translator.Mobile_MessageList_SwipeActions),
+            CustomisedAccountsNote(vm),
+            Bind.Enabled(SwipeScopeCard(vm), p, nameof(p.IsSwipeActionsEnabled), SwipeOn),
+            Bind.Enabled(StackedCard(Translator.Mobile_MessageList_SwipeLeft, null, WinoIconGlyph.None,
+                Bind.PopUp(vm, vm.AvailableSwipeActionsTranslations, nameof(vm.LeftSwipeActionIndex), s => s.LeftSwipeActionIndex, (s, v) => s.LeftSwipeActionIndex = v)),
+                p, nameof(p.IsSwipeActionsEnabled), SwipeOn),
+            Bind.Enabled(StackedCard(Translator.Mobile_MessageList_SwipeRight, null, WinoIconGlyph.None,
+                Bind.PopUp(vm, vm.AvailableSwipeActionsTranslations, nameof(vm.RightSwipeActionIndex), s => s.RightSwipeActionIndex, (s, v) => s.RightSwipeActionIndex = v)),
+                p, nameof(p.IsSwipeActionsEnabled), SwipeOn));
+        swipe.OpensPage = true;
 
-        AddGroup(Translator.SettingsMessageList_SectionGrouping,
-            Card(Translator.SettingsMailListGroupHeaders_Title, Translator.SettingsMailListGroupHeaders_Description, WinoIconGlyph.GroupList,
-                Bind.Switch(p, nameof(p.IsMailListGroupHeadersEnabled), s => s.IsMailListGroupHeadersEnabled, (s, v) => s.IsMailListGroupHeadersEnabled = v, Translator.SettingsMailListGroupHeaders_Title)),
-            Bind.Enabled(StackedCard(Translator.SettingsMailListDateGroupingType_Title, Translator.SettingsMailListDateGroupingType_Description, WinoIconGlyph.CalendarWeek,
-                Bind.PopUp(vm, vm.DateGroupingTypeOptions, nameof(vm.SelectedDateGroupingTypeIndex), s => s.SelectedDateGroupingTypeIndex, (s, v) => s.SelectedDateGroupingTypeIndex = v)),
-                p, nameof(p.IsMailListGroupHeadersEnabled), s => s.IsMailListGroupHeadersEnabled),
-            Expander(Translator.SettingsThreads_Title, Translator.SettingsThreads_Description, WinoIconGlyph.TextBulletListTree, null,
-                Card(Translator.SettingsThreads_Enabled_Title, Translator.SettingsThreads_Enabled_Description, WinoIconGlyph.None,
-                    Bind.Switch(p, nameof(p.IsThreadingEnabled), s => s.IsThreadingEnabled, (s, v) => s.IsThreadingEnabled = v, Translator.SettingsThreads_Enabled_Title)),
-                Bind.Enabled(StackedCard(Translator.SettingsThreadOrder_Title, Translator.SettingsThreadOrder_Description, WinoIconGlyph.None,
-                    Bind.PopUp(vm, vm.ThreadItemSortingOptions, nameof(vm.SelectedThreadItemSortingIndex), s => s.SelectedThreadItemSortingIndex, (s, v) => s.SelectedThreadItemSortingIndex = v)),
-                    p, nameof(p.IsThreadingEnabled), s => s.IsThreadingEnabled)));
+        AddGroup(Translator.Mobile_MessageList_Actions,
+            swipe,
+            Card(Translator.Mobile_MessageList_ActionBar, null, WinoIconGlyph.Window,
+                Bind.Switch(p, nameof(p.IsMailListActionBarEnabled), s => s.IsMailListActionBarEnabled, (s, v) => s.IsMailListActionBarEnabled = v, Translator.Mobile_MessageList_ActionBar)));
 
-        AddGroup(Translator.SettingsMessageList_SectionInbox,
-            Card(Translator.SettingsOtherInboxUnreadNotice_Title, Translator.SettingsOtherInboxUnreadNotice_Description, WinoIconGlyph.Mail,
-                Bind.Switch(p, nameof(p.IsOtherInboxUnreadNoticeEnabled), s => s.IsOtherInboxUnreadNoticeEnabled, (s, v) => s.IsOtherInboxUnreadNoticeEnabled = v, Translator.SettingsOtherInboxUnreadNotice_Title)),
-            Card(Translator.SettingsMarkAsReadOnMoveToTrash_Title, Translator.SettingsMarkAsReadOnMoveToTrash_Description, WinoIconGlyph.Delete,
-                Bind.Switch(p, nameof(p.IsMarkAsReadOnMoveToTrashEnabled), s => s.IsMarkAsReadOnMoveToTrashEnabled, (s, v) => s.IsMarkAsReadOnMoveToTrashEnabled = v, Translator.SettingsMarkAsReadOnMoveToTrash_Title)));
+        AddGroup(Translator.Mobile_MessageList_Grouping,
+            Expander(Translator.Mobile_MessageList_DateHeaders, null, WinoIconGlyph.GroupList,
+                Bind.Switch(p, nameof(p.IsMailListGroupHeadersEnabled), s => s.IsMailListGroupHeadersEnabled, (s, v) => s.IsMailListGroupHeadersEnabled = v, Translator.Mobile_MessageList_DateHeaders),
+                StackedCard(Translator.Mobile_MessageList_GroupBy, null, WinoIconGlyph.CalendarWeek,
+                    Bind.PopUp(vm, vm.DateGroupingTypeOptions, nameof(vm.SelectedDateGroupingTypeIndex), s => s.SelectedDateGroupingTypeIndex, (s, v) => s.SelectedDateGroupingTypeIndex = v))),
+            Expander(Translator.Mobile_MessageList_Conversations, null, WinoIconGlyph.TextBulletListTree,
+                Bind.Switch(p, nameof(p.IsThreadingEnabled), s => s.IsThreadingEnabled, (s, v) => s.IsThreadingEnabled = v, Translator.Mobile_MessageList_Conversations),
+                StackedCard(Translator.Mobile_MessageList_ThreadOrder, null, WinoIconGlyph.None,
+                    Bind.PopUp(vm, vm.ThreadItemSortingOptions, nameof(vm.SelectedThreadItemSortingIndex), s => s.SelectedThreadItemSortingIndex, (s, v) => s.SelectedThreadItemSortingIndex = v))));
+
+        AddGroup(Translator.Mobile_MessageList_Inbox,
+            Card(Translator.Mobile_MessageList_OtherInbox, null, WinoIconGlyph.Mail,
+                Bind.Switch(p, nameof(p.IsOtherInboxUnreadNoticeEnabled), s => s.IsOtherInboxUnreadNoticeEnabled, (s, v) => s.IsOtherInboxUnreadNoticeEnabled = v, Translator.Mobile_MessageList_OtherInbox)),
+            Card(Translator.Mobile_MessageList_MarkReadTrashed, null, WinoIconGlyph.Delete,
+                Bind.Switch(p, nameof(p.IsMarkAsReadOnMoveToTrashEnabled), s => s.IsMarkAsReadOnMoveToTrashEnabled, (s, v) => s.IsMarkAsReadOnMoveToTrashEnabled = v, Translator.Mobile_MessageList_MarkReadTrashed)));
+
+        AddGroup(null, ActionCard(Translator.Mobile_MessageList_ClearPictures, vm.ClearAvatarsCacheCommand));
     }
 
     /// <summary>
-    /// "All accounts" or one account whose swipe actions the pickers below edit, with "Use all accounts" while that
-    /// account carries its own (Windows MessageListPage scope card). Hidden with a single account and no override.
+    /// "All accounts" or one account whose swipe actions the pickers below edit, with "Same as All accounts" while that
+    /// account carries its own. Hidden with a single account and no override.
     /// </summary>
     private View SwipeScopeCard(MessageListPageViewModel vm)
     {
@@ -78,9 +77,9 @@ public sealed class MessageListPageFragment : SettingsPageFragment<MessageListPa
             s => s.SelectedSwipeScopeIndex >= 0 && s.SelectedSwipeScopeIndex < s.ActionScopeOptions.Count ? s.ActionScopeOptions[s.SelectedSwipeScopeIndex] : null,
             (s, option) => { var index = s.ActionScopeOptions.IndexOf(option); if (index >= 0) s.SelectedSwipeScopeIndex = index; },
             itemsProperty: nameof(vm.ActionScopeOptions));
-        var useDefaults = Bind.Button(Translator.SettingsActionScope_UseAllAccounts, vm.UseDefaultSwipeActionsCommand);
+        var useDefaults = Bind.Button(Translator.Mobile_MessageList_SameAsAll, vm.UseDefaultSwipeActionsCommand);
         Bind.Visible(useDefaults, vm, nameof(vm.CanUseDefaultSwipeActions), s => s.CanUseDefaultSwipeActions);
-        var card = StackedCard(Translator.SettingsActionScope_Title, vm.SwipeScopeDescription, WinoIconGlyph.None, Row(popup, useDefaults));
+        var card = StackedCard(Translator.Mobile_MessageList_SetFor, vm.SwipeScopeDescription, WinoIconGlyph.None, Row(popup, useDefaults));
         Bind.Bind(vm, nameof(vm.SwipeScopeDescription), s => s.SwipeScopeDescription, description => card.Description = description);
         Bind.Visible(card, vm, nameof(vm.IsAccountScopeAvailable), s => s.IsAccountScopeAvailable);
         return card;
