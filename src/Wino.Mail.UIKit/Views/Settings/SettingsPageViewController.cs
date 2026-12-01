@@ -68,8 +68,8 @@ public abstract class SettingsPageViewController<TViewModel>(TViewModel viewMode
         _page.Distribution = UIStackViewDistribution.Fill;
         (View, _scroll) = SettingsPageScrollView.Create(_page);
 
-        if (SettingsPage is { } known)
-            Title = this is ISettingsPageTitleSource { PageTitle: { Length: > 0 } custom } ? custom : SettingsCatalog.Title(known);
+        if (this is ISettingsPageTitleSource { PageTitle: { Length: > 0 } custom }) Title = custom;
+        else if (SettingsPage is { } known) Title = SettingsCatalog.Title(known);
         if (this is ISettingsPageTitleSource source)
         {
             EventHandler changed = (_, _) => { if (source.PageTitle is { Length: > 0 } title) Title = title; };
@@ -153,6 +153,32 @@ public abstract class SettingsPageViewController<TViewModel>(TViewModel viewMode
         group.Footer = footer;
         return Add(group);
     }
+
+    /// <summary>
+    /// Pushes a detail page of this page with its own content: <paramref name="build"/> adds the sections with the same
+    /// helpers and bindings as <see cref="BuildPage"/>, and the bindings it creates are released when the page is popped.
+    /// </summary>
+    protected void PushPage(string title, Action build)
+    {
+        var navigation = NavigationController ?? throw new InvalidOperationException("The settings page is not in a navigation stack.");
+        var scope = new BindingScope();
+        var stack = WinoLayout.VStack(WinoSettingsStyle.GroupSpacing);
+        stack.Alignment = UIStackViewAlignment.Fill;
+        stack.Distribution = UIStackViewDistribution.Fill;
+
+        var (previousPage, previousBinder) = (_page, _binder);
+        _page = stack;
+        _binder = new SettingsBinder(scope, Dispatcher, ReportError);
+        try { build(); }
+        finally { (_page, _binder) = (previousPage, previousBinder); }
+
+        ConvertRows(stack);
+        navigation.PushViewController(new SettingsSubPageViewController(title, stack, scope), true);
+    }
+
+    /// <summary>A row that opens a detail page built by <see cref="PushPage"/>, with its value at the trailing edge.</summary>
+    protected WinoSettingsRow SubPageRow(string title, string? value, Action build)
+        => NavigationRow(title, () => PushPage(title, build), value);
 
     /// <summary>A row that opens another page or runs an action; the value sits at the trailing edge.</summary>
     protected WinoSettingsRow NavigationRow(string title, Action activated, string? value = null)

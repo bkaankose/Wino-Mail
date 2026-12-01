@@ -3,7 +3,6 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
-using Wino.Mail.Controls.UIKit.Common;
 using Wino.Mail.Controls.UIKit.Settings;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
@@ -13,25 +12,21 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// Storage: the local MIME cache summary with a scan button, then one expander per account
-/// (account icon, name, usage) with "delete all" and "delete older than" actions (Windows StoragePage).
+/// Storage (design/pages.js "storage"): the downloaded mail on this device with a scan action, then one row per account
+/// that shows its size and opens the account's page (design/pages.js "storage-account"), where the old mail is deleted.
 /// </summary>
 public sealed class StoragePageViewController(StoragePageViewModel viewModel, IPictureStorageService pictures, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<StoragePageViewModel>(viewModel, dispatcher, logger)
 {
-    private readonly WinoSettingsGroup _accounts = new(Translator.IOS_SettingsSection_Accounts);
+    private readonly WinoSettingsGroup _accounts = new(Translator.Mobile_Storage_Accounts);
     private BindingScope? _rowScope;
 
     protected override void BuildPage()
     {
         var vm = ViewModel;
-        var summary = Bind.Label(vm, nameof(vm.SummaryText), s => s.SummaryText, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        var scan = Bind.Button(Translator.SettingsStorage_ScanFolder, vm.RefreshStorageCommand, primary: true);
-        Bind.Enabled(scan, vm, nameof(vm.IsBusy), s => !s.IsBusy);
-        var hero = Card(Translator.SettingsStorage_Title, null, WinoIconGlyph.Storage, scan);
-        hero.BottomContent = summary;
-        hero.PageNote = Translator.SettingsStorage_Description;
-        AddSection(null, Translator.IOS_SettingsFooter_Storage, hero);
+        var summary = new WinoSettingsRow(vm.SummaryText);
+        Bind.Bind(vm, nameof(vm.SummaryText), s => s.SummaryText, text => summary.Title = text);
+        AddSection(null, Translator.Mobile_Storage_Footer, summary, CommandRow(Translator.Mobile_Storage_ScanAgain, vm.RefreshStorageCommand));
 
         Add(_accounts);
         Bind.Collection(vm.AccountStorageItems, RebuildAccounts);
@@ -44,40 +39,28 @@ public sealed class StoragePageViewController(StoragePageViewModel viewModel, IP
     {
         _rowScope?.Dispose();
         _rowScope = Bindings.Own(new BindingScope());
-        var rows = Bind.Child(_rowScope);
         _accounts.Clear();
 
         foreach (var item in ViewModel.AccountStorageItems.ToList())
         {
-            // The row shows the size as its value; the full sentence is the note on the account's page.
-            var expander = new WinoSettingsExpander(item.AccountName);
-            var icon = new WinoAccountIconView(28) { Account = MailAccountIconInfoFactory.Create(item.Account, pictures) };
-            expander.HeaderCard.LeadingView = icon;
-            rows.Bind(item, nameof(item.SizeText), i => i.SizeText, text => expander.HeaderCard.RowValueText = text);
-            rows.Bind(item, nameof(item.SizeDescription), i => i.SizeDescription, text => expander.PageNote = text);
-
-            var deleteAll = rows.Button(Translator.SettingsStorage_DeleteAll_Button, item.DeleteAllCommand, () => item);
-            expander.Add(rows.Enabled(new WinoSettingsCard(Translator.SettingsStorage_DeleteAll_Title, Translator.IOS_SettingsHint_StorageDeleteAll, WinoIconGlyph.None, deleteAll),
-                item, nameof(item.IsBusy), i => !i.IsBusy));
-
-            // Four period buttons do not fit beside the text on a phone: a 2×2 grid under it.
-            var older = WinoLayout.VStack(WinoStyle.Space2,
-                EqualRow(rows.Button(Translator.SettingsStorage_DeleteOld_1Month, item.DeleteOneMonthCommand, () => item),
-                         rows.Button(Translator.SettingsStorage_DeleteOld_3Months, item.DeleteThreeMonthsCommand, () => item)),
-                EqualRow(rows.Button(Translator.SettingsStorage_DeleteOld_6Months, item.DeleteSixMonthsCommand, () => item),
-                         rows.Button(Translator.SettingsStorage_DeleteOld_1Year, item.DeleteYearCommand, () => item)));
-            var olderCard = new WinoSettingsCard(Translator.SettingsStorage_DeleteOld_Title, Translator.IOS_SettingsHint_StorageDeleteOld) { BottomContent = older };
-            expander.Add(rows.Enabled(olderCard, item, nameof(item.IsBusy), i => !i.IsBusy));
-            _accounts.Add(expander);
+            var row = SubPageRow(item.AccountName, item.SizeText, () => BuildAccount(item));
+            Bindings.Own(new PropertyBinding<AccountStorageItemViewModel, string>(item, nameof(item.SizeText), i => i.SizeText, text => row.Value = text, Dispatcher, ReportError));
+            _accounts.Add(row);
         }
         _accounts.Hidden = _accounts.RowCount == 0;
     }
 
-    private static UIStackView EqualRow(UIView first, UIView second)
+    /// <summary>One account's downloaded mail: its size, the age-based deletes and the delete-all action.</summary>
+    private void BuildAccount(AccountStorageItemViewModel item)
     {
-        var row = WinoLayout.HStack(WinoStyle.Space2, first, second);
-        row.Distribution = UIStackViewDistribution.FillEqually;
-        row.HeightAnchor.ConstraintGreaterThanOrEqualTo(44).Active = true;
-        return row;
+        AddSection(null, Translator.Mobile_Storage_AccountFooter, InfoRow(Translator.Mobile_Storage_Downloaded, item.SizeText));
+
+        AddSection(Translator.Mobile_Storage_DeleteOlder, null,
+            CommandRow(Translator.Mobile_Storage_Month1, item.DeleteOneMonthCommand),
+            CommandRow(Translator.Mobile_Storage_Months3, item.DeleteThreeMonthsCommand),
+            CommandRow(Translator.Mobile_Storage_Months6, item.DeleteSixMonthsCommand),
+            CommandRow(Translator.Mobile_Storage_Year1, item.DeleteYearCommand));
+
+        AddSection(null, null, CommandRow(Translator.Mobile_Storage_DeleteAll, item.DeleteAllCommand, destructive: true));
     }
 }

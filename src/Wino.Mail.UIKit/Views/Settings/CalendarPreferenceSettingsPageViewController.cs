@@ -24,47 +24,35 @@ public sealed class CalendarPreferenceSettingsPageViewController(CalendarPrefere
     {
         var vm = ViewModel;
 
-        // Overlap behaviour is one value row: its push is the option list itself (18 Oct 2026, no page in between), and
-        // the live preview sits on this page under it.
-        var modePopup = Bind.PopUp<CalendarPreferenceSettingsPageViewModel, CalendarEventDisplayModeOption>(vm, s => s.EventDisplayModeOptions, option => option.DisplayName,
-            nameof(vm.SelectedEventDisplayModeOption), s => s.SelectedEventDisplayModeOption, (s, v) => s.SelectedEventDisplayModeOption = v);
-        var overlap = Card(Translator.CalendarSettings_Overlap_Header, null, WinoIconGlyph.None, modePopup);
-        var overlapGroup = AddSection(Translator.IOS_SettingsSection_OverlappingEvents, null, overlap);
-
-        // The live preview shares the group under a hairline; the selected mode's caption is the group footer.
         var preview = new OverlapPreviewView();
         Bind.Bind(vm, nameof(vm.OverlapPreviewItems), s => s.OverlapPreviewItems, items => preview.Items = items);
-        overlapGroup.AddAttached(SettingsCardLayout.Leading(preview));
-        Bind.Bind(vm, nameof(vm.SelectedEventDisplayModeOption), s => s.SelectedEventDisplayModeOption?.Description, text => overlapGroup.Footer = text);
+        var overlap = AddSection(Translator.Mobile_CalendarPrefs_Overlapping, Translator.Mobile_CalendarPrefs_OverlapFooter,
+            Bind.ChoiceRow<CalendarPreferenceSettingsPageViewModel, CalendarEventDisplayModeOption>(vm, Translator.Mobile_CalendarPrefs_Layout,
+                s => s.EventDisplayModeOptions, option => option.DisplayName,
+                nameof(vm.SelectedEventDisplayModeOption), s => s.SelectedEventDisplayModeOption, (s, v) => s.SelectedEventDisplayModeOption = v,
+                itemsProperty: nameof(vm.EventDisplayModeOptions)));
+        overlap.AddAttached(SettingsCardLayout.Leading(preview));
 
-        var sync = StackedCard(Translator.CalendarSettings_SyncInterval_Title, null, WinoIconGlyph.Sync,
-            Bind.Stepper(vm, nameof(vm.CalendarSyncIntervalMinutes), s => s.CalendarSyncIntervalMinutes, (s, v) => s.CalendarSyncIntervalMinutes = v, 1, 1440,
-                accessibilityLabel: Translator.CalendarSettings_SyncInterval_Title));
-
-        // Grouping is a switch row; the startup account follows as its own value row while accounts are not grouped.
-        var grouping = Card(Translator.CalendarSettings_AccountGrouping_Header, null, WinoIconGlyph.Folder,
-            Bind.Switch(vm, nameof(vm.IsCalendarAccountsGrouped), s => s.IsCalendarAccountsGrouped, (s, v) => s.IsCalendarAccountsGrouped = v, Translator.CalendarSettings_AccountGrouping_Header));
-        var startupPopup = Bind.PopUp<CalendarPreferenceSettingsPageViewModel, MailAccount>(vm, s => s.CalendarStartupAccounts.ToList(),
+        var grouping = Bind.SwitchRow(vm, Translator.Mobile_CalendarPrefs_GroupByAccount, nameof(vm.IsCalendarAccountsGrouped),
+            s => s.IsCalendarAccountsGrouped, (s, v) => s.IsCalendarAccountsGrouped = v);
+        var startup = Bind.ChoiceRow<CalendarPreferenceSettingsPageViewModel, MailAccount>(vm, Translator.Mobile_CalendarPrefs_StartupAccount,
+            s => s.CalendarStartupAccounts.ToList(),
             account => string.IsNullOrWhiteSpace(account.Name) ? account.DisplayAddress ?? string.Empty : $"{account.Name} — {account.DisplayAddress}",
             nameof(vm.SelectedCalendarStartupAccount), s => s.SelectedCalendarStartupAccount, (s, v) => s.SelectedCalendarStartupAccount = v,
-            itemsCollection: vm.CalendarStartupAccounts);
-        var startup = Card(Translator.CalendarSettings_StartupAccount_Header, null, WinoIconGlyph.None, startupPopup);
+            itemsProperty: nameof(vm.CalendarStartupAccounts));
         Bind.Visible(startup, vm, nameof(vm.ShouldShowCalendarStartupAccount), s => s.ShouldShowCalendarStartupAccount);
+        AddSection(Translator.Mobile_CalendarPrefs_Calendars, Translator.Mobile_CalendarPrefs_StartupFooter, grouping, startup);
 
-        // The New Event behaviour and, when it names one, the calendar it opens: two value rows.
-        var behavior = Bind.PopUp<CalendarPreferenceSettingsPageViewModel, CalendarNewEventBehaviorOption>(vm, s => s.NewEventBehaviorOptions.ToList(), option => option.DisplayText,
-            nameof(vm.SelectedNewEventBehaviorOption), s => s.SelectedNewEventBehaviorOption, (s, v) => s.SelectedNewEventBehaviorOption = v, itemsCollection: vm.NewEventBehaviorOptions);
-        var newEvent = Card(Translator.CalendarSettings_NewEventBehavior_Header, null, WinoIconGlyph.Calendar, behavior);
-        var calendarPopup = Bind.PopUp<CalendarPreferenceSettingsPageViewModel, AccountCalendarViewModel>(vm, s => s.AvailableNewEventCalendars.ToList(),
-            item => $"{item.Name} — {item.Account?.DisplayAddress}",
-            nameof(vm.SelectedNewEventCalendar), s => s.SelectedNewEventCalendar, (s, v) => s.SelectedNewEventCalendar = v, itemsCollection: vm.AvailableNewEventCalendars);
-        var calendar = Card(Translator.CalendarSettings_NewEventCalendar_Header, null, WinoIconGlyph.None, calendarPopup);
+        var behavior = Bind.ChoiceRow<CalendarPreferenceSettingsPageViewModel, CalendarNewEventBehaviorOption>(vm, Translator.Mobile_CalendarPrefs_NewEventButton,
+            s => s.NewEventBehaviorOptions.ToList(), option => option.DisplayText,
+            nameof(vm.SelectedNewEventBehaviorOption), s => s.SelectedNewEventBehaviorOption, (s, v) => s.SelectedNewEventBehaviorOption = v,
+            itemsProperty: nameof(vm.NewEventBehaviorOptions));
+        var calendar = Bind.ChoiceRow<CalendarPreferenceSettingsPageViewModel, AccountCalendarViewModel>(vm, Translator.Mobile_CalendarPrefs_Calendar,
+            s => s.AvailableNewEventCalendars.ToList(), item => $"{item.Name} — {item.Account?.DisplayAddress}",
+            nameof(vm.SelectedNewEventCalendar), s => s.SelectedNewEventCalendar, (s, v) => s.SelectedNewEventCalendar = v,
+            itemsProperty: nameof(vm.AvailableNewEventCalendars));
         Bind.Visible(calendar, vm, nameof(vm.ShouldShowSpecificNewEventCalendar), s => s.ShouldShowSpecificNewEventCalendar);
-
-        var calendars = AddSection(Translator.IOS_SettingsSection_Calendars, null, vm.IsSyncIntervalAvailable ? sync : null, grouping, startup);
-        Bind.Bind(vm, nameof(vm.ShouldShowCalendarStartupAccount), s => s.ShouldShowCalendarStartupAccount,
-            shown => calendars.Footer = shown ? Translator.IOS_SettingsHint_CalendarStartupAccount : null);
-        AddSection(Translator.IOS_SettingsSection_NewEvents, null, newEvent, calendar);
+        AddSection(Translator.Mobile_CalendarPrefs_NewEvents, null, behavior, calendar);
     }
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)

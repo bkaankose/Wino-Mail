@@ -1,5 +1,6 @@
 using UIKit;
 using Wino.Core.Domain;
+using Wino.Mail.Controls.UIKit.Settings;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Presentation.UIKit;
 
@@ -7,12 +8,12 @@ namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
 /// The Settings sheet's chrome, installed by its pages (the sheet's navigation controller belongs to the shell host):
-/// one tracked theme backdrop behind every page of the stack, translucent bars over it, and a Done button on the
+/// a plain page surface (the theme wallpaper never shows behind Settings), translucent bars, and a Done button on the
 /// stack's first page that closes Settings through the shared router.
 /// </summary>
 public static class SettingsSheetChrome
 {
-    private const int BackdropTag = 0x5E771;
+    private const int ChromeTag = 0x5E771;
 
     /// <summary>Closes the Settings sheet and releases its pages (set when services are ready).</summary>
     public static Func<Task>? Close { get; set; }
@@ -21,13 +22,10 @@ public static class SettingsSheetChrome
     {
         if (navigation?.View is not { } root) return;
 
-        if (root.ViewWithTag(BackdropTag) is null)
+        if (root.Tag != ChromeTag)
         {
-            var backdrop = UIKitThemeService.Track(new ThemeBackdropView { Tag = BackdropTag });
-            // Fill adds the view on top; send it behind the navigation stack afterwards.
-            WinoLayout.Fill(backdrop, root);
-            root.SendSubviewToBack(backdrop);
-            root.BackgroundColor = UIColor.SystemBackground;
+            root.Tag = ChromeTag;
+            root.BackgroundColor = WinoSettingsStyle.PageFill;
 
             var scrolled = new UINavigationBarAppearance();
             scrolled.ConfigureWithDefaultBackground();

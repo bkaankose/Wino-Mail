@@ -31,55 +31,62 @@ public sealed class MessageListPageViewController(MessageListPageViewModel viewM
         var vm = ViewModel;
         var p = vm.PreferencesService;
 
-        AddSection(Translator.IOS_SettingsSection_Preview, null, BuildPreview());
+        AddSection(null, null, BuildPreview());
 
-        var clearCache = Card(string.Empty, null, WinoIconGlyph.None, Bind.Button(Translator.SettingsMailList_ClearAvatarsCache_Button, vm.ClearAvatarsCacheCommand));
-        var senderPictures = Expander(Translator.SettingsShowSenderPictures_Title, null, WinoIconGlyph.Person,
-            Bind.Switch(p, nameof(p.IsShowSenderPicturesEnabled), s => s.IsShowSenderPicturesEnabled, (s, v) => s.IsShowSenderPicturesEnabled = v, Translator.SettingsShowSenderPictures_Title),
-            clearCache);
+        AddSection(Translator.Mobile_MessageList_Rows, null,
+            Bind.SwitchRow(p, Translator.Mobile_MessageList_SenderPictures, nameof(p.IsShowSenderPicturesEnabled), s => s.IsShowSenderPicturesEnabled, (s, v) => s.IsShowSenderPicturesEnabled = v),
+            Bind.SwitchRow(p, Translator.Mobile_MessageList_PreviewText, nameof(p.IsShowPreviewEnabled), s => s.IsShowPreviewEnabled, (s, v) => s.IsShowPreviewEnabled = v),
+            Bind.ChoiceRow(vm, Translator.Mobile_MessageList_Clock, vm.TimeFormatPreferenceOptions, nameof(vm.SelectedTimeFormatPreferenceIndex),
+                s => s.SelectedTimeFormatPreferenceIndex, (s, v) => s.SelectedTimeFormatPreferenceIndex = v),
+            Bind.ChoiceRow(vm, Translator.Mobile_MessageList_AccountName, vm.AccountNicknamePositionOptions, nameof(vm.SelectedAccountNicknamePositionIndex),
+                s => s.SelectedAccountNicknamePositionIndex, (s, v) => s.SelectedAccountNicknamePositionIndex = v));
 
-        AddSection(Translator.SettingsMessageList_SectionRows, null,
-            senderPictures,
-            Card(Translator.SettingsShowPreviewText_Title, null, WinoIconGlyph.TextDescription,
-                Bind.Switch(p, nameof(p.IsShowPreviewEnabled), s => s.IsShowPreviewEnabled, (s, v) => s.IsShowPreviewEnabled = v, Translator.SettingsShowPreviewText_Title)),
-            StackedCard(Translator.SettingsTimeFormat_Title, null, WinoIconGlyph.Clock,
-                Bind.PopUp(vm, vm.TimeFormatPreferenceOptions, nameof(vm.SelectedTimeFormatPreferenceIndex), s => s.SelectedTimeFormatPreferenceIndex, (s, v) => s.SelectedTimeFormatPreferenceIndex = v)),
-            StackedCard(Translator.SettingsShowAccountNickname_Title, null, WinoIconGlyph.PersonTag,
-                Bind.PopUp(vm, vm.AccountNicknamePositionOptions, nameof(vm.SelectedAccountNicknamePositionIndex), s => s.SelectedAccountNicknamePositionIndex, (s, v) => s.SelectedAccountNicknamePositionIndex = v)));
+        var swipe = SubPageRow(Translator.Mobile_MessageList_SwipeActions, null, BuildSwipeActions);
+        Bind.Bind(p, nameof(p.IsSwipeActionsEnabled), s => s.IsSwipeActionsEnabled,
+            on => swipe.Value = on ? Translator.Mobile_Settings_Value_On : Translator.Mobile_Settings_Value_Off);
+        AddSection(Translator.Mobile_MessageList_Actions, null,
+            swipe,
+            Bind.SwitchRow(p, Translator.Mobile_MessageList_ActionBar, nameof(p.IsMailListActionBarEnabled), s => s.IsMailListActionBarEnabled, (s, v) => s.IsMailListActionBarEnabled = v));
 
-        bool SwipeOn(IPreferencesService s) => s.IsSwipeActionsEnabled;
-        AddSection(Translator.SettingsMessageList_SectionQuickActions, null,
-            Expander(Translator.SettingsSwipeActions_Title, null, WinoIconGlyph.ArrowSwap,
-                Bind.Switch(p, nameof(p.IsSwipeActionsEnabled), s => s.IsSwipeActionsEnabled, (s, v) => s.IsSwipeActionsEnabled = v, Translator.SettingsSwipeActions_Title),
-                CustomisedAccountsNote(vm),
-                Bind.Enabled(SwipeScopeCard(vm), p, nameof(p.IsSwipeActionsEnabled), SwipeOn),
-                Bind.Enabled(StackedCard(Translator.SettingsSwipeActionLeft, null, WinoIconGlyph.None,
-                    Bind.PopUp(vm, vm.AvailableSwipeActionsTranslations, nameof(vm.LeftSwipeActionIndex), s => s.LeftSwipeActionIndex, (s, v) => s.LeftSwipeActionIndex = v)),
-                    p, nameof(p.IsSwipeActionsEnabled), SwipeOn),
-                Bind.Enabled(StackedCard(Translator.SettingsSwipeActionRight, null, WinoIconGlyph.None,
-                    Bind.PopUp(vm, vm.AvailableSwipeActionsTranslations, nameof(vm.RightSwipeActionIndex), s => s.RightSwipeActionIndex, (s, v) => s.RightSwipeActionIndex = v)),
-                    p, nameof(p.IsSwipeActionsEnabled), SwipeOn)),
-            Card(Translator.SettingsMailListActionBar_Title, null, WinoIconGlyph.Window,
-                Bind.Switch(p, nameof(p.IsMailListActionBarEnabled), s => s.IsMailListActionBarEnabled, (s, v) => s.IsMailListActionBarEnabled = v, Translator.SettingsMailListActionBar_Title)));
+        var dateHeaders = Bind.SwitchRow(p, Translator.Mobile_MessageList_DateHeaders, nameof(p.IsMailListGroupHeadersEnabled), s => s.IsMailListGroupHeadersEnabled, (s, v) => s.IsMailListGroupHeadersEnabled = v);
+        var groupBy = Bind.ChoiceRow(vm, Translator.Mobile_MessageList_GroupBy, vm.DateGroupingTypeOptions, nameof(vm.SelectedDateGroupingTypeIndex),
+            s => s.SelectedDateGroupingTypeIndex, (s, v) => s.SelectedDateGroupingTypeIndex = v);
+        Bind.Visible(groupBy, p, nameof(p.IsMailListGroupHeadersEnabled), s => s.IsMailListGroupHeadersEnabled);
+        var conversations = Bind.SwitchRow(p, Translator.Mobile_MessageList_Conversations, nameof(p.IsThreadingEnabled), s => s.IsThreadingEnabled, (s, v) => s.IsThreadingEnabled = v);
+        var threadOrder = Bind.ChoiceRow(vm, Translator.Mobile_MessageList_ThreadOrder, vm.ThreadItemSortingOptions, nameof(vm.SelectedThreadItemSortingIndex),
+            s => s.SelectedThreadItemSortingIndex, (s, v) => s.SelectedThreadItemSortingIndex = v);
+        Bind.Visible(threadOrder, p, nameof(p.IsThreadingEnabled), s => s.IsThreadingEnabled);
+        AddSection(Translator.Mobile_MessageList_Grouping, null, dateHeaders, groupBy, conversations, threadOrder);
 
-        AddSection(Translator.SettingsMessageList_SectionGrouping, null,
-            Card(Translator.SettingsMailListGroupHeaders_Title, null, WinoIconGlyph.GroupList,
-                Bind.Switch(p, nameof(p.IsMailListGroupHeadersEnabled), s => s.IsMailListGroupHeadersEnabled, (s, v) => s.IsMailListGroupHeadersEnabled = v, Translator.SettingsMailListGroupHeaders_Title)),
-            Bind.Enabled(StackedCard(Translator.SettingsMailListDateGroupingType_Title, null, WinoIconGlyph.CalendarWeek,
-                Bind.PopUp(vm, vm.DateGroupingTypeOptions, nameof(vm.SelectedDateGroupingTypeIndex), s => s.SelectedDateGroupingTypeIndex, (s, v) => s.SelectedDateGroupingTypeIndex = v)),
-                p, nameof(p.IsMailListGroupHeadersEnabled), s => s.IsMailListGroupHeadersEnabled),
-            Expander(Translator.SettingsThreads_Title, null, WinoIconGlyph.TextBulletListTree, null,
-                Card(Translator.SettingsThreads_Enabled_Title, null, WinoIconGlyph.None,
-                    Bind.Switch(p, nameof(p.IsThreadingEnabled), s => s.IsThreadingEnabled, (s, v) => s.IsThreadingEnabled = v, Translator.SettingsThreads_Enabled_Title)),
-                Bind.Enabled(StackedCard(Translator.SettingsThreadOrder_Title, null, WinoIconGlyph.None,
-                    Bind.PopUp(vm, vm.ThreadItemSortingOptions, nameof(vm.SelectedThreadItemSortingIndex), s => s.SelectedThreadItemSortingIndex, (s, v) => s.SelectedThreadItemSortingIndex = v)),
-                    p, nameof(p.IsThreadingEnabled), s => s.IsThreadingEnabled)));
+        AddSection(Translator.Mobile_MessageList_Inbox, null,
+            Bind.SwitchRow(p, Translator.Mobile_MessageList_OtherInbox, nameof(p.IsOtherInboxUnreadNoticeEnabled), s => s.IsOtherInboxUnreadNoticeEnabled, (s, v) => s.IsOtherInboxUnreadNoticeEnabled = v),
+            Bind.SwitchRow(p, Translator.Mobile_MessageList_MarkReadTrashed, nameof(p.IsMarkAsReadOnMoveToTrashEnabled), s => s.IsMarkAsReadOnMoveToTrashEnabled, (s, v) => s.IsMarkAsReadOnMoveToTrashEnabled = v));
 
-        AddSection(Translator.SettingsMessageList_SectionInbox, Translator.IOS_SettingsHint_OtherInboxNotice,
-            Card(Translator.SettingsOtherInboxUnreadNotice_Title, null, WinoIconGlyph.Mail,
-                Bind.Switch(p, nameof(p.IsOtherInboxUnreadNoticeEnabled), s => s.IsOtherInboxUnreadNoticeEnabled, (s, v) => s.IsOtherInboxUnreadNoticeEnabled = v, Translator.SettingsOtherInboxUnreadNotice_Title)),
-            Card(Translator.SettingsMarkAsReadOnMoveToTrash_Title, null, WinoIconGlyph.Delete,
-                Bind.Switch(p, nameof(p.IsMarkAsReadOnMoveToTrashEnabled), s => s.IsMarkAsReadOnMoveToTrashEnabled, (s, v) => s.IsMarkAsReadOnMoveToTrashEnabled = v, Translator.SettingsMarkAsReadOnMoveToTrash_Title)));
+        AddSection(null, null, CommandRow(Translator.Mobile_MessageList_ClearPictures, vm.ClearAvatarsCacheCommand));
+    }
+
+    /// <summary>The swipe actions page: the main switch, the scope of the swipes, and the two swipes.</summary>
+    private void BuildSwipeActions()
+    {
+        var vm = ViewModel;
+        var p = vm.PreferencesService;
+
+        AddSection(null, null, Bind.SwitchRow(p, Translator.Mobile_MessageList_SwipeActions, nameof(p.IsSwipeActionsEnabled),
+            s => s.IsSwipeActionsEnabled, (s, v) => s.IsSwipeActionsEnabled = v, emphasized: true));
+
+        var details = AddSection(null, Translator.Mobile_MessageList_WorkFooter,
+            Bind.ChoiceRow(vm, Translator.Mobile_MessageList_SetFor, vm.ActionScopeOptions, nameof(vm.SelectedSwipeScopeIndex),
+                s => s.SelectedSwipeScopeIndex, (s, v) => s.SelectedSwipeScopeIndex = v),
+            Bind.ChoiceRow(vm, Translator.Mobile_MessageList_SwipeRight, vm.AvailableSwipeActionsTranslations, nameof(vm.RightSwipeActionIndex),
+                s => s.RightSwipeActionIndex, (s, v) => s.RightSwipeActionIndex = v),
+            Bind.ChoiceRow(vm, Translator.Mobile_MessageList_SwipeLeft, vm.AvailableSwipeActionsTranslations, nameof(vm.LeftSwipeActionIndex),
+                s => s.LeftSwipeActionIndex, (s, v) => s.LeftSwipeActionIndex = v));
+        Bind.Visible(details, p, nameof(p.IsSwipeActionsEnabled), s => s.IsSwipeActionsEnabled);
+
+        var sameAsAll = CommandRow(Translator.Mobile_MessageList_SameAsAll, vm.UseDefaultSwipeActionsCommand);
+        Bind.Visible(sameAsAll, vm, nameof(vm.CanUseDefaultSwipeActions), s => s.CanUseDefaultSwipeActions);
+        var scope = AddSection(null, null, sameAsAll);
+        Bind.Visible(scope, vm, nameof(vm.IsAccountScopeAvailable), s => s.IsAccountScopeAvailable);
     }
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -157,32 +164,5 @@ public sealed class MessageListPageViewController(MessageListPageViewModel viewM
             DraftLabel = Translator.Draft,
             AccessibilityText = content.AccessibilityText
         };
-    }
-
-    /// <summary>
-    /// "All accounts" or one account whose swipe actions the pickers below edit, with "Use all accounts" while that
-    /// account carries its own (Windows MessageListPage scope card). Hidden with a single account and no override.
-    /// </summary>
-    private UIView SwipeScopeCard(MessageListPageViewModel vm)
-    {
-        var popup = Bind.PopUp<MessageListPageViewModel, string>(vm, s => s.ActionScopeOptions, option => option, nameof(vm.SelectedSwipeScopeIndex),
-            s => s.SelectedSwipeScopeIndex >= 0 && s.SelectedSwipeScopeIndex < s.ActionScopeOptions.Count ? s.ActionScopeOptions[s.SelectedSwipeScopeIndex] : null,
-            (s, option) => { var index = s.ActionScopeOptions.IndexOf(option); if (index >= 0) s.SelectedSwipeScopeIndex = index; },
-            itemsProperty: nameof(vm.ActionScopeOptions));
-        var useDefaults = Bind.Button(Translator.SettingsActionScope_UseAllAccounts, vm.UseDefaultSwipeActionsCommand);
-        Bind.Visible(useDefaults, vm, nameof(vm.CanUseDefaultSwipeActions), s => s.CanUseDefaultSwipeActions);
-        var card = StackedCard(Translator.SettingsActionScope_Title, vm.SwipeScopeDescription, WinoIconGlyph.None, Row(popup, useDefaults));
-        Bind.Bind(vm, nameof(vm.SwipeScopeDescription), s => s.SwipeScopeDescription, description => card.Description = description);
-        Bind.Visible(card, vm, nameof(vm.IsAccountScopeAvailable), s => s.IsAccountScopeAvailable);
-        return card;
-    }
-
-    /// <summary>The accounts that carry their own swipe actions, shown while any does.</summary>
-    private UIView CustomisedAccountsNote(MessageListPageViewModel vm)
-    {
-        var note = Bind.Label(vm, nameof(vm.CustomisedSwipeAccountsText), s => s.CustomisedSwipeAccountsText, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        var card = Card(string.Empty, null, WinoIconGlyph.None, note);
-        Bind.Visible(card, vm, nameof(vm.HasCustomisedSwipeAccounts), s => s.HasCustomisedSwipeAccounts);
-        return card;
     }
 }
