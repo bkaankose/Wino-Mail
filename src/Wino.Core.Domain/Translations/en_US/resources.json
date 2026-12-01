@@ -6755,5 +6755,7 @@
   "Mobile_Intelligence_PrivacyFooter": "Off stops Intelligence for every mailbox.",
   "Mobile_Intelligence_Languages": "Languages",
   "Mobile_Intelligence_PrivacyPolicy": "Privacy policy",
-  "Mobile_Intelligence_SmartLabels": "Smart Labels and Daily Briefing"
+  "Mobile_Intelligence_SmartLabels": "Smart Labels and Daily Briefing",
+  "Mobile_ReaderActions_ShowLabels": "Show labels",
+  "Mobile_ReaderActions_Toolbar": "In the toolbar"
 }

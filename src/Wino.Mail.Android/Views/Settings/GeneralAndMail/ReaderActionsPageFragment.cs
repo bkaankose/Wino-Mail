@@ -28,7 +28,7 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
         if (VM.ApplyCommand.CanExecute(null)) VM.ApplyCommand.Execute(null);
     }
 
-    private LinearLayout? _rows;
+    private WinoSettingsGroup? _toolbar;
     private BindingScope _rowScope = new();
 
     protected override void BuildPage()
@@ -36,17 +36,13 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
         var vm = VM;
 
         AddGroup(null,
-            Card(Translator.SettingsMailRendering_ActionLabels_Title, Translator.SettingsMailRendering_ActionLabels_Description, WinoIconGlyph.ToggleLeft,
-                Bind.Switch(vm, nameof(vm.ShowActionLabels), s => s.ShowActionLabels, (s, v) => s.ShowActionLabels = v, Translator.SettingsMailRendering_ActionLabels_Title)));
+            Card(Translator.Mobile_ReaderActions_ShowLabels, null, WinoIconGlyph.None,
+                Bind.Switch(vm, nameof(vm.ShowActionLabels), s => s.ShowActionLabels, (s, v) => s.ShowActionLabels = v, Translator.Mobile_ReaderActions_ShowLabels)));
 
-        _rows = AccountSettingsParts.VColumn(Ctx);
+        _toolbar = AddGroup(Translator.Mobile_ReaderActions_Toolbar);
+        _toolbar.Footer = Translator.Mobile_ReaderActions_Footer;
         Bindings.Own(new ActionDisposable(() => _rowScope.Dispose()));
         Bind.Collection(vm.Items, RebuildRows);
-
-        var arrange = Expander(Translator.ReaderActions_ArrangeHeader, Translator.ReaderActions_ArrangeDescription, WinoIconGlyph.ReOrderDotsVertical, null);
-        arrange.IsExpanded = true;
-        arrange.Add(_rows, 0, 0, 0, 0);
-        AddGroup(null, arrange);
 
         var unsaved = Caption(Translator.ReaderActions_UnsavedChanges);
         Bind.Visible(unsaved, vm, nameof(vm.IsDirty), s => s.IsDirty);
@@ -59,24 +55,19 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
     /// <summary>Rows bind to their items; a changed collection rebuilds them under a fresh scope.</summary>
     private void RebuildRows()
     {
-        if (_rows is null) return;
+        if (_toolbar is null) return;
         _rowScope.Dispose();
         _rowScope = new BindingScope();
         var rows = Bind.Child(_rowScope);
-        _rows.RemoveAllViews();
+        _toolbar.Clear();
         var items = VM.Items;
         for (int index = 0; index < items.Count; index++)
-            _rows.AddView(ActionRow(rows, items[index], index, items.Count), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            _toolbar.Add(ActionRow(rows, items[index], index, items.Count));
     }
 
-    /// <summary>One action row: hairline above, the glyph (both for a toggle), the title, the "show in bar" switch and the reorder menu.</summary>
+    /// <summary>One action row: the glyph (both for a toggle), the title, the "show in bar" switch and the reorder menu.</summary>
     private View ActionRow(SettingsBinder rows, ReaderCommandLayoutItemViewModel item, int index, int count)
     {
-        var host = AccountSettingsParts.VColumn(Ctx);
-        var separator = new View(Ctx);
-        separator.SetBackgroundColor(WinoColors.CardStroke(Ctx));
-        host.AddView(separator, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, WinoTokens.Px(Ctx, Resource.Dimension.wino_space_hairline)));
-
         var row = AccountSettingsParts.HRow(Ctx);
         row.SetMinimumHeight(WinoTokens.Px(Ctx, Resource.Dimension.wino_size_touch_large));
 
@@ -107,7 +98,6 @@ public sealed class ReaderActionsPageFragment : SettingsPageFragment<ReaderActio
         });
         row.AddView(reorder);
 
-        host.AddView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        return host;
+        return row;
     }
 }

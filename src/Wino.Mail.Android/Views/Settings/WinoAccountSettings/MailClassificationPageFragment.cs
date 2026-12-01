@@ -1,6 +1,4 @@
 using Android.Views;
-using AndroidX.AppCompat.Widget;
-using Google.Android.Material.MaterialSwitch;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
@@ -18,8 +16,8 @@ namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 
 /// <summary>
 /// Smart Labels and Daily Briefing (Windows MailClassificationPage, Mac MailClassificationPageViewController): the
-/// provider access notice, Open daily briefing, then one row per mail account with its indexing switch; the row opens
-/// that account's Wino Intelligence page.
+/// provider access notice, Open daily briefing, then one navigation row per mail account whose summary line is On or Off;
+/// the row opens that account's Smart Labels page.
 /// </summary>
 public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAccountManagementPageViewModel>, ISettingsPageTitleSource
 {
@@ -64,8 +62,7 @@ public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAc
         Bindings.Own(new ActionDisposable(() => consent.ActionInvoked -= openPrivacy));
         Add(Bind.Visible(consent, vm, nameof(vm.IsConsentGranted), s => !s.IsConsentGranted));
 
-        AddGroup(null, Card(Translator.WinoIntelligence_Briefing_OpenTitle, Translator.WinoIntelligence_Briefing_OpenDescription, WinoIconGlyph.DailyBriefing,
-            Bind.Button(Translator.Buttons_Open, vm.OpenDailyBriefingCommand)));
+        AddGroup(null, ActionCard(Translator.WinoIntelligence_Briefing_OpenTitle, vm.OpenDailyBriefingCommand));
 
         _mailboxes = AddGroup(Translator.WinoIntelligence_MailAccountsHeader);
         _mailboxes.Footer = Translator.Mobile_SmartLabels_Footer;
@@ -98,23 +95,10 @@ public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAc
         group.Visibility = group.Sources.Count > 0 ? ViewStates.Visible : ViewStates.Gone;
     }
 
-    /// <summary>Account picture, address and its Smart Labels state, the indexing switch; a tap opens the account's page.</summary>
+    /// <summary>Account picture and name, the Smart Labels state as the summary line; a tap opens the account's page.</summary>
     private WinoSettingsCard MailboxRow(WinoIntelligenceMailboxItemViewModel item, SettingsBinder rows)
     {
         var context = Ctx;
-        var toggle = WinoMaterialAccent.Tint(new MaterialSwitch(context) { ContentDescription = Translator.WinoIntelligence_MailClassification_ToggleName });
-        if (!string.IsNullOrWhiteSpace(item.ToggleUnavailableTooltip)) TooltipCompat.SetTooltipText(toggle, item.ToggleUnavailableTooltip);
-        rows.Bind(item, nameof(item.IsEnabled), i => i.IsEnabled, on => { if (toggle.Checked != on) toggle.Checked = on; });
-        rows.Views.Enabled(toggle, item, nameof(item.CanChangeEnabled), i => i.CanChangeEnabled);
-        rows.Views.Click(toggle, () =>
-        {
-            bool requested = toggle.Checked;
-            // The command owns the state; the switch shows it again until the change lands.
-            toggle.Checked = item.IsEnabled;
-            var command = VM.ToggleIntelligenceMailboxCommand;
-            if (requested != item.IsEnabled && command.CanExecute(item)) command.Execute(item);
-        });
-
         var icon = new WinoAccountIconView(context)
         {
             Size = WinoTokens.Dp(context, Resource.Dimension.wino_winoaccount_mailbox_icon),
@@ -123,12 +107,12 @@ public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAc
                 ? MailAccountIconInfoFactory.Create(item.Account, _pictures)
                 : MailAccountIconInfoFactory.CreateProviderFallback(item.ProviderType, item.SpecialProvider)
         };
-        var card = Card(item.Address, item.SmartLabelsDescription, WinoIconGlyph.None, toggle);
-        card.LeadingView = icon;
-        rows.Bind(item, nameof(item.SmartLabelsDescription), i => i.SmartLabelsDescription, text => card.Description = text);
+        var card = new WinoSettingsCard(context, icon.DisplayName, null, WinoIconGlyph.None) { LeadingView = icon };
+        rows.Bind(item, nameof(item.IsEnabled), i => i.IsEnabled, on => card.Value = on ? Translator.Mobile_Settings_Value_On : Translator.Mobile_Settings_Value_Off);
         if (item.CanManage && item.OpenCommand is { } open)
         {
             card.IsClickable = true;
+            card.ShowsChevron = true;
             EventHandler handler = (_, _) =>
             {
                 try { if (open.CanExecute(item)) open.Execute(item); }
