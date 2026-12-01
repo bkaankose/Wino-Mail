@@ -94,14 +94,14 @@ public sealed class CalendarAccountSettingsPageFragment : SettingsPageFragment<C
             AndroidX.Core.View.ViewCompat.SetStateDescription(preview, hex);
             BuildSwatches(swatches, hex);
         });
-        var color = Card(Translator.CalendarAccountSettings_AccountColor, Translator.CalendarAccountSettings_AccountColorDescription, WinoIconGlyph.Color, preview);
+        var color = Card(Translator.Mobile_Account_Color, null, WinoIconGlyph.Color, preview);
         color.BottomContent = swatchScroll;
 
-        var sync = Card(Translator.CalendarAccountSettings_SyncEnabled, Translator.CalendarAccountSettings_SyncEnabledDescription, WinoIconGlyph.Sync,
+        var sync = Card(Translator.Mobile_CalendarAccount_Sync, null, WinoIconGlyph.Sync,
             Bind.Switch(vm, nameof(vm.IsSyncEnabled), s => s.IsSyncEnabled, (s, v) => s.IsSyncEnabled = v, Translator.CalendarAccountSettings_SyncEnabled));
         Bind.Visible(sync, vm, nameof(vm.IsSyncConfigurable), s => s.IsSyncConfigurable);
 
-        var showAs = Card(Translator.CalendarAccountSettings_DefaultShowAs, Translator.CalendarAccountSettings_DefaultShowAsDescription, WinoIconGlyph.Calendar,
+        var showAs = Card(Translator.Mobile_AccountCalendar_ShowAs, null, WinoIconGlyph.Calendar,
             Bind.PopUp<CalendarAccountSettingsPageViewModel, ShowAsOption>(vm, s => s.ShowAsOptions.ToList(), option => option.DisplayText,
                 nameof(vm.SelectedDefaultShowAsOption), s => s.SelectedDefaultShowAsOption, (s, v) => s.SelectedDefaultShowAsOption = v, width: Resource.Dimension.wino_size_field_narrow));
 

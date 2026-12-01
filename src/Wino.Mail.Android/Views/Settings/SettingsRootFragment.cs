@@ -33,6 +33,7 @@ public sealed class SettingsRootFragment : SettingsPageFragment<SettingOptionsPa
     private LinearLayout? _list;
     private Google.Android.Material.TextField.TextInputLayout? _search;
     private AndroidNavigationService? _navigation;
+    private TextView? _headline;
 
     protected override bool ShowsPageDescription => false;
 
@@ -40,6 +41,16 @@ public sealed class SettingsRootFragment : SettingsPageFragment<SettingOptionsPa
     {
         _navigation = MainApplication.Services?.GetService<AndroidNavigationService>();
         WinoTokens.Pad(Page, 0, Resource.Dimension.wino_settings_page_padding_top, 0, Resource.Dimension.wino_settings_page_padding_bottom);
+
+        // The large title sits above the list on a phone and folds into the app bar as the list scrolls (design RootList).
+        if (_navigation is not { ShowsSettingsDetailPane: true })
+        {
+            _headline = Text(Translator.MenuSettings, WinoTextStyle.Display);
+            WinoTokens.Pad(_headline, Resource.Dimension.wino_space_l, 0, Resource.Dimension.wino_space_l, Resource.Dimension.wino_space_s);
+            AndroidX.Core.View.ViewCompat.SetAccessibilityHeading(_headline, true);
+            Page.AddView(_headline, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            if (ScrollView is { } scroll) scroll.ScrollChange += (_, _) => UpdateHeadingCollapse();
+        }
 
         _search = SettingsBinder.CreateTextField(Ctx, Translator.SearchBarPlaceholder);
         _search.Visibility = ViewStates.Gone;
@@ -60,6 +71,8 @@ public sealed class SettingsRootFragment : SettingsPageFragment<SettingOptionsPa
 
         Bind.Bind(VM, nameof(VM.AccountCount), vm => vm.AccountCount, _ => Rebuild());
         Bind.Bind(VM, nameof(VM.VersionText), vm => vm.VersionText, _ => Rebuild());
+        Bind.Bind(VM, nameof(VM.IsWinoAccountSignedIn), vm => vm.IsWinoAccountSignedIn, _ => Rebuild());
+        Bind.Bind(VM, nameof(VM.WinoAccountDisplayName), vm => vm.WinoAccountDisplayName, _ => Rebuild());
         if (_navigation is not null)
         {
             _navigation.SettingsPagesChanged += PagesChanged;
@@ -160,14 +173,31 @@ public sealed class SettingsRootFragment : SettingsPageFragment<SettingOptionsPa
         return row;
     }
 
+    /// <summary>
+    /// The large title stays in the list until it scrolls out of view; the app bar shows the title after that. Only
+    /// compact widths have the large title.
+    /// </summary>
+    private void UpdateHeadingCollapse()
+    {
+        if (ParentFragment is not SettingsHostFragment host) return;
+        bool shown = _headline is null || ScrollView is not { } scroll || scroll.ScrollY < _headline.Bottom;
+        host.SetRootHeadingShown(shown);
+    }
+
     /// <summary>The trailing value Windows and the canvas show on a few rows.</summary>
     private string? Value(WinoPage page) => page switch
     {
         WinoPage.ManageAccountsPage when VM.AccountCount > 0 => VM.AccountCount.ToString(System.Globalization.CultureInfo.CurrentCulture),
         WinoPage.AboutPage => VM.VersionText,
         WinoPage.PersonalizationPage => ThemeName(),
+        WinoPage.WinoAccountManagementPage => VM.IsWinoAccountSignedIn && !string.IsNullOrWhiteSpace(VM.WinoAccountDisplayName)
+            ? VM.WinoAccountDisplayName
+            : Translator.Mobile_Settings_Value_SignIn,
+        WinoPage.WinoIntelligencePage => CanAccessIntelligence() ? Translator.Mobile_Settings_Value_Active : null,
         _ => null
     };
+
+    private static bool CanAccessIntelligence() => MainApplication.Services?.GetService<ISettingsCatalog>()?.CanAccessIntelligence == true;
 
     private static string? ThemeName()
     {

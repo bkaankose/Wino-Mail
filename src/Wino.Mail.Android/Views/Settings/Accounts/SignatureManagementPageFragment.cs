@@ -22,7 +22,7 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// one-line text preview and an actions menu with Edit and Delete. With no signatures a dashed empty card takes the
 /// list's place. The signature editor is the ViewModel's dialog. Navigation parameter: the account id.
 /// </summary>
-public sealed partial class SignatureManagementPageFragment : SettingsPageFragment<SignatureManagementPageViewModel>, ISettingsPageTitleSource
+public sealed partial class SignatureManagementPageFragment : SettingsPageFragment<SignatureManagementPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
     private LinearLayout? _list;
     private TextView? _subtitle;
@@ -31,6 +31,12 @@ public sealed partial class SignatureManagementPageFragment : SettingsPageFragme
     private bool _rebuildQueued;
 
     public string? PageTitle => Translator.SettingsSignature_Title;
+
+    public string? BarActionTitle => Translator.SettingsSignature_AddCustomSignature_Button;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.Add;
+
+    public void InvokeBarAction() => AccountSettingsParts.Execute(VM.OpenSignatureEditorCreateCommand, null, ReportError);
 
     protected override void BuildPage()
     {
@@ -44,7 +50,7 @@ public sealed partial class SignatureManagementPageFragment : SettingsPageFragme
         if (Entry?.Parameter is Guid accountId) _ = LoadSubtitleAsync(accountId);
 
         var enabled = Bind.Switch(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v, Translator.SettingsSignature_Title);
-        Add(Card(Translator.SettingsSignature_Title, Translator.SettingsSignature_EnableDescription, WinoIconGlyph.Signature, enabled));
+        MainSwitch(Translator.SettingsSignature_Title, enabled);
 
         // Windows binds both defaults to the full list, including the "None" entry, and disables them while signatures are off.
         var forNew = Bind.PopUp(vm, s => s.Signatures, signature => signature.Name ?? string.Empty,
@@ -56,15 +62,18 @@ public sealed partial class SignatureManagementPageFragment : SettingsPageFragme
             itemsCollection: vm.Signatures);
         forFollowing.ContentDescription = Translator.SettingsSignature_ForFollowingMessages_Title;
 
-        var newCard = StackedCard(Translator.SettingsSignature_ForNewMessages_Title, Translator.SettingsSignature_ForNewMessages_Description, WinoIconGlyph.NewMail, forNew);
-        var followingCard = StackedCard(Translator.SettingsSignature_ForFollowingMessages_Title, Translator.SettingsSignature_ForFollowingMessages_Description, WinoIconGlyph.Reply, forFollowing);
+        var newCard = Card(Translator.Mobile_Signature_NewMessages, null, WinoIconGlyph.NewMail, forNew);
+        var followingCard = Card(Translator.Mobile_Signature_Replies, null, WinoIconGlyph.Reply, forFollowing);
         Bind.Bind(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, on => { newCard.IsEnabled = on; followingCard.IsEnabled = on; });
-        AddGroup(Translator.SettingsSignature_SignatureDefaults, newCard, followingCard);
+        var defaults = Group(Translator.Mobile_Signature_Use, newCard, followingCard);
+        defaults.Footer = Translator.Mobile_Signature_UseFooter;
+        Add(defaults);
 
-        // The Signatures section: Add signature as an action row, then the signatures in one card.
-        AddGroup(Translator.SettingsSignature_Signatures, ActionCard(Translator.SettingsSignature_AddCustomSignature_Button, vm.OpenSignatureEditorCreateCommand));
+        // The Signatures list: the signatures in one card; Add signature is the page's bar action.
         _list = AccountSettingsParts.VColumn(Ctx);
-        Add(new WinoSettingsGroup(Ctx)).AddFlush(_list);
+        var signatures = new WinoSettingsGroup(Ctx, Translator.SettingsSignature_Signatures);
+        signatures.AddFlush(_list);
+        Add(signatures);
 
         _empty = Add(EmptyState());
 

@@ -27,6 +27,7 @@
   <color name="md_primary_container">#FFD6E6FB</color>
   <color name="md_on_primary_container">#FF001C3A</color>
   <color name="md_error">#FFB3261E</color>
+  <color name="md_warn">#FFA15C00</color>
   <color name="wino_settings_tile_red">#FFFF3B30</color>
   <color name="wino_settings_list_fill">@color/md_surface</color>
   <color name="wino_settings_group_fill">@color/md_group</color>

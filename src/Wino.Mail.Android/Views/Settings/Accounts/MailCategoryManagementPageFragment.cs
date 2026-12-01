@@ -16,8 +16,14 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// a 48 dp favourite toggle and an actions menu with Edit and Delete. The add and edit forms are the ViewModel's dialogs.
 /// Navigation parameter: the account id.
 /// </summary>
-public sealed class MailCategoryManagementPageFragment : SettingsPageFragment<MailCategoryManagementPageViewModel>, ISettingsPageTitleSource
+public sealed class MailCategoryManagementPageFragment : SettingsPageFragment<MailCategoryManagementPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
+    public string? BarActionTitle => Translator.Buttons_Add;
+
+    public WinoIconGlyph BarActionGlyph => WinoIconGlyph.Add;
+
+    public void InvokeBarAction() => VM.AddCategoryCommand.Execute(null);
+
     private WinoSettingsGroup? _categories;
     private BindingScope? _rowScope;
     private bool _rebuildQueued;
@@ -35,7 +41,7 @@ public sealed class MailCategoryManagementPageFragment : SettingsPageFragment<Ma
 
         var refresh = ActionCard(Translator.Buttons_Refresh, vm.RefreshCategoriesCommand);
         Bind.Visible(refresh, vm, nameof(vm.CanRefresh), s => s.CanRefresh);
-        AddGroup(null, ActionCard(Translator.Buttons_Add, vm.AddCategoryCommand), refresh);
+        AddGroup(null, refresh);
 
         var empty = Card(Translator.MailCategoryManagementPage_Empty, null, WinoIconGlyph.Tag);
         Bind.Visible(Add(empty), vm, nameof(vm.HasCategories), s => !s.HasCategories);
@@ -86,7 +92,7 @@ public sealed class MailCategoryManagementPageFragment : SettingsPageFragment<Ma
         var actions = AccountSettingsParts.HRow(Ctx);
         actions.AddView(favorite);
         actions.AddView(more);
-        var card = new WinoSettingsCard(Ctx, name, $"{category.BackgroundColorHex} / {category.TextColorHex}", WinoIconGlyph.None, actions)
+        var card = new WinoSettingsCard(Ctx, name, null, WinoIconGlyph.None, actions)
         {
             LeadingView = Chip(category)
         };
