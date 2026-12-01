@@ -6754,5 +6754,19 @@
   "Mobile_ThemeEditor_Colors": "Colors",
   "Mobile_ThemeEditor_BaseColors": "Base colors",
   "Mobile_ThemeEditor_Default": "Default",
-  "Mobile_ThemeEditor_Changed": "{0} changed"
+  "Mobile_ThemeEditor_Changed": "{0} changed",
+  "Mobile_WinoAccount_OfferText": "Free and optional. Moves your setup and add-ons to a new device.",
+  "Mobile_WinoAccount_MoveToDevice": "Move to a new device",
+  "Mobile_WinoAccount_AddOnsFollow": "Add-ons follow you",
+  "Mobile_Account_SignIn": "Sign in",
+  "Mobile_Account_CreateAccount": "Create account",
+  "Mobile_Intelligence_OfferText": "Smart labels, a daily briefing, summaries and translation for your mail.",
+  "Mobile_Intelligence_Included": "Included",
+  "Mobile_Intelligence_DailyBriefing": "Daily Briefing",
+  "Mobile_Intelligence_SummariesRewrites": "Summaries and rewrites",
+  "Mobile_Intelligence_Translation": "Translation",
+  "Mobile_SmartMailbox_IndexThisAccount": "Index this account",
+  "Mobile_SmartMailbox_Indexed": "Indexed",
+  "Mobile_SmartMailbox_ShowInWino": "Show in Wino",
+  "Mobile_SmartMailbox_DeleteIndexedData": "Delete indexed data"
 }

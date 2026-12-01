@@ -15,20 +15,16 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// Per-mailbox Wino Intelligence (Windows WinoIntelligenceManagementPage): the hero with state, counts
-/// and quota, status bars, the enable switch, what gets indexed (folders, new mail, plan or progress),
-/// the intelligence features and the local data card. The navigation title follows the mailbox address.
+/// Per-mailbox Wino Intelligence (Windows WinoIntelligenceManagementPage): the status bars, the Index this account
+/// switch, then the indexing state and its start or cancel row, What gets indexed (folders and new mail), Show in Wino
+/// (the label list on its own page, and the daily briefing) and the delete of the indexed data. The navigation title
+/// follows the mailbox address.
 /// </summary>
 public sealed class WinoIntelligenceManagementPageViewController(WinoIntelligenceManagementPageViewModel viewModel,
     IIntelligenceCoverageHandoff coverageHandoff, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<WinoIntelligenceManagementPageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
 {
-    private readonly UIStackView _folderRows = WinoLayout.VStack(0);
-    private readonly UIStackView _indicatorRows = WinoLayout.VStack(0);
-    private BindingScope? _folderScope;
-    private BindingScope? _indicatorScope;
-    private bool _applying;
-    private bool _applyingBriefing;
+    private WinoSettingsRow? _labelsRow;
 
     public string? PageTitle => string.IsNullOrWhiteSpace(ViewModel.AccountAddress) ? Translator.SemanticIndex_Title : ViewModel.AccountAddress;
     public event EventHandler? PageTitleChanged;
@@ -36,27 +32,14 @@ public sealed class WinoIntelligenceManagementPageViewController(WinoIntelligenc
     private void Watch<TValue>(Func<WinoIntelligenceManagementPageViewModel, TValue> read, Action<TValue> apply)
         => Bindings.Own(new AnyPropertyBinding<WinoIntelligenceManagementPageViewModel, TValue>(ViewModel, read, apply, Dispatcher, ReportError));
 
-    private void Watch<TSource, TValue>(TSource source, Func<TSource, TValue> read, Action<TValue> apply, BindingScope scope) where TSource : INotifyPropertyChanged
-        => scope.Own(new AnyPropertyBinding<TSource, TValue>(source, read, apply, Dispatcher, ReportError));
-
-    /// <summary>Attaches a handler for the page's lifetime (or a row scope's).</summary>
-    private void On(EventHandler handler, Action<EventHandler> attach, Action<EventHandler> detach, BindingScope? scope = null)
-    {
-        attach(handler);
-        (scope ?? Bindings).Own(new ActionDisposable(() => detach(handler)));
-    }
-
     protected override void BuildPage()
     {
         var vm = ViewModel;
         Bind.Bind(vm, nameof(vm.AccountAddress), s => s.AccountAddress, _ => PageTitleChanged?.Invoke(this, EventArgs.Empty));
 
-        Add(Hero());
-        Add(Spacer(4));
-
         var spinner = IntelligenceViews.Spinner();
         var updating = Row(spinner, WinoStyle.Label(Translator.WinoIntelligence_Updating, WinoStyle.Body, WinoStyle.PrimaryText));
-        // Only a slow network refresh shows the row, so a quick one does not shift the cards.
+        // Only a slow network refresh shows the row, so a quick one does not shift the rows.
         var showUpdating = IntelligenceViews.DelayedProgressRow(updating, spinner, () => !Bindings.IsDisposed);
         Watch(s => s.IsRemoteRefreshInProgress, showUpdating);
         Add(updating);
@@ -66,23 +49,42 @@ public sealed class WinoIntelligenceManagementPageViewController(WinoIntelligenc
         Add(StatusBar());
         Add(Bar(s => s.ShouldShowEverythingWarning ? Translator.SemanticIndex_EverythingWarning : null, WinoInfoBarSeverity.Warning));
 
-        Add(EnableCard());
-        Add(CoverageGroup());
-        Add(FeaturesGroup());
+        var (indexRow, indexSwitch) = ApplyingSwitchRow(vm, Translator.Mobile_SmartMailbox_IndexThisAccount, nameof(vm.IsSemanticIndexingEnabled),
+            s => s.IsSemanticIndexingEnabled, (s, on) => s.SetSemanticIndexingEnabledAsync(on), emphasized: true);
+        Watch(s => s.CanChangeSemanticIndexingState, on => indexSwitch.Enabled = on);
+        AddGroup(null, indexRow);
 
-        var wipe = Bind.Button(Translator.SemanticIndex_WipeData, vm.WipeIntelligenceDataCommand);
-        if (wipe.Configuration is { } configuration)
-        {
-            configuration.BaseForegroundColor = WinoStyle.Critical;
-            wipe.Configuration = configuration;
-        }
-        var data = Group(Translator.SemanticIndex_CoverageIndexedDataGroupTitle,
-            StackedCard(Translator.SemanticIndex_DataTitle, Translator.SemanticIndex_DataDescription, WinoIconGlyph.LockClosed, Row(wipe, WinoLayout.Spacer())));
+        var state = Group(null, StateRows(vm).ToArray());
+        Watch(s => (s.PlanCardDescription, s.IsJobActive), value => state.Footer = value.PlanCardDescription);
+        Watch(s => s.IsEnabledContentVisible, on => state.Hidden = !on);
+        Add(state);
+
+        var coverage = Group(Translator.SemanticIndex_CoverageGroupTitle, FolderRow(vm), NewMailRow(vm));
+        Watch(s => s.IsEnabledContentVisible, on => coverage.Hidden = !on);
+        Add(coverage);
+
+        _labelsRow = SubPageRow(Translator.SemanticIndex_IntelligenceIndicatorsTitle, null, BuildIndicatorsPage);
+        var (briefing, briefingSwitch) = ApplyingSwitchRow(vm, Translator.DailyBriefing_Title, nameof(vm.IsDailyBriefingEnabled),
+            s => s.IsDailyBriefingEnabled, (s, on) => s.SetDailyBriefingEnabledAsync(on));
+        Watch(s => s.CanChangeIntelligencePreferences, on => briefingSwitch.Enabled = on);
+        var features = Group(Translator.Mobile_SmartMailbox_ShowInWino, _labelsRow, briefing);
+        Watch(s => s.IsFeaturesGroupVisible, on => features.Hidden = !on);
+        Add(features);
+        RefreshLabelsValue();
+
+        var delete = CommandRow(Translator.Mobile_SmartMailbox_DeleteIndexedData, vm.WipeIntelligenceDataCommand, destructive: true);
+        var data = Group(null, delete);
+        data.Footer = Translator.Mobile_SmartMailbox_DeviceFooter;
         Watch(s => s.IsIndexedDataGroupVisible, on => data.Hidden = !on);
         Add(data);
 
-        Bind.Collection(vm.IntelligenceFolderCoverageItems, RebuildFolders);
-        Bind.Collection(vm.IntelligenceIndicatorSettings, RebuildIndicators);
+        Bind.Collection(vm.IntelligenceIndicatorSettings, RefreshLabelsValue);
+    }
+
+    public override void ViewWillAppear(bool animated)
+    {
+        base.ViewWillAppear(animated);
+        RefreshLabelsValue();
     }
 
     /// <summary>
@@ -101,11 +103,102 @@ public sealed class WinoIntelligenceManagementPageViewController(WinoIntelligenc
         await ViewModel.InitializeAsync(NavigationMode.Back, parameter);
     }
 
-    private static UIView Spacer(double height)
+    /// <summary>The indexed count, then Cancel indexing while a job runs, otherwise the Start button with the plan.</summary>
+    private List<UIView> StateRows(WinoIntelligenceManagementPageViewModel vm)
     {
-        var view = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        view.HeightAnchor.ConstraintEqualTo((nfloat)height).Active = true;
-        return view;
+        var indexed = InfoRow(Translator.Mobile_SmartMailbox_Indexed, null);
+        Bind.Bind(vm, nameof(vm.IndexedMessageCountDetail), s => s.IndexedMessageCountDetail, text => indexed.Value = string.IsNullOrWhiteSpace(text) ? null : text);
+
+        var cancel = CommandRow(Translator.SemanticIndex_CancelIndexing, vm.CancelIndexingCommand);
+        Bind.Visible(cancel, vm, nameof(vm.IsJobActive), s => s.IsJobActive);
+
+        var start = ActionRowFor(vm.StartButtonText, () => Run(vm.StartIndexingCommand));
+        Watch(s => (s.StartButtonText, s.IsJobActive), value =>
+        {
+            start.Title = value.StartButtonText ?? string.Empty;
+            start.Hidden = value.IsJobActive;
+        });
+        return [indexed, cancel, start];
+    }
+
+    private WinoSettingsRow FolderRow(WinoIntelligenceManagementPageViewModel vm)
+    {
+        var folders = NavigationRow(Translator.Mobile_AccountMail_Folders, () => Run(vm.OpenCoverageEditorCommand));
+        Watch(s => s.SelectedIntelligenceFoldersDescription, text => folders.Value = text);
+        Watch(s => s.CanEditIntelligenceFolders, on => folders.IsRowEnabled = on);
+        return folders;
+    }
+
+    private WinoSettingsRow NewMailRow(WinoIntelligenceManagementPageViewModel vm)
+    {
+        var mode = Bind.ChoiceRow(vm, Translator.SemanticIndex_CoverageNewMailTitle,
+            new string[] { Translator.SemanticIndex_AutomaticNewMessages, Translator.SemanticIndex_ManualNewMessages },
+            nameof(vm.NewMessageModeIndex), s => s.NewMessageModeIndex, (s, v) => s.NewMessageModeIndex = v);
+        Watch(s => s.IsCoverageEditable, on => mode.IsRowEnabled = on);
+        return mode;
+    }
+
+    /// <summary>The label list: one switch per label, each applied through the ViewModel and reverted when refused.</summary>
+    private void BuildIndicatorsPage()
+    {
+        var vm = ViewModel;
+        var rows = ViewModel.IntelligenceIndicatorSettings.ToList()
+            .Select(item => ApplyingSwitchRow(item, item.DisplayName, nameof(item.IsVisible), i => i.IsVisible,
+                async (i, on) =>
+                {
+                    i.IsBusy = true;
+                    try
+                    {
+                        i.IsVisible = await vm.SetIntelligenceIndicatorVisibilityAsync(i.Identifier, on);
+                        return i.IsVisible;
+                    }
+                    finally { i.IsBusy = false; }
+                }).Row)
+            .ToArray();
+        AddSection(null, null, rows);
+    }
+
+    private void RefreshLabelsValue()
+    {
+        if (_labelsRow is null) return;
+        var items = ViewModel.IntelligenceIndicatorSettings.ToList();
+        _labelsRow.Value = string.Format(Translator.Mobile_Personalization_ModesCount, items.Count(item => item.IsVisible), items.Count);
+    }
+
+    /// <summary>
+    /// A switch row whose change waits for the ViewModel: the switch shows the state the source reports, and it moves back
+    /// when the change is refused or fails. Row taps toggle it like the other switch rows.
+    /// </summary>
+    private (WinoSettingsRow Row, UISwitch Switch) ApplyingSwitchRow<T>(T source, string title, string property, Func<T, bool> read, Func<T, bool, Task<bool>> apply, bool emphasized = false)
+        where T : INotifyPropertyChanged
+    {
+        var toggle = new UISwitch { TranslatesAutoresizingMaskIntoConstraints = false };
+        WinoAccessibility.Label(toggle, title);
+        toggle.On = read(source);
+        var applying = false;
+        Bind.Bind(source, property, read, on => { if (!applying) toggle.On = on; });
+
+        async Task ApplyAsync()
+        {
+            if (applying || toggle.On == read(source)) return;
+            applying = true;
+            try { toggle.On = await apply(source, toggle.On); }
+            catch (Exception exception) { ReportError(exception); }
+            finally
+            {
+                applying = false;
+                if (!Bindings.IsDisposed && toggle.Handle != IntPtr.Zero) toggle.On = read(source);
+            }
+        }
+
+        Bind.OnActivated(toggle, () => _ = ApplyAsync(), UIControlEvent.ValueChanged);
+        var row = new WinoSettingsRow(title) { Trailing = toggle, Activates = true, IsEmphasized = emphasized };
+        row.Activated += (_, _) =>
+        {
+            toggle.SetState(!toggle.On, true);
+            toggle.SendActionForControlEvents(UIControlEvent.ValueChanged);
+        };
+        return (row, toggle);
     }
 
     private WinoInfoBar Bar(Func<WinoIntelligenceManagementPageViewModel, string?> message, WinoInfoBarSeverity severity, string? action = null, ICommand? command = null, bool closable = false)
@@ -116,7 +209,9 @@ public sealed class WinoIntelligenceManagementPageViewController(WinoIntelligenc
         if (action is not null && command is not null)
         {
             bar.ActionTitle = action;
-            On((_, _) => { if (command.CanExecute(null)) command.Execute(null); }, h => bar.ActionInvoked += h, h => bar.ActionInvoked -= h);
+            EventHandler handler = (_, _) => { if (command.CanExecute(null)) command.Execute(null); };
+            bar.ActionInvoked += handler;
+            Bindings.Own(new ActionDisposable(() => bar.ActionInvoked -= handler));
         }
         return bar;
     }
@@ -133,7 +228,9 @@ public sealed class WinoIntelligenceManagementPageViewController(WinoIntelligenc
             bar.Severity = Severity(state.StatusInfoBarType);
             bar.ActionTitle = state.IsConsentActionVisible ? Translator.Intelligence_ReviewPrivacyPolicyButton : null;
         });
-        On((_, _) => vm.OpenIntelligenceSettingsCommand.Execute(null), h => bar.ActionInvoked += h, h => bar.ActionInvoked -= h);
+        EventHandler handler = (_, _) => vm.OpenIntelligenceSettingsCommand.Execute(null);
+        bar.ActionInvoked += handler;
+        Bindings.Own(new ActionDisposable(() => bar.ActionInvoked -= handler));
         return bar;
     }
 
@@ -145,250 +242,12 @@ public sealed class WinoIntelligenceManagementPageViewController(WinoIntelligenc
         _ => WinoInfoBarSeverity.Informational
     };
 
-    private static UIColor StateColor(InfoBarMessageType type) => type switch
+    private void Run(ICommand? command, object? parameter = null)
     {
-        InfoBarMessageType.Success => WinoStyle.Dynamic(WinoStyle.Hex(0x2F9E63), WinoStyle.Hex(0x6CCB5F)),
-        InfoBarMessageType.Warning => WinoStyle.Caution,
-        InfoBarMessageType.Error => WinoStyle.Critical,
-        _ => WinoStyle.Accent
-    };
-
-    /// <summary>Hero: brand tile, title and address, the state pill; counts, coverage pill and quota (stacked on phone width).</summary>
-    private UIView Hero()
-    {
-        var tile = new WinoSurfaceView { Fill = WinoSettingsStyle.SubtleFill, Stroke = WinoSettingsStyle.CardStroke, CornerRadius = 10, TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Size(tile, 44, 44);
-        var glyph = new BrandIconView(WinoIconGlyph.WinoIntelligence, 22);
-        tile.AddSubview(glyph);
-        NSLayoutConstraint.ActivateConstraints([glyph.CenterXAnchor.ConstraintEqualTo(tile.CenterXAnchor), glyph.CenterYAnchor.ConstraintEqualTo(tile.CenterYAnchor)]);
-
-        var title = WinoStyle.Label(Translator.SemanticIndex_Title, WinoStyle.Scaled(20, UIFontWeight.Semibold), WinoStyle.PrimaryText, 0);
-        title.AccessibilityTraits = UIAccessibilityTrait.Header;
-        var address = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
-        address.LineBreakMode = UILineBreakMode.MiddleTruncation;
-        Watch(s => s.AccountAddress, text => address.Text = text ?? string.Empty);
-        var titles = WinoLayout.VStack(2, title, address);
-        titles.Alignment = UIStackViewAlignment.Fill;
-        WinoLayout.Priorities(titles, UILayoutConstraintAxis.Horizontal, 1, 250);
-
-        var dot = new WinoSurfaceView { CornerRadius = 3.5 };
-        WinoLayout.Size(dot, 7, 7);
-        var ring = IntelligenceViews.Spinner(13);
-        var stateText = WinoStyle.Label(string.Empty, WinoStyle.CaptionStrong, WinoStyle.PrimaryText);
-        var pillRow = WinoLayout.HStack(7, dot, ring, stateText);
-        var pill = new WinoSurfaceView
+        try
         {
-            Fill = WinoStyle.Dynamic(UIColor.White, WinoStyle.Hex(0xFFFFFF, 0.08)),
-            Stroke = WinoStyle.Dynamic(WinoStyle.Hex(0x000000, 0.08), WinoStyle.Hex(0xFFFFFF, 0.10)),
-            CornerRadius = 12,
-            TranslatesAutoresizingMaskIntoConstraints = false
-        };
-        WinoLayout.Fill(pillRow, pill, 0, 10, 0, 10);
-        pill.HeightAnchor.ConstraintEqualTo(24).Active = true;
-        WinoLayout.Priorities(pill, UILayoutConstraintAxis.Horizontal, 750, 750);
-        Watch(s => (s.HeroStateText, s.HeroStateType, s.IsHeroProgressVisible), state =>
-        {
-            stateText.Text = state.HeroStateText ?? string.Empty;
-            dot.Fill = StateColor(state.HeroStateType);
-            dot.Hidden = state.IsHeroProgressVisible;
-            IntelligenceViews.SetSpinning(ring, state.IsHeroProgressVisible);
-            pill.Hidden = string.IsNullOrWhiteSpace(state.HeroStateText);
-        });
-
-        var top = WinoLayout.HStack(14, tile, titles, pill);
-
-        var indexed = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText, 0);
-        WinoLayout.Priorities(indexed, UILayoutConstraintAxis.Horizontal, 1, 250);
-        Watch(s => (s.IndexedMessageCountDetail, s.IsJobActive), state => { indexed.Text = state.IndexedMessageCountDetail ?? string.Empty; indexed.Hidden = state.IsJobActive; });
-        var coverageText = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
-        var coverage = new WinoSurfaceView { Fill = WinoSettingsStyle.SubtleFill, CornerRadius = 10, TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(coverageText, coverage, 2, 8, 2, 8);
-        coverage.HeightAnchor.ConstraintGreaterThanOrEqualTo(20).Active = true;
-        WinoLayout.Priorities(coverage, UILayoutConstraintAxis.Horizontal, 750, 750);
-        Watch(s => (s.TotalCoverageSummary, s.IsPageReady), state => { coverageText.Text = state.TotalCoverageSummary; coverage.Hidden = !state.IsPageReady; });
-        var counts = WinoLayout.HStack(10, indexed, coverage, WinoLayout.Spacer());
-
-        var quotaText = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText, 0);
-        var quotaBar = new WinoBarView();
-        WinoAccessibility.Label(quotaBar, Translator.WinoIntelligence_AvailableQuota);
-        Watch(s => (s.QuotaSummary, s.IsQuotaAvailable, s.QuotaUsagePercentage), state =>
-        {
-            quotaText.Text = state.QuotaSummary ?? string.Empty;
-            quotaBar.Hidden = !state.IsQuotaAvailable;
-            quotaBar.Value = state.QuotaUsagePercentage;
-        });
-        var quota = WinoLayout.VStack(5, quotaText, quotaBar);
-        quota.Alignment = UIStackViewAlignment.Fill;
-
-        var stack = WinoLayout.VStack(12, top, counts, quota);
-        stack.Alignment = UIStackViewAlignment.Fill;
-        return IntelligenceViews.Surface(stack, 16, 8);
-    }
-
-    /// <summary>Enable intelligence: switch with SemanticIndex On/Off, a ring while busy.</summary>
-    private UIView EnableCard()
-    {
-        var busy = IntelligenceViews.Spinner();
-        var toggle = new WinoTextSwitch(Translator.SemanticIndex_On, Translator.SemanticIndex_Off, Translator.SemanticIndex_EnableTitle);
-        Watch(s => s.IsBusy, on => IntelligenceViews.SetSpinning(busy, on));
-        Watch(s => s.CanChangeSemanticIndexingState, on => toggle.IsEnabled = on);
-        Watch(s => s.IsSemanticIndexingEnabled, on => { if (!_applying) toggle.IsOn = on; });
-        On(async (_, _) =>
-        {
-            if (_applying || !ViewModel.IsPageReady) return;
-            _applying = true;
-            try { toggle.IsOn = await ViewModel.SetSemanticIndexingEnabledAsync(toggle.IsOn); }
-            catch (Exception exception) { ReportError(exception); toggle.IsOn = ViewModel.IsSemanticIndexingEnabled; }
-            finally { _applying = false; }
-        }, h => toggle.Toggled += h, h => toggle.Toggled -= h);
-        var card = Card(Translator.SemanticIndex_EnableTitle, Translator.SemanticIndex_Description, WinoIconGlyph.None, Row(busy, toggle));
-        card.LeadingView = new BrandIconView(WinoIconGlyph.WinoIntelligence, 20);
-        return card;
-    }
-
-    /// <summary>What gets indexed: folders, new mail, and the plan or progress card.</summary>
-    private UIView CoverageGroup()
-    {
-        var vm = ViewModel;
-        var group = new WinoSettingsGroup(Translator.SemanticIndex_CoverageGroupTitle);
-
-        var pick = Bind.Button(Translator.SemanticIndex_FoldersPick, vm.OpenCoverageEditorCommand);
-        Watch(s => s.CanEditIntelligenceFolders, on => pick.Enabled = on);
-        var folders = new WinoSettingsExpander(Translator.SemanticIndex_FoldersTitle, null, WinoIconGlyph.Folder, pick);
-        Watch(s => s.SelectedIntelligenceFoldersDescription, text => folders.HeaderCard.Description = text);
-        Watch(s => s.HasCoverageFolders, on => folders.IsExpanded = on);
-        _folderRows.Alignment = UIStackViewAlignment.Fill;
-        folders.Add(_folderRows, 0, 0, 0, 0);
-        group.Add(folders);
-
-        var emptyTitle = WinoStyle.Label(Translator.SemanticIndex_CoverageEmptyTitle, WinoStyle.BodyStrong, WinoStyle.PrimaryText, 0);
-        emptyTitle.TextAlignment = UITextAlignment.Center;
-        var emptyText = WinoStyle.Label(Translator.SemanticIndex_CoverageEmptyDescription, WinoStyle.Description, WinoStyle.SecondaryText, 0);
-        emptyText.TextAlignment = UITextAlignment.Center;
-        var emptyPick = Bind.Button(Translator.SemanticIndex_FoldersPick, vm.OpenCoverageEditorCommand);
-        var emptyStack = WinoLayout.VStack(6, emptyTitle, emptyText, emptyPick);
-        emptyStack.Alignment = UIStackViewAlignment.Center;
-        var empty = IntelligenceViews.Surface(emptyStack, 20);
-        Watch(s => s.IsCoverageEmptyStateVisible, on => empty.Hidden = !on);
-        group.Add(empty);
-
-        var segmented = Bind.Segmented(vm, [Translator.SemanticIndex_AutomaticNewMessages, Translator.SemanticIndex_ManualNewMessages],
-            nameof(vm.NewMessageModeIndex), s => s.NewMessageModeIndex, (s, v) => s.NewMessageModeIndex = v);
-        group.Add(StackedCard(Translator.SemanticIndex_CoverageNewMailTitle, Translator.SemanticIndex_CoverageNewMailDescription, WinoIconGlyph.Mail, segmented));
-
-        var start = Bind.Button(string.Empty, vm.StartIndexingCommand, primary: true);
-        Watch(s => s.StartButtonText, text =>
-        {
-            if (start.Configuration is not { } configuration) return;
-            configuration.Title = text ?? string.Empty;
-            start.Configuration = configuration;
-        });
-        var plan = StackedCard(string.Empty, null, WinoIconGlyph.None, Row(start, WinoLayout.Spacer()));
-        plan.LeadingView = new BrandIconView(WinoIconGlyph.Play, 20);
-        Watch(s => (s.PlanCardTitle, s.PlanCardDescription, s.IsJobActive), state =>
-        {
-            plan.Header = state.PlanCardTitle;
-            plan.Description = state.PlanCardDescription;
-            plan.Hidden = state.IsJobActive;
-        });
-        group.Add(plan);
-
-        // The Mac indeterminate bar becomes a spinner next to Cancel (UIProgressView has no indeterminate style).
-        var working = IntelligenceViews.Spinner(20);
-        var cancel = Bind.Button(Translator.SemanticIndex_CancelIndexing, vm.CancelIndexingCommand);
-        var progress = StackedCard(Translator.SemanticIndex_ProgressTitle, null, WinoIconGlyph.None, Row(working, cancel, WinoLayout.Spacer()));
-        progress.LeadingView = new BrandIconView(WinoIconGlyph.WinoIntelligence, 20);
-        Watch(s => (s.ProgressSummary, s.IsJobActive), state =>
-        {
-            progress.Description = state.ProgressSummary;
-            progress.Hidden = !state.IsJobActive;
-            IntelligenceViews.SetSpinning(working, state.IsJobActive);
-        });
-        group.Add(progress);
-
-        Watch(s => s.IsPageReady, on => group.Hidden = !on);
-        Watch(s => s.IsCoverageEditable, on => { SettingsBinder.SetEnabled(folders, on); SettingsBinder.SetEnabled(segmented, on); });
-        return group;
-    }
-
-    /// <summary>Intelligence features: the indicator visibility list, then the Daily Briefing switch (Windows order).</summary>
-    private UIView FeaturesGroup()
-    {
-        var group = new WinoSettingsGroup(Translator.SemanticIndex_CoverageFeaturesGroupTitle);
-        var indicators = new WinoSettingsExpander(Translator.SemanticIndex_IntelligenceIndicatorsTitle, Translator.SemanticIndex_IntelligenceIndicatorsDescription, WinoIconGlyph.NoteEdit);
-        _indicatorRows.Alignment = UIStackViewAlignment.Fill;
-        indicators.Add(_indicatorRows, 0, 0, 0, 0);
-        Watch(s => s.CanChangeIntelligencePreferences, on => SettingsBinder.SetEnabled(_indicatorRows, on));
-        group.Add(indicators);
-
-        var briefing = new WinoTextSwitch(Translator.SemanticIndex_On, Translator.SemanticIndex_Off, Translator.SemanticIndex_DailyBriefingTitle);
-        Watch(s => s.IsDailyBriefingEnabled, on => { if (!_applyingBriefing) briefing.IsOn = on; });
-        Watch(s => s.CanChangeIntelligencePreferences, on => briefing.IsEnabled = on);
-        On(async (_, _) =>
-        {
-            if (_applyingBriefing || !ViewModel.IsPageReady || briefing.IsOn == ViewModel.IsDailyBriefingEnabled) return;
-            _applyingBriefing = true;
-            try { briefing.IsOn = await ViewModel.SetDailyBriefingEnabledAsync(briefing.IsOn); }
-            catch (Exception exception) { ReportError(exception); briefing.IsOn = ViewModel.IsDailyBriefingEnabled; }
-            finally { _applyingBriefing = false; }
-        }, h => briefing.Toggled += h, h => briefing.Toggled -= h);
-        group.Add(Card(Translator.SemanticIndex_DailyBriefingTitle, Translator.SemanticIndex_DailyBriefingDescription, WinoIconGlyph.DailyBriefing, briefing));
-
-        Watch(s => s.IsFeaturesGroupVisible, on => group.Hidden = !on);
-        return group;
-    }
-
-    private void RebuildFolders()
-    {
-        _folderScope?.Dispose();
-        _folderScope = Bindings.Own(new BindingScope());
-        var scope = _folderScope;
-        IntelligenceViews.Clear(_folderRows);
-        foreach (var item in ViewModel.IntelligenceFolderCoverageItems.ToList())
-        {
-            var covered = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
-            var selected = WinoStyle.Label(string.Empty, WinoStyle.CaptionStrong, WinoStyle.PrimaryText);
-            Watch(item, i => (i.CoveredSummary, i.SelectedCountSummary), s => { covered.Text = s.CoveredSummary; selected.Text = s.SelectedCountSummary; }, scope);
-            var remove = new SettingsGlyphButton(WinoIconGlyph.Dismiss, Translator.Buttons_Delete);
-            var command = ViewModel.RemoveCoverageFolderCommand;
-            On((_, _) => { if (command.CanExecute(item)) command.Execute(item); }, h => remove.PrimaryActionTriggered += h, h => remove.PrimaryActionTriggered -= h, scope);
-            var card = new WinoSettingsCard(item.DisplayName, item.AvailableSummary, WinoIconGlyph.Folder, remove)
-            {
-                IsNested = true,
-                BottomContent = Row(covered, selected, WinoLayout.Spacer())
-            };
-            Watch(item, i => i.AvailableSummary, text => card.Description = text, scope);
-            AddRow(_folderRows, card);
+            if (command?.CanExecute(parameter) == true) command.Execute(parameter);
         }
-    }
-
-    private void RebuildIndicators()
-    {
-        _indicatorScope?.Dispose();
-        _indicatorScope = Bindings.Own(new BindingScope());
-        var scope = _indicatorScope;
-        IntelligenceViews.Clear(_indicatorRows);
-        foreach (var item in ViewModel.IntelligenceIndicatorSettings.ToList())
-        {
-            var toggle = new WinoTextSwitch(Translator.SemanticIndex_On, Translator.SemanticIndex_Off, item.DisplayName);
-            Watch(item, i => (i.IsVisible, i.IsBusy), s => { toggle.IsOn = s.IsVisible; toggle.IsEnabled = !s.IsBusy && ViewModel.CanChangeIntelligencePreferences; }, scope);
-            On(async (_, _) =>
-            {
-                if (!ViewModel.IsPageReady || item.IsBusy || toggle.IsOn == item.IsVisible) return;
-                item.IsBusy = true;
-                try { item.IsVisible = await ViewModel.SetIntelligenceIndicatorVisibilityAsync(item.Identifier, toggle.IsOn); }
-                catch (Exception exception) { ReportError(exception); }
-                finally { item.IsBusy = false; toggle.IsOn = item.IsVisible; }
-            }, h => toggle.Toggled += h, h => toggle.Toggled -= h, scope);
-            var card = new WinoSettingsCard(item.DisplayName, null, WinoIconGlyph.None, toggle) { IsNested = true };
-            AddRow(_indicatorRows, card);
-        }
-    }
-
-    private static void AddRow(UIStackView stack, UIView row)
-    {
-        if (stack.ArrangedSubviews.Length > 0) stack.AddArrangedSubview(new WinoSeparator { Fill = WinoSettingsStyle.CardStroke });
-        row.TranslatesAutoresizingMaskIntoConstraints = false;
-        stack.AddArrangedSubview(row);
+        catch (Exception exception) { ReportError(exception); }
     }
 }

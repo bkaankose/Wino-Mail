@@ -26,7 +26,6 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
 {
     internal const string LearnMoreUrl = "https://www.winomail.app/intelligence";
     private readonly UIStackView _usageRows = WinoLayout.VStack(14);
-    private readonly WinoSettingsGroup _perks = new(Translator.WinoIntelligence_Included_Title, Translator.WinoIntelligence_Included_Description);
     private readonly UIStackView _content = WinoLayout.VStack(WinoSettingsStyle.GroupSpacing);
     private WinoTextSwitch? _consent;
     private UIView? _loading;
@@ -76,7 +75,6 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
         Bind.Bind(vm, nameof(vm.HasIntelligenceAccess), s => s.HasIntelligenceAccess, on => SetBarItemVisible(refresh, on));
 
         // A snapshot apply clears and refills the collections.
-        Bind.Collection(vm.OfferPerks, RebuildPerks);
         Bind.Collection(vm.IntelligenceUsageItems, RebuildUsage);
     }
 
@@ -128,145 +126,67 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
         return bar;
     }
 
-    private static UILabel Secondary(string text, UIFont? font = null)
-        => WinoStyle.Label(text, font ?? WinoStyle.Description, WinoStyle.SecondaryText, 0);
-
-    private static UIView Inset(UIView view)
-    {
-        var host = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(view, host, 0, WinoSettingsStyle.CardPadding, 0, WinoSettingsStyle.CardPadding);
-        return host;
-    }
-
-    private static void SetTitle(UIButton button, string? text)
-    {
-        if (button.Configuration is not { } configuration) return;
-        configuration.Title = text ?? string.Empty;
-        button.Configuration = configuration;
-    }
-
-    private static UIView Pill(string text, UIColor textColor, UIColor fill)
-    {
-        var label = WinoStyle.Label(text, WinoStyle.Caption, textColor);
-        WinoLayout.Priorities(label, UILayoutConstraintAxis.Horizontal, 1000, 1000);
-        var pill = new WinoSurfaceView { Fill = fill, CornerRadius = 10, TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(label, pill, 2, 10, 2, 10);
-        WinoLayout.Priorities(pill, UILayoutConstraintAxis.Horizontal, 751, 1000);
-        pill.IsAccessibilityElement = true;
-        pill.AccessibilityTraits = UIAccessibilityTrait.StaticText;
-        pill.AccessibilityLabel = text;
-        return pill;
-    }
-
-    /// <summary>The app logo (Windows StoreLogo) for the Wino Assistant rows, or the brand glyph when it is not bundled.</summary>
-    private static UIView AppLogo(double size)
-    {
-        if (UIImage.FromBundle("WinoLogo") is not { } logo) return new BrandIconView(WinoIconGlyph.WinoIntelligence, size * 0.6);
-        var image = new UIImageView(logo) { ContentMode = UIViewContentMode.ScaleAspectFit, IsAccessibilityElement = false, TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Size(image, size, size);
-        return image;
-    }
-
     #region Offer
 
+    /// <summary>
+    /// Without access: the page intro with the promotion art and one primary action (Get Wino Intelligence, or Subscribe
+    /// once signed in), then the four included features and the purchase terms the platform requires.
+    /// </summary>
     private UIView OfferPanel()
-        => Panel(Hero(), _perks, Group(Translator.WinoIntelligence_Locked_Caption,
-            LockedRow(Translator.WinoIntelligence_MailClassification_Title, Translator.WinoIntelligence_MailClassification_Description),
-            LockedRow(Translator.WinoIntelligence_Languages_Title, Translator.WinoIntelligence_Languages_Description)));
-
-    /// <summary>Illustration, headline and the one primary action: Get Wino Intelligence signed out, Subscribe signed in.</summary>
-    private UIView Hero()
     {
         var vm = ViewModel;
-        var art = new WinoIntelligencePromotionIllustrationView(72);
-        // Wino Assistant needs Voice Control; without it the hero leaves the assistant out of its promise.
-        var title = WinoStyle.Label(vm.IsVoiceControlAvailable ? Translator.WinoIntelligence_Hero_Title : Translator.WinoIntelligence_SettingsTitle,
-            WinoStyle.Heading, WinoStyle.PrimaryText, 0);
-        title.AccessibilityTraits = UIAccessibilityTrait.Header;
-        var description = Secondary(vm.IsVoiceControlAvailable ? Translator.WinoIntelligence_Hero_Description : Translator.WinoIntelligence_Hero_Description_NoAssistant);
-        var text = WinoLayout.VStack(4, title, description);
-        text.Alignment = UIStackViewAlignment.Fill;
-        WinoLayout.Priorities(text, UILayoutConstraintAxis.Horizontal, 1, 250);
-        var top = WinoLayout.HStack(16, art, text);
-        top.Alignment = UIStackViewAlignment.Center;
+        var intro = new WinoSettingsPageIntro(Translator.WinoIntelligence_SettingsTitle, Translator.Mobile_Intelligence_OfferText,
+            artwork: new WinoIntelligencePromotionIllustrationView(96))
+        {
+            AccessibilityIdentifier = "WinoIntelligenceHero",
+        };
+        Bind.Bind(vm, nameof(vm.IsSignedIn), s => s.IsSignedIn, _ => ApplyOfferActions(intro));
+        Bind.Bind(vm, nameof(vm.HeroSubscribeButtonText), s => s.HeroSubscribeButtonText, _ => ApplyOfferActions(intro));
 
-        var get = Bind.Button(Translator.WinoIntelligence_GetButton, vm.GetWinoIntelligenceCommand, primary: true);
-        get.AccessibilityIdentifier = "WinoIntelligenceSignInButton";
-        var create = Bind.Button(Translator.Buttons_CreateAccount, vm.RegisterCommand);
-        create.AccessibilityIdentifier = "WinoIntelligenceCreateAccountButton";
-        var signedOut = WinoLayout.VStack(8, get, create);
-        signedOut.Alignment = UIStackViewAlignment.Fill;
-        Bind.Visible(signedOut, vm, nameof(vm.IsSignedIn), s => s.IsSignedOut);
-
-        var subscribe = Bind.Button(vm.HeroSubscribeButtonText, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, primary: true);
-        subscribe.AccessibilityIdentifier = "WinoIntelligenceSubscribeButton";
-        Bind.Bind(vm, nameof(vm.HeroSubscribeButtonText), s => s.HeroSubscribeButtonText, value => SetTitle(subscribe, value));
-        var learn = IntelligenceViews.LinkButton(Translator.Buttons_LearnMore);
-        learn.AccessibilityIdentifier = "WinoIntelligenceLearnMoreButton";
-        Bind.OnActivated(learn, () => IntelligenceViews.OpenUrl(LearnMoreUrl));
-        var signedInViews = new List<UIView> { subscribe };
-        if (vm.UsesAppStorePurchases)
-            signedInViews.Add(Bind.Label(vm, nameof(vm.AppStoreAiPackPriceText), s => s.AppStoreAiPackPriceText, WinoStyle.Caption, WinoStyle.SecondaryText, 0));
-        signedInViews.Add(WinoLayout.HStack(0, learn, WinoLayout.Spacer()));
-        var signedIn = WinoLayout.VStack(6, signedInViews.ToArray());
-        signedIn.Alignment = UIStackViewAlignment.Fill;
-        Bind.Visible(signedIn, vm, nameof(vm.IsSignedIn), s => s.IsSignedIn);
+        var included = new WinoSettingsGroup(Translator.Mobile_Intelligence_Included);
+        included.AddRange(
+            InfoRow(Translator.SemanticIndex_Title, null),
+            InfoRow(Translator.Mobile_Intelligence_DailyBriefing, null),
+            InfoRow(Translator.Mobile_Intelligence_SummariesRewrites, null),
+            InfoRow(Translator.Mobile_Intelligence_Translation, null));
 
         var addOn = vm.AiPackAddOn;
         var error = Bind.Label(addOn, nameof(addOn.ErrorText), a => a.ErrorText, WinoStyle.Caption, WinoStyle.Caution, 0);
         Bind.Visible(error, addOn, nameof(addOn.ShowErrorState), a => a.ShowErrorState);
-        var terms = Bind.Label(vm, nameof(vm.IntelligenceHeroTermsText), s => s.IntelligenceHeroTermsText, WinoStyle.Caption, WinoStyle.SecondaryText, 0);
-
-        var column = WinoLayout.VStack(8, top, signedOut, signedIn, error, terms);
-        column.Alignment = UIStackViewAlignment.Fill;
-        column.SetCustomSpacing(16, top);
-        column.SetCustomSpacing(12, signedOut);
-        column.SetCustomSpacing(12, signedIn);
+        var notes = WinoLayout.VStack(8, error);
+        notes.Alignment = UIStackViewAlignment.Fill;
         if (vm.UsesAppStorePurchases)
         {
-            // Guideline 3.1.2: the length, renewal and the Terms of Use and Privacy Policy links sit next to the purchase.
-            column.AddArrangedSubview(AppStoreSubscriptionTerms.Create());
+            // Guideline 3.1.2: the price, length, renewal and the Terms of Use and Privacy Policy links sit next to the purchase.
+            notes.AddArrangedSubview(Bind.Label(vm, nameof(vm.AppStoreAiPackPriceText), s => s.AppStoreAiPackPriceText, WinoStyle.Caption, WinoStyle.SecondaryText, 0));
+            notes.AddArrangedSubview(AppStoreSubscriptionTerms.Create());
         }
+        notes.AddArrangedSubview(Bind.Label(vm, nameof(vm.IntelligenceHeroTermsText), s => s.IntelligenceHeroTermsText, WinoStyle.Caption, WinoStyle.SecondaryText, 0));
 
-        var surface = new WinoSurfaceView
-        {
-            // Windows WinoIntelligenceBrandSurfaceBrush: a faint wash of the brand colour.
-            Fill = WinoStyle.Dynamic(WinoStyle.Hex(0x3B84E8, 0.07), WinoStyle.Hex(0x7FBAFF, 0.08)),
-            Stroke = WinoSettingsStyle.CardStroke,
-            CornerRadius = WinoSettingsStyle.CardRadius,
-            TranslatesAutoresizingMaskIntoConstraints = false
-        };
-        surface.AccessibilityIdentifier = "WinoIntelligenceHero";
-        WinoLayout.Fill(column, surface, 16);
-        return surface;
+        return Panel(intro, included, notes);
     }
 
-    /// <summary>Wino Assistant first where the platform has Voice Control, then one row per perk with its allowance or usage.</summary>
-    private void RebuildPerks()
+    /// <summary>Get Wino Intelligence and Create account signed out; Subscribe and Learn more signed in.</summary>
+    private void ApplyOfferActions(WinoSettingsPageIntro intro)
     {
-        _perks.Clear();
-        _perks.AccessibilityIdentifier = "WinoIntelligenceIncludedExpander";
-        if (ViewModel.IsVoiceControlAvailable)
+        var vm = ViewModel;
+        if (vm.IsSignedIn)
         {
-            var assistant = Card(Translator.WinoIntelligence_Perk_Voice_Title,
-                $"{Translator.WinoIntelligence_Perk_Voice_Description}\n{Translator.WinoIntelligence_Perk_Voice_Allowance}",
-                WinoIconGlyph.None, Pill(Translator.WinoIntelligence_NewBadge, UIColor.White, WinoStyle.Accent));
-            assistant.LeadingView = AppLogo(36);
-            _perks.Add(assistant);
+            intro.SetActions(vm.HeroSubscribeButtonText, () => Run(vm.PurchaseAddOnCommand, vm.AiPackAddOn),
+                Translator.Buttons_LearnMore, () => IntelligenceViews.OpenUrl(LearnMoreUrl));
+            return;
         }
-        foreach (var perk in ViewModel.OfferPerks.ToList())
-        {
-            // The allowance reads under the description; beside it, long descriptions squeeze it to an ellipsis on phone width.
-            var allowance = WinoStyle.Label(perk.TrailingText, WinoSettingsStyle.CardDescription, WinoStyle.Accent);
-            _perks.Add(StackedCard(perk.Title, perk.Description, WinoIconGlyph.None, allowance));
-        }
+        intro.SetActions(Translator.WinoIntelligence_GetButton, () => Run(vm.GetWinoIntelligenceCommand),
+            Translator.Mobile_Account_CreateAccount, () => Run(vm.RegisterCommand));
     }
 
-    private WinoSettingsCard LockedRow(string title, string description)
+    private void Run(ICommand? command, object? parameter = null)
     {
-        var card = Card(title, description, WinoIconGlyph.None, new WinoIconView(WinoIconGlyph.LockClosed, 14, WinoStyle.TertiaryText));
-        card.IsEnabled = false;
-        return card;
+        try
+        {
+            if (command?.CanExecute(parameter) == true) command.Execute(parameter);
+        }
+        catch (Exception exception) { ReportError(exception); }
     }
 
     #endregion
