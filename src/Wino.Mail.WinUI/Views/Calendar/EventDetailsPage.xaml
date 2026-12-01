@@ -446,6 +446,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
@@ -462,9 +463,30 @@
                             Text="{x:Bind winuiHelpers:CalendarXamlHelpers.GetEventDetailsDateString(ViewModel.CurrentEvent, ViewModel.CurrentSettings), Mode=OneWay}"
                             TextWrapping="Wrap" />
 
-                        <!--  Recurrence Info  -->
+                        <!--  Location  -->
                         <Grid
                             Grid.Row="2"
+                            ColumnSpacing="6"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ViewModel.CurrentEvent.Location), Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <coreControls:WinoFontIcon FontSize="14" Icon="Location" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="EventDetailsLocation"
+                                AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_Location, Mode=OneTime}"
+                                IsTextSelectionEnabled="True"
+                                Text="{x:Bind ViewModel.CurrentEvent.Location, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                        </Grid>
+
+                        <!--  Recurrence Info  -->
+                        <Grid
+                            Grid.Row="3"
                             ColumnSpacing="6"
                             Visibility="{x:Bind ViewModel.CurrentEvent.IsRecurringParent, Mode=OneWay}">
                             <Grid.ColumnDefinitions>
@@ -483,7 +505,7 @@
                         <!--  Mails and tasks linked to the event  -->
                         <StackPanel
                             x:Name="EventLinkedItemsPanel"
-                            Grid.Row="3"
+                            Grid.Row="4"
                             x:Load="{x:Bind ViewModel.HasLinkedItems, Mode=OneWay}"
                             AutomationProperties.AutomationId="EventLinkedItems"
                             Orientation="Horizontal"
@@ -531,7 +553,7 @@
                         -->
                         <Grid
                             x:Name="EventDescriptionHost"
-                            Grid.Row="4"
+                            Grid.Row="5"
                             MinHeight="240"
                             ActualThemeChanged="EventDescriptionHost_ActualThemeChanged"
                             Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
