@@ -15,68 +15,47 @@ using Wino.Mail.ViewModels.Common.Data;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// Manage accounts (Mac ManageAccountsPageViewController, Windows AccountManagementPage): Add account as the navigation
-/// bar's "+", the account-limit card on the page (purchase channels, used/free meter and purchase), the Create account group
-/// and Reorder cards, account identity rows (profile picture or provider icon, name, capability summary, attention state,
-/// chevron to account details) and account groups (icon and name in the group's colour). Reorder runs the shared command, which opens the account reorder dialog.
+/// Manage accounts (design/pages.js "accounts"): one row per account with its address, or "Account needs attention" on the
+/// second line; the account groups with their count; Create account group and Reorder; and the unlimited accounts meter
+/// with the upgrade action. Add account is the navigation bar's "+".
 /// </summary>
 public sealed class ManageAccountsPageViewController(AccountManagementViewModel viewModel, IPictureStorageService pictures, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<AccountManagementViewModel>(viewModel, dispatcher, logger)
 {
     private readonly WinoSettingsGroup _accounts = new();
-    private readonly WinoSettingsGroup _merged = new();
-    private readonly UILabel _empty = WinoStyle.Label(Translator.SettingsNoAccountSetupMessage, WinoStyle.Body, WinoStyle.SecondaryText, 0);
+    private readonly WinoSettingsGroup _merged = new(Translator.Mobile_Accounts_Groups, Translator.Mobile_Accounts_GroupsFooter);
+    private readonly UILabel _empty = WinoStyle.Label(Translator.SettingsNoAccountSetupMessage, WinoSettingsStyle.Subhead, WinoSettingsStyle.SecondaryLabel, 0);
     private BindingScope? _rowScope;
 
     protected override void BuildPage()
     {
         var vm = ViewModel;
 
-        // Add account is the navigation bar's "+" (18 Oct 2026); the account-limit card stays on the page itself.
         BarButton(WinoIconGlyph.Add, Translator.Buttons_AddAccount, vm.AddNewAccountCommand);
-        Bind.Visible(Add(PurchaseCard()), vm, nameof(vm.IsPurchasePanelVisible), s => s.IsPurchasePanelVisible);
 
-        // Windows list header: Create account group and Reorder, above the accounts.
-        var merge = CommandCard(Translator.SettingsLinkAccounts_Title, Translator.SettingsLinkAccounts_Description, WinoIconGlyph.PeopleLink, vm.CreateAccountGroupCommand);
-        merge.ShowsChevron = false;
-        var reorder = CommandCard(Translator.SettingsReorderAccounts_Title, Translator.SettingsReorderAccounts_Description, WinoIconGlyph.ArrowSort, vm.ReorderAccountsCommand);
-        reorder.ShowsChevron = false;
-        Bind.Visible(Add(Group(null, merge, reorder)), vm, nameof(vm.HasAccountsDefined), s => s.HasAccountsDefined);
-
-        _accounts.Title = Translator.SettingsManageAccountSettings_Title;
         Add(_accounts);
-        _merged.Title = Translator.AccountManagement_GroupsHeader;
-        Add(_merged);
         Add(_empty);
+
+        AddSection(null, null,
+            CommandRow(Translator.Mobile_Accounts_CreateGroup, vm.CreateAccountGroupCommand),
+            CommandRow(Translator.Mobile_Accounts_Reorder, vm.ReorderAccountsCommand));
+        Add(_merged);
+
+        var unlimited = AddSection(Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, Translator.Mobile_Accounts_UnlimitedFooter,
+            new WinoSettingsRow(string.Empty) { Detail = UsageMeter() },
+            CommandRow(Translator.Mobile_Accounts_Upgrade, vm.PurchaseUnlimitedAccountCommand));
+        Bind.Visible(unlimited, vm, nameof(vm.IsPurchasePanelVisible), s => s.IsPurchasePanelVisible);
 
         Bind.Collection(vm.Accounts, RebuildAccounts);
     }
 
-    /// <summary>
-    /// Account limits (Windows PurchasePanel) as one surface on the page, not behind a push (18 Oct 2026): the add-on
-    /// name, the free-account sentence, the open purchase channels, the used/free count with its meter (amber one below
-    /// the limit, red at the limit) and the purchase button.
-    /// </summary>
-    private UIView PurchaseCard()
+    /// <summary>The used and free count and its meter: amber one below the limit, red at the limit.</summary>
+    private UIView UsageMeter()
     {
         var vm = ViewModel;
-        var purchase = Bind.Button(Translator.WinoUpgradeMessage, vm.PurchaseUnlimitedAccountCommand, primary: true, icon: WinoIconGlyph.Sparkle);
-        purchase.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)WinoStyle.MinimumHitTarget).Active = true;
-        // A short title keeps the card readable at phone width; the free-account sentence and the purchase channels follow
-        // as the description and a caption (Windows shows the long sentence as the title on a wide pane).
-        var title = WinoStyle.Label(Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, WinoSettingsStyle.CardTitle, WinoStyle.PrimaryText, 0);
-        title.AccessibilityTraits = UIAccessibilityTrait.Header;
-        var description = WinoStyle.Label(Translator.WinoUpgradeDescription, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        var channels = WinoStyle.Label(vm.PurchaseChannelsDescription, WinoStyle.Caption, WinoStyle.SecondaryText, 0);
-        Bind.Bind(vm, nameof(vm.PurchaseChannelsDescription), s => s.PurchaseChannelsDescription, text =>
-        {
-            channels.Text = text;
-            channels.Hidden = string.IsNullOrWhiteSpace(text);
-        });
-
-        var usage = WinoStyle.Label(vm.UsedAccountsString, WinoStyle.Caption, WinoStyle.SecondaryText);
+        var usage = WinoStyle.Label(vm.UsedAccountsString, WinoSettingsStyle.Footnote, WinoSettingsStyle.SecondaryLabel);
         var meter = new UIProgressView(UIProgressViewStyle.Default) { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoAccessibility.Label(meter, Translator.WinoUpgradeDescription);
+        WinoAccessibility.Label(meter, Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name);
         void UpdateUsage()
         {
             usage.Text = vm.UsedAccountsString;
@@ -85,27 +64,15 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
             meter.ProgressTintColor = vm.IsAccountCreationBlocked ? WinoStyle.Critical : vm.IsAccountCreationAlmostOnLimit ? WinoStyle.Caution : WinoStyle.Accent;
             meter.AccessibilityValue = vm.UsedAccountsString;
         }
-        // Counts are computed properties raised together with the account list and the purchase state.
         Bind.Bind(vm, nameof(vm.UsedAccountsString), s => s.UsedAccountsString, _ => UpdateUsage());
         Bind.Bind(vm, nameof(vm.IsAccountCreationBlocked), s => s.IsAccountCreationBlocked, _ => UpdateUsage());
         Bind.Bind(vm, nameof(vm.HasUnlimitedAccountProduct), s => s.HasUnlimitedAccountProduct, _ => UpdateUsage());
         Bind.Collection(vm.Accounts, UpdateUsage);
+        UpdateUsage();
 
-        var content = WinoLayout.VStack(6, title, description, channels, usage, meter, purchase);
-        content.Alignment = UIStackViewAlignment.Fill;
-        content.SetCustomSpacing(2, title);
-        content.SetCustomSpacing(10, channels);
-        content.SetCustomSpacing(12, meter);
-        var card = new WinoSurfaceView
-        {
-            Fill = WinoSettingsStyle.GroupFill,
-            Stroke = WinoSettingsStyle.CardStroke,
-            StrokeWidth = 1,
-            CornerRadius = WinoSettingsStyle.CardRadius,
-            TranslatesAutoresizingMaskIntoConstraints = false
-        };
-        WinoLayout.Fill(content, card, 12, WinoSettingsStyle.CardPadding, 12, WinoSettingsStyle.CardPadding);
-        return card;
+        var stack = WinoLayout.VStack(6, usage, meter);
+        stack.Alignment = UIStackViewAlignment.Fill;
+        return stack;
     }
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -127,7 +94,7 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
                     _accounts.Add(AccountRow(account, rows));
                     break;
                 case MergedAccountProviderDetailViewModel merged:
-                    _merged.Add(MergedRow(merged, rows));
+                    _merged.Add(MergedRow(merged));
                     break;
             }
         }
@@ -137,75 +104,49 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
         _empty.Hidden = ViewModel.Accounts.Count > 0;
     }
 
-    private WinoSettingsCard AccountRow(AccountProviderDetailViewModel account, SettingsBinder rows)
+    /// <summary>An account: its name, the address (or the attention line), and the account's icon.</summary>
+    private WinoSettingsRow AccountRow(AccountProviderDetailViewModel account, SettingsBinder rows)
     {
-        var card = new WinoSettingsCard(account.Account?.Name ?? string.Empty, account.DescriptionText)
+        var row = new WinoSettingsRow(account.Account?.Name ?? string.Empty, AccountIcon(account.Account))
         {
-            IsClickable = true
+            Accessory = WinoSettingsAccessory.Chevron,
+            Activates = true,
+            Subtitle = SecondLine(account),
         };
-        card.Content = AccountStatus(account.Account);
-        var icon = AccountIcon(account.Account);
-        card.LeadingView = icon;
-        rows.Bind(account, nameof(account.Account), a => a.Account, value =>
-        {
-            card.Header = value?.Name ?? string.Empty;
-            card.Description = account.DescriptionText;
-            ConfigureIcon(icon, value);
-            card.Content = AccountStatus(value);
-            WinoAccessibility.Help(card, value?.DisplayAddress);
-        });
-        EventHandler handler = (_, _) =>
+        row.Activated += (_, _) =>
         {
             var command = ViewModel.NavigateAccountDetailsCommand;
             if (command.CanExecute(account)) command.Execute(account);
         };
-        card.Activated += handler;
-        rows.Scope.Own(new SettingsDisposable(() => card.Activated -= handler));
-        return card;
+        rows.Bind(account, nameof(account.Account), a => a.Account, value =>
+        {
+            row.Title = value?.Name ?? string.Empty;
+            row.Subtitle = SecondLine(account);
+        });
+        return row;
     }
 
-    private WinoSettingsExpander MergedRow(MergedAccountProviderDetailViewModel merged, SettingsBinder rows)
+    /// <summary>The address, or the attention line for an account that needs a sign-in.</summary>
+    private static string? SecondLine(AccountProviderDetailViewModel account)
+        => account.Account?.AttentionReason is { } reason && reason != AccountAttentionReason.None
+            ? Translator.Mobile_Accounts_NeedsAttention
+            : account.DescriptionText;
+
+    /// <summary>An account group: its name, the count of its accounts, and a tap that opens the group's page.</summary>
+    private WinoSettingsRow MergedRow(MergedAccountProviderDetailViewModel merged)
     {
-        var expander = new WinoSettingsExpander(merged.MergedInbox?.Name ?? string.Empty, merged.DescriptionText);
-        var tint = WinoStyle.AccountGroupColor(merged.ColorKey);
-        var icon = new WinoIconView(merged.IconGlyph, 22) { Colorful = tint is null ? null : false, Tint = tint };
-        WinoLayout.Size(icon, 32, 32);
-        icon.IsAccessibilityElement = false;
-        expander.HeaderCard.LeadingView = icon;
-        expander.HeaderCard.HeaderTint = tint;
-        var edit = new WinoSettingsCard(Translator.SettingsEditLinkedInbox_Title, Translator.SettingsEditLinkedInbox_Description, WinoIconGlyph.Link)
-        {
-            IsClickable = true
-        };
-        EventHandler handler = (_, _) =>
+        var row = NavigationRow(merged.MergedInbox?.Name ?? string.Empty, () =>
         {
             var command = ViewModel.EditMergedAccountsCommand;
             if (command.CanExecute(merged)) command.Execute(merged);
-        };
-        edit.Activated += handler;
-        rows.Scope.Own(new SettingsDisposable(() => edit.Activated -= handler));
-        expander.Add(edit);
-        foreach (var account in merged.HoldingAccounts) expander.Add(AccountRow(account, rows));
-        return expander;
-    }
-
-    private static UIView? AccountStatus(MailAccount? account)
-    {
-        if (account is null || account.AttentionReason == AccountAttentionReason.None) return null;
-        var dot = new WinoIconView(WinoIconGlyph.Warning, 11, WinoStyle.Caution);
-        WinoLayout.Size(dot, 11, 11);
-        var text = WinoStyle.Label(Translator.Exception_AccountNeedsAttention_Title, WinoStyle.Caption, WinoStyle.Caution);
-        return WinoLayout.HStack(4, dot, text);
+        }, string.Format(Translator.Mobile_Accounts_Count, merged.HoldingAccounts.Count));
+        return row;
     }
 
     private WinoAccountIconView AccountIcon(MailAccount? account)
     {
         var icon = new WinoAccountIconView(32);
-        ConfigureIcon(icon, account);
+        icon.Account = account is null ? null : MailAccountIconInfoFactory.Create(account, pictures);
         return icon;
     }
-
-    /// <summary>The same icon the shell account rows show: the stored profile picture, else the provider glyph.</summary>
-    private void ConfigureIcon(WinoAccountIconView icon, MailAccount? account)
-        => icon.Account = account is null ? null : MailAccountIconInfoFactory.Create(account, pictures);
 }

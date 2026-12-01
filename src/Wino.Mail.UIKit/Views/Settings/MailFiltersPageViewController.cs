@@ -1,3 +1,4 @@
+using CoreGraphics;
 using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
@@ -23,8 +24,8 @@ namespace Wino.Mail.UIKit.Views.Settings;
 public sealed class MailFiltersPageViewController(MailFiltersPageViewModel viewModel, IFolderService folderService, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<MailFiltersPageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
 {
-    private readonly WinoSettingsGroup _localGroup = new(Translator.MailFilterEditor_WinoManaged);
-    private readonly WinoSettingsGroup _providerGroup = new(string.Empty);
+    private readonly WinoSettingsGroup _localGroup = new();
+    private readonly WinoSettingsGroup _providerGroup = new();
     private IReadOnlyDictionary<string, string> _folderNames = new Dictionary<string, string>();
     private UIView? _footer;
     private BindingScope? _rowScope;
@@ -38,7 +39,6 @@ public sealed class MailFiltersPageViewController(MailFiltersPageViewModel viewM
     {
         var vm = ViewModel;
 
-        // Navigation bar: New filter, then Refresh provider rules, which a busy spinner replaces while rules load.
         var create = BarButton(WinoIconGlyph.Add, Translator.MailFilters_NewFilter, vm.CreateFilter);
         create.AccessibilityHint = Translator.MailFilters_NewFilterDescription;
         var refresh = BarButton(WinoIconGlyph.ArrowClockwise, Translator.MailFilters_Refresh, () => Run(vm.LoadAsync(vm.Account?.Id ?? Guid.Empty)));
@@ -53,28 +53,29 @@ public sealed class MailFiltersPageViewController(MailFiltersPageViewModel viewM
         }
         Bind.Bind(vm, nameof(vm.IsProviderFiltersConnectedVisible), s => s.IsProviderFiltersConnectedVisible, _ => UpdateRefresh());
         Bind.Bind(vm, nameof(vm.IsBusy), s => s.IsBusy, _ => UpdateRefresh());
+        UpdateRefresh();
 
-        var gmail = InfoBar(WinoInfoBarSeverity.Informational, Translator.MailFilters_ProviderFeatureTitle, Translator.MailFilters_GmailProviderUnavailableDescription);
-        Bind.Visible(Add(gmail), vm, nameof(vm.IsGmailAccount), s => s.IsGmailAccount);
+        var gmail = Banner(WinoSettingsBannerTone.Info, Translator.MailFilters_GmailProviderUnavailableDescription);
+        Bind.Visible(gmail, vm, nameof(vm.IsGmailAccount), s => s.IsGmailAccount);
 
-        var connect = InfoBar(WinoInfoBarSeverity.Informational, Translator.MailFilters_ProviderFeatureTitle, vm.ProviderFiltersConnectDescription);
+        var connect = Banner(WinoSettingsBannerTone.Info, vm.ProviderFiltersConnectDescription);
         Bind.Bind(vm, nameof(vm.ProviderFiltersConnectDescription), s => s.ProviderFiltersConnectDescription, text => connect.Message = text);
-        connect.ActionTitle = Translator.MailFilters_ProviderFeatureConnect;
-        EventHandler connectHandler = (_, _) => Run(vm.ConnectProviderFiltersAsync());
-        connect.ActionInvoked += connectHandler;
-        Bindings.Own(new ActionDisposable(() => connect.ActionInvoked -= connectHandler));
-        Bind.Visible(Add(connect), vm, nameof(vm.IsProviderFiltersConnectVisible), s => s.IsProviderFiltersConnectVisible);
+        Bind.Visible(connect, vm, nameof(vm.IsProviderFiltersConnectVisible), s => s.IsProviderFiltersConnectVisible);
 
-        Add(EmptyState());
+        var empty = AddSection(null, null, new WinoSettingsRow(Translator.Mobile_Filters_Empty));
+        Bind.Visible(empty, vm, nameof(vm.IsEmpty), s => s.IsEmpty);
 
+        _localGroup.Title = Translator.Mobile_Filters_OnDevice;
+        _localGroup.Footer = Translator.Mobile_Filters_Footer;
+        _providerGroup.Title = Translator.Mobile_Filters_OutlookRules;
         Add(_localGroup);
         Add(_providerGroup);
-        var footer = WinoStyle.Label(Translator.MailFilters_OrderFooter, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        var footerHost = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(footer, footerHost, 8, 1, 0, 0);
-        _footer = Add(footerHost);
 
-        // The ViewModel clears and refills the collection; coalesce those changes into one rebuild.
+        var refreshRow = ActionRowFor(Translator.Mobile_Filters_RefreshRules, () => Run(vm.LoadAsync(vm.Account?.Id ?? Guid.Empty)));
+        var footer = AddSection(null, null, refreshRow);
+        Bind.Visible(footer, vm, nameof(vm.IsProviderFiltersConnectedVisible), s => s.IsProviderFiltersConnectedVisible);
+        _footer = footer;
+
         Bind.Collection(vm.Filters, QueueRebuild);
         Bind.Bind(vm, nameof(vm.Account), s => s.Account, _ => QueueRebuild());
     }
@@ -107,40 +108,6 @@ public sealed class MailFiltersPageViewController(MailFiltersPageViewModel viewM
     }
 
     /// <summary>MailFilters_EmptyTitle / EmptyDescription with the Filter glyph; the bar's "+" creates the first filter.</summary>
-    private UIView EmptyState()
-    {
-        var vm = ViewModel;
-        var icon = new WinoIconView(WinoIconGlyph.Filter, 36, WinoStyle.SecondaryText);
-        WinoLayout.Size(icon, 36, 36);
-        var title = WinoStyle.Label(Translator.MailFilters_EmptyTitle, WinoStyle.Scaled(15, UIFontWeight.Semibold), WinoStyle.PrimaryText, 0);
-        title.TextAlignment = UITextAlignment.Center;
-        var text = WinoStyle.Label(Translator.MailFilters_EmptyDescription, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        text.TextAlignment = UITextAlignment.Center;
-        text.WidthAnchor.ConstraintLessThanOrEqualTo(360).Active = true;
-        var stack = WinoLayout.VStack(WinoStyle.Space2, icon, title, text);
-        stack.Alignment = UIStackViewAlignment.Center;
-
-        var surface = new WinoSurfaceView
-        {
-            Fill = WinoSettingsStyle.GroupFill,
-            Stroke = WinoSettingsStyle.CardStroke,
-            StrokeWidth = 1,
-            CornerRadius = WinoSettingsStyle.CardRadius,
-            TranslatesAutoresizingMaskIntoConstraints = false
-        };
-        stack.TranslatesAutoresizingMaskIntoConstraints = false;
-        surface.AddSubview(stack);
-        NSLayoutConstraint.ActivateConstraints(
-        [
-            stack.TopAnchor.ConstraintEqualTo(surface.TopAnchor, 40),
-            stack.BottomAnchor.ConstraintEqualTo(surface.BottomAnchor, -40),
-            stack.CenterXAnchor.ConstraintEqualTo(surface.CenterXAnchor),
-            stack.LeadingAnchor.ConstraintGreaterThanOrEqualTo(surface.LeadingAnchor, 24)
-        ]);
-        Bind.Visible(surface, vm, nameof(vm.IsEmpty), s => s.IsEmpty);
-        return surface;
-    }
-
     private void QueueRebuild()
     {
         if (_rebuildQueued) return;
@@ -154,25 +121,18 @@ public sealed class MailFiltersPageViewController(MailFiltersPageViewModel viewM
 
     private void Rebuild()
     {
-        if (Bindings.IsDisposed) return;
         _rowScope?.Dispose();
         _rowScope = Bindings.Own(new BindingScope());
         var rows = Bind.Child(_rowScope);
         _localGroup.Clear();
         _providerGroup.Clear();
-
-        var items = ViewModel.Filters.ToList();
-        var local = items.Where(item => !item.IsProviderManaged).OrderBy(item => item.Filter.Sequence).ToList();
-        var provider = items.Where(item => item.IsProviderManaged).OrderBy(item => item.Filter.Sequence).ToList();
-        for (var index = 0; index < local.Count; index++)
-            _localGroup.Add(FilterCard(rows, local[index], index, local.Count));
-        for (var index = 0; index < provider.Count; index++)
-            _providerGroup.Add(FilterCard(rows, provider[index], index, provider.Count));
-
-        _providerGroup.Title = string.Format(Translator.MailFilters_ProviderGroup, ProviderName());
+        var filters = ViewModel.Filters.ToList();
+        var local = filters.Where(filter => !filter.IsProviderManaged).ToList();
+        var provider = filters.Where(filter => filter.IsProviderManaged).ToList();
+        for (int index = 0; index < local.Count; index++) _localGroup.Add(FilterRow(rows, local[index], index, local.Count));
+        for (int index = 0; index < provider.Count; index++) _providerGroup.Add(FilterRow(rows, provider[index], index, provider.Count));
         _localGroup.Hidden = local.Count == 0;
         _providerGroup.Hidden = provider.Count == 0;
-        if (_footer is not null) _footer.Hidden = items.Count == 0;
     }
 
     private string ProviderName() => ViewModel.Account?.ProviderType == MailProviderType.Outlook ? "Outlook" : "Gmail";
@@ -181,89 +141,49 @@ public sealed class MailFiltersPageViewController(MailFiltersPageViewModel viewM
     /// One rule card: the Devices / Cloud glyph, name, summary and the meta line (critical with a warning glyph when the
     /// rule needs attention) beside the switch, then the five 44pt icon buttons.
     /// </summary>
-    private UIView FilterCard(SettingsBinder rows, MailFilterListItemViewModel item, int index, int count)
+    /// <summary>A filter: its name, the pattern as the second line, and On or Off as its value. A tap opens the editor; a long press moves, duplicates or deletes it.</summary>
+    private WinoSettingsRow FilterRow(SettingsBinder rows, MailFilterListItemViewModel item, int index, int count)
     {
         var filter = item.Filter;
-        var name = filter.Name ?? string.Empty;
-
-        var glyph = new WinoIconView(item.IsProviderManaged ? WinoIconGlyph.Cloud : WinoIconGlyph.Devices, WinoSettingsStyle.IconSize);
-        WinoLayout.Size(glyph, WinoSettingsStyle.IconSize, WinoSettingsStyle.IconSize);
-
-        var title = WinoStyle.Label(name, WinoSettingsStyle.CardTitle, WinoStyle.PrimaryText, 2);
-        var summary = WinoStyle.Label(MailFilterDisplay.GetSummary(filter, _folderNames, item.Summary), WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        var metaText = WinoStyle.Label(MetaText(item), WinoStyle.Caption, item.HasWarning ? WinoStyle.Critical : WinoStyle.SecondaryText, 0);
-        var meta = WinoLayout.HStack(5, metaText);
-        if (item.HasWarning)
+        var row = new WinoSettingsRow(filter.Name ?? string.Empty)
         {
-            var warning = new WinoIconView(WinoIconGlyph.Warning, 12, WinoStyle.Critical) { Colorful = false };
-            WinoLayout.Size(warning, 12, 12);
-            meta.InsertArrangedSubview(warning, 0);
-        }
-        var text = WinoLayout.VStack(1, title, summary, meta);
-        text.Alignment = UIStackViewAlignment.Fill;
-        WinoLayout.Priorities(text, UILayoutConstraintAxis.Horizontal, 1, 250);
-        foreach (var label in new UIView[] { title, summary, metaText }) WinoLayout.Priorities(label, UILayoutConstraintAxis.Horizontal, 1, 250);
-
-        // The compact native switch every Settings card uses.
-        var compact = new WinoLabeledSwitch { IsOn = filter.IsEnabled, IsEnabled = item.CanEdit };
-        var toggle = compact.Switch;
-        WinoLayout.Priorities(compact, UILayoutConstraintAxis.Horizontal, 751, 751);
-        WinoAccessibility.Label(toggle, ActionLabel(Translator.MailFilterEditor_Enabled, name));
-        rows.OnActivated(toggle, () => Run(SetEnabledAsync(item, toggle, metaText)), UIControlEvent.ValueChanged);
-
-        var up = IconButton(rows, WinoIconGlyph.ChevronUp, Translator.MailFilters_MoveUp, name, () => Run(ViewModel.MoveFilterAsync(item, -1)));
-        up.Enabled = item.CanReorder && index > 0;
-        var down = IconButton(rows, WinoIconGlyph.ChevronDown, Translator.MailFilters_MoveDown, name, () => Run(ViewModel.MoveFilterAsync(item, 1)));
-        down.Enabled = item.CanReorder && index < count - 1;
-        var edit = IconButton(rows, WinoIconGlyph.Edit, Translator.MailFilters_Edit, name, () => ViewModel.EditFilter(item));
-        edit.Enabled = item.CanEdit;
-        var duplicate = IconButton(rows, WinoIconGlyph.Copy, Translator.MailFilters_Duplicate, name, () => ViewModel.DuplicateFilter(item));
-        var delete = IconButton(rows, WinoIconGlyph.Delete, Translator.Buttons_Delete, name, () => Run(ViewModel.DeleteFilterAsync(item)));
-
-        var top = WinoLayout.HStack(WinoSettingsStyle.IconGap, glyph, text, compact);
-        top.Alignment = UIStackViewAlignment.Top;
-        var buttons = WinoLayout.HStack(2, WinoLayout.Spacer(), up, down, edit, duplicate, delete);
-        var content = WinoLayout.VStack(WinoStyle.Space1, top, buttons);
-        content.Alignment = UIStackViewAlignment.Fill;
-
-        var card = new WinoSurfaceView
-        {
-            Fill = WinoSettingsStyle.GroupFill,
-            Stroke = WinoSettingsStyle.CardStroke,
-            StrokeWidth = 1,
-            CornerRadius = WinoSettingsStyle.CardRadius,
-            TranslatesAutoresizingMaskIntoConstraints = false
+            Subtitle = MailFilterDisplay.GetSummary(filter, _folderNames, item.Summary),
+            Accessory = WinoSettingsAccessory.Chevron,
+            Activates = item.CanEdit,
+            IsRowEnabled = item.CanEdit,
         };
-        WinoLayout.Fill(content, card, WinoSettingsStyle.CardVerticalPadding + 2, WinoSettingsStyle.CardPadding, 4, 8);
-        card.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)WinoSettingsStyle.CardMinHeight).Active = true;
-        return card;
+        row.Value = filter.IsEnabled ? Translator.Mobile_Settings_Value_On : Translator.Mobile_Settings_Value_Off;
+        row.Activated += (_, _) => ViewModel.EditFilter(item);
+        var menu = new FilterMenuDelegate(
+            canMoveUp: item.CanReorder && index > 0,
+            canMoveDown: item.CanReorder && index < count - 1,
+            moveUp: () => Run(ViewModel.MoveFilterAsync(item, -1)),
+            moveDown: () => Run(ViewModel.MoveFilterAsync(item, 1)),
+            duplicate: () => ViewModel.DuplicateFilter(item),
+            delete: () => Run(ViewModel.DeleteFilterAsync(item)),
+            titles: (Translator.MailFilters_MoveUp, Translator.MailFilters_MoveDown, Translator.MailFilters_Duplicate, Translator.Buttons_Delete));
+        row.AddInteraction(new UIContextMenuInteraction(menu));
+        return row;
     }
 
-    /// <summary>ManagementText · SourceFolderName · StatusText, skipping empty parts.</summary>
-    private static string MetaText(MailFilterListItemViewModel item, string? status = null)
-        => string.Join(" · ", new[] { item.ManagementText, item.Filter.SourceFolderName, status ?? item.StatusText }
-            .Where(part => !string.IsNullOrWhiteSpace(part)));
-
-    /// <summary>Toggles the rule; the ViewModel reverts the model on failure, so the switch and status follow it.</summary>
-    private async Task SetEnabledAsync(MailFilterListItemViewModel item, UISwitch toggle, UILabel meta)
+    /// <summary>The long-press menu of a filter row.</summary>
+    private sealed class FilterMenuDelegate(bool canMoveUp, bool canMoveDown, Action moveUp, Action moveDown, Action duplicate, Action delete,
+        (string Up, string Down, string Duplicate, string Delete) titles) : UIContextMenuInteractionDelegate
     {
-        await ViewModel.SetEnabledAsync(item, toggle.On);
-        await Dispatcher.ExecuteOnUIThread(() =>
-        {
-            toggle.On = item.Filter.IsEnabled;
-            if (!item.HasWarning)
-                meta.Text = MetaText(item, item.Filter.IsEnabled ? Translator.MailFilters_Enabled : Translator.MailFilters_Disabled);
-        });
+        public override UIContextMenuConfiguration? GetConfigurationForMenu(UIContextMenuInteraction interaction, CGPoint location)
+            => UIContextMenuConfiguration.Create(null, null, _ =>
+            {
+                var elements = new List<UIMenuElement>();
+                if (canMoveUp) elements.Add(UIAction.Create(titles.Up, WinoIcons.Image(WinoIconGlyph.ChevronUp, 17), null, _ => moveUp()));
+                if (canMoveDown) elements.Add(UIAction.Create(titles.Down, WinoIcons.Image(WinoIconGlyph.ChevronDown, 17), null, _ => moveDown()));
+                elements.Add(UIAction.Create(titles.Duplicate, WinoIcons.Image(WinoIconGlyph.Copy, 17), null, _ => duplicate()));
+                var deleteAction = UIAction.Create(titles.Delete, WinoIcons.Image(WinoIconGlyph.Delete, 17, WinoStyle.Critical), null, _ => delete());
+                deleteAction.Attributes = UIMenuElementAttributes.Destructive;
+                elements.Add(deleteAction);
+                return UIMenu.Create([.. elements]);
+            });
     }
 
-    private static SettingsGlyphButton IconButton(SettingsBinder rows, WinoIconGlyph glyph, string action, string name, Action activated)
-    {
-        var button = new SettingsGlyphButton(glyph, ActionLabel(action, name));
-        rows.OnActivated(button, activated);
-        return button;
-    }
-
-    /// <summary>Icon-only controls carry the action and the rule name as their accessible name.</summary>
     private static string ActionLabel(string action, string name) => string.IsNullOrEmpty(name) ? action : $"{action}: {name}";
 
     private async void Run(Task operation)

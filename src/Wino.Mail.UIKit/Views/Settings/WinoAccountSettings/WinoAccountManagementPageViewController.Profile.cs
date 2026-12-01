@@ -17,13 +17,24 @@ public sealed partial class WinoAccountManagementPageViewController
 {
     private UIView SignedInPanel()
     {
+        var vm = ViewModel;
         var panel = Panel();
         AddTo(panel, ProfileCard());
-        AddTo(panel, SectionHeader(Translator.WinoAccount_Management_AddOnsSectionHeader,
-            LinkButton(ViewModel.RefreshPurchasesText, ViewModel.RefreshPurchasesCommand)));
-        foreach (var view in AddOnCards()) AddTo(panel, view);
-        AddTo(panel, SectionHeader(Translator.WinoAccount_Management_ManagementSectionHeader));
-        foreach (var view in SyncCards()) AddTo(panel, view);
+
+        var intelligence = SubPageRow(Translator.WinoAccount_Management_AiPackCardTitle, null, () => Add(IntelligenceGroup()));
+        Bind.Bind(vm, nameof(vm.AiPackStatusText), s => s.AiPackStatusText, text => intelligence.Value = text);
+        var unlimited = SubPageRow(Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, null, () => Add(UnlimitedAccountsCard()));
+        var unlimitedAddOn = vm.UnlimitedAccountsAddOn;
+        Bind.Bind(unlimitedAddOn, nameof(unlimitedAddOn.IsPurchased), a => a.IsPurchased,
+            on => unlimited.Value = on ? Translator.WinoAccount_Management_Unlocked : null);
+        var addOns = new WinoSettingsGroup(Translator.WinoAccount_Management_AddOnsSectionHeader);
+        addOns.AddRange(intelligence, unlimited);
+        AddTo(panel, addOns);
+        if (_capabilities.MicrosoftStore || _capabilities.AppleAppStore) AddTo(panel, StoreRedeemCard());
+
+        var management = new WinoSettingsGroup(Translator.WinoAccount_Management_ManagementSectionHeader);
+        management.Add(CommandRow(Translator.WinoAccount_Management_DeleteAccount_Title, vm.OpenAccountDeletionCommand, destructive: true));
+        AddTo(panel, management);
         return panel;
     }
 
