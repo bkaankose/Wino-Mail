@@ -29,6 +29,7 @@ public sealed partial class SignatureManagementPageViewController(SignatureManag
     private readonly UILabel _subtitle = WinoStyle.Label(string.Empty, WinoStyle.BodyStrong, WinoStyle.SecondaryText);
     private readonly WinoSurfaceView _listCard = new() { CornerRadius = WinoSettingsStyle.CardRadius, Fill = WinoSettingsStyle.GroupFill, Stroke = WinoSettingsStyle.CardStroke, StrokeWidth = 1 };
     private UIView? _empty;
+    private WinoSettingsGroup? _listGroup;
     private UIView? _subtitleHost;
     private BindingScope? _rowScope;
     private bool _rebuildQueued;
@@ -42,49 +43,25 @@ public sealed partial class SignatureManagementPageViewController(SignatureManag
     protected override void BuildPage()
     {
         var vm = ViewModel;
-
-        // "Account name · address" under the sheet's title.
-        _subtitle.LineBreakMode = UILineBreakMode.TailTruncation;
-        var subtitleHost = new UIView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
-        WinoLayout.Fill(_subtitle, subtitleHost, 0, 1, 10, 0);
-        _subtitleHost = Add(subtitleHost);
-
-        var enabled = Bind.Switch(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v, Translator.SettingsSignature_Title);
-        Add(Card(Translator.SettingsSignature_Title, Translator.SettingsSignature_EnableDescription, WinoIconGlyph.Signature, enabled));
-
-        // Windows binds both defaults to the full list, including the "None" entry, and disables them while signatures are off.
-        var forNew = Bind.PopUp(vm, s => s.Signatures, signature => signature.Name ?? string.Empty,
-            nameof(vm.SelectedSignatureForNewMessages), s => s.SelectedSignatureForNewMessages, (s, v) => s.SelectedSignatureForNewMessages = v,
-            width: WinoSettingsStyle.PopUpMinWidth, itemsCollection: vm.Signatures);
-        WinoAccessibility.Label(forNew, Translator.SettingsSignature_ForNewMessages_Title);
-        var forFollowing = Bind.PopUp(vm, s => s.Signatures, signature => signature.Name ?? string.Empty,
-            nameof(vm.SelectedSignatureForFollowingMessages), s => s.SelectedSignatureForFollowingMessages, (s, v) => s.SelectedSignatureForFollowingMessages = v,
-            width: WinoSettingsStyle.PopUpMinWidth, itemsCollection: vm.Signatures);
-        WinoAccessibility.Label(forFollowing, Translator.SettingsSignature_ForFollowingMessages_Title);
-
-        var newCard = Card(Translator.SettingsSignature_ForNewMessages_Title, Translator.SettingsSignature_ForNewMessages_Description, WinoIconGlyph.NewMail, forNew);
-        var followingCard = Card(Translator.SettingsSignature_ForFollowingMessages_Title, Translator.SettingsSignature_ForFollowingMessages_Description, WinoIconGlyph.Reply, forFollowing);
-        Bind.Bind(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, on => { newCard.IsEnabled = on; followingCard.IsEnabled = on; });
-        AddGroup(Translator.SettingsSignature_SignatureDefaults, newCard, followingCard);
-
-        // The Signatures section: Add is the navigation bar's "+", then the list under the section title.
         BarButton(WinoIconGlyph.Add, Translator.SettingsSignature_AddCustomSignature_Button, vm.OpenSignatureEditorCreateCommand);
-        var signatures = AddGroup(Translator.SettingsSignature_Signatures);
 
-        _list.Alignment = UIStackViewAlignment.Fill;
-        WinoLayout.Fill(_list, _listCard);
-        signatures.Add(_listCard);
+        var enabled = Bind.SwitchRow(vm, Translator.SettingsSignature_Title, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v);
+        AddSection(null, null, enabled);
 
-        _empty = EmptyState();
-        signatures.Add(_empty);
+        var forNew = Bind.ChoiceRow<SignatureManagementPageViewModel, AccountSignature>(vm, Translator.Mobile_Signature_NewMessages,
+            s => s.Signatures.ToList(), signature => signature.Name ?? string.Empty,
+            nameof(vm.SelectedSignatureForNewMessages), s => s.SelectedSignatureForNewMessages, (s, v) => s.SelectedSignatureForNewMessages = v,
+            itemsProperty: nameof(vm.Signatures));
+        var forFollowing = Bind.ChoiceRow<SignatureManagementPageViewModel, AccountSignature>(vm, Translator.Mobile_Signature_Replies,
+            s => s.Signatures.ToList(), signature => signature.Name ?? string.Empty,
+            nameof(vm.SelectedSignatureForFollowingMessages), s => s.SelectedSignatureForFollowingMessages, (s, v) => s.SelectedSignatureForFollowingMessages = v,
+            itemsProperty: nameof(vm.Signatures));
+        var defaults = AddSection(Translator.Mobile_Signature_Use, Translator.Mobile_Signature_UseFooter, forNew, forFollowing);
+        Bind.Enabled(defaults, vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled);
 
+        _listGroup = AddSection(Translator.SettingsSignature_Signatures, null);
         Bind.Collection(vm.Signatures, QueueRebuild);
-        // The "Default" pill follows the new-message default.
         Bind.Bind(vm, nameof(vm.SelectedSignatureForNewMessages), s => s.SelectedSignatureForNewMessages?.Id, _ => QueueRebuild());
-        EventHandler accentChanged = (_, _) => QueueRebuild();
-        WinoStyle.AccentChanged += accentChanged;
-        Bindings.Own(new ActionDisposable(() => WinoStyle.AccentChanged -= accentChanged));
-        Rebuild();
     }
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -128,75 +105,44 @@ public sealed partial class SignatureManagementPageViewController(SignatureManag
 
     private void Rebuild()
     {
+        if (_listGroup is null) return;
         _rowScope?.Dispose();
         _rowScope = Bindings.Own(new BindingScope());
-        foreach (var view in _list.ArrangedSubviews)
-        {
-            _list.RemoveArrangedSubview(view);
-            view.RemoveFromSuperview();
-        }
-
+        _listGroup.Clear();
         var defaultId = ViewModel.SelectedSignatureForNewMessages?.Id;
         var signatures = ViewModel.Signatures.Where(signature => signature.Id != ViewModel.EmptyGuid).ToList();
-        for (int index = 0; index < signatures.Count; index++)
-        {
-            if (index > 0) AddListView(new WinoSurfaceView { Fill = WinoSettingsStyle.CardStroke, TranslatesAutoresizingMaskIntoConstraints = false }, 1);
-            var signature = signatures[index];
-            AddListView(SignatureRow(signature, signature.Id == defaultId));
-        }
-
-        // A loaded ViewModel always holds the synthetic "None"; before that, show neither the list nor the empty card.
-        var loaded = ViewModel.Signatures.Count > 0;
-        _listCard.Hidden = signatures.Count == 0;
-        if (_empty is not null) _empty.Hidden = !loaded || signatures.Count > 0;
-    }
-
-    private void AddListView(UIView view, double height = -1)
-    {
-        view.TranslatesAutoresizingMaskIntoConstraints = false;
-        _list.AddArrangedSubview(view);
-        if (height > 0) view.HeightAnchor.ConstraintEqualTo((nfloat)height).Active = true;
+        foreach (var signature in signatures) _listGroup.Add(SignatureRow(signature, signature.Id == defaultId));
+        _listGroup.Hidden = signatures.Count == 0;
     }
 
     /// <summary>One list row: glyph, name with the optional Default pill, a one-line preview, then the actions menu.</summary>
-    private UIView SignatureRow(AccountSignature signature, bool isDefault)
+    /// <summary>One signature: its name, Default under it when it is the new-message default; a tap edits it, a long press deletes it.</summary>
+    private WinoSettingsRow SignatureRow(AccountSignature signature, bool isDefault)
     {
-        var name = signature.Name ?? string.Empty;
-        var icon = new WinoIconView(WinoIconGlyph.Signature, WinoSettingsStyle.IconSize);
-        WinoLayout.Size(icon, WinoSettingsStyle.IconSize, WinoSettingsStyle.IconSize);
-
-        var nameLabel = WinoStyle.Label(name, WinoSettingsStyle.CardTitle, WinoStyle.PrimaryText);
-        nameLabel.LineBreakMode = UILineBreakMode.TailTruncation;
-        WinoLayout.Priorities(nameLabel, UILayoutConstraintAxis.Horizontal, 250, 250);
-        var titleLine = WinoLayout.HStack(WinoStyle.Space2, nameLabel);
-        if (isDefault) titleLine.AddArrangedSubview(DefaultPill());
-
-        var previewText = Preview(signature.HtmlBody);
-        var preview = WinoStyle.Label(previewText, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText);
-        preview.LineBreakMode = UILineBreakMode.TailTruncation;
-        WinoLayout.Priorities(preview, UILayoutConstraintAxis.Horizontal, 1, 1);
-        preview.Hidden = string.IsNullOrEmpty(previewText);
-
-        var text = WinoLayout.VStack(1, titleLine, preview);
-        text.Alignment = UIStackViewAlignment.Leading;
-        WinoLayout.Priorities(text, UILayoutConstraintAxis.Horizontal, 1, 250);
-        preview.WidthAnchor.ConstraintLessThanOrEqualTo(text.WidthAnchor).Active = true;
-        titleLine.WidthAnchor.ConstraintLessThanOrEqualTo(text.WidthAnchor).Active = true;
-
-        var edit = UIAction.Create(Translator.Buttons_Edit, WinoIcons.Image(WinoIconGlyph.Edit, 17), null, _ => Execute(ViewModel.OpenSignatureEditorEditCommand, signature));
-        var delete = UIAction.Create(Translator.Buttons_Delete, WinoIcons.Image(WinoIconGlyph.Delete, 17, WinoStyle.Critical), null, _ => Execute(ViewModel.DeleteSignatureCommand, signature));
-        delete.Attributes = UIMenuElementAttributes.Destructive;
-        var more = new UIButton(UIButtonType.System) { TranslatesAutoresizingMaskIntoConstraints = false, ShowsMenuAsPrimaryAction = true };
-        more.SetImage(WinoIcons.Image(WinoIconGlyph.More, 17, WinoStyle.SecondaryText), UIControlState.Normal);
-        more.Menu = UIMenu.Create([edit, delete]);
-        WinoLayout.Size(more, 44, 44);
-        WinoAccessibility.Label(more, $"{Translator.More}: {name}");
-
-        var row = WinoLayout.HStack(WinoSettingsStyle.IconGap, icon, text, more);
-        WinoLayout.Insets(row, WinoSettingsStyle.CardVerticalPadding, WinoSettingsStyle.CardPadding, WinoSettingsStyle.CardVerticalPadding, 6);
-        row.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)WinoSettingsStyle.CardMinHeight).Active = true;
-        row.AccessibilityLabel = isDefault ? $"{name}, {Translator.SettingsSignature_DefaultBadge}" : name;
+        var row = new WinoSettingsRow(signature.Name ?? string.Empty)
+        {
+            Subtitle = isDefault ? Translator.SettingsSignature_DefaultBadge : null,
+            Accessory = WinoSettingsAccessory.Chevron,
+            Activates = true,
+        };
+        row.Activated += (_, _) => Execute(ViewModel.OpenSignatureEditorEditCommand, signature);
+        row.AddInteraction(new UIContextMenuInteraction(new SignatureMenuDelegate(
+            () => Execute(ViewModel.OpenSignatureEditorEditCommand, signature),
+            () => Execute(ViewModel.DeleteSignatureCommand, signature))));
         return row;
+    }
+
+    /// <summary>A long press on a signature: Edit and Delete.</summary>
+    private sealed class SignatureMenuDelegate(Action edit, Action delete) : UIContextMenuInteractionDelegate
+    {
+        public override UIContextMenuConfiguration? GetConfigurationForMenu(UIContextMenuInteraction interaction, CGPoint location)
+            => UIContextMenuConfiguration.Create(null, null, _ =>
+            {
+                var editAction = UIAction.Create(Translator.Buttons_Edit, WinoIcons.Image(WinoIconGlyph.Edit, 17), null, _ => edit());
+                var deleteAction = UIAction.Create(Translator.Buttons_Delete, WinoIcons.Image(WinoIconGlyph.Delete, 17, WinoStyle.Critical), null, _ => delete());
+                deleteAction.Attributes = UIMenuElementAttributes.Destructive;
+                return UIMenu.Create([editAction, deleteAction]);
+            });
     }
 
     /// <summary>The accent "Default" capsule: 18pt tall, 12% accent fill, accent text.</summary>
