@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using UIKit;
 using Wino.Core;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Providers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.UIKit;
@@ -70,6 +71,8 @@ internal static class Composition
         provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         // The engine gives its decoded images back on a memory warning, before the system ends the app.
         provider.GetRequiredService<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
+        var preferences = provider.GetRequiredService<IPreferencesService>();
+        if (!preferences.IsMailItemDisplayModeChosen) preferences.MailItemDisplayMode = MailListDisplayMode.Medium;
         return provider;
     }
 }

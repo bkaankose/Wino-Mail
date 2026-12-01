@@ -112,13 +112,11 @@ public sealed partial class MailListFragment
         UpdateOverlays();
     }
 
-    /// <summary>Phones use Medium rows; tablets (expanded) follow the density preference, as Windows and iPad.</summary>
+    /// <summary>Rows follow the density preference on every width, as Windows and iPad.</summary>
     private WinoMailRowModel? MapRow(MailListRow row)
     {
         if (_preferences is null || ViewModel is not { } viewModel) return null;
-        var density = Chrome?.WidthClass == WindowWidthClass.Expanded
-            ? Wino.Mail.ViewModels.Collections.MailRowPresentation.Density(_preferences.MailItemDisplayMode)
-            : MailRowMapper.PhoneDensity;
+        var density = Wino.Mail.ViewModels.Collections.MailRowPresentation.Density(_preferences.MailItemDisplayMode);
         var model = MailRowMapper.TryMap(row, _preferences, viewModel.IsMergedAccountView, density);
         return model is { ShowPicture: true } ? model with { Picture = _pictures?.Get(model.SenderAddress) } : model;
     }

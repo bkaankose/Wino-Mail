@@ -13,15 +13,11 @@ namespace Wino.Mail.UIKit.Views.Mail;
 /// <summary>
 /// Maps projected mail rows into the ViewModel-free row snapshot drawn by <see cref="WinoMailRowCell"/> (UIKit port of
 /// the Mac MailRowMapper). Text, dates and aggregation come from the shared <see cref="MailRowPresentation"/>; this adds
-/// UIKit colours. One mapper for both idioms: the iPad follows the density preference, the iPhone has no density option
-/// and maps every row at <see cref="PhoneDensity"/>.
+/// UIKit colours. The iPhone and iPad rows follow the density preference; a phone that never chose one starts at Medium.
 /// </summary>
 public static class MailRowMapper
 {
-    /// <summary>The iPhone row density (the density preference is not offered on iPhone).</summary>
-    public const WinoMailRowDensity PhoneDensity = WinoMailRowDensity.Medium;
-
-    /// <summary>The density preference (iPad).</summary>
+    /// <summary>The density preference.</summary>
     public static WinoMailRowDensity Density(IPreferencesService preferences) => MailRowPresentation.Density(preferences.MailItemDisplayMode);
 
     /// <summary>True when a detailed row needs the extra tile line (categories or intelligence tiles).</summary>

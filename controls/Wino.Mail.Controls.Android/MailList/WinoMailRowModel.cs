@@ -64,11 +64,24 @@ public static class WinoMailRowSizes
     public static double MinHeight(WinoMailRowDensity density) => density switch
     {
         WinoMailRowDensity.Compact => 60,
-        WinoMailRowDensity.Spacious => 88,
+        WinoMailRowDensity.Spacious => 96,
         _ => 76
     };
 
-    public static double AvatarSize(WinoMailRowDensity density) => density == WinoMailRowDensity.Compact ? 32 : 40;
+    public static double AvatarSize(WinoMailRowDensity density) => density switch
+    {
+        WinoMailRowDensity.Compact => 32,
+        WinoMailRowDensity.Spacious => 48,
+        _ => 40
+    };
+
+    /// <summary>Point size of the sender line: 14 sp Compact, 16 sp otherwise.</summary>
+    public static double SenderTextSize(WinoMailRowDensity density) => density == WinoMailRowDensity.Compact ? 14 : 16;
+
+    /// <summary>The preview line: 14 sp, one line on Medium and two on Spacious; none in Compact.</summary>
+    public const double PreviewTextSize = 14;
+
+    public static int PreviewLines(WinoMailRowDensity density) => density == WinoMailRowDensity.Spacious ? 2 : 1;
 
     /// <summary>The gap after the avatar (wino_mail_row.xml), also used when the select check takes the avatar's place.</summary>
     public const double AvatarGap = 12;

@@ -155,7 +155,7 @@ public static class AndroidPlatformRegistration
             // Billing in v1, so nothing is sold here.
             KeyboardShortcuts: false, FileBackup: false, Purchases: false,
             // One row density and no hover; the system decides background work, so sync intervals are fixed.
-            PointerHover: false, MailListDensity: false, PresentationDetection: false, ConfigurableSyncIntervals: false,
+            PointerHover: false, MailListDensity: true, PresentationDetection: false, ConfigurableSyncIntervals: false,
             BadgeLaunchNavigation: false, AddressFirstAccountSetup: true,
             // The Snooze until, Remind me if no reply and Block sender dialogs exist (AndroidDialogService.Triage).
             MailTriage: true, MailFollowUp: true));

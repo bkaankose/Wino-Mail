@@ -33,6 +33,14 @@ public sealed class MessageListPageViewController(MessageListPageViewModel viewM
 
         AddSection(null, null, BuildPreview());
 
+        if (vm.IsMailListDensityAvailable)
+        {
+            var density = Bind.Segmented(vm, vm.MailSpacingOptions, nameof(vm.SelectedMailSpacingIndex), s => s.SelectedMailSpacingIndex, (s, v) => s.SelectedMailSpacingIndex = v);
+            density.ApportionsSegmentWidthsByContent = false;
+            AddSection(Translator.Mobile_MessageList_Density, null, WinoLayout.Insets(WinoLayout.HStack(0, density), 10, 16, 10, 16));
+            Bind.Bind(p, nameof(p.MailItemDisplayMode), s => s.MailItemDisplayMode, _ => RefreshPreview());
+        }
+
         AddSection(Translator.Mobile_MessageList_Rows, null,
             Bind.SwitchRow(p, Translator.Mobile_MessageList_SenderPictures, nameof(p.IsShowSenderPicturesEnabled), s => s.IsShowSenderPicturesEnabled, (s, v) => s.IsShowSenderPicturesEnabled = v),
             Bind.SwitchRow(p, Translator.Mobile_MessageList_PreviewText, nameof(p.IsShowPreviewEnabled), s => s.IsShowPreviewEnabled, (s, v) => s.IsShowPreviewEnabled = v),

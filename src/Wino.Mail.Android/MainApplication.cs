@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Runtime;
 using Microsoft.Extensions.DependencyInjection;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.ViewModels.Lifecycle;
@@ -39,6 +40,9 @@ public sealed class MainApplication : global::Android.App.Application
         RegisterActivityLifecycleCallbacks(_activities);
         var services = AndroidComposition.Create(this, _activities);
         Services = services;
+
+        var preferences = services.GetRequiredService<IPreferencesService>();
+        if (!preferences.IsMailItemDisplayModeChosen) preferences.MailItemDisplayMode = MailListDisplayMode.Medium;
 
         var metadata = services.GetRequiredService<IAppMetadataService>();
         PackagedResourceInstaller.Install(this, services.GetRequiredService<AndroidPaths>(), $"{metadata.AppVersion}+{metadata.SentryDist}");

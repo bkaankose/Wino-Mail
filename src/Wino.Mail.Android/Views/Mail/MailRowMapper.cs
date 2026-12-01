@@ -13,13 +13,11 @@ namespace Wino.Mail.Android.Views.Mail;
 /// <summary>
 /// Maps projected mail rows into the ViewModel-free <see cref="WinoMailRowModel"/> drawn by <c>WinoMailRowView</c> (the
 /// UIKit and Mac MailRowMapper twin). Text, dates and aggregation come from the shared <see cref="MailRowPresentation"/>;
-/// this adds Android colours and the density. Phones have no density option and use Medium rows;
-/// tablets (expanded width) follow the density preference, as on Windows and iPad.
+/// this adds Android colours and the density. Phones and tablets alike follow the density preference; a phone that
+/// never chose one starts at Medium.
 /// </summary>
 public static class MailRowMapper
 {
-    public const WinoMailRowDensity PhoneDensity = WinoMailRowDensity.Medium;
-
     public static WinoMailRowModel? TryMap(MailListRow row, IPreferencesService preferences, bool showAccountColor, WinoMailRowDensity density)
     {
         if (MailRowPresentation.Describe(row, preferences.MailTimeFormatPreference, preferences.AlwaysShowSenderAddress) is not { } content) return null;

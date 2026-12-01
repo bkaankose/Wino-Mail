@@ -331,6 +331,9 @@ public interface IPreferencesService : INotifyPropertyChanged
     /// </summary>
     MailListDisplayMode MailItemDisplayMode { get; set; }
 
+    /// <summary>True once the mail list density has been written; a platform default applies until then.</summary>
+    bool IsMailItemDisplayModeChosen { get; }
+
     /// <summary>
     /// Setting: Show account menu items in a compact, single-line layout.
     /// </summary>

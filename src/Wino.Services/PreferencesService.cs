@@ -153,6 +153,8 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(MailItemDisplayMode), value);
     }
 
+    public bool IsMailItemDisplayModeChosen => _configurationService.Contains(nameof(MailItemDisplayMode));
+
     public bool IsCompactAccountMenuItemEnabled
     {
         get => _configurationService.Get(nameof(IsCompactAccountMenuItemEnabled), false);

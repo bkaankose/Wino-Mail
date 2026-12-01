@@ -334,6 +334,11 @@ public sealed partial class MailListPageViewController
                 or nameof(_preferences.AccountNicknamePosition) or nameof(_preferences.MailTimeFormatPreference)
                 or nameof(_preferences.AlwaysShowSenderAddress))
                 RefreshVisibleCells(force: true);
+            else if (name == nameof(_preferences.MailItemDisplayMode))
+            {
+                RefreshVisibleCells(force: true);
+                NoteHeightsChanged();
+            }
             else if (name == nameof(_preferences.IsOtherInboxUnreadNoticeEnabled)) UpdateOtherInboxLink();
         });
 
@@ -778,14 +783,16 @@ public sealed partial class MailListPageViewController
 
     // ---- Cells ----
 
+    private WinoMailRowDensity RowDensity => MailRowMapper.Density(_preferences);
+
     private nfloat RowHeight(MailListRow row)
     {
-        if (!MailRowMapper.HasTiles(row)) return (nfloat)WinoMailRowModel.HeightFor(MailRowMapper.PhoneDensity, Array.Empty<WinoMailRowTile>(), 0);
+        if (!MailRowMapper.HasTiles(row)) return (nfloat)WinoMailRowModel.HeightFor(RowDensity, Array.Empty<WinoMailRowTile>(), 0);
         var kind = row.Kind == MailListRowKind.ThreadChild ? WinoMailRowKind.ThreadChild : WinoMailRowKind.Single;
         // Edit mode: the table's selection control indents the row content instead of the row's own check.
         var width = (double)_table.Bounds.Width - (_selectionMode ? EditingIndent : 0);
-        var textWidth = WinoMailRowPhoneMetrics.TextWidth(width, MailRowMapper.PhoneDensity, kind, _preferences.IsShowSenderPicturesEnabled);
-        return (nfloat)WinoMailRowModel.HeightFor(MailRowMapper.PhoneDensity, MailRowMapper.Tiles(row), textWidth);
+        var textWidth = WinoMailRowPhoneMetrics.TextWidth(width, RowDensity, kind, _preferences.IsShowSenderPicturesEnabled);
+        return (nfloat)WinoMailRowModel.HeightFor(RowDensity, MailRowMapper.Tiles(row), textWidth);
     }
 
     private UITableViewCell CreateCell(UITableView tableView, NSIndexPath indexPath, NSObject identifier)
@@ -817,7 +824,7 @@ public sealed partial class MailListPageViewController
 
     private WinoMailRowModel? MapRow(MailListRow row)
     {
-        if (MailRowMapper.TryMap(row, _preferences, ViewModel.IsMergedAccountView, MailRowMapper.PhoneDensity) is not { } model) return null;
+        if (MailRowMapper.TryMap(row, _preferences, ViewModel.IsMergedAccountView, RowDensity) is not { } model) return null;
         return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress) } : model;
     }
 

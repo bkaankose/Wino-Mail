@@ -221,6 +221,10 @@ public class WinoMailRowView : FrameLayout
                 p.Highlight.LayoutParameters = highlight;
             }
             p.Avatar.Size = WinoMailRowSizes.AvatarSize(density);
+            p.Sender.SetTextSize(global::Android.Util.ComplexUnitType.Sp, (float)WinoMailRowSizes.SenderTextSize(density));
+            p.Preview.SetTextSize(global::Android.Util.ComplexUnitType.Sp, (float)WinoMailRowSizes.PreviewTextSize);
+            p.Preview.SetSingleLine(false);
+            p.Preview.SetMaxLines(WinoMailRowSizes.PreviewLines(density));
         }
 
         p.Avatar.Image = model.Picture;
