@@ -12,8 +12,8 @@ using Wino.Mail.ViewModels.Common;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// Keyboard shortcuts (iPad with a hardware keyboard): Add and Reset buttons, then one card per shortcut with the
-/// action, the key combination, its mode, an enabled switch and edit/delete buttons (Windows KeyboardShortcutsPage).
+/// Keyboard shortcuts (iPad with a hardware keyboard, design/pages.js "keyboard"): one row per shortcut showing its key
+/// combination; a tap opens the recorder, a disabled shortcut is dimmed. The switch and delete sit at the trailing edge.
 /// The recorder sheet comes from the shared dialog service.
 /// </summary>
 public sealed class KeyboardShortcutsPageViewController(KeyboardShortcutsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
@@ -26,22 +26,21 @@ public sealed class KeyboardShortcutsPageViewController(KeyboardShortcutsPageVie
     {
         var vm = ViewModel;
         BarButton(WinoIconGlyph.Add, Translator.KeyboardShortcuts_Add, vm.StartAddingShortcutCommand);
-        var reset = Bind.Button(Translator.KeyboardShortcuts_ResetToDefaults, vm.ResetToDefaultsCommand, primary: true);
-        AddGroup(null, ActionRow(reset));
 
         var spinner = new UIActivityIndicatorView(UIActivityIndicatorViewStyle.Medium) { HidesWhenStopped = true, TranslatesAutoresizingMaskIntoConstraints = false };
         Add(spinner);
         Bind.Bind(vm, nameof(vm.IsLoading), s => s.IsLoading, loading => { if (loading) spinner.StartAnimating(); else spinner.StopAnimating(); });
 
-        var error = InfoBar(WinoInfoBarSeverity.Error, Translator.GeneralTitle_Error, null);
-        Bind.Bind(vm, nameof(vm.ErrorMessage), s => s.ErrorMessage, text => { error.Message = text; error.Hidden = string.IsNullOrWhiteSpace(text); });
-        Add(error);
+        var error = Banner(WinoSettingsBannerTone.Warning, null);
+        Bind.Bind(vm, nameof(vm.ErrorMessage), s => s.ErrorMessage, text => error.Message = string.IsNullOrWhiteSpace(text) ? null : text);
 
-        var empty = WinoStyle.Label(Translator.KeyboardShortcuts_Empty, WinoStyle.Body, WinoStyle.SecondaryText, 0);
+        var empty = WinoStyle.Label(Translator.KeyboardShortcuts_Empty, WinoSettingsStyle.Subhead, WinoSettingsStyle.SecondaryLabel, 0);
         Bind.Visible(Add(empty), vm, nameof(vm.IsEmpty), s => s.IsEmpty);
 
         Add(_shortcuts);
         Bind.Collection(vm.Shortcuts, Rebuild);
+
+        AddSection(null, null, CommandRow(Translator.KeyboardShortcuts_ResetToDefaults, vm.ResetToDefaultsCommand));
     }
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -56,7 +55,6 @@ public sealed class KeyboardShortcutsPageViewController(KeyboardShortcutsPageVie
 
         foreach (var shortcut in ViewModel.Shortcuts.ToList())
         {
-            var mode = Caption(shortcut.ModeDisplayName);
             var toggle = new WinoLabeledSwitch { IsOn = shortcut.IsEnabled };
             WinoAccessibility.Label(toggle.Switch, shortcut.ActionDisplayName);
             rows.Bind(shortcut, nameof(shortcut.IsEnabled), s => s.IsEnabled, value => toggle.IsOn = value);
@@ -65,18 +63,21 @@ public sealed class KeyboardShortcutsPageViewController(KeyboardShortcutsPageVie
                 shortcut.IsEnabled = toggle.IsOn;
                 ViewModel.ToggleShortcutCommand.Execute(shortcut);
             }, UIControlEvent.ValueChanged);
-            var edit = GlyphButton(rows.Button(string.Empty, ViewModel.StartEditingShortcutCommand, () => shortcut, icon: WinoIconGlyph.Edit), Translator.Buttons_Edit);
-            var delete = GlyphButton(rows.Button(string.Empty, ViewModel.DeleteShortcutCommand, () => shortcut, icon: WinoIconGlyph.Delete), Translator.Buttons_Delete);
-            var card = new WinoSettingsCard(shortcut.ActionDisplayName, shortcut.DisplayName, WinoIconGlyph.Keyboard, Row(mode, toggle, edit, delete));
-            _shortcuts.Add(card);
+            var delete = rows.Button(string.Empty, ViewModel.DeleteShortcutCommand, () => shortcut, icon: WinoIconGlyph.Delete);
+            WinoAccessibility.Label(delete, Translator.Buttons_Delete);
+            WinoLayout.Size(delete, 44, 44);
+
+            var row = new WinoSettingsRow(shortcut.ActionDisplayName)
+            {
+                Subtitle = shortcut.ModeDisplayName,
+                Value = shortcut.DisplayName,
+                Trailing = WinoLayout.HStack(4, toggle, delete),
+                Activates = true,
+            };
+            row.Activated += (_, _) => ViewModel.StartEditingShortcutCommand.Execute(shortcut);
+            rows.Bind(shortcut, nameof(shortcut.IsEnabled), s => s.IsEnabled, enabled => row.Alpha = enabled ? 1 : (nfloat)WinoSettingsStyle.DisabledAlpha);
+            _shortcuts.Add(row);
         }
         _shortcuts.Hidden = _shortcuts.RowCount == 0;
-    }
-
-    private static UIButton GlyphButton(UIButton button, string label)
-    {
-        WinoAccessibility.Label(button, label);
-        WinoLayout.Size(button, 44, 44);
-        return button;
     }
 }

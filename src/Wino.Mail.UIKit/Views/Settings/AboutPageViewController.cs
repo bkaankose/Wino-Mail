@@ -9,14 +9,16 @@ using Wino.Mail.ViewModels.Common;
 
 namespace Wino.Mail.UIKit.Views.Settings;
 
-/// <summary>About: app identity, links, diagnostics and version (Windows AboutPage, same card order).</summary>
+/// <summary>
+/// About (design/pages.js "about"): the app identity, What's New, the links, and Diagnostics as a detail page. Links
+/// open outside the app, so each carries the open-outside glyph instead of a chevron.
+/// </summary>
 public sealed class AboutPageViewController(AboutPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<AboutPageViewModel>(viewModel, dispatcher, logger)
 {
     protected override void BuildPage()
     {
         var vm = ViewModel;
-        var p = vm.PreferencesService;
 
         var appIcon = new UIImageView
         {
@@ -35,44 +37,44 @@ public sealed class AboutPageViewController(AboutPageViewModel viewModel, IDispa
         hero.Alignment = UIStackViewAlignment.Center;
         Add(hero);
 
-        AddGroup(null,
-            CommandCard(Translator.SettingsWhatsNew_Title, null, WinoIconGlyph.Announcement, vm.OpenWhatsNewCommand));
+        AddSection(null, null, NavigationRow(Translator.SettingsWhatsNew_Title, () => vm.OpenWhatsNewCommand.Execute(null)));
 
-        var links = Group(null,
-            Link(Translator.SettingsWebsite_Title, null, WinoIconGlyph.Globe, () => vm.WebsiteUrl),
-            Link(Translator.SettingsAboutGithub_Title, null, WinoIconGlyph.GitHub, () => vm.GitHubUrl),
-            Link(Translator.SettingsDiscord_Title, null, WinoIconGlyph.Discord, () => vm.DiscordChannelUrl));
-        if (vm.IsMicrosoftStoreAvailable)
-            links.Add(Link(Translator.SettingsStore_Title, null, WinoIconGlyph.MicrosoftStore, () => "Store"));
-        links.Add(Link(Translator.SettingsPaypal_Title, null, WinoIconGlyph.PayPal, () => vm.PaypalUrl));
-        links.Add(Link(Translator.SettingsPrivacyPolicy_Title, null, WinoIconGlyph.Eye, () => vm.PrivacyPolicyUrl));
-        Add(links);
+        AddSection(null, null,
+            LinkRow(Translator.SettingsWebsite_Title, () => vm.WebsiteUrl),
+            LinkRow(Translator.SettingsAboutGithub_Title, () => vm.GitHubUrl),
+            LinkRow(Translator.Mobile_About_Discord, () => vm.DiscordChannelUrl),
+            LinkRow(Translator.Mobile_About_Donate, () => vm.PaypalUrl),
+            LinkRow(Translator.SettingsPrivacyPolicy_Title, () => vm.PrivacyPolicyUrl));
 
-        // The Diagnostics page (18 Oct 2026): every item is a row of the one pushed page, nothing pushes further. The
-        // logs explanation (the switch lives in Privacy & security), Share and Upload as action rows, then the
-        // identifier row: the explanation under the title, the ID itself as the next row's title with a copy button.
-        var logsCard = Card(Translator.PrivacySecurity_AboutLogs_Title, Translator.PrivacySecurity_AboutLogs_Description);
-        var share = ActionRow(Bind.Button(Translator.Buttons_Share, vm.ShareWinoLogCommand));
-        var upload = ActionRow(Bind.Button(Translator.Buttons_UploadLogs, vm.UploadWinoLogsCommand));
-
-        var diagnosticCard = Card(Translator.SettingsDiagnostics_DiagnosticId_Title, Translator.IOS_SettingsHint_DiagnosticId);
-        var copy = Bind.Button(string.Empty, vm.CopyDiagnosticIdCommand, icon: WinoIconGlyph.Copy);
-        WinoAccessibility.Label(copy, $"{Translator.Buttons_Copy}: {Translator.SettingsDiagnostics_DiagnosticId_Title}");
-        WinoLayout.Size(copy, 44, 44);
-        var identifier = Card(p.DiagnosticId ?? string.Empty, null, WinoIconGlyph.None, copy);
-        Bind.Bind(p, nameof(p.DiagnosticId), s => s.DiagnosticId, id => identifier.Header = id ?? string.Empty);
-
-        var diagnostics = Expander(Translator.SettingsDiagnostics_Title, Translator.SettingsDiagnostics_Description, WinoIconGlyph.Bug, null,
-            logsCard, share, upload, diagnosticCard, identifier);
-        diagnostics.MoveDescriptionToPage();
-        AddGroup(null, diagnostics);
+        AddSection(null, null, SubPageRow(Translator.SettingsDiagnostics_Title, null, BuildDiagnostics));
     }
 
-    private WinoSettingsCard Link(string header, string? description, WinoIconGlyph icon, Func<string> url)
+    /// <summary>The Diagnostics detail page: log sharing, then the diagnostic ID with its copy action.</summary>
+    private void BuildDiagnostics()
     {
-        var card = CommandCard(header, description, icon, ViewModel.NavigateCommand, () => url());
-        card.SetActionIcon(WinoIconGlyph.Open);
-        return card;
+        var vm = ViewModel;
+        var p = vm.PreferencesService;
+
+        AddSection(Translator.Mobile_Diagnostics_Logs, Translator.Mobile_Diagnostics_LogsFooter,
+            CommandRow(Translator.Mobile_Diagnostics_ShareLogs, vm.ShareWinoLogCommand),
+            CommandRow(Translator.Mobile_Diagnostics_UploadLogs, vm.UploadWinoLogsCommand));
+
+        var id = InfoRow(Translator.SettingsDiagnostics_DiagnosticId_Title, p.DiagnosticId);
+        Bind.Bind(p, nameof(p.DiagnosticId), s => s.DiagnosticId, value => id.Value = value);
+        AddSection(null, Translator.Mobile_Diagnostics_IdFooter, id, CommandRow(Translator.Mobile_Diagnostics_CopyId, vm.CopyDiagnosticIdCommand));
+    }
+
+    /// <summary>A link row: the title, the open-outside glyph, and a tap that opens the address.</summary>
+    private WinoSettingsRow LinkRow(string title, Func<string> url)
+    {
+        var row = new WinoSettingsRow(title)
+        {
+            Accessory = WinoSettingsAccessory.None,
+            Trailing = new WinoIconView(WinoIconGlyph.Open, 16, WinoSettingsStyle.Chevron),
+            Activates = true,
+        };
+        row.Activated += (_, _) => ViewModel.NavigateCommand.Execute(url());
+        return row;
     }
 
     /// <summary>The primary app icon named by the bundle's CFBundleIcons, or null.</summary>

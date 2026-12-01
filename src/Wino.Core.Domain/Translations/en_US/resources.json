@@ -6629,5 +6629,9 @@
   "Mobile_Notifications_DoNotDisturb": "Do Not Disturb is on. Alerts go to Notification Center.",
   "Mobile_Notifications_SignInRequired": "Sign in to your Wino Account to get live notifications.",
   "Mobile_Notifications_NotConnected": "Not connected",
-  "Mobile_NewMail_Sound": "Sound"
+  "Mobile_NewMail_Sound": "Sound",
+  "Mobile_Personalization_UseSystemAccent": "Use system accent",
+  "Mobile_AppModes_Footer": "At least one mode stays on.",
+  "Mobile_AppModes_NoAccount": "No account offers it",
+  "Mobile_Diagnostics_Logs": "Logs"
 }

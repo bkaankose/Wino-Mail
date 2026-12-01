@@ -13,10 +13,8 @@ using Wino.Mail.ViewModels.Common.Data;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// Personalization. On iOS appearance follows the system or a Light/Dark override, the accent can be overridden, and
-/// a Wino theme sets the accent and a backdrop behind the panes. Themes are picked and created in the theme gallery,
-/// which the "Application themes" card opens, as on Windows. iOS has no window material choice, so the Mac material
-/// card is absent.
+/// Personalization (design/pages.js "personalization"): appearance, the Wino themes and backdrop, and navigation. The
+/// accent and the app modes are detail pages. iOS has no window material choice, so the Mac material row is absent.
 /// </summary>
 /// <remarks>
 /// The shared ViewModel's initialization drives the Windows accent and backdrop pickers, which iOS lays out natively,
@@ -27,8 +25,7 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
     : SettingsPageViewController<PersonalizationPageViewModel>(viewModel, dispatcher, logger)
 {
     private readonly UIKitAppearanceModel _appearance = new(themeService);
-    private readonly UILabel _currentThemeName = WinoStyle.Label(string.Empty, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText);
-    private readonly ThemeThumbnailView _currentThemePreview = new(64, 40);
+    private WinoSettingsRow? _themesRow;
 
     protected override void BuildPage()
     {
@@ -36,56 +33,35 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
         var p = vm.PreferencesService;
         Bindings.Own(_appearance);
 
-        var swatches = new WinoColorSwatchPicker { Colors = AppearanceSettingsModel.AccentPalette };
-        Bind.Bind(_appearance, nameof(UIKitAppearanceModel.AccentHex), s => s.AccentHex, hex => swatches.SelectedHex = hex);
-        EventHandler<string> picked = (_, hex) => _appearance.AccentHex = hex;
-        swatches.SelectionChanged += picked;
-        Bindings.Own(new ActionDisposable(() => swatches.SelectionChanged -= picked));
-        Bind.Enabled(swatches, _appearance, nameof(UIKitAppearanceModel.UseSystemAccent), s => !s.UseSystemAccent);
-
-        var accent = Expander(Translator.SettingsAccentColor_Title, null, WinoIconGlyph.Color, null);
-        accent.Add(swatches, 12, WinoSettingsStyle.CardPadding, 12, WinoSettingsStyle.CardPadding);
-        // The check button is its own row under the swatches (no empty card title above it).
-        accent.Add(Bind.Checkbox(_appearance, Translator.SettingsAccentColor_UseSystemAccentColor, nameof(UIKitAppearanceModel.UseSystemAccent),
-            s => s.UseSystemAccent, (s, v) => s.UseSystemAccent = v), 4, WinoSettingsStyle.CardPadding, 4, WinoSettingsStyle.CardPadding);
-
-        // Three and two segments do not fit beside the text on a phone: the control goes under it.
-        var appearance = StackedCard(Translator.SettingsElementTheme_Title, null, WinoIconGlyph.DarkTheme,
-            Bind.Segmented(_appearance, vm.ElementThemes.Select(theme => theme.Title).ToArray(),
-                nameof(UIKitAppearanceModel.ThemeIndex), s => s.ThemeIndex, (s, v) => s.ThemeIndex = v));
-
-        var iconStyle = StackedCard(Translator.SettingsIconStyle_Title, null, WinoIconGlyph.IconStyle,
-            Bind.Segmented(p, vm.IconStyles.Select(style => style.Title).ToArray(), nameof(p.IconStyle),
+        AddSection(Translator.Mobile_Personalization_Appearance, null,
+            new WinoSettingsRow(string.Empty)
+            {
+                Detail = Bind.Segmented(_appearance, vm.ElementThemes.Select(theme => theme.Title).ToArray(),
+                    nameof(UIKitAppearanceModel.ThemeIndex), s => s.ThemeIndex, (s, v) => s.ThemeIndex = v),
+            },
+            SubPageRow(Translator.Mobile_Personalization_AccentColor, null, BuildAccent),
+            Bind.ChoiceRow(p, Translator.SettingsIconStyle_Title, vm.IconStyles.Select(style => style.Title).ToArray(), nameof(p.IconStyle),
                 s => vm.IconStyles.FindIndex(style => style.IconStyle == s.IconStyle),
                 (s, v) => { if (v >= 0 && v < vm.IconStyles.Count) s.IconStyle = vm.IconStyles[v].IconStyle; }));
 
-        iconStyle.PageNote = Translator.IOS_SettingsHint_IconStyle;
-
-        AddSection(Translator.IOS_SettingsSection_Appearance, null, appearance, accent, iconStyle);
-
-        // Wino themes: one entry point into the theme gallery, like the Windows Personalization page.
-        var themeContent = WinoLayout.HStack(WinoStyle.Space2, _currentThemeName, _currentThemePreview);
-        themeContent.Alignment = UIStackViewAlignment.Center;
-        var themes = NavigationCard(Translator.ApplicationThemeGallery_Title, null, WinoIconGlyph.PaintBrush,
-            () => vm.NavigateApplicationThemesCommand.Execute(null), themeContent);
+        _themesRow = NavigationRow(Translator.ApplicationThemeGallery_Title, () => vm.NavigateApplicationThemesCommand.Execute(null));
         EventHandler appearanceChanged = (_, _) => _ = RefreshCurrentThemeAsync();
         UIKitThemeService.AppearanceChanged += appearanceChanged;
         Bindings.Own(new ActionDisposable(() => UIKitThemeService.AppearanceChanged -= appearanceChanged));
+        AddSection(Translator.Mobile_Personalization_Theme, Translator.Mobile_Personalization_ThemeFooter, _themesRow,
+            Bind.SwitchRow(_appearance, Translator.Mobile_Personalization_ThemeBackdrop, nameof(UIKitAppearanceModel.IsBackdropEnabled),
+                s => s.IsBackdropEnabled, (s, v) => s.IsBackdropEnabled = v));
 
-        var backdrop = Card(Translator.IOS_Personalization_BackdropTitle, null, WinoIconGlyph.Color,
-            Bind.Switch(_appearance, nameof(UIKitAppearanceModel.IsBackdropEnabled), s => s.IsBackdropEnabled, (s, v) => s.IsBackdropEnabled = v,
-                Translator.IOS_Personalization_BackdropTitle));
-
-        AddSection(Translator.IOS_SettingsSection_Theme, Translator.IOS_Personalization_BackdropDescription, themes, backdrop);
-
-        // App modes (Windows PersonalizationPage): the modes the tab bar or sidebar card offers; a mode no account provides stays off.
-        AddSection(Translator.IOS_SettingsSection_TabsMenu, null,
-            Expander(Translator.SettingsPersonalization_AppModes_Title, Translator.IOS_SettingsHint_AppModes, WinoIconGlyph.Grid, null,
-                vm.AppModeOptions.Select(AppModeCard).ToArray()),
-            Card(Translator.SettingsCompactAccountMenuItem_Title, null, WinoIconGlyph.List,
-                Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => s.IsCompactAccountMenuItemEnabled, (s, v) => s.IsCompactAccountMenuItemEnabled = v, Translator.SettingsCompactAccountMenuItem_Title)),
-            Card(Translator.SettingsAppPreferences_HideWinoAccountButton_Title, null, WinoIconGlyph.Person,
-                Bind.Switch(p, nameof(p.IsWinoAccountButtonHidden), s => s.IsWinoAccountButtonHidden, (s, v) => s.IsWinoAccountButtonHidden = v, Translator.SettingsAppPreferences_HideWinoAccountButton_Title)));
+        var modes = SubPageRow(Translator.SettingsPersonalization_AppModes_Title, null, BuildAppModes);
+        foreach (var option in vm.AppModeOptions)
+            Bind.Bind(option, nameof(option.IsShown), s => s.IsShown, _ => modes.Value = AppModesCount());
+        modes.Value = AppModesCount();
+        AddSection(Translator.Mobile_Personalization_Navigation, null,
+            modes,
+            Bind.SwitchRow(p, Translator.SettingsCompactAccountMenuItem_Title, nameof(p.IsCompactAccountMenuItemEnabled),
+                s => s.IsCompactAccountMenuItemEnabled, (s, v) => s.IsCompactAccountMenuItemEnabled = v),
+            Bind.SwitchRow(p, Translator.Mobile_Personalization_HideWinoAccount, nameof(p.IsWinoAccountButtonHidden),
+                s => s.IsWinoAccountButtonHidden, (s, v) => s.IsWinoAccountButtonHidden = v));
     }
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -98,17 +74,47 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
         return Task.CompletedTask;
     }
 
-    /// <summary>One app mode row: its switch, and the description and enabled state that follow the accounts.</summary>
-    private UIView AppModeCard(AppModeOptionViewModel option)
+    /// <summary>The accent detail page: the system-accent switch and the swatches under it.</summary>
+    private void BuildAccent()
     {
-        var card = Card(option.Title, option.Description, option.Icon,
-            Bind.Switch(option, nameof(option.IsShown), s => s.IsShown, (s, v) => s.IsShown = v, option.Title));
-        Bind.Bind(option, nameof(option.Description), s => s.Description, description => card.Description = description);
-        Bind.Bind(option, nameof(option.CanToggle), s => s.CanToggle, canToggle => card.IsEnabled = canToggle);
-        return card;
+        var swatches = new WinoColorSwatchPicker { Colors = AppearanceSettingsModel.AccentPalette };
+        Bind.Bind(_appearance, nameof(UIKitAppearanceModel.AccentHex), s => s.AccentHex, hex => swatches.SelectedHex = hex);
+        EventHandler<string> picked = (_, hex) => _appearance.AccentHex = hex;
+        swatches.SelectionChanged += picked;
+        Bindings.Own(new ActionDisposable(() => swatches.SelectionChanged -= picked));
+
+        AddSection(null, null, Bind.SwitchRow(_appearance, Translator.Mobile_Personalization_UseSystemAccent, nameof(UIKitAppearanceModel.UseSystemAccent),
+            s => s.UseSystemAccent, (s, v) => s.UseSystemAccent = v));
+        var colors = AddSection(null, null, new WinoSettingsRow(string.Empty) { Detail = swatches });
+        Bind.Enabled(colors, _appearance, nameof(UIKitAppearanceModel.UseSystemAccent), s => !s.UseSystemAccent);
     }
 
-    /// <summary>Shows the current theme's name and preview on the gallery card.</summary>
+    /// <summary>The app modes detail page: one switch per mode; a mode no account provides keeps a second line and is off.</summary>
+    private void BuildAppModes()
+    {
+        var vm = ViewModel;
+        AddSection(null, Translator.Mobile_AppModes_Footer, vm.AppModeOptions.Select(AppModeRow).ToArray());
+    }
+
+    private WinoSettingsRow AppModeRow(AppModeOptionViewModel option)
+    {
+        var row = Bind.SwitchRow(option, option.Title, nameof(option.IsShown), s => s.IsShown, (s, v) => s.IsShown = v);
+        Bind.Bind(option, nameof(option.CanToggle), s => s.CanToggle, canToggle =>
+        {
+            row.IsRowEnabled = canToggle;
+            row.Subtitle = canToggle ? null : Translator.Mobile_AppModes_NoAccount;
+        });
+        return row;
+    }
+
+    /// <summary>"3 of 4": the number of modes shown on the Personalization row.</summary>
+    private string AppModesCount()
+    {
+        var options = ViewModel.AppModeOptions;
+        return string.Format(Translator.Mobile_Personalization_ModesCount, options.Count(option => option.IsShown), options.Count);
+    }
+
+    /// <summary>Shows the current theme's name on the Application themes row.</summary>
     private async Task RefreshCurrentThemeAsync()
     {
         try
@@ -118,8 +124,7 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
             var current = themes.FirstOrDefault(theme => theme.Id == currentId) ?? themes.FirstOrDefault();
             await Dispatcher.ExecuteOnUIThread(() =>
             {
-                _currentThemeName.Text = current?.ThemeName ?? string.Empty;
-                _currentThemePreview.Show(current);
+                if (_themesRow is { } row) row.Value = current?.ThemeName;
             });
         }
         catch (Exception exception) { ReportError(exception); }
