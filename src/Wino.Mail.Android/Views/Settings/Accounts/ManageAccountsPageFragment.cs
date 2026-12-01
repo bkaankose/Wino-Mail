@@ -44,13 +44,12 @@ public sealed class ManageAccountsPageFragment : SettingsPageFragment<AccountMan
         // Purchase entry points exist only where the platform sells (IPlatformCapabilities.Purchases, in the ViewModel).
         Bind.Visible(Add(Group(null, PurchaseCard())), vm, nameof(vm.IsPurchasePanelVisible), s => s.IsPurchasePanelVisible);
 
-        // Windows list header: Create account group and Reorder, above the accounts.
-        var merge = CommandCard(Translator.SettingsLinkAccounts_Title, Translator.SettingsLinkAccounts_Description, WinoIconGlyph.PeopleLink, vm.CreateAccountGroupCommand);
-        var reorder = CommandCard(Translator.SettingsReorderAccounts_Title, Translator.SettingsReorderAccounts_Description, WinoIconGlyph.ArrowSort, vm.ReorderAccountsCommand);
-        Bind.Visible(Add(Group(null, merge, reorder)), vm, nameof(vm.HasAccountsDefined), s => s.HasAccountsDefined);
+        _accounts = Add(Group(null));
+        _merged = Add(Group(Translator.Mobile_Accounts_Groups));
+        _merged.Footer = Translator.Mobile_Accounts_GroupsFooter;
 
-        _accounts = Add(Group(Translator.SettingsManageAccountSettings_Title));
-        _merged = Add(Group(Translator.AccountManagement_GroupsHeader));
+        var reorder = ActionCard(Translator.Mobile_Accounts_Reorder, vm.ReorderAccountsCommand);
+        Bind.Visible(Add(Group(null, reorder)), vm, nameof(vm.HasAccountsDefined), s => s.HasAccountsDefined);
         _empty = Add(Text(Translator.SettingsNoAccountSetupMessage, WinoTextStyle.BodySecondary));
 
         Bindings.Own(new ActionDisposable(() => _rowScope?.Dispose()));
@@ -117,6 +116,7 @@ public sealed class ManageAccountsPageFragment : SettingsPageFragment<AccountMan
             }
         }
 
+        _merged.Add(ActionCard(Translator.Mobile_Accounts_CreateGroup, VM.CreateAccountGroupCommand));
         _accounts.Visibility = _accounts.RowCount == 0 ? ViewStates.Gone : ViewStates.Visible;
         _merged.Visibility = _merged.RowCount == 0 ? ViewStates.Gone : ViewStates.Visible;
         _empty.Visibility = VM.Accounts.Count > 0 ? ViewStates.Gone : ViewStates.Visible;

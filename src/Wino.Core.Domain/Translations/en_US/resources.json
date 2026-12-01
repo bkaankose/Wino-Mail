@@ -5421,8 +5421,6 @@
   "Android_NotificationChannel_Calendar": "Calendar reminders",
   "Android_NotificationChannel_CalendarDescription": "Reminders for upcoming events",
   "Android_NotificationSettings_System_Title": "Sounds and vibration",
-  "Android_NotificationSettings_System_Description": "Android sets the sound and vibration of each notification type. Open the system settings to change them.",
-  "Android_NotificationSettings_System_Button": "Open system settings",
   "Android_NotificationChannel_Account": "Account alerts",
   "Android_NotificationChannel_AccountDescription": "Accounts that need you to sign in again, and test notifications",
   "Android_NotificationChannel_Background": "Sending changes",

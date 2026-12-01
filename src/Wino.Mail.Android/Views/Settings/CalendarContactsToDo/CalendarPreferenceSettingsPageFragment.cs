@@ -33,44 +33,44 @@ public sealed class CalendarPreferenceSettingsPageFragment : SettingsPageFragmen
     {
         var vm = VM;
 
-        var modeDescription = Text(string.Empty, WinoTextStyle.Description);
         var modePopup = Bind.PopUp<CalendarPreferenceSettingsPageViewModel, CalendarEventDisplayModeOption>(vm, s => s.EventDisplayModeOptions, option => option.DisplayName,
             nameof(vm.SelectedEventDisplayModeOption), s => s.SelectedEventDisplayModeOption, (s, v) => s.SelectedEventDisplayModeOption = v);
-        Bind.Bind(vm, nameof(vm.SelectedEventDisplayModeOption), s => s.SelectedEventDisplayModeOption?.Description, text => modeDescription.Text = text ?? string.Empty);
-        var overlapCard = Card(Translator.CalendarSettings_OverlappingEvents_Header, null);
-        overlapCard.BottomContent = Stack(Resource.Dimension.wino_space_s, modePopup, modeDescription);
-        var overlap = new WinoSettingsExpander(Ctx, Translator.CalendarSettings_Overlap_Header, Translator.CalendarSettings_Overlap_Description, isExpanded: true);
-        overlap.Add(overlapCard);
-
         var preview = new OverlapPreviewView(Ctx);
         Bind.Bind(vm, nameof(vm.OverlapPreviewItems), s => s.OverlapPreviewItems, items => preview.Items = items);
-        var previewCard = Card(Translator.CalendarSettings_Overlap_Preview, Translator.CalendarSettings_Overlap_PreviewDescription);
-        previewCard.BottomContent = preview;
+        var overlapping = AddGroup(Translator.Mobile_CalendarPrefs_Overlapping,
+            StackedCard(Translator.Mobile_CalendarPrefs_Layout, null, WinoIconGlyph.None, modePopup),
+            preview);
+        Bind.Bind(vm, nameof(vm.SelectedEventDisplayModeOption), s => s.SelectedEventDisplayModeOption?.Description, text => overlapping.Footer = text);
 
-        var sync = StackedCard(Translator.CalendarSettings_SyncInterval_Title, Translator.CalendarSettings_SyncInterval_Description, WinoIconGlyph.Sync,
-            Row(Bind.Stepper(vm, nameof(vm.CalendarSyncIntervalMinutes), s => s.CalendarSyncIntervalMinutes, (s, v) => s.CalendarSyncIntervalMinutes = v, 1, 1440,
-                accessibilityLabel: Translator.CalendarSettings_SyncInterval_Title)));
+        if (vm.IsSyncIntervalAvailable)
+        {
+            var sync = StackedCard(Translator.CalendarSettings_SyncInterval_Title, null, WinoIconGlyph.Sync,
+                Row(Bind.Stepper(vm, nameof(vm.CalendarSyncIntervalMinutes), s => s.CalendarSyncIntervalMinutes, (s, v) => s.CalendarSyncIntervalMinutes = v, 1, 1440,
+                    accessibilityLabel: Translator.CalendarSettings_SyncInterval_Title)));
+            AddGroup(null, sync);
+        }
 
         var startupPopup = Bind.PopUp<CalendarPreferenceSettingsPageViewModel, MailAccount>(vm, s => s.CalendarStartupAccounts.ToList(),
             account => string.IsNullOrWhiteSpace(account.Name) ? account.DisplayAddress ?? string.Empty : $"{account.Name} — {account.DisplayAddress}",
             nameof(vm.SelectedCalendarStartupAccount), s => s.SelectedCalendarStartupAccount, (s, v) => s.SelectedCalendarStartupAccount = v,
             itemsCollection: vm.CalendarStartupAccounts);
-        var startup = Stack(Resource.Dimension.wino_space_xs, Caption(Translator.CalendarSettings_StartupAccount_Header), Text(Translator.CalendarSettings_StartupAccount_Description, WinoTextStyle.Description), startupPopup);
+        var startup = StackedCard(Translator.Mobile_CalendarPrefs_StartupAccount, null, WinoIconGlyph.None, startupPopup);
         Bind.Visible(startup, vm, nameof(vm.ShouldShowCalendarStartupAccount), s => s.ShouldShowCalendarStartupAccount);
-        var grouping = Card(Translator.CalendarSettings_AccountGrouping_Header, Translator.CalendarSettings_AccountGrouping_Description, WinoIconGlyph.Folder,
-            Bind.Switch(vm, nameof(vm.IsCalendarAccountsGrouped), s => s.IsCalendarAccountsGrouped, (s, v) => s.IsCalendarAccountsGrouped = v, Translator.CalendarSettings_AccountGrouping_Header));
-        grouping.BottomContent = startup;
+        var grouping = Expander(Translator.Mobile_CalendarPrefs_GroupByAccount, null, WinoIconGlyph.Folder,
+            Bind.Switch(vm, nameof(vm.IsCalendarAccountsGrouped), s => s.IsCalendarAccountsGrouped, (s, v) => s.IsCalendarAccountsGrouped = v, Translator.Mobile_CalendarPrefs_GroupByAccount),
+            startup);
+        AddGroup(Translator.Mobile_CalendarPrefs_Calendars, grouping).Footer = Translator.Mobile_CalendarPrefs_StartupFooter;
 
         var behavior = Bind.PopUp<CalendarPreferenceSettingsPageViewModel, CalendarNewEventBehaviorOption>(vm, s => s.NewEventBehaviorOptions.ToList(), option => option.DisplayText,
             nameof(vm.SelectedNewEventBehaviorOption), s => s.SelectedNewEventBehaviorOption, (s, v) => s.SelectedNewEventBehaviorOption = v, itemsCollection: vm.NewEventBehaviorOptions);
         var calendar = Bind.PopUp<CalendarPreferenceSettingsPageViewModel, AccountCalendarViewModel>(vm, s => s.AvailableNewEventCalendars.ToList(),
             item => $"{item.Name} — {item.Account?.DisplayAddress}",
             nameof(vm.SelectedNewEventCalendar), s => s.SelectedNewEventCalendar, (s, v) => s.SelectedNewEventCalendar = v, itemsCollection: vm.AvailableNewEventCalendars);
-        Bind.Visible(calendar, vm, nameof(vm.ShouldShowSpecificNewEventCalendar), s => s.ShouldShowSpecificNewEventCalendar);
-        var newEvent = StackedCard(Translator.CalendarSettings_NewEventBehavior_Header, Translator.CalendarSettings_NewEventBehavior_Description, WinoIconGlyph.Calendar,
-            Stack(Resource.Dimension.wino_space_s, behavior, calendar));
-
-        AddGroup(null, overlap, previewCard, vm.IsSyncIntervalAvailable ? sync : null, grouping, newEvent);
+        var calendarCard = StackedCard(Translator.Mobile_CalendarPrefs_Calendar, null, WinoIconGlyph.None, calendar);
+        Bind.Visible(calendarCard, vm, nameof(vm.ShouldShowSpecificNewEventCalendar), s => s.ShouldShowSpecificNewEventCalendar);
+        AddGroup(Translator.Mobile_CalendarPrefs_NewEvents,
+            StackedCard(Translator.Mobile_CalendarPrefs_NewEventButton, null, WinoIconGlyph.Calendar, behavior),
+            calendarCard);
     }
 
     /// <summary>

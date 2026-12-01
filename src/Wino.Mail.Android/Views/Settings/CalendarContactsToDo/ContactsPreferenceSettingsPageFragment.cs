@@ -19,17 +19,22 @@ public sealed class ContactsPreferenceSettingsPageFragment : SettingsPageFragmen
             nameof(vm.SelectedDestinationBehavior), s => s.SelectedDestinationBehavior, (s, v) => s.SelectedDestinationBehavior = v);
         var destination = Bind.PopUp<ContactsPreferenceSettingsPageViewModel, ContactDestinationPreferenceOption>(vm, s => s.Destinations.ToList(), o => o.DisplayText,
             nameof(vm.SelectedDestination), s => s.SelectedDestination, (s, v) => s.SelectedDestination = v, itemsCollection: vm.Destinations);
-        Bind.Visible(destination, vm, nameof(vm.ShouldShowSpecificDestination), s => s.ShouldShowSpecificDestination);
+        var destinationCard = StackedCard(Translator.Mobile_People_AddressBook, null, WinoIconGlyph.None, destination);
+        Bind.Visible(destinationCard, vm, nameof(vm.ShouldShowSpecificDestination), s => s.ShouldShowSpecificDestination);
 
         AddGroup(null,
-            StackedCard(Translator.PeopleSettings_NewContacts_Header, Translator.PeopleSettings_NewContacts_Description, WinoIconGlyph.Add, Stack(Resource.Dimension.wino_space_s, behavior, destination)),
-            StackedCard(Translator.PeopleSettings_NameDisplay_Header, Translator.PeopleSettings_NameDisplay_Description, WinoIconGlyph.Person,
+            StackedCard(Translator.Mobile_People_SaveNewContacts, null, WinoIconGlyph.Add, behavior),
+            destinationCard);
+
+        AddGroup(null,
+            StackedCard(Translator.Mobile_People_NameOrder, null, WinoIconGlyph.Person,
                 Bind.PopUp<ContactsPreferenceSettingsPageViewModel, ContactNameDisplayOption>(vm, s => s.NameDisplayOptions.ToList(), o => o.DisplayText,
                     nameof(vm.SelectedNameDisplay), s => s.SelectedNameDisplay, (s, v) => s.SelectedNameDisplay = v)),
-            StackedCard(Translator.PeopleSettings_Sort_Header, Translator.PeopleSettings_Sort_Description, WinoIconGlyph.ArrowSort,
+            StackedCard(Translator.Mobile_People_SortBy, null, WinoIconGlyph.ArrowSort,
                 Bind.PopUp<ContactsPreferenceSettingsPageViewModel, ContactSortOption>(vm, s => s.SortOptions.ToList(), o => o.DisplayText,
-                    nameof(vm.SelectedSort), s => s.SelectedSort, (s, v) => s.SelectedSort = v)),
-            StackedCard(Translator.PeopleSettings_SuggestedRecipients_Header, Translator.PeopleSettings_SuggestedRecipients_Description, WinoIconGlyph.History,
-                Row(Bind.Button(Translator.PeopleSettings_SuggestedRecipients_Clear, vm.ClearSuggestedRecipientsCommand))));
+                    nameof(vm.SelectedSort), s => s.SelectedSort, (s, v) => s.SelectedSort = v)));
+
+        var suggested = AddGroup(null, ActionCard(Translator.Mobile_People_ClearSuggested, vm.ClearSuggestedRecipientsCommand));
+        suggested.Footer = Translator.Mobile_People_Footer;
     }
 }

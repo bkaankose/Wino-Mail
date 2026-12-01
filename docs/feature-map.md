@@ -634,6 +634,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Choose which accounts and folders count toward the app icon badge ("Include in app icon badge", "Configure"). "Open unread badge location on launch" opens the counted folder when you launch the app.
 - **Where:**
   - All platforms: Settings > Mail > Unread badges.
+  - Android: the account switches are under "Count on app icon", and each account has its own page for its counts.
   - Windows taskbar and Mac Dock: open-on-launch works there only.
   - Linux: the badge rows are hidden.
 - **Needs:** Nothing.
@@ -965,6 +966,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - All platforms: Settings > General > Notifications.
   - macOS: also the menu bar companion > "Snooze notifications".
+  - Android: "Snooze" is one menu under Pause (Off, then the presets). "Quiet hours" opens its own page, where the switch turns the window on and off.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/NotificationSettingsPage.xaml`
 
