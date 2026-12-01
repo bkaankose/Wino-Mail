@@ -1,10 +1,10 @@
-using System.Net;
 using CoreGraphics;
 using Foundation;
 using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Editor;
 using Wino.Mail.Rendering;
 using EngineMailView = Wino.Tuval.UIKit.MailView;
@@ -167,7 +167,7 @@ public sealed partial class EventDetailsPageViewController
     {
         await _readerReady;
         if (version != _descriptionVersion || _readerDisposed || _descriptionReader is not { } reader) return;
-        string document = html.Contains('<') ? html : $"<p>{WebUtility.HtmlEncode(html).Replace("\n", "<br>")}</p>";
+        string document = CalendarDescriptionHtml.ToHtml(html);
         await reader.RenderAsync(new HtmlMailReaderRequest(document, RemoteContentPolicy.ImagesAndFontsAllowed));
         UpdateDescriptionHeight();
     }
