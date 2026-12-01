@@ -1,4 +1,6 @@
+using CoreGraphics;
 using UIKit;
+using Wino.Core.Domain.Enums;
 using Wino.Presentation.UIKit;
 
 namespace Wino.Mail.Controls.UIKit.Settings;
@@ -76,6 +78,23 @@ public static class WinoSettingsStyle
     public static UIFont PageTitle => WinoStyle.Scaled(28, UIFontWeight.Bold);
     public static UIFont CardTitle => Body;
     public static UIFont CardDescription => Footnote;
+
+    /// <summary>A 29 pt root icon: the glyph in white on a rounded tile of its family colour.</summary>
+    public static UIImage TileImage(WinoIconGlyph glyph, UIColor tile, double size = TileSize)
+    {
+        var format = UIGraphicsImageRendererFormat.DefaultFormat;
+        format.Opaque = false;
+        var renderer = new UIGraphicsImageRenderer(new CGSize(size, size), format);
+        return renderer.CreateImage(context =>
+        {
+            var bounds = new CGRect(0, 0, size, size);
+            tile.SetFill();
+            UIBezierPath.FromRoundedRect(bounds, (nfloat)TileRadius).Fill();
+            var glyphSize = size * 0.62;
+            var glyphImage = WinoIcons.Image(glyph, glyphSize, OnTile);
+            glyphImage.Draw(new CGRect((size - glyphSize) / 2, (size - glyphSize) / 2, glyphSize, glyphSize));
+        });
+    }
 
     // Existing names still read by the settings controls until every page is on the row components.
     public const double CardMinHeight = RowMinHeight;

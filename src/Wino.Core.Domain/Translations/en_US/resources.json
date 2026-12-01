@@ -6623,5 +6623,7 @@
   "Mobile_Accounts_Groups": "Account groups",
   "Mobile_Accounts_GroupsFooter": "A group shares one name, color and icon.",
   "Mobile_Accounts_CreateGroup": "Create account group",
-  "Mobile_Accounts_Reorder": "Reorder accounts"
+  "Mobile_Accounts_Reorder": "Reorder accounts",
+  "Mobile_Settings_Value_SignIn": "Sign in",
+  "Mobile_Settings_Value_Active": "Active"
 }
