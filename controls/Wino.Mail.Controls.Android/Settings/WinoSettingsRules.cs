@@ -72,6 +72,16 @@ public static class WinoSettingsRules
         return null;
     }
 
+    /// <summary>The summary of a row that opens an expander's page: Off while its switch is off, else its description, else its values.</summary>
+    public static string? SummaryOf(WinoSettingsExpander expander)
+    {
+        var header = expander.HeaderCard.Content;
+        if (WinoSettingsControls.KindOf(header) == WinoSettingsControlKind.Toggle && WinoSettingsControls.ToggleOf(header) is { Checked: false })
+            return Translator.Android_Settings_Off;
+        if (expander.HeaderCard.Description is { Length: > 0 } description) return description;
+        return ValueOf(expander);
+    }
+
     /// <summary>
     /// The value of an expander row: Off while its header switch is off, else the values of its first two pickers or
     /// steppers ("Roboto · 15"), else On when it has a switch.

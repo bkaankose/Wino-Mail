@@ -319,7 +319,7 @@ public sealed class WinoSettingsRow : LinearLayout
                 tap = () => WinoSettingsNavigation.Open(this, _source);
                 break;
             case WinoSettingsRowKind.Push:
-                value = isExpander && _source is WinoSettingsExpander expander ? WinoSettingsRules.ValueOf(expander) : WinoSettingsRules.PushValueOf(card);
+                value = isExpander && _source is WinoSettingsExpander expander ? WinoSettingsRules.SummaryOf(expander) : WinoSettingsRules.PushValueOf(card);
                 chevron = true;
                 tap = () => WinoSettingsNavigation.Open(this, _source);
                 break;

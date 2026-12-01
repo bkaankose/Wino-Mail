@@ -49,106 +49,156 @@ public sealed class NotificationSettingsPageFragment : SettingsPageFragment<Noti
         Bind.Visible(quietTime, vm, nameof(vm.IsSystemQuietTimeActive), s => s.IsSystemQuietTimeActive);
         Add(quietTime);
 
+        Intro(WinoSettingsArt.Push, Translator.NotificationSettings_PushRelay_Title, Translator.Mobile_Notifications_LiveText,
+            vm.IsPushRelaySignInRequired ? Array.Empty<string>() : new[] { Translator.Mobile_Notifications_Connected });
+
         if (vm.IsPushRelaySectionVisible)
             AddInstantPush();
 
-        // Snooze: a regular card; the switch stays trailing, the preset dropdown sits under the text. While notifications
-        // are held, the status shows at the top of the page instead.
-        var snoozeSwitch = WinoMaterialAccent.Tint(new MaterialSwitch(Ctx) { ContentDescription = Translator.NotificationSettings_SnoozeAll });
-        Bind.Bind(vm, nameof(vm.IsSnoozed), s => s.IsSnoozed, value => { if (snoozeSwitch.Checked != value) snoozeSwitch.Checked = value; });
-        Bind.Views.Click(snoozeSwitch, () =>
-        {
-            if (snoozeSwitch.Checked == vm.IsSnoozed) return;
-            if (snoozeSwitch.Checked) vm.StartSnoozeCommand.Execute(vm.SelectedSnoozePreset?.Value ?? NotificationSnoozePreset.UntilTurnedBackOn);
-            else vm.EndSnoozeCommand.Execute(null);
-        });
-        var presets = Bind.PopUp<NotificationSettingsPageViewModel, SnoozePresetOption>(vm, s => s.SnoozePresets, option => option.DisplayText,
-            nameof(vm.SelectedSnoozePreset), s => s.SelectedSnoozePreset, (s, v) => s.StartSnoozeCommand.Execute(v.Value));
-        var snooze = Card(Translator.NotificationSettings_Snooze_Title, Translator.NotificationSettings_Snooze_ActiveDescription, WinoIconGlyph.AlertOff, snoozeSwitch);
-        snooze.BottomContent = presets;
-        AddGroup(null, snooze);
+        AddGroup(Translator.Mobile_Notifications_Pause, SnoozeCard(vm), QuietHoursExpander(vm, p));
 
-        // Quiet hours.
-        static bool QuietOn(IPreferencesService s) => s.AreQuietHoursEnabled;
-        _days = new LinearLayout(Ctx) { Orientation = Orientation.Horizontal };
-        Bindings.Own(new ActionDisposable(() => _dayScope?.Dispose()));
-        Bind.Collection(vm.QuietHoursDayToggles, RebuildDays);
-        // Two time rows on the detail page ("Quiet from", "to"), each opening the time picker.
-        var hours = Row(
-            Bind.TimePicker(p, nameof(p.QuietHoursStart), s => s.QuietHoursStart, (s, v) => { s.QuietHoursStart = v; vm.UpdateQuietHoursSummary(); }, Translator.NotificationSettings_QuietHours_From_Title),
-            Bind.TimePicker(p, nameof(p.QuietHoursEnd), s => s.QuietHoursEnd, (s, v) => { s.QuietHoursEnd = v; vm.UpdateQuietHoursSummary(); }, Translator.NotificationSettings_QuietHours_To));
-        var quiet = Expander(Translator.NotificationSettings_QuietHours_Title, null, WinoIconGlyph.Clock,
-            Bind.Switch(p, nameof(p.AreQuietHoursEnabled), QuietOn, (s, v) => { s.AreQuietHoursEnabled = v; vm.UpdateQuietHoursSummary(); }, Translator.NotificationSettings_QuietHours_Title),
-            Bind.Enabled(StackedCard(Translator.NotificationSettings_QuietHours_From_Title, Translator.NotificationSettings_QuietHours_From_Description, WinoIconGlyph.None, hours), p, nameof(p.AreQuietHoursEnabled), QuietOn),
-            Bind.Enabled(StackedCard(Translator.NotificationSettings_QuietHours_Days_Title, Translator.NotificationSettings_QuietHours_Days_Description, WinoIconGlyph.None, _days), p, nameof(p.AreQuietHoursEnabled), QuietOn));
-        Bind.Bind(vm, nameof(vm.QuietHoursSummary), s => s.QuietHoursSummary, text => quiet.HeaderCard.Description = text);
+        AddGroup(Translator.Mobile_Notifications_NotifyAbout, MailExpander(vm, p), CalendarExpander(vm, p), TasksExpander(vm, p));
 
-        // Mail.
-        var mail = Expander(Translator.NotificationSettings_Mail_Title, null, WinoIconGlyph.Mail,
-            Bind.Switch(p, nameof(p.AreNewMailNotificationsEnabled), s => s.AreNewMailNotificationsEnabled, (s, v) => { s.AreNewMailNotificationsEnabled = v; vm.UpdateSectionSummaries(); }, Translator.NotificationSettings_Mail_Title),
-            StackedCard(Translator.NotificationSettings_Mail_Scope_Title, Translator.NotificationSettings_Mail_Scope_Description, WinoIconGlyph.None,
-                OptionPopUp(Bind, vm, s => s.ScopeOptions, nameof(vm.SelectedMailScope), s => s.SelectedMailScope, (s, v) => s.SelectedMailScope = v)),
-            StackedCard(Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description, WinoIconGlyph.None,
-                OptionPopUp(Bind, vm, s => s.ContentOptions, nameof(vm.SelectedMailContent), s => s.SelectedMailContent, (s, v) => s.SelectedMailContent = v)),
-            StackedCard(Translator.NotificationSettings_Mail_FirstAction_Title, Translator.NotificationSettings_Mail_FirstAction_Description, WinoIconGlyph.None,
-                OptionPopUp(Bind, vm, s => s.MailActionOptions, nameof(vm.SelectedFirstAction), s => s.SelectedFirstAction, (s, v) => s.SelectedFirstAction = v)),
-            StackedCard(Translator.NotificationSettings_Mail_SecondAction_Title, Translator.NotificationSettings_Mail_SecondAction_Description, WinoIconGlyph.None,
-                OptionPopUp(Bind, vm, s => s.MailActionOptions, nameof(vm.SelectedSecondAction), s => s.SelectedSecondAction, (s, v) => s.SelectedSecondAction = v)));
-        Bind.Bind(vm, nameof(vm.MailSummary), s => s.MailSummary, text => mail.HeaderCard.Description = text);
-
-        // Calendar.
-        var calendar = Expander(Translator.NotificationSettings_Calendar_Title, null, WinoIconGlyph.Calendar,
-            Bind.Switch(p, nameof(p.AreCalendarRemindersEnabled), s => s.AreCalendarRemindersEnabled, (s, v) => { s.AreCalendarRemindersEnabled = v; vm.UpdateSectionSummaries(); }, Translator.NotificationSettings_Calendar_Title),
-            StackedCard(Translator.CalendarSettings_DefaultReminder_Header, Translator.CalendarSettings_DefaultReminder_Description, WinoIconGlyph.None,
-                Bind.PopUp(vm, vm.ReminderOptions, nameof(vm.SelectedReminderIndex), s => s.SelectedReminderIndex, (s, v) => s.SelectedReminderIndex = v)),
-            StackedCard(Translator.CalendarSettings_DefaultSnoozeDuration_Header, Translator.CalendarSettings_DefaultSnoozeDuration_Description, WinoIconGlyph.None,
-                Bind.PopUp(vm, vm.CalendarSnoozeOptions, nameof(vm.SelectedCalendarSnoozeIndex), s => s.SelectedCalendarSnoozeIndex, (s, v) => s.SelectedCalendarSnoozeIndex = v)));
-        Bind.Bind(vm, nameof(vm.CalendarSummary), s => s.CalendarSummary, text => calendar.HeaderCard.Description = text);
-
-        // Tasks.
-        var tasks = Expander(Translator.NotificationSettings_Tasks_Title, null, WinoIconGlyph.TaskList,
-            Bind.Switch(p, nameof(p.AreTaskRemindersEnabled), s => s.AreTaskRemindersEnabled, (s, v) => { s.AreTaskRemindersEnabled = v; vm.UpdateSectionSummaries(); }, Translator.NotificationSettings_Tasks_Title),
-            StackedCard(Translator.NotificationSettings_Tasks_Timing_Title, Translator.NotificationSettings_Tasks_Timing_Description, WinoIconGlyph.None,
-                OptionPopUp(Bind, vm, s => s.TaskReminderTimingOptions, nameof(vm.SelectedTaskReminderTiming), s => s.SelectedTaskReminderTiming, (s, v) => s.SelectedTaskReminderTiming = v)),
-            StackedCard(Translator.NotificationSettings_Tasks_Snooze_Title, Translator.NotificationSettings_Tasks_Snooze_Description, WinoIconGlyph.None,
-                Bind.PopUp(vm, vm.TaskSnoozeOptions, nameof(vm.SelectedTaskSnoozeIndex), s => s.SelectedTaskSnoozeIndex, (s, v) => s.SelectedTaskSnoozeIndex = v)));
-        Bind.Bind(vm, nameof(vm.TaskSummary), s => s.TaskSummary, text => tasks.HeaderCard.Description = text);
-
-        AddGroup(null, quiet, mail, calendar, tasks);
-
-        // Sounds: Android keeps them per notification channel, so the system settings own them.
-        AddGroup(null, StackedCard(Translator.Android_NotificationSettings_System_Title, Translator.Android_NotificationSettings_System_Description, WinoIconGlyph.None,
-            Row(Bind.Button(Translator.Android_NotificationSettings_System_Button, OpenSystemNotificationSettings))));
-
-        // Per-account overrides.
-        _accounts = Add(new WinoSettingsGroup(Ctx, Translator.NotificationSettings_Accounts_Title, Translator.NotificationSettings_Accounts_Description));
+        _accounts = Add(new WinoSettingsGroup(Ctx, Translator.Mobile_Notifications_Accounts, Translator.Mobile_Notifications_AccountsFooter));
         Bindings.Own(new ActionDisposable(() => _accountScope?.Dispose()));
         Bind.Collection(vm.Accounts, RebuildAccounts);
 
-        AddGroup(null, StackedCard(Translator.NotificationSettings_Reset_Title, Translator.NotificationSettings_Reset_Description, WinoIconGlyph.ArrowReset,
-            Row(Bind.Button(Translator.NotificationSettings_Reset_Title, ResetAsync))));
+        AddGroup(null, NavigationCard(Translator.Android_NotificationSettings_System_Title, null, WinoIconGlyph.None, OpenSystemNotificationSettings));
+
+        AddGroup(null, ActionCard(Translator.Mobile_Notifications_Reset, ResetAsync));
 
         StartSnoozeRefresh();
     }
 
     /// <summary>
-    /// Instant push (Windows NotificationSettingsPage). Android is always on, so the card has no switch: its description
-    /// counts the watched mailboxes, and the bars under it show only what needs attention. Android keeps the test push,
-    /// which needs an FCM token the desktop heads do not have.
+    /// Snooze as one menu (design ChoiceRow): Off, then the presets. Choosing starts or ends the snooze at once. The menu's
+    /// anchor is not drawn; it carries the choice for the row.
+    /// </summary>
+    private WinoSettingsCard SnoozeCard(NotificationSettingsPageViewModel vm)
+    {
+        var presets = vm.SnoozePresets;
+        var items = new List<string> { Translator.Android_Settings_Off };
+        items.AddRange(presets.Select(preset => preset.DisplayText));
+        int Selected()
+        {
+            if (!vm.IsSnoozed || vm.SelectedSnoozePreset is not { } selected) return 0;
+            for (int index = 0; index < presets.Count; index++)
+                if (presets[index].Value == selected.Value) return index + 1;
+            return 0;
+        }
+        void Choose(int index)
+        {
+            if (index <= 0) vm.EndSnoozeCommand.Execute(null);
+            else if (index <= presets.Count) vm.StartSnoozeCommand.Execute(presets[index - 1].Value);
+        }
+        var anchor = new MaterialButton(Ctx);
+        WinoSettingsControls.Register(anchor, WinoSettingsControlKind.Choice, () => items[Selected()], new WinoSettingsChoice(() => items, Selected, Choose));
+        Bind.Bind(vm, nameof(vm.IsSnoozed), s => s.IsSnoozed, _ => anchor.Text = items[Selected()]);
+        return Card(Translator.Mobile_Notifications_Snooze, null, WinoIconGlyph.AlertOff, anchor);
+    }
+
+    /// <summary>Quiet hours: a switch whose page holds the two times and the days (design quiet-hours, main switch).</summary>
+    private WinoSettingsExpander QuietHoursExpander(NotificationSettingsPageViewModel vm, IPreferencesService p)
+    {
+        static bool QuietOn(IPreferencesService s) => s.AreQuietHoursEnabled;
+        _days = new LinearLayout(Ctx) { Orientation = Orientation.Horizontal };
+        Bindings.Own(new ActionDisposable(() => _dayScope?.Dispose()));
+        Bind.Collection(vm.QuietHoursDayToggles, RebuildDays);
+        var quiet = Expander(Translator.NotificationSettings_QuietHours_Title, null, WinoIconGlyph.Clock,
+            Bind.Switch(p, nameof(p.AreQuietHoursEnabled), QuietOn, (s, v) => { s.AreQuietHoursEnabled = v; vm.UpdateQuietHoursSummary(); }, Translator.NotificationSettings_QuietHours_Title),
+            Bind.Enabled(Card(Translator.Mobile_QuietHours_From, null, WinoIconGlyph.None,
+                Bind.TimePicker(p, nameof(p.QuietHoursStart), s => s.QuietHoursStart, (s, v) => { s.QuietHoursStart = v; vm.UpdateQuietHoursSummary(); }, Translator.Mobile_QuietHours_From)), p, nameof(p.AreQuietHoursEnabled), QuietOn),
+            Bind.Enabled(Card(Translator.Mobile_QuietHours_To, null, WinoIconGlyph.None,
+                Bind.TimePicker(p, nameof(p.QuietHoursEnd), s => s.QuietHoursEnd, (s, v) => { s.QuietHoursEnd = v; vm.UpdateQuietHoursSummary(); }, Translator.Mobile_QuietHours_To)), p, nameof(p.AreQuietHoursEnabled), QuietOn),
+            Bind.Enabled(StackedCard(Translator.Mobile_QuietHours_Repeat, null, WinoIconGlyph.None, _days), p, nameof(p.AreQuietHoursEnabled), QuietOn));
+        quiet.OpensPage = true;
+        quiet.Intro = new WinoSettingsIntro(WinoSettingsArt.Moon, Translator.NotificationSettings_QuietHours_Title, Translator.Mobile_QuietHours_Text);
+        void Summarize() => quiet.HeaderCard.Description = p.AreQuietHoursEnabled ? vm.QuietHoursSummary : Translator.Android_Settings_Off;
+        Bind.Bind(vm, nameof(vm.QuietHoursSummary), s => s.QuietHoursSummary, _ => Summarize());
+        Bind.Bind(p, nameof(p.AreQuietHoursEnabled), s => s.AreQuietHoursEnabled, _ => Summarize());
+        Summarize();
+        return quiet;
+    }
+
+    /// <summary>New mail: a switch whose page holds what the notification shows and its two quick actions.</summary>
+    private WinoSettingsExpander MailExpander(NotificationSettingsPageViewModel vm, IPreferencesService p)
+    {
+        WinoSettingsExpander? mail = null;
+        void Summarize()
+        {
+            if (mail is null) return;
+            mail.HeaderCard.Description = p.AreNewMailNotificationsEnabled ? vm.SelectedMailScope?.DisplayText : Translator.Android_Settings_Off;
+        }
+        mail = Expander(Translator.NotificationSettings_Mail_Title, null, WinoIconGlyph.Mail,
+            Bind.Switch(p, nameof(p.AreNewMailNotificationsEnabled), s => s.AreNewMailNotificationsEnabled, (s, v) => { s.AreNewMailNotificationsEnabled = v; Summarize(); }, Translator.NotificationSettings_Mail_Title),
+            StackedCard(Translator.NotificationSettings_Mail_Scope_Title, null, WinoIconGlyph.None,
+                OptionPopUp(Bind, vm, s => s.ScopeOptions, nameof(vm.SelectedMailScope), s => s.SelectedMailScope, (s, v) => s.SelectedMailScope = v)),
+            StackedCard(Translator.NotificationSettings_Mail_Content_Title, null, WinoIconGlyph.None,
+                OptionPopUp(Bind, vm, s => s.ContentOptions, nameof(vm.SelectedMailContent), s => s.SelectedMailContent, (s, v) => s.SelectedMailContent = v)),
+            StackedCard(Translator.Mobile_NewMail_First, null, WinoIconGlyph.None,
+                OptionPopUp(Bind, vm, s => s.MailActionOptions, nameof(vm.SelectedFirstAction), s => s.SelectedFirstAction, (s, v) => s.SelectedFirstAction = v)),
+            StackedCard(Translator.Mobile_NewMail_Second, null, WinoIconGlyph.None,
+                OptionPopUp(Bind, vm, s => s.MailActionOptions, nameof(vm.SelectedSecondAction), s => s.SelectedSecondAction, (s, v) => s.SelectedSecondAction = v)));
+        mail.OpensPage = true;
+        mail.Footer = Translator.Mobile_NewMail_Footer;
+        Bind.Bind(vm, nameof(vm.SelectedMailScope), s => s.SelectedMailScope, _ => Summarize());
+        Summarize();
+        return mail;
+    }
+
+    /// <summary>Calendar reminders: a switch whose page holds the default reminder and snooze.</summary>
+    private WinoSettingsExpander CalendarExpander(NotificationSettingsPageViewModel vm, IPreferencesService p)
+    {
+        WinoSettingsExpander? calendar = null;
+        void Summarize()
+        {
+            if (calendar is not null) calendar.HeaderCard.Description = p.AreCalendarRemindersEnabled ? Translator.Android_Settings_On : Translator.Android_Settings_Off;
+        }
+        calendar = Expander(Translator.NotificationSettings_Calendar_Title, null, WinoIconGlyph.Calendar,
+            Bind.Switch(p, nameof(p.AreCalendarRemindersEnabled), s => s.AreCalendarRemindersEnabled, (s, v) => { s.AreCalendarRemindersEnabled = v; Summarize(); }, Translator.NotificationSettings_Calendar_Title),
+            StackedCard(Translator.CalendarSettings_DefaultReminder_Header, null, WinoIconGlyph.None,
+                Bind.PopUp(vm, vm.ReminderOptions, nameof(vm.SelectedReminderIndex), s => s.SelectedReminderIndex, (s, v) => s.SelectedReminderIndex = v)),
+            StackedCard(Translator.Mobile_Reminders_SnoozeFor, null, WinoIconGlyph.None,
+                Bind.PopUp(vm, vm.CalendarSnoozeOptions, nameof(vm.SelectedCalendarSnoozeIndex), s => s.SelectedCalendarSnoozeIndex, (s, v) => s.SelectedCalendarSnoozeIndex = v)));
+        calendar.OpensPage = true;
+        calendar.Footer = Translator.Mobile_Calendar_Footer;
+        Summarize();
+        return calendar;
+    }
+
+    /// <summary>To-do reminders: a switch whose page holds the reminder timing and snooze.</summary>
+    private WinoSettingsExpander TasksExpander(NotificationSettingsPageViewModel vm, IPreferencesService p)
+    {
+        WinoSettingsExpander? tasks = null;
+        void Summarize()
+        {
+            if (tasks is not null) tasks.HeaderCard.Description = p.AreTaskRemindersEnabled ? Translator.Android_Settings_On : Translator.Android_Settings_Off;
+        }
+        tasks = Expander(Translator.NotificationSettings_Tasks_Title, null, WinoIconGlyph.TaskList,
+            Bind.Switch(p, nameof(p.AreTaskRemindersEnabled), s => s.AreTaskRemindersEnabled, (s, v) => { s.AreTaskRemindersEnabled = v; Summarize(); }, Translator.NotificationSettings_Tasks_Title),
+            StackedCard(Translator.NotificationSettings_Tasks_Timing_Title, null, WinoIconGlyph.None,
+                OptionPopUp(Bind, vm, s => s.TaskReminderTimingOptions, nameof(vm.SelectedTaskReminderTiming), s => s.SelectedTaskReminderTiming, (s, v) => s.SelectedTaskReminderTiming = v)),
+            StackedCard(Translator.Mobile_Reminders_SnoozeFor, null, WinoIconGlyph.None,
+                Bind.PopUp(vm, vm.TaskSnoozeOptions, nameof(vm.SelectedTaskSnoozeIndex), s => s.SelectedTaskSnoozeIndex, (s, v) => s.SelectedTaskSnoozeIndex = v)));
+        tasks.OpensPage = true;
+        Summarize();
+        return tasks;
+    }
+
+    /// <summary>
+    /// Instant push (Windows NotificationSettingsPage). Android is always on, so the page has no switch: the group under the
+    /// test action says how many mailboxes are watched, and the bars under it show only what needs attention.
     /// </summary>
     private void AddInstantPush()
     {
         var vm = VM;
-        var card = Card(Translator.NotificationSettings_RealtimePush_Title, null, WinoIconGlyph.Flash);
-        Bind.Bind(vm, nameof(vm.InstantPushDescription), s => s.InstantPushDescription,
-            text => card.Description = string.IsNullOrEmpty(text) ? null : text);
-
-        var test = StackedCard(Translator.NotificationSettings_PushRelay_SendTest, null, WinoIconGlyph.Send,
-            Row(Bind.Button(Translator.NotificationSettings_PushRelay_SendTest, vm.SendPushTestCommand)));
-        Bind.Bind(vm, nameof(vm.PushRelayTestResultText), s => s.PushRelayTestResultText,
-            text => test.Description = string.IsNullOrEmpty(text) ? null : text);
+        var test = ActionCard(Translator.NotificationSettings_PushRelay_SendTest, vm.SendPushTestCommand);
         Bind.Visible(test, vm, nameof(vm.IsPushTestVisible), s => s.IsPushTestVisible);
-        AddGroup(null, card, test);
+        var group = AddGroup(null, test);
+        void UpdateFooter() => group.Footer = string.IsNullOrEmpty(vm.PushRelayTestResultText) ? vm.InstantPushDescription : vm.PushRelayTestResultText;
+        Bind.Bind(vm, nameof(vm.InstantPushDescription), s => s.InstantPushDescription, _ => UpdateFooter());
+        Bind.Bind(vm, nameof(vm.PushRelayTestResultText), s => s.PushRelayTestResultText, _ => UpdateFooter());
+        UpdateFooter();
 
         var signIn = InfoBar(WinoInfoBarSeverity.Informational, null, Translator.NotificationSettings_PushRelay_SignInRequired);
         Bind.Visible(signIn, vm, nameof(vm.IsPushRelaySignInRequired), s => s.IsPushRelaySignInRequired);
@@ -264,7 +314,7 @@ public sealed class NotificationSettingsPageFragment : SettingsPageFragment<Noti
         {
             static bool Overrides(AccountNotificationSettingsViewModel a) => a.AreOverrideFieldsEnabled;
             static bool Enabled(AccountNotificationSettingsViewModel a) => a.AreNotificationsEnabled;
-            var sources = new[] { Translator.NotificationSettings_Account_UseDefaults, Translator.NotificationSettings_Account_Customise };
+            var sources = new[] { Translator.NotificationSettings_Account_UseDefaults, Translator.Mobile_NotifyAccount_Custom };
             var expander = new WinoSettingsExpander(Ctx, account.Account.Name ?? string.Empty, account.AccountAddress, WinoIconGlyph.Person,
                 rows.Switch(account, nameof(account.AreNotificationsEnabled), Enabled, (a, v) => a.AreNotificationsEnabled = v, account.Account.Name));
             rows.Bind(account, nameof(account.StatusText), a => a.StatusText, text => expander.HeaderCard.Description = string.IsNullOrEmpty(text) ? account.AccountAddress : text);
@@ -287,6 +337,8 @@ public sealed class NotificationSettingsPageFragment : SettingsPageFragment<Noti
                 OptionPopUp(rows, account, a => a.QuietHoursOptions, nameof(account.SelectedQuietHoursStance), a => a.SelectedQuietHoursStance, (a, v) => a.SelectedQuietHoursStance = v)),
                 account, nameof(account.AreNotificationsEnabled), Enabled));
 
+            expander.OpensPage = true;
+            expander.Footer = Translator.Mobile_NotifyAccount_Footer;
             accounts.Add(expander);
         }
     }

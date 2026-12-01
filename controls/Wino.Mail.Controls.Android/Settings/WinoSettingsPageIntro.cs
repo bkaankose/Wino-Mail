@@ -6,6 +6,9 @@ using Wino.Presentation.Android;
 
 namespace Wino.Mail.Controls.Android.Settings;
 
+/// <summary>The text of a page intro: the illustration, the title and one sentence.</summary>
+public sealed record WinoSettingsIntro(WinoSettingsArt Art, string Title, string? Text);
+
 /// <summary>
 /// The intro at the top of a settings page that introduces a feature (design PageIntro, Android): an illustration banner on
 /// md-primary-container with 28 dp corners, then the feature's title and one sentence, left aligned. Optional status chips
@@ -13,6 +16,9 @@ namespace Wino.Mail.Controls.Android.Settings;
 /// </summary>
 public sealed class WinoSettingsPageIntro : LinearLayout
 {
+    private readonly TextView _heading;
+    private readonly TextView? _body;
+
     public WinoSettingsPageIntro(Context context, WinoSettingsArt art, string title, string? text, IReadOnlyList<string>? chips = null) : base(context)
     {
         Orientation = Orientation.Vertical;
@@ -33,7 +39,7 @@ public sealed class WinoSettingsPageIntro : LinearLayout
             TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_section_gap)
         });
 
-        var heading = WinoTokens.Style(new TextView(context) { Text = title }, WinoTextStyle.SettingsPageIntroTitle);
+        var heading = _heading = WinoTokens.Style(new TextView(context) { Text = title }, WinoTextStyle.SettingsPageIntroTitle);
         AndroidX.Core.View.ViewCompat.SetAccessibilityHeading(heading, true);
         AddView(heading, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
         {
@@ -42,13 +48,13 @@ public sealed class WinoSettingsPageIntro : LinearLayout
             TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_m)
         });
 
-        if (!string.IsNullOrWhiteSpace(text))
-            AddView(WinoTokens.Style(new TextView(context) { Text = text }, WinoTextStyle.SettingsRowValue), new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-            {
-                LeftMargin = inset + side,
-                RightMargin = inset,
-                TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs)
-            });
+        _body = WinoTokens.Style(new TextView(context) { Text = text }, WinoTextStyle.SettingsRowValue);
+        AddView(_body, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+        {
+            LeftMargin = inset + side,
+            RightMargin = inset,
+            TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs)
+        });
 
         if (chips is { Count: > 0 })
         {
@@ -71,5 +77,13 @@ public sealed class WinoSettingsPageIntro : LinearLayout
                 TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_s)
             });
         }
+    }
+
+    /// <summary>Replaces the title and the sentence (a page whose intro follows its state).</summary>
+    public void Update(string title, string? text)
+    {
+        _heading.Text = title;
+        _body.Text = text;
+        _body.Visibility = string.IsNullOrWhiteSpace(text) ? ViewStates.Gone : ViewStates.Visible;
     }
 }

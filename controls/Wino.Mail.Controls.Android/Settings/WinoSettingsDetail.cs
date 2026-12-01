@@ -35,9 +35,13 @@ public static class WinoSettingsDetailBuilder
             switch (source)
             {
                 case WinoSettingsExpander expander:
-                    description = expander.HeaderCard.Description;
+                    description = expander.Footer ?? (expander.OpensPage ? null : expander.HeaderCard.Description);
+                    if (expander.Intro is { } intro) _sections.Add(new WinoSettingsPageIntro(context, intro.Art, intro.Title, intro.Text));
                     if (WinoSettingsControls.KindOf(expander.HeaderCard.Content) == WinoSettingsControlKind.Toggle && expander.HeaderCard.Content is { } switchControl)
-                        AddMainSwitch(expander, switchControl);
+                    {
+                        AddMainSwitch(expander.HeaderCard.Header, switchControl);
+                        _dependents.Add(expander);
+                    }
                     else AddControls(expander.HeaderCard, asItem: false);
                     foreach (var item in expander.Items) AddItem(item);
                     break;
@@ -60,35 +64,33 @@ public static class WinoSettingsDetailBuilder
             return _sections;
         }
 
-        /// <summary>The page's main switch: the header's switch in a bar, and the dependents below it shown only while it is on.</summary>
-        private void AddMainSwitch(WinoSettingsExpander expander, View switchControl)
+        /// <summary>The page's main switch: the header's switch in a bar above the dependents, which show only while it is on.</summary>
+        private void AddMainSwitch(string? title, View switchControl)
         {
             var inset = WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_content_padding);
             var holder = new FrameLayout(context);
             holder.SetPadding(inset, WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_section_gap), inset, 0);
-            holder.AddView(new WinoSettingsMainSwitch(context, expander.HeaderCard.Header, switchControl), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            holder.AddView(new WinoSettingsMainSwitch(context, title, switchControl), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
             _sections.Add(holder);
-            var toggle = WinoSettingsControls.ToggleOf(switchControl);
-            if (toggle is null) return;
-            int first = _sections.Count;
-            void Sync()
-            {
-                var visibility = toggle.Checked ? ViewStates.Visible : ViewStates.Gone;
-                for (int index = first; index < _sections.Count; index++)
-                    if (_sections[index].Visibility != visibility) _sections[index].Visibility = visibility;
-            }
-            _dependentsSync.Add(new KeyValuePair<CompoundButton, Action>(toggle, Sync));
         }
 
-        private readonly List<KeyValuePair<CompoundButton, Action>> _dependentsSync = [];
+        private readonly List<WinoSettingsExpander> _dependents = [];
 
-        /// <summary>Hooks the dependents of the main switch to its switch once the sections exist.</summary>
+        /// <summary>Shows each main switch's dependents while its switch is on, and follows the switch from now on.</summary>
         public void Attach()
         {
-            foreach (var pair in _dependentsSync)
+            foreach (var expander in _dependents)
             {
-                pair.Value();
-                pair.Key.CheckedChange += (_, _) => pair.Value();
+                var toggle = WinoSettingsControls.ToggleOf(expander.HeaderCard.Content);
+                if (toggle is null) continue;
+                void Sync()
+                {
+                    var visibility = toggle.Checked ? ViewStates.Visible : ViewStates.Gone;
+                    foreach (var item in expander.Items)
+                        if (item.Visibility != visibility) item.Visibility = visibility;
+                }
+                Sync();
+                toggle.CheckedChange += (_, _) => Sync();
             }
         }
 

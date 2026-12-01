@@ -26,6 +26,9 @@ public sealed class WinoSettingsMainSwitch : LinearLayout
             Resource.Dimension.wino_m3_settings_content_padding, Resource.Dimension.wino_m3_settings_row_padding_vertical);
         _surface.SetCornerRadius(WinoTokens.PxF(context, Resource.Dimension.wino_m3_settings_bar_radius));
         Background = _surface;
+        Clickable = true;
+        Focusable = true;
+        Click += (_, _) => { if (_toggle is { Enabled: true } toggle) toggle.PerformClick(); };
 
         _title = WinoTokens.Style(new TextView(context) { Text = title ?? string.Empty }, WinoTextStyle.SettingsRowTitle);
         AddView(_title, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1) { MarginEnd = WinoTokens.Px(context, Resource.Dimension.wino_m3_settings_row_gap) });

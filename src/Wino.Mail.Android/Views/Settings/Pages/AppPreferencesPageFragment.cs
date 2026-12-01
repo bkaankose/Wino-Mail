@@ -24,7 +24,6 @@ public sealed class AppPreferencesPageFragment : SettingsPageFragment<AppPrefere
             nameof(vm.SelectedLanguage), source => source.SelectedLanguage, (source, value) => source.SelectedLanguage = value,
             itemsProperty: nameof(vm.AvailableLanguages));
 
-        AddGroup(null,
-            StackedCard(Translator.SettingsLanguage_Title, Translator.SettingsLanguage_Description, WinoIconGlyph.Translate, language));
+        AddGroup(null, Card(Translator.Mobile_General_Language, null, WinoIconGlyph.Translate, language));
     }
 }

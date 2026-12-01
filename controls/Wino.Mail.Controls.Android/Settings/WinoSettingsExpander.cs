@@ -41,8 +41,17 @@ public class WinoSettingsExpander : LinearLayout
     /// <summary>Raised when the header, the items, the enabled state or the visibility change.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>The header: title, description (shown on the detail page) and its own control.</summary>
+    /// <summary>The header: title, its own control, and its description, which is the row's summary line.</summary>
     public WinoSettingsCard HeaderCard => _header ?? throw new InvalidOperationException("The expander is not initialized.");
+
+    /// <summary>A switch row shows its dependents under it only when this is false; true opens the page (design sub-pages).</summary>
+    public bool OpensPage { get; set; }
+
+    /// <summary>The footer of the page the expander opens, or of its dependents in the group (one sentence).</summary>
+    public string? Footer { get; set; }
+
+    /// <summary>The intro of the page the expander opens (design PageIntro), or null for none.</summary>
+    public WinoSettingsIntro? Intro { get; set; }
 
     /// <summary>The nested items in order (cards, expanders or other views).</summary>
     public IReadOnlyList<View> Items => _items;
@@ -262,16 +271,20 @@ public class WinoSettingsGroup : LinearLayout
     /// <summary>Adds a card or expander as a row, or hosts another view in the section.</summary>
     public void Add(View row)
     {
-        if (row is WinoSettingsExpander expander && DependentSwitch(expander) is { } toggle)
+        if (row is WinoSettingsExpander expander && !expander.OpensPage && DependentSwitch(expander) is { } toggle)
         {
             AddDependents(expander, toggle);
             return;
         }
+        Render(row);
+    }
+
+    private void Render(View row)
+    {
         _sources.Add(row);
         View rendered;
         if (row is WinoSettingsCard or WinoSettingsExpander)
         {
-            if (string.IsNullOrWhiteSpace(Footer) && row is WinoSettingsCard { Description: { Length: > 0 } description }) Footer = description;
             rendered = WinoSettingsRow.ForPage(this.RequireContext(), row);
             AddRow(rendered);
         }
@@ -305,7 +318,8 @@ public class WinoSettingsGroup : LinearLayout
     /// <summary>The switch row, then its dependents as rows of this group, shown only while the switch is on.</summary>
     private void AddDependents(WinoSettingsExpander expander, CompoundButton toggle)
     {
-        Add(expander.HeaderCard);
+        if (string.IsNullOrWhiteSpace(Footer) && expander.Footer is { Length: > 0 } footer) Footer = footer;
+        Render(expander.HeaderCard);
         foreach (var item in expander.Items) Add(item);
         void Sync()
         {

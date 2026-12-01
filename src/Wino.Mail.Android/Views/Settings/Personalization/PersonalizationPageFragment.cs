@@ -39,41 +39,28 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
         swatches.Picked += (_, hex) => appearance.AccentHex = hex;
         Bind.Enabled(swatches, appearance, nameof(AndroidAppearanceModel.UseSystemAccent), s => !s.UseSystemAccent);
 
-        // Detail page: the palette (disabled while the system accent is used), then the system accent switch.
-        var accent = Expander(Translator.SettingsAccentColor_Title, Translator.SettingsAccentColor_Description, WinoIconGlyph.Color, null,
+        // The accent page: the palette (disabled while the system accent is used), then the system accent switch.
+        var accent = Expander(Translator.Mobile_Personalization_AccentColor, null, WinoIconGlyph.Color, null,
             swatches,
             Card(Translator.SettingsAccentColor_UseSystemAccentColor, null, WinoIconGlyph.None,
                 Bind.Switch(appearance, nameof(AndroidAppearanceModel.UseSystemAccent), s => s.UseSystemAccent, (s, v) => s.UseSystemAccent = v,
                     Translator.SettingsAccentColor_UseSystemAccentColor)));
+        accent.OpensPage = true;
+        Bind.Bind(appearance, nameof(AndroidAppearanceModel.AccentHex), s => s.AccentHex, hex => accent.HeaderCard.Description = hex);
 
-        var appearanceCard = StackedCard(Translator.SettingsElementTheme_Title, Translator.SettingsElementTheme_SelectThemeDescription, WinoIconGlyph.DarkTheme,
-            // Material 3 segmented button with the short Android labels, in the Windows order (system, light, dark).
-            Bind.Segmented(appearance, [Translator.Android_Appearance_System, Translator.Android_Appearance_Light, Translator.Android_Appearance_Dark],
-                nameof(AndroidAppearanceModel.ThemeIndex), s => s.ThemeIndex, (s, v) => s.ThemeIndex = v));
+        // Element theme: the segmented control is the row (no title; the segments say it).
+        var themeSegments = Bind.Segmented(appearance, [Translator.Android_Appearance_System, Translator.Android_Appearance_Light, Translator.Android_Appearance_Dark],
+            nameof(AndroidAppearanceModel.ThemeIndex), s => s.ThemeIndex, (s, v) => s.ThemeIndex = v);
 
-        var iconStyle = StackedCard(Translator.SettingsIconStyle_Title, Translator.SettingsIconStyle_Description, WinoIconGlyph.IconStyle,
-            Bind.Segmented(p, vm.IconStyles.Select(style => style.Title).ToArray(), nameof(p.IconStyle),
+        var iconStyle = Card(Translator.SettingsIconStyle_Title, null, WinoIconGlyph.IconStyle,
+            Bind.PopUp(p, vm.IconStyles.Select(style => style.Title).ToList(), nameof(p.IconStyle),
                 s => vm.IconStyles.FindIndex(style => style.IconStyle == s.IconStyle),
                 (s, v) => { if (v >= 0 && v < vm.IconStyles.Count) s.IconStyle = vm.IconStyles[v].IconStyle; }));
 
-        AddGroup(null, accent, appearanceCard, iconStyle);
+        AddGroup(Translator.Mobile_Personalization_Appearance, themeSegments, accent, iconStyle);
 
-        // App modes (Windows PersonalizationPage): the modes the bottom bar, rail or switcher card offers; a mode no account provides stays off.
-        // App switcher style: the selected look of the mode card at the foot of the pinned pane (expanded width); the bottom bar
-        // and the rail are Material's own and keep their indicator.
-        AddGroup(null,
-            Expander(Translator.SettingsPersonalization_AppModes_Title, Translator.SettingsPersonalization_AppModes_Description, WinoIconGlyph.Grid, null,
-                vm.AppModeOptions.Select(AppModeCard).ToArray()),
-            Card(Translator.SettingsModeSwitcherStyle_Title, Translator.SettingsModeSwitcherStyle_Description, WinoIconGlyph.ToggleLeft,
-                Bind.PopUp(p, vm.ModeSwitcherStyles.Select(style => style.Title).ToList(), nameof(p.ModeSwitcherStyle),
-                    s => vm.ModeSwitcherStyles.FindIndex(style => style.Style == s.ModeSwitcherStyle),
-                    (s, v) => { if (v >= 0 && v < vm.ModeSwitcherStyles.Count) s.ModeSwitcherStyle = vm.ModeSwitcherStyles[v].Style; })));
-
-        // Wino themes: one entry point into the theme gallery, like the Windows Personalization page.
+        // Wino themes: one entry point into the theme gallery; the current theme is the row's value.
         var currentName = Caption(string.Empty);
-        var currentPreview = new ThemeThumbnailView(Ctx, Resource.Dimension.wino_theme_thumb_width, Resource.Dimension.wino_theme_thumb_height);
-        AddGroup(null, NavigationCard(Translator.ApplicationThemeGallery_Title, Translator.ApplicationThemeGallery_Description, WinoIconGlyph.PaintBrush,
-            () => vm.NavigateApplicationThemesCommand.Execute(null), Row(currentName, currentPreview)));
         async void Refresh()
         {
             try
@@ -85,23 +72,33 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
                 {
                     if (Bindings.IsDisposed) return;
                     currentName.Text = current?.ThemeName ?? string.Empty;
-                    currentPreview.Show(current);
                 });
             }
             catch (Exception exception) { ReportError(exception); }
         }
         Refresh();
+        var themeGroup = AddGroup(Translator.Mobile_Personalization_Theme, NavigationCard(Translator.ApplicationThemeGallery_Title, null, WinoIconGlyph.PaintBrush,
+            () => vm.NavigateApplicationThemesCommand.Execute(null), currentName),
+            Card(Translator.Mobile_Personalization_ThemeBackdrop, null, WinoIconGlyph.Image,
+                Bind.Switch(appearance, nameof(AndroidAppearanceModel.IsBackdropEnabled), s => s.IsBackdropEnabled, (s, v) => s.IsBackdropEnabled = v,
+                    Translator.Mobile_Personalization_ThemeBackdrop)));
+        themeGroup.Footer = Translator.Mobile_Personalization_ThemeFooter;
 
-        var backdrop = Card(Translator.MacOS_Personalization_BackdropTitle, Translator.IOS_Personalization_BackdropDescription, WinoIconGlyph.Image,
-            Bind.Switch(appearance, nameof(AndroidAppearanceModel.IsBackdropEnabled), s => s.IsBackdropEnabled, (s, v) => s.IsBackdropEnabled = v,
-                Translator.MacOS_Personalization_BackdropTitle));
-
-        AddGroup(null,
-            backdrop,
-            Card(Translator.SettingsCompactAccountMenuItem_Title, Translator.SettingsCompactAccountMenuItem_Description, WinoIconGlyph.List,
+        // App modes (Windows PersonalizationPage): the modes the bottom bar, rail or switcher card offers; a mode no account provides stays off.
+        var modes = Expander(Translator.SettingsPersonalization_AppModes_Title, null, WinoIconGlyph.Grid, null,
+            vm.AppModeOptions.Select(AppModeCard).ToArray());
+        modes.OpensPage = true;
+        modes.HeaderCard.Description = string.Format(System.Globalization.CultureInfo.CurrentCulture, Translator.Mobile_Personalization_ModesCount,
+            vm.AppModeOptions.Count(option => option.IsShown), vm.AppModeOptions.Count);
+        AddGroup(Translator.Mobile_Personalization_Navigation, modes,
+            Card(Translator.SettingsModeSwitcherStyle_Title, null, WinoIconGlyph.ToggleLeft,
+                Bind.PopUp(p, vm.ModeSwitcherStyles.Select(style => style.Title).ToList(), nameof(p.ModeSwitcherStyle),
+                    s => vm.ModeSwitcherStyles.FindIndex(style => style.Style == s.ModeSwitcherStyle),
+                    (s, v) => { if (v >= 0 && v < vm.ModeSwitcherStyles.Count) s.ModeSwitcherStyle = vm.ModeSwitcherStyles[v].Style; })),
+            Card(Translator.SettingsCompactAccountMenuItem_Title, null, WinoIconGlyph.List,
                 Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => s.IsCompactAccountMenuItemEnabled, (s, v) => s.IsCompactAccountMenuItemEnabled = v, Translator.SettingsCompactAccountMenuItem_Title)),
-            Card(Translator.SettingsAppPreferences_HideWinoAccountButton_Title, Translator.SettingsAppPreferences_HideWinoAccountButton_Description, WinoIconGlyph.Person,
-                Bind.Switch(p, nameof(p.IsWinoAccountButtonHidden), s => s.IsWinoAccountButtonHidden, (s, v) => s.IsWinoAccountButtonHidden = v, Translator.SettingsAppPreferences_HideWinoAccountButton_Title)));
+            Card(Translator.Mobile_Personalization_HideWinoAccount, null, WinoIconGlyph.Person,
+                Bind.Switch(p, nameof(p.IsWinoAccountButtonHidden), s => s.IsWinoAccountButtonHidden, (s, v) => s.IsWinoAccountButtonHidden = v, Translator.Mobile_Personalization_HideWinoAccount)));
     }
 
     /// <summary>
@@ -111,7 +108,7 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
     /// <summary>One app mode row: its switch, and the description and enabled state that follow the accounts.</summary>
     private View AppModeCard(AppModeOptionViewModel option)
     {
-        var card = Card(option.Title, option.Description, option.Icon,
+        var card = Card(option.Title, null, option.Icon,
             Bind.Switch(option, nameof(option.IsShown), s => s.IsShown, (s, v) => s.IsShown = v, option.Title));
         Bind.Bind(option, nameof(option.Description), s => s.Description, description => card.Description = description);
         Bind.Bind(option, nameof(option.CanToggle), s => s.CanToggle, canToggle => card.IsEnabled = canToggle);
