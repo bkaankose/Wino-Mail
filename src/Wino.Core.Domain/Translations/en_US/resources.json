@@ -6723,5 +6723,11 @@
   "Mobile_Accounts_UnlimitedFooter": "3 accounts are free. Upgrade for more.",
   "Mobile_Accounts_Count": "{0} accounts",
   "Mobile_Accounts_NeedsAttention": "Sign in again",
-  "Mobile_Aliases_Primary": "Primary"
+  "Mobile_Aliases_Primary": "Primary",
+  "Mobile_Filters_Empty": "No filters yet.",
+  "Mobile_Filters_Footer": "Filters run from top to bottom.",
+  "Mobile_Filters_OnDevice": "On this device",
+  "Mobile_Filters_OutlookRules": "Outlook rules",
+  "Mobile_Filters_RefreshRules": "Refresh provider rules",
+  "Mobile_Badges_FolderCountFormat": "{0} folders"
 }

@@ -23,17 +23,13 @@ namespace Wino.Mail.UIKit.Views.Settings;
 public sealed class AccountGroupDetailsPageViewController(AccountGroupDetailsPageViewModel viewModel, IPictureStorageService pictures, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<AccountGroupDetailsPageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
 {
-    private const string MembersKey = "members";
-    private const string AvailableKey = "available";
-    private const double MemberRowHeight = 60;
-    private const double AvailableRowHeight = 66;
 
-    private readonly SettingsDragGroup _dragGroup = new();
-    private readonly List<WinoIconView> _iconChoices = [];
 
     public string? PageTitle => ViewModel.IsNewGroup || string.IsNullOrWhiteSpace(ViewModel.GroupName)
         ? Translator.AccountGroupDetailsPage_NewTitle
         : ViewModel.GroupName;
+
+    private readonly List<WinoIconView> _iconChoices = [];
 
     public event EventHandler? PageTitleChanged;
 
@@ -42,41 +38,56 @@ public sealed class AccountGroupDetailsPageViewController(AccountGroupDetailsPag
         var vm = ViewModel;
         Bind.Bind(vm, nameof(vm.IsNewGroup), s => s.IsNewGroup, _ => PageTitleChanged?.Invoke(this, EventArgs.Empty));
         Bind.Bind(vm, nameof(vm.GroupName), s => s.GroupName, _ => { if (!vm.IsNewGroup) PageTitleChanged?.Invoke(this, EventArgs.Empty); });
-        BuildBarItems();
 
-        Add(new WinoSettingsGroup(Translator.AccountGroupDetailsPage_NameHeader, note: Translator.AccountGroupDetailsPage_NameRequired)).Add(NameRow());
+        BarButton(WinoIconGlyph.Save, Translator.Buttons_Save, vm.SaveCommand);
 
-        AddGroup(null, Card(Translator.AccountGroupDetailsPage_CombineFoldersHeader, Translator.AccountGroupDetailsPage_CombineFoldersDescription, WinoIconGlyph.None,
-            Bind.Switch(vm, nameof(vm.CombineFolders), s => s.CombineFolders, (s, value) => s.CombineFolders = value, Translator.AccountGroupDetailsPage_CombineFoldersHeader)));
+        var icon = SubPageRow(Translator.AccountGroupDetailsPage_IconHeader, null, BuildIconPage);
+        Bind.Bind(vm, nameof(vm.SelectedIconGlyph), s => s.SelectedIconGlyph, glyph => icon.Value = glyph.ToString());
+        var color = new WinoSettingsRow(string.Empty) { Detail = ColorGrid() };
+        AddSection(null, null,
+            Bind.TextRow(vm, Translator.AccountGroupDetailsPage_NamePlaceholder, nameof(vm.GroupName), s => s.GroupName, (s, value) => s.GroupName = value,
+                Translator.AccountGroupDetailsPage_NamePlaceholder),
+            icon,
+            color);
 
-        Add(new WinoSettingsGroup(Translator.AccountGroupDetailsPage_ColorHeader, Translator.AccountGroupDetailsPage_ColorDescription)).Add(Surface(ColorGrid(), 12));
-        Add(new WinoSettingsGroup(Translator.AccountGroupDetailsPage_IconHeader, Translator.AccountGroupDetailsPage_IconDescription)).Add(Surface(IconGrid(), 12));
+        AddSection(null, Translator.Mobile_AccountGroup_Footer,
+            Bind.SwitchRow(vm, Translator.AccountGroupDetailsPage_CombineFoldersHeader, nameof(vm.CombineFolders), s => s.CombineFolders, (s, value) => s.CombineFolders = value));
 
-        ConfigureDragGroup();
-        Add(MembersSection());
-        Add(AvailableSection());
+        var members = AddSection(Translator.Mobile_AccountGroup_InGroup, null);
+        Bind.Collection(vm.MemberEntries, () => RebuildEntries(members, vm.MemberEntries, member: true));
+        Bind.Bind(vm, nameof(vm.IsMemberMissing), s => s.IsMemberMissing, missing => members.Footer = missing ? Translator.AccountGroupDetailsPage_MemberRequired : null);
 
-        var delete = WinoSettingsRowContent.MarkDestructive(Bind.Button(Translator.AccountGroupDetailsPage_DeleteGroup, vm.DeleteGroupCommand));
+        var available = AddSection(Translator.Buttons_Add, null);
+        Bind.Collection(vm.AvailableEntries, () => RebuildEntries(available, vm.AvailableEntries, member: false));
+
+        var delete = AddSection(null, null, CommandRow(Translator.ToDoPage_DeleteGroup, vm.DeleteGroupCommand, destructive: true));
         Bind.Visible(delete, vm, nameof(vm.IsExistingGroup), s => s.IsExistingGroup);
-        var deleteGroup = AddGroup(null, ActionRow(delete));
-        deleteGroup.Note = Translator.AccountGroupDetailsPage_DeleteGroupDescription;
-        Bind.Visible(deleteGroup, vm, nameof(vm.IsExistingGroup), s => s.IsExistingGroup);
     }
 
-    /// <summary>Cancel replaces the back button and Save is the bar's done action, enabled from the command.</summary>
-    private void BuildBarItems()
+    /// <summary>The icon page: the glyph grid, the current icon checked.</summary>
+    private void BuildIconPage()
     {
-        var vm = ViewModel;
-        CommandBinding? save = null;
-        var saveItem = new UIBarButtonItem(Translator.Buttons_Save, UIBarButtonItemStyle.Done, (_, _) => save?.Execute());
-        save = Bindings.Own(new CommandBinding(vm.SaveCommand, () => null, enabled => saveItem.Enabled = enabled, Dispatcher, ReportError));
-        NavigationItem.RightBarButtonItem = saveItem;
+        AddSection(null, null, new WinoSettingsRow(string.Empty) { Detail = IconGrid() });
+    }
 
-        CommandBinding? cancel = null;
-        var cancelItem = new UIBarButtonItem(Translator.Buttons_Cancel, UIBarButtonItemStyle.Plain, (_, _) => cancel?.Execute());
-        cancel = Bindings.Own(new CommandBinding(vm.CancelCommand, () => null, _ => { }, Dispatcher, ReportError));
-        NavigationItem.LeftBarButtonItem = cancelItem;
-        NavigationItem.HidesBackButton = true;
+    /// <summary>One row per member or available account: the address under the name, and Remove or Add at the trailing edge.</summary>
+    private void RebuildEntries(WinoSettingsGroup group, IEnumerable<AccountGroupEntryViewModel> entries, bool member)
+    {
+        var list = entries.ToList();
+        group.Clear();
+        foreach (var entry in list)
+        {
+            var row = new WinoSettingsRow(entry.Title, new WinoAccountIconView(32) { Account = MailAccountIconInfoFactory.Create(entry.Account, pictures) })
+            {
+                Subtitle = !member && entry.IsInOtherGroup ? entry.OtherGroupText : entry.Description,
+            };
+            var action = new SettingsPillButton(member ? Translator.Buttons_Remove : Translator.Buttons_Add, WinoIconGlyph.None);
+            WinoAccessibility.Label(action, member ? entry.RemoveAutomationName : entry.AddAutomationName);
+            action.PrimaryActionTriggered += (_, _) => Execute(member ? ViewModel.RemoveMemberCommand : ViewModel.AddMemberCommand, entry);
+            row.Trailing = action;
+            group.Add(row);
+        }
+        group.Hidden = list.Count == 0;
     }
 
     private static WinoSurfaceView Surface(UIView content, double padding)
@@ -165,117 +176,6 @@ public sealed class AccountGroupDetailsPageViewController(AccountGroupDetailsPag
     }
 
     /// <summary>Members reorder inside their own list; Add and Remove move rows between the two lists.</summary>
-    private void ConfigureDragGroup()
-    {
-        var vm = ViewModel;
-        _dragGroup.CanDrop = (source, target) => source.Key == MembersKey && target.Key == MembersKey;
-        _dragGroup.Dropped = (source, from, target, to) =>
-        {
-            if (source.Key != MembersKey || target.Key != MembersKey || from >= vm.MemberEntries.Count) return;
-            vm.MemberEntries.Move(from, Math.Clamp(to, 0, vm.MemberEntries.Count - 1));
-        };
-    }
-
-    private WinoSettingsGroup MembersSection()
-    {
-        var vm = ViewModel;
-        var group = new WinoSettingsGroup(Translator.AccountGroupDetailsPage_InGroupHeader, Translator.AccountGroupDetailsPage_InGroupDescription);
-        var required = WinoStyle.Label(Translator.AccountGroupDetailsPage_MemberRequired, WinoSettingsStyle.CardDescription, WinoStyle.Caution, 0);
-        required.AccessibilityTraits = UIAccessibilityTrait.StaticText | UIAccessibilityTrait.UpdatesFrequently;
-        Bind.Visible(required, vm, nameof(vm.IsMemberMissing), s => s.IsMemberMissing);
-
-        var list = new SettingsDragList<AccountGroupEntryViewModel>(MembersKey, vm.MemberEntries, _dragGroup, (entry, index) => EntryRow(entry, index, member: true), MemberRowHeight);
-        list.SetEmptyView(new DashedDropZoneView(null), MemberRowHeight);
-        WinoAccessibility.Label(list, Translator.AccountGroupDetailsPage_InGroupHeader);
-        Bindings.Own(list.Observe(vm.MemberEntries, Dispatcher));
-
-        group.Add(Surface(list, 0));
-        group.Add(Inset(required));
-        return group;
-    }
-
-    private WinoSettingsGroup AvailableSection()
-    {
-        var vm = ViewModel;
-        var group = new WinoSettingsGroup(Translator.AccountGroupDetailsPage_AvailableHeader, Translator.AccountGroupDetailsPage_AvailableDescription);
-        var empty = WinoStyle.Label(Translator.AccountGroupDetailsPage_AvailableEmpty, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-
-        var list = new SettingsDragList<AccountGroupEntryViewModel>(AvailableKey, vm.AvailableEntries, _dragGroup, (entry, index) => EntryRow(entry, index, member: false), AvailableRowHeight);
-        WinoAccessibility.Label(list, Translator.AccountGroupDetailsPage_AvailableHeader);
-        var surface = Surface(list, 0);
-        var emptyHost = Inset(empty);
-        Bindings.Own(list.Observe(vm.AvailableEntries, Dispatcher, () =>
-        {
-            surface.Hidden = vm.AvailableEntries.Count == 0;
-            emptyHost.Hidden = vm.AvailableEntries.Count > 0;
-        }));
-
-        group.Add(surface);
-        group.Add(emptyHost);
-        return group;
-    }
-
-    /// <summary>A note at the row text inset; it hides with the label.</summary>
-    private UIView Inset(UILabel label)
-    {
-        var host = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(label, host, 0, WinoSettingsStyle.CardPadding, 0, WinoSettingsStyle.CardPadding);
-        Bindings.Own(label.AddObserver("hidden", Foundation.NSKeyValueObservingOptions.Initial | Foundation.NSKeyValueObservingOptions.New, _ => host.Hidden = label.Hidden));
-        return host;
-    }
-
-    /// <summary>
-    /// An account row: picture, name and address (and the group it is in now when it is listed as Available and belongs
-    /// to another group), then Remove or Add. Member rows show the system reorder handle at the trailing edge.
-    /// </summary>
-    private UIView EntryRow(AccountGroupEntryViewModel entry, int index, bool member)
-    {
-        var row = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        if (index > 0)
-        {
-            var separator = new WinoSeparator { Fill = WinoSettingsStyle.RowSeparator, TranslatesAutoresizingMaskIntoConstraints = false };
-            row.AddSubview(separator);
-            NSLayoutConstraint.ActivateConstraints(
-            [
-                separator.TopAnchor.ConstraintEqualTo(row.TopAnchor),
-                separator.LeadingAnchor.ConstraintEqualTo(row.LeadingAnchor, (nfloat)WinoSettingsStyle.CardPadding),
-                separator.TrailingAnchor.ConstraintEqualTo(row.TrailingAnchor)
-            ]);
-        }
-
-        var picture = new WinoAccountIconView(32) { Account = MailAccountIconInfoFactory.Create(entry.Account, pictures) };
-        var name = WinoStyle.Label(entry.Title, WinoStyle.Body, WinoStyle.PrimaryText);
-        var address = WinoStyle.Label(entry.Description, WinoStyle.Description, WinoStyle.SecondaryText);
-        var text = WinoLayout.VStack(1, name, address);
-        if (!member && entry.IsInOtherGroup) text.AddArrangedSubview(WinoStyle.Label(entry.OtherGroupText, WinoStyle.Description, WinoStyle.SecondaryText));
-        foreach (var label in text.ArrangedSubviews.OfType<UILabel>())
-        {
-            label.LineBreakMode = UILineBreakMode.TailTruncation;
-            WinoLayout.Priorities(label, UILayoutConstraintAxis.Horizontal, 1, 250);
-        }
-        text.Alignment = UIStackViewAlignment.Fill;
-        WinoLayout.Priorities(text, UILayoutConstraintAxis.Horizontal, 1, 250);
-
-        var action = new SettingsPillButton(member ? Translator.Buttons_Remove : Translator.Buttons_Add, member ? WinoIconGlyph.None : WinoIconGlyph.Add);
-        WinoAccessibility.Label(action, member ? entry.RemoveAutomationName : entry.AddAutomationName);
-        action.PrimaryActionTriggered += (_, _) => Execute(member ? ViewModel.RemoveMemberCommand : ViewModel.AddMemberCommand, entry);
-
-        var content = WinoLayout.HStack(12, picture, text, action);
-        content.Alignment = UIStackViewAlignment.Center;
-        content.TranslatesAutoresizingMaskIntoConstraints = false;
-        row.AddSubview(content);
-        NSLayoutConstraint.ActivateConstraints(
-        [
-            content.LeadingAnchor.ConstraintEqualTo(row.LeadingAnchor, (nfloat)WinoSettingsStyle.CardPadding),
-            content.TrailingAnchor.ConstraintEqualTo(row.TrailingAnchor, member ? -4 : -(nfloat)WinoSettingsStyle.CardPadding),
-            content.CenterYAnchor.ConstraintEqualTo(row.CenterYAnchor)
-        ]);
-        text.IsAccessibilityElement = true;
-        text.AccessibilityLabel = string.Join(", ", new[] { entry.Title, entry.Description, !member && entry.IsInOtherGroup ? entry.OtherGroupText : null }
-            .Where(static part => !string.IsNullOrEmpty(part)));
-        return row;
-    }
-
     private void Execute(ICommand command, object parameter)
     {
         try
