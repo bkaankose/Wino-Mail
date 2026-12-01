@@ -925,7 +925,8 @@ public sealed partial class MailListPage : MailListPageAbstract,
     {
         args.Handled = true;
 
-        if (args.Key == VirtualKey.Z && args.Modifiers.HasFlag(VirtualKeyModifiers.Control))
+        // AltGr arrives as Control+Alt, so Control with Alt is not Undo.
+        if (args.Key == VirtualKey.Z && (args.Modifiers & (VirtualKeyModifiers.Control | VirtualKeyModifiers.Menu)) == VirtualKeyModifiers.Control)
         {
             await ViewModel.UndoLatestQueuedActionCommand.ExecuteAsync(null);
         }

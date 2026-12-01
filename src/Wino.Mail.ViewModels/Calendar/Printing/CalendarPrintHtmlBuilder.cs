@@ -7,6 +7,7 @@ using System.Net;
 using System.Text;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.ViewModels.Calendar.Data;
@@ -360,10 +361,7 @@ public static class CalendarPrintHtmlBuilder
         return value.Length == 9 ? "#" + value[3..] : value;
     }
 
-    private static string DescriptionHtml(string description)
-        => description.Contains('<')
-            ? description
-            : Encode(description.Trim()).Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "<br>", StringComparison.Ordinal);
+    private static string DescriptionHtml(string description) => CalendarDescriptionHtml.ToHtml(description);
 
     private static string Encode(string value) => WebUtility.HtmlEncode(value);
 

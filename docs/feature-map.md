@@ -690,7 +690,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarEventComposePage.xaml`, `src/Wino.Mail.WinUI/Controls/Calendar/CalendarPeriodControl.Input.cs`
 
 ### Event details and responses
-- **What:** Event details show "Join Online", "Accept", "Tentative" and "Decline", "Show as", "Reminder" ("Customize reminders..."), "Edit Series", "Add follow-up task", "Print" and "Delete".
+- **What:** Event details show the title, date and time, location, repeat rule, description, people and attachments, with "Join Online", "Accept", "Tentative" and "Decline", "Show as", "Reminder" ("Customize reminders..."), "Edit Series", "Add follow-up task", "Print" and "Delete".
 - **Where:**
   - All platforms: open an event.
   - It opens in a separate window on Windows, macOS, Linux and iPad (iPad unverified).

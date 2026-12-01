@@ -13,6 +13,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Platform;
 using Wino.Core.Domain.Models.Calendar;
@@ -959,21 +960,8 @@ public partial class EventDetailsPageViewModel : CalendarBaseViewModel,
         {
             EditCalendarItemId = item.Id,
             SelectedCalendarId = item.CalendarId,
-            NotesHtml = GetEditableNotesHtml(item.Description)
+            NotesHtml = CalendarDescriptionHtml.ToHtml(item.Description)
         });
-    }
-
-    private static string GetEditableNotesHtml(string description)
-    {
-        if (string.IsNullOrWhiteSpace(description))
-            return string.Empty;
-
-        if (description.Contains('<'))
-            return description;
-
-        return System.Net.WebUtility.HtmlEncode(description)
-            .Replace("\r\n", "\n")
-            .Replace("\n", "<br>");
     }
 
     [RelayCommand]

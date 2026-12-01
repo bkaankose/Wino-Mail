@@ -9,6 +9,7 @@ using Google.Android.Material.Button;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Navigation;
@@ -234,7 +235,7 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
             _column.AddView(CalendarFormRow.Divider(context));
             AddSubheader(context, Translator.CalendarEventCompose_Notes);
             var notes = WinoTokens.Style(new TextView(context), WinoTextStyle.Body);
-            notes.SetText(HtmlCompat(item.CalendarItem.Description), TextView.BufferType.Spannable);
+            notes.SetText(HtmlCompat(CalendarDescriptionHtml.ToHtml(item.CalendarItem.Description)), TextView.BufferType.Spannable);
             notes.SetTextIsSelectable(true);
             _column.AddView(notes, Margins(context, padding, 0));
         }

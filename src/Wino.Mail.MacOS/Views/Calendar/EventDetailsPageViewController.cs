@@ -4,6 +4,7 @@ using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Navigation;
@@ -628,7 +629,7 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         if (html == _renderedDescription && dark == _descriptionDark) return;
         _renderedDescription = html;
         _descriptionDark = dark;
-        string document = html.Contains('<') ? html : $"<p>{System.Net.WebUtility.HtmlEncode(html).Replace("\n", "<br>")}</p>";
+        string document = CalendarDescriptionHtml.ToHtml(html);
         Observe(RenderDescriptionAsync(reader, document, dark));
     }
 

@@ -18,6 +18,7 @@ using Wino.Mail.Controls.Core.ContextFlyout;
 using Wino.Mail.WinUI;
 using Wino.Mail.WinUI.Views.Abstract;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Messaging.Client.Calendar;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Mail.ViewModels.Calendar.Data;
@@ -116,7 +117,7 @@ public sealed partial class EventDetailsPage : EventDetailsPageAbstract,
         // The view has no height of its own, so an event without a description would show an empty block.
         EventDescriptionHost.Visibility = string.IsNullOrWhiteSpace(description) ? Visibility.Collapsed : Visibility.Visible;
 
-        await _descriptionSession.RenderAsync(new HtmlMailReaderRequest(description, RemoteContentPolicy.ImagesAndFontsAllowed));
+        await _descriptionSession.RenderAsync(new HtmlMailReaderRequest(CalendarDescriptionHtml.ToHtml(description), RemoteContentPolicy.ImagesAndFontsAllowed));
     }
 
     private async void EventDetailsRenderer_NavigationRequested(object? sender, RendererNavigationRequestedEventArgs args)

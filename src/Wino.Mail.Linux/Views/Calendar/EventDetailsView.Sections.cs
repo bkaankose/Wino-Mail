@@ -1,8 +1,8 @@
-using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Presentation;
@@ -202,7 +202,7 @@ internal sealed partial class EventDetailsView
         await session.SetThemeAsync(Adw.StyleManager.GetDefault().GetDark());
         await session.SetReaderTypographyAsync(preferences.ReaderFont, preferences.ReaderFontSize);
         if (version != _notesVersion || IsReleased) return;
-        var html = description.Contains('<') ? description : $"<p>{WebUtility.HtmlEncode(description).Replace("\n", "<br>")}</p>";
+        var html = CalendarDescriptionHtml.ToHtml(description);
         await session.RenderAsync(new HtmlMailReaderRequest(html, RemoteContentPolicy.ImagesAndFontsAllowed));
     }
 
