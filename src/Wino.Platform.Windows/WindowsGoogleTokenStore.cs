@@ -54,7 +54,8 @@ public sealed class WindowsGoogleTokenStore : IGoogleTokenStore
                 FileShare.None, bufferSize: 4096, useAsync: true))
             {
                 await stream.WriteAsync(serializedToken, cancellationToken).ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                // The rename can reach the disk before the data; a power loss would then leave a zero-filled token file.
+                stream.Flush(flushToDisk: true);
             }
 
             cancellationToken.ThrowIfCancellationRequested();

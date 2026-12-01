@@ -395,8 +395,19 @@ public sealed class GmailAuthenticator : BaseAuthenticator, IGmailAuthenticator
 
         try
         {
-            return JsonSerializer.Deserialize(bytes, GoogleOAuthJsonContext.Default.StoredGoogleToken)
-                ?? throw new InvalidOperationException("The stored Google token is empty.");
+            var token = JsonSerializer.Deserialize(bytes, GoogleOAuthJsonContext.Default.StoredGoogleToken);
+            if (token is not null)
+                return token;
+
+            Logger.Warning("The stored Gmail token {CredentialKey} is empty; the account has to sign in again.", credentialKey);
+            return null;
+        }
+        catch (JsonException exception)
+        {
+            // A token file that a power loss left zero-filled or cut short must lead to a new sign-in, which
+            // overwrites it, rather than failing every request of the account.
+            Logger.Warning(exception, "The stored Gmail token {CredentialKey} is damaged; the account has to sign in again.", credentialKey);
+            return null;
         }
         finally
         {

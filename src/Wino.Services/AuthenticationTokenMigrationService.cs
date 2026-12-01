@@ -217,7 +217,8 @@ public sealed class AuthenticationTokenMigrationService(
                         AuthenticationTokenMigrationJsonContext.Default.LocalGoogleToken,
                         cancellationToken)
                     .ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                // The rename can reach the disk before the data; a power loss would then leave a zero-filled token file.
+                stream.Flush(flushToDisk: true);
             }
 
             File.Move(temporaryPath, destinationPath, overwrite: true);
@@ -256,7 +257,7 @@ public sealed class AuthenticationTokenMigrationService(
                 useAsync: true))
             {
                 await source.CopyToAsync(destination, cancellationToken).ConfigureAwait(false);
-                await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
+                destination.Flush(flushToDisk: true);
             }
 
             File.Move(temporaryPath, destinationPath, overwrite: false);
