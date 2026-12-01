@@ -6776,5 +6776,7 @@
   "Mobile_FilterEdit_Operator": "Operator",
   "Mobile_FilterEdit_Value": "Value",
   "Mobile_ReaderActions_DiscardTitle": "Discard changes?",
-  "Mobile_ReaderActions_DiscardMessage": "Your unsaved changes will be lost."
+  "Mobile_ReaderActions_DiscardMessage": "Your unsaved changes will be lost.",
+  "Mobile_ThemeEditor_Footer": "A theme has a light and a dark palette.",
+  "Mobile_ThemeEditor_DeleteTheme": "Delete theme"
 }

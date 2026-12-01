@@ -24,9 +24,6 @@ public sealed class ApplicationThemeGalleryPageViewController(ApplicationThemeGa
 {
     private readonly ThemeGridView _grid = new();
     private readonly List<(AppThemeBase Theme, WinoThemeTile Tile)> _tiles = [];
-    private readonly ThemeThumbnailView _currentPreview = new(72, 48);
-    private readonly UILabel _currentName = WinoStyle.Label(string.Empty, WinoStyle.BodyStrong, WinoStyle.PrimaryText, 0);
-    private readonly UILabel _currentCompatibility = WinoStyle.Label(string.Empty, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText);
     private bool _reloadPending;
     private bool _deactivated;
 
@@ -51,35 +48,20 @@ public sealed class ApplicationThemeGalleryPageViewController(ApplicationThemeGa
         Bind.Visible(applyError, vm, nameof(vm.IsApplyError), s => s.IsApplyError);
         Add(applyError);
 
-        // Current theme; Create custom theme is the navigation bar's "+" (18 Oct 2026).
-        var currentText = WinoLayout.VStack(2, _currentName, _currentCompatibility);
-        currentText.Alignment = UIStackViewAlignment.Leading;
-        var currentRow = WinoLayout.HStack(WinoStyle.Space3, _currentPreview, currentText);
-        currentRow.Alignment = UIStackViewAlignment.Center;
+        // Create custom theme is the navigation bar's "+"; the theme in use is the ringed tile.
         var create = BarButton(WinoIconGlyph.Add, Translator.ApplicationThemeGallery_Create, vm.CreateThemeCommand);
         Bind.Bind(vm, nameof(vm.IsCreateThemeVisible), s => s.IsCreateThemeVisible, visible => SetBarItemVisible(create, visible));
-        var currentContent = WinoLayout.VStack(WinoStyle.Space3, currentRow);
-        currentContent.Alignment = UIStackViewAlignment.Leading;
-        var currentCard = Card(Translator.ApplicationThemeGallery_CurrentTheme, null, WinoIconGlyph.PaintBrush);
-        currentCard.BottomContent = currentContent;
-        AddGroup(null, currentCard);
-        Bind.Bind(vm, nameof(vm.CurrentTheme), s => s.CurrentTheme, theme =>
-        {
-            _currentPreview.Show(theme);
-            _currentName.Text = theme?.ThemeName ?? string.Empty;
-            _currentCompatibility.Text = theme is { IsCustomTheme: false } ? theme.CompatibilityTitle : string.Empty;
-            _currentCompatibility.Hidden = theme is null || theme.IsCustomTheme;
-            SyncSelection();
-        });
+        Bind.Bind(vm, nameof(vm.CurrentTheme), s => s.CurrentTheme, _ => SyncSelection());
 
-        // Filter.
-        var filter = Bind.Segmented(vm,
-            [Translator.ApplicationThemeGallery_All, Translator.ApplicationThemeGallery_Dark, Translator.ApplicationThemeGallery_Light,
-             Translator.ApplicationThemeGallery_Both, Translator.ApplicationThemeGallery_Custom, Translator.ApplicationThemeGallery_Online],
+        // One menu for the filter; its order is the ViewModel's filter index.
+        var filter = Bind.ChoiceRow(vm, Translator.Mobile_Themes_Show,
+            new string[]
+            {
+                Translator.ApplicationThemeGallery_All, Translator.ApplicationThemeGallery_Dark, Translator.ApplicationThemeGallery_Light,
+                Translator.ApplicationThemeGallery_Both, Translator.ApplicationThemeGallery_Custom, Translator.ApplicationThemeGallery_Online,
+            },
             nameof(vm.SelectedFilterIndex), s => s.SelectedFilterIndex, (s, value) => s.SelectedFilterIndex = value);
-        filter.ApportionsSegmentWidthsByContent = true;
-        WinoAccessibility.Label(filter, Translator.ApplicationThemeGallery_Title);
-        Add(filter);
+        AddGroup(null, filter);
 
         // Loading, empty and online states.
         var spinner = new UIActivityIndicatorView(UIActivityIndicatorViewStyle.Medium) { TranslatesAutoresizingMaskIntoConstraints = false };

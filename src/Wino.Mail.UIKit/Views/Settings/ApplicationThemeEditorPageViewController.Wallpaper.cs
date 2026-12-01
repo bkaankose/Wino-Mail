@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using CoreGraphics;
 using UIKit;
 using Wino.Core.Domain;
@@ -9,24 +10,35 @@ using Wino.Presentation.UIKit;
 
 namespace Wino.Mail.UIKit.Views.Settings;
 
-/// <summary>The wallpaper and the base surface and accent sections of the theme editor.</summary>
+/// <summary>The wallpaper, the accent and the base colour presets of the theme editor, as rows and detail pages.</summary>
 public sealed partial class ApplicationThemeEditorPageViewController
 {
     private const double WallpaperAspect = 200.0 / 320.0;
 
-    private WinoSettingsExpander BuildWallpaperExpander()
+    /// <summary>Image (browse or replace), Fill or Fit, and the focal point page. Without an image only the browse row shows its Browse value.</summary>
+    private WinoSettingsGroup WallpaperGroup()
     {
         var vm = ViewModel;
+        var image = new WinoSettingsRow(Translator.ApplicationThemeEditor_WallpaperImage) { Accessory = WinoSettingsAccessory.Chevron, Activates = true };
+        image.Activated += (_, _) => Execute(vm.ChooseWallpaperCommand);
+        Bind.Bind(vm, nameof(vm.WallpaperFileName), s => s.WallpaperFileName, name => image.Value = string.IsNullOrWhiteSpace(name) ? Translator.Buttons_Browse : name);
 
-        // No image yet: Browse (the dialog service picks a JPEG or PNG from Photos or Files).
-        var browse = Bind.Button(Translator.Buttons_Browse, vm.ChooseWallpaperCommand);
-        browse.HeightAnchor.ConstraintGreaterThanOrEqualTo(44).Active = true;
-        var emptyText = WinoStyle.Label(Translator.ApplicationThemeEditor_WallpaperNone, WinoStyle.Body, WinoStyle.SecondaryText, 0);
-        var empty = WinoLayout.HStack(WinoStyle.Space3, emptyText, WinoLayout.Spacer(), browse);
-        empty.Alignment = UIStackViewAlignment.Center;
-        Bind.Visible(empty, vm, nameof(vm.HasWallpaper), s => !s.HasWallpaper);
+        var fit = Bind.ChoiceRow(vm, Translator.ApplicationThemeEditor_WallpaperFit,
+            new string[] { Translator.ApplicationThemeEditor_Fill, Translator.ApplicationThemeEditor_Fit },
+            nameof(vm.WallpaperFitIndex), s => s.WallpaperFitIndex, (s, value) => s.SelectWallpaperFit(value));
+        Bind.Visible(fit, vm, nameof(vm.HasWallpaper), s => s.HasWallpaper);
 
-        // An image: the preview with the focal point grid, then Fill/Fit, the file name and Replace under it.
+        var focal = SubPageRow(Translator.ApplicationThemeEditor_FocalPoint, null, () => Add(_focalContainer));
+        Bind.Bind(vm, nameof(vm.FocalPointDescription), s => s.FocalPointDescription, text => focal.Value = text);
+        Bind.Visible(focal, vm, nameof(vm.HasWallpaper), s => s.HasWallpaper);
+
+        return Group(Translator.ApplicationThemeEditor_Wallpaper, image, fit, focal);
+    }
+
+    /// <summary>The wallpaper preview with its nine focal point buttons, built once and shown on the focal point page.</summary>
+    private UIView BuildFocalContainer()
+    {
+        var vm = ViewModel;
         WinoAccessibility.Label(_wallpaperPreview, Translator.ApplicationThemeEditor_FocalPoint);
         var preferredWidth = _wallpaperPreview.WidthAnchor.ConstraintEqualTo(320);
         preferredWidth.Priority = 750;
@@ -69,35 +81,62 @@ public sealed partial class ApplicationThemeEditorPageViewController
             foreach (var button in _focalButtons) button.Hidden = !enabled;
         });
 
-        _wallpaperFit.InsertSegment(Translator.ApplicationThemeEditor_Fill, 0, false);
-        _wallpaperFit.InsertSegment(Translator.ApplicationThemeEditor_Fit, 1, false);
-        WinoAccessibility.Label(_wallpaperFit, Translator.ApplicationThemeEditor_WallpaperFit);
-        Bind.OnActivated(_wallpaperFit, () => vm.SelectWallpaperFit((int)_wallpaperFit.SelectedSegment), UIControlEvent.ValueChanged);
-        Bind.Bind(vm, nameof(vm.WallpaperFitIndex), s => s.WallpaperFitIndex, index => _wallpaperFit.SelectedSegment = index);
-        var fitRow = WinoLayout.HStack(WinoStyle.Space2, WinoStyle.Label(Translator.ApplicationThemeEditor_WallpaperFit, WinoStyle.Body), _wallpaperFit);
-        fitRow.Alignment = UIStackViewAlignment.Center;
+        var container = WinoLayout.VStack(WinoStyle.Space3, _wallpaperPreview);
+        container.Alignment = UIStackViewAlignment.Center;
+        WinoLayout.Insets(container, 16, 16, 16, 16);
+        return container;
+    }
 
-        var focalDescription = Bind.Label(vm, nameof(vm.FocalPointDescription), s => s.FocalPointDescription, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        var fileName = Bind.Label(vm, nameof(vm.WallpaperFileName), s => s.WallpaperFileName, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText);
-        fileName.LineBreakMode = UILineBreakMode.MiddleTruncation;
-        var replace = Bind.Button(Translator.ApplicationThemeEditor_WallpaperReplace, vm.ChooseWallpaperCommand);
-        replace.HeightAnchor.ConstraintGreaterThanOrEqualTo(44).Active = true;
-        WinoLayout.Priorities(replace, UILayoutConstraintAxis.Horizontal, 750, 1000);
-        var replaceRow = WinoLayout.HStack(WinoStyle.Space2, fileName, replace);
-        replaceRow.Alignment = UIStackViewAlignment.Center;
+    /// <summary>The accent swatch and its hex field, built once and shown on the accent page.</summary>
+    private UIView BuildAccentControls()
+    {
+        var vm = ViewModel;
+        var accentWell = new ThemeColorWell(allowsAlpha: false, Translator.ApplicationThemeEditor_Accent);
+        _staticWells.Add(accentWell);
+        EventHandler<string> accentPicked = (_, hex) =>
+        {
+            if (!string.Equals(vm.AccentColorHex, hex, StringComparison.OrdinalIgnoreCase)) vm.AccentColorHex = hex;
+        };
+        accentWell.ColorPicked += accentPicked;
+        Bindings.Own(new ActionDisposable(() => accentWell.ColorPicked -= accentPicked));
+        var accentHex = Bind.TextField(vm, nameof(vm.AccentColorHex), s => s.AccentColorHex, (s, value) => s.AccentColorHex = value, Translator.ApplicationThemeEditor_HexFormat, 110);
+        accentHex.AutocapitalizationType = UITextAutocapitalizationType.AllCharacters;
+        accentHex.AutocorrectionType = UITextAutocorrectionType.No;
+        accentHex.ReturnKeyType = UIReturnKeyType.Done;
+        accentHex.ShouldReturn = field => field.ResignFirstResponder();
+        accentHex.HeightAnchor.ConstraintGreaterThanOrEqualTo(44).Active = true;
+        WinoAccessibility.Label(accentHex, Translator.ApplicationThemeEditor_Accent);
+        Bind.Bind(vm, nameof(vm.AccentColorHex), s => s.AccentColorHex, hex => accentWell.SetHex(hex));
+        Bind.Bind(vm, nameof(vm.UseSystemAccent), s => s.UseSystemAccent, system => { if (system) accentWell.Flush(); });
 
-        var image = WinoLayout.VStack(WinoStyle.Space3, _wallpaperPreview, focalDescription, fitRow, replaceRow);
-        image.Alignment = UIStackViewAlignment.Leading;
-        _wallpaperPreview.WidthAnchor.ConstraintLessThanOrEqualTo(image.WidthAnchor).Active = true;
-        replaceRow.WidthAnchor.ConstraintLessThanOrEqualTo(image.WidthAnchor).Active = true;
-        Bind.Visible(image, vm, nameof(vm.HasWallpaper), s => s.HasWallpaper);
+        var controls = WinoLayout.HStack(WinoStyle.Space2, accentWell, accentHex);
+        controls.Alignment = UIStackViewAlignment.Center;
+        WinoLayout.Insets(controls, 16, 16, 16, 16);
+        return controls;
+    }
 
-        var content = WinoLayout.VStack(0, empty, image);
-        content.Alignment = UIStackViewAlignment.Fill;
-        var expander = Expander(Translator.ApplicationThemeEditor_Wallpaper, Translator.ApplicationThemeEditor_WallpaperDescription, WinoIconGlyph.Image, null);
-        expander.Add(content, 12, WinoSettingsStyle.CardPadding, 12, WinoSettingsStyle.CardPadding);
-        expander.IsExpanded = true;
-        return expander;
+    /// <summary>The base colour presets as rows, each applying its palette; the swatch is half light and half dark.</summary>
+    private void PresetsPage()
+    {
+        var vm = ViewModel;
+        var rows = vm.BasePresets.Select(preset =>
+        {
+            var swatch = new UIImageView(PresetSwatch(preset)) { ContentMode = UIViewContentMode.ScaleAspectFit, IsAccessibilityElement = false };
+            WinoLayout.Size(swatch, 28, 28);
+            var row = new WinoSettingsRow(preset.Name, swatch) { Activates = true };
+            row.Activated += (_, _) => Execute(vm.ApplyBasePresetCommand, preset);
+            return row;
+        }).ToArray();
+        AddSection(null, null, rows);
+    }
+
+    private void Execute(ICommand command, object? parameter = null)
+    {
+        try
+        {
+            if (command.CanExecute(parameter)) command.Execute(parameter);
+        }
+        catch (Exception exception) { ReportError(exception); }
     }
 
     private static string FocalName(ThemeWallpaperAlignment alignment) => alignment switch
@@ -125,59 +164,6 @@ public sealed partial class ApplicationThemeEditorPageViewController
             button.Selected = false;
             button.AccessibilityTraits = selected ? UIAccessibilityTrait.Button | UIAccessibilityTrait.Selected : UIAccessibilityTrait.Button;
         }
-    }
-
-    private WinoSettingsExpander BuildBaseAndAccentExpander()
-    {
-        var vm = ViewModel;
-
-        // Presets: one 44pt button per preset, its swatch half light and half dark.
-        var presets = WinoLayout.HStack(WinoStyle.Space2);
-        foreach (var preset in vm.BasePresets)
-        {
-            var button = new UIButton(UIButtonType.System) { TranslatesAutoresizingMaskIntoConstraints = false };
-            var configuration = UIButtonConfiguration.GrayButtonConfiguration;
-            configuration.Image = PresetSwatch(preset).ImageWithRenderingMode(UIImageRenderingMode.AlwaysOriginal);
-            configuration.ContentInsets = new NSDirectionalEdgeInsets(6, 6, 6, 6);
-            button.Configuration = configuration;
-            WinoLayout.Size(button, 44, 44);
-            WinoAccessibility.Label(button, preset.Name);
-            Bind.OnActivated(button, () => vm.ApplyBasePresetCommand.Execute(preset));
-            presets.AddArrangedSubview(button);
-        }
-        var presetCard = StackedCard(Translator.ApplicationThemeEditor_Presets, null, WinoIconGlyph.None, presets);
-
-        var useSystem = Bind.Switch(vm, nameof(vm.UseSystemAccent), s => s.UseSystemAccent, (s, value) => s.UseSystemAccent = value, Translator.ApplicationThemeEditor_UseSystemAccentColor);
-        var systemCard = Card(Translator.ApplicationThemeEditor_UseSystemAccentColor, null, WinoIconGlyph.None, useSystem);
-
-        var accentWell = new ThemeColorWell(allowsAlpha: false, Translator.ApplicationThemeEditor_Accent);
-        _staticWells.Add(accentWell);
-        EventHandler<string> accentPicked = (_, hex) =>
-        {
-            if (!string.Equals(vm.AccentColorHex, hex, StringComparison.OrdinalIgnoreCase)) vm.AccentColorHex = hex;
-        };
-        accentWell.ColorPicked += accentPicked;
-        Bindings.Own(new ActionDisposable(() => accentWell.ColorPicked -= accentPicked));
-        var accentHex = Bind.TextField(vm, nameof(vm.AccentColorHex), s => s.AccentColorHex, (s, value) => s.AccentColorHex = value, Translator.ApplicationThemeEditor_HexFormat, 110);
-        accentHex.AutocapitalizationType = UITextAutocapitalizationType.AllCharacters;
-        accentHex.AutocorrectionType = UITextAutocorrectionType.No;
-        accentHex.ReturnKeyType = UIReturnKeyType.Done;
-        accentHex.ShouldReturn = field => field.ResignFirstResponder();
-        accentHex.HeightAnchor.ConstraintGreaterThanOrEqualTo(44).Active = true;
-        WinoAccessibility.Label(accentHex, Translator.ApplicationThemeEditor_Accent);
-        Bind.Bind(vm, nameof(vm.AccentColorHex), s => s.AccentColorHex, hex => accentWell.SetHex(hex));
-        var accentControls = WinoLayout.HStack(WinoStyle.Space2, accentWell, accentHex);
-        accentControls.Alignment = UIStackViewAlignment.Center;
-        var accentCard = Card(Translator.ApplicationThemeEditor_CustomAccent, null, WinoIconGlyph.None, accentControls);
-        Bind.Enabled(accentCard, vm, nameof(vm.UseSystemAccent), s => !s.UseSystemAccent);
-        Bind.Bind(vm, nameof(vm.UseSystemAccent), s => s.UseSystemAccent, system => { if (system) accentWell.Flush(); });
-
-        var expander = Expander(Translator.ApplicationThemeEditor_BaseAndAccent, Translator.ApplicationThemeEditor_BaseAndAccentDescription, WinoIconGlyph.Color, null);
-        expander.Add(presetCard);
-        expander.Add(_baseRows, 0, 0, 0, 0);
-        expander.Add(systemCard);
-        expander.Add(accentCard);
-        return expander;
     }
 
     private static UIImage PresetSwatch(ThemeBasePreset preset)

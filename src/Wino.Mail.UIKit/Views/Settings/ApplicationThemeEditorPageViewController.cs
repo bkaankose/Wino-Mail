@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows.Input;
 using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
@@ -39,9 +40,13 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
     private readonly UIStackView _surfaceRows = WinoLayout.VStack(0);
     private readonly UIStackView _calendarRows = WinoLayout.VStack(0);
     private readonly UISegmentedControl _paletteMode = new() { TranslatesAutoresizingMaskIntoConstraints = false };
-    private readonly UISegmentedControl _wallpaperFit = new() { TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly WallpaperPreviewView _wallpaperPreview = new();
     private readonly UIButton[] _focalButtons = new UIButton[9];
+    private UIView? _accentControls;
+    private UIView? _focalContainer;
+    private UIView? _surfaceCard;
+    private UIView? _calendarCard;
+    private UIView? _baseCard;
     private UIImage? _wallpaperImage;
     private long _wallpaperRevision;
     private bool _released;
@@ -64,13 +69,8 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
         Bind.Visible(error, vm, nameof(vm.IsErrorOpen), s => s.IsErrorOpen);
         Add(error);
 
-        // Name and palette mode (controls under the text on a phone).
-        var name = Bind.TextField(vm, nameof(vm.ThemeName), s => s.ThemeName, (s, value) => s.ThemeName = value, Translator.ApplicationThemeEditor_Name, 0);
-        name.ReturnKeyType = UIReturnKeyType.Done;
-        name.ShouldReturn = field => field.ResignFirstResponder();
-        name.HeightAnchor.ConstraintGreaterThanOrEqualTo(44).Active = true;
-        WinoAccessibility.Label(name, Translator.ApplicationThemeEditor_Name);
-
+        // Name, and the palette the colours edit (a segmented control on its own line).
+        var name = Bind.TextRow(vm, Translator.ApplicationThemeEditor_Name, nameof(vm.ThemeName), s => s.ThemeName, (s, value) => s.ThemeName = value, Translator.ApplicationThemeEditor_Name);
         _paletteMode.InsertSegment(Translator.ApplicationThemeGallery_Light, 0, false);
         _paletteMode.InsertSegment(Translator.ApplicationThemeGallery_Dark, 1, false);
         WinoAccessibility.Label(_paletteMode, Translator.ApplicationThemeEditor_EditingPalette);
@@ -78,56 +78,48 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
         Bind.Bind(vm, nameof(vm.PaletteModeIndex), s => s.PaletteModeIndex, index => _paletteMode.SelectedSegment = index);
         Bind.Bind(vm, nameof(vm.HasLightOverrides), s => s.HasLightOverrides, value => MarkCustomized(0, value));
         Bind.Bind(vm, nameof(vm.HasDarkOverrides), s => s.HasDarkOverrides, value => MarkCustomized(1, value));
-        var copy = Bind.Button(string.Empty, vm.CopyPaletteToOtherModeCommand);
-        Bind.Bind(vm, nameof(vm.CopyPaletteLabel), s => s.CopyPaletteLabel, label => SetButtonTitle(copy, label));
-        var paletteContent = WinoLayout.VStack(WinoStyle.Space2, _paletteMode, copy);
-        paletteContent.Alignment = UIStackViewAlignment.Leading;
+        var palette = new WinoSettingsRow(Translator.ApplicationThemeEditor_EditingPalette) { Detail = _paletteMode };
+        AddSection(null, Translator.Mobile_ThemeEditor_Footer, name, palette);
 
-        AddGroup(null,
-            StackedCard(Translator.ApplicationThemeEditor_Name, Translator.ApplicationThemeEditor_NameDescription, WinoIconGlyph.Rename, name),
-            StackedCard(Translator.ApplicationThemeEditor_EditingPalette, Translator.ApplicationThemeEditor_PaletteHint, WinoIconGlyph.DarkTheme, paletteContent));
+        Add(WallpaperGroup());
 
-        Add(BuildWallpaperExpander());
-        Add(BuildBaseAndAccentExpander());
+        // Colours: presets, the copy action, the system accent, the accent page, and the pages of colour rows.
+        _accentControls = BuildAccentControls();
+        _focalContainer = BuildFocalContainer();
+        _surfaceCard = CardOf(_surfaceRows);
+        _calendarCard = CardOf(_calendarRows);
+        _baseCard = CardOf(_baseRows);
 
-        var surfaces = Expander(Translator.ApplicationThemeEditor_Surfaces, Translator.ApplicationThemeEditor_SurfacesDescription, WinoIconGlyph.Grid, null);
-        surfaces.Add(_surfaceRows, 0, 0, 0, 0);
-        Bind.Bind(vm, nameof(vm.OverriddenSurfaceCount), s => s.OverriddenSurfaceCount, count => surfaces.HeaderCard.Description = DescribeCount(Translator.ApplicationThemeEditor_SurfacesDescription, count));
-        Add(surfaces);
-
-        var calendar = Expander(Translator.ApplicationThemeEditor_CalendarHours, Translator.ApplicationThemeEditor_CalendarHoursDescription, WinoIconGlyph.Calendar, null);
-        calendar.Add(_calendarRows, 0, 0, 0, 0);
-        Bind.Bind(vm, nameof(vm.OverriddenCalendarCount), s => s.OverriddenCalendarCount, _ => calendar.HeaderCard.Description =
-            DescribeCount(Translator.ApplicationThemeEditor_CalendarHoursDescription, vm.CalendarOptions.Count(option => IsShownOnIOS(option.Key) && option.IsOverridden)));
-        Add(calendar);
+        var presets = SubPageRow(Translator.ApplicationThemeEditor_Presets, null, PresetsPage);
+        var copy = CommandRow(string.Empty, vm.CopyPaletteToOtherModeCommand);
+        Bind.Bind(vm, nameof(vm.CopyPaletteLabel), s => s.CopyPaletteLabel, label => copy.Title = label ?? string.Empty);
+        var useSystem = Bind.SwitchRow(vm, Translator.Mobile_Personalization_UseSystemAccent, nameof(vm.UseSystemAccent), s => s.UseSystemAccent, (s, value) => s.UseSystemAccent = value);
+        var accent = SubPageRow(Translator.ApplicationThemeEditor_Accent, null, () => Add(_accentControls));
+        Bind.Bind(vm, nameof(vm.AccentColorHex), s => s.AccentColorHex, hex => accent.Value = hex);
+        Bind.Enabled(accent, vm, nameof(vm.UseSystemAccent), s => !s.UseSystemAccent);
+        var surfaces = SubPageRow(Translator.ApplicationThemeEditor_Surfaces, null, () => Add(_surfaceCard));
+        Bind.Bind(vm, nameof(vm.OverriddenSurfaceCount), s => s.OverriddenSurfaceCount, count => surfaces.Value = CustomizedText(count));
+        var calendar = SubPageRow(Translator.ApplicationThemeEditor_CalendarHours, null, () => Add(_calendarCard));
+        Bind.Bind(vm, nameof(vm.OverriddenCalendarCount), s => s.OverriddenCalendarCount, _ =>
+            calendar.Value = CustomizedText(vm.CalendarOptions.Count(option => IsShownOnIOS(option.Key) && option.IsOverridden)));
+        var baseColors = SubPageRow(Translator.Mobile_ThemeEditor_BaseColors, null, () => Add(_baseCard));
+        AddSection(Translator.Mobile_ThemeEditor_Colors, null, presets, copy, useSystem, accent, surfaces, calendar, baseColors);
 
         Bind.Collection(vm.BaseSurfaceOptions, () => RebuildRows(_baseRows, vm.BaseSurfaceOptions));
         Bind.Collection(vm.SurfaceOptions, () => RebuildRows(_surfaceRows, vm.SurfaceOptions));
         Bind.Collection(vm.CalendarOptions, () => RebuildRows(_calendarRows, vm.CalendarOptions));
 
-        // Footer.
-        var cancel = Bind.Button(Translator.Buttons_Cancel, vm.CancelCommand);
-        var delete = Bind.Button(Translator.Buttons_Delete, vm.DeleteCommand);
-        if (delete.Configuration is { } deleteConfiguration)
-        {
-            deleteConfiguration.BaseForegroundColor = UIColor.SystemRed;
-            delete.Configuration = deleteConfiguration;
-        }
-        Bind.Visible(delete, vm, nameof(vm.IsEditMode), s => s.IsEditMode);
-        // A colour picked just before Save may still be in a well's debounce: write it first.
-        var save = Bind.Button(Translator.Buttons_Save, () =>
+        var deleteGroup = AddGroup(null, ActionRowFor(Translator.Mobile_ThemeEditor_DeleteTheme, () => Execute(vm.DeleteCommand), destructive: true));
+        Bind.Visible(deleteGroup, vm, nameof(vm.IsEditMode), s => s.IsEditMode);
+
+        // Save is the navigation bar's trailing button. A colour picked just before Save may still be in a well's debounce: write it first.
+        var save = TextBarButton(Translator.Buttons_Save, () =>
         {
             foreach (var well in AllWells()) well.Flush();
-            if (vm.SaveCommand.CanExecute(null)) vm.SaveCommand.Execute(null);
-        }, primary: true);
+            Execute(vm.SaveCommand);
+        });
         Bind.Bind(vm, nameof(vm.IsSaving), s => s.IsSaving, _ => save.Enabled = !vm.IsSaving && !vm.IsDeleting);
         Bind.Bind(vm, nameof(vm.IsDeleting), s => s.IsDeleting, _ => save.Enabled = !vm.IsSaving && !vm.IsDeleting);
-        foreach (var button in new[] { cancel, delete, save }) button.HeightAnchor.ConstraintGreaterThanOrEqualTo(44).Active = true;
-        var footer = WinoLayout.HStack(WinoStyle.Space2, WinoLayout.Spacer(), cancel, delete, save);
-        footer.Alignment = UIStackViewAlignment.Center;
-        footer.LayoutMarginsRelativeArrangement = true;
-        footer.DirectionalLayoutMargins = new NSDirectionalEdgeInsets((nfloat)WinoStyle.Space3, 0, (nfloat)WinoStyle.Space4, 0);
-        Add(footer);
 
         // Previews follow the palette, the accent and the wallpaper placement.
         Bind.Bind(vm, nameof(vm.PreviewPalette), s => s.PreviewPalette, _ => UpdatePreviews());
@@ -150,6 +142,29 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
             : new UIBarButtonItem(Translator.Buttons_Back, UIBarButtonItemStyle.Plain, backTapped);
         back.AccessibilityLabel = Translator.Buttons_Back;
         NavigationItem.LeftBarButtonItem = back;
+    }
+
+    private static string CustomizedText(int count)
+        => count > 0 ? string.Format(Translator.Mobile_ThemeEditor_Changed, count) : Translator.Mobile_ThemeEditor_Default;
+
+    /// <summary>A colour list in one rounded surface, so a page of colour rows reads as one group.</summary>
+    private static WinoSurfaceView CardOf(UIView content)
+    {
+        var surface = new WinoSurfaceView
+        {
+            Fill = WinoSettingsStyle.GroupFill,
+            Stroke = WinoSettingsStyle.CardStroke,
+            CornerRadius = WinoSettingsStyle.CardRadius,
+            ClipsToBounds = true
+        };
+        WinoLayout.Fill(content, surface);
+        return surface;
+    }
+
+    private void OpenPaletteOption(PaletteOptionRow row)
+    {
+        try { PushPage(row.Label, () => Add(row.Panel)); }
+        catch (Exception exception) { ReportError(exception); }
     }
 
     private static string DescribeCount(string description, int count)
@@ -233,15 +248,6 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
         _paletteMode.SetTitle(customized ? $"{title} •" : title, segment);
     }
 
-    private static void SetButtonTitle(UIButton button, string? title)
-    {
-        if (button.Configuration is not { } configuration) return;
-        configuration.Title = title ?? string.Empty;
-        button.Configuration = configuration;
-    }
-
-    // ---- Palette option rows ----
-
     private void RebuildRows(UIStackView host, ObservableCollection<ThemePaletteColorOptionViewModel> options)
     {
         foreach (var row in _rows.Where(row => row.Host == host).ToList())
@@ -256,8 +262,8 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
         {
             var row = new PaletteOptionRow(this, host, option);
             _rows.Add(row);
-            if (host.ArrangedSubviews.Length > 0) host.AddArrangedSubview(new WinoSeparator { Fill = WinoSettingsStyle.CardStroke });
-            host.AddArrangedSubview(row.Card);
+            row.Row.ShowsTopSeparator = host.ArrangedSubviews.Length > 0;
+            host.AddArrangedSubview(row.Row);
         }
         UpdatePreviews();
     }
@@ -296,8 +302,6 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
         private readonly ApplicationThemeEditorPageViewController _owner;
         private readonly ThemePaletteColorOptionViewModel _option;
         private readonly CheckerSwatchView _swatch = new(28);
-        private readonly UILabel _value = WinoStyle.Label(string.Empty, UIFont.GetMonospacedSystemFont(12, UIFontWeight.Regular), WinoStyle.TertiaryText);
-        private readonly UIView _dot = new() { TranslatesAutoresizingMaskIntoConstraints = false };
         private readonly UITextField _hex;
         private readonly UILabel _contrast = WinoStyle.Label(string.Empty, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
         private readonly UIView _panel;
@@ -308,15 +312,7 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
             _owner = owner;
             _option = option;
             Host = host;
-            Card = new WinoSettingsCard(option.Label, option.Description) { IsNested = true, IsClickable = true, LeadingView = _swatch };
-            WinoLayout.Size(_dot, 6, 6);
-            _dot.Layer.CornerRadius = 3;
-            _dot.BackgroundColor = WinoStyle.Accent;
-            WinoAccessibility.Label(_dot, Translator.ApplicationThemeEditor_Customized);
-            var trailing = WinoLayout.HStack(WinoStyle.Space2, _dot, _value);
-            trailing.Alignment = UIStackViewAlignment.Center;
-            Card.Content = trailing;
-            Card.AccessibilityHint = option.Description;
+            Row = new WinoSettingsRow(option.Label, _swatch) { Accessory = WinoSettingsAccessory.Chevron, Activates = true };
 
             Preview = new ThemeSurfacePreviewView(option.Key, option.Scene, option.Label);
             Preview.HeightAnchor.ConstraintEqualTo(186).Active = true;
@@ -347,24 +343,23 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
             var hint = WinoStyle.Label(Translator.ApplicationThemeEditor_AlphaHint, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
             var panelContent = WinoLayout.VStack(WinoStyle.Space3, Preview, controls, reset, hint, _contrast);
             panelContent.Alignment = UIStackViewAlignment.Leading;
-            // Taps on the panel's background must not collapse the row (the card is tappable).
+            // Taps on the panel's background must not reach anything around it.
             _panel = new TouchSinkView();
-            WinoLayout.Fill(panelContent, _panel);
+            WinoLayout.Fill(panelContent, _panel, 16, 16, 16, 16);
             Preview.WidthAnchor.ConstraintLessThanOrEqualTo(panelContent.WidthAnchor).Active = true;
 
-            _activated = (_, _) =>
-            {
-                if (owner.ViewModel.ToggleOptionCommand.CanExecute(option)) owner.ViewModel.ToggleOptionCommand.Execute(option);
-            };
-            Card.Activated += _activated;
+            _activated = (_, _) => _owner.OpenPaletteOption(this);
+            Row.Activated += _activated;
             option.PropertyChanged += OptionChanged;
             Refresh();
         }
 
         public UIStackView Host { get; }
-        public WinoSettingsCard Card { get; }
+        public WinoSettingsRow Row { get; }
         public ThemeSurfacePreviewView Preview { get; }
         public ThemeColorWell Well { get; }
+        public string Label => _option.Label;
+        public UIView Panel => _panel;
 
         private void OptionChanged(object? sender, PropertyChangedEventArgs args)
             => _ = _owner.Dispatcher.ExecuteOnUIThread(() => { if (!_owner._released) Refresh(); });
@@ -372,22 +367,12 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
         private void Refresh()
         {
             _swatch.Color = WinoStyle.FromHexString(_option.Value);
-            _value.Text = _option.Value ?? string.Empty;
-            _dot.Hidden = !_option.IsOverridden;
+            Row.Value = _option.Value;
             Well.SetHex(_option.Value);
             if (!_hex.IsFirstResponder) _hex.Text = _option.Value ?? string.Empty;
             _contrast.Hidden = !_option.HasContrastReport;
             _contrast.Text = _option.ContrastMessage ?? string.Empty;
             _contrast.TextColor = _option.IsContrastSufficient ? WinoStyle.Success : WinoStyle.Caution;
-            Card.SetActionIcon(_option.IsExpanded ? WinoIconGlyph.ChevronDown : WinoIconGlyph.ChevronRight);
-            Card.AccessibilityValue = _option.Value ?? string.Empty;
-            var expanded = _option.IsExpanded;
-            if (expanded && Card.BottomContent is null) Card.BottomContent = _panel;
-            else if (!expanded && Card.BottomContent is not null)
-            {
-                Well.Flush();
-                Card.BottomContent = null;
-            }
         }
 
         private void WellPicked(object? sender, string hex)
@@ -415,7 +400,7 @@ public sealed partial class ApplicationThemeEditorPageViewController(Application
         public void Dispose()
         {
             _option.PropertyChanged -= OptionChanged;
-            Card.Activated -= _activated;
+            Row.Activated -= _activated;
             Well.ColorPicked -= WellPicked;
             _hex.EditingDidEnd -= HexCommitted;
             Well.Flush();
