@@ -91,13 +91,13 @@ public class WinoMailRowCell : UITableViewCell
 
         _box = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
         ContentView.AddSubview(_box);
-        _boxLeading = _box.LeadingAnchor.ConstraintEqualTo(ContentView.LeadingAnchor, (nfloat)WinoMailRowMetrics.ContentLeading);
+        _boxLeading = _box.LeadingAnchor.ConstraintEqualTo(ContentView.LeadingAnchor);
         NSLayoutConstraint.ActivateConstraints(
         [
             _boxLeading,
-            _box.TrailingAnchor.ConstraintEqualTo(ContentView.TrailingAnchor, -(nfloat)WinoMailRowMetrics.ContentTrailing),
-            _box.TopAnchor.ConstraintEqualTo(ContentView.TopAnchor, (nfloat)WinoMailRowMetrics.RowGap),
-            _box.BottomAnchor.ConstraintEqualTo(ContentView.BottomAnchor, -(nfloat)WinoMailRowMetrics.RowGap)
+            _box.TrailingAnchor.ConstraintEqualTo(ContentView.TrailingAnchor),
+            _box.TopAnchor.ConstraintEqualTo(ContentView.TopAnchor),
+            _box.BottomAnchor.ConstraintEqualTo(ContentView.BottomAnchor)
         ]);
 
         // Windows ListViewItem selection with a 3pt accent pill inside its leading edge. The list is full-bleed on iOS
@@ -134,26 +134,28 @@ public class WinoMailRowCell : UITableViewCell
         _nicknameRight = NicknameChip();
         _draftTag = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize), WinoStyle.Flagged);
         _draftTag.Hidden = true;
-        _sender = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize));
+        _sender = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.SenderPointSize(WinoMailRowDensity.Medium)));
         WinoLayout.Priorities(_sender, UILayoutConstraintAxis.Horizontal, 1, 200);
-        _threadCount = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(11), WinoStyle.SecondaryText);
+        _threadCount = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.DatePointSize), WinoStyle.SecondaryText);
         _threadCount.Hidden = true;
         _compactTiles = WinoLayout.HStack(4);
         _compactTiles.Hidden = true;
-        _pinGlyph = new WinoIconView(WinoIconGlyph.Pin, 12, WinoStyle.SecondaryText) { Hidden = true };
-        _attachmentGlyph = new WinoIconView(WinoIconGlyph.Attachment, 14, WinoStyle.Hex(0xFDCB6E)) { Hidden = true };
-        _flagGlyph = new WinoIconView(WinoIconGlyph.Flag, 14, WinoStyle.Hex(0xE74C3C)) { Hidden = true };
-        _snoozeGlyph = new WinoIconView(WinoIconGlyph.Clock, 14, WinoStyle.SecondaryText) { Hidden = true };
-        _ignoredGlyph = new WinoIconView(WinoIconGlyph.Ignore, 14, WinoStyle.SecondaryText) { Hidden = true };
+        _pinGlyph = new WinoIconView(WinoIconGlyph.Pin, WinoMailRowPhoneMetrics.IndicatorSize, WinoStyle.SecondaryText) { Hidden = true };
+        _attachmentGlyph = new WinoIconView(WinoIconGlyph.Attachment, WinoMailRowPhoneMetrics.IndicatorSize, WinoStyle.SecondaryText) { Hidden = true };
+        _flagGlyph = new WinoIconView(WinoIconGlyph.Flag, WinoMailRowPhoneMetrics.IndicatorSize, WinoStyle.Hex(0xE74C3C)) { Hidden = true };
+        _snoozeGlyph = new WinoIconView(WinoIconGlyph.Clock, WinoMailRowPhoneMetrics.IndicatorSize, WinoStyle.SecondaryText) { Hidden = true };
+        _ignoredGlyph = new WinoIconView(WinoIconGlyph.Ignore, WinoMailRowPhoneMetrics.IndicatorSize, WinoStyle.SecondaryText) { Hidden = true };
         _busy = new UIActivityIndicatorView(UIActivityIndicatorViewStyle.Medium) { HidesWhenStopped = true, TranslatesAutoresizingMaskIntoConstraints = false };
         _busy.Transform = CGAffineTransform.MakeScale(0.6f, 0.6f);
         WinoLayout.Size(_busy, 12, 12);
-        _indicators = WinoLayout.Insets(WinoLayout.HStack(4, _compactTiles, _pinGlyph, _snoozeGlyph, _ignoredGlyph, _attachmentGlyph, _flagGlyph, _busy), 0, 4, 0, 0);
-        WinoLayout.Priorities(_indicators, UILayoutConstraintAxis.Horizontal, 1000, 1000);
-        _line1 = WinoLayout.HStack(4, _nicknameLeft, _draftTag, _sender, _threadCount, _nicknameRight, _indicators);
+        _date = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.DatePointSize), WinoStyle.SecondaryText);
+        WinoLayout.Priorities(_date, UILayoutConstraintAxis.Horizontal, 1000, 1000);
+        _unreadDot = new WinoSurfaceView { CornerRadius = WinoMailRowPhoneMetrics.UnreadDotSize / 2, Fill = WinoStyle.Accent, Hidden = true };
+        WinoLayout.Size(_unreadDot, WinoMailRowPhoneMetrics.UnreadDotSize, WinoMailRowPhoneMetrics.UnreadDotSize);
+        _line1 = WinoLayout.HStack(4, _nicknameLeft, _draftTag, _sender, _threadCount, _nicknameRight, _date);
         _line1.Distribution = UIStackViewDistribution.Fill;
 
-        // ---- Line 2 ----
+        // ---- Line 2: subject, then the indicators at the trailing edge ----
         var chevronConfiguration = UIButtonConfiguration.PlainButtonConfiguration;
         chevronConfiguration.Image = WinoIcons.Image(WinoIconGlyph.ChevronRight, 10);
         chevronConfiguration.BaseForegroundColor = WinoStyle.SecondaryText;
@@ -161,41 +163,41 @@ public class WinoMailRowCell : UITableViewCell
         _chevron = new UIButton { Configuration = chevronConfiguration, Hidden = true, TranslatesAutoresizingMaskIntoConstraints = false };
         WinoLayout.Size(_chevron, 16, 16);
         _chevron.OnPrimaryAction(this, static cell => cell.ThreadToggleRequested?.Invoke(cell, EventArgs.Empty));
-        _subject = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize));
+        _subject = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.SubjectPointSize));
         WinoLayout.Priorities(_subject, UILayoutConstraintAxis.Horizontal, 1, 200);
-        _date = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(11), UIColor.Label.ColorWithAlpha(0.7f));
-        WinoLayout.Priorities(_date, UILayoutConstraintAxis.Horizontal, 1000, 1000);
-        _unreadDot = new WinoSurfaceView { CornerRadius = 3, Fill = WinoStyle.Accent, Hidden = true };
-        WinoLayout.Size(_unreadDot, 6, 6);
-        _line2 = WinoLayout.HStack(8, _chevron, _subject, _date, _unreadDot);
+        _indicators = WinoLayout.HStack(4, _compactTiles, _busy, _pinGlyph, _snoozeGlyph, _ignoredGlyph, _attachmentGlyph, _flagGlyph, _unreadDot);
+        _indicators.Alignment = UIStackViewAlignment.Center;
+        WinoLayout.Priorities(_indicators, UILayoutConstraintAxis.Horizontal, 1000, 1000);
+        _line2 = WinoLayout.HStack(4, _chevron, _subject, _indicators);
         _line2.Distribution = UIStackViewDistribution.Fill;
+        _line2.Alignment = UIStackViewAlignment.Center;
         _line2.SetCustomSpacing(4, _chevron);
 
         // ---- Line 3 and tiles ----
-        _preview = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowMetrics.PreviewFontSize), UIColor.Label.ColorWithAlpha(0.7f));
+        _preview = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.PreviewPointSize), WinoStyle.SecondaryText);
         WinoLayout.Priorities(_preview, UILayoutConstraintAxis.Horizontal, 1, 200);
         // Windows: a WinoWrapPanel with 4pt vertical spacing, so many tiles wrap instead of clipping.
         _tiles = new WinoFlowView { Spacing = WinoMailRowMetrics.TileSpacing, LineSpacing = WinoMailRowMetrics.TileLineSpacing, Hidden = true };
         WinoLayout.Priorities(_tiles, UILayoutConstraintAxis.Horizontal, 1, 200);
         _tiles.SetContentCompressionResistancePriority(1000, UILayoutConstraintAxis.Vertical);
 
-        _text = WinoLayout.VStack(WinoMailRowMetrics.LineSpacing, _line1, _line2, _preview, _tiles);
+        _text = WinoLayout.VStack(WinoMailRowPhoneMetrics.LineSpacing, _line1, _line2, _preview, _tiles);
         _text.Alignment = UIStackViewAlignment.Fill;
         WinoLayout.Priorities(_text, UILayoutConstraintAxis.Horizontal, 1, 200);
 
-        _content = WinoLayout.HStack(WinoMailRowMetrics.AvatarSpacing, _checkbox, _avatar, _text);
+        _content = WinoLayout.HStack(WinoMailRowPhoneMetrics.AvatarSpacing, _checkbox, _avatar, _text);
         _content.Distribution = UIStackViewDistribution.Fill;
         _content.SetCustomSpacing((nfloat)WinoMailRowMetrics.CheckboxSpacing, _checkbox);
         _box.AddSubview(_content);
-        _contentTop = _content.TopAnchor.ConstraintGreaterThanOrEqualTo(_box.TopAnchor, (nfloat)WinoMailRowMetrics.Padding(WinoMailRowDensity.Medium));
-        _contentBottom = _content.BottomAnchor.ConstraintLessThanOrEqualTo(_box.BottomAnchor, -(nfloat)WinoMailRowMetrics.Padding(WinoMailRowDensity.Medium));
-        // The table sizes the row from WinoMailRowMetrics; if a measurement is a point off, let the padding give.
+        _contentTop = _content.TopAnchor.ConstraintGreaterThanOrEqualTo(_box.TopAnchor, (nfloat)WinoMailRowPhoneMetrics.VerticalPadding(WinoMailRowDensity.Medium));
+        _contentBottom = _content.BottomAnchor.ConstraintLessThanOrEqualTo(_box.BottomAnchor, -(nfloat)WinoMailRowPhoneMetrics.VerticalPadding(WinoMailRowDensity.Medium));
+        // The table sizes the row from WinoMailRowPhoneMetrics; if a measurement is a point off, let the padding give.
         _contentTop.Priority = 999;
         _contentBottom.Priority = 999;
         NSLayoutConstraint.ActivateConstraints(
         [
-            _content.LeadingAnchor.ConstraintEqualTo(_box.LeadingAnchor, (nfloat)WinoMailRowMetrics.InnerLeading),
-            _content.TrailingAnchor.ConstraintEqualTo(_box.TrailingAnchor, -(nfloat)WinoMailRowMetrics.InnerTrailing),
+            _content.LeadingAnchor.ConstraintEqualTo(_box.LeadingAnchor, (nfloat)WinoMailRowPhoneMetrics.SideInset),
+            _content.TrailingAnchor.ConstraintEqualTo(_box.TrailingAnchor, -(nfloat)WinoMailRowPhoneMetrics.SideInset),
             _content.CenterYAnchor.ConstraintEqualTo(_box.CenterYAnchor),
             _contentTop,
             _contentBottom
@@ -432,17 +434,17 @@ public class WinoMailRowCell : UITableViewCell
         var density = model.Density;
         bool compact = density == WinoMailRowDensity.Compact;
 
-        _boxLeading.Constant = (nfloat)(WinoMailRowMetrics.ContentLeading + (model.Kind == WinoMailRowKind.ThreadChild ? WinoMailRowMetrics.ChildIndent(density) : 0));
-        _contentTop.Constant = (nfloat)WinoMailRowMetrics.Padding(density);
-        _contentBottom.Constant = -(nfloat)WinoMailRowMetrics.Padding(density);
+        _boxLeading.Constant = model.Kind == WinoMailRowKind.ThreadChild ? (nfloat)WinoMailRowMetrics.ChildIndent(density) : 0;
+        _contentTop.Constant = (nfloat)WinoMailRowPhoneMetrics.VerticalPadding(density);
+        _contentBottom.Constant = -(nfloat)WinoMailRowPhoneMetrics.VerticalPadding(density);
 
         _avatar.Hidden = !model.ShowPicture;
-        _avatar.Size = WinoStyle.ScaledIcon(WinoMailRowMetrics.AvatarSize(density), TraitCollection, 1.5);
-        _pinGlyph.PointSize = WinoStyle.ScaledIcon(12, TraitCollection);
-        _attachmentGlyph.PointSize = WinoStyle.ScaledIcon(14, TraitCollection);
-        _flagGlyph.PointSize = WinoStyle.ScaledIcon(14, TraitCollection);
-        _snoozeGlyph.PointSize = WinoStyle.ScaledIcon(14, TraitCollection);
-        _ignoredGlyph.PointSize = WinoStyle.ScaledIcon(14, TraitCollection);
+        _avatar.Size = WinoStyle.ScaledIcon(WinoMailRowPhoneMetrics.AvatarSize(density), TraitCollection, 1.5);
+        _pinGlyph.PointSize = WinoStyle.ScaledIcon(WinoMailRowPhoneMetrics.IndicatorSize, TraitCollection);
+        _attachmentGlyph.PointSize = WinoStyle.ScaledIcon(WinoMailRowPhoneMetrics.IndicatorSize, TraitCollection);
+        _flagGlyph.PointSize = WinoStyle.ScaledIcon(WinoMailRowPhoneMetrics.IndicatorSize, TraitCollection);
+        _snoozeGlyph.PointSize = WinoStyle.ScaledIcon(WinoMailRowPhoneMetrics.IndicatorSize, TraitCollection);
+        _ignoredGlyph.PointSize = WinoStyle.ScaledIcon(WinoMailRowPhoneMetrics.IndicatorSize, TraitCollection);
         _avatar.Image = model.Picture;
         _avatar.SetIdentity(string.IsNullOrWhiteSpace(model.Sender) ? model.SenderAddress : model.Sender,
             string.IsNullOrWhiteSpace(model.SenderAddress) ? model.Sender : model.SenderAddress);
@@ -473,6 +475,7 @@ public class WinoMailRowCell : UITableViewCell
         _unreadDot.Hidden = !model.IsUnread;
 
         _preview.Text = model.Preview;
+        _preview.Lines = WinoMailRowPhoneMetrics.PreviewLines(density);
         _preview.Hidden = compact || !model.ShowPreview || string.IsNullOrWhiteSpace(model.Preview);
 
         ApplyTiles(model);
@@ -504,10 +507,10 @@ public class WinoMailRowCell : UITableViewCell
             SyncTiles(tiles, compact);
         _compactTiles.Hidden = !compact || model.Tiles.Count == 0;
         _tiles.Hidden = compact || model.Tiles.Count == 0;
-        _text.SetCustomSpacing((nfloat)WinoMailRowMetrics.LineSpacing, _line2);
-        _text.SetCustomSpacing((nfloat)WinoMailRowMetrics.LineSpacing, _preview);
+        _text.SetCustomSpacing((nfloat)WinoMailRowPhoneMetrics.LineSpacing, _line2);
+        _text.SetCustomSpacing((nfloat)WinoMailRowPhoneMetrics.LineSpacing, _preview);
         if (!_tiles.Hidden)
-            _text.SetCustomSpacing((nfloat)(WinoMailRowMetrics.LineSpacing + WinoMailRowMetrics.TileLineTopMargin(model.Density)), _preview.Hidden ? _line2 : _preview);
+            _text.SetCustomSpacing((nfloat)(WinoMailRowPhoneMetrics.LineSpacing + WinoMailRowMetrics.TileLineTopMargin(model.Density)), _preview.Hidden ? _line2 : _preview);
     }
 
     /// <summary>
@@ -613,10 +616,10 @@ public class WinoMailRowCell : UITableViewCell
     private void ApplyColors()
     {
         bool unread = _model.IsUnread;
-        var senderFont = WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize, unread ? UIFontWeight.Bold : UIFontWeight.Regular);
+        var senderFont = WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.SenderPointSize(_model.Density), unread ? UIFontWeight.Semibold : UIFontWeight.Regular);
         _sender.Font = senderFont;
         _sender.TextColor = WinoStyle.PrimaryText;
-        _subject.Font = WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize, unread ? UIFontWeight.Semibold : UIFontWeight.Regular);
+        _subject.Font = WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.SubjectPointSize, unread ? UIFontWeight.Semibold : UIFontWeight.Regular);
         _subject.TextColor = unread ? WinoStyle.Accent : WinoStyle.PrimaryText;
         _unreadDot.Fill = WinoStyle.Accent;
         ApplySenderText(senderFont);
@@ -635,7 +638,7 @@ public class WinoMailRowCell : UITableViewCell
         var text = new NSMutableAttributedString(name, new UIStringAttributes { Font = nameFont, ForegroundColor = WinoStyle.PrimaryText });
         text.Append(new NSAttributedString(" " + _model.SenderAddressSuffix, new UIStringAttributes
         {
-            Font = WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize, UIFontWeight.Regular),
+            Font = WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.SenderPointSize(_model.Density), UIFontWeight.Regular),
             ForegroundColor = WinoStyle.SecondaryText
         }));
         _sender.AttributedText = text;

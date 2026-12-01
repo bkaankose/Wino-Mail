@@ -57,12 +57,11 @@ public sealed record WinoMailRowModel
     public bool ShowNickname => !string.IsNullOrWhiteSpace(AccountNickname) && NicknamePosition != AccountNicknamePosition.None;
 
     /// <summary>
-    /// Row height for a row whose text column is <paramref name="textWidth"/> wide (shared
-    /// <see cref="WinoMailRowMetrics.HeightFor"/> with UIKit text measurement). Detailed rows add one tile line per
-    /// wrapped line of tiles.
+    /// Row height for a row whose text column is <paramref name="textWidth"/> wide (<see cref="WinoMailRowPhoneMetrics"/>
+    /// with UIKit text measurement). Detailed rows add one tile line per wrapped line of tiles.
     /// </summary>
     public static double HeightFor(WinoMailRowDensity density, IReadOnlyList<WinoMailRowTile> tiles, double textWidth)
-        => WinoMailRowMetrics.HeightFor(density, density == WinoMailRowDensity.Compact ? 0 : WinoMailRowMeasure.TileLines(tiles, textWidth), WinoMailRowMeasure.LineHeight);
+        => WinoMailRowPhoneMetrics.HeightFor(density, density == WinoMailRowDensity.Compact ? 0 : WinoMailRowMeasure.TileLines(tiles, textWidth), WinoMailRowMeasure.LineHeight);
 }
 
 /// <summary>

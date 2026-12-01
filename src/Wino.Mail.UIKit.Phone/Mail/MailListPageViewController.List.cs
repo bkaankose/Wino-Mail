@@ -784,7 +784,7 @@ public sealed partial class MailListPageViewController
         var kind = row.Kind == MailListRowKind.ThreadChild ? WinoMailRowKind.ThreadChild : WinoMailRowKind.Single;
         // Edit mode: the table's selection control indents the row content instead of the row's own check.
         var width = (double)_table.Bounds.Width - (_selectionMode ? EditingIndent : 0);
-        var textWidth = WinoMailRowMetrics.TextWidth(width, MailRowMapper.PhoneDensity, kind, _preferences.IsShowSenderPicturesEnabled, false);
+        var textWidth = WinoMailRowPhoneMetrics.TextWidth(width, MailRowMapper.PhoneDensity, kind, _preferences.IsShowSenderPicturesEnabled);
         return (nfloat)WinoMailRowModel.HeightFor(MailRowMapper.PhoneDensity, MailRowMapper.Tiles(row), textWidth);
     }
 
