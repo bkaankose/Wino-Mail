@@ -17,6 +17,9 @@ public sealed class WinoAccountIconView : UIView
     /// <summary>Provider glyphs draw inside the em box; this inset matches a picture's drawn size (Windows uses 0.8).</summary>
     private const double GlyphInkScale = 0.8;
 
+    /// <summary>The glyph of a filled circle (without a picture) takes about 60 percent of the diameter.</summary>
+    private const double FilledGlyphScale = 0.6;
+
     private readonly UIImageView _picture;
     private readonly WinoIconView _glyph;
     private readonly NSLayoutConstraint _width, _height;
@@ -24,6 +27,7 @@ public sealed class WinoAccountIconView : UIView
     private string? _loadedPath;
     private double _size;
     private bool _isProfilePictureEnabled = true;
+    private bool _fillsWithAccountColor;
 
     public WinoAccountIconView(double size = 28)
     {
@@ -55,8 +59,9 @@ public sealed class WinoAccountIconView : UIView
         {
             _size = value;
             _width.Constant = _height.Constant = (nfloat)value;
-            _glyph.PointSize = value * GlyphInkScale;
+            _glyph.PointSize = value * (_fillsWithAccountColor && _picture.Hidden ? FilledGlyphScale : GlyphInkScale);
             _picture.Layer.CornerRadius = (nfloat)(value / 2);
+            Layer.CornerRadius = (nfloat)(value / 2);
             InvalidateIntrinsicContentSize();
         }
     }
@@ -66,6 +71,16 @@ public sealed class WinoAccountIconView : UIView
     {
         get => _isProfilePictureEnabled;
         set { _isProfilePictureEnabled = value; Update(); }
+    }
+
+    /// <summary>
+    /// Without a picture the circle is filled with the account colour (the accent when it has none) and the glyph is white,
+    /// as the bar's account button draws it. Off by default, so the drawer and Settings keep the tinted glyph.
+    /// </summary>
+    public bool FillsWithAccountColor
+    {
+        get => _fillsWithAccountColor;
+        set { _fillsWithAccountColor = value; Update(); }
     }
 
     public IAccountIconInfo? Account
@@ -90,6 +105,7 @@ public sealed class WinoAccountIconView : UIView
             _picture.Image = null;
             _picture.Hidden = true;
             _glyph.Hidden = false;
+            ApplyFill(account, tint);
             return;
         }
 
@@ -100,6 +116,15 @@ public sealed class WinoAccountIconView : UIView
         }
         _picture.Hidden = _picture.Image is null;
         _glyph.Hidden = !_picture.Hidden;
+        ApplyFill(account, tint);
+    }
+
+    private void ApplyFill(IAccountIconInfo? account, UIColor? tint)
+    {
+        bool filled = _fillsWithAccountColor && _picture.Hidden && account is not null;
+        BackgroundColor = filled ? (tint ?? WinoStyle.Accent) : UIColor.Clear;
+        if (filled) _glyph.Tint = UIColor.White;
+        _glyph.PointSize = _size * (filled ? FilledGlyphScale : GlyphInkScale);
     }
 
     /// <summary>Same mapping as Windows AccountIconGlyphs (shared <see cref="WinoAccountIconGlyphs"/>).</summary>

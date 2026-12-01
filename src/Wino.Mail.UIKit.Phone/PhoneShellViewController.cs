@@ -136,7 +136,9 @@ public sealed class PhoneShellViewController : UIKitShellViewController
         _avatars.Add(new WeakReference<ShellAvatarButton>(button));
         ApplyAvatar(button);
         if (_accounts.Count == 0) _ = LoadAccountsAsync();
-        return new UIBarButtonItem(button);
+        var item = new UIBarButtonItem(button);
+        if (OperatingSystem.IsIOSVersionAtLeast(26)) item.HidesSharedBackground = true;
+        return item;
     }
 
     /// <summary>The account of the selected mail folder (every account of a unified inbox); the first account until then.</summary>

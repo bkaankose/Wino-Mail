@@ -8,16 +8,17 @@ namespace Wino.Mail.UIKit.Phone.Shell;
 
 /// <summary>
 /// The leading button of every iPhone tab's root bar (approach A of 18 Oct 2026, Outlook-like): the current account's
-/// picture or provider logo in a 32pt circle; for a unified inbox two smaller avatars overlap. A tap opens the shell
+/// picture, or its colour disc with the provider glyph, in a 36pt circle; for a unified inbox two 26pt avatars overlap. A tap opens the shell
 /// drawer. The phone shell keeps every button it hands out in step with the account of the selected mail folder.
 /// </summary>
 internal sealed class ShellAvatarButton : UIButton
 {
-    private const double Single = 30;
-    private const double Stacked = 22;
+    private const double Diameter = 36;
+    private const double Single = Diameter;
+    private const double Stacked = 26;
 
-    private readonly WinoAccountIconView _front = new(Single) { UserInteractionEnabled = false };
-    private readonly WinoAccountIconView _back = new(Stacked) { UserInteractionEnabled = false, Hidden = true };
+    private readonly WinoAccountIconView _front = new(Single) { UserInteractionEnabled = false, FillsWithAccountColor = true };
+    private readonly WinoAccountIconView _back = new(Stacked) { UserInteractionEnabled = false, Hidden = true, FillsWithAccountColor = true };
     private readonly UIImageView _monogram = new()
     {
         TranslatesAutoresizingMaskIntoConstraints = false,
@@ -40,8 +41,8 @@ internal sealed class ShellAvatarButton : UIButton
         _frontCenterY = _front.CenterYAnchor.ConstraintEqualTo(CenterYAnchor);
         NSLayoutConstraint.ActivateConstraints(
         [
-            WidthAnchor.ConstraintEqualTo(36),
-            HeightAnchor.ConstraintEqualTo(36),
+            WidthAnchor.ConstraintEqualTo((nfloat)Diameter),
+            HeightAnchor.ConstraintEqualTo((nfloat)Diameter),
             _frontCenterX,
             _frontCenterY,
             _back.CenterXAnchor.ConstraintEqualTo(CenterXAnchor, -5),
