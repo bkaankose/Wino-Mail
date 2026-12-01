@@ -202,6 +202,10 @@ public sealed class NotificationSettingsPageFragment : SettingsPageFragment<Noti
 
         var signIn = InfoBar(WinoInfoBarSeverity.Informational, null, Translator.NotificationSettings_PushRelay_SignInRequired);
         Bind.Visible(signIn, vm, nameof(vm.IsPushRelaySignInRequired), s => s.IsPushRelaySignInRequired);
+        signIn.ActionTitle = Translator.Buttons_SignIn;
+        EventHandler openWinoAccount = (_, _) => Navigate(WinoPage.WinoAccountManagementPage);
+        signIn.ActionInvoked += openWinoAccount;
+        Bindings.Own(new ActionDisposable(() => signIn.ActionInvoked -= openWinoAccount));
         Add(signIn);
 
         Add(TextInfoBar(nameof(vm.PushRelayProblemText), s => s.PushRelayProblemText));

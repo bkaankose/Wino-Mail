@@ -6679,5 +6679,7 @@
   "Mobile_WinoAccount_BenefitsFooter": "Your mail and passwords never reach a Wino Account.",
   "Mobile_Personalization_ModesFooter": "At least one mode stays on.",
   "Mobile_MessageList_PreviewSample": "I have finished the table of operations and…",
-  "Mobile_MessageList_PreviewSubject": "Notes on the engine"
+  "Mobile_MessageList_PreviewSubject": "Notes on the engine",
+  "Mobile_SmartMailbox_DeviceFooter": "Labels and summaries stay on this device.",
+  "Mobile_SmartLabels_Footer": "Indexed accounts get smart labels and appear in the briefing."
 }

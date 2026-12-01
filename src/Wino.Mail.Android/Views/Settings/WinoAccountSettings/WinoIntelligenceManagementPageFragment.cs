@@ -71,7 +71,7 @@ public sealed class WinoIntelligenceManagementPageFragment : SettingsPageFragmen
         Add(StatusBar());
         Add(Bar(s => s.ShouldShowEverythingWarning ? Translator.SemanticIndex_EverythingWarning : null, WinoInfoBarSeverity.Warning));
 
-        Add(EnableCard());
+        MainSwitch(Translator.SemanticIndex_EnableTitle, EnableCard());
         Add(CoverageGroup());
         Add(FeaturesGroup());
 
@@ -79,6 +79,7 @@ public sealed class WinoIntelligenceManagementPageFragment : SettingsPageFragmen
         wipe.SetTextColor(WinoColors.Critical(Ctx));
         var data = Group(Translator.SemanticIndex_CoverageIndexedDataGroupTitle,
             StackedCard(Translator.SemanticIndex_DataTitle, Translator.SemanticIndex_DataDescription, WinoIconGlyph.LockClosed, Row(wipe)));
+        data.Footer = Translator.Mobile_SmartMailbox_DeviceFooter;
         Watch(s => s.IsIndexedDataGroupVisible, on => Show(data, on));
         Add(data);
 
@@ -261,9 +262,7 @@ public sealed class WinoIntelligenceManagementPageFragment : SettingsPageFragmen
         };
         toggle.Toggled += toggled;
         Bindings.Own(new ActionDisposable(() => toggle.Toggled -= toggled));
-        var card = Card(Translator.SemanticIndex_EnableTitle, Translator.SemanticIndex_Description, WinoIconGlyph.None, Row(busy, toggle));
-        card.LeadingView = new BrandIconView(Ctx, WinoIconGlyph.WinoIntelligence, Resource.Dimension.wino_glyph_l);
-        return card;
+        return Row(busy, toggle);
     }
 
     /// <summary>What gets indexed: folders, new mail, and the plan or progress card.</summary>
@@ -272,11 +271,10 @@ public sealed class WinoIntelligenceManagementPageFragment : SettingsPageFragmen
         var vm = VM;
         var group = new WinoSettingsGroup(Ctx, Translator.SemanticIndex_CoverageGroupTitle);
 
-        var pick = Bind.Button(Translator.SemanticIndex_FoldersPick, vm.OpenCoverageEditorCommand);
-        Watch(s => s.CanEditIntelligenceFolders, on => pick.Enabled = on);
-        var folders = new WinoSettingsExpander(Ctx, Translator.SemanticIndex_FoldersTitle, null, WinoIconGlyph.Folder, pick);
-        Watch(s => s.SelectedIntelligenceFoldersDescription, text => folders.HeaderCard.Description = text);
-        Watch(s => s.HasCoverageFolders, on => folders.IsExpanded = on);
+        var folders = NavigationCard(Translator.SemanticIndex_FoldersTitle, null, WinoIconGlyph.Folder,
+            () => { if (vm.OpenCoverageEditorCommand.CanExecute(null)) vm.OpenCoverageEditorCommand.Execute(null); });
+        Watch(s => s.SelectedIntelligenceFoldersDescription, text => folders.Description = text);
+        Watch(s => s.CanEditIntelligenceFolders, on => folders.IsEnabled = on);
         group.Add(folders);
 
         var emptyTitle = Text(Translator.SemanticIndex_CoverageEmptyTitle, WinoTextStyle.BodyStrong);
@@ -325,8 +323,9 @@ public sealed class WinoIntelligenceManagementPageFragment : SettingsPageFragmen
             SettingsBinder.SetEnabled(folders, on);
             SettingsBinder.SetEnabled(segmented, on);
         });
-        Bind.Collection(vm.IntelligenceFolderCoverageItems, () => RebuildFolders(folders));
-        return group;
+        var folderRows = new WinoSettingsGroup(Ctx, null);
+        Bind.Collection(vm.IntelligenceFolderCoverageItems, () => RebuildFolders(folderRows));
+        return Stack(0, group, folderRows);
     }
 
     /// <summary>Intelligence features: the Daily Briefing switch and the indicator visibility list.</summary>
@@ -353,10 +352,10 @@ public sealed class WinoIntelligenceManagementPageFragment : SettingsPageFragmen
         Bindings.Own(new ActionDisposable(() => briefing.Toggled -= toggled));
         group.Add(Card(Translator.SemanticIndex_DailyBriefingTitle, Translator.SemanticIndex_DailyBriefingDescription, WinoIconGlyph.DailyBriefing, briefing));
 
-        var indicators = new WinoSettingsExpander(Ctx, Translator.SemanticIndex_IntelligenceIndicatorsTitle, Translator.SemanticIndex_IntelligenceIndicatorsDescription, WinoIconGlyph.NoteEdit);
+        var indicators = new WinoSettingsGroup(Ctx, Translator.SemanticIndex_IntelligenceIndicatorsTitle, Translator.SemanticIndex_IntelligenceIndicatorsDescription);
         Watch(s => s.CanChangeIntelligencePreferences, on =>
         {
-            foreach (var row in indicators.Items) SettingsBinder.SetEnabled(row, on);
+            foreach (var row in indicators.Sources) SettingsBinder.SetEnabled(row, on);
         });
         group.Add(indicators);
 
@@ -365,12 +364,12 @@ public sealed class WinoIntelligenceManagementPageFragment : SettingsPageFragmen
         return group;
     }
 
-    private void RebuildFolders(WinoSettingsExpander stack)
+    private void RebuildFolders(WinoSettingsGroup stack)
     {
         _folderScope?.Dispose();
         _folderScope = new BindingScope();
         var rows = Bind.Child(_folderScope);
-        stack.ClearItems();
+        stack.Clear();
         var vm = VM;
         foreach (var item in vm.IntelligenceFolderCoverageItems.ToList())
         {
@@ -396,13 +395,13 @@ public sealed class WinoIntelligenceManagementPageFragment : SettingsPageFragmen
         }
     }
 
-    private void RebuildIndicators(WinoSettingsExpander stack)
+    private void RebuildIndicators(WinoSettingsGroup stack)
     {
         _indicatorScope?.Dispose();
         _indicatorScope = new BindingScope();
         var scope = _indicatorScope;
         var rows = Bind.Child(scope);
-        stack.ClearItems();
+        stack.Clear();
         var vm = VM;
         foreach (var item in vm.IntelligenceIndicatorSettings.ToList())
         {
@@ -431,5 +430,5 @@ public sealed class WinoIntelligenceManagementPageFragment : SettingsPageFragmen
     }
 
     /// <summary>Adds an item to the expander's detail page; the section draws the separators.</summary>
-    private static void AddRow(WinoSettingsExpander stack, View row) => stack.Add(row);
+    private static void AddRow(WinoSettingsGroup stack, View row) => stack.Add(row);
 }
