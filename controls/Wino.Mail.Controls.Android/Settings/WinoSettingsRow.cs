@@ -319,7 +319,7 @@ public sealed class WinoSettingsRow : LinearLayout
                 tap = () => WinoSettingsNavigation.Open(this, _source);
                 break;
             case WinoSettingsRowKind.Push:
-                value = entity ? null : isExpander && _source is WinoSettingsExpander expander ? WinoSettingsRules.SummaryOf(expander) : WinoSettingsRules.PushValueOf(card);
+                value = entity ? null : isExpander && _source is WinoSettingsExpander expander ? WinoSettingsRules.SummaryOf(expander) : card.Value ?? WinoSettingsRules.PushValueOf(card);
                 chevron = true;
                 tap = () => WinoSettingsNavigation.Open(this, _source);
                 break;
@@ -327,7 +327,7 @@ public sealed class WinoSettingsRow : LinearLayout
                 var contentKind = WinoSettingsControls.KindOf(card.Content);
                 // A switch (Signature on, and the page behind it) or a list item's glyph buttons stay on the row.
                 if (contentKind is WinoSettingsControlKind.Toggle or WinoSettingsControlKind.IconButtons) trailing = card.Content;
-                else if (!entity) value = WinoSettingsControls.FirstText(card.Content);
+                else if (!entity) value = card.Value ?? WinoSettingsControls.FirstText(card.Content);
                 else if (card.Content is { } status) trailing = status;
                 chevron = card.ActionIcon == WinoIconGlyph.None;
                 tap = card.Activate;

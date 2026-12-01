@@ -110,7 +110,7 @@ public sealed class AccountHubPageFragment : SettingsPageFragment<AccountHubPage
         {
             var card = NavigationCard(item.Title, null, item.Icon, () => { if (VM.OpenAppCommand.CanExecute(item.App)) VM.OpenAppCommand.Execute(item.App); });
             rows.Bind(item, nameof(item.IsOn), s => s.IsOn,
-                on => card.Description = on ? Translator.Android_Settings_On : Translator.Android_Settings_Off);
+                on => card.Value = on ? Translator.Android_Settings_On : Translator.Android_Settings_Off);
             rows.Visible(card, item, nameof(item.IsOffered), s => s.IsOffered);
             _apps.Add(card);
         }

@@ -40,6 +40,7 @@ public class WinoSettingsCard : LinearLayout
 {
     private string _header = string.Empty;
     private string? _description;
+    private string? _value;
     private WinoIconGlyph _icon;
     private global::Android.Graphics.Color? _headerColor;
     private View? _leading;
@@ -95,6 +96,13 @@ public class WinoSettingsCard : LinearLayout
     {
         get => _description;
         set { _description = value; RaiseChanged(); }
+    }
+
+    /// <summary>The summary line of a navigation row (its current value, such as On or Syncing); null shows none.</summary>
+    public string? Value
+    {
+        get => _value;
+        set { _value = value; RaiseChanged(); }
     }
 
     /// <summary>Kept for the shared page code; sub-page rows draw no icons.</summary>
