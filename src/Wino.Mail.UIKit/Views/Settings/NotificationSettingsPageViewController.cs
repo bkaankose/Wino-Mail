@@ -54,7 +54,11 @@ public sealed partial class NotificationSettingsPageViewController(NotificationS
             });
 
         var quiet = NavigationRow(Translator.NotificationSettings_QuietHours_Title, () => PushPage(Translator.NotificationSettings_QuietHours_Title, BuildQuietHours));
-        Bind.Bind(vm, nameof(vm.QuietHoursSummary), s => s.QuietHoursSummary, text => quiet.Value = text);
+        var quietPreferences = vm.PreferencesService;
+        void ShowQuietHoursValue() => quiet.Value = quietPreferences.AreQuietHoursEnabled ? vm.QuietHoursSummary : Translator.Mobile_Settings_Value_Off;
+        Bind.Bind(vm, nameof(vm.QuietHoursSummary), s => s.QuietHoursSummary, _ => ShowQuietHoursValue());
+        Bind.Bind(quietPreferences, nameof(quietPreferences.AreQuietHoursEnabled), s => s.AreQuietHoursEnabled, _ => ShowQuietHoursValue());
+        ShowQuietHoursValue();
         AddSection(Translator.Mobile_Notifications_Pause, null, snooze, quiet);
 
         // Notify me about: each row shows its state, and the detail page holds the settings.
