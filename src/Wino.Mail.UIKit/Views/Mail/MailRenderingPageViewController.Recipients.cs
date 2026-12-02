@@ -23,6 +23,7 @@ public sealed partial class MailRenderingPageViewController
 
     private UIView BuildRecipientRows()
     {
+        _recipientRows.IsOwnAddress = IsOwnAccountAddress;
         _recipientRows.ContactInvoked += (_, args) => ShowContactCard(args.Name, args.Address, args.Anchor);
         _recipientRows.CopyRequested += (_, address) => CopyAddress(address);
         return _recipientRows;
@@ -45,15 +46,22 @@ public sealed partial class MailRenderingPageViewController
 
     private void UpdateRecipientRows()
     {
-        _recipientRows.SetRecipients(MailRecipientRows.To, Translator.ComposerTo.Trim(), ViewModel.ToItems.ToArray());
-        // "Cc:" and "Bcc:" are the protocol labels; Windows shows them untranslated too.
-        _recipientRows.SetRecipients(MailRecipientRows.Cc, "Cc:", ViewModel.CcItems.ToArray());
-        _recipientRows.SetRecipients(MailRecipientRows.Bcc, "Bcc:", ViewModel.BccItems.ToArray());
+        _recipientRows.SetRecipients(MailRecipientRows.To, Translator.Mobile_Reader_To, ViewModel.ToItems.ToArray());
+        _recipientRows.SetRecipients(MailRecipientRows.Cc, Translator.Mobile_Reader_Cc, ViewModel.CcItems.ToArray());
+        _recipientRows.SetRecipients(MailRecipientRows.Bcc, Translator.Mobile_Reader_Bcc, ViewModel.BccItems.ToArray());
         if (_senderLink is not null)
         {
             var sender = string.IsNullOrWhiteSpace(ViewModel.FromName) ? ViewModel.FromAddress : $"{ViewModel.FromName} <{ViewModel.FromAddress}>";
             WinoAccessibility.Label(_senderLink, $"{Translator.ComposerFrom.Trim()} {sender}");
         }
+    }
+
+    /// <summary>The address of the account the open message arrived in; it reads as "me" and "You" in the reader.</summary>
+    private bool IsOwnAccountAddress(string? address)
+    {
+        var account = _currentItem?.MailCopy?.AssignedAccount?.Address;
+        return !string.IsNullOrWhiteSpace(address) && !string.IsNullOrWhiteSpace(account)
+            && string.Equals(address.Trim(), account.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     private void CopyAddress(string? address)
@@ -123,8 +131,9 @@ public sealed partial class MailRenderingPageViewController
 }
 
 /// <summary>
-/// To, Cc and Bcc rows (Mac MailRecipientRows): a label and a wrapping row of recipient links. A row shows at most
-/// <see cref="TokenLimit"/> recipients and a "{0} more" link that expands it in place until the next message.
+/// To, Cc and Bcc rows of the reader's details card: a 44 pt label column and a wrapping list of recipient names,
+/// each one a link to its contact card. A row shows at most <see cref="TokenLimit"/> recipients and a "{0} more" link
+/// that expands it in place until the next message.
 /// </summary>
 internal sealed class MailRecipientRows : UIView
 {
@@ -146,27 +155,30 @@ internal sealed class MailRecipientRows : UIView
 
     public sealed record ContactInvokedArgs(string Name, string Address, UIView Anchor);
 
+    public Func<string?, bool> IsOwnAddress { get; set; } = static _ => false;
+
     public MailRecipientRows()
     {
         TranslatesAutoresizingMaskIntoConstraints = false;
         _rows = new Row[3];
-        var stack = WinoLayout.VStack(4);
+        var stack = WinoLayout.VStack(12);
         stack.Alignment = UIStackViewAlignment.Fill;
         for (int index = 0; index < _rows.Length; index++)
         {
-            var label = WinoStyle.Label(string.Empty, WinoStyle.CaptionStrong, WinoStyle.SecondaryText);
+            var label = WinoStyle.Label(string.Empty, WinoStyle.Description, WinoStyle.SecondaryText);
+            label.WidthAnchor.ConstraintEqualTo((nfloat)44).Active = true;
             label.SetContentHuggingPriority(750, UILayoutConstraintAxis.Horizontal);
             label.SetContentCompressionResistancePriority(1000, UILayoutConstraintAxis.Horizontal);
-            var flow = new WinoFlowView { Spacing = 6, LineSpacing = 0 };
+            var flow = new WinoFlowView { Spacing = 4, LineSpacing = 0 };
             var container = new UIView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
             container.AddSubview(label);
             container.AddSubview(flow);
             NSLayoutConstraint.ActivateConstraints(
             [
                 label.LeadingAnchor.ConstraintEqualTo(container.LeadingAnchor),
-                label.TopAnchor.ConstraintEqualTo(container.TopAnchor, 4),
+                label.TopAnchor.ConstraintEqualTo(container.TopAnchor, 3),
                 label.BottomAnchor.ConstraintLessThanOrEqualTo(container.BottomAnchor),
-                flow.LeadingAnchor.ConstraintEqualTo(label.TrailingAnchor, 6),
+                flow.LeadingAnchor.ConstraintEqualTo(label.TrailingAnchor, 12),
                 flow.TrailingAnchor.ConstraintEqualTo(container.TrailingAnchor),
                 flow.TopAnchor.ConstraintEqualTo(container.TopAnchor),
                 flow.BottomAnchor.ConstraintEqualTo(container.BottomAnchor)
@@ -217,8 +229,9 @@ internal sealed class MailRecipientRows : UIView
     {
         var views = new List<UIView>();
         var shown = row.Expanded ? row.Contacts : row.Contacts.Take(TokenLimit).ToArray();
-        foreach (var contact in shown) views.Add(Token(contact));
         int hidden = row.Contacts.Length - shown.Length;
+        for (int index = 0; index < shown.Length; index++)
+            views.Add(Token(shown[index], index < shown.Length - 1 || hidden > 0));
         if (hidden > 0)
         {
             var more = new MailLinkButton(string.Format(Translator.MacOS_Reader_MoreRecipients, hidden), WinoStyle.Fixed(13, UIFontWeight.Medium));
@@ -234,14 +247,14 @@ internal sealed class MailRecipientRows : UIView
         foreach (var old in previous) old.Dispose();
     }
 
-    private MailLinkButton Token(AccountContactViewModel contact)
+    private MailLinkButton Token(AccountContactViewModel contact, bool separated)
     {
-        var text = contact.ShortNameOrYouLabel;
-        var token = new MailLinkButton(text ?? string.Empty);
+        var name = IsOwnAddress(contact.Address) ? Translator.AccountContactNameYou : contact.ShortDisplayName ?? string.Empty;
+        var token = new MailLinkButton(separated ? $"{name}," : name, WinoStyle.Subheadline, WinoStyle.PrimaryText);
         WinoAccessibility.Label(token, contact.DisplayName);
-        var name = contact.Name ?? string.Empty;
+        var displayName = contact.Name ?? string.Empty;
         var address = contact.Address ?? string.Empty;
-        token.PrimaryActionTriggered += (_, _) => ContactInvoked?.Invoke(this, new ContactInvokedArgs(name, address, token));
+        token.PrimaryActionTriggered += (_, _) => ContactInvoked?.Invoke(this, new ContactInvokedArgs(displayName, address, token));
         if (address.Length > 0)
         {
             token.AddInteraction(new UIContextMenuInteraction(new MenuInteraction(() => UIMenu.Create(

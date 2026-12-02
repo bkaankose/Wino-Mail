@@ -37,6 +37,7 @@ public sealed partial class MailRenderingPageViewController
         _privacyButton.Menu = UIMenu.Create(string.Empty, null, UIMenuIdentifier.None, UIMenuOptions.DisplayInline,
             [UIDeferredMenuElement.CreateUncached(completion => completion(PrivacyMenuElements()))]);
         WinoLayout.Priorities(_privacyButton, UILayoutConstraintAxis.Horizontal, 1000, 1000);
+        WinoLayout.Size(_privacyButton, MailReaderGlyphTarget.Size, MailReaderGlyphTarget.Size);
         _privacyButton.PointerInteractionEnabled = true;
         return _privacyButton;
     }

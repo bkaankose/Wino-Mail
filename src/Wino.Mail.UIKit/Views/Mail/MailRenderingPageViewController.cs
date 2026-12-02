@@ -121,20 +121,47 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _senderName.SetContentHuggingPriority(1, UILayoutConstraintAxis.Horizontal);
         _date.SetContentCompressionResistancePriority(1000, UILayoutConstraintAxis.Horizontal);
         _date.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
-        var nameLine = WinoLayout.HStack(8, _senderName, _date);
+        // The glyph targets are 44 pt squares around 17 pt glyphs, so the glyph column reaches 13.5 pt into the 16 pt
+        // margin. The text column gives that space back: the sender line and the date end at the 16 pt inset and the
+        // glyphs' visible edge lands on it, while the stacks around the glyphs accept touches past their frames.
+        var nameLine = WinoLayout.Insets(WinoLayout.HStack(8, _senderName, _date), 0, 0, 0, MailReaderGlyphTarget.GlyphInset);
         nameLine.Alignment = UIStackViewAlignment.FirstBaseline;
+        nameLine.Distribution = UIStackViewDistribution.Fill;
         AttachSenderLink(nameLine);
 
-        var glyphs = WinoLayout.HStack(8, BuildPrivacyButton(), _statusRow);
+        var glyphs = WinoLayout.HStack(MailReaderGlyphTarget.Spacing, BuildPrivacyButton(), _statusRow);
         glyphs.Alignment = UIStackViewAlignment.Center;
+        MailReaderGlyphTarget.RaiseEarlierTargets(glyphs);
         glyphs.SetContentCompressionResistancePriority(1000, UILayoutConstraintAxis.Horizontal);
         glyphs.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
         var summaryLine = WinoLayout.HStack(4, BuildRecipientSummary(), glyphs);
         summaryLine.Alignment = UIStackViewAlignment.Center;
-        var senderText = WinoLayout.VStack(2, nameLine, summaryLine);
+        summaryLine.Distribution = UIStackViewDistribution.Fill;
+        summaryLine.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)MailReaderGlyphTarget.Size).Active = true;
+
+        var senderText = new MailReaderTouchStack
+        {
+            Axis = UILayoutConstraintAxis.Vertical,
+            Spacing = (nfloat)(2 - (MailReaderGlyphTarget.Size - 20) / 2),
+            Alignment = UIStackViewAlignment.Fill,
+            LayoutMarginsRelativeArrangement = true,
+            DirectionalLayoutMargins = new NSDirectionalEdgeInsets(0, 0, 0, (nfloat)(-MailReaderGlyphTarget.GlyphInset)),
+            TrailingOutset = (nfloat)MailReaderGlyphTarget.GlyphInset,
+            TranslatesAutoresizingMaskIntoConstraints = false
+        };
+        senderText.AddArrangedSubview(nameLine);
+        senderText.AddArrangedSubview(summaryLine);
         senderText.SetContentHuggingPriority(1, UILayoutConstraintAxis.Horizontal);
-        var senderRow = WinoLayout.HStack(12, _avatar, senderText);
-        senderRow.Alignment = UIStackViewAlignment.Center;
+        var senderRow = new MailReaderTouchStack
+        {
+            Axis = UILayoutConstraintAxis.Horizontal,
+            Spacing = 12f,
+            Alignment = UIStackViewAlignment.Center,
+            TrailingOutset = (nfloat)MailReaderGlyphTarget.GlyphInset,
+            TranslatesAutoresizingMaskIntoConstraints = false
+        };
+        senderRow.AddArrangedSubview(_avatar);
+        senderRow.AddArrangedSubview(senderText);
 
         // Once the header subject scrolls under the bar it becomes the bar's title.
         _barSubject.LineBreakMode = UILineBreakMode.TailTruncation;
@@ -171,7 +198,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         unsubscribeRow.Hidden = true;
         _unsubscribeRow = unsubscribeRow;
 
-        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, _chips, senderRow, detailsCard, unsubscribeRow, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, 10, Gutter);
+        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, _chips, senderRow, detailsCard, unsubscribeRow, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, IsPhone ? 0 : 10, Gutter);
         header.Alignment = UIStackViewAlignment.Fill;
         // The chip row hugs its chips from the leading edge.
         _chips.Alignment = UIStackViewAlignment.Center;
@@ -182,15 +209,15 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         var card = new WinoSurfaceView
         {
             CornerRadius = IsPhone ? 0 : WinoStyle.GroupRadius,
-            Fill = WinoStyle.Dynamic(UIColor.White, WinoStyle.Hex(0x1F1F22)),
-            Stroke = IsPhone ? UIColor.Clear : WinoStyle.ZoneStroke,
+            Fill = IsPhone ? null : WinoStyle.Dynamic(UIColor.White, WinoStyle.Hex(0x1F1F22)),
+            Stroke = IsPhone ? null : WinoStyle.ZoneStroke,
             StrokeWidth = IsPhone ? 0 : 0.5
         };
         WinoLayout.Fill(_mailView, card, 1, 1, 1, 1);
         _webHeight = _mailView.HeightAnchor.ConstraintEqualTo(320);
         _webHeight.Active = true;
         var body = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(card, body, 6, CardMargin, 16, CardMargin);
+        WinoLayout.Fill(card, body, IsPhone ? 0 : 6, CardMargin, 16, CardMargin);
         // The body is as tall as its mail; the page scroll owns vertical scrolling, and the mail view draws the part
         // the page shows.
         _mailView.ContentHeightChanged += (_, _) => UpdateBodyHeight();
@@ -216,7 +243,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         var stripStack = WinoLayout.VStack(8, tileScroll, _saveAllButton);
         stripStack.Alignment = UIStackViewAlignment.Leading;
         tileScroll.WidthAnchor.ConstraintEqualTo(stripStack.WidthAnchor).Active = true;
-        WinoLayout.Fill(stripStack, _attachmentStrip, 0, Gutter, 16, Gutter);
+        WinoLayout.Fill(stripStack, _attachmentStrip, 0, Gutter, IsPhone ? 12 : 16, Gutter);
 
         var content = WinoLayout.VStack(0, header, _attachmentStrip, body);
         content.Alignment = UIStackViewAlignment.Fill;
@@ -369,17 +396,17 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     private void UpdateRecipients()
     {
         UpdateRecipientRows();
-        _date.Text = HeaderDate(ViewModel.CreationDate, ViewModel.PreferencesService.MailTimeFormatPreference);
+        _date.Text = MailRowPresentation.FormatListDate(ViewModel.CreationDate, ViewModel.PreferencesService.MailTimeFormatPreference);
         _date.AccessibilityLabel = MailRowPresentation.FormatAccessibleDate(ViewModel.CreationDate);
         _detailDate.Text = MailRowPresentation.FormatAccessibleDate(ViewModel.CreationDate);
         _recipientSummary.Text = RecipientSummaryText();
     }
 
-    /// <summary>"to A", "to A and B", or "to A, B and N more" over To and Cc, in the order the rows show them.</summary>
+    /// <summary>"to me", "to me and A", or "to me, A and N more" over To and Cc, in the order the rows show them.</summary>
     private string RecipientSummaryText()
     {
         var names = ViewModel.ToItems.Concat(ViewModel.CcItems)
-            .Select(contact => (string.IsNullOrWhiteSpace(contact.Name) ? contact.Address : contact.Name) ?? string.Empty)
+            .Select(contact => IsOwnAccountAddress(contact.Address) ? Translator.Mobile_Reader_Me : contact.ShortDisplayName ?? string.Empty)
             .Where(name => name.Length > 0)
             .ToArray();
         return names.Length switch
@@ -393,9 +420,24 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
 
     private UIView BuildRecipientSummary()
     {
-        var line = WinoLayout.HStack(4, _recipientSummary, _summaryChevron);
-        line.Alignment = UIStackViewAlignment.Center;
-        line.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
+        _recipientSummary.LineBreakMode = UILineBreakMode.MiddleTruncation;
+        _recipientSummary.SetContentCompressionResistancePriority(200, UILayoutConstraintAxis.Horizontal);
+        _recipientSummary.SetContentHuggingPriority(250, UILayoutConstraintAxis.Horizontal);
+        _summaryChevron.SetContentCompressionResistancePriority(1000, UILayoutConstraintAxis.Horizontal);
+        _summaryChevron.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
+        var line = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
+        line.AddSubview(_recipientSummary);
+        line.AddSubview(_summaryChevron);
+        NSLayoutConstraint.ActivateConstraints(
+        [
+            _recipientSummary.LeadingAnchor.ConstraintEqualTo(line.LeadingAnchor),
+            _recipientSummary.CenterYAnchor.ConstraintEqualTo(line.CenterYAnchor),
+            _summaryChevron.LeadingAnchor.ConstraintEqualTo(_recipientSummary.TrailingAnchor, 4),
+            _summaryChevron.CenterYAnchor.ConstraintEqualTo(line.CenterYAnchor),
+            _summaryChevron.TrailingAnchor.ConstraintLessThanOrEqualTo(line.TrailingAnchor),
+            line.HeightAnchor.ConstraintEqualTo(_recipientSummary.HeightAnchor)
+        ]);
+        line.SetContentHuggingPriority(1, UILayoutConstraintAxis.Horizontal);
         line.SetContentCompressionResistancePriority(250, UILayoutConstraintAxis.Horizontal);
         line.AddGestureRecognizer(new UITapGestureRecognizer(ToggleDetails));
         line.IsAccessibilityElement = true;
@@ -415,12 +457,12 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
 
     private UIView BuildDetailsCard()
     {
-        var from = DetailRow(Translator.ComposerFrom.Trim(), WinoLayout.VStack(2, _detailFromName, _senderAddress));
+        var from = DetailRow(Translator.Mobile_Reader_From, WinoLayout.VStack(2, _detailFromName, _senderAddress));
         var date = DetailRow(Translator.Mobile_Reader_Date, _detailDate);
         var rows = WinoLayout.VStack(12, from, BuildRecipientRows(), date);
         rows.Alignment = UIStackViewAlignment.Fill;
-        var card = new WinoSurfaceView { CornerRadius = 14, Fill = WinoStyle.GroupFill, Hidden = true, TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(WinoLayout.Insets(rows, 12, 14, 12, 14), card);
+        var card = new WinoSurfaceView { CornerRadius = 14, Fill = UIColor.SecondarySystemBackground, Hidden = true, TranslatesAutoresizingMaskIntoConstraints = false };
+        WinoLayout.Fill(WinoLayout.Insets(rows, 12, 12, 12, 12), card);
         return card;
     }
 
@@ -432,26 +474,6 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         var row = WinoLayout.HStack(12, label, value);
         row.Alignment = UIStackViewAlignment.FirstBaseline;
         return row;
-    }
-
-    /// <summary>
-    /// The header date beside the sender name: the time today, then "Yesterday", the weekday this week, the short month
-    /// and day this year, with the time; the short date for older mail. The long form is the accessibility label.
-    /// </summary>
-    private static string HeaderDate(DateTime value, TimeFormatPreference timeFormat)
-    {
-        if (value == default) return string.Empty;
-
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
-        var local = value.ToLocalTime();
-        var today = DateTime.Today;
-        var time = DateTimeDisplayFormatter.FormatTime(local, DateTimeDisplayFormatter.GetTimeDisplayType(timeFormat, culture), culture);
-
-        if (local.Date == today) return time;
-        if (local.Date == today.AddDays(-1)) return $"{Translator.Yesterday} {time}";
-        if (local.Date > today.AddDays(-7)) return $"{local.ToString("ddd", culture)} {time}";
-        if (local.Year == today.Year) return $"{local.ToString(culture.DateTimeFormat.MonthDayPattern.Replace("MMMM", "MMM"), culture)} {time}";
-        return local.ToString("d", culture);
     }
 
     public override void ViewDidLayoutSubviews()

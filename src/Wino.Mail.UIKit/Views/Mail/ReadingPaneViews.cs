@@ -742,7 +742,7 @@ public sealed class MailReaderStatusRow : UIView
     private readonly UIButton _unsubscribe;
     private readonly WinoPressableView _signature;
     private readonly WinoSurfaceView _signatureBadge;
-    private readonly WinoIconView _encrypted;
+    private readonly UIView _encrypted;
     private bool _signaturesValid;
 
     public MailReaderStatusRow()
@@ -750,42 +750,46 @@ public sealed class MailReaderStatusRow : UIView
         TranslatesAutoresizingMaskIntoConstraints = false;
         var configuration = UIButtonConfiguration.GrayButtonConfiguration;
         configuration.Title = Translator.Unsubscribe;
-        configuration.Image = WinoIcons.Image(WinoIconGlyph.PersonDelete, 14, null, Translator.Unsubscribe);
+        configuration.Image = WinoIcons.Image(WinoIconGlyph.PersonDelete, 13, null, Translator.Unsubscribe);
         configuration.ImagePadding = 4;
         configuration.CornerStyle = UIButtonConfigurationCornerStyle.Capsule;
-        configuration.ContentInsets = new NSDirectionalEdgeInsets(6, 12, 6, 12);
+        configuration.ContentInsets = new NSDirectionalEdgeInsets(7, 12, 7, 12);
         configuration.TitleTextAttributesTransformer = attributes =>
         {
-            attributes[UIStringAttributeKey.Font] = WinoStyle.Caption;
+            attributes[UIStringAttributeKey.Font] = WinoStyle.Scaled(13, UIFontWeight.Medium);
             return attributes;
         };
         _unsubscribe = new UIButton(UIButtonType.System) { Configuration = configuration, Hidden = true, TranslatesAutoresizingMaskIntoConstraints = false };
+        _unsubscribe.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
         _unsubscribe.PrimaryActionTriggered += (_, _) => UnsubscribeInvoked?.Invoke(this, EventArgs.Empty);
 
-        var certificate = new WinoIconView(WinoIconGlyph.Certificate, 18);
-        WinoLayout.Size(certificate, 18, 18);
+        var certificate = new WinoIconView(WinoIconGlyph.Certificate, 17);
+        WinoLayout.Size(certificate, 17, 17);
         _signatureBadge = new WinoSurfaceView { CornerRadius = 4, Fill = WinoStyle.Success };
         WinoLayout.Size(_signatureBadge, 8, 8);
         _signature = new WinoPressableView { Hidden = true };
-        WinoLayout.Size(_signature, 28, 28);
+        WinoLayout.Size(_signature, MailReaderGlyphTarget.Size, MailReaderGlyphTarget.Size);
         _signature.AddSubview(certificate);
         _signature.AddSubview(_signatureBadge);
         NSLayoutConstraint.ActivateConstraints(
         [
             certificate.CenterXAnchor.ConstraintEqualTo(_signature.CenterXAnchor),
             certificate.CenterYAnchor.ConstraintEqualTo(_signature.CenterYAnchor),
-            _signatureBadge.TrailingAnchor.ConstraintEqualTo(_signature.TrailingAnchor, -2),
-            _signatureBadge.TopAnchor.ConstraintEqualTo(_signature.TopAnchor, 3)
+            _signatureBadge.TrailingAnchor.ConstraintEqualTo(certificate.TrailingAnchor, 2),
+            _signatureBadge.TopAnchor.ConstraintEqualTo(certificate.TopAnchor, -3)
         ]);
         _signature.Clicked += (_, _) => SignatureInvoked?.Invoke(this, EventArgs.Empty);
         WinoAccessibility.Label(_signature, Translator.SmimeSignedTooltip);
 
-        _encrypted = new WinoIconView(WinoIconGlyph.LockClosed, 18) { Hidden = true };
-        WinoLayout.Size(_encrypted, 18, 18);
+        var lockGlyph = new WinoIconView(WinoIconGlyph.LockClosed, 17);
+        WinoLayout.Size(lockGlyph, 17, 17);
+        _encrypted = new MailReaderGlyphTarget(lockGlyph) { Hidden = true };
         WinoAccessibility.Element(_encrypted, UIAccessibilityTrait.Image, Translator.SmimeEncryptedTooltip);
 
-        var stack = WinoLayout.HStack(8, _encrypted, _signature);
+        var stack = WinoLayout.HStack(MailReaderGlyphTarget.Spacing, _encrypted, _signature);
+        stack.Alignment = UIStackViewAlignment.Center;
         WinoLayout.Fill(stack, this);
+        MailReaderGlyphTarget.RaiseEarlierTargets(stack);
         Hidden = true;
     }
 
@@ -822,16 +826,62 @@ public sealed class MailReaderStatusRow : UIView
 }
 
 /// <summary>
+/// A reader header line whose hit area reaches past its frame on the trailing side, so the 44 pt glyph targets that
+/// overhang the 16 pt text margin still take their taps.
+/// </summary>
+public sealed class MailReaderTouchStack : UIStackView
+{
+    public nfloat TrailingOutset { get; set; }
+
+    public override bool PointInside(CGPoint point, UIEvent? uievent)
+        => point.X >= 0 && point.X < Bounds.Width + TrailingOutset && point.Y >= 0 && point.Y < Bounds.Height;
+}
+
+/// <summary>
+/// A reader glyph (privacy, lock, signature) with a 44 pt tap target. The target is a square the size of
+/// <see cref="Size"/> whose centre holds the glyph, so the line keeps its height while the hit area reaches past the
+/// glyph. Neighbouring targets overlap by <see cref="Spacing"/>, so the visible gap stays 8 pt; the earlier target is
+/// raised so its glyph keeps the taps.
+/// </summary>
+public sealed class MailReaderGlyphTarget : UIView
+{
+    public const double Size = 44;
+    public const double GlyphSize = 17;
+    public const double GlyphInset = (Size - GlyphSize) / 2;
+    public const double Spacing = 8 - (Size - GlyphSize);
+
+    public MailReaderGlyphTarget(UIView glyph)
+    {
+        TranslatesAutoresizingMaskIntoConstraints = false;
+        glyph.TranslatesAutoresizingMaskIntoConstraints = false;
+        AddSubview(glyph);
+        WinoLayout.Size(this, Size, Size);
+        NSLayoutConstraint.ActivateConstraints(
+        [
+            glyph.CenterXAnchor.ConstraintEqualTo(CenterXAnchor),
+            glyph.CenterYAnchor.ConstraintEqualTo(CenterYAnchor)
+        ]);
+    }
+
+    public static void RaiseEarlierTargets(UIStackView stack)
+    {
+        var views = stack.ArrangedSubviews;
+        for (int index = views.Length - 1; index >= 0; index--) stack.BringSubviewToFront(views[index]);
+    }
+}
+
+/// <summary>
 /// A borderless text link (recipient tokens, "{0} more"): accent title in the tint colour, which follows the Wino accent
 /// through the window tint, and the Link accessibility trait. A long press shows <see cref="UIButton.Menu"/> when set.
 /// </summary>
 public sealed class MailLinkButton : UIButton
 {
-    public MailLinkButton(string text, UIFont? font = null)
+    public MailLinkButton(string text, UIFont? font = null, UIColor? color = null)
     {
         TranslatesAutoresizingMaskIntoConstraints = false;
         var configuration = UIButtonConfiguration.PlainButtonConfiguration;
         configuration.ContentInsets = new NSDirectionalEdgeInsets(2, 0, 2, 0);
+        if (color is not null) configuration.BaseForegroundColor = color;
         var resolved = font ?? WinoStyle.Description;
         configuration.TitleTextAttributesTransformer = attributes =>
         {
