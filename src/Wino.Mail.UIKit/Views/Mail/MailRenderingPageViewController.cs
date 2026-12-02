@@ -191,11 +191,16 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _detailsCard = detailsCard;
 
         // The unsubscribe capsule sits in the text column (16pt inset + 44pt avatar + 12pt spacing = 72pt from the edge).
-        var unsubscribeIndent = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Size(unsubscribeIndent, 44, 1);
-        var unsubscribeRow = WinoLayout.HStack(12, unsubscribeIndent, _statusRow.UnsubscribeButton);
-        unsubscribeRow.Alignment = UIStackViewAlignment.Center;
-        unsubscribeRow.Hidden = true;
+        var unsubscribeRow = new UIView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
+        var unsubscribeButton = _statusRow.UnsubscribeButton;
+        unsubscribeRow.AddSubview(unsubscribeButton);
+        NSLayoutConstraint.ActivateConstraints(
+        [
+            unsubscribeButton.LeadingAnchor.ConstraintEqualTo(unsubscribeRow.LeadingAnchor, 56),
+            unsubscribeButton.TopAnchor.ConstraintEqualTo(unsubscribeRow.TopAnchor),
+            unsubscribeButton.BottomAnchor.ConstraintEqualTo(unsubscribeRow.BottomAnchor),
+            unsubscribeButton.TrailingAnchor.ConstraintLessThanOrEqualTo(unsubscribeRow.TrailingAnchor)
+        ]);
         _unsubscribeRow = unsubscribeRow;
 
         var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, _chips, senderRow, detailsCard, unsubscribeRow, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, IsPhone ? 0 : 10, Gutter);
@@ -243,7 +248,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         var stripStack = WinoLayout.VStack(8, tileScroll, _saveAllButton);
         stripStack.Alignment = UIStackViewAlignment.Leading;
         tileScroll.WidthAnchor.ConstraintEqualTo(stripStack.WidthAnchor).Active = true;
-        WinoLayout.Fill(stripStack, _attachmentStrip, 0, Gutter, IsPhone ? 12 : 16, Gutter);
+        WinoLayout.Fill(stripStack, _attachmentStrip, IsPhone ? 12 : 0, Gutter, IsPhone ? 12 : 16, Gutter);
 
         var content = WinoLayout.VStack(0, header, _attachmentStrip, body);
         content.Alignment = UIStackViewAlignment.Fill;
