@@ -216,7 +216,11 @@ public class MailCategoryService : BaseDatabaseService, IMailCategoryService
             $"SELECT * FROM {nameof(MailCategoryAssignment)} WHERE {nameof(MailCategoryAssignment.MailCopyUniqueId)} = ?",
             mailCopyUniqueId).ConfigureAwait(false);
 
-        var assignmentsToDelete = existingAssignments.Where(a => !categoryIds.Contains(a.MailCategoryId)).ToList();
+        var localCategoryIds = availableCategories.Where(category => category.Source == MailCategorySource.Local)
+            .Select(category => category.Id).ToHashSet();
+        var assignmentsToDelete = existingAssignments
+            .Where(a => !categoryIds.Contains(a.MailCategoryId) && !localCategoryIds.Contains(a.MailCategoryId))
+            .ToList();
         var existingIds = existingAssignments.Select(a => a.MailCategoryId).ToHashSet();
         var assignmentsToAdd = categoryIds.Where(a => !existingIds.Contains(a)).ToList();
 
@@ -268,7 +272,7 @@ public class MailCategoryService : BaseDatabaseService, IMailCategoryService
                 Id = Guid.NewGuid(),
                 MailCategoryId = categoryId,
                 MailCopyUniqueId = uniqueId
-            }, typeof(MailCategoryAssignment)).ConfigureAwait(false);
+            }, "OR IGNORE", typeof(MailCategoryAssignment)).ConfigureAwait(false);
         }
 
         Messenger.Send(new RefreshUnreadCountsMessage(category.MailAccountId));

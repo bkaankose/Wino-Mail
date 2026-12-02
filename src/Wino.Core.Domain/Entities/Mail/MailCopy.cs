@@ -78,6 +78,9 @@ public class MailCopy
     /// </summary>
     public string FromAddress { get; set; }
 
+    /// <summary>Newline-separated To addresses. Null means the provider's recipient data was unavailable.</summary>
+    public string ToAddresses { get; set; }
+
     /// <summary>
     /// Subject of the mail.
     /// </summary>

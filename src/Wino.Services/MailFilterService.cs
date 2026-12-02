@@ -258,6 +258,12 @@ public class MailFilterService(IDatabaseService databaseService, IMessenger mess
             }
         }
 
+        if (filter.Actions.Any(action => action.Type == MailFilterActionType.AssignCategory
+                && (!action.TargetCategoryId.HasValue || action.TargetCategoryId.Value == Guid.Empty)))
+        {
+            throw new ArgumentException("Assign category requires a target category.", nameof(filter));
+        }
+
         var terminalActions = filter.Actions.Count(action => IsTerminal(action.Type));
         if (terminalActions > 1)
             throw new ArgumentException("A mail filter can contain only one folder-changing action.", nameof(filter));

@@ -4331,6 +4331,22 @@ IAuthenticator authenticator,
     {
         try
         {
+            if (bundle?.UIChangeRequest is MailCategoryAssignmentRequest { IsFromFilter: true } categoryRequest)
+            {
+                var copies = (await _outlookChangeProcessor.GetMailCopiesAsync([categoryRequest.Item.Id]).ConfigureAwait(false))
+                    .Where(copy => copy.AssignedAccount?.Id == Account.Id).ToList();
+                foreach (var copy in copies)
+                {
+                    await _mailCategoryService.ReplaceMailAssignmentsAsync(Account.Id, copy.UniqueId, categoryRequest.CategoryNames)
+                        .ConfigureAwait(false);
+                }
+
+                if (copies.Count > 0)
+                    Messenger.Send(new BulkMailUpdatedMessage(copies));
+
+                return;
+            }
+
             if (bundle?.UIChangeRequest is MarkReadRequest markReadRequest)
             {
                 await _outlookChangeProcessor.ChangeMailReadStatusAsync(markReadRequest.Item.Id, markReadRequest.IsRead).ConfigureAwait(false);

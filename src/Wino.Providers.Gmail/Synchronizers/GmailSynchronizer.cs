@@ -3978,6 +3978,7 @@ IGmailChangeProcessor gmailChangeProcessor,
         // Extract From header and parse name/address
         var fromHeaderValue = gmailMessage.Payload?.Headers?.FirstOrDefault(h => h.Name.Equals("From", StringComparison.OrdinalIgnoreCase))?.Value ?? "";
         var (fromName, fromAddress) = ExtractNameAndEmailFromHeader(fromHeaderValue);
+        var toHeader = gmailMessage.Payload?.Headers?.FirstOrDefault(h => string.Equals(h.Name, "To", StringComparison.OrdinalIgnoreCase))?.Value;
 
         // Detect calendar invitation by checking Content-Type header (only if calendar access granted)
         var itemType = Account.IsCalendarAccessGranted ? GetMailItemTypeFromPayload(gmailMessage.Payload) : MailItemType.Mail;
@@ -3988,6 +3989,9 @@ IGmailChangeProcessor gmailChangeProcessor,
             Subject = HttpUtility.HtmlDecode(gmailMessage.Payload?.Headers?.FirstOrDefault(h => h.Name.Equals("Subject", StringComparison.OrdinalIgnoreCase))?.Value ?? ""),
             FromName = HttpUtility.HtmlDecode(fromName),
             FromAddress = fromAddress,
+            ToAddresses = !string.IsNullOrWhiteSpace(toHeader) && InternetAddressList.TryParse(toHeader, out var recipients)
+                ? string.Join('\n', recipients.Mailboxes.Select(mailbox => mailbox.Address))
+                : null,
             PreviewText = HttpUtility.HtmlDecode(gmailMessage.Snippet ?? "").Trim(),
             ThreadId = gmailMessage.ThreadId,
             Importance = MailImportance.Normal, // Default importance without MIME parsing
@@ -4023,6 +4027,8 @@ IGmailChangeProcessor gmailChangeProcessor,
     private static void EnrichMailCopyFromMime(MailCopy copy, MimeMessage mime)
     {
         if (copy == null || mime == null) return;
+
+        copy.ToAddresses ??= string.Join('\n', mime.To.Mailboxes.Select(mailbox => mailbox.Address));
 
         if (string.IsNullOrEmpty(copy.Subject))
             copy.Subject = mime.Subject ?? string.Empty;

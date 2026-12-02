@@ -100,6 +100,7 @@ internal sealed class SnapshotFilterAction
     public int Order { get; set; }
     public int Type { get; set; }
     public string? TargetRemoteFolderId { get; set; }
+    public string? TargetCategoryName { get; set; }
 }
 
 internal sealed class SnapshotCategory

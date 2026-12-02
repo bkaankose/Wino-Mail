@@ -429,6 +429,21 @@
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
+                                        <ComboBox
+                                            Grid.Column="2"
+                                            MinWidth="240"
+                                            HorizontalAlignment="Left"
+                                            AutomationProperties.AutomationId="MailFilterTargetCategory"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_TargetCategory, Mode=OneTime}"
+                                            ItemsSource="{x:Bind CategoryOptions}"
+                                            SelectedItem="{x:Bind SelectedTargetCategory, Mode=TwoWay}"
+                                            Visibility="{x:Bind NeedsTargetCategory, Mode=OneWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:MailFilterCategoryOption">
+                                                    <TextBlock Text="{x:Bind DisplayName}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
                                         <Button
                                             Grid.Column="3"
                                             AutomationProperties.AutomationId="MailFilterEditorPageButton3"
