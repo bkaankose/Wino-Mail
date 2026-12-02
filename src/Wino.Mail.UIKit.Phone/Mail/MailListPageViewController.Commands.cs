@@ -44,7 +44,7 @@ public sealed partial class MailListPageViewController
         _filterBarItem = PhoneBarItems.MenuButton(WinoIconGlyph.Filter, Translator.Accessibility_FilterMessages, _filterButton.Menu ?? UIMenu.Create([]));
         _selectBarItem = PhoneBarItems.Button(WinoIconGlyph.CheckmarkCircle, Translator.Buttons_Multiselect, () => ViewModel.IsMultiSelectionModeEnabled = true);
         _cancelItem = PhoneBarItems.Button(WinoIconGlyph.Dismiss, Translator.Buttons_Cancel, () => ViewModel.IsMultiSelectionModeEnabled = false);
-        _selectAllItem = PhoneBarItems.Button(WinoIconGlyph.SelectAll, Translator.MacOSMenu_SelectAll, ToggleSelectAll);
+        _selectAllItem = PhoneBarItems.Button(WinoIconGlyph.CheckmarkCircle, Translator.MacOSMenu_SelectAll, ToggleSelectAll);
         var more = PhoneBarItems.RowButton(WinoIconGlyph.More, Translator.More, null);
         more.Menu = UIMenu.Create([UIDeferredMenuElement.CreateUncached(completion => completion(SelectionMenuElements(ViewModel.SelectedItems.ToArray())))]);
         _editButtons =
@@ -130,6 +130,7 @@ public sealed partial class MailListPageViewController
         {
             bool allSelected = any && ViewModel.IsAllItemsSelected;
             _selectAllItem.AccessibilityLabel = allSelected ? Translator.Buttons_UnselectAll : Translator.MacOSMenu_SelectAll;
+            _selectAllItem.Image = WinoIcons.TemplateImage(allSelected ? WinoIconGlyph.CheckmarkCircleFilled : WinoIconGlyph.CheckmarkCircle, 22);
             _selectAllItem.TintColor = allSelected ? WinoStyle.Accent : null;
         }
     }
