@@ -153,7 +153,7 @@ The first canvas's extra boards (T0) were not published there; the Material 3 ca
 
 ## Mail list density (2 Dec 2026)
 
-Settings > Message List > Density is a Material segmented control under the preview, with the same options as iOS. Rows (`WinoMailRowSizes`, `wino_mail_row.xml`):
+Settings > Message List > Density is a Material segmented control under the preview, with the same options as iOS. Its segments take the width of their labels (4 dp side padding) so "Compact Mode", "Medium Mode" and "Spacious Mode" read in full on a phone; the control is not stretched to the card. Rows (`WinoMailRowSizes`, `wino_mail_row.xml`):
 
 | Density | Avatar | Sender | Subject | Preview | Minimum height |
 | --- | --- | --- | --- | --- | --- |
