@@ -255,7 +255,7 @@ public sealed class SettingsBinder
     /// A segmented control (Material toggle group, one selected) bound to an index property. Segments share the width
     /// equally unless <paramref name="fillWidth"/> is false (a group that scrolls sideways).
     /// </summary>
-    public MaterialButtonToggleGroup Segmented<T>(T source, IReadOnlyList<string> labels, string property, Func<T, int> read, Action<T, int> write, bool fillWidth = true)
+    public MaterialButtonToggleGroup Segmented<T>(T source, IReadOnlyList<string> labels, string property, Func<T, int> read, Action<T, int> write, bool fillWidth = true, bool wrapLabels = false)
         where T : INotifyPropertyChanged
     {
         var group = new MaterialButtonToggleGroup(_context) { SingleSelection = true, SelectionRequired = true };
@@ -269,16 +269,29 @@ public sealed class SettingsBinder
             button.InsetTop = 0;
             button.InsetBottom = 0;
             button.SetMinHeight(WinoTokens.Px(_context, Resource.Dimension.wino_m3_segment_height));
-            button.SetPadding(WinoTokens.Px(_context, Resource.Dimension.wino_m3_segment_padding), 0, WinoTokens.Px(_context, Resource.Dimension.wino_m3_segment_padding), 0);
+            int segmentPadding = wrapLabels
+                ? (int)Math.Round(4 * (_context.Resources?.DisplayMetrics?.Density ?? 1f))
+                : WinoTokens.Px(_context, Resource.Dimension.wino_m3_segment_padding);
+            button.SetPadding(segmentPadding, 0, segmentPadding, 0);
             button.IconSize = WinoTokens.Px(_context, Resource.Dimension.wino_m3_segment_icon);
-            button.IconPadding = WinoTokens.Px(_context, Resource.Dimension.wino_m3_segment_icon_padding);
+            button.IconPadding = wrapLabels
+                ? (int)Math.Round(2 * (_context.Resources?.DisplayMetrics?.Density ?? 1f))
+                : WinoTokens.Px(_context, Resource.Dimension.wino_m3_segment_icon_padding);
             button.IconGravity = MaterialButton.IconGravityTextStart;
             button.CornerRadius = WinoTokens.Px(_context, Resource.Dimension.wino_m3_segment_radius);
             button.StrokeWidth = WinoTokens.Px(_context, Resource.Dimension.wino_m3_stroke);
             WinoTokens.Style(button, WinoTextStyle.Label);
             WinoMaterialAccent.TintM3Segment(button);
-            button.SetSingleLine(true);
-            button.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
+            if (wrapLabels)
+            {
+                button.SetSingleLine(false);
+                button.SetMaxLines(2);
+            }
+            else
+            {
+                button.SetSingleLine(true);
+                button.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
+            }
             ids[index] = button.Id;
             // Equal segments across the group's width (the group fills the card under its text).
             group.AddView(button, fillWidth

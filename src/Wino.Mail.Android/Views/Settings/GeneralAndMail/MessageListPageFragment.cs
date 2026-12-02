@@ -27,8 +27,7 @@ public sealed class MessageListPageFragment : SettingsPageFragment<MessageListPa
 
         if (vm.IsMailListDensityAvailable)
             AddGroup(Translator.Mobile_MessageList_Density,
-                StackedCard(string.Empty, null, WinoIconGlyph.None,
-                    Bind.Segmented(vm, vm.MailSpacingOptions, nameof(vm.SelectedMailSpacingIndex), s => s.SelectedMailSpacingIndex, (s, v) => s.SelectedMailSpacingIndex = v)));
+                Bind.Segmented(vm, vm.MailSpacingOptions, nameof(vm.SelectedMailSpacingIndex), s => s.SelectedMailSpacingIndex, (s, v) => s.SelectedMailSpacingIndex = v, fillWidth: false, wrapLabels: true));
 
         AddGroup(Translator.Mobile_MessageList_Rows,
             Card(Translator.Mobile_MessageList_SenderPictures, null, WinoIconGlyph.Person,
