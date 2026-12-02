@@ -173,12 +173,17 @@ public sealed partial class MailFilterEditorPageViewController
         WinoAccessibility.Label(folder, Translator.MailFilterEditor_TargetFolder);
         rows.Visible(folder, item, nameof(item.NeedsTargetFolder), s => s.NeedsTargetFolder);
 
+        var category = GlyphPopUp(rows, item, s => s.CategoryOptions, null, option => option.DisplayName, _ => WinoIconGlyph.Tag,
+            nameof(item.SelectedTargetCategory), s => s.SelectedTargetCategory, (s, v) => s.SelectedTargetCategory = v, FolderWidth);
+        WinoAccessibility.Label(category, Translator.MailFilterEditor_TargetCategory);
+        rows.Visible(category, item, nameof(item.NeedsTargetCategory), s => s.NeedsTargetCategory);
+
         var remove = rows.Button(string.Empty, () => ViewModel.RemoveAction(item), icon: WinoIconGlyph.Delete);
         remove.Enabled = canRemove;
         remove.ToolTip = Translator.MailFilterEditor_Remove;
         WinoAccessibility.Label(remove, Translator.MailFilterEditor_Remove);
 
-        var line = WinoLayout.HStack(WinoStyle.Space2, tile, action, folder, WinoLayout.Spacer(), remove);
+        var line = WinoLayout.HStack(WinoStyle.Space2, tile, action, folder, category, WinoLayout.Spacer(), remove);
         line.Alignment = NSLayoutAttribute.CenterY;
 
         var warningIcon = new WinoIconView(WinoIconGlyph.Warning, 12, WinoStyle.Critical) { Colorful = false };

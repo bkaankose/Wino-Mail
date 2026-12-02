@@ -24,6 +24,7 @@ public sealed record MailFilterMatchOption(MailFilterMatchMode Value, string Dis
 public sealed record MailFilterConditionFieldOption(MailFilterConditionField Value, string DisplayName);
 public sealed record MailFilterConditionOperatorOption(MailFilterConditionOperator Value, string DisplayName);
 public sealed record MailFilterActionOption(MailFilterActionType Value, string DisplayName);
+public sealed record MailFilterCategoryOption(Guid Id, string DisplayName);
 
 public sealed record MailFilterFolderOption(
     string RemoteFolderId,
@@ -133,11 +134,18 @@ public partial class MailFilterActionEditorItem : ObservableObject
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NeedsTargetFolder))]
+    [NotifyPropertyChangedFor(nameof(NeedsTargetCategory))]
     [NotifyPropertyChangedFor(nameof(IsDestructive))]
     public partial MailFilterActionOption SelectedAction { get; set; }
 
     [ObservableProperty]
     public partial MailFilterFolderOption SelectedTargetFolder { get; set; }
+
+    [ObservableProperty]
+    public partial MailFilterCategoryOption SelectedTargetCategory { get; set; }
+
+    public bool NeedsTargetCategory => SelectedAction?.Value == MailFilterActionType.AssignCategory;
+    public MailFilterCategoryOption[] CategoryOptions { get; init; }
 
     public bool NeedsTargetFolder => SelectedAction?.Value == MailFilterActionType.Move;
     public bool IsDestructive => SelectedAction?.Value == MailFilterActionType.HardDelete;
@@ -151,6 +159,7 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
     IMailFilterProviderService providerService,
     IAccountService accountService,
     IFolderService folderService,
+    IMailCategoryService categoryService,
     IMailDialogService dialogService,
     INavigationService navigationService) : MailBaseViewModel(messenger)
 {
@@ -199,6 +208,7 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
 
     // Archive, Junk, Inbox and Trash actions resolve their target even when the user hid that folder.
     private List<MailFilterFolderOption> _specialFolderTargets = [];
+    private MailFilterCategoryOption[] _categoryOptions = [];
     public bool CanChangeManagementType => _editingFilter == null;
     public bool IsWinoManaged => SelectedManagementType?.Value == MailFilterManagementType.WinoLocal;
     public bool IsProviderSelected => SelectedManagementType?.Value == MailFilterManagementType.Provider;
@@ -227,6 +237,7 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
     [
         new(MailFilterConditionField.FromAddress, Translator.MailFilterField_FromAddress),
         new(MailFilterConditionField.FromName, Translator.MailFilterField_FromName),
+        new(MailFilterConditionField.RecipientAddress, Translator.MailFilterField_RecipientAddress),
         new(MailFilterConditionField.Subject, Translator.MailFilterField_Subject),
         new(MailFilterConditionField.PreviewText, Translator.MailFilterField_PreviewText),
         new(MailFilterConditionField.HasAttachments, Translator.MailFilterField_HasAttachments),
@@ -252,7 +263,8 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
         new(MailFilterActionType.MoveToJunk, Translator.MailFilterAction_MoveToJunk),
         new(MailFilterActionType.MarkAsNotJunk, Translator.MailFilterAction_MarkAsNotJunk),
         new(MailFilterActionType.SoftDelete, Translator.MailFilterAction_SoftDelete),
-        new(MailFilterActionType.HardDelete, Translator.MailFilterAction_HardDelete)
+        new(MailFilterActionType.HardDelete, Translator.MailFilterAction_HardDelete),
+        new(MailFilterActionType.AssignCategory, Translator.MailFilterAction_AssignCategory)
     ];
 
     private bool _isChangeTrackingAttached;
@@ -272,6 +284,8 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
 
         var allFolders = ToFolderOptions(await _folderService.GetFoldersAsync(Account.Id).ConfigureAwait(false));
         var folders = ToFolderOptions(await _folderService.GetVisibleFoldersAsync(Account.Id).ConfigureAwait(false));
+        var categories = await categoryService.GetCategoriesAsync(account.Id).ConfigureAwait(false);
+        var categoryOptions = categories.Select(category => new MailFilterCategoryOption(category.Id, category.Name)).ToArray();
         var supportsProvider = _providerService.SupportsProviderFilters(account)
             && await _providerService.IsProviderFiltersEnabledAsync(account.Id).ConfigureAwait(false);
         var managementTypes = new List<MailFilterManagementOption>
@@ -309,6 +323,7 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
             OnPropertyChanged(nameof(ManagementTypes));
             OnPropertyChanged(nameof(IsProviderAvailable));
             _specialFolderTargets = allFolders;
+            _categoryOptions = categoryOptions;
             Folders.Clear();
             foreach (var folder in folders)
                 Folders.Add(folder);
@@ -455,12 +470,16 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
 
         var actionText = string.Join(Translator.MailFilterEditor_SummaryActionJoiner, Actions
             .Where(action => action.SelectedAction != null)
-            .Select(action => action.NeedsTargetFolder && action.SelectedTargetFolder != null
-                ? string.Format(
-                    Translator.MailFilterEditor_SummaryActionWithFolder,
-                    action.SelectedAction.DisplayName,
-                    action.SelectedTargetFolder.DisplayName)
-                : action.SelectedAction.DisplayName));
+            .Select(action =>
+            {
+                var target = action.SelectedAction.Value switch
+                {
+                    MailFilterActionType.Move => action.SelectedTargetFolder?.DisplayName,
+                    MailFilterActionType.AssignCategory => action.SelectedTargetCategory?.DisplayName,
+                    _ => null
+                };
+                return MailFilterDisplay.FormatAction(action.SelectedAction.Value, target);
+            }));
 
         Summary = string.IsNullOrEmpty(conditionText) || string.IsNullOrEmpty(actionText)
             ? string.Empty
@@ -492,13 +511,15 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
             .Select(action => action.SelectedAction.Value)
             .ToHashSet();
         var defaultAction = ActionTypes.FirstOrDefault(option =>
-            !IsExclusiveLocalAction(option.Value) && !selectedTypes.Contains(option.Value))
+            !IsExclusiveLocalAction(option.Value)
+            && option.Value != MailFilterActionType.AssignCategory && !selectedTypes.Contains(option.Value))
             ?? ActionTypes.First(option => !IsExclusiveLocalAction(option.Value));
 
         Actions.Add(new MailFilterActionEditorItem
         {
             ActionOptions = ActionTypes,
             FolderOptions = Folders,
+            CategoryOptions = _categoryOptions,
             SelectedAction = defaultAction
         });
     }
@@ -571,6 +592,25 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
         }
 
         var filter = BuildFilter();
+        if (filter.ManagementType == MailFilterManagementType.Provider
+            && !IsProviderCompatible(filter, out var reason))
+        {
+            _dialogService.InfoBarMessage(
+                Translator.MailFilterEditor_ProviderUnsupportedTitle,
+                reason,
+                InfoBarMessageType.Warning);
+            return;
+        }
+
+        if (filter.Actions.Any(action => action.Type == MailFilterActionType.AssignCategory && !action.TargetCategoryId.HasValue))
+        {
+            _dialogService.InfoBarMessage(
+                Translator.GeneralTitle_Error,
+                Translator.MailFilterEditor_CategoryRequired,
+                InfoBarMessageType.Warning);
+            return;
+        }
+
         if (filter.Actions.Any(action =>
                 RequiresTargetFolder(action.Type)
                 && string.IsNullOrWhiteSpace(action.TargetRemoteFolderId)))
@@ -584,16 +624,6 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
         if (filter.Actions.Any(action => action.Type == MailFilterActionType.HardDelete)
             && !await _dialogService.ShowHardDeleteConfirmationAsync())
         {
-            return;
-        }
-
-        if (filter.ManagementType == MailFilterManagementType.Provider
-            && !IsProviderCompatible(filter, out var reason))
-        {
-            _dialogService.InfoBarMessage(
-                Translator.MailFilterEditor_ProviderUnsupportedTitle,
-                reason,
-                InfoBarMessageType.Warning);
             return;
         }
 
@@ -659,7 +689,8 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
             {
                 Order = index,
                 Type = item.SelectedAction.Value,
-                TargetRemoteFolderId = ResolveTargetFolderId(item)
+                TargetRemoteFolderId = ResolveTargetFolderId(item),
+                TargetCategoryId = item.NeedsTargetCategory ? item.SelectedTargetCategory?.Id : null
             }).ToList()
         };
         return filter;
@@ -705,6 +736,13 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
 
     private bool IsProviderCompatible(MailFilter filter, out string reason)
     {
+        if (filter.Conditions.Any(condition => condition.Field == MailFilterConditionField.RecipientAddress)
+            || filter.Actions.Any(action => action.Type == MailFilterActionType.AssignCategory))
+        {
+            reason = Translator.MailFilterEditor_WinoConditionOrActionRequired;
+            return false;
+        }
+
         if (Account.ProviderType == MailProviderType.Outlook)
         {
             var unsupportedAction = filter.Actions.FirstOrDefault(action =>
@@ -842,6 +880,8 @@ public partial class MailFilterEditorPageViewModel(IMessenger messenger,
         {
             ActionOptions = ActionTypes,
             FolderOptions = Folders,
+            CategoryOptions = _categoryOptions,
+            SelectedTargetCategory = _categoryOptions.FirstOrDefault(category => category.Id == action.TargetCategoryId),
             SelectedAction = ActionTypes.First(option => option.Value == action.Type),
             SelectedTargetFolder = Folders.FirstOrDefault(folder =>
                 string.Equals(folder.RemoteFolderId, action.TargetRemoteFolderId, StringComparison.OrdinalIgnoreCase))

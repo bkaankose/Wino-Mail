@@ -594,7 +594,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Core/Services/AutomaticReplyService.cs`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
 
 ### Mail filters (rules)
-- **What:** Rules that act on incoming mail. Each rule runs either at the provider or in Wino. Blocked senders show up here too.
+- **What:** Rules that act on incoming mail. Each rule runs either at the provider or in Wino. Wino rules can match any email address in the To field and assign a category from the same account. Blocked senders show up here too.
 - **Where:**
   - Windows, macOS, Linux: (account) > Mail > "Mail filters".
   - iPhone, iPad, Android: Account details > Mail > "Mail filters".

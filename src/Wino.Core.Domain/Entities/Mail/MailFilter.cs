@@ -96,6 +96,11 @@ public class MailFilterAction
     /// Required for actions that change the message's folder.
     /// </summary>
     public string TargetRemoteFolderId { get; set; }
+
+    public Guid? TargetCategoryId { get; set; }
+
+    [Ignore]
+    public string TargetCategoryName { get; set; }
 }
 
 public class MailFilterExecution

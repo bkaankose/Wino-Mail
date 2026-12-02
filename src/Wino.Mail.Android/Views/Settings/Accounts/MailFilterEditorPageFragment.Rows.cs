@@ -152,6 +152,14 @@ public sealed partial class MailFilterEditorPageFragment
         folderHost.AddView(folder, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
         rows.Visible(folderHost, item, nameof(item.NeedsTargetFolder), s => s.NeedsTargetFolder);
 
+        var category = rows.PopUp(item, s => s.CategoryOptions, option => option.DisplayName,
+            nameof(item.SelectedTargetCategory), s => s.SelectedTargetCategory, (s, v) => s.SelectedTargetCategory = v);
+        category.ContentDescription = Translator.MailFilterEditor_TargetCategory;
+        var categoryHost = new FrameLayout(Ctx);
+        categoryHost.SetPaddingRelative(DetailIndent(), 0, 0, 0);
+        categoryHost.AddView(category, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+        rows.Visible(categoryHost, item, nameof(item.NeedsTargetCategory), s => s.NeedsTargetCategory);
+
         var remove = RemoveButton(rows, canRemove, () => VM.RemoveAction(item));
 
         var critical = WinoColors.Critical(Ctx);
@@ -163,7 +171,7 @@ public sealed partial class MailFilterEditorPageFragment
         warning.SetPaddingRelative(DetailIndent(), WinoTokens.Px(Ctx, Resource.Dimension.wino_space_2xs), 0, 0);
         rows.Visible(warning, item, nameof(item.IsDestructive), s => s.IsDestructive);
 
-        var stack = Stack(Resource.Dimension.wino_space_2xs, Line(tile, action, remove), folderHost, warning);
+        var stack = Stack(Resource.Dimension.wino_space_2xs, Line(tile, action, remove), folderHost, categoryHost, warning);
         WinoTokens.Pad(stack, 0, 0, 0, Resource.Dimension.wino_space_2xs);
         return stack;
     }

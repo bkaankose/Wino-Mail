@@ -12,6 +12,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.Client.Navigation;
+using Wino.Core.Domain.Presentation;
 
 namespace Wino.Mail.ViewModels;
 
@@ -20,6 +21,7 @@ public partial class MailFiltersPageViewModel(IMessenger messenger,
     IMailFilterProviderService providerService,
     IAccountService accountService,
     IFolderService folderService,
+    IMailCategoryService categoryService,
     IMailDialogService dialogService,
     IProviderFeatureAuthorizationService featureAuthorizationService) : MailBaseViewModel(messenger)
 {
@@ -131,9 +133,12 @@ public partial class MailFiltersPageViewModel(IMessenger messenger,
                 .Where(folder => !string.IsNullOrWhiteSpace(folder.RemoteFolderId))
                 .GroupBy(folder => folder.RemoteFolderId, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.First().ResolvedDisplayName, StringComparer.OrdinalIgnoreCase);
+            var categoryNames = filters.Any(filter => filter.Actions.Any(action => action.Type == MailFilterActionType.AssignCategory))
+                ? (await categoryService.GetCategoriesAsync(accountId).ConfigureAwait(false)).ToDictionary(category => category.Id, category => category.Name)
+                : new Dictionary<Guid, string>();
             var items = filters
                 .Where(filter => providerEnabled || filter.ManagementType != MailFilterManagementType.Provider)
-                .Select(filter => CreateListItem(filter, folderNames))
+                .Select(filter => CreateListItem(filter, folderNames, categoryNames))
                 .ToList();
 
             await ExecuteUIThread(() =>
@@ -304,7 +309,8 @@ public partial class MailFiltersPageViewModel(IMessenger messenger,
 
     private MailFilterListItemViewModel CreateListItem(
         MailFilter filter,
-        IReadOnlyDictionary<string, string> folderNames)
+        IReadOnlyDictionary<string, string> folderNames,
+        IReadOnlyDictionary<Guid, string> categoryNames)
     {
         var sourceName = string.Empty;
         var hasMissingSource = filter.ManagementType == MailFilterManagementType.WinoLocal
@@ -314,6 +320,20 @@ public partial class MailFiltersPageViewModel(IMessenger messenger,
             .FirstOrDefault(action => !string.IsNullOrWhiteSpace(action.TargetRemoteFolderId)
                 && !folderNames.ContainsKey(action.TargetRemoteFolderId));
         filter.HasMissingFolder = hasMissingSource || missingTarget != null;
+        var hasMissingCategory = false;
+        foreach (var action in filter.Actions.Where(action => action.Type == MailFilterActionType.AssignCategory))
+        {
+            if (action.TargetCategoryId is Guid id && categoryNames.TryGetValue(id, out var name))
+            {
+                action.TargetCategoryName = name;
+            }
+            else
+            {
+                action.TargetCategoryName = Translator.MailFilterEditor_CategoryMissing;
+                hasMissingCategory = true;
+            }
+        }
+
         filter.SourceFolderName = hasMissingSource
             ? Translator.MailFilters_MissingFolder
             : filter.ManagementType == MailFilterManagementType.Provider
@@ -329,7 +349,7 @@ public partial class MailFiltersPageViewModel(IMessenger messenger,
         var management = filter.ManagementType == MailFilterManagementType.Provider
             ? string.Format(Translator.MailFilters_ManagedByProvider, providerName)
             : Translator.MailFilters_ManagedByWino;
-        var status = filter.HasMissingFolder
+        var status = filter.HasMissingFolder || hasMissingCategory
             ? Translator.MailFilters_NeedsAttention
             : filter.ProviderHasError
                 ? Translator.MailFilters_ProviderError
@@ -346,9 +366,12 @@ public partial class MailFiltersPageViewModel(IMessenger messenger,
             filter,
             management,
             status,
-            BuildRuleSummary(filter),
+            filter.Actions.Any(action => action.Type == MailFilterActionType.AssignCategory)
+                ? MailFilterDisplay.GetSummary(filter, folderNames, BuildRuleSummary(filter))
+                : BuildRuleSummary(filter),
             canEdit,
-            canReorder);
+            canReorder,
+            hasMissingCategory);
     }
 
     private static string BuildRuleSummary(MailFilter filter)
@@ -370,7 +393,8 @@ public sealed class MailFilterListItemViewModel(
     string statusText,
     string summary,
     bool canEdit,
-    bool canReorder)
+    bool canReorder,
+    bool hasMissingCategory = false)
 {
     public MailFilter Filter { get; } = filter;
     public string ManagementText { get; } = managementText;
@@ -379,7 +403,7 @@ public sealed class MailFilterListItemViewModel(
     public bool CanEdit { get; } = canEdit;
     public bool CanReorder { get; } = canReorder;
     public bool IsProviderManaged => Filter.ManagementType == MailFilterManagementType.Provider;
-    public bool HasWarning => Filter.HasMissingFolder || Filter.ProviderHasError;
+    public bool HasWarning => Filter.HasMissingFolder || Filter.ProviderHasError || hasMissingCategory;
 
     /// <summary>The filter is a blocked sender, created by Block sender; deleting it unblocks the sender.</summary>
     public bool IsSenderBlock { get; } = Wino.Core.Domain.Models.MailItem.MailFilterShapes.TryGetBlockedAddress(filter, out _);

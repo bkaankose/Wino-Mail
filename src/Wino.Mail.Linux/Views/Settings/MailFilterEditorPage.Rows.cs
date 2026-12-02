@@ -226,8 +226,13 @@ internal sealed partial class MailFilterEditorPage
             nameof(item.SelectedTargetFolder), static s => s.SelectedTargetFolder, static (s, v) => s.SelectedTargetFolder = v,
             itemsCollection: item.FolderOptions);
         rows.Visible(folder, item, nameof(item.NeedsTargetFolder), static s => s.NeedsTargetFolder);
+        var category = rows.ChoiceSuffix<MailFilterActionEditorItem, MailFilterCategoryOption>(item, Translator.MailFilterEditor_TargetCategory,
+            static s => s.CategoryOptions, static option => option.DisplayName,
+            nameof(item.SelectedTargetCategory), static s => s.SelectedTargetCategory, static (s, v) => s.SelectedTargetCategory = v);
+        rows.Visible(category, item, nameof(item.NeedsTargetCategory), static s => s.NeedsTargetCategory);
         wrap.Append(action);
         wrap.Append(folder);
+        wrap.Append(category);
         line.Append(wrap);
 
         var remove = WinoSettingsRows.GlyphButton(WinoIconGlyph.Delete, $"{Translator.MailFilterEditor_Remove} {Translator.MailFilterEditor_Actions} {number}");
