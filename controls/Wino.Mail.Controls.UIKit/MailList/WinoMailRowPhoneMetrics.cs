@@ -41,7 +41,12 @@ public static class WinoMailRowPhoneMetrics
         _ => 1
     };
 
-    public static double VerticalPadding(WinoMailRowDensity density) => density == WinoMailRowDensity.Spacious ? 12 : 10;
+    public static double VerticalPadding(WinoMailRowDensity density) => density switch
+    {
+        WinoMailRowDensity.Compact => 11.5,
+        WinoMailRowDensity.Spacious => 14.5,
+        _ => 12
+    };
 
     /// <summary>Width of the text column in a row <paramref name="rowWidth"/> wide; errs narrow so a predicted wrap is never missed.</summary>
     public static double TextWidth(double rowWidth, WinoMailRowDensity density, WinoMailRowKind kind, bool showPicture)
