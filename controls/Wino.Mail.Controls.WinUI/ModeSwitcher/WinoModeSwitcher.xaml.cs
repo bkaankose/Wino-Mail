@@ -5,6 +5,7 @@ using CommunityToolkit.WinUI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
@@ -518,6 +519,22 @@ public sealed partial class WinoModeSwitcher : UserControl
         }
 
         Invoke(view.Item);
+
+        if (view.Button.FocusState == FocusState.Keyboard)
+            AnnounceSelection(view);
+    }
+
+    /// <summary>
+    /// Focus stays on the item after Enter or Space, so a screen reader only says "pressed" while the host switches
+    /// what it shows. A name change of the focused item is read once (a notification event is read twice by NVDA),
+    /// so the item's name is announced again.
+    /// </summary>
+    private static void AnnounceSelection(ItemView view)
+    {
+        if (string.IsNullOrEmpty(view.Item.Label) || FrameworkElementAutomationPeer.FromElement(view.Button) is not { } peer)
+            return;
+
+        peer.RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, string.Empty, view.Item.Label);
     }
 
     private void ItemsPanelKeyDown(object sender, KeyRoutedEventArgs e)

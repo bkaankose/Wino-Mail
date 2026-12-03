@@ -45,6 +45,8 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
     IRecipient<CreatedAccountShowRequested>,
     IRecipient<CreateNewMailWithMultipleAccountsRequested>
 {
+    internal override bool IsNavigationChrome => true;
+
     private readonly WinUIDispatcher _pageDispatcher;
     private WinoApplicationMode? _activeMode;
     private bool _isPreparedForWindowClose;

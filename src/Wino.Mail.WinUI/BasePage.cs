@@ -5,7 +5,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
+using Wino.Mail.WinUI.Helpers;
 using Wino.Mail.WinUI.Selectors;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Mail.ViewModels.Common;
@@ -24,6 +27,100 @@ public partial class BasePage : Page, IRecipient<LanguageChanged>
     [GeneratedDependencyProperty(DefaultValue = "")]
     public partial string SelectedHeaderButtonTitle { get; set; }
     private bool _isPreparedForClose;
+
+    // The frame whose page held keyboard focus when it navigated away; the page that replaces it takes the focus.
+    private static WeakReference<Frame>? s_frameLosingFocus;
+
+    public BasePage()
+    {
+        KeyboardFocusRecovery.EnsureTracking();
+    }
+
+    /// <summary>
+    /// The shell's own page: focus in its navigation pane or mode switcher is not focus inside the content, so a page
+    /// opened from the content takes it from there.
+    /// </summary>
+    internal virtual bool IsNavigationChrome => false;
+
+    /// <summary>
+    /// Whether this page takes keyboard focus after it is navigated to while the user worked in the area it replaces.
+    /// A page that places focus itself returns false.
+    /// </summary>
+    protected virtual bool MovesFocusAfterNavigation => true;
+
+    /// <summary>The element that gets keyboard focus after navigation; by default the first one in tab order.</summary>
+    protected virtual DependencyObject? GetNavigationFocusTarget() => FocusManager.FindFirstFocusableElement(this);
+
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+
+        if (s_frameLosingFocus?.TryGetTarget(out var frame) != true || !ReferenceEquals(frame, Frame))
+            return;
+
+        s_frameLosingFocus = null;
+
+        if (!MovesFocusAfterNavigation)
+            return;
+
+        if (IsLoaded)
+            QueueFocusAfterNavigation();
+        else
+            Loaded += FocusAfterNavigationLoaded;
+    }
+
+    protected override void OnNavigatingFrom(NavigatingCancelEventArgs e)
+    {
+        base.OnNavigatingFrom(e);
+
+        if (Frame is not { } frame)
+            return;
+
+        if (IsFocusInNavigationArea(frame))
+        {
+            s_frameLosingFocus = new WeakReference<Frame>(frame);
+        }
+        else if (s_frameLosingFocus?.TryGetTarget(out var pending) == true && ReferenceEquals(pending, frame))
+        {
+            s_frameLosingFocus = null;
+        }
+    }
+
+    /// <summary>
+    /// The user works in the area a navigation replaces when focus is in the page itself or, for a frame nested in a
+    /// content page (Settings, the reader), anywhere in that page. Focus in the shell's chrome, such as the mode
+    /// switcher or a folder, stays where it is.
+    /// </summary>
+    private bool IsFocusInNavigationArea(Frame frame)
+    {
+        var focused = KeyboardFocusRecovery.GetFocusedElement(XamlRoot);
+
+        if (focused is null)
+            return false;
+
+        var hostPage = KeyboardFocusRecovery.FindHostPage(VisualTreeHelper.GetParent(frame));
+        DependencyObject area = hostPage is { IsNavigationChrome: false } ? hostPage : this;
+
+        return KeyboardFocusRecovery.IsWithin(focused, area);
+    }
+
+    private void FocusAfterNavigationLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= FocusAfterNavigationLoaded;
+        QueueFocusAfterNavigation();
+    }
+
+    private void QueueFocusAfterNavigation()
+        => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusAfterNavigation);
+
+    private void FocusAfterNavigation()
+    {
+        if (_isPreparedForClose || !KeyboardFocusRecovery.HasFocusFallenBack(XamlRoot))
+            return;
+
+        if (GetNavigationFocusTarget() is { } target)
+            KeyboardFocusRecovery.TryFocus(target);
+    }
 
     public void Receive(LanguageChanged message)
     {
