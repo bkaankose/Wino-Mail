@@ -268,12 +268,13 @@
                                         Margin="{StaticResource EditorSectionBodyMargin}"
                                         HorizontalAlignment="Stretch"
                                         AutomationProperties.AutomationId="ContactEditorDestination"
-                                        AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_SaveTo, Mode=OneTime}"
+                                        AutomationProperties.Name="{x:Bind GetDestinationAutomationName(ViewModel.SelectedDestination), Mode=OneWay}"
                                         ItemsSource="{x:Bind ViewModel.Destinations}"
+                                        PlaceholderText="{x:Bind domain:Translator.ContactEditor_SaveToChosenOnSave, Mode=OneTime}"
                                         SelectedItem="{x:Bind ViewModel.SelectedDestination, Mode=TwoWay}">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="models:ContactCreateDestination">
-                                                <TextBlock Text="{x:Bind DisplayName, Mode=OneTime}" />
+                                                <TextBlock AutomationProperties.Name="{x:Bind DisplayName, Mode=OneTime}" Text="{x:Bind DisplayName, Mode=OneTime}" />
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>

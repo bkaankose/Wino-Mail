@@ -299,7 +299,8 @@ public partial class ContactEditPageViewModel : MailBaseViewModel, IConfirmBackN
 
         try
         {
-            if (!IsEditMode && _preferencesService?.ContactCreationBehavior == NewItemDestinationBehavior.AskEachTime)
+            // A destination picked in the editor's Save to box is the answer; ask only when none was picked.
+            if (!IsEditMode && SelectedDestination is null && _preferencesService?.ContactCreationBehavior == NewItemDestinationBehavior.AskEachTime)
             {
                 var pickedDestination = await _dialogService.ShowContactDestinationPickerDialogAsync(
                     Destinations.Where(destination => !destination.IsReadOnly).ToList());

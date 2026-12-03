@@ -4655,6 +4655,8 @@
   "ToDoPage_DeleteListConfirmBody": "This list and its tasks will be deleted everywhere this account is signed in. You can't undo this.",
   "ContactEditor_Identity": "Identity",
   "ContactEditor_SaveTo": "Save to",
+  "ContactEditor_SaveToChosenOnSave": "Chosen when you save",
+  "ContactEditor_SaveToChosenOnSaveAutomationName": "Save to, chosen when you save",
   "ContactEditor_DisplayName": "Display name",
   "ContactEditor_GivenName": "Given name",
   "ContactEditor_Surname": "Surname",

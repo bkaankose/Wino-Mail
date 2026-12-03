@@ -2,7 +2,9 @@ using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
+using Wino.Core.Domain.Models.Contacts;
 using Wino.Mail.ViewModels;
 using Wino.Mail.WinUI.Views.Abstract;
 using WinRT;
@@ -63,6 +65,10 @@ public sealed partial class ContactEditPage : ContactEditPageAbstract
             _ => ContactInformationNavigationItem
         };
     }
+
+    // With nothing picked the box shows only its placeholder, which screen readers do not read as the value.
+    public string GetDestinationAutomationName(ContactCreateDestination? destination)
+        => destination is null ? Translator.ContactEditor_SaveToChosenOnSaveAutomationName : Translator.ContactEditor_SaveTo;
 
     public Visibility GetContactInformationCategoryVisibility(ContactEditorCategory category)
         => category == ContactEditorCategory.ContactInformation ? Visibility.Visible : Visibility.Collapsed;
