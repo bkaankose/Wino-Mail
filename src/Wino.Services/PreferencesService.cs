@@ -14,6 +14,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Reader;
+using Wino.Core.Domain.Models.Tasks;
 using Wino.Core.Domain.Messaging.Client.Shell;
 
 namespace Wino.Services;
@@ -844,6 +845,88 @@ public partial class PreferencesService(IConfigurationService configurationServi
     {
         get => _configurationService.Get(nameof(IsTaskDeleteConfirmationEnabled), true);
         set => SetPropertyAndSave(nameof(IsTaskDeleteConfirmationEnabled), value);
+    }
+
+    private const string TaskSurfaceViewStatesKey = "TaskSurfaceViewStates";
+
+    // Windows caps one LocalSettings value at 8 KB, so the oldest entries are dropped past this length.
+    private const int TaskSurfaceViewStatesMaxLength = 3000;
+
+    public TaskSurfaceViewState? GetTaskSurfaceViewState(TaskViewKind view, Guid? listId)
+        => ReadTaskSurfaceViewStates().TryGetValue(GetTaskSurfaceKey(view, listId), out var state) ? state : null;
+
+    public void SetTaskSurfaceViewState(TaskViewKind view, Guid? listId, TaskSurfaceViewState state)
+    {
+        var key = GetTaskSurfaceKey(view, listId);
+        var states = ReadTaskSurfaceViewStates();
+        if (states.TryGetValue(key, out var existing) && existing == state)
+            return;
+
+        states.Remove(key);
+        states.Add(key, state);
+        WriteTaskSurfaceViewStates(states);
+    }
+
+    public void RemoveTaskSurfaceViewStatesExcept(IReadOnlySet<Guid> existingListIds)
+    {
+        var states = ReadTaskSurfaceViewStates();
+        var removed = states.Keys
+            .Where(key => Guid.TryParseExact(key, "N", out var listId) && !existingListIds.Contains(listId))
+            .ToList();
+        if (removed.Count == 0)
+            return;
+
+        foreach (var key in removed)
+            states.Remove(key);
+        WriteTaskSurfaceViewStates(states);
+    }
+
+    private static string GetTaskSurfaceKey(TaskViewKind view, Guid? listId)
+        => listId is { } id ? id.ToString("N") : "v" + ((int)view).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Entries are "key=sort,scope" joined by ';', oldest first. A list key is its id, a smart view key is "v" and its kind.</summary>
+    private OrderedDictionary<string, TaskSurfaceViewState> ReadTaskSurfaceViewStates()
+    {
+        var states = new OrderedDictionary<string, TaskSurfaceViewState>(StringComparer.Ordinal);
+        var stored = _configurationService.Get(TaskSurfaceViewStatesKey, string.Empty) ?? string.Empty;
+        foreach (var entry in stored.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var separator = entry.IndexOf('=');
+            if (separator <= 0)
+                continue;
+
+            var values = entry[(separator + 1)..].Split(',');
+            if (values.Length != 2 ||
+                !int.TryParse(values[0], NumberStyles.None, CultureInfo.InvariantCulture, out var sortValue) ||
+                !int.TryParse(values[1], NumberStyles.None, CultureInfo.InvariantCulture, out var scopeValue) ||
+                !Enum.IsDefined((TaskSortKind)sortValue) ||
+                !Enum.IsDefined((TaskCompletionScope)scopeValue))
+            {
+                continue;
+            }
+
+            var key = entry[..separator];
+            states.Remove(key);
+            states.Add(key, new TaskSurfaceViewState((TaskSortKind)sortValue, (TaskCompletionScope)scopeValue));
+        }
+
+        return states;
+    }
+
+    private void WriteTaskSurfaceViewStates(OrderedDictionary<string, TaskSurfaceViewState> states)
+    {
+        string serialized;
+        while (true)
+        {
+            serialized = string.Join(';', states.Select(pair =>
+                string.Create(CultureInfo.InvariantCulture, $"{pair.Key}={(int)pair.Value.Sort},{(int)pair.Value.Scope}")));
+            if (serialized.Length <= TaskSurfaceViewStatesMaxLength || states.Count <= 1)
+                break;
+
+            states.RemoveAt(0);
+        }
+
+        SaveProperty(TaskSurfaceViewStatesKey, serialized);
     }
 
     public NewEventButtonBehavior NewEventButtonBehavior

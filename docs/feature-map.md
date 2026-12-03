@@ -795,7 +795,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Smart views: "My Day", "Important", Tasks, and "Flagged mail".
   - Your own lists and groups.
   - "Add task".
-  - Filters ("Active", "Completed", "All") and "Sort by" (Importance, Due date, Added to My Day, Alphabetically, Creation date, Manual).
+  - Filters ("Active", "Completed", "All") and "Sort by" (Importance, Due date, Added to My Day, Alphabetically, Creation date, Manual). Each list and smart view remembers its filter and sort on this device.
   - "Suggestions" for My Day.
   - Multi-select actions ("Mark completed", "Mark important", "Delete selected tasks").
 - **Where:**

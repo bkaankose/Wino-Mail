@@ -146,7 +146,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
     [NotifyPropertyChangedFor(nameof(IsDetailSurfaceVisible))]
     public partial bool IsCompactLayout { get; set; }
 
-    /// <summary>Client-side ordering. Persisted nowhere; resets with the page.</summary>
+    /// <summary>Client-side ordering. The user's pick is kept per list and smart view on this device.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortDisplayText))]
     [NotifyPropertyChangedFor(nameof(CanReorderTasks))]
@@ -1176,6 +1176,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
                 FilterText = string.Empty;
                 SelectedList = TaskLists.FirstOrDefault(candidate => candidate.Id == list.Id) ?? list;
                 SelectedView = TaskViewKind.All;
+                RestoreSurfaceViewState(SelectedView, SelectedList);
 
                 // Land on the one scope that can actually show this task.
                 SelectedCompletionScope = task.IsCompleted
@@ -1388,6 +1389,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
                 .Where(account => account.IsTaskAccessEnabled)
                 .ToList();
             var lists = await _taskService.GetTaskListsAsync().ConfigureAwait(false);
+            _preferencesService?.RemoveTaskSurfaceViewStatesExcept(lists.Select(list => list.Id).ToHashSet());
             var listGroups = await _taskService.GetTaskListGroupsAsync().ConfigureAwait(false) ?? [];
             var accountGroups = await _accountService.GetAccountGroupsAsync().ConfigureAwait(false);
 
@@ -1686,7 +1688,11 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
     /// A typed enum parameter would arrive as a string from XAML and fail the cast.
     /// </summary>
     [RelayCommand]
-    private void SetSort(string sort) => SelectedSort = ParseSortKey(sort);
+    private void SetSort(string sort)
+    {
+        SelectedSort = ParseSortKey(sort);
+        SaveSurfaceViewState();
+    }
 
     public static TaskSortKind ParseSortKey(string sort)
         => sort switch
@@ -1772,6 +1778,8 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
             ApplyFilterChange();
         else
             SelectedCompletionScope = selectedScope;
+
+        SaveSurfaceViewState();
     }
 
     /// <summary>Returns the surface to what it shows unfiltered. Disabled while nothing narrows it.</summary>
@@ -1790,7 +1798,32 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
             _suppressSurfaceReloadDepth--;
         }
 
+        SaveSurfaceViewState();
         ReconcileTaskGroups();
+    }
+
+    private void SaveSurfaceViewState()
+    {
+        if (_preferencesService is null || _emptyAccountId is not null)
+            return;
+
+        _preferencesService.SetTaskSurfaceViewState(
+            SelectedView,
+            SelectedList?.Id,
+            new TaskSurfaceViewState(SelectedSort, SelectedCompletionScope));
+    }
+
+    /// <summary>
+    /// The user's saved pick for the surface wins, then the sort the provider stores for the list, then the defaults.
+    /// The provider's completed-task visibility is not used: it is stored as true for every list that never synced it.
+    /// Call it with surface reloads suppressed.
+    /// </summary>
+    private void RestoreSurfaceViewState(TaskViewKind view, AccountTaskList list)
+    {
+        var saved = _preferencesService?.GetTaskSurfaceViewState(view, list?.Id);
+        SelectedSort = saved?.Sort ?? list?.SortKind ?? TaskSortKind.DueDate;
+        SelectedCompletionScope = saved?.Scope ?? TaskCompletionScope.Active;
+        _isCompletionScopeExplicit = SelectedCompletionScope != TaskCompletionScope.Active;
     }
 
     /// <summary>Applies a relative due date from the detail drawer's preset flyout.</summary>
@@ -2783,6 +2816,8 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
                 break;
         }
 
+        RestoreSurfaceViewState(SelectedView, SelectedList);
+
         if (SelectedList is null)
         {
             _selectedAccountId = _openAccountIdAtLeave is { } openAccountId && Accounts.Any(account => account.Id == openAccountId)
@@ -2859,13 +2894,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         {
             SelectedList = list;
             SelectedView = list is null ? view : TaskViewKind.All;
-
-            // A list can carry the sort and completed-task visibility the provider stores for it.
-            // Without one, the current choice carries over as before.
-            if (list?.SortKind is { } listSort)
-                SelectedSort = listSort;
-
-            SelectedCompletionScope = TaskCompletionScope.Active;
+            RestoreSurfaceViewState(SelectedView, list);
             if (list is not null)
                 IsImportantTasksFilterSelected = false;
         }
@@ -2873,8 +2902,6 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         {
             _suppressSurfaceReloadDepth--;
         }
-
-        _isCompletionScopeExplicit = false;
 
         UpdateSelectedMenuItemReference();
         if (reload) _ = ReloadTasksAsync();

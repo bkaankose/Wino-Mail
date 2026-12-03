@@ -4,6 +4,7 @@ using System.ComponentModel;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Reader;
+using Wino.Core.Domain.Models.Tasks;
 
 namespace Wino.Core.Domain.Interfaces;
 
@@ -826,6 +827,16 @@ public interface IPreferencesService : INotifyPropertyChanged
     CompletedTaskHideDelay CompletedTaskHideDelay { get; set; }
     bool IsTaskCompletionSoundEnabled { get; set; }
     bool IsTaskDeleteConfirmationEnabled { get; set; }
+
+    /// <summary>
+    /// The sort and completion filter the user picked for a list, or for a smart view when <paramref name="listId"/> is null.
+    /// Kept on this device only; null when the user never picked one there.
+    /// </summary>
+    TaskSurfaceViewState? GetTaskSurfaceViewState(TaskViewKind view, Guid? listId);
+    void SetTaskSurfaceViewState(TaskViewKind view, Guid? listId, TaskSurfaceViewState state);
+
+    /// <summary>Forgets the saved view state of every list that is not in <paramref name="existingListIds"/>.</summary>
+    void RemoveTaskSurfaceViewStatesExcept(IReadOnlySet<Guid> existingListIds);
 
     #endregion
 }
