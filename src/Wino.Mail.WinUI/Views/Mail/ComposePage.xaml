@@ -40,7 +40,7 @@
             </Style>
 
             <DataTemplate x:Key="ContactTokenTemplate" x:DataType="entities:IContactDisplayItem">
-                <Grid ContextRequested="ContactTokenContextRequested">
+                <Grid winuiHelpers:Accessibility.ContainerName="{x:Bind winuiHelpers:XamlHelpers.GetRecipientAutomationName(DisplayName, Address)}" ContextRequested="ContactTokenContextRequested">
 
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -796,6 +796,7 @@
                             LostFocus="AddressBoxLostFocus"
                             PlaceholderText="{x:Bind domain:Translator.ComposerToPlaceholder}"
                             PreviewKeyDown="AddressBoxPreviewKeyDown"
+                            SelectionMode="Extended"
                             SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
                             TabIndex="1"
                             Tag="ToBox"
@@ -848,6 +849,7 @@
                         LostFocus="AddressBoxLostFocus"
                         PlaceholderText="{x:Bind domain:Translator.ComposerToPlaceholder}"
                         PreviewKeyDown="AddressBoxPreviewKeyDown"
+                        SelectionMode="Extended"
                         SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
                         TabIndex="3"
                         Tag="CCBox"
@@ -878,6 +880,7 @@
                         LostFocus="AddressBoxLostFocus"
                         PlaceholderText="{x:Bind domain:Translator.ComposerToPlaceholder}"
                         PreviewKeyDown="AddressBoxPreviewKeyDown"
+                        SelectionMode="Extended"
                         SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
                         TabIndex="4"
                         Tag="BCCBox"

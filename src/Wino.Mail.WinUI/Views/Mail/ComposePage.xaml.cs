@@ -904,10 +904,19 @@ public sealed partial class ComposePage : ComposePageAbstract,
     [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
     private void AddressBoxPreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Tab || IsShiftKeyDown() ||
-            sender is not TokenizingTextBox box ||
-            e.OriginalSource is not TextBox { DataContext: ITokenStringContainer } textBox ||
-            string.IsNullOrWhiteSpace(textBox.Text))
+        if (sender is not TokenizingTextBox box ||
+            e.OriginalSource is not TextBox { DataContext: ITokenStringContainer } textBox)
+            return;
+
+        if (e.Key is VirtualKey.Left or VirtualKey.Right or VirtualKey.Back)
+        {
+            if (TryMoveFromTypingField(box, textBox, e.Key))
+                e.Handled = true;
+
+            return;
+        }
+
+        if (e.Key != VirtualKey.Tab || IsShiftKeyDown() || string.IsNullOrWhiteSpace(textBox.Text))
             return;
 
         // The Toolkit's own PreviewKeyDown handler on the box assigns Handled for every key, but it is
@@ -924,6 +933,53 @@ public sealed partial class ComposePage : ComposePageAbstract,
             box.AddTokenItem(suggestion);
         else
             box.AddTokenItem(typedText);
+    }
+
+    // The toolkit moves from a typing field to the recipient beside it through SelectedItems.Add, which fails with
+    // E_UNEXPECTED inside the box's key handler and ends the process (#1262). The move is made here instead, the
+    // way the toolkit itself moves between recipients: focus the neighbour and make it the selection.
+    [WinRT.DynamicWindowsRuntimeCast(typeof(TokenizingTextBoxItem))]
+    [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
+    private static bool TryMoveFromTypingField(TokenizingTextBox box, TextBox textBox, VirtualKey key)
+    {
+        if (textBox.SelectionLength != 0)
+            return false;
+
+        int step;
+        if ((key is VirtualKey.Left or VirtualKey.Back) && textBox.SelectionStart == 0)
+            step = -1;
+        else if (key == VirtualKey.Right && textBox.SelectionStart == textBox.Text.Length)
+            step = 1;
+        else
+            return false;
+
+        DependencyObject? parent = textBox;
+        while (parent is not null and not TokenizingTextBoxItem)
+            parent = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(parent);
+
+        if (parent is not TokenizingTextBoxItem typingItem)
+            return false;
+
+        var targetIndex = box.IndexFromContainer(typingItem) + step;
+        if (targetIndex < 0 || targetIndex >= box.Items.Count ||
+            box.ContainerFromIndex(targetIndex) is not TokenizingTextBoxItem target)
+            return false;
+
+        if (box.Items[targetIndex] is ITokenStringContainer)
+        {
+            if (target.FindDescendants<TextBox>().FirstOrDefault() is not { } targetTextBox)
+                return false;
+
+            targetTextBox.SelectionStart = step < 0 ? targetTextBox.Text.Length : 0;
+            targetTextBox.SelectionLength = 0;
+            return targetTextBox.Focus(FocusState.Keyboard);
+        }
+
+        if (!target.Focus(FocusState.Keyboard))
+            return false;
+
+        box.SelectedIndex = targetIndex;
+        return true;
     }
 
     /// <summary>

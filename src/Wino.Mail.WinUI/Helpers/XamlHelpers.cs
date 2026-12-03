@@ -352,6 +352,18 @@ public static class XamlHelpers
             ? new ContactPictureIdentity(string.Empty, string.Empty)
             : GetContactPicture(item.PreviewContact, item.DisplayName, item.Address);
 
+    // A recipient chip shows only the name, so the address is spoken with it.
+    public static string GetRecipientAutomationName(string? displayName, string? address)
+    {
+        var name = displayName?.Trim() ?? string.Empty;
+        var mailAddress = address?.Trim() ?? string.Empty;
+
+        if (name.Length == 0 || string.Equals(name, mailAddress, StringComparison.OrdinalIgnoreCase))
+            return mailAddress;
+
+        return mailAddress.Length == 0 ? name : $"{name}, {mailAddress}";
+    }
+
     public static Microsoft.UI.Xaml.Media.Imaging.BitmapImage? Base64ToBitmapImage(string base64String)
     {
         if (string.IsNullOrEmpty(base64String))
