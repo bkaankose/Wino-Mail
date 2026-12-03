@@ -64,6 +64,12 @@ public partial class ImapCalDavSettingsPageViewModel : IConfirmBackNavigation
     [ObservableProperty]
     public partial string BusyText { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The outcome of the last connection test in one sentence, for screen readers. Empty while a test runs.
+    /// </summary>
+    [ObservableProperty]
+    public partial string ConnectionTestSummary { get; set; } = string.Empty;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDiscoveryFoundVisible))]
     [NotifyPropertyChangedFor(nameof(IsDiscoveryNotFoundVisible))]
@@ -472,8 +478,13 @@ public partial class ImapCalDavSettingsPageViewModel : IConfirmBackNavigation
     {
         await HidePageErrorAsync();
 
+        ConnectionTestSummary = string.Empty;
         IsBusy = true;
         BusyText = Translator.ImapSetup_TestingConnections;
+
+        var isMailTested = IsMailSupportEnabled;
+        var isCalendarTested = IsCalDavSettingsVisible;
+        var isContactsTested = IsCardDavSettingsVisible;
 
         try
         {
@@ -524,8 +535,31 @@ public partial class ImapCalDavSettingsPageViewModel : IConfirmBackNavigation
         finally
         {
             IsBusy = false;
+            ConnectionTestSummary = BuildConnectionTestSummary(isMailTested, isCalendarTested, isContactsTested);
         }
     }
+
+    private string BuildConnectionTestSummary(bool isMailTested, bool isCalendarTested, bool isContactsTested)
+    {
+        var results = new[]
+        {
+            isMailTested ? DescribeConnectionResult(Translator.ProviderSelection_UseForMail, MailConnectionState, MailConnectionError) : string.Empty,
+            isCalendarTested ? DescribeConnectionResult(Translator.ProviderSelection_UseForCalendar, CalDavConnectionState, CalDavConnectionError) : string.Empty,
+            isContactsTested ? DescribeConnectionResult(Translator.ProviderSelection_UseForContacts, CardDavConnectionState, CardDavConnectionError) : string.Empty
+        }.Where(result => result.Length > 0).ToArray();
+
+        return results.Length == 0
+            ? string.Empty
+            : string.Format(Translator.ImapSetup_ConnectionTestFinished, string.Join(", ", results));
+    }
+
+    private static string DescribeConnectionResult(string appName, ConnectionTestState state, string error) => state switch
+    {
+        ConnectionTestState.Succeeded => string.Format(Translator.ImapSetup_ConnectionTestConnected, appName),
+        ConnectionTestState.Failed when !string.IsNullOrWhiteSpace(error) => string.Format(Translator.ImapSetup_ConnectionTestFailedWithReason, appName, error.Trim()),
+        ConnectionTestState.Failed => string.Format(Translator.ImapSetup_ConnectionTestFailed, appName),
+        _ => string.Empty
+    };
 
     [RelayCommand(CanExecute = nameof(HasAppPasswordHelpLink))]
     private async Task OpenAppPasswordHelpAsync()

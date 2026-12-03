@@ -614,6 +614,16 @@
                     VerticalAlignment="Center"
                     Style="{StaticResource ImapSetupGroupHeaderStyle}"
                     Text="{x:Bind domain:Translator.ImapSetup_ConnectionsGroup, Mode=OneTime}" />
+                <!--  The badges change without focus moving, so the result is announced from this hidden live region.  -->
+                <TextBlock
+                    x:Name="ConnectionTestSummaryText"
+                    VerticalAlignment="Center"
+                    AutomationProperties.LiveSetting="Polite"
+                    IsHitTestVisible="False"
+                    MaxLines="1"
+                    Opacity="0"
+                    Text="{x:Bind ViewModel.ConnectionTestSummary, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
                 <Button
                     Grid.Column="1"
                     Margin="0,8,0,0"
