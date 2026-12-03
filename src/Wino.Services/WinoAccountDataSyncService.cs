@@ -354,7 +354,11 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
         {
             // Provider rules live on the server and come back on sync. Only Wino's own rules travel.
             var localFilters = (await _filterService.GetFiltersAsync(account.Id).ConfigureAwait(false))
-                .Where(a => a.ManagementType == MailFilterManagementType.WinoLocal && !string.IsNullOrWhiteSpace(a.Name));
+                .Where(a => a.ManagementType == MailFilterManagementType.WinoLocal && !string.IsNullOrWhiteSpace(a.Name))
+                .ToList();
+            var categoryNames = _categoryService != null && localFilters.Any(filter => filter.Actions.Any(action => action.TargetCategoryId.HasValue))
+                ? (await _categoryService.GetCategoriesAsync(account.Id).ConfigureAwait(false)).ToDictionary(category => category.Id, category => category.Name)
+                : new Dictionary<Guid, string>();
 
             filters.AddRange(localFilters.Select(a => new SnapshotFilter
             {
@@ -367,7 +371,13 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
                 Sequence = a.Sequence,
                 StopProcessing = a.StopProcessing,
                 Conditions = a.Conditions.OrderBy(c => c.Order).Select(c => new SnapshotFilterCondition { Order = c.Order, Field = (int)c.Field, Operator = (int)c.Operator, Value = c.Value ?? string.Empty }).ToList(),
-                Actions = a.Actions.OrderBy(c => c.Order).Select(c => new SnapshotFilterAction { Order = c.Order, Type = (int)c.Type, TargetRemoteFolderId = c.TargetRemoteFolderId }).ToList()
+                Actions = a.Actions.OrderBy(c => c.Order).Select(c => new SnapshotFilterAction
+                {
+                    Order = c.Order,
+                    Type = (int)c.Type,
+                    TargetRemoteFolderId = c.TargetRemoteFolderId,
+                    TargetCategoryName = c.TargetCategoryId is Guid id ? categoryNames.GetValueOrDefault(id) : null
+                }).ToList()
             }));
         }
 
@@ -631,8 +641,8 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
 
             remoteMailboxCount = orderedMailboxes.Count;
 
-            appliedAppDataCount += await ApplyFiltersAsync(document.Filters, accountsByKey).ConfigureAwait(false);
             appliedAppDataCount += await ApplyCategoriesAsync(document.Categories, accountsByKey).ConfigureAwait(false);
+            appliedAppDataCount += await ApplyFiltersAsync(document.Filters, accountsByKey).ConfigureAwait(false);
             appliedAppDataCount += await ApplyAliasesAsync(document.Aliases, accountsByKey).ConfigureAwait(false);
             appliedAppDataCount += await ApplyMergedInboxesAsync(document.MergedInboxes).ConfigureAwait(false);
         }
@@ -824,6 +834,9 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
             if (!accountsByKey.TryGetValue(group.Key, out var account)) continue;
 
             var local = await _filterService.GetFiltersAsync(account.Id).ConfigureAwait(false);
+            var categories = _categoryService != null && group.Any(filter => filter.Actions.Any(action => action.TargetCategoryName != null))
+                ? await _categoryService.GetCategoriesAsync(account.Id).ConfigureAwait(false)
+                : new List<MailCategory>();
 
             foreach (var filter in group)
             {
@@ -840,7 +853,14 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
                     target.Sequence = filter.Sequence;
                     target.StopProcessing = filter.StopProcessing;
                     target.Conditions = filter.Conditions.Select(c => new MailFilterCondition { Order = c.Order, Field = (MailFilterConditionField)c.Field, Operator = (MailFilterConditionOperator)c.Operator, Value = c.Value }).ToList();
-                    target.Actions = filter.Actions.Select(c => new MailFilterAction { Order = c.Order, Type = (MailFilterActionType)c.Type, TargetRemoteFolderId = c.TargetRemoteFolderId ?? string.Empty }).ToList();
+                    target.Actions = filter.Actions.Select(c => new MailFilterAction
+                    {
+                        Order = c.Order,
+                        Type = (MailFilterActionType)c.Type,
+                        TargetRemoteFolderId = c.TargetRemoteFolderId ?? string.Empty,
+                        TargetCategoryId = categories.FirstOrDefault(category =>
+                            string.Equals(category.Name, c.TargetCategoryName, StringComparison.OrdinalIgnoreCase))?.Id
+                    }).ToList();
 
                     if (existing == null)
                     {

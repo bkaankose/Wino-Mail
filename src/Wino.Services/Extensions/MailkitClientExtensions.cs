@@ -162,6 +162,8 @@ public static class MailkitClientExtensions
             IsFlagged = messageSummary.Flags.GetIsFlagged(),
             PreviewText = previewText,
             FromAddress = fromAddress,
+            ToAddresses = string.Join('\n', (mime?.To ?? messageSummary.GetDisplayAddresses(HeaderId.To, rawHeaders))
+                .Mailboxes.Select(mailbox => mailbox.Address)),
             FromName = fromName,
             IsFocused = false,
             Importance = mime != null ? mime.GetImportance() : MailImportance.Normal,

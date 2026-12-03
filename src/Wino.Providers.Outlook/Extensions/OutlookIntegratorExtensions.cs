@@ -70,6 +70,10 @@ public static class OutlookIntegratorExtensions
             ThreadId = outlookMessage.ConversationId,
             FromName = outlookMessage.From?.EmailAddress?.Name,
             FromAddress = outlookMessage.From?.EmailAddress?.Address,
+            ToAddresses = outlookMessage.ToRecipients is { } recipients
+                ? string.Join('\n', recipients.Select(recipient => recipient?.EmailAddress?.Address)
+                    .Where(address => !string.IsNullOrWhiteSpace(address)))
+                : null,
             Subject = outlookMessage.Subject,
             FileId = Guid.NewGuid(),
             ItemType = MailItemType.Mail // ItemType will be set by caller if calendar access is granted

@@ -19,7 +19,8 @@ public enum MailFilterConditionField
     Subject,
     PreviewText,
     HasAttachments,
-    Importance
+    Importance,
+    RecipientAddress
 }
 
 public enum MailFilterConditionOperator
@@ -43,7 +44,8 @@ public enum MailFilterActionType
     MoveToJunk,
     MarkAsNotJunk,
     SoftDelete,
-    HardDelete
+    HardDelete,
+    AssignCategory
 }
 
 public enum MailFilterExecutionState

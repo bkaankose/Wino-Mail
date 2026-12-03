@@ -25,7 +25,7 @@ public static class MailFilterDisplay
 {
     public static WinoIconGlyph GetFieldGlyph(MailFilterConditionField? field) => field switch
     {
-        MailFilterConditionField.FromAddress => WinoIconGlyph.Mail,
+        MailFilterConditionField.FromAddress or MailFilterConditionField.RecipientAddress => WinoIconGlyph.Mail,
         MailFilterConditionField.FromName => WinoIconGlyph.Person,
         MailFilterConditionField.Subject => WinoIconGlyph.Message,
         MailFilterConditionField.PreviewText => WinoIconGlyph.TextDescription,
@@ -37,6 +37,7 @@ public static class MailFilterDisplay
     public static WinoIconGlyph GetActionGlyph(MailFilterActionType? action) => action switch
     {
         MailFilterActionType.Move => WinoIconGlyph.Move,
+        MailFilterActionType.AssignCategory => WinoIconGlyph.Tag,
         MailFilterActionType.Archive => WinoIconGlyph.Archive,
         MailFilterActionType.SoftDelete or MailFilterActionType.HardDelete => WinoIconGlyph.Delete,
         MailFilterActionType.MarkRead => WinoIconGlyph.MarkRead,
@@ -68,6 +69,7 @@ public static class MailFilterDisplay
     public static string GetFieldName(MailFilterConditionField field) => field switch
     {
         MailFilterConditionField.FromAddress => Translator.MailFilterField_FromAddress,
+        MailFilterConditionField.RecipientAddress => Translator.MailFilterField_RecipientAddress,
         MailFilterConditionField.FromName => Translator.MailFilterField_FromName,
         MailFilterConditionField.Subject => Translator.MailFilterField_Subject,
         MailFilterConditionField.PreviewText => Translator.MailFilterField_PreviewText,
@@ -94,6 +96,7 @@ public static class MailFilterDisplay
         MailFilterActionType.SetFlag => Translator.MailFilterAction_SetFlag,
         MailFilterActionType.ClearFlag => Translator.MailFilterAction_ClearFlag,
         MailFilterActionType.Move => Translator.MailFilterAction_Move,
+        MailFilterActionType.AssignCategory => Translator.MailFilterAction_AssignCategory,
         MailFilterActionType.Archive => Translator.MailFilterAction_Archive,
         MailFilterActionType.MoveToJunk => Translator.MailFilterAction_MoveToJunk,
         MailFilterActionType.MarkAsNotJunk => Translator.MailFilterAction_MarkAsNotJunk,
@@ -129,13 +132,18 @@ public static class MailFilterDisplay
             action.Type == MailFilterActionType.Move
                 && !string.IsNullOrWhiteSpace(action.TargetRemoteFolderId)
                 && folderNames.TryGetValue(action.TargetRemoteFolderId, out var folder)
-                ? string.Format(Translator.MailFilterEditor_SummaryActionWithFolder, GetActionName(action.Type), folder)
-                : GetActionName(action.Type)));
+                ? FormatAction(action.Type, folder)
+                : FormatAction(action.Type, action.TargetCategoryName)));
 
         return string.IsNullOrEmpty(conditions) || string.IsNullOrEmpty(actions)
             ? fallback
             : string.Format(Translator.MailFilterEditor_SummaryFormat, conditions, actions);
     }
+
+    public static string FormatAction(MailFilterActionType action, string? target)
+        => string.IsNullOrEmpty(target)
+            ? GetActionName(action)
+            : string.Format(Translator.MailFilterEditor_SummaryActionWithFolder, GetActionName(action), target);
 
     private static string GetValueText(MailFilterCondition condition)
     {

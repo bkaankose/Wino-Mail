@@ -14,6 +14,8 @@ public record MailCategoryAssignmentRequest(
     IReadOnlyList<string> CategoryNames,
     bool IsAssigned) : MailRequestBase(Item), ICustomFolderSynchronizationRequest
 {
+    public bool IsFromFilter { get; init; }
+
     public override MailSynchronizerOperation Operation => MailSynchronizerOperation.UpdateCategories;
     public List<Guid> SynchronizationFolderIds => [Item.FolderId];
     public bool ExcludeMustHaveFolders => true;

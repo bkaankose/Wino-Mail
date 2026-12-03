@@ -183,12 +183,12 @@ public sealed partial class MailFilterEditorPageViewController(MailFilterEditorP
         AddSection(null, null, field, op, text, choice, remove);
     }
 
-    /// <summary>One action: its name, and the destination folder for Move.</summary>
     private WinoSettingsRow ActionItemRow(SettingsBinder rows, MailFilterActionEditorItem item, bool canRemove)
     {
         var row = NavigationRow(item.SelectedAction?.DisplayName ?? string.Empty, () => PushPage(item.SelectedAction?.DisplayName ?? string.Empty, () => ActionPage(item, canRemove)), ActionValue(item));
         rows.Bind(item, nameof(item.SelectedAction), s => s.SelectedAction, _ => Refresh());
         rows.Bind(item, nameof(item.SelectedTargetFolder), s => s.SelectedTargetFolder, _ => Refresh());
+        rows.Bind(item, nameof(item.SelectedTargetCategory), s => s.SelectedTargetCategory, _ => Refresh());
         void Refresh()
         {
             row.Title = item.SelectedAction?.DisplayName ?? string.Empty;
@@ -198,7 +198,12 @@ public sealed partial class MailFilterEditorPageViewController(MailFilterEditorP
     }
 
     private static string? ActionValue(MailFilterActionEditorItem item)
-        => item.NeedsTargetFolder ? item.SelectedTargetFolder?.DisplayName : null;
+        => item.SelectedAction?.Value switch
+        {
+            MailFilterActionType.Move => item.SelectedTargetFolder?.DisplayName,
+            MailFilterActionType.AssignCategory => item.SelectedTargetCategory?.DisplayName,
+            _ => null
+        };
 
     private void ActionPage(MailFilterActionEditorItem item, bool canRemove)
     {
@@ -209,13 +214,17 @@ public sealed partial class MailFilterEditorPageViewController(MailFilterEditorP
             s => s.FolderOptions.ToList(), option => option.DisplayName,
             nameof(item.SelectedTargetFolder), s => s.SelectedTargetFolder, (s, v) => s.SelectedTargetFolder = v, itemsProperty: nameof(item.FolderOptions));
         Bind.Visible(folder, item, nameof(item.NeedsTargetFolder), s => s.NeedsTargetFolder);
+        var category = Bind.ChoiceRow<MailFilterActionEditorItem, MailFilterCategoryOption>(item, Translator.MailFilterEditor_TargetCategory,
+            s => s.CategoryOptions, option => option.DisplayName,
+            nameof(item.SelectedTargetCategory), s => s.SelectedTargetCategory, (s, v) => s.SelectedTargetCategory = v);
+        Bind.Visible(category, item, nameof(item.NeedsTargetCategory), s => s.NeedsTargetCategory);
         var remove = ActionRowFor(Translator.MailFilterEditor_Remove, () =>
         {
             ViewModel.RemoveAction(item);
             NavigationController?.PopViewController(true);
         }, destructive: true);
         remove.Hidden = !canRemove;
-        AddSection(null, null, action, folder, remove);
+        AddSection(null, null, action, folder, category, remove);
     }
 
     private async void Run(Task operation)

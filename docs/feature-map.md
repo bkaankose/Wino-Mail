@@ -599,6 +599,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - Windows, macOS, Linux: (account) > Mail > "Mail filters".
   - iPhone, iPad, Android: Account details > Mail > "Mail filters".
+- **Rule editor:** Wino-managed rules offer **Recipient address (To)** under Conditions and **Assign category** under Actions.
 - **Needs:** Server-side rules: Outlook and Exchange. Rules that run in Wino: Outlook, Gmail and IMAP, while Wino syncs.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/MailFiltersPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/MailFilterEditorPage.xaml`
 

@@ -392,7 +392,21 @@ VALUES
         await Connection.ExecuteAsync("DROP TABLE IF EXISTS CardDavQuarantine").ConfigureAwait(false);
         await Connection.ExecuteAsync("DROP INDEX IF EXISTS IX_CardDavResourceShadow_Book_Generation").ConfigureAwait(false);
 
+        var filterActionColumns = await Connection.GetTableInfoAsync(nameof(MailFilterAction)).ConfigureAwait(false);
+        if (!filterActionColumns.Any(column => column.Name == nameof(MailFilterAction.TargetCategoryId)))
+        {
+            await Connection
+                .ExecuteAsync($"ALTER TABLE {nameof(MailFilterAction)} ADD COLUMN {nameof(MailFilterAction.TargetCategoryId)} TEXT NULL")
+                .ConfigureAwait(false);
+        }
+
         var mailCopyColumns = await Connection.GetTableInfoAsync(nameof(MailCopy)).ConfigureAwait(false);
+        if (!mailCopyColumns.Any(column => column.Name == nameof(MailCopy.ToAddresses)))
+        {
+            await Connection
+                .ExecuteAsync($"ALTER TABLE {nameof(MailCopy)} ADD COLUMN {nameof(MailCopy.ToAddresses)} TEXT NULL")
+                .ConfigureAwait(false);
+        }
 
         if (!mailCopyColumns.Any(c => c.Name == nameof(MailCopy.IsPinned)))
         {

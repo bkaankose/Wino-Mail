@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
 using Serilog;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Requests.Mail;
 using Wino.Services.Interfaces;
 
 namespace Wino.Core.Services;
@@ -19,6 +22,9 @@ public class MailFilterExecutor(
     IWinoRequestProcessor requestProcessor,
     IWinoRequestDelegator requestDelegator,
     IAppLockService appLock,
+    IMailCategoryService categoryService,
+    IMailProviderRegistry providers,
+    IMessenger messenger,
     IMailSnoozeService snoozeService = null,
     IIgnoredThreadService ignoredThreads = null) : IMailFilterExecutor
 {
@@ -70,6 +76,7 @@ public class MailFilterExecutor(
             .Select(folder => folder.RemoteFolderId)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        HashSet<Guid> categoryIds = null;
         foreach (var filter in filters)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -81,6 +88,8 @@ public class MailFilterExecutor(
                 .HasExecutionAsync(filter.Id, message.Id, sourceRemoteFolderId, cancellationToken)
                 .ConfigureAwait(false))
             {
+                if (filter.StopProcessing)
+                    return false;
                 continue;
             }
 
@@ -89,7 +98,19 @@ public class MailFilterExecutor(
                 .ToList();
 
             if (actionableActions.Count == 0)
+            {
+                if (filter.StopProcessing && filter.Actions.Any(action => action.Type == MailFilterActionType.AssignCategory))
+                {
+                    categoryIds ??= (await categoryService.GetCategoriesAsync(accountId).ConfigureAwait(false))
+                        .Select(category => category.Id).ToHashSet();
+                    if (filter.Actions.Any(action => action.Type == MailFilterActionType.AssignCategory
+                        && action.TargetCategoryId is Guid id && categoryIds.Contains(id)))
+                    {
+                        return false;
+                    }
+                }
                 continue;
+            }
 
             var hasMissingTarget = actionableActions.Any(action =>
                 !string.IsNullOrWhiteSpace(action.TargetRemoteFolderId)
@@ -123,6 +144,8 @@ public class MailFilterExecutor(
             .GroupBy(folder => folder.RemoteFolderId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
         var requests = new List<IRequestBase>();
+        var categoryAssignments = new Dictionary<MailCopy, HashSet<MailCategory>>();
+        Dictionary<Guid, MailCategory> accountCategories = null;
         var executions = new List<MailFilterExecution>();
         var suppressedIds = new HashSet<string>(StringComparer.Ordinal);
         var terminalMessageIds = new HashSet<string>(StringComparer.Ordinal);
@@ -180,14 +203,29 @@ public class MailFilterExecutor(
                     .HasExecutionAsync(filter.Id, message.Id, sourceFolder.RemoteFolderId, cancellationToken)
                     .ConfigureAwait(false))
                 {
+                    if (filter.StopProcessing)
+                        break;
                     continue;
                 }
 
                 var filterRequests = new List<IRequestBase>();
                 var terminalActionQueued = false;
+                var categories = new List<MailCategory>();
 
                 foreach (var action in filter.Actions.OrderBy(action => action.Order))
                 {
+                    if (action.Type == MailFilterActionType.AssignCategory)
+                    {
+                        accountCategories ??= (await categoryService.GetCategoriesAsync(accountId).ConfigureAwait(false))
+                            .ToDictionary(category => category.Id);
+                        if (action.TargetCategoryId is Guid categoryId
+                            && accountCategories.TryGetValue(categoryId, out var category))
+                        {
+                            categories.Add(category);
+                        }
+                        continue;
+                    }
+
                     var operation = ToMailOperation(action.Type);
                     if (operation == MailOperation.None)
                         continue;
@@ -202,6 +240,7 @@ public class MailFilterExecutor(
                             action.TargetRemoteFolderId,
                             accountId);
                         filterRequests.Clear();
+                        categories.Clear();
                         break;
                     }
 
@@ -225,8 +264,16 @@ public class MailFilterExecutor(
                     terminalActionQueued |= IsTerminal(action.Type);
                 }
 
-                if (filterRequests.Count == 0)
+                if (filterRequests.Count == 0 && categories.Count == 0)
                     continue;
+
+                if (categories.Count > 0)
+                {
+                    if (!categoryAssignments.TryGetValue(message, out var assignments))
+                        categoryAssignments.Add(message, assignments = new HashSet<MailCategory>());
+
+                    assignments.UnionWith(categories);
+                }
 
                 requests.AddRange(filterRequests);
                 executions.Add(new MailFilterExecution
@@ -238,12 +285,38 @@ public class MailFilterExecutor(
                     State = MailFilterExecutionState.Pending
                 });
 
-                suppressedIds.Add(message.Id);
+                if (filterRequests.Count > 0)
+                    suppressedIds.Add(message.Id);
                 if (terminalActionQueued)
                     terminalMessageIds.Add(message.Id);
                 if (filter.StopProcessing)
                     break;
             }
+        }
+
+        var localAssignments = new List<(MailCopy Message, MailCategory Category)>();
+        foreach (var (message, categories) in categoryAssignments)
+        {
+            var traits = providers.GetTraits(message.AssignedAccount);
+            var synced = categories.Where(category =>
+                traits.SynchronizesCategoryAssignments && category.Source == traits.CategorySource).ToList();
+            localAssignments.AddRange(categories.Except(synced).Select(category => (message, category)));
+
+            if (synced.Count == 0)
+                continue;
+
+            var existing = await categoryService.GetCategoriesForMailAsync(accountId, new[] { message.UniqueId })
+                .ConfigureAwait(false);
+            if (synced.All(category => existing.Any(assigned => assigned.Id == category.Id)))
+                continue;
+
+            var names = existing.Where(category => category.Source == traits.CategorySource)
+                .Concat(synced).Select(category => category.Name)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            requests.Add(new MailCategoryAssignmentRequest(message, synced[0].Id, synced[0].Name, names, true)
+            {
+                IsFromFilter = true
+            });
         }
 
         if (requests.Count > 0)
@@ -253,11 +326,20 @@ public class MailFilterExecutor(
             {
                 await requestDelegator.ExecuteAsync(accountId, requests).ConfigureAwait(false);
             }
+        }
 
-            foreach (var execution in executions)
-            {
-                await mailFilterService.CreateExecutionAsync(execution, cancellationToken).ConfigureAwait(false);
-            }
+        foreach (var group in localAssignments.GroupBy(assignment => assignment.Category.Id))
+        {
+            await categoryService.AssignCategoryAsync(group.Key, group.Select(assignment => assignment.Message.UniqueId))
+                .ConfigureAwait(false);
+        }
+
+        if (localAssignments.Count > 0)
+            messenger.Send(new BulkMailUpdatedMessage(localAssignments.Select(assignment => assignment.Message).Distinct().ToList()));
+
+        foreach (var execution in executions)
+        {
+            await mailFilterService.CreateExecutionAsync(execution, cancellationToken).ConfigureAwait(false);
         }
 
         return suppressedIds;
@@ -322,6 +404,24 @@ public class MailFilterExecutor(
                 : message.Importance == expected;
         }
 
+        var expectedText = condition.Value ?? string.Empty;
+        if (condition.Field == MailFilterConditionField.RecipientAddress)
+        {
+            if (message.ToAddresses == null)
+                return false;
+
+            var (comparison, negate) = condition.Operator switch
+            {
+                MailFilterConditionOperator.NotEquals => (MailFilterConditionOperator.Equals, true),
+                MailFilterConditionOperator.NotContains => (MailFilterConditionOperator.Contains, true),
+                _ => (condition.Operator, false)
+            };
+
+            var anyMatches = message.ToAddresses.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Any(address => CompareText(address, expectedText, comparison));
+            return negate ? !anyMatches : anyMatches;
+        }
+
         var actual = condition.Field switch
         {
             MailFilterConditionField.FromAddress => message.FromAddress,
@@ -330,9 +430,11 @@ public class MailFilterExecutor(
             MailFilterConditionField.PreviewText => message.PreviewText,
             _ => string.Empty
         } ?? string.Empty;
-        var expectedText = condition.Value ?? string.Empty;
+        return CompareText(actual, expectedText, condition.Operator);
+    }
 
-        return condition.Operator switch
+    private static bool CompareText(string actual, string expectedText, MailFilterConditionOperator comparison)
+        => comparison switch
         {
             MailFilterConditionOperator.Equals => string.Equals(actual, expectedText, StringComparison.OrdinalIgnoreCase),
             MailFilterConditionOperator.NotEquals => !string.Equals(actual, expectedText, StringComparison.OrdinalIgnoreCase),
@@ -342,7 +444,6 @@ public class MailFilterExecutor(
             MailFilterConditionOperator.EndsWith => actual.EndsWith(expectedText, StringComparison.OrdinalIgnoreCase),
             _ => false
         };
-    }
 
     private static MailOperation ToMailOperation(MailFilterActionType action)
         => action switch

@@ -1572,6 +1572,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         {
             // Pinning is managed locally for now, so server refreshes should not clear it.
             mailCopy.IsPinned = existingMailCopy.IsPinned;
+            mailCopy.ToAddresses ??= existingMailCopy.ToAddresses;
             mailCopy.DraftSyncState = existingMailCopy.DraftSyncState;
             mailCopy.DraftSyncAttemptCount = existingMailCopy.DraftSyncAttemptCount;
             mailCopy.LastDraftSyncAttemptUtc = existingMailCopy.LastDraftSyncAttemptUtc;
@@ -2068,6 +2069,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             InReplyTo = source.InReplyTo,
             FromName = source.FromName,
             FromAddress = source.FromAddress,
+            ToAddresses = source.ToAddresses,
             Subject = source.Subject,
             PreviewText = source.PreviewText,
             CreationDate = source.CreationDate,
@@ -2097,6 +2099,8 @@ public partial class MailService : BaseDatabaseService, IMailService
     {
         var mailCopy = package.Copy;
         var mimeMessage = package.Mime;
+        if (mailCopy.ToAddresses == null && mimeMessage != null)
+            mailCopy.ToAddresses = string.Join('\n', mimeMessage.To.Mailboxes.Select(mailbox => mailbox.Address));
 
         mailCopy.UniqueId = Guid.NewGuid();
         mailCopy.AssignedAccount = account;
@@ -2168,6 +2172,8 @@ public partial class MailService : BaseDatabaseService, IMailService
 
             var mailCopy = package.Copy;
             var mimeMessage = package.Mime;
+            if (mailCopy.ToAddresses == null && mimeMessage != null)
+                mailCopy.ToAddresses = string.Join('\n', mimeMessage.To.Mailboxes.Select(mailbox => mailbox.Address));
 
             mailCopy.UniqueId = Guid.NewGuid();
             mailCopy.AssignedAccount = account;
@@ -2293,6 +2299,9 @@ public partial class MailService : BaseDatabaseService, IMailService
         mailCopy.AssignedFolder = assignedFolder;
         mailCopy.SenderContact = await GetSenderContactForAccountAsync(account, mailCopy.FromAddress).ConfigureAwait(false);
         mailCopy.FolderId = assignedFolder.Id;
+
+        if (mailCopy.ToAddresses == null && mimeMessage != null)
+            mailCopy.ToAddresses = string.Join('\n', mimeMessage.To.Mailboxes.Select(mailbox => mailbox.Address));
 
         // Count message history once even when several IMAP folders contain a copy.
         var isFirstCopyForHistory = await IsFirstCopyForRecipientHistoryAsync(accountId, mailCopy).ConfigureAwait(false);
