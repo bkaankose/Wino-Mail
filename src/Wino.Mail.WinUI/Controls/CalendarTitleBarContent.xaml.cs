@@ -1,7 +1,9 @@
 using System;
 using System.Numerics;
 using System.Windows.Input;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Windows.UI.ViewManagement;
@@ -19,8 +21,16 @@ public sealed partial class CalendarTitleBarContent : UserControl
     private const float MonthArrowRotationDegrees = 90f;
     private static readonly TimeSpan ArrowRotationDuration = TimeSpan.FromMilliseconds(260);
 
+    // The rail renames the title for every period it passes while it moves, so the range is announced once it
+    // has been still for a moment. A command that leaves the range unchanged stops waiting after the window.
+    private static readonly TimeSpan RangeAnnouncementSettleDelay = TimeSpan.FromMilliseconds(450);
+    private static readonly TimeSpan RangeAnnouncementWindow = TimeSpan.FromSeconds(3);
+
     private readonly UISettings _uiSettings = new();
     private bool _hasPresentedArrows;
+    private string? _rangeBeforeToolbarCommand;
+    private DateTime _rangeAnnouncementDeadlineUtc;
+    private DispatcherQueueTimer? _rangeAnnouncementTimer;
 
     public event EventHandler? PreviousDateRequested;
     public event EventHandler? NextDateRequested;
@@ -77,7 +87,11 @@ public sealed partial class CalendarTitleBarContent : UserControl
     public string VisibleDateRangeText
     {
         get => VisibleDateRangeTextBlock.Text;
-        set => VisibleDateRangeTextBlock.Text = value;
+        set
+        {
+            VisibleDateRangeTextBlock.Text = value;
+            ScheduleRangeAnnouncement();
+        }
     }
 
     public string VisibleWeekNumberText
@@ -133,8 +147,60 @@ public sealed partial class CalendarTitleBarContent : UserControl
         => CalendarTypeSelector.UnregisterPropertyChangedCallback(WinoCalendarTypeSelectorControl.SelectedTypeProperty, token);
 
     private void PreviousDateClicked(object sender, RoutedEventArgs e)
-        => PreviousDateRequested?.Invoke(this, EventArgs.Empty);
+    {
+        ExpectRangeChangeFromToolbar();
+        PreviousDateRequested?.Invoke(this, EventArgs.Empty);
+    }
 
     private void NextDateClicked(object sender, RoutedEventArgs e)
-        => NextDateRequested?.Invoke(this, EventArgs.Empty);
+    {
+        ExpectRangeChangeFromToolbar();
+        NextDateRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void CalendarTypeSelectorTodayRequested(object? sender, EventArgs e) => ExpectRangeChangeFromToolbar();
+
+    private void ExpectRangeChangeFromToolbar()
+    {
+        _rangeBeforeToolbarCommand = VisibleDateRangeTextBlock.Text;
+        _rangeAnnouncementDeadlineUtc = DateTime.UtcNow + RangeAnnouncementWindow;
+    }
+
+    private void ScheduleRangeAnnouncement()
+    {
+        if (_rangeBeforeToolbarCommand is null)
+            return;
+
+        if (DateTime.UtcNow > _rangeAnnouncementDeadlineUtc)
+        {
+            _rangeBeforeToolbarCommand = null;
+            return;
+        }
+
+        if (_rangeAnnouncementTimer is null)
+        {
+            _rangeAnnouncementTimer = DispatcherQueue.CreateTimer();
+            _rangeAnnouncementTimer.IsRepeating = false;
+            _rangeAnnouncementTimer.Interval = RangeAnnouncementSettleDelay;
+            _rangeAnnouncementTimer.Tick += RangeAnnouncementTimerTick;
+        }
+
+        _rangeAnnouncementTimer.Stop();
+        _rangeAnnouncementTimer.Start();
+    }
+
+    private void RangeAnnouncementTimerTick(DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+
+        var rangeBefore = _rangeBeforeToolbarCommand;
+        _rangeBeforeToolbarCommand = null;
+
+        var range = VisibleDateRangeTextBlock.Text;
+        if (rangeBefore is null || string.IsNullOrEmpty(range) || range == rangeBefore)
+            return;
+
+        DateRangeAnnouncementTextBlock.Text = range;
+        FrameworkElementAutomationPeer.CreatePeerForElement(DateRangeAnnouncementTextBlock)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
 }

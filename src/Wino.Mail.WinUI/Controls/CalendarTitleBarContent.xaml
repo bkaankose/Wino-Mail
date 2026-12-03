@@ -86,10 +86,20 @@
                     TextWrapping="NoWrap"
                     Visibility="Collapsed" />
             </StackPanel>
+            <!--  Speaks the new period after a toolbar command; the calendar surface announces its own changes while it has focus.  -->
+            <TextBlock
+                x:Name="DateRangeAnnouncementTextBlock"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                AutomationProperties.LiveSetting="Polite"
+                IsHitTestVisible="False"
+                MaxLines="1"
+                Opacity="0" />
             <calendar:WinoCalendarTypeSelectorControl
                 x:Name="CalendarTypeSelector"
                 Grid.Column="2"
-                VerticalAlignment="Center" />
+                VerticalAlignment="Center"
+                TodayRequested="CalendarTypeSelectorTodayRequested" />
         </Grid>
     </Grid>
 </UserControl>

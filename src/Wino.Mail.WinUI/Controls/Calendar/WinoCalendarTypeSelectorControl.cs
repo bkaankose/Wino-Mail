@@ -1,3 +1,4 @@
+using System;
 using System.Windows.Input;
 using CommunityToolkit.Diagnostics;
 using Microsoft.UI.Xaml;
@@ -37,6 +38,9 @@ public partial class WinoCalendarTypeSelectorControl : Control
     public static readonly DependencyProperty TodayClickedCommandProperty = DependencyProperty.Register(nameof(TodayClickedCommand), typeof(ICommand), typeof(WinoCalendarTypeSelectorControl), new PropertyMetadata(null));
 
     public static readonly DependencyProperty PrintClickedCommandProperty = DependencyProperty.Register(nameof(PrintClickedCommand), typeof(ICommand), typeof(WinoCalendarTypeSelectorControl), new PropertyMetadata(null, OnPrintClickedCommandChanged));
+
+    /// <summary>Raised when the Today button is clicked, before <see cref="TodayClickedCommand"/> runs.</summary>
+    public event EventHandler? TodayRequested;
 
     public ICommand? PrintClickedCommand
     {
@@ -173,7 +177,11 @@ public partial class WinoCalendarTypeSelectorControl : Control
             PrintClickedCommand.Execute(null);
     }
 
-    private void TodayClicked(object? sender, RoutedEventArgs e) => TodayClickedCommand?.Execute(null);
+    private void TodayClicked(object? sender, RoutedEventArgs e)
+    {
+        TodayRequested?.Invoke(this, EventArgs.Empty);
+        TodayClickedCommand?.Execute(null);
+    }
 
     private void DayToggleClicked(object sender, RoutedEventArgs e) => SetSelectedType(CalendarDisplayType.Day);
 

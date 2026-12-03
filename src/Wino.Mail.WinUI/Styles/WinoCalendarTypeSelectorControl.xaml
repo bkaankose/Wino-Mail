@@ -6,6 +6,7 @@
 
     <Style TargetType="calendar:WinoCalendarTypeSelectorControl">
         <Style.Setters>
+            <Setter Property="IsTabStop" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="calendar:WinoCalendarTypeSelectorControl">
@@ -20,10 +21,16 @@
                                 VerticalContentAlignment="Stretch"
                                 DefaultLabelPosition="Right">
 
+                                <!--
+                                    The command bar leaves the Week split button out of its position count and counts
+                                    Today, so the view buttons carry their own set and Today carries none (0 is not spoken).
+                                -->
                                 <CommandBar.PrimaryCommands>
                                     <AppBarButton
                                         x:Name="PART_TodayButton"
                                         AutomationProperties.AutomationId="PARTTodayButton"
+                                        AutomationProperties.PositionInSet="0"
+                                        AutomationProperties.SizeOfSet="0"
                                         Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
                                         <AppBarButton.Icon>
                                             <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarToday" />
@@ -35,6 +42,8 @@
                                     <AppBarToggleButton
                                         x:Name="PART_DayToggle"
                                         AutomationProperties.AutomationId="PARTDayToggle"
+                                        AutomationProperties.PositionInSet="1"
+                                        AutomationProperties.SizeOfSet="4"
                                         Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
                                         <AppBarToggleButton.Icon>
                                             <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarDay" />
@@ -45,7 +54,9 @@
                                         <ToggleSplitButton
                                             x:Name="PART_WeekSplitToggle"
                                             Margin="2,0"
-                                            AutomationProperties.AutomationId="PARTWeekSplitToggle">
+                                            AutomationProperties.AutomationId="PARTWeekSplitToggle"
+                                            AutomationProperties.PositionInSet="2"
+                                            AutomationProperties.SizeOfSet="4">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls1:WinoFontIcon
                                                     x:Name="PART_WeekIcon"
@@ -77,6 +88,8 @@
                                     <AppBarToggleButton
                                         x:Name="PART_MonthToggle"
                                         AutomationProperties.AutomationId="PARTMonthToggle"
+                                        AutomationProperties.PositionInSet="3"
+                                        AutomationProperties.SizeOfSet="4"
                                         Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
                                         <AppBarToggleButton.Icon>
                                             <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarMonth" />
@@ -86,6 +99,8 @@
                                     <AppBarToggleButton
                                         x:Name="PART_YearToggle"
                                         AutomationProperties.AutomationId="PARTYearToggle"
+                                        AutomationProperties.PositionInSet="4"
+                                        AutomationProperties.SizeOfSet="4"
                                         Foreground="{ThemeResource ApplicationForegroundThemeBrush}">
                                         <AppBarToggleButton.Icon>
                                             <controls1:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="CalendarYear" />
