@@ -554,8 +554,38 @@ public sealed partial class MailListPage : MailListPageAbstract,
 
     async void IRecipient<ClearMailSelectionsRequested>.Receive(ClearMailSelectionsRequested message)
     {
+        var returnFocusTo = GetReaderMailToReturnFocusTo();
+
         MailListView.ClearSelection();
-        await MailListView.WaitForSelectionSyncAsync();
+        if (!await MailListView.WaitForSelectionSyncAsync() || returnFocusTo is not { } stableId)
+            return;
+
+        // In a narrow window the list becomes visible only after the reader closes, so a first
+        // attempt can find its row not focusable yet.
+        if (!MailListView.FocusItem(stableId))
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => MailListView.FocusItem(stableId));
+    }
+
+    // Closing the reader while it has keyboard focus unloads the focused element, and WinUI then
+    // focuses the first control of the window. Focus goes back to the message the reader showed.
+    [DynamicWindowsRuntimeCast(typeof(DependencyObject))]
+    private Guid? GetReaderMailToReturnFocusTo()
+    {
+        if (!DispatcherQueue.HasThreadAccess ||
+            XamlRoot is null ||
+            FocusManager.GetFocusedElement(XamlRoot) is not DependencyObject focused)
+            return null;
+
+        for (var current = focused; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, RenderingFrame))
+            {
+                var snapshot = MailListView.SelectionSnapshot;
+                return (snapshot.ActiveItem ?? snapshot.SelectedItems.LastOrDefault())?.StableId;
+            }
+        }
+
+        return null;
     }
 
     void IRecipient<ActiveMailItemChangedEvent>.Receive(ActiveMailItemChangedEvent message)
