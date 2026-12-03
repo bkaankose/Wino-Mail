@@ -1355,18 +1355,21 @@
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <HyperlinkButton
                             AutomationProperties.AutomationId="AccountSetupLocalAccountSetup"
+                            AutomationProperties.HelpText="{x:Bind domain:Translator.AccountSetup_LocalAccountInfo_Device}"
                             Command="{x:Bind ViewModel.StartLocalOnlyCommand}"
-                            Content="{x:Bind domain:Translator.AccountSetup_LocalAccountSetup}" />
+                            Content="{x:Bind domain:Translator.AccountSetup_LocalAccountSetup}"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.AccountSetup_LocalAccountInfo_Device}" />
+                        <!--  The link carries the same explanation, so keyboard and screen reader users get one stop.  -->
                         <Button
                             Width="28"
                             Height="28"
                             Padding="0"
                             VerticalAlignment="Center"
+                            AutomationProperties.AccessibilityView="Raw"
                             AutomationProperties.AutomationId="AccountSetupLocalAccountInfo"
-                            AutomationProperties.HelpText="{x:Bind domain:Translator.AccountSetup_LocalAccountInfo_Device}"
-                            AutomationProperties.Name="{x:Bind domain:Translator.AccountSetup_LocalAccountSetup}"
                             Background="Transparent"
                             BorderThickness="0"
+                            IsTabStop="False"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.AccountSetup_LocalAccountInfo_Device}">
                             <coreControls:WinoFontIcon
                                 FontFamily="{StaticResource WinoIconFontFamily}"

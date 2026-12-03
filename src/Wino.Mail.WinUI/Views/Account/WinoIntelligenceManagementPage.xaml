@@ -302,6 +302,7 @@
                         <ToggleSwitch
                             x:Name="WinoIntelligenceToggle"
                             AutomationProperties.AutomationId="WinoIntelligenceEnabledToggle"
+                            AutomationProperties.Name="{x:Bind domain:Translator.SemanticIndex_EnableTitle, Mode=OneTime}"
                             IsEnabled="{x:Bind ViewModel.CanChangeSemanticIndexingState, Mode=OneWay}"
                             IsOn="{x:Bind ViewModel.IsSemanticIndexingEnabled, Mode=OneWay}"
                             OffContent="{x:Bind domain:Translator.SemanticIndex_Off, Mode=OneTime}"
