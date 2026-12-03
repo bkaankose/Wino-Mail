@@ -8,6 +8,7 @@
   "Accessibility_ResizeNavigationPane": "Resize navigation pane",
   "Accessibility_ResizeMessageList": "Resize message list",
   "Accessibility_MailList": "Messages",
+  "Accessibility_MailListInFolder": "{0}, Messages",
   "Accessibility_ContactList": "Contacts",
   "Accessibility_AccountNotifications": "Notifications for {0}",
   "Accessibility_ShortcutEnabled": "Enable shortcut: {0}",

@@ -327,6 +327,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Expand or collapse the thread.
 - **Where:**
   - Windows, macOS, Linux: right-click a message, or use the toolbar.
+  - Windows: Shift+F10 or the Menu key on the focused message.
   - iPhone, iPad: long-press enters edit mode. The toolbar has Archive, Delete, Move, Flag and Read; "More" holds the rest. Swipe "More" opens an action sheet.
   - Android: long-press starts multi-select, with a toolbar and a More menu.
   - Focused/Other moves are hidden on Linux.
@@ -1123,6 +1124,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - **Fixed shortcuts:**
     - Ctrl+F find in the open message.
     - Ctrl+Shift+V pastes plain text in the composer (Windows).
+    - Right and Left expand and collapse a conversation in the message list; Left on a message of a conversation moves to the conversation (Windows).
     - Cmd+, opens Settings on macOS; Ctrl+comma on Linux.
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.

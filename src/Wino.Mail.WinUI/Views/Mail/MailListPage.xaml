@@ -799,7 +799,9 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <toolkit:Segmented
+                            x:Name="FolderPivotSegmented"
                             ItemsSource="{x:Bind ViewModel.PivotFolders, Mode=OneWay}"
+                            Loaded="FolderPivotLoaded"
                             SelectedItem="{x:Bind ViewModel.SelectedFolderPivot, Mode=TwoWay}"
                             SelectionChanged="FolderPivotChanged"
                             Style="{StaticResource PivotSegmentedStyle}">
@@ -1068,9 +1070,10 @@
                                 toolkitExt:ListViewExtensions.ItemContainerStretchDirection="Horizontal"
                                 ActionResolver="{x:Bind ViewModel.MailActionResolver, Mode=OneWay}"
                                 AutomationProperties.AutomationId="MailListView"
-                                AutomationProperties.Name="{x:Bind domain:Translator.Accessibility_MailList, Mode=OneTime}"
+                                AutomationProperties.Name="{x:Bind GetMailListAutomationName(ViewModel.ActiveFolder, ViewModel.IsInSearchMode), Mode=OneWay}"
                                 CanDragItems="True"
                                 CenterHoverAction="{x:Bind winuiHelpers:XamlHelpers.GetHoverActionKind(ViewModel.PreferencesService.CenterHoverAction), Mode=OneWay}"
+                                ContextRequested="MailListViewContextRequested"
                                 GroupHeaderTemplateSelector="{StaticResource MailGroupHeaderTemplateSelector}"
                                 HoverActionAnimation="{x:Bind winuiHelpers:XamlHelpers.GetHoverActionAnimation(ViewModel.PreferencesService.HoverActionAnimation), Mode=OneWay}"
                                 HoverActionButtonSize="{x:Bind winuiHelpers:XamlHelpers.GetHoverActionButtonSize(ViewModel.PreferencesService.HoverActionButtonSize), Mode=OneWay}"

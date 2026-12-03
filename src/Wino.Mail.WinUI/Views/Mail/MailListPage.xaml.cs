@@ -9,6 +9,8 @@ using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
@@ -33,6 +35,7 @@ using Wino.Mail.Controls.Core.SearchBar;
 using Wino.Mail.Controls.SearchBar;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Messages;
+using Wino.Mail.ViewModels.MenuItems.Contracts;
 using Wino.Mail.ViewModels.Search;
 using Wino.Mail.WinUI;
 using Wino.Mail.WinUI.Controls;
@@ -254,6 +257,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
 
         SelectAllCheckbox.IsChecked = false;
         SelectionModeToggle.IsChecked = false;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, UpdateFolderPivotAccessibility);
 
         MailListView.ClearSelection();
 
@@ -262,6 +266,25 @@ public sealed partial class MailListPage : MailListPageAbstract,
 
         UpdateSelectAllButtonStatus();
         ViewModel.SelectedPivotChangedCommand.Execute(ViewModel.SelectedFolderPivot);
+    }
+
+    private void FolderPivotLoaded(object sender, RoutedEventArgs e) => UpdateFolderPivotAccessibility();
+
+    // Without Focused and Other the pivot holds one item that only repeats the folder name, which
+    // the message list's name already carries. It stays readable as a heading but is not a Tab stop.
+    [DynamicWindowsRuntimeCast(typeof(ListViewItem))]
+    private void UpdateFolderPivotAccessibility()
+    {
+        var isFolderTitle = FolderPivotSegmented.Items.Count < 2;
+
+        for (var index = 0; index < FolderPivotSegmented.Items.Count; index++)
+        {
+            if (FolderPivotSegmented.ContainerFromIndex(index) is not ListViewItem container)
+                continue;
+
+            container.IsTabStop = !isFolderTitle;
+            AutomationProperties.SetHeadingLevel(container, isFolderTitle ? AutomationHeadingLevel.Level2 : AutomationHeadingLevel.None);
+        }
     }
 
     private async void SelectAllCheckboxChecked(object sender, RoutedEventArgs e)
@@ -280,147 +303,171 @@ public sealed partial class MailListPage : MailListPageAbstract,
     }
 
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
-    private async void MailItemContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    private void MailItemContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
+        if (sender is not FrameworkElement control)
+            return;
+
+        args.Handled = true;
+        ShowMailContextMenu(control, args);
+    }
+
+    // Shift+F10 and the Menu key raise ContextRequested on the focused ListViewItem, which is an
+    // ancestor of the row templates, so keyboard requests reach only the list.
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    [DynamicWindowsRuntimeCast(typeof(global::Wino.Mail.Controls.MailListView.WinoMailListViewItem))]
+    private void MailListViewContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (args.OriginalSource is not global::Wino.Mail.Controls.MailListView.WinoMailListViewItem container)
+            return;
+
+        args.Handled = true;
+        ShowMailContextMenu(container.ContentTemplateRoot as FrameworkElement ?? container, args);
+    }
+
+    private async void ShowMailContextMenu(FrameworkElement control, ContextRequestedEventArgs args)
+    {
+        // A keyboard request has no pointer position; the menu then opens at the row's leading edge.
+        var p = args.TryGetPosition(control, out var pointerPosition)
+            ? pointerPosition
+            : new Point(0, control.ActualHeight);
+
         // Context is requested from a single mail point, but we might have multiple selected items.
         // If the clicked mail is already selected, keep calculating against all selected mails.
         // Otherwise, target only the clicked mail/thread without activating it in the reader.
 
-        if (sender is FrameworkElement control && args.TryGetPosition(sender, out Point p))
+        var requestVersion = ++_mailContextRequestVersion;
+        if (MailContextFlyout.IsOpen)
         {
-            var requestVersion = ++_mailContextRequestVersion;
-            if (MailContextFlyout.IsOpen)
-            {
-                MailContextFlyout.Hide();
-            }
-            await _mailContextFlyoutCleanupTask;
+            MailContextFlyout.Hide();
+        }
+        await _mailContextFlyoutCleanupTask;
 
-            if (requestVersion != _mailContextRequestVersion)
-            {
-                return;
-            }
+        if (requestVersion != _mailContextRequestVersion)
+        {
+            return;
+        }
 
-            IReadOnlyList<MailItemViewModel> targetItems;
-            MailItemViewModel? composeTargetItem;
-            var row = ResolveMailListRow(control);
-            var actionItem = row?.SourceItem as IMailListItem ?? ResolveMailListItem(control);
+        IReadOnlyList<MailItemViewModel> targetItems;
+        MailItemViewModel? composeTargetItem;
+        var row = ResolveMailListRow(control);
+        var actionItem = row?.SourceItem as IMailListItem ?? ResolveMailListItem(control);
 
-            if (row is { IsThreadHead: true })
-            {
-                targetItems = row.LeafItems.OfType<MailItemViewModel>().ToArray();
-                composeTargetItem = row.SourceItem as MailItemViewModel;
-            }
-            else if (actionItem is MailItemViewModel mailItem)
-            {
-                targetItems = ViewModel.IsMailSelected(mailItem.UniqueId)
-                    ? ViewModel.SelectedItems.ToList()
-                    : [mailItem];
-                composeTargetItem = mailItem;
-            }
-            else
-            {
-                return;
-            }
+        if (row is { IsThreadHead: true })
+        {
+            targetItems = row.LeafItems.OfType<MailItemViewModel>().ToArray();
+            composeTargetItem = row.SourceItem as MailItemViewModel;
+        }
+        else if (actionItem is MailItemViewModel mailItem)
+        {
+            targetItems = ViewModel.IsMailSelected(mailItem.UniqueId)
+                ? ViewModel.SelectedItems.ToList()
+                : [mailItem];
+            composeTargetItem = mailItem;
+        }
+        else
+        {
+            return;
+        }
 
-            var areAllPinned = targetItems.Any() && targetItems.All(item => item.MailCopy.IsPinned);
-            var availableActions = ViewModel.GetAvailableMailActions(targetItems).ToList();
-            var categoriesTask = ViewModel.GetAvailableCategoriesAsync(targetItems);
-            var moveFoldersTask = TryGetMoveFolderHierarchyAsync(targetItems);
+        var areAllPinned = targetItems.Any() && targetItems.All(item => item.MailCopy.IsPinned);
+        var availableActions = ViewModel.GetAvailableMailActions(targetItems).ToList();
+        var categoriesTask = ViewModel.GetAvailableCategoriesAsync(targetItems);
+        var moveFoldersTask = TryGetMoveFolderHierarchyAsync(targetItems);
 
-            await Task.WhenAll(categoriesTask, moveFoldersTask);
+        await Task.WhenAll(categoriesTask, moveFoldersTask);
 
-            if (requestVersion != _mailContextRequestVersion)
-            {
-                return;
-            }
+        if (requestVersion != _mailContextRequestVersion)
+        {
+            return;
+        }
 
-            var (availableCategories, assignedCategoryIds) = await categoriesTask;
-            var moveFolders = await moveFoldersTask;
-            var sourceFolderIds = targetItems
-                .Select(item => item.MailCopy.AssignedFolder?.Id)
-                .Where(folderId => folderId.HasValue)
-                .Select(folderId => folderId!.Value)
-                .ToHashSet();
+        var (availableCategories, assignedCategoryIds) = await categoriesTask;
+        var moveFolders = await moveFoldersTask;
+        var sourceFolderIds = targetItems
+            .Select(item => item.MailCopy.AssignedFolder?.Id)
+            .Where(folderId => folderId.HasValue)
+            .Select(folderId => folderId!.Value)
+            .ToHashSet();
 
-            // The menu takes the pointer, so the row has to be told to keep its hover actions.
-            MailListView.SetContextMenuOpenRow(row);
+        // The menu takes the pointer, so the row has to be told to keep its hover actions.
+        MailListView.SetContextMenuOpenRow(row);
 
-            MailContextFlyoutSelection? clickedAction;
-            try
-            {
-                clickedAction = await GetMailContextActionFromFlyoutAsync(
-                    availableActions,
-                    availableCategories,
-                    assignedCategoryIds,
-                    moveFolders,
-                    sourceFolderIds,
-                    areAllPinned,
-                    control,
-                    p.X,
-                    p.Y);
-            }
-            finally
-            {
-                MailListView.SetContextMenuOpenRow(null);
-            }
+        MailContextFlyoutSelection? clickedAction;
+        try
+        {
+            clickedAction = await GetMailContextActionFromFlyoutAsync(
+                availableActions,
+                availableCategories,
+                assignedCategoryIds,
+                moveFolders,
+                sourceFolderIds,
+                areAllPinned,
+                control,
+                p.X,
+                p.Y);
+        }
+        finally
+        {
+            MailListView.SetContextMenuOpenRow(null);
+        }
 
-            if (clickedAction == null) return;
+        if (clickedAction == null) return;
 
 #if DEBUG
-            if (clickedAction.CreateTestNotification)
-            {
-                await ViewModel.CreateTestNotificationsAsync(targetItems);
-                return;
-            }
+        if (clickedAction.CreateTestNotification)
+        {
+            await ViewModel.CreateTestNotificationsAsync(targetItems);
+            return;
+        }
 
-            if (clickedAction.OpenAssistant)
-            {
-                WeakReferenceMessenger.Default.Send(new Wino.Core.Domain.Messaging.UI.VoiceSelectionRequested(
-                    Wino.Core.Domain.Models.Voice.VoiceLocalSelection.ForMails(targetItems.Select(static item => item.MailCopy).ToList())));
-                return;
-            }
+        if (clickedAction.OpenAssistant)
+        {
+            WeakReferenceMessenger.Default.Send(new Wino.Core.Domain.Messaging.UI.VoiceSelectionRequested(
+                Wino.Core.Domain.Models.Voice.VoiceLocalSelection.ForMails(targetItems.Select(static item => item.MailCopy).ToList())));
+            return;
+        }
 #endif
 
-            if (clickedAction.PinState.HasValue)
-            {
-                await ViewModel.ChangePinnedStatusAsync(targetItems, clickedAction.PinState.Value);
-                return;
-            }
-
-            if (clickedAction.Category != null)
-            {
-                await ViewModel.ToggleCategoryAssignmentAsync(clickedAction.Category, targetItems, clickedAction.IsCategoryAssignedToAll);
-                return;
-            }
-
-            if (clickedAction.Operation == null)
-                return;
-
-            var operation = clickedAction.Operation.Operation;
-
-            if (IsComposeContextOperation(operation))
-            {
-                await ViewModel.CreateDraftFromMailAsync(composeTargetItem, operation);
-                return;
-            }
-
-            if (operation == MailOperation.RetryDraftUpload)
-            {
-                await ViewModel.RetryDraftUploadAsync(composeTargetItem);
-                return;
-            }
-
-            var prepRequest = new MailOperationPreperationRequest(
-                operation,
-                targetItems.Select(a => a.MailCopy),
-                moveTargetFolder: clickedAction.MoveTargetFolder)
-            {
-                SnoozeUntilUtc = clickedAction.SnoozeUntilUtc,
-                StartSnoozeAtCustomTime = clickedAction.SnoozePickCustom
-            };
-
-            await ViewModel.ExecuteMailOperationAsync(prepRequest);
+        if (clickedAction.PinState.HasValue)
+        {
+            await ViewModel.ChangePinnedStatusAsync(targetItems, clickedAction.PinState.Value);
+            return;
         }
+
+        if (clickedAction.Category != null)
+        {
+            await ViewModel.ToggleCategoryAssignmentAsync(clickedAction.Category, targetItems, clickedAction.IsCategoryAssignedToAll);
+            return;
+        }
+
+        if (clickedAction.Operation == null)
+            return;
+
+        var operation = clickedAction.Operation.Operation;
+
+        if (IsComposeContextOperation(operation))
+        {
+            await ViewModel.CreateDraftFromMailAsync(composeTargetItem, operation);
+            return;
+        }
+
+        if (operation == MailOperation.RetryDraftUpload)
+        {
+            await ViewModel.RetryDraftUploadAsync(composeTargetItem);
+            return;
+        }
+
+        var prepRequest = new MailOperationPreperationRequest(
+            operation,
+            targetItems.Select(a => a.MailCopy),
+            moveTargetFolder: clickedAction.MoveTargetFolder)
+        {
+            SnoozeUntilUtc = clickedAction.SnoozeUntilUtc,
+            StartSnoozeAtCustomTime = clickedAction.SnoozePickCustom
+        };
+
+        await ViewModel.ExecuteMailOperationAsync(prepRequest);
     }
 
     private async Task<IReadOnlyList<IMailItemFolder>?> TryGetMoveFolderHierarchyAsync(
@@ -956,6 +1003,15 @@ public sealed partial class MailListPage : MailListPageAbstract,
     {
         MailListView.ClearSelection();
         await MailListView.WaitForSelectionSyncAsync();
+    }
+
+    public string GetMailListAutomationName(IBaseFolderMenuItem? folder, bool isInSearchMode)
+    {
+        var listName = isInSearchMode ? Translator.SearchPivotName : folder?.FolderName;
+
+        return string.IsNullOrWhiteSpace(listName)
+            ? Translator.Accessibility_MailList
+            : string.Format(Translator.Accessibility_MailListInFolder, listName);
     }
 
     private static IMailListItem? ResolveMailListItem(FrameworkElement element)
