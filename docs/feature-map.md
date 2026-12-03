@@ -260,6 +260,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** The account's folders in the navigation pane. Right-click (or long-press) a folder for: "Pin" / "Unpin", "Rename", "Delete", "Create sub folder", "Empty this folder", "Mark all as read", and "Don't sync this folder".
 - **Where:**
   - Windows, macOS, Linux: right-click a folder in the navigation pane.
+  - Windows: Shift+F10 or the Menu key on the focused folder. The menu lists only the operations available for that folder.
   - iPhone, iPad: the folder menu in the drawer.
   - Android: long-press in the drawer (unverified which items show).
 - **Needs:** Renaming and deleting work only on folders that are not system folders.

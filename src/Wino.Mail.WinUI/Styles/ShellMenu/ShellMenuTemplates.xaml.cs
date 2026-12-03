@@ -480,13 +480,17 @@ public sealed partial class ShellMenuTemplates
     {
         if (sender is not WinoNavigationViewItem menuItem ||
             menuItem.DataContext is not IBaseFolderMenuItem baseFolderMenuItem ||
-            !baseFolderMenuItem.IsSelectable ||
-            !args.TryGetPosition(sender, out Point position))
+            !baseFolderMenuItem.IsSelectable)
         {
             return;
         }
 
         args.Handled = true;
+
+        // Shift+F10 and the Menu key have no pointer position; the menu then opens below the folder's leading edge.
+        var position = args.TryGetPosition(sender, out var pointerPosition)
+            ? pointerPosition
+            : new Point(0, menuItem.ActualHeight);
 
         var mailClient = MailClient;
         var completionSource = new TaskCompletionSource<FolderOperationMenuItem>();

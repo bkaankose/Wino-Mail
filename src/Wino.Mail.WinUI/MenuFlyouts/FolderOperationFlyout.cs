@@ -17,14 +17,17 @@ public partial class FolderOperationFlyout : WinoOperationFlyout<FolderOperation
         if (AvailableActions == null)
             return;
 
+        // Unavailable operations are left out rather than disabled. Screen readers count disabled items in the menu's
+        // positions ("5 of 6") while the arrow keys skip them, so the positions would not match what the user reaches.
         var items = new List<ContextFlyoutMenuEntry>();
         foreach (var action in AvailableActions)
         {
             if (action.Operation == FolderOperation.Seperator)
             {
-                items.Add(ContextFlyoutSeparatorEntry.Instance);
+                if (items.Count > 0 && items[^1] is not ContextFlyoutSeparatorEntry)
+                    items.Add(ContextFlyoutSeparatorEntry.Instance);
             }
-            else
+            else if (action.IsEnabled)
             {
                 items.Add(new ContextFlyoutCommandEntry
                 {
@@ -37,6 +40,9 @@ public partial class FolderOperationFlyout : WinoOperationFlyout<FolderOperation
                 });
             }
         }
+
+        if (items.Count > 0 && items[^1] is ContextFlyoutSeparatorEntry)
+            items.RemoveAt(items.Count - 1);
 
         ItemsSource = items;
     }
