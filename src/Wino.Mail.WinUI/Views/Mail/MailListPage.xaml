@@ -880,7 +880,7 @@
                     </StackPanel>
 
                     <StackPanel Grid.Row="0" Grid.ColumnSpan="3">
-                        <InfoBar
+                        <coreControls:QuietInfoBar
                             x:Name="AutomaticRepliesInfoBar"
                             Title="{x:Bind domain:Translator.AutomaticReplies_NoticeTitle, Mode=OneTime}"
                             AutomationProperties.AutomationId="MailListAutomaticRepliesInfoBar"
@@ -905,9 +905,9 @@
                                     </StackPanel>
                                 </Button>
                             </InfoBar.ActionButton>
-                        </InfoBar>
+                        </coreControls:QuietInfoBar>
 
-                        <InfoBar
+                        <coreControls:QuietInfoBar
                             x:Name="SyncDisabledInfoBar"
                             Title="{x:Bind domain:Translator.InfoBarTitle_SynchronizationDisabledFolder}"
                             x:Load="{x:Bind ViewModel.IsSyncButtonVisible, Mode=OneWay}"
@@ -921,7 +921,7 @@
                                     Command="{x:Bind ViewModel.EnableFolderSynchronizationCommand}"
                                     Content="Enable" />
                             </InfoBar.ActionButton>
-                        </InfoBar>
+                        </coreControls:QuietInfoBar>
                     </StackPanel>
 
                     <HyperlinkButton
@@ -1227,6 +1227,7 @@
                     <coreControls:WinoInfoBar
                         Title="{x:Bind ViewModel.UndoMailActionBarTitle, Mode=OneWay}"
                         AnimationType="SlideFromBottomToTop"
+                        AnnouncesDismissal="False"
                         DismissInterval="{x:Bind ViewModel.UndoMailActionBarDismissInterval, Mode=OneWay}"
                         IsClosable="False"
                         IsIconVisible="True"

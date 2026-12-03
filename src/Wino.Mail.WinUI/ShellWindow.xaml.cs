@@ -1160,7 +1160,12 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         // A running synchronization leaves the button looking enabled - the click handler
         // is what refuses to restart it - because the disabled visual state dims the glyph,
         // and dimming it would wash out the pill the state is being reported in.
-        ShellSynchronizationButton.IsEnabled = provider.CanSynchronize || state.IsSynchronizing;
+        // CanSynchronize and the state are read separately from a manager that changes on other
+        // threads, so they can briefly disagree as a synchronization starts or ends. Disabling
+        // the focused button would send keyboard focus on to the search box, so it stays enabled.
+        ShellSynchronizationButton.IsEnabled = provider.CanSynchronize
+            || state.IsSynchronizing
+            || ShellSynchronizationButton.FocusState != FocusState.Unfocused;
 
         // The expanded pill overhangs the title, so the title steps aside while it is out.
         SetShellTitleFaded(state.IsSynchronizing);
