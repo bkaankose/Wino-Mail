@@ -268,7 +268,7 @@ internal static class KeyboardFocusRecovery
                 if (!ancestor.TryGetTarget(out var candidate) || !IsWithin(candidate, content))
                     continue;
 
-                if (FocusManager.FindFirstFocusableElement(candidate) is { } first)
+                if (FindPreferredFocusTarget(candidate) is { } first)
                 {
                     TryFocus(first);
                     return;
