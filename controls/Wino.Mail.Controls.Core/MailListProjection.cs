@@ -559,12 +559,19 @@ public sealed partial class MailListProjection : IDisposable
             var rows = new List<MailListRow> { head };
             if (thread.IsExpanded)
             {
-                rows.AddRange(thread.Items.Select(threadItem =>
-                    GetOrCreateRow(
-                        existingRows,
-                        new(MailListRowKind.ThreadChild, threadItem.StableId),
-                        threadItem,
-                        thread)));
+                foreach (var threadItem in thread.Items)
+                {
+                    var childIdentity = new RowIdentity(MailListRowKind.ThreadChild, threadItem.StableId);
+                    var child = GetOrCreateRow(existingRows, childIdentity, threadItem, thread);
+
+                    // A child row shows its date against the thread's newest mail, which a new leaf can change.
+                    if (leavesChanged && existingRows.TryGetValue(childIdentity, out var existingChild) && ReferenceEquals(existingChild, child))
+                    {
+                        child.NotifyThreadChanged();
+                    }
+
+                    rows.Add(child);
+                }
             }
 
             yield return new RowBlock(

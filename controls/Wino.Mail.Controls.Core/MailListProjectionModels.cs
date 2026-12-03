@@ -79,8 +79,8 @@ public sealed partial class MailListRow : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new(nameof(IsExpanded)));
 
     /// <summary>
-    /// Raised on a thread head whose thread kept its identity but changed its leaves, so
-    /// bindings such as a message count refresh without the row being replaced.
+    /// Raised on the rows of a thread that kept its identity but changed its leaves, so
+    /// bindings such as a message count or a child's date refresh without the row being replaced.
     /// </summary>
     internal void NotifyThreadChanged()
     {

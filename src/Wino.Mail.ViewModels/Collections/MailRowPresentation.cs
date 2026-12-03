@@ -251,6 +251,50 @@ public static class MailRowPresentation
         };
     }
 
+    /// <summary>
+    /// The date a conversation child row shows under date group headers, or empty to keep the row's time.
+    /// The thread's group header stands for the day of its newest mail, so a child from an earlier day shows
+    /// its list date (<see cref="FormatListDate"/>) before the time. Without group headers every row shows
+    /// its list date already.
+    /// </summary>
+    public static string ConversationChildDateText(
+        MailListRow row,
+        bool groupHeadersEnabled,
+        TimeFormatPreference timeFormat = TimeFormatPreference.UseLanguageCulture,
+        DateTime? today = null)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return ConversationChildDateText(row.Kind, row.Thread, row.SourceItem, groupHeadersEnabled, timeFormat, today);
+    }
+
+    public static string ConversationChildDateText(
+        MailListRowKind kind,
+        MailListThread? thread,
+        IMailListSourceItem? sourceItem,
+        bool groupHeadersEnabled,
+        TimeFormatPreference timeFormat = TimeFormatPreference.UseLanguageCulture,
+        DateTime? today = null)
+    {
+        if (!groupHeadersEnabled ||
+            kind != MailListRowKind.ThreadChild ||
+            thread is not { Count: > 0 } ||
+            sourceItem is not MailItemViewModel item ||
+            item.IsDraft ||
+            item.CreationDate == default)
+        {
+            return string.Empty;
+        }
+
+        var headerDay = thread.Items.Max(static leaf => leaf.DateSortKey).LocalDateTime.Date;
+        if (item.DateSortKey.LocalDateTime.Date == headerDay) return string.Empty;
+
+        var local = item.CreationDate.ToLocalTime();
+        var time = FormatTime(local, timeFormat, Culture);
+        if (local.Date == (today ?? DateTime.Today).Date) return time;
+
+        return $"{FormatListDate(item.CreationDate, timeFormat, today)} {time}";
+    }
+
     public static string FormatAccessibleDate(DateTime value)
         => value == default ? string.Empty : value.ToLocalTime().ToString("f", Culture);
 

@@ -638,6 +638,14 @@ public static class XamlHelpers
     public static string GetConversationFolderText(MailListRowKind kind, string? outsideViewedFolderName)
         => Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationFolderLabel(kind, outsideViewedFolderName);
 
+    public static string GetConversationChildDateText(MailListRowKind kind, MailListThread? thread, IMailListSourceItem? sourceItem)
+        => Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationChildDateText(
+            kind,
+            thread,
+            sourceItem,
+            PreferencesService?.IsMailListGroupHeadersEnabled ?? true,
+            CurrentMailTimeFormatPreference);
+
     public static Visibility GetMailItemPreviewTextVisibility(string text)
         => (PreferencesService?.IsShowPreviewEnabled ?? true) && ShouldDisplayPreview(text) ? Visibility.Visible : Visibility.Collapsed;
 

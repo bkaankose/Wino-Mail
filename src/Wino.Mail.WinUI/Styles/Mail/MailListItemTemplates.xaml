@@ -324,7 +324,7 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         Spacing="8">
-                        <!--  Conversation child rows fill this through MailRowConversation; every other row keeps it collapsed.  -->
+                        <!--  Conversation child rows fill these through MailRowConversation; every other row keeps them collapsed.  -->
                         <TextBlock
                             x:Name="ConversationFolderText"
                             MaxWidth="120"
@@ -334,9 +334,15 @@
                             TextTrimming="CharacterEllipsis"
                             Visibility="Collapsed" />
                         <TextBlock
+                            x:Name="ListDateText"
                             Opacity="0.7"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{x:Bind winuiHelpers:XamlHelpers.GetMailItemDisplaySummaryForListing(IsDraft, CreationDate, winuiHelpers:XamlHelpers.CurrentMailTimeFormatPreference), Mode=OneWay}" />
+                        <TextBlock
+                            x:Name="ConversationDateText"
+                            Opacity="0.7"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Visibility="Collapsed" />
                         <Ellipse
                             Width="6"
                             Height="6"
@@ -526,7 +532,7 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         Spacing="8">
-                        <!--  Conversation child rows fill this through MailRowConversation; every other row keeps it collapsed.  -->
+                        <!--  Conversation child rows fill these through MailRowConversation; every other row keeps them collapsed.  -->
                         <TextBlock
                             x:Name="ConversationFolderText"
                             MaxWidth="120"
@@ -536,9 +542,15 @@
                             TextTrimming="CharacterEllipsis"
                             Visibility="Collapsed" />
                         <TextBlock
+                            x:Name="ListDateText"
                             Opacity="0.7"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{x:Bind winuiHelpers:XamlHelpers.GetMailItemDisplaySummaryForListing(IsDraft, CreationDate, winuiHelpers:XamlHelpers.CurrentMailTimeFormatPreference), Mode=OneWay}" />
+                        <TextBlock
+                            x:Name="ConversationDateText"
+                            Opacity="0.7"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Visibility="Collapsed" />
                         <Ellipse
                             Width="6"
                             Height="6"
@@ -759,7 +771,7 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         Spacing="8">
-                        <!--  Conversation child rows fill this through MailRowConversation; every other row keeps it collapsed.  -->
+                        <!--  Conversation child rows fill these through MailRowConversation; every other row keeps them collapsed.  -->
                         <TextBlock
                             x:Name="ConversationFolderText"
                             MaxWidth="120"
@@ -769,9 +781,15 @@
                             TextTrimming="CharacterEllipsis"
                             Visibility="Collapsed" />
                         <TextBlock
+                            x:Name="ListDateText"
                             Opacity="0.7"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{x:Bind winuiHelpers:XamlHelpers.GetMailItemDisplaySummaryForListing(IsDraft, CreationDate, winuiHelpers:XamlHelpers.CurrentMailTimeFormatPreference), Mode=OneWay}" />
+                        <TextBlock
+                            x:Name="ConversationDateText"
+                            Opacity="0.7"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Visibility="Collapsed" />
                         <Ellipse
                             Width="6"
                             Height="6"
