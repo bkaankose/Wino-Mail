@@ -13,4 +13,7 @@ public record ContactCreateDestination(
     bool IsReadOnly = false)
 {
     public string DisplayName => $"{AccountName} · {AddressBookName}";
+
+    // List controls name a data item by ToString; a record would otherwise print all of its members.
+    public override string ToString() => DisplayName;
 }

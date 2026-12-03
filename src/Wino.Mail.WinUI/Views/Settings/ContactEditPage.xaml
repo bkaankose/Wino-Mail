@@ -286,7 +286,10 @@
                                         Description="{x:Bind domain:Translator.ContactEditor_IdentityDescription, Mode=OneTime}"
                                         Icon="Person" />
                                     <StackPanel Margin="{StaticResource EditorSectionBodyMargin}" Spacing="10">
-                                        <TextBox AutomationProperties.AutomationId="ContactEditorDisplayName" Text="{x:Bind ViewModel.DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                        <TextBox
+                                            AutomationProperties.AutomationId="ContactEditorDisplayName"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_DisplayName, Mode=OneTime}"
+                                            Text="{x:Bind ViewModel.DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                                             <TextBox.Header>
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <coreControls:WinoFontIcon Icon="Person" Style="{StaticResource EditorFieldIconStyle}" />
@@ -355,7 +358,10 @@
                                                             AutomationProperties.AutomationId="ContactEditorEmailLabel"
                                                             Header="{x:Bind domain:Translator.ContactEditor_EmailLabel, Mode=OneTime}"
                                                             Text="{x:Bind Label, Mode=TwoWay}" />
-                                                        <TextBox AutomationProperties.AutomationId="ContactEditorEmail" Text="{x:Bind Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                                        <TextBox
+                                                            AutomationProperties.AutomationId="ContactEditorEmail"
+                                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_Email, Mode=OneTime}"
+                                                            Text="{x:Bind Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                                                             <TextBox.Header>
                                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                                     <coreControls:WinoFontIcon Icon="Mail" Style="{StaticResource EditorFieldIconStyle}" />
@@ -411,7 +417,10 @@
                                                             Header="{x:Bind domain:Translator.ContactEditor_PhoneKind, Mode=OneTime}"
                                                             ItemsSource="{x:Bind winuiHelpers:XamlHelpers.GetPhoneKinds(), Mode=OneTime}"
                                                             SelectedItem="{x:Bind Kind, Mode=TwoWay}" />
-                                                        <TextBox AutomationProperties.AutomationId="ContactEditorPhone" Text="{x:Bind Number, Mode=TwoWay}">
+                                                        <TextBox
+                                                            AutomationProperties.AutomationId="ContactEditorPhone"
+                                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_Phone, Mode=OneTime}"
+                                                            Text="{x:Bind Number, Mode=TwoWay}">
                                                             <TextBox.Header>
                                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                                     <coreControls:WinoFontIcon Icon="Phone" Style="{StaticResource EditorFieldIconStyle}" />
@@ -531,7 +540,10 @@
                                     Description="{x:Bind domain:Translator.ContactEditor_WorkDescription, Mode=OneTime}"
                                     Icon="Briefcase" />
                                 <StackPanel Margin="{StaticResource EditorSectionBodyMargin}" Spacing="10">
-                                    <TextBox AutomationProperties.AutomationId="ContactEditorCompany" Text="{x:Bind ViewModel.CompanyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                    <TextBox
+                                        AutomationProperties.AutomationId="ContactEditorCompany"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_Company, Mode=OneTime}"
+                                        Text="{x:Bind ViewModel.CompanyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                                         <TextBox.Header>
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <coreControls:WinoFontIcon Icon="Briefcase" Style="{StaticResource EditorFieldIconStyle}" />
@@ -559,7 +571,10 @@
                                             Header="{x:Bind domain:Translator.ContactEditor_JobTitle, Mode=OneTime}"
                                             Text="{x:Bind ViewModel.JobTitle, Mode=TwoWay}" />
                                     </Grid>
-                                    <TextBox AutomationProperties.AutomationId="ContactEditorOffice" Text="{x:Bind ViewModel.OfficeLocation, Mode=TwoWay}">
+                                    <TextBox
+                                        AutomationProperties.AutomationId="ContactEditorOffice"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_Office, Mode=OneTime}"
+                                        Text="{x:Bind ViewModel.OfficeLocation, Mode=TwoWay}">
                                         <TextBox.Header>
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <coreControls:WinoFontIcon Icon="Location" Style="{StaticResource EditorFieldIconStyle}" />
@@ -620,7 +635,10 @@
                                                         AutomationProperties.AutomationId="ContactEditorPostalCode"
                                                         Header="{x:Bind domain:Translator.ContactEditor_PostalCode, Mode=OneTime}"
                                                         Text="{x:Bind PostalCode, Mode=TwoWay}" />
-                                                    <TextBox AutomationProperties.AutomationId="ContactEditorCountry" Text="{x:Bind Country, Mode=TwoWay}">
+                                                    <TextBox
+                                                        AutomationProperties.AutomationId="ContactEditorCountry"
+                                                        AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_Country, Mode=OneTime}"
+                                                        Text="{x:Bind Country, Mode=TwoWay}">
                                                         <TextBox.Header>
                                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                                 <coreControls:WinoFontIcon Icon="Globe" Style="{StaticResource EditorFieldIconStyle}" />
@@ -697,7 +715,10 @@
                                                     Value="{x:Bind ViewModel.BirthdayDayValue, Mode=TwoWay}" />
                                             </Grid>
                                         </StackPanel>
-                                        <TextBox AutomationProperties.AutomationId="ContactEditorWebsite" Text="{x:Bind ViewModel.Website, Mode=TwoWay}">
+                                        <TextBox
+                                            AutomationProperties.AutomationId="ContactEditorWebsite"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_Website, Mode=OneTime}"
+                                            Text="{x:Bind ViewModel.Website, Mode=TwoWay}">
                                             <TextBox.Header>
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <coreControls:WinoFontIcon Icon="Globe" Style="{StaticResource EditorFieldIconStyle}" />
@@ -724,7 +745,10 @@
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBox AutomationProperties.AutomationId="ContactEditorImAddress" Text="{x:Bind Address, Mode=TwoWay}" />
+                                                        <TextBox
+                                                            AutomationProperties.AutomationId="ContactEditorImAddress"
+                                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_InstantMessaging, Mode=OneTime}"
+                                                            Text="{x:Bind Address, Mode=TwoWay}" />
                                                         <Button
                                                             Grid.Column="1"
                                                             AutomationProperties.AutomationId="ContactEditorRemoveIm"
@@ -783,7 +807,10 @@
                                                 Header="{x:Bind domain:Translator.ContactEditor_Assistant, Mode=OneTime}"
                                                 Text="{x:Bind ViewModel.AssistantName, Mode=TwoWay}" />
                                         </Grid>
-                                        <TextBox AutomationProperties.AutomationId="ContactEditorSpouse" Text="{x:Bind ViewModel.SpouseName, Mode=TwoWay}">
+                                        <TextBox
+                                            AutomationProperties.AutomationId="ContactEditorSpouse"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_Spouse, Mode=OneTime}"
+                                            Text="{x:Bind ViewModel.SpouseName, Mode=TwoWay}">
                                             <TextBox.Header>
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <coreControls:WinoFontIcon Icon="Heart" Style="{StaticResource EditorFieldIconStyle}" />
@@ -862,6 +889,7 @@
                                     Margin="{StaticResource EditorSectionBodyMargin}"
                                     AcceptsReturn="True"
                                     AutomationProperties.AutomationId="ContactEditorNotes"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_Notes, Mode=OneTime}"
                                     Text="{x:Bind ViewModel.Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
