@@ -6,5 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     ContentTemplate="{StaticResource CustomWinoContentDialogContentTemplate}"
     DefaultButton="Primary"
+    IsTabStop="False"
+    Opened="DialogOpened"
     Style="{StaticResource WinoDialogStyle}"
     mc:Ignorable="d" />
