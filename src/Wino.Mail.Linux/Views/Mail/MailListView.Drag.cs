@@ -1,3 +1,4 @@
+using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.Core;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Collections;
@@ -89,7 +90,10 @@ internal sealed partial class MailListView
     /// <summary>Starts the mail drag of <paramref name="row"/>'s targets and returns its token; null refuses the drag.</summary>
     private string? BeginDrag(MailListRow row)
     {
-        var mails = MailListTargets.For(row, ViewModel).Mails.DistinctBy(static mail => mail.UniqueId).ToArray();
+        var mails = ViewModel.GetOperationTargets(MailOperation.Move, MailListTargets.For(row, ViewModel).Items)
+            .Select(static item => item.MailCopy)
+            .DistinctBy(static mail => mail.UniqueId)
+            .ToArray();
         if (mails.Length == 0) return null;
         var self = _self;
         var token = MailDragPayload.Begin(mails, () => self.Value?.DragEnded());

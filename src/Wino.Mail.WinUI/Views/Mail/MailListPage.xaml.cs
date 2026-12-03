@@ -130,6 +130,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
     {
         InitializeComponent();
         MailListView.GroupedViewSource = MailCollectionViewSource;
+        MailListView.DragTargetResolver = mails => ViewModel.GetOperationTargets(MailOperation.Move, mails);
         MailListView.GroupedViewChanged += MailListViewGroupedViewChanged;
         RenderingFrame.Navigated += RenderingFrame_Navigated;
     }

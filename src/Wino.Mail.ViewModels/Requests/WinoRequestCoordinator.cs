@@ -166,6 +166,16 @@ public sealed class WinoRequestCoordinator(
             action = MailOperation.HardDelete;
             answered = answered with { Action = action, IgnoreHardDeleteProtection = true };
         }
+        else if (!request.IgnoreHardDeleteProtection
+                 && action == MailOperation.SoftDelete
+                 && mailItems.Any(Wino.Core.Services.WinoRequestProcessor.DeletesPermanently))
+        {
+            // Mails already in Trash are removed for good; the others still go to Trash.
+            if (preferencesService.IsHardDeleteProtectionEnabled && !await dialogService.ShowHardDeleteConfirmationAsync())
+                return null;
+
+            answered = answered with { IgnoreHardDeleteProtection = true };
+        }
 
         if (action == MailOperation.Move && request.MoveTargetFolder == null)
         {

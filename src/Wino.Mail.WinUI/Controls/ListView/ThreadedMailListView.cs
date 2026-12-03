@@ -52,6 +52,9 @@ public sealed partial class ThreadedMailListView : WinoMailListView
 
     public event EventHandler<MailDragStateChangedEventArgs>? MailDragStateChanged;
 
+    /// <summary>Narrows the dragged mails to the ones a move really changes; the page supplies the ViewModel's rule.</summary>
+    public Func<IReadOnlyList<MailItemViewModel>, List<MailItemViewModel>>? DragTargetResolver { get; set; }
+
     public override string GetRowAutomationName(MailListRow row)
     {
         var source = row.IsThreadHead ? row.Thread?.RepresentativeItem ?? row.SourceItem : row.SourceItem;
@@ -153,7 +156,8 @@ public sealed partial class ThreadedMailListView : WinoMailListView
 
     private void OnDragItemsStarting(object sender, DragItemsStartingEventArgs args)
     {
-        var selectedMails = ResolveDraggedMails(args);
+        var draggedMails = ResolveDraggedMails(args);
+        var selectedMails = DragTargetResolver?.Invoke(draggedMails) ?? draggedMails;
         if (selectedMails.Count == 0)
         {
             return;

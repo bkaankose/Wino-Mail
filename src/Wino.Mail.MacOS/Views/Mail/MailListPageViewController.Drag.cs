@@ -3,6 +3,7 @@ using CoreGraphics;
 using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
+using Wino.Core.Domain.Enums;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
 
@@ -78,12 +79,12 @@ public sealed partial class MailListPageViewController
         _dragBanner.Hidden = !ViewModel.IsDragInProgress;
     }
 
-    /// <summary>The mails a row stands for: a thread head drags every mail of its thread.</summary>
+    /// <summary>The mails a row stands for: a thread head drags its mails in the viewed folder.</summary>
     private IEnumerable<MailCopy> RowMails(nint index)
     {
         if (RowAt(index) is not { } row) yield break;
         var leaves = row.IsThreadHead ? row.LeafItems : [row.SourceItem];
-        foreach (var leaf in leaves.OfType<MailItemViewModel>()) yield return leaf.MailCopy;
+        foreach (var leaf in ViewModel.GetOperationTargets(MailOperation.Move, leaves.OfType<MailItemViewModel>())) yield return leaf.MailCopy;
     }
 
     private List<MailCopy> DraggedMails(NSIndexSet rows)

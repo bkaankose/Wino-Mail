@@ -1420,7 +1420,78 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
     #endregion
 
-    public Task ExecuteMailOperationAsync(MailOperationPreperationRequest package) => _requestCoordinator.ExecuteMailOperationAsync(package);
+    public Task ExecuteMailOperationAsync(MailOperationPreperationRequest package)
+        => _requestCoordinator.ExecuteMailOperationAsync(ScopeConversationTargets(package));
+
+    private static bool IsFolderScopedConversationOperation(MailOperation operation)
+        => operation is MailOperation.SoftDelete
+            or MailOperation.HardDelete
+            or MailOperation.Archive
+            or MailOperation.UnArchive
+            or MailOperation.Move
+            or MailOperation.MoveToJunk
+            or MailOperation.MarkAsNotJunk
+            or MailOperation.MoveToFocused
+            or MailOperation.MoveToOther;
+
+    private MailOperationPreperationRequest ScopeConversationTargets(MailOperationPreperationRequest package)
+    {
+        if (package?.MailItems == null || !IsFolderScopedConversationOperation(package.Action))
+            return package;
+
+        var mails = package.MailItems.Where(static mail => mail != null).ToList();
+        var excludedIds = GetConversationMailIdsOutsideScope(mails.Select(static mail => mail.UniqueId));
+        if (excludedIds.Count == 0) return package;
+
+        return package with { MailItems = mails.Where(mail => !excludedIds.Contains(mail.UniqueId)).ToList() };
+    }
+
+    /// <summary>
+    /// The mails an action of <paramref name="operation"/> on <paramref name="mails"/> really changes: deleting or
+    /// moving a whole conversation leaves out the mails it shows from outside the viewed folder. Heads that build
+    /// their own payload, such as a drag, use this to match what the list's own actions do.
+    /// </summary>
+    public List<MailItemViewModel> GetOperationTargets(MailOperation operation, IEnumerable<MailItemViewModel> mails)
+    {
+        var items = mails?.Where(static item => item != null).ToList() ?? [];
+        if (!IsFolderScopedConversationOperation(operation)) return items;
+
+        var excludedIds = GetConversationMailIdsOutsideScope(items.Select(static item => item.UniqueId));
+        return excludedIds.Count == 0 ? items : items.Where(item => !excludedIds.Contains(item.UniqueId)).ToList();
+    }
+
+    // A conversation is acted on as a whole when the request holds every listed mail of it: selecting its head,
+    // swiping or hovering it, or selecting all. Its mails outside the viewed folder (Sent, Trash, another folder)
+    // are then left alone (#1247). Mails picked one by one inside an expanded conversation are acted on as picked.
+    private HashSet<Guid> GetConversationMailIdsOutsideScope(IEnumerable<Guid> requestedMailIds)
+    {
+        var excludedIds = new HashSet<Guid>();
+        if (!CanPruneThreadsWithoutActiveSeed()) return excludedIds;
+
+        var requestedIds = requestedMailIds.ToHashSet();
+        if (requestedIds.Count < 2) return excludedIds;
+
+        var conversations = MailCollection.GetItemsSnapshot()
+            .Where(static item => !string.IsNullOrWhiteSpace(item.ThreadKey))
+            .GroupBy(static item => item.ThreadKey, StringComparer.Ordinal);
+
+        foreach (var conversation in conversations)
+        {
+            var listed = conversation.ToArray();
+            if (listed.Length < 2 || !listed.All(item => requestedIds.Contains(item.UniqueId)))
+                continue;
+
+            var outOfScope = listed.Where(item => !IsMailInActiveScope(item)).ToArray();
+
+            // With none of its mails in scope the scope cannot tell this conversation apart; act on all of it as before.
+            if (outOfScope.Length == listed.Length)
+                continue;
+
+            excludedIds.UnionWith(outOfScope.Select(static item => item.UniqueId));
+        }
+
+        return excludedIds;
+    }
 
     [RelayCommand]
     private async Task UndoLatestQueuedActionAsync()
@@ -2081,9 +2152,12 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         !string.IsNullOrWhiteSpace(threadKey) &&
         ((IEnumerable<MailItemViewModel>)MailCollection.Items).Any(item =>
             string.Equals(item.ThreadKey, threadKey, StringComparison.Ordinal) &&
-            (MatchesActiveListScope(item.MailCopy) ||
-             item.IsDraft ||
-             readWhileSelectedUniqueIds.Contains(item.UniqueId)));
+            IsMailInActiveScope(item));
+
+    private bool IsMailInActiveScope(MailItemViewModel item)
+        => MatchesActiveListScope(item.MailCopy) ||
+           item.IsDraft ||
+           readWhileSelectedUniqueIds.Contains(item.UniqueId);
 
     // Online search results do not come from the viewed folder, so no listed mail is in scope there.
     private bool CanPruneThreadsWithoutActiveSeed()

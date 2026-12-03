@@ -115,7 +115,9 @@ public class WinoRequestProcessor : IWinoRequestProcessor
         // The caller confirms a protected permanent delete and picks a move destination before it gets here.
         // Drafts are always hard deleted without any protection.
 
-        if (!preperationRequest.IgnoreHardDeleteProtection && action == MailOperation.HardDelete && _preferencesService.IsHardDeleteProtectionEnabled)
+        if (!preperationRequest.IgnoreHardDeleteProtection
+            && _preferencesService.IsHardDeleteProtectionEnabled
+            && (action == MailOperation.HardDelete || (action == MailOperation.SoftDelete && mailItems.Any(DeletesPermanently))))
             throw new MailOperationDecisionRequiredException(MailOperationDecision.ConfirmPermanentDelete);
 
         if (action == MailOperation.Move && moveTargetStructure == null)
@@ -146,6 +148,13 @@ public class WinoRequestProcessor : IWinoRequestProcessor
 
         return PrependMarkAsReadForTrashMoves(requests);
     }
+
+    /// <summary>
+    /// Whether deleting <paramref name="mailItem"/> removes it for good: a mail already in Trash has nowhere to go.
+    /// Drafts are left out because they are always removed without the permanent delete confirmation.
+    /// </summary>
+    public static bool DeletesPermanently(MailCopy mailItem)
+        => mailItem?.AssignedFolder?.SpecialFolderType == SpecialFolderType.Deleted && !mailItem.IsDraft;
 
     private List<IMailActionRequest> PrependMarkAsReadForTrashMoves(List<IMailActionRequest> requests)
     {
@@ -192,7 +201,7 @@ public class WinoRequestProcessor : IWinoRequestProcessor
         var traits = _providers.GetTraits(mailItem.AssignedAccount.ProviderType);
 
         // Rule: Soft deletes from Trash folder must perform Hard Delete.
-        if (action == MailOperation.SoftDelete && mailItem.AssignedFolder.SpecialFolderType == SpecialFolderType.Deleted)
+        if (action == MailOperation.SoftDelete && DeletesPermanently(mailItem))
             action = MailOperation.HardDelete;
 
         // Rule: SoftDelete draft items must be performed as hard delete.

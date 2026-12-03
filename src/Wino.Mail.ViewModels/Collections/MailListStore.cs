@@ -115,6 +115,15 @@ public sealed class MailListStore
         }
     }
 
+    /// <summary>Snapshot of the listed mails. Safe to call from any thread.</summary>
+    public MailItemViewModel[] GetItemsSnapshot()
+    {
+        lock (_indexLock)
+        {
+            return _itemsById.Values.ToArray();
+        }
+    }
+
     public MailItemViewModel Find(Guid uniqueId)
     {
         lock (_indexLock)
