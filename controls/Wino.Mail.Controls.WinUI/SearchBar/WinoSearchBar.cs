@@ -116,6 +116,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     public WinoSearchBar()
     {
         DefaultStyleKey = typeof(WinoSearchBar);
+        RegisterPropertyChangedCallback(AutomationProperties.NameProperty, (_, _) => ApplyInputName());
     }
 
     public event EventHandler<SearchBarSubmittedEventArgs>? SearchSubmitted;
@@ -180,6 +181,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
             _field.GotFocus += OnFieldGotFocus;
             _field.LostFocus += OnFieldLostFocus;
             _field.SizeChanged += OnFieldSizeChanged;
+            _field.GettingFocus += OnFieldGettingFocus;
         }
 
         if (_leadingHost is not null) _leadingHost.SizeChanged += OnEdgeSizeChanged;
@@ -213,6 +215,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     partial void OnPlaceholderTextChanged(string newValue)
     {
         if (_input is not null) _input.PlaceholderText = newValue;
+        ApplyInputName();
     }
 
     partial void OnItemsSourceChanged(object? newValue)
@@ -419,13 +422,51 @@ public sealed partial class WinoSearchBar : Control, IDisposable
             _reachLabel.Visibility = width < ReachLabelMinFieldWidth ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    // The scope, reach and filter buttons show only while the field has focus, so Shift+Tab into the field would land
+    // on the input and skip the buttons after it. They are shown first and Shift+Tab lands on the last one, which keeps
+    // Shift+Tab on the same stops as Tab.
+    private void OnFieldGettingFocus(UIElement sender, GettingFocusEventArgs args)
+    {
+        if (_hasFocus ||
+            _field is null ||
+            args.Direction != FocusNavigationDirection.Previous ||
+            args.InputDevice != FocusInputDeviceKind.Keyboard ||
+            IsWithin(args.OldFocusedElement, _field))
+        {
+            return;
+        }
+
+        _hasFocus = true;
+        RefreshVisuals();
+
+        Control? last = _filterButton is { Visibility: Visibility.Visible } ? _filterButton
+            : _reachButton is { Visibility: Visibility.Visible } ? _reachButton
+            : _clearButton is { Visibility: Visibility.Visible } ? _clearButton
+            : _headerHost is { Visibility: Visibility.Visible } ? _headerButton
+            : null;
+
+        if (last is null || args.TrySetNewFocusedElement(last))
+            return;
+
+        DispatcherQueue.TryEnqueue(() => last.Focus(FocusState.Keyboard));
+    }
+
     private void OnInputLoaded(object sender, RoutedEventArgs e)
     {
         _textBox = FindTextBox(_input);
+        ApplyInputName();
         UpdateTextInset();
 
         // In compact mode the field only enters the tree when the popup opens.
         if (IsCompact && _popup?.IsOpen == true) _input?.Focus(FocusState.Programmatic);
+    }
+
+    // The host names the control; the text box carries the name, so the field is read as one "Search" edit.
+    private void ApplyInputName()
+    {
+        if (_textBox is null) return;
+        var name = AutomationProperties.GetName(this);
+        AutomationProperties.SetName(_textBox, string.IsNullOrEmpty(name) ? PlaceholderText : name);
     }
 
     private void OnEdgeSizeChanged(object sender, SizeChangedEventArgs e) => UpdateTextInset();
@@ -595,6 +636,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
             _field.GotFocus -= OnFieldGotFocus;
             _field.LostFocus -= OnFieldLostFocus;
             _field.SizeChanged -= OnFieldSizeChanged;
+            _field.GettingFocus -= OnFieldGettingFocus;
         }
 
         if (_leadingHost is not null) _leadingHost.SizeChanged -= OnEdgeSizeChanged;

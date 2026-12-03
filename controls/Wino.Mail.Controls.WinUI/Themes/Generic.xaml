@@ -388,6 +388,8 @@
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="MinWidth" Value="280" />
         <Setter Property="IsTabStop" Value="False" />
+        <!--  The host names the control; the name moves to the text box, and the control itself is not a group of its own.  -->
+        <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
         <Setter Property="HistoryItemTemplate" Value="{StaticResource WinoSearchBarHistoryItemTemplate}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -411,7 +413,16 @@
                                     The input spans the whole field so its suggestion list is as wide as the
                                     field. The leading and trailing parts sit on top of it, and the control
                                     pads the text box by their widths so the query runs between them.
+                                    
+                                    The input comes first so that Tab order is the input, then the scope, clear, reach
+                                    and filter buttons; Shift+Tab visits the same stops in reverse. The control names the
+                                    inner text box: a name on the input itself is read as a second "Search" group.
                                 -->
+                                <AutoSuggestBox
+                                    x:Name="PART_AutoSuggestBox"
+                                    VerticalAlignment="Stretch"
+                                    AutomationProperties.AutomationId="WinoSearchBarInput"
+                                    TextBoxStyle="{StaticResource WinoSearchBarFieldTextBoxStyle}" />
                                 <StackPanel
                                     x:Name="PART_LeadingHost"
                                     Margin="12,0,0,0"
@@ -457,12 +468,6 @@
                                             Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
                                     </StackPanel>
                                 </StackPanel>
-                                <AutoSuggestBox
-                                    x:Name="PART_AutoSuggestBox"
-                                    VerticalAlignment="Stretch"
-                                    AutomationProperties.AutomationId="WinoSearchBarInput"
-                                    AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
-                                    TextBoxStyle="{StaticResource WinoSearchBarFieldTextBoxStyle}" />
                                 <StackPanel
                                     x:Name="PART_TrailingHost"
                                     Margin="0,0,2,0"
