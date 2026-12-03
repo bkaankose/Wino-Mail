@@ -11,6 +11,7 @@
     xmlns:enums="using:Wino.Core.Domain.Enums"
     xmlns:intelligenceControls="using:Wino.Mail.Controls.IntelligenceHeader"
     xmlns:links="using:Wino.Mail.ViewModels.Links"
+    xmlns:mail="using:Wino.Mail.WinUI.Views.Mail"
     xmlns:mailControls="using:Wino.Mail.Controls.ContactPicture"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
@@ -91,6 +92,7 @@
         <DataTemplate x:Key="FileAttachmentTemplate" x:DataType="viewModelData:MailAttachmentViewModel">
             <Grid
                 Padding="2,6,6,6"
+                winuiHelpers:Accessibility.ContainerName="{x:Bind mail:MailRenderingPage.GetAttachmentAutomationName(FileName, ReadableSize, FileExtensionLabel)}"
                 Background="Transparent"
                 ContextRequested="AttachmentContextRequested">
                 <ToolTipService.ToolTip>
@@ -264,15 +266,15 @@
             <Border.Shadow>
                 <ThemeShadow />
             </Border.Shadow>
-            <Grid Margin="8">
-                <Grid.RowDefinitions>
+            <coreControls:NamedGroupGrid Margin="8" AutomationProperties.Name="{x:Bind GetHeaderAutomationName(ViewModel.Subject, ViewModel.CreationDate, ViewModel.PreferencesService.MailTimeFormatPreference), Mode=OneWay}">
+                <coreControls:NamedGroupGrid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+                </coreControls:NamedGroupGrid.RowDefinitions>
                 <Grid Grid.Row="0" Margin="5,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -284,6 +286,7 @@
 
                     <TextBlock
                         VerticalAlignment="Center"
+                        AutomationProperties.HeadingLevel="Level1"
                         IsTextSelectionEnabled="True"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
                         Text="{x:Bind ViewModel.Subject, Mode=OneWay}"
@@ -728,7 +731,7 @@
                     x:Load="{x:Bind ViewModel.ShouldDisplayDownloadProgress, Mode=OneWay}"
                     IsIndeterminate="{x:Bind ViewModel.IsIndetermineProgress, Mode=OneWay}"
                     Value="{x:Bind ViewModel.CurrentDownloadPercentage, Mode=OneWay}" />
-            </Grid>
+            </coreControls:NamedGroupGrid>
         </Border>
 
         <StackPanel Grid.Row="1">

@@ -794,6 +794,15 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         _intelligence.Detach();
     }
 
+    public string GetHeaderAutomationName(string? subject, DateTime creationDate, TimeFormatPreference timeFormat)
+        => JoinAutomationParts(subject, XamlHelpers.GetCreationDateString(creationDate, timeFormat));
+
+    public static string GetAttachmentAutomationName(string fileName, string size, string type)
+        => JoinAutomationParts(fileName, size, type);
+
+    private static string JoinAutomationParts(params string?[] parts)
+        => string.Join(", ", parts.Where(static part => !string.IsNullOrWhiteSpace(part)));
+
     private void EscapeInvoked(Microsoft.UI.Xaml.Input.KeyboardAccelerator sender, Microsoft.UI.Xaml.Input.KeyboardAcceleratorInvokedEventArgs args)
     {
         if (ViewModel.IsFindVisible)
