@@ -1,5 +1,4 @@
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using WinRT;
 
@@ -28,9 +27,10 @@ public sealed partial class WinoMessageDialog : ContentDialog
         CloseButtonText = closeButtonText;
         DefaultButton = defaultButton;
 
-        // The title is drawn by the content template, and the content is not an element, so without a name
-        // UI Automation names the dialog after the content's class. Screen readers read the message from the content.
-        AutomationProperties.SetName(this, information.Title);
+        // The content template draws the title, so the dialog's own title is hidden. It is still set: it names the
+        // dialog for screen readers. Without it they read the content's class name, and a name set through
+        // AutomationProperties is read a second time as a group.
+        Title = information.Title;
     }
 
     // With only text in the content, the dialog would focus itself and screen readers would read nothing.

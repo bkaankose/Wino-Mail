@@ -6,7 +6,12 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     ContentTemplate="{StaticResource CustomWinoContentDialogContentTemplate}"
     DefaultButton="Primary"
-    IsTabStop="False"
     Opened="DialogOpened"
     Style="{StaticResource WinoDialogStyle}"
-    mc:Ignorable="d" />
+    TitleTemplate="{StaticResource CustomWinoContentDialogTitleTemplate}"
+    mc:Ignorable="d">
+    <ContentDialog.Resources>
+        <!--  The hidden title takes no room.  -->
+        <Thickness x:Key="ContentDialogTitleMargin">0</Thickness>
+    </ContentDialog.Resources>
+</ContentDialog>

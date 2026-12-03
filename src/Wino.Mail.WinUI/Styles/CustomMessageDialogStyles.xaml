@@ -45,7 +45,8 @@
         QuestionIconTemplate="{StaticResource WinoCustomMessageDialogQuestionIconTemplate}"
         WarningIconTemplate="{StaticResource WinoCustomMessageDialogWarningIconTemplate}" />
 
-    <DataTemplate x:Key="CustomWinoContentDialogTitleTemplate" x:DataType="winuiDialogs:CustomMessageDialogInformationContainer">
+    <!--  Hides the dialog title, which names the dialog for screen readers, where the content draws its own.  -->
+    <DataTemplate x:Key="CustomWinoContentDialogTitleTemplate">
         <Grid />
     </DataTemplate>
 

@@ -286,6 +286,7 @@ public class DialogServiceBase : IDialogServiceBase
             // that opened it, so focus would fall back to the title bar.
             var focusBeforeDialog = KeyboardFocusRecovery.Capture(dialog.XamlRoot);
 
+            using var focusGuard = DialogFocusGuard.Attach(dialog);
             var showTask = dialog.ShowAsync().AsTask();
             if (await Task.WhenAny(showTask, hostClosed.Task) == showTask)
             {
@@ -368,6 +369,8 @@ public class DialogServiceBase : IDialogServiceBase
 
         async Task PresentAsync()
         {
+            using var focusGuard = DialogFocusGuard.Attach(dialog);
+
             try
             {
                 await dialog.ShowAsync();
