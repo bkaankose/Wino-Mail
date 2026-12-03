@@ -27,6 +27,10 @@ public sealed partial class TaskGroup : ObservableCollection<TaskItemViewModel>
 
     public string HeaderCountText => Count.ToString();
 
+    // A grouped list names each group's header item by ToString. A headerless group stays unnamed, so screen
+    // readers do not announce a group around the tasks of a single list.
+    public override string ToString() => ShowHeader ? Key : string.Empty;
+
     public void UpdateHeader(string key)
     {
         if (string.Equals(Key, key, StringComparison.Ordinal))

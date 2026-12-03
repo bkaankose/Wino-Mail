@@ -2150,9 +2150,11 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
     private async Task CreateListForAccountAsync(MailAccount account, Guid? groupId)
     {
-        var prompt = Accounts.Count(candidate => candidate.IsTaskAccessEnabled) > 1
-            ? string.Format(Translator.ToDoPage_ListNamePromptForAccount, account.Name, account.DisplayAddress)
-            : Translator.ToDoPage_ListNamePrompt;
+        var prompt = Accounts.Count(candidate => candidate.IsTaskAccessEnabled) <= 1
+            ? Translator.ToDoPage_ListNamePrompt
+            : string.IsNullOrWhiteSpace(account.Name) || string.Equals(account.Name, account.DisplayAddress, StringComparison.OrdinalIgnoreCase)
+                ? string.Format(Translator.ToDoPage_ListNamePromptForAddress, account.DisplayAddress)
+                : string.Format(Translator.ToDoPage_ListNamePromptForAccount, account.Name, account.DisplayAddress);
         var title = await _dialogService.ShowTextInputDialogAsync(
             string.Empty,
             Translator.ToDoPage_NewList,

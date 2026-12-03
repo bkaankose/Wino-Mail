@@ -74,6 +74,8 @@ public partial class TaskItemViewModel : ObservableObject
         OnPropertyChanged(nameof(CompletionActionText));
         OnPropertyChanged(nameof(MyDayActionText));
         OnPropertyChanged(nameof(ImportanceActionText));
+        OnPropertyChanged(nameof(CompletionAutomationName));
+        OnPropertyChanged(nameof(ImportanceAutomationName));
         OnPropertyChanged(nameof(HasNote));
         RefreshExtendedFields();
         RefreshDueDisplay();
@@ -136,6 +138,8 @@ public partial class TaskItemViewModel : ObservableObject
 
             Task.Title = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(CompletionAutomationName));
+            OnPropertyChanged(nameof(ImportanceAutomationName));
         }
     }
 
@@ -177,6 +181,8 @@ public partial class TaskItemViewModel : ObservableObject
 
             Task.IsImportant = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ImportanceActionText));
+            OnPropertyChanged(nameof(ImportanceAutomationName));
             RefreshExtendedFields();
         }
     }
@@ -223,6 +229,10 @@ public partial class TaskItemViewModel : ObservableObject
     public string MyDayActionText => IsInMyDay ? Translator.ToDoPage_RemoveFromMyDay : Translator.ToDoPage_AddToMyDay;
     public string ImportanceActionText => IsImportant ? Translator.ToDoPage_RemoveImportance : Translator.ToDoPage_MarkImportant;
     public string CompletionActionText => IsCompleted ? Translator.ToDoPage_MarkNotCompleted : Translator.ToDoPage_MarkCompleted;
+
+    /// <summary>Names the row's completion check box and importance button after the task, for screen readers.</summary>
+    public string CompletionAutomationName => string.Format(Translator.ToDoPage_MarkTaskCompleted, Title);
+    public string ImportanceAutomationName => string.Format(IsImportant ? Translator.ToDoPage_RemoveTaskImportance : Translator.ToDoPage_MarkTaskImportant, Title);
 
     public bool HasNote => !string.IsNullOrWhiteSpace(Task.Notes);
     public bool HasDueDate => Task.DueDate.HasValue;
