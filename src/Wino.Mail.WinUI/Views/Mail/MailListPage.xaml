@@ -371,6 +371,7 @@
                         IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
                     <ContentPresenter
                         Grid.Column="1"
+                        winuiHelpers:MailRowConversation.FolderText="{x:Bind winuiHelpers:XamlHelpers.GetConversationFolderText(Kind, ((viewModelData:MailItemViewModel)SourceItem).OutsideViewedFolderName), Mode=OneWay}"
                         Content="{x:Bind SourceItem}"
                         ContentTemplate="{StaticResource CompactSingleMailItemTemplate}"
                         DataContext="{x:Bind SourceItem}" />
@@ -400,6 +401,7 @@
                         IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
                     <ContentPresenter
                         Grid.Column="1"
+                        winuiHelpers:MailRowConversation.FolderText="{x:Bind winuiHelpers:XamlHelpers.GetConversationFolderText(Kind, ((viewModelData:MailItemViewModel)SourceItem).OutsideViewedFolderName), Mode=OneWay}"
                         Content="{x:Bind SourceItem}"
                         ContentTemplate="{StaticResource MediumSingleMailItemTemplate}"
                         DataContext="{x:Bind SourceItem}" />
@@ -429,6 +431,7 @@
                         IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
                     <ContentPresenter
                         Grid.Column="1"
+                        winuiHelpers:MailRowConversation.FolderText="{x:Bind winuiHelpers:XamlHelpers.GetConversationFolderText(Kind, ((viewModelData:MailItemViewModel)SourceItem).OutsideViewedFolderName), Mode=OneWay}"
                         Content="{x:Bind SourceItem}"
                         ContentTemplate="{StaticResource SpaciousSingleMailItemTemplate}"
                         DataContext="{x:Bind SourceItem}" />
@@ -546,6 +549,7 @@
                         IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
                     <StackPanel Grid.Column="1">
                         <ContentPresenter
+                            winuiHelpers:MailRowConversation.FolderText="{x:Bind winuiHelpers:XamlHelpers.GetConversationFolderText(Kind, ((viewModelData:MailItemViewModel)SourceItem).OutsideViewedFolderName), Mode=OneWay}"
                             Content="{x:Bind SourceItem}"
                             ContentTemplate="{StaticResource CompactSingleMailItemTemplate}"
                             DataContext="{x:Bind SourceItem}" />
@@ -577,6 +581,7 @@
                         IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
                     <StackPanel Grid.Column="1">
                         <ContentPresenter
+                            winuiHelpers:MailRowConversation.FolderText="{x:Bind winuiHelpers:XamlHelpers.GetConversationFolderText(Kind, ((viewModelData:MailItemViewModel)SourceItem).OutsideViewedFolderName), Mode=OneWay}"
                             Content="{x:Bind SourceItem}"
                             ContentTemplate="{StaticResource MediumSingleMailItemTemplate}"
                             DataContext="{x:Bind SourceItem}" />
@@ -608,6 +613,7 @@
                         IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
                     <StackPanel Grid.Column="1">
                         <ContentPresenter
+                            winuiHelpers:MailRowConversation.FolderText="{x:Bind winuiHelpers:XamlHelpers.GetConversationFolderText(Kind, ((viewModelData:MailItemViewModel)SourceItem).OutsideViewedFolderName), Mode=OneWay}"
                             Content="{x:Bind SourceItem}"
                             ContentTemplate="{StaticResource SpaciousSingleMailItemTemplate}"
                             DataContext="{x:Bind SourceItem}" />

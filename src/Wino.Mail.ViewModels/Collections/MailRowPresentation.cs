@@ -6,6 +6,7 @@ using System.Linq;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Folders;
 using Wino.Mail.Controls.Core;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.Controls.Core.MailRow;
@@ -36,7 +37,8 @@ public sealed record MailRowContent(
     string? AccountColorHex,
     string? AccountNickname,
     string AccessibilityText,
-    string SnoozeText = "");
+    string SnoozeText = "",
+    string ConversationFolderText = "");
 
 /// <summary>
 /// Shared presentation rules for native mail lists and readers: thread aggregation, sender and subject
@@ -147,6 +149,8 @@ public static class MailRowPresentation
         if (leaves.FirstOrDefault(static leaf => leaf.IsSendScheduled)?.ScheduledSendIndicatorText is { Length: > 0 } scheduledText)
             accessible.Add(scheduledText);
         if (leaves.Any(static leaf => leaf.IsIgnoredThread)) accessible.Add(Translator.MailIgnore_RowTooltip);
+        var conversationFolder = ConversationFolderLabel(row);
+        if (conversationFolder.Length > 0) accessible.Add(conversationFolder);
 
         return new MailRowContent(
             Kind(row.Kind),
@@ -168,7 +172,8 @@ public static class MailRowPresentation
             item.AccountColorHex,
             item.AccountNickname,
             string.Join(", ", accessible.Where(static part => !string.IsNullOrWhiteSpace(part))),
-            snoozeText);
+            snoozeText,
+            conversationFolder);
     }
 
     /// <summary>
@@ -208,6 +213,42 @@ public static class MailRowPresentation
         if (local.Date > currentDay.AddDays(-7)) return local.ToString("ddd", culture);
         if (local.Year == currentDay.Year) return local.ToString(culture.DateTimeFormat.MonthDayPattern.Replace("MMMM", "MMM"), culture);
         return local.ToString("d", culture);
+    }
+
+    /// <summary>
+    /// The folder name a conversation child row shows: the folder of a mail that is not in the viewed folder
+    /// (<see cref="MailItemViewModel.OutsideViewedFolderName"/>). Empty for every other row.
+    /// </summary>
+    public static string ConversationFolderLabel(MailListRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return ConversationFolderLabel(row.Kind, (row.SourceItem as MailItemViewModel)?.OutsideViewedFolderName);
+    }
+
+    public static string ConversationFolderLabel(MailListRowKind kind, string? outsideViewedFolderName)
+        => kind == MailListRowKind.ThreadChild && !string.IsNullOrWhiteSpace(outsideViewedFolderName)
+            ? outsideViewedFolderName
+            : string.Empty;
+
+    /// <summary>
+    /// The name a list shows for a folder: the name the folder pane shows for it, or the app's name for a
+    /// special folder when the folder has none.
+    /// </summary>
+    public static string FolderLabel(IMailItemFolder? folder)
+    {
+        if (folder == null) return string.Empty;
+        if (!string.IsNullOrWhiteSpace(folder.ResolvedDisplayName)) return folder.ResolvedDisplayName;
+
+        return folder.SpecialFolderType switch
+        {
+            SpecialFolderType.Inbox => Translator.MergedAccountCommonFolderInbox,
+            SpecialFolderType.Draft => Translator.MergedAccountCommonFolderDraft,
+            SpecialFolderType.Sent => Translator.MergedAccountCommonFolderSent,
+            SpecialFolderType.Deleted => Translator.MergedAccountCommonFolderTrash,
+            SpecialFolderType.Junk => Translator.MergedAccountCommonFolderJunk,
+            SpecialFolderType.Archive => Translator.MergedAccountCommonFolderArchive,
+            _ => string.Empty
+        };
     }
 
     public static string FormatAccessibleDate(DateTime value)

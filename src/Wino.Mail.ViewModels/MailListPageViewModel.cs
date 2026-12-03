@@ -449,6 +449,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         SelectedFilterOption = FilterOptions[0];
         SelectedSortingOption = SortingOptions[0];
         MailCollection.MailItemFactory = CreateMailItemViewModel;
+        MailCollection.ItemUpdated = ApplyViewedFolderScope;
         RefreshMailListOptions();
 
         MailListLength = statePersistenceService.MailListPaneLength;
@@ -479,6 +480,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         ApplyScheduledSendState(item);
         ApplyFollowUpState(item);
         item.IsIgnoredThread = _ignoredThreads?.IsIgnored(mailCopy) == true;
+        ApplyViewedFolderScope(item);
         return item;
     }
 
@@ -1853,9 +1855,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     private bool IsActiveDraftFolder()
         => ActiveFolder?.SpecialFolderType == SpecialFolderType.Draft;
 
+    private bool IsInActiveFolder(MailCopy mailItem)
+        => !IsCategoryView && mailItem?.AssignedFolder != null && ActiveFolder?.HandlingFolders?.Any(a => a.Id == mailItem.AssignedFolder.Id) == true;
+
     private bool BelongsToActiveFolder(MailCopy mailItem)
-        => !IsCategoryView && mailItem?.AssignedFolder != null && ActiveFolder?.HandlingFolders?.Any(a => a.Id == mailItem.AssignedFolder.Id) == true
-           && MatchesSnoozeView(mailItem);
+        => IsInActiveFolder(mailItem) && MatchesSnoozeView(mailItem);
 
     // A conversation is listed for the mails it has in the viewed folder. Mails from other folders
     // join it only while one of those is still listed (#1064).
@@ -1889,9 +1893,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         if (mail == null || ActiveFolder == null)
             return false;
 
-        if (!IsCategoryView)
-            return BelongsToActiveFolder(mail);
+        return IsCategoryView ? MatchesActiveCategory(mail) : BelongsToActiveFolder(mail);
+    }
 
+    private bool MatchesActiveCategory(MailCopy mail)
+    {
         IReadOnlySet<Guid> activeCategoryIds = ActiveFolder switch
         {
             IMailCategoryMenuItem singleCategory => new HashSet<Guid> { singleCategory.MailCategory.Id },
@@ -1938,6 +1944,26 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             || (!string.IsNullOrEmpty(mailItem.PreviewText) && mailItem.PreviewText.Contains(query, StringComparison.OrdinalIgnoreCase))
             || (!string.IsNullOrEmpty(mailItem.FromName) && mailItem.FromName.Contains(query, StringComparison.OrdinalIgnoreCase))
             || (!string.IsNullOrEmpty(mailItem.FromAddress) && mailItem.FromAddress.Contains(query, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // The folder part of the active list scope. Snooze, pivot and search do not move a mail to another folder.
+    private bool IsInViewedFolder(MailCopy mail)
+    {
+        if (mail == null || ActiveFolder == null)
+            return false;
+
+        return (IsCategoryView ? MatchesActiveCategory(mail) : IsInActiveFolder(mail)) ||
+               (mail.IsDraft && IsActiveDraftFolder());
+    }
+
+    private void ApplyViewedFolderScope(MailItemViewModel item)
+    {
+        if (item?.MailCopy == null)
+            return;
+
+        item.OutsideViewedFolderName = ActiveFolder == null || IsInViewedFolder(item.MailCopy)
+            ? string.Empty
+            : MailRowPresentation.FolderLabel(item.MailCopy.AssignedFolder);
     }
 
     private bool MatchesActiveListScope(MailCopy mail)

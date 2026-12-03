@@ -110,6 +110,13 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
     [ObservableProperty]
     public partial bool IsIgnoredThread { get; set; }
 
+    /// <summary>
+    /// The name of the folder the mail is in when that folder is not the one the list shows, otherwise empty.
+    /// Conversations list mails from other folders (Sent, Archive, Trash); their child rows show it.
+    /// </summary>
+    [ObservableProperty]
+    public partial string OutsideViewedFolderName { get; set; } = string.Empty;
+
     public string SnoozeIndicatorText => IsBackFromSnooze
         ? IsFollowUpDue ? Translator.MailFollowUp_NoReplyYet : Translator.MailListGroup_BackFromSnooze
         : SnoozedUntilUtc is { } untilUtc

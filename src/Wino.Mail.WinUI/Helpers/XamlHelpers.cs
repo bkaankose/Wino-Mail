@@ -635,6 +635,9 @@ public static class XamlHelpers
         }
     }
 
+    public static string GetConversationFolderText(MailListRowKind kind, string? outsideViewedFolderName)
+        => Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationFolderLabel(kind, outsideViewedFolderName);
+
     public static Visibility GetMailItemPreviewTextVisibility(string text)
         => (PreferencesService?.IsShowPreviewEnabled ?? true) && ShouldDisplayPreview(text) ? Visibility.Visible : Visibility.Collapsed;
 

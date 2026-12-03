@@ -60,6 +60,9 @@ public sealed class MailListStore
     public Func<MailCopy, MailItemViewModel> MailItemFactory { get; set; } =
         static mailCopy => new MailItemViewModel(mailCopy);
 
+    /// <summary>Runs after a listed item took the state of a newer copy, so the page can refresh what it derives from it.</summary>
+    public Action<MailItemViewModel> ItemUpdated { get; set; }
+
     public IDispatcher CoreDispatcher { get; set; }
 
     public MailListCollection<MailItemViewModel> Items { get; } = [];
@@ -726,6 +729,7 @@ public sealed class MailListStore
         var previousLogicalKey = LogicalMessageKey.For(existing.MailCopy);
 
         existing.UpdateFrom(source, changeHint);
+        ItemUpdated?.Invoke(existing);
 
         var threadKey = existing.ThreadKey;
         var logicalKey = LogicalMessageKey.For(existing.MailCopy);

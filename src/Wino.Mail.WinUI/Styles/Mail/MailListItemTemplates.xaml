@@ -324,6 +324,15 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         Spacing="8">
+                        <!--  Conversation child rows fill this through MailRowConversation; every other row keeps it collapsed.  -->
+                        <TextBlock
+                            x:Name="ConversationFolderText"
+                            MaxWidth="120"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            TextTrimming="CharacterEllipsis"
+                            Visibility="Collapsed" />
                         <TextBlock
                             Opacity="0.7"
                             Style="{StaticResource CaptionTextBlockStyle}"
@@ -517,6 +526,15 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         Spacing="8">
+                        <!--  Conversation child rows fill this through MailRowConversation; every other row keeps it collapsed.  -->
+                        <TextBlock
+                            x:Name="ConversationFolderText"
+                            MaxWidth="120"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            TextTrimming="CharacterEllipsis"
+                            Visibility="Collapsed" />
                         <TextBlock
                             Opacity="0.7"
                             Style="{StaticResource CaptionTextBlockStyle}"
@@ -741,6 +759,15 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         Spacing="8">
+                        <!--  Conversation child rows fill this through MailRowConversation; every other row keeps it collapsed.  -->
+                        <TextBlock
+                            x:Name="ConversationFolderText"
+                            MaxWidth="120"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            TextTrimming="CharacterEllipsis"
+                            Visibility="Collapsed" />
                         <TextBlock
                             Opacity="0.7"
                             Style="{StaticResource CaptionTextBlockStyle}"

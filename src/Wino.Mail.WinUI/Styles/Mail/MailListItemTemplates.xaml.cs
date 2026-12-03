@@ -21,7 +21,10 @@ public sealed partial class MailListItemTemplates
 
     [DynamicWindowsRuntimeCast(typeof(DependencyObject))]
     private void ThreadSenderTextLoaded(object sender, RoutedEventArgs e)
-        => Wino.Mail.WinUI.Helpers.MailRowSender.ApplyFrom((DependencyObject)sender);
+    {
+        Wino.Mail.WinUI.Helpers.MailRowSender.ApplyFrom((DependencyObject)sender);
+        Wino.Mail.WinUI.Helpers.MailRowConversation.ApplyFrom((DependencyObject)sender);
+    }
 
     [DynamicWindowsRuntimeCast(typeof(ContentPresenter))]
     private void ThreadChevronLoaded(object sender, RoutedEventArgs e)
