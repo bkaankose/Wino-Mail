@@ -19,6 +19,7 @@ using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Common;
 using Wino.Mail.WinUI.Dialogs;
 using Wino.Mail.WinUI.Extensions;
+using Wino.Mail.WinUI.Helpers;
 using Wino.Mail.WinUI.Interfaces;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Platform.Windows.Services;
@@ -281,9 +282,17 @@ public class DialogServiceBase : IDialogServiceBase
             if (hostWindow != null)
                 hostWindow.Closed += OnHostWindowClosed;
 
+            // The dialog does not return focus to a control that went away while it was open, such as the menu item
+            // that opened it, so focus would fall back to the title bar.
+            var focusBeforeDialog = KeyboardFocusRecovery.Capture(dialog.XamlRoot);
+
             var showTask = dialog.ShowAsync().AsTask();
             if (await Task.WhenAny(showTask, hostClosed.Task) == showTask)
-                return await showTask;
+            {
+                var result = await showTask;
+                focusBeforeDialog?.Restore();
+                return result;
+            }
 
             _ = showTask.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
             Log.Information("{Dialog} ended because its window closed.", dialog.GetType().Name);
