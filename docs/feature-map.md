@@ -1124,7 +1124,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - **Fixed shortcuts:**
     - Ctrl+F find in the open message.
     - Ctrl+Shift+V pastes plain text in the composer (Windows).
-    - Right and Left expand and collapse a conversation in the message list; Left on a message of a conversation moves to the conversation (Windows).
+    - Right and Left expand and collapse a conversation in the message list; Right on an expanded conversation moves to its first message, and Left on a message moves back to its conversation (Windows).
     - Cmd+, opens Settings on macOS; Ctrl+comma on Linux.
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.

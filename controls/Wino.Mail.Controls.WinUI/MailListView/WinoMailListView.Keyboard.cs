@@ -58,7 +58,12 @@ public partial class WinoMailListView
 
         if (row.IsThreadHead)
         {
-            if (opens == row.IsExpanded)
+            if (opens && row.IsExpanded)
+            {
+                return GetFirstChildRow(row) is { } firstChild && MoveToRow(firstChild);
+            }
+
+            if (!opens && !row.IsExpanded)
             {
                 return false;
             }
@@ -78,16 +83,43 @@ public partial class WinoMailListView
 
         return row.IsThreadChild &&
             !opens &&
-            ResolveThreadHead(row.ThreadKey) is { } head &&
-            FocusRow(head);
+            _projection.FindThreadHead(row.ThreadKey) is { } head &&
+            MoveToRow(head);
+    }
+
+    private MailListRow? GetFirstChildRow(MailListRow head)
+    {
+        if (_projection is null)
+        {
+            return null;
+        }
+
+        var headIndex = _projection.GetVisibleRowIndex(head);
+        return headIndex >= 0 &&
+            _projection.GetRowAtVisibleIndex(headIndex + 1) is { IsThreadChild: true } child &&
+            string.Equals(child.ThreadKey, head.ThreadKey, StringComparison.Ordinal)
+                ? child
+                : null;
+    }
+
+    // Matches Up and Down: outside multi-select the selection follows keyboard focus.
+    private bool MoveToRow(MailListRow row)
+    {
+        if (SelectionMode != ListViewSelectionMode.Multiple && !ReferenceEquals(SelectedItem, row))
+        {
+            SelectedItem = row;
+        }
+
+        return FocusRow(row);
     }
 
     // The projection change can recycle the focused container; focus then falls to the next
-    // control in tab order, so the head is focused again once the rows are laid out.
+    // control in tab order or to a row that took the head's slot, so the head is focused again
+    // once the rows are laid out.
     private void KeepFocusOnThreadHead(string threadKey) =>
         DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
-            if (!_disposed && ResolveThreadHead(threadKey) is { } head)
+            if (!_disposed && _projection?.FindThreadHead(threadKey) is { } head)
             {
                 FocusRow(head);
             }

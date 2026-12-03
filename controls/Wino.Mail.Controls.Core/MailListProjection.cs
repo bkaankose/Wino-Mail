@@ -94,6 +94,13 @@ public sealed partial class MailListProjection : IDisposable
         return item?.ThreadKey is { Length: > 0 } key ? FindThread(key) : null;
     }
 
+    /// <summary>
+    /// The head row of a thread. <see cref="FindRow"/> cannot give it for an expanded thread,
+    /// because the representative mail then maps to its child row.
+    /// </summary>
+    public MailListRow? FindThreadHead(string threadKey) =>
+        Rows.FirstOrDefault(row => row.IsThreadHead && string.Equals(row.ThreadKey, threadKey, StringComparison.Ordinal));
+
     public int GetVisibleRowIndex(MailListRow row)
     {
         var index = 0;
