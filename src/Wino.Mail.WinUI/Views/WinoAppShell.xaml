@@ -140,6 +140,7 @@
                     Margin="0,60,25,0"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top"
+                    AnnouncesDismissal="False"
                     IsClosable="False"
                     IsOpen="False" />
 
