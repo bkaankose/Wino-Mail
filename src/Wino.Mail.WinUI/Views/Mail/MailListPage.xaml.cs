@@ -891,6 +891,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
         WeakReferenceMessenger.Default.Register<DisposeRenderingFrameRequested>(this);
         WeakReferenceMessenger.Default.Register<WinoIntelligenceAccessChanged>(this);
         WeakReferenceMessenger.Default.Register<WinoIntelligenceEntitlementChanged>(this);
+        RegisterSearchResultAnnouncements();
         _ = RefreshIntelligenceEntitlementAsync();
     }
 
@@ -903,6 +904,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
         WeakReferenceMessenger.Default.Unregister<DisposeRenderingFrameRequested>(this);
         WeakReferenceMessenger.Default.Unregister<WinoIntelligenceAccessChanged>(this);
         WeakReferenceMessenger.Default.Unregister<WinoIntelligenceEntitlementChanged>(this);
+        UnregisterSearchResultAnnouncements();
     }
 
     private async Task RefreshIntelligenceEntitlementAsync()

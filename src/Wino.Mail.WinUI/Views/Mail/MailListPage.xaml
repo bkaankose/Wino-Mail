@@ -1058,6 +1058,18 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
+
+                    <!--  Speaks the search result count; invisible because the list itself shows the results.  -->
+                    <TextBlock
+                        x:Name="SearchResultAnnouncement"
+                        Width="1"
+                        Height="1"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        AutomationProperties.LiveSetting="Polite"
+                        IsHitTestVisible="False"
+                        Opacity="0" />
+
                     <SemanticZoom
                         x:Name="MailSemanticZoom"
                         AutomationProperties.AutomationId="MailListSemanticZoom"
@@ -1233,6 +1245,7 @@
                     <coreControls:WinoInfoBar
                         Title="{x:Bind ViewModel.BarTitle, Mode=OneWay}"
                         AnimationType="SlideFromBottomToTop"
+                        AnnouncesDismissal="False"
                         DismissInterval="2"
                         IsClosable="False"
                         IsOpen="{x:Bind ViewModel.IsBarOpen, Mode=TwoWay}"

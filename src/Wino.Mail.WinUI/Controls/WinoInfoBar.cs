@@ -1,6 +1,9 @@
 using System;
+using System.Linq;
 using System.Numerics;
+using CommunityToolkit.WinUI;
 using CommunityToolkit.WinUI.Animations;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml;
 using Wino.Core.Domain.Enums;
@@ -24,6 +27,14 @@ public partial class WinoInfoBar : InfoBar
         set { SetValue(DismissIntervalProperty, value); }
     }
 
+    /// <summary>
+    /// When false, the bar is announced once when it opens and closing it is silent. WinUI's own
+    /// InfoBar peer says "InfoBar dismissed" on every close, which is noise for a bar that closes
+    /// by itself. Read when the automation peer is created, so set it in XAML.
+    /// </summary>
+    [GeneratedDependencyProperty(DefaultValue = true)]
+    public partial bool AnnouncesDismissal { get; set; }
+
     private readonly DispatcherTimer _dispatcherTimer = new DispatcherTimer();
 
     public WinoInfoBar()
@@ -43,6 +54,26 @@ public partial class WinoInfoBar : InfoBar
 
     private void UpdateInterval(int seconds) => _dispatcherTimer.Interval = TimeSpan.FromSeconds(seconds);
 
+    // InfoBar raises its opened and closed notifications only through an InfoBarAutomationPeer,
+    // so a different peer silences both; the opened message is then spoken from a live region.
+    protected override AutomationPeer OnCreateAutomationPeer()
+        => AnnouncesDismissal ? base.OnCreateAutomationPeer() : new WinoInfoBarLiveAutomationPeer(this);
+
+    internal string GetAnnouncementText()
+    {
+        if (!IsOpen)
+            return string.Empty;
+
+        return string.Join(" ", new[] { Title, Message }.Where(static text => !string.IsNullOrWhiteSpace(text)));
+    }
+
+    private void AnnounceOpened()
+        => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (IsOpen)
+                FrameworkElementAutomationPeer.CreatePeerForElement(this)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        });
+
     private async void IsOpenChanged(DependencyObject sender, DependencyProperty dp)
     {
         if (sender is WinoInfoBar control)
@@ -51,6 +82,9 @@ public partial class WinoInfoBar : InfoBar
             if (!control.IsOpen) return;
 
             Opacity = 1;
+
+            if (!AnnouncesDismissal)
+                AnnounceOpened();
 
             _dispatcherTimer.Stop();
 
