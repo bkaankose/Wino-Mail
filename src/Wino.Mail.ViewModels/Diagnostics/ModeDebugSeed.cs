@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Helpers;
 
 namespace Wino.Mail.ViewModels.Diagnostics;
 
@@ -86,7 +87,7 @@ public static class ModeDebugSeed
                 Title = title,
                 DueDate = due,
                 IsImportant = important,
-                MyDayDateUtc = myDay ? DateTime.UtcNow.Date : null,
+                MyDayDateUtc = myDay ? MyDayCalendar.Today() : null,
                 Notes = notes ?? string.Empty,
                 IsCompleted = done,
                 CompletedAtUtc = done ? DateTime.UtcNow : null

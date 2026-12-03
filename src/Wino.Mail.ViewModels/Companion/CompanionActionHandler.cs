@@ -17,6 +17,7 @@ using Wino.Mail.ViewModels.Helpers;
 using Wino.Mail.ViewModels.Requests;
 using Wino.Mail.ViewModels.Calendar.Data;
 using Wino.Services.Interfaces;
+using Wino.Core.Domain.Helpers;
 
 namespace Wino.Mail.ViewModels.Companion;
 
@@ -138,7 +139,7 @@ public sealed class CompanionActionHandler(
             TaskListId = destination.Id,
             SourceKind = destination.SourceKind,
             Title = title.Trim(),
-            MyDayDateUtc = DateTime.UtcNow.Date
+            MyDayDateUtc = MyDayCalendar.Today()
         };
         var request = new TaskActionRequest(
             destination.MailAccountId,

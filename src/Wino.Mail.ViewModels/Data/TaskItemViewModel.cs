@@ -9,6 +9,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Tasks;
 using Wino.Core.Requests;
+using Wino.Core.Domain.Helpers;
 
 namespace Wino.Mail.ViewModels.Data;
 
@@ -214,7 +215,7 @@ public partial class TaskItemViewModel : ObservableObject
         }
     }
 
-    public bool IsInMyDay => Task.MyDayDateUtc == DateTime.UtcNow.Date;
+    public bool IsInMyDay => MyDayCalendar.IsToday(Task.MyDayDateUtc);
     public bool IsActive => !Task.IsCompleted;
     public bool IsReadOnly => Task.IsReadOnly;
     public bool IsEditable => !Task.IsReadOnly;

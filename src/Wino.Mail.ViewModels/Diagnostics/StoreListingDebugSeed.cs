@@ -14,6 +14,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
+using Wino.Core.Domain.Helpers;
 
 namespace Wino.Mail.ViewModels.Diagnostics;
 
@@ -380,7 +381,7 @@ public static class StoreListingDebugSeed
                 Title = title,
                 DueDate = due,
                 IsImportant = important,
-                MyDayDateUtc = myDay ? DateTime.UtcNow.Date : null,
+                MyDayDateUtc = myDay ? MyDayCalendar.Today() : null,
                 Notes = notes ?? string.Empty,
                 IsCompleted = done,
                 CompletedAtUtc = done ? DateTime.UtcNow : null

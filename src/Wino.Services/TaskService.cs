@@ -12,6 +12,7 @@ using Wino.Core.Domain.Models.Tasks;
 using Wino.Core.Domain.Misc;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Interfaces;
+using Wino.Core.Domain.Helpers;
 
 namespace Wino.Services;
 
@@ -876,7 +877,6 @@ public sealed partial class TaskService : BaseDatabaseService, ITaskService
 
     public async Task<List<AccountTask>> GetTasksAsync(Guid? accountId = null, Guid? listId = null, TaskViewKind view = TaskViewKind.All, string search = null, TaskSortKind sort = TaskSortKind.DueDate)
     {
-        var today = DateTime.UtcNow.Date;
         var tasks = await Connection.Table<AccountTask>().ToListAsync().ConfigureAwait(false);
         var filtered = tasks.Where(task => task.PendingMutation != TaskPendingMutation.Delete);
         if (accountId is not null)
@@ -888,7 +888,7 @@ public sealed partial class TaskService : BaseDatabaseService, ITaskService
         {
             TaskViewKind.Completed => filtered.Where(task => task.IsCompleted),
             TaskViewKind.Planned => filtered.Where(task => task.DueDate.HasValue),
-            TaskViewKind.MyDay => filtered.Where(task => task.MyDayDateUtc == today),
+            TaskViewKind.MyDay => filtered.Where(task => MyDayCalendar.IsToday(task.MyDayDateUtc)),
             TaskViewKind.Important => filtered.Where(task => task.IsImportant),
             TaskViewKind.FlaggedMail => filtered.Where(static _ => false),
             _ => filtered
@@ -920,14 +920,14 @@ public sealed partial class TaskService : BaseDatabaseService, ITaskService
 
     public async Task<List<AccountTask>> GetMyDaySuggestionsAsync()
     {
-        var today = DateTime.UtcNow.Date;
+        var today = MyDayCalendar.Today();
         var yesterday = today.AddDays(-1);
         var recentThreshold = today.AddDays(-7);
 
         var tasks = await Connection.Table<AccountTask>().ToListAsync().ConfigureAwait(false);
         var candidates = tasks
             .Where(task => task.PendingMutation != TaskPendingMutation.Delete)
-            .Where(task => !task.IsCompleted && task.MyDayDateUtc != today)
+            .Where(task => !task.IsCompleted && !MyDayCalendar.IsToday(task.MyDayDateUtc))
             .ToList();
 
         // Rank buckets rather than concatenating queries, so a task that qualifies twice

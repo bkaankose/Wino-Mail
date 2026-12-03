@@ -41,8 +41,9 @@ public class AccountTask
     public bool IsImportant { get; set; }
 
     /// <summary>
-    /// The day this task was pulled into My Day, or null. Date-only, like <see cref="DueDate"/>.
-    /// Membership is "this value is today", so the list empties itself at midnight without a
+    /// The local day this task was pulled into My Day, or null, despite the column name; see MyDayCalendar.
+    /// Date-only, like <see cref="DueDate"/>. Membership is "this value is today", so the list empties itself
+    /// at local midnight without a
     /// background job. A due date never writes here; it only feeds My Day suggestions.
     /// </summary>
     [Indexed]

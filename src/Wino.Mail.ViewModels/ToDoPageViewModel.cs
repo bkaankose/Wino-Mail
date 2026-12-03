@@ -33,6 +33,7 @@ using Wino.Mail.ViewModels.MenuItems;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
 using Wino.Mail.ViewModels.Shell.Contracts;
 using Wino.Services.Interfaces;
+using Wino.Core.Domain.Helpers;
 
 namespace Wino.Mail.ViewModels;
 
@@ -940,7 +941,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         var suggestionItem = Suggestions.FirstOrDefault(item => item.Id == message.Task.Id);
         if (suggestionItem is not null)
         {
-            if (message.Task.IsCompleted || message.Task.MyDayDateUtc == DateTime.UtcNow.Date)
+            if (message.Task.IsCompleted || MyDayCalendar.IsToday(message.Task.MyDayDateUtc))
                 Suggestions.Remove(suggestionItem);
             else
                 suggestionItem.ApplySnapshot(message.Task);
@@ -1577,7 +1578,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
             Title = title,
             DueDate = ComposerDueDate ?? (SelectedList is null && SelectedView == TaskViewKind.Planned ? DateTime.Now.Date : null),
             IsImportant = SelectedList is null && SelectedView == TaskViewKind.Important,
-            MyDayDateUtc = IsMyDaySelected ? DateTime.UtcNow.Date : null
+            MyDayDateUtc = IsMyDaySelected ? MyDayCalendar.Today() : null
         };
         task.ReminderAtUtc = TaskFields.GetDefaultReminderUtc(
             task.DueDate,
@@ -1642,7 +1643,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
     [RelayCommand]
     private Task AddToMyDayAsync(TaskItemViewModel item)
-        => SetMyDayAsync(item, DateTime.UtcNow.Date);
+        => SetMyDayAsync(item, MyDayCalendar.Today());
 
     [RelayCommand]
     private Task RemoveFromMyDayAsync(TaskItemViewModel item)
@@ -1650,7 +1651,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
     [RelayCommand]
     private Task ToggleMyDayAsync(TaskItemViewModel item)
-        => SetMyDayAsync(item, item?.IsInMyDay == true ? null : DateTime.UtcNow.Date);
+        => SetMyDayAsync(item, item?.IsInMyDay == true ? null : MyDayCalendar.Today());
 
     private async Task SetMyDayAsync(TaskItemViewModel item, DateTime? value)
     {
@@ -1680,7 +1681,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         if (item is null)
             return;
 
-        await SetMyDayAsync(item, DateTime.UtcNow.Date).ConfigureAwait(false);
+        await SetMyDayAsync(item, MyDayCalendar.Today()).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -3016,7 +3017,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
         return SelectedView switch
         {
-            TaskViewKind.MyDay => task.MyDayDateUtc == DateTime.UtcNow.Date,
+            TaskViewKind.MyDay => MyDayCalendar.IsToday(task.MyDayDateUtc),
             TaskViewKind.Planned => task.DueDate.HasValue,
             TaskViewKind.Important => task.IsImportant,
             TaskViewKind.All => true,
@@ -3471,9 +3472,8 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
     private void ApplyMenuCounts()
     {
-        var today = DateTime.UtcNow.Date;
         var open = _menuCountTasks.Values.Where(task => !task.IsCompleted).ToList();
-        _myDayMenuItem.Count = open.Count(task => task.MyDayDateUtc == today);
+        _myDayMenuItem.Count = open.Count(task => MyDayCalendar.IsToday(task.MyDayDateUtc));
         _plannedMenuItem.Count = open.Count(task => task.DueDate.HasValue);
         _importantMenuItem.Count = open.Count(task => task.IsImportant);
 

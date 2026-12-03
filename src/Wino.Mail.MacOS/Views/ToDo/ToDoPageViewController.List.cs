@@ -13,6 +13,7 @@ using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
 using Wino.Presentation.Bindings;
 using Wino.Mail.Controls.Core.ToDo;
+using Wino.Core.Domain.Helpers;
 
 namespace Wino.Mail.MacOS.Views.ToDo;
 
@@ -472,7 +473,7 @@ public sealed partial class ToDoPageViewController
         TaskItemViewModel Item(string title, Guid list, string listName, DateTime? due = null, bool important = false, bool myDay = false, string? notes = null, bool done = false, params (string Title, bool Done)[] steps)
         {
             var task = new AccountTask { Title = title, TaskListId = list, DueDate = due, IsImportant = important, Notes = notes ?? string.Empty, IsCompleted = done,
-                MyDayDateUtc = myDay ? DateTime.UtcNow.Date : null, CreatedAtUtc = DateTime.UtcNow.AddDays(-3) };
+                MyDayDateUtc = myDay ? MyDayCalendar.Today() : null, CreatedAtUtc = DateTime.UtcNow.AddDays(-3) };
             task.Steps = steps.Select(step => new AccountTaskStep { TaskId = task.Id, Title = step.Title, IsCompleted = step.Done }).ToList();
             return new TaskItemViewModel(task, listName) { ShowListName = true };
         }

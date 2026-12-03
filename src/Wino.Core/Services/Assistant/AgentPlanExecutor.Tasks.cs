@@ -15,6 +15,7 @@ using Wino.Core.Domain.Misc;
 using Wino.Core.Domain.Models.Requests;
 using Wino.Core.Requests;
 using Wino.Core.Requests.Tasks;
+using Wino.Core.Domain.Helpers;
 
 namespace Wino.Core.Services.Assistant;
 
@@ -108,7 +109,6 @@ public sealed partial class AgentPlanExecutor
         }
 
         var today = DateTime.Today;
-        var utcToday = DateTime.UtcNow.Date;
         IEnumerable<AccountTask> rows = tasks.DistinctBy(static task => task.Id);
         if (listIds is not null)
             rows = rows.Where(task => listIds.Contains(task.TaskListId));
@@ -127,7 +127,7 @@ public sealed partial class AgentPlanExecutor
         if (query.Important)
             rows = rows.Where(static task => task.IsImportant);
         if (query.MyDay)
-            rows = rows.Where(task => task.MyDayDateUtc?.Date == utcToday);
+            rows = rows.Where(task => MyDayCalendar.IsToday(task.MyDayDateUtc));
 
         rows = action switch
         {
@@ -292,7 +292,7 @@ public sealed partial class AgentPlanExecutor
             if (change.SetImportant is bool important)
                 task.IsImportant = important;
             if (change.SetMyDay is bool inMyDay)
-                task.MyDayDateUtc = inMyDay ? DateTime.UtcNow.Date : null;
+                task.MyDayDateUtc = inMyDay ? MyDayCalendar.Today() : null;
             if (destination is not null)
                 task.TaskListId = destination.Id;
         }).ConfigureAwait(false);
@@ -356,7 +356,7 @@ public sealed partial class AgentPlanExecutor
             Notes = details.Notes ?? string.Empty,
             DueDate = details.Due?.Date,
             IsImportant = details.Important,
-            MyDayDateUtc = details.MyDay ? DateTime.UtcNow.Date : null
+            MyDayDateUtc = details.MyDay ? MyDayCalendar.Today() : null
         };
 
         var request = new TaskActionRequest(destination.MailAccountId, TaskSynchronizerOperation.CreateTask, Task: task)
