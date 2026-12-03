@@ -215,6 +215,7 @@
                             Grid.Column="1"
                             HorizontalAlignment="Right"
                             AutomationProperties.AutomationId="AboutPageButton3"
+                            AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Copy, Mode=OneTime}"
                             Command="{x:Bind ViewModel.CopyDiagnosticIdCommand}">
                             <coreControls:WinoFontIcon
                                 HorizontalAlignment="Center"

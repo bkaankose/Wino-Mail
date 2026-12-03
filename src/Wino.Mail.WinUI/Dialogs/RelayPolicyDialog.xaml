@@ -38,6 +38,7 @@
             x:Name="AcknowledgementCheckBox"
             Grid.Row="2"
             AutomationProperties.AutomationId="WinoRelayPolicyAcknowledgementCheckBox"
+            AutomationProperties.Name="{x:Bind domain:Translator.RelayPolicy_Acknowledgement, Mode=OneTime}"
             Checked="AcknowledgementChanged"
             Unchecked="AcknowledgementChanged">
             <TextBlock Text="{x:Bind domain:Translator.RelayPolicy_Acknowledgement, Mode=OneTime}" TextWrapping="WrapWholeWords" />

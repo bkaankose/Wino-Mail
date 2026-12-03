@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
@@ -572,6 +573,25 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         };
 
         RelayIntroductionTip.IsOpen = true;
+
+        // The tip does not take focus, so screen readers would not notice it without a notification.
+        var peer = FrameworkElementAutomationPeer.FromElement(RelayIntroductionTip)
+            ?? FrameworkElementAutomationPeer.CreatePeerForElement(RelayIntroductionTip);
+        peer?.RaiseNotificationEvent(
+            AutomationNotificationKind.Other,
+            AutomationNotificationProcessing.ImportantMostRecent,
+            $"{Translator.RelayIntroduction_TipTitle}. {Translator.RelayIntroduction_TipSubtitle}",
+            "ShellRelayIntroductionTip");
+    }
+
+    private void RelayIntroductionTipEscapeInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!RelayIntroductionTip.IsOpen)
+            return;
+
+        RelayIntroductionTip.IsOpen = false;
+        WinoApplication.Current.Services.GetRequiredService<IRelayIntroductionService>().DismissIntroduction();
+        args.Handled = true;
     }
 
     /// <summary>

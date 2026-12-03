@@ -313,6 +313,7 @@
                         Padding="5,1,5,1"
                         VerticalAlignment="Top"
                         AutomationProperties.AutomationId="MailRenderingPageHyperlinkButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.Unsubscribe, Mode=OneTime}"
                         Command="{x:Bind ViewModel.UnsubscribeCommand}"
                         Visibility="{x:Bind ViewModel.CanUnsubscribe, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="3">
@@ -584,6 +585,7 @@
                     Grid.Row="2"
                     MaxHeight="150"
                     Margin="5,0"
+                    IsTabStop="False"
                     Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -683,6 +685,7 @@
                         x:Name="AttachmentsListView"
                         Grid.Row="0"
                         AutomationProperties.AutomationId="AttachmentsListView"
+                        AutomationProperties.Name="{x:Bind domain:Translator.Composer_AttachmentsListLabel, Mode=OneTime}"
                         IsItemClickEnabled="True"
                         ItemClick="AttachmentClicked"
                         ItemTemplate="{StaticResource FileAttachmentTemplate}"
@@ -1126,6 +1129,7 @@
                                                     <Button
                                                         Padding="8,2"
                                                         AutomationProperties.AutomationId="MailActionCardAction"
+                                                        AutomationProperties.Name="{x:Bind Label}"
                                                         Click="ActionCardAction_Click"
                                                         CornerRadius="4"
                                                         FontSize="12"

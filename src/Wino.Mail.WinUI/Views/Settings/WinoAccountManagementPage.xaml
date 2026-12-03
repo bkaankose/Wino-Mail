@@ -785,6 +785,7 @@
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Bottom"
                                     AutomationProperties.AutomationId="WinoProfilePhotoOptions"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.ContactAction_PhotoOptions, Mode=OneTime}"
                                     CornerRadius="14"
                                     IsEnabled="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsProfileBusy), Mode=OneWay}"
                                     ToolTipService.ToolTip="{x:Bind domain:Translator.ContactAction_PhotoOptions, Mode=OneTime}">

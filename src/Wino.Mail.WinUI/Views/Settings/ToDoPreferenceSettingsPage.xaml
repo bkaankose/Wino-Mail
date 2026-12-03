@@ -31,6 +31,7 @@
                     x:Name="SpecificCreationListComboBox"
                     x:Load="{x:Bind ViewModel.ShouldShowSpecificCreationList, Mode=OneWay}"
                     AutomationProperties.AutomationId="ToDoSpecificCreationList"
+                    AutomationProperties.Name="{x:Bind domain:Translator.ToDoSettings_NewTasks_Header, Mode=OneTime}"
                     ItemsSource="{x:Bind ViewModel.TaskLists}"
                     SelectedItem="{x:Bind ViewModel.SelectedCreationList, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
@@ -64,6 +65,7 @@
                     x:Name="SpecificStartListComboBox"
                     x:Load="{x:Bind ViewModel.ShouldShowSpecificStartList, Mode=OneWay}"
                     AutomationProperties.AutomationId="ToDoSpecificStartList"
+                    AutomationProperties.Name="{x:Bind domain:Translator.ToDoSettings_StartView_Header, Mode=OneTime}"
                     ItemsSource="{x:Bind ViewModel.TaskLists}"
                     SelectedItem="{x:Bind ViewModel.SelectedStartList, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
@@ -97,6 +99,7 @@
                     x:Name="CompletedTaskHideDelayComboBox"
                     x:Load="{x:Bind ViewModel.ShouldShowHideDelay, Mode=OneWay}"
                     AutomationProperties.AutomationId="ToDoCompletedTaskHideDelay"
+                    AutomationProperties.Name="{x:Bind domain:Translator.ToDoSettings_Completed_Header, Mode=OneTime}"
                     ItemsSource="{x:Bind ViewModel.CompletedTaskHideDelays}"
                     SelectedItem="{x:Bind ViewModel.SelectedCompletedTaskHideDelay, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>

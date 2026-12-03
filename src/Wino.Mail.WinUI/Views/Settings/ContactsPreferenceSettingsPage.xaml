@@ -31,6 +31,7 @@
                     x:Name="SpecificAddressBookComboBox"
                     x:Load="{x:Bind ViewModel.ShouldShowSpecificDestination, Mode=OneWay}"
                     AutomationProperties.AutomationId="PeopleSpecificAddressBook"
+                    AutomationProperties.Name="{x:Bind domain:Translator.PeopleSettings_NewContacts_Header, Mode=OneTime}"
                     ItemsSource="{x:Bind ViewModel.Destinations}"
                     SelectedItem="{x:Bind ViewModel.SelectedDestination, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>

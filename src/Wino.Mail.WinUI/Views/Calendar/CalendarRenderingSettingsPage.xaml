@@ -68,6 +68,7 @@
                                     <ComboBox
                                         Grid.Column="1"
                                         AutomationProperties.AutomationId="CalendarRenderingSettingsPageComboBox2"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarSettings_WorkingDays_From, Mode=OneTime}"
                                         IsEnabled="{x:Bind ViewModel.IsWorkingHoursEnabled, Mode=OneWay}"
                                         ItemsSource="{x:Bind ViewModel.DayNames, Mode=OneWay}"
                                         SelectedIndex="{x:Bind ViewModel.WorkingDayStartIndex, Mode=TwoWay}" />
@@ -94,6 +95,7 @@
                                     <ComboBox
                                         Grid.Column="1"
                                         AutomationProperties.AutomationId="CalendarRenderingSettingsPageComboBox3"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarSettings_WorkingDays_To, Mode=OneTime}"
                                         IsEnabled="{x:Bind ViewModel.IsWorkingHoursEnabled, Mode=OneWay}"
                                         ItemsSource="{x:Bind ViewModel.DayNames, Mode=OneWay}"
                                         SelectedIndex="{x:Bind ViewModel.WorkingDayEndIndex, Mode=TwoWay}" />

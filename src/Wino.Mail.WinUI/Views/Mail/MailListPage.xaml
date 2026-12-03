@@ -877,7 +877,10 @@
                             Message="{x:Bind ViewModel.AutomaticRepliesNotice.Message, Mode=OneWay}"
                             Severity="Informational">
                             <InfoBar.ActionButton>
-                                <Button AutomationProperties.AutomationId="MailListAutomaticRepliesTurnOffButton" Command="{x:Bind ViewModel.AutomaticRepliesNotice.TurnOffCommand}">
+                                <Button
+                                    AutomationProperties.AutomationId="MailListAutomaticRepliesTurnOffButton"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.AutomaticReplies_TurnOff, Mode=OneTime}"
+                                    Command="{x:Bind ViewModel.AutomaticRepliesNotice.TurnOffCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <ProgressRing
                                             Width="14"
@@ -1145,6 +1148,7 @@
                             HorizontalContentAlignment="Stretch"
                             VerticalContentAlignment="Stretch"
                             AutomationProperties.AutomationId="MailListPageButton2"
+                            AutomationProperties.Name="{x:Bind domain:Translator.OnlineSearchTry_Line2}"
                             Command="{x:Bind ViewModel.PerformOnlineSearchCommand}">
                             <Grid>
                                 <Grid.ColumnDefinitions>

@@ -185,7 +185,10 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Button AutomationProperties.AutomationId="NewAccountDialogButton" Click="BackClicked">
+            <Button
+                AutomationProperties.AutomationId="NewAccountDialogButton"
+                AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Back, Mode=OneTime}"
+                Click="BackClicked">
                 <Button.Content>
                     <Viewbox Width="16">
                         <coreControls:WinoFontIcon Icon="ArrowLeft" />

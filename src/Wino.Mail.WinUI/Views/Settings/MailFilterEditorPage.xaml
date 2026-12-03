@@ -22,6 +22,7 @@
             <TextBox
                 MinWidth="280"
                 AutomationProperties.AutomationId="MailFilterNameTextBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_Name, Mode=OneTime}"
                 PlaceholderText="{x:Bind domain:Translator.MailFilterEditor_NamePlaceholder, Mode=OneTime}"
                 Text="{x:Bind ViewModel.FilterName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </controls:SettingsCard>
@@ -159,6 +160,7 @@
             <ComboBox
                 MinWidth="240"
                 AutomationProperties.AutomationId="MailFilterSourceFolderComboBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_SourceFolder, Mode=OneTime}"
                 ItemsSource="{x:Bind ViewModel.Folders, Mode=OneWay}"
                 SelectedItem="{x:Bind ViewModel.SelectedSourceFolder, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -253,6 +255,7 @@
                                             Grid.Column="1"
                                             MinWidth="170"
                                             AutomationProperties.AutomationId="MailFilterEditorPageComboBox2"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_ConditionField, Mode=OneTime}"
                                             ItemsSource="{x:Bind FieldOptions}"
                                             SelectedItem="{x:Bind SelectedField, Mode=TwoWay}">
                                             <ComboBox.ItemTemplate>
@@ -271,6 +274,7 @@
                                             Grid.Column="2"
                                             MinWidth="150"
                                             AutomationProperties.AutomationId="MailFilterEditorPageComboBox3"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_ConditionOperator, Mode=OneTime}"
                                             ItemsSource="{x:Bind AvailableOperators, Mode=OneWay}"
                                             SelectedItem="{x:Bind SelectedOperator, Mode=TwoWay}">
                                             <ComboBox.ItemTemplate>
@@ -282,11 +286,13 @@
                                         <Grid Grid.Column="3">
                                             <TextBox
                                                 AutomationProperties.AutomationId="MailFilterEditorPageTextBox"
+                                                AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_ConditionValue, Mode=OneTime}"
                                                 Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 Visibility="{x:Bind IsTextField, Mode=OneWay}" />
                                             <ComboBox
                                                 HorizontalAlignment="Stretch"
                                                 AutomationProperties.AutomationId="MailFilterConditionChoiceComboBox"
+                                                AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_ConditionValue, Mode=OneTime}"
                                                 ItemsSource="{x:Bind ChoiceOptions, Mode=OneWay}"
                                                 SelectedItem="{x:Bind SelectedChoice, Mode=TwoWay}"
                                                 Visibility="{x:Bind IsChoiceField, Mode=OneWay}">
@@ -316,6 +322,7 @@
                     <Button
                         HorizontalAlignment="Left"
                         AutomationProperties.AutomationId="MailFilterEditorPageButton2"
+                        AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_AddCondition, Mode=OneTime}"
                         Click="AddConditionClicked">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <coreControls:WinoFontIcon FontSize="12" Icon="Add" />
@@ -394,6 +401,7 @@
                                             Grid.Column="1"
                                             MinWidth="200"
                                             AutomationProperties.AutomationId="MailFilterEditorPageComboBox4"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_Actions, Mode=OneTime}"
                                             ItemsSource="{x:Bind ActionOptions}"
                                             SelectedItem="{x:Bind SelectedAction, Mode=TwoWay}">
                                             <ComboBox.ItemTemplate>
@@ -464,6 +472,7 @@
                     <Button
                         HorizontalAlignment="Left"
                         AutomationProperties.AutomationId="MailFilterEditorPageButton4"
+                        AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_AddAction, Mode=OneTime}"
                         Click="AddActionClicked"
                         IsEnabled="{x:Bind ViewModel.CanAddAction, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -531,6 +540,7 @@
                 Content="{x:Bind domain:Translator.Buttons_Cancel, Mode=OneTime}" />
             <Button
                 AutomationProperties.AutomationId="MailFilterSaveButton"
+                AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_Save, Mode=OneTime}"
                 Click="SaveClicked"
                 Style="{StaticResource AccentButtonStyle}">
                 <StackPanel Orientation="Horizontal" Spacing="8">

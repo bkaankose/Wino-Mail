@@ -288,6 +288,7 @@
                         <ListView
                             x:Name="MoveTaskListView"
                             AutomationProperties.AutomationId="ToDoMoveTaskListPicker"
+                            AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_MoveTaskTo, Mode=OneTime}"
                             IsItemClickEnabled="True"
                             ItemClick="MoveTaskListView_ItemClick"
                             SelectionMode="None">
@@ -650,6 +651,7 @@
                                         Grid.Row="1"
                                         MaxHeight="380"
                                         AutomationProperties.AutomationId="ToDoSuggestionsList"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_Suggestions, Mode=OneTime}"
                                         ItemTemplate="{StaticResource SuggestionTemplate}"
                                         ItemsSource="{x:Bind ViewModel.Suggestions, Mode=OneWay}"
                                         SelectionMode="None"
@@ -851,6 +853,7 @@
                 <ListView
                     Padding="16,0,16,4"
                     AutomationProperties.AutomationId="ToDoFlaggedMailList"
+                    AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_FlaggedMail, Mode=OneTime}"
                     IsItemClickEnabled="True"
                     ItemClick="FlaggedMail_ItemClick"
                     ItemsSource="{x:Bind ViewModel.FlaggedMail.Items, Mode=OneTime}"
@@ -1242,6 +1245,7 @@
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Left"
                             AutomationProperties.AutomationId="ToDoAddStepButton"
+                            AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_AddStep, Mode=OneTime}"
                             Click="AddStepButton_Click"
                             IsEnabled="{x:Bind ViewModel.CanEditSelectedTask, Mode=OneWay}"
                             Style="{StaticResource TransparentActionButtonStyle}">
@@ -1716,6 +1720,7 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Left"
                         AutomationProperties.AutomationId="ToDoCreateCalendarEventButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_ScheduleTime, Mode=OneTime}"
                         Command="{x:Bind ViewModel.CreateCalendarEventCommand}"
                         Style="{StaticResource TransparentActionButtonStyle}"
                         Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.CanCreateCalendarEvent), Mode=OneWay}">
@@ -1820,6 +1825,7 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Left"
                         AutomationProperties.AutomationId="ToDoCompleteSelectedTasksButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_CompleteSelectedTasks, Mode=OneTime}"
                         Command="{x:Bind ViewModel.CompleteSelectedTasksCommand}"
                         IsEnabled="{x:Bind ViewModel.CanEditSelectedTasks, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="10">
@@ -1831,6 +1837,7 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Left"
                         AutomationProperties.AutomationId="ToDoReopenSelectedTasksButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_ReopenSelectedTasks, Mode=OneTime}"
                         Command="{x:Bind ViewModel.ReopenSelectedTasksCommand}"
                         IsEnabled="{x:Bind ViewModel.CanEditSelectedTasks, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="10">
@@ -1842,6 +1849,7 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Left"
                         AutomationProperties.AutomationId="ToDoMarkSelectedTasksImportantButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_MarkSelectedTasksImportant, Mode=OneTime}"
                         Command="{x:Bind ViewModel.MarkSelectedTasksImportantCommand}"
                         IsEnabled="{x:Bind ViewModel.CanEditSelectedTasks, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="10">
@@ -1854,6 +1862,7 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Left"
                         AutomationProperties.AutomationId="ToDoDeleteSelectedTasksButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_DeleteSelectedTasks, Mode=OneTime}"
                         Command="{x:Bind ViewModel.DeleteSelectedTasksCommand}"
                         IsEnabled="{x:Bind ViewModel.CanEditSelectedTasks, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="10">

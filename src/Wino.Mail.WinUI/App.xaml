@@ -51,6 +51,11 @@
                         <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
                     </Style>
 
+                    <!--  A focused plain ItemsControl is invisible to UI Automation, so as a tab stop it is a silent stop for screen readers. Its items stay focusable.  -->
+                    <Style TargetType="ItemsControl">
+                        <Setter Property="IsTabStop" Value="False" />
+                    </Style>
+
                     <SolidColorBrush x:Key="CommandBarBackground" Color="Transparent" />
                     <SolidColorBrush x:Key="CommandBarBackgroundOpen" Color="Transparent" />
                     <SolidColorBrush x:Key="CommandBarBorderBrushOpen" Color="Transparent" />

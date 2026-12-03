@@ -95,6 +95,7 @@ public sealed partial class CalendarPeriodControl : UserControl, INotifyProperty
     public CalendarPeriodControl()
     {
         InitializeComponent();
+        RegisterAccessibleNameAnnouncement();
 
         // These pointer handlers also see events a child already handled: range selection and
         // panning must observe every press, move and release, including those an event control

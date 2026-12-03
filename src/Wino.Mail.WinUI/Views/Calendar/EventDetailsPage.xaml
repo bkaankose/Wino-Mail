@@ -213,6 +213,7 @@
                                         MaxWidth="360"
                                         MaxHeight="300"
                                         AutomationProperties.AutomationId="EventDetailsReminderOptionsList"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarReminderEditor_Title, Mode=OneTime}"
                                         ItemsSource="{x:Bind ViewModel.ReminderOptions}"
                                         SelectionMode="None">
                                         <ListView.ItemTemplate>
@@ -683,6 +684,7 @@
                         Grid.Row="1"
                         Margin="0"
                         AutomationProperties.AutomationId="EventDetailsPageListView3"
+                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventDetails_Attachments, Mode=OneTime}"
                         IsItemClickEnabled="True"
                         ItemClick="AttachmentClicked"
                         ItemsSource="{x:Bind ViewModel.Attachments, Mode=OneWay}"

@@ -518,7 +518,12 @@
             CloseButtonClick="RelayIntroductionTipCloseClicked"
             IsLightDismissEnabled="False"
             IsOpen="False"
+            KeyboardAcceleratorPlacementMode="Hidden"
             PreferredPlacement="BottomLeft"
-            Subtitle="{x:Bind domain:Translator.RelayIntroduction_TipSubtitle, Mode=OneTime}" />
+            Subtitle="{x:Bind domain:Translator.RelayIntroduction_TipSubtitle, Mode=OneTime}">
+            <TeachingTip.KeyboardAccelerators>
+                <KeyboardAccelerator Key="Escape" Invoked="RelayIntroductionTipEscapeInvoked" />
+            </TeachingTip.KeyboardAccelerators>
+        </TeachingTip>
     </Grid>
 </winuiex:WindowEx>

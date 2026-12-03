@@ -257,6 +257,7 @@
 
                     <ComboBox
                         AutomationProperties.AutomationId="CalendarPreferenceNewEventCalendarComboBox"
+                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarSettings_NewEventCalendar_Header, Mode=OneTime}"
                         ItemsSource="{x:Bind ViewModel.AvailableNewEventCalendars, Mode=OneWay}"
                         SelectedItem="{x:Bind ViewModel.SelectedNewEventCalendar, Mode=TwoWay}"
                         Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.ShouldShowSpecificNewEventCalendar), Mode=OneWay}">

@@ -295,6 +295,7 @@
                 <Button
                     Grid.Column="1"
                     AutomationProperties.AutomationId="AliasManagementSyncButton"
+                    AutomationProperties.Name="{x:Bind domain:Translator.Buttons_SyncAliases, Mode=OneTime}"
                     Command="{x:Bind ViewModel.SyncAliasesCommand}"
                     IsEnabled="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsSynchronizing), Mode=OneWay}"
                     Visibility="{x:Bind ViewModel.CanSynchronizeAliases, Mode=OneWay}">

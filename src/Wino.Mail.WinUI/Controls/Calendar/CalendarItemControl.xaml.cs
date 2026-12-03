@@ -4,10 +4,12 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.System;
 using Windows.UI.ViewManagement;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
@@ -299,6 +301,29 @@ public sealed partial class CalendarItemControl : UserControl
         isSingleTap = false;
 
         WeakReferenceMessenger.Default.Send(new CalendarItemDoubleTappedMessage(CalendarItem));
+    }
+
+    private void ControlKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, this) || CalendarItem is null)
+            return;
+
+        if (e.Key is VirtualKey.Enter or VirtualKey.Space)
+        {
+            OpenAccessibleDetails();
+            e.Handled = true;
+        }
+    }
+
+    // The context menu sits on MainGrid, which a keyboard request on the focused control never reaches.
+    private void ControlContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (args.Handled || CalendarItem is null || CalendarItem.IsBusy || MainGrid.ContextFlyout is not FlyoutBase flyout)
+            return;
+
+        WeakReferenceMessenger.Default.Send(new CalendarItemRightTappedMessage(CalendarItem));
+        flyout.ShowAt(MainGrid);
+        args.Handled = true;
     }
 
     private void ControlRightTapped(object sender, RightTappedRoutedEventArgs e)

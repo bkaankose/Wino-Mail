@@ -154,6 +154,7 @@
                                 <Button
                                     Padding="10,3"
                                     AutomationProperties.AutomationId="{x:Bind PrimaryActionAutomationId}"
+                                    AutomationProperties.Name="{x:Bind PrimaryActionText}"
                                     Click="PrimaryActionClicked"
                                     Tag="{x:Bind}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -170,6 +171,7 @@
                                     Height="28"
                                     Padding="0"
                                     AutomationProperties.AutomationId="{x:Bind IgnoreActionAutomationId, Mode=OneWay}"
+                                    AutomationProperties.Name="{x:Bind IgnoreActionText, Mode=OneWay}"
                                     Background="Transparent"
                                     BorderThickness="0"
                                     Click="IgnoreClicked"

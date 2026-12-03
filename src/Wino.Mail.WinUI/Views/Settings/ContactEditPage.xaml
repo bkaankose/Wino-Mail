@@ -82,6 +82,7 @@
                     HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
                     AutomationProperties.AutomationId="ContactEditorPhotoOptions"
+                    AutomationProperties.Name="{x:Bind domain:Translator.ContactAction_PhotoOptions, Mode=OneTime}"
                     CornerRadius="14"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.ContactAction_PhotoOptions, Mode=OneTime}"
                     Visibility="{x:Bind ViewModel.CanEditPhoto, Mode=OneWay}">
@@ -130,6 +131,7 @@
                 Spacing="8">
                 <Button
                     AutomationProperties.AutomationId="ContactEditorFavorite"
+                    AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(ViewModel.IsFavorite), Mode=OneWay}"
                     Command="{x:Bind ViewModel.ToggleFavoriteCommand}"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(ViewModel.IsFavorite), Mode=OneWay}">
@@ -266,6 +268,7 @@
                                         Margin="{StaticResource EditorSectionBodyMargin}"
                                         HorizontalAlignment="Stretch"
                                         AutomationProperties.AutomationId="ContactEditorDestination"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_SaveTo, Mode=OneTime}"
                                         ItemsSource="{x:Bind ViewModel.Destinations}"
                                         SelectedItem="{x:Bind ViewModel.SelectedDestination, Mode=TwoWay}">
                                         <ComboBox.ItemTemplate>
@@ -363,6 +366,7 @@
                                                         <Button
                                                             HorizontalAlignment="Right"
                                                             AutomationProperties.AutomationId="ContactEditorRemoveEmail"
+                                                            AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}"
                                                             Click="RemoveEmail_Click"
                                                             Style="{StaticResource SubtleButtonStyle}"
                                                             ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}">
@@ -378,6 +382,7 @@
                                         <Button
                                             HorizontalAlignment="Left"
                                             AutomationProperties.AutomationId="ContactEditorAddEmail"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_AddEmail, Mode=OneTime}"
                                             Command="{x:Bind ViewModel.AddEmailCommand}"
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -417,6 +422,7 @@
                                                         <Button
                                                             HorizontalAlignment="Right"
                                                             AutomationProperties.AutomationId="ContactEditorRemovePhone"
+                                                            AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}"
                                                             Click="RemovePhone_Click"
                                                             Style="{StaticResource SubtleButtonStyle}"
                                                             ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}">
@@ -432,6 +438,7 @@
                                         <Button
                                             HorizontalAlignment="Left"
                                             AutomationProperties.AutomationId="ContactEditorAddPhone"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_AddPhone, Mode=OneTime}"
                                             Command="{x:Bind ViewModel.AddPhoneCommand}"
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -483,6 +490,7 @@
                                                 <ToggleButton
                                                     Margin="0,0,8,8"
                                                     AutomationProperties.AutomationId="ContactEditorCategoryMembership"
+                                                    AutomationProperties.Name="{x:Bind Name, Mode=OneTime}"
                                                     CornerRadius="15"
                                                     IsChecked="{x:Bind IsMember, Mode=TwoWay}">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -720,6 +728,7 @@
                                                         <Button
                                                             Grid.Column="1"
                                                             AutomationProperties.AutomationId="ContactEditorRemoveIm"
+                                                            AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}"
                                                             Click="RemoveImAddress_Click"
                                                             Style="{StaticResource SubtleButtonStyle}"
                                                             ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}">
@@ -735,6 +744,7 @@
                                         <Button
                                             HorizontalAlignment="Left"
                                             AutomationProperties.AutomationId="ContactEditorAddIm"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_AddIm, Mode=OneTime}"
                                             Command="{x:Bind ViewModel.AddImAddressCommand}"
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -797,6 +807,7 @@
                                                             Grid.Column="1"
                                                             VerticalAlignment="Bottom"
                                                             AutomationProperties.AutomationId="ContactEditorRemoveChild"
+                                                            AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}"
                                                             Click="RemoveRelation_Click"
                                                             Style="{StaticResource SubtleButtonStyle}"
                                                             ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}">
@@ -812,6 +823,7 @@
                                         <Button
                                             HorizontalAlignment="Left"
                                             AutomationProperties.AutomationId="ContactEditorAddChild"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_AddChild, Mode=OneTime}"
                                             Command="{x:Bind ViewModel.AddChildCommand}"
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="8">

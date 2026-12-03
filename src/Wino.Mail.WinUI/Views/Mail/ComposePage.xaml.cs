@@ -944,6 +944,40 @@ public sealed partial class ComposePage : ComposePageAbstract,
         return WinoVisualTreeHelper.GetChildObject<ListView>(popup.Child, "SuggestionsList")?.SelectedItem as RecipientSuggestion;
     }
 
+    // The toolkit's TokenizingTextBoxAutomationPeer announces FrameworkElement.Name ("ToBox") before
+    // AutomationProperties.Name, so the x:Name is cleared once the generated field holds the box.
+    // The box's typing field takes the same name; otherwise screen readers announce its placeholder.
+    private void AddressBoxLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not TokenizingTextBox box)
+            return;
+
+        box.Name = string.Empty;
+        NameAddressBoxTypingFields(box);
+    }
+
+    [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
+    private void AddressBoxGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is TokenizingTextBox box && e.OriginalSource is TextBox)
+            NameAddressBoxTypingFields(box);
+    }
+
+    private static void NameAddressBoxTypingFields(TokenizingTextBox box)
+    {
+        var name = AutomationProperties.GetName(box);
+        if (string.IsNullOrEmpty(name))
+            return;
+
+        foreach (var suggestBox in box.FindDescendants<AutoSuggestBox>())
+        {
+            AutomationProperties.SetName(suggestBox, name);
+
+            foreach (var textBox in suggestBox.FindDescendants<TextBox>())
+                AutomationProperties.SetName(textBox, name);
+        }
+    }
+
     /// <summary>
     /// Commits typed text when focus leaves the box another way, such as Shift+Tab or a click.
     /// Complete addresses become tokens and anything invalid stays in the box. Unlike Enter and Tab,

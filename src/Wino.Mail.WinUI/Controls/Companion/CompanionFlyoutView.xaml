@@ -458,6 +458,7 @@
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Left"
                             AutomationProperties.AutomationId="CompanionMoreEventsButton"
+                            AutomationProperties.Name="{x:Bind ViewModel.MoreEventsText, Mode=OneWay}"
                             Visibility="{x:Bind ViewModel.MoreEventsVisibility, Mode=OneWay}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <coreControls:WinoFontIcon
@@ -618,6 +619,7 @@
                                         MinHeight="40"
                                         Margin="0,1"
                                         AutomationProperties.AutomationId="CompanionTaskCheckBox"
+                                        AutomationProperties.Name="{x:Bind Title}"
                                         Click="TaskCompleted_Click"
                                         CommandParameter="{x:Bind}"
                                         IsChecked="{x:Bind IsCompleted, Mode=OneWay}">
@@ -658,6 +660,7 @@
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Left"
                             AutomationProperties.AutomationId="CompanionMoreTasksButton"
+                            AutomationProperties.Name="{x:Bind ViewModel.MoreTasksText, Mode=OneWay}"
                             Visibility="{x:Bind ViewModel.MoreTasksVisibility, Mode=OneWay}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <coreControls:WinoFontIcon
@@ -680,6 +683,7 @@
                                                 <CheckBox
                                                     MinHeight="36"
                                                     Margin="0,1"
+                                                    AutomationProperties.Name="{x:Bind Title}"
                                                     Click="TaskCompleted_Click"
                                                     CommandParameter="{x:Bind}"
                                                     IsChecked="{x:Bind IsCompleted, Mode=OneWay}">

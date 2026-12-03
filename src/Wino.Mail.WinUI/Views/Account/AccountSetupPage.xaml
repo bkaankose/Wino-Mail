@@ -753,6 +753,7 @@
                 <StackPanel Spacing="12">
                     <CheckBox
                         AutomationProperties.AutomationId="AccountSetupIssuerConfirmation"
+                        AutomationProperties.Name="{x:Bind ViewModel.IssuerConfirmationText, Mode=OneWay}"
                         IsChecked="{x:Bind ViewModel.IsIssuerConfirmed, Mode=TwoWay}"
                         Visibility="{x:Bind ViewModel.IsIssuerConfirmationVisible, Mode=OneWay}">
                         <StackPanel Spacing="2">

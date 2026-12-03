@@ -54,6 +54,7 @@
                 <Button
                     Grid.Column="3"
                     AutomationProperties.AutomationId="FolderCustomizationPageRenameButton"
+                    AutomationProperties.Name="{x:Bind domain:Translator.FolderOperation_Rename}"
                     Click="Rename_Click"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.FolderOperation_Rename}"
@@ -67,6 +68,7 @@
                 <ToggleButton
                     Grid.Column="4"
                     AutomationProperties.AutomationId="FolderCustomizationPageToggleButton"
+                    AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.ConditionalString(IsHidden, domain:Translator.FolderCustomization_Show, domain:Translator.FolderCustomization_Hide), Mode=OneWay}"
                     Click="HideToggle_Click"
                     IsChecked="{x:Bind IsHidden, Mode=OneWay}"
                     ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.ConditionalString(IsHidden, domain:Translator.FolderCustomization_Show, domain:Translator.FolderCustomization_Hide), Mode=OneWay}">
@@ -80,6 +82,7 @@
                 <Button
                     Grid.Column="5"
                     AutomationProperties.AutomationId="FolderCustomizationPageButton"
+                    AutomationProperties.Name="{x:Bind domain:Translator.FolderCustomization_Pin}"
                     Click="PinToggle_Click"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.FolderCustomization_Pin}"

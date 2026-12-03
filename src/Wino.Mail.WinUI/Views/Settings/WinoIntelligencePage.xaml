@@ -252,7 +252,10 @@
                                         <TextBlock Text="{x:Bind domain:Translator.WinoIntelligence_Perk_Voice_Allowance, Mode=OneTime}" />
                                     </StackPanel>
                                 </controls:SettingsCard.Description>
-                                <Button AutomationProperties.AutomationId="WinoIntelligenceSeeItInActionButton" Command="{x:Bind ViewModel.SeeAssistantInActionCommand}">
+                                <Button
+                                    AutomationProperties.AutomationId="WinoIntelligenceSeeItInActionButton"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.WinoIntelligence_SeeItInAction, Mode=OneTime}"
+                                    Command="{x:Bind ViewModel.SeeAssistantInActionCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <coreControls:WinoFontIcon
                                             FontSize="14"

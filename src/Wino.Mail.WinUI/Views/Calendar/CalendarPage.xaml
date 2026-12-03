@@ -80,6 +80,8 @@
             <Grid>
                 <calendar:CalendarPeriodControl
                     x:Name="CalendarSurface"
+                    AutomationProperties.HelpText="{x:Bind domain:Translator.CalendarSurface_AutomationHelpText, Mode=OneTime}"
+                    AutomationProperties.Name="{x:Bind ViewModel.VisibleDateRangeText, Mode=OneWay}"
                     CalendarItemDropped="CalendarSurfaceCalendarItemDropped"
                     CalendarItems="{x:Bind ViewModel.CalendarItems, Mode=OneWay}"
                     CalendarSettings="{x:Bind ViewModel.CurrentSettings, Mode=OneWay}"
@@ -156,6 +158,7 @@
                         HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Stretch"
                         AutomationProperties.AutomationId="CalendarPageButton"
+                        AutomationProperties.Name="{x:Bind ViewModel.SelectedQuickEventAccountCalendarName, Mode=OneWay}"
                         Background="{x:Bind winuiHelpers:XamlHelpers.GetSolidColorBrushFromHex(ViewModel.SelectedQuickEventAccountCalendar.BackgroundColorHex), Mode=OneWay, TargetNullValue='LightGray'}"
                         CornerRadius="8,8,0,0">
                         <Button.Content>
@@ -205,6 +208,7 @@
                                                     Text="{x:Bind Account.Name, Mode=OneWay}" />
                                                 <ListView
                                                     AutomationProperties.AutomationId="CalendarPageQuickEventCalendarList"
+                                                    AutomationProperties.Name="{x:Bind Account.Name, Mode=OneWay}"
                                                     IsItemClickEnabled="True"
                                                     ItemClick="QuickEventAccountSelectorItemClicked"
                                                     ItemsSource="{x:Bind AccountCalendars, Mode=OneWay}"
@@ -277,6 +281,7 @@
 
                                 <ComboBox
                                     AutomationProperties.AutomationId="CalendarPageComboBox"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_StartTime}"
                                     IsEditable="True"
                                     IsEnabled="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsAllDay), Mode=OneWay}"
                                     ItemsSource="{x:Bind ViewModel.HourSelectionStrings, Mode=OneWay}"
@@ -291,6 +296,7 @@
                                 <ComboBox
                                     Grid.Column="2"
                                     AutomationProperties.AutomationId="CalendarPageComboBox2"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_EndTime}"
                                     IsEditable="True"
                                     IsEnabled="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsAllDay), Mode=OneWay}"
                                     ItemsSource="{x:Bind ViewModel.HourSelectionStrings, Mode=OneWay}"

@@ -315,6 +315,7 @@
                                 <ComboBox
                                     Width="220"
                                     AutomationProperties.AutomationId="MessageListPageHoverScopeComboBox"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.SettingsActionScope_Title}"
                                     IsEnabled="{x:Bind HoverEnableToggle.IsOn, Mode=OneWay}"
                                     ItemsSource="{x:Bind ViewModel.ActionScopeOptions, Mode=OneWay}"
                                     SelectedIndex="{x:Bind ViewModel.SelectedHoverScopeIndex, Mode=TwoWay}" />
@@ -438,6 +439,7 @@
                                 <ComboBox
                                     Width="220"
                                     AutomationProperties.AutomationId="MessageListPageSwipeScopeComboBox"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.SettingsActionScope_Title}"
                                     IsEnabled="{x:Bind SwipeEnableToggle.IsOn, Mode=OneWay}"
                                     ItemsSource="{x:Bind ViewModel.ActionScopeOptions, Mode=OneWay}"
                                     SelectedIndex="{x:Bind ViewModel.SelectedSwipeScopeIndex, Mode=TwoWay}" />

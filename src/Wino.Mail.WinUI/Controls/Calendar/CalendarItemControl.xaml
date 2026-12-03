@@ -13,11 +13,15 @@
     ActualThemeChanged="OnControlActualThemeChanged"
     AutomationProperties.Name="{x:Bind helpers:CalendarXamlHelpers.GetEventAutomationName(CalendarItem.Title, CalendarItem.StartDate, CalendarItem.EndDate, CalendarItem.IsAllDayEvent, CalendarItem.IsRecurringEvent, CalendarItem.Location, CalendarItem.AssignedCalendar.Name, CalendarItem.StateDescription, CalendarItem.CalendarSettings), Mode=OneWay}"
     CanDrag="{x:Bind calendar:CalendarItemControl.CanDragItem(CalendarItem.CanDragDrop, IsDragDisabled), Mode=OneWay, FallbackValue=False}"
+    ContextRequested="ControlContextRequested"
     DragStarting="ControlDragStarting"
     DropCompleted="ControlDropped"
+    IsTabStop="True"
+    KeyDown="ControlKeyDown"
     Loaded="OnControlLoaded"
     SizeChanged="ControlSizeChanged"
     Unloaded="OnControlUnloaded"
+    UseSystemFocusVisuals="True"
     mc:Ignorable="d">
 
     <!--

@@ -75,6 +75,7 @@
                 x:Name="ActionComboBox"
                 HorizontalAlignment="Stretch"
                 AutomationProperties.AutomationId="KeyboardShortcutAction"
+                AutomationProperties.Name="{x:Bind domain:Translator.KeyboardShortcuts_Action, Mode=OneTime}"
                 ItemsSource="{x:Bind AvailableActions}"
                 SelectedItem="{x:Bind SelectedAction, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>

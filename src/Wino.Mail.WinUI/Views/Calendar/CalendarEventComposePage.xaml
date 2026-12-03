@@ -112,6 +112,7 @@
 
                                                         <ListView
                                                             AutomationProperties.AutomationId="CalendarEventComposePageListView"
+                                                            AutomationProperties.Name="{x:Bind Account.Name}"
                                                             IsItemClickEnabled="True"
                                                             ItemClick="ComposeCalendarClicked"
                                                             ItemsSource="{x:Bind AccountCalendars}"
@@ -208,6 +209,7 @@
                                             MaxWidth="360"
                                             MaxHeight="300"
                                             AutomationProperties.AutomationId="CalendarEventComposeReminderOptionsList"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.CalendarReminderEditor_Title, Mode=OneTime}"
                                             ItemsSource="{x:Bind ViewModel.ReminderOptions}"
                                             SelectionMode="None">
                                             <ListView.ItemTemplate>
@@ -234,6 +236,7 @@
                         <ToggleButton
                             VerticalAlignment="Center"
                             AutomationProperties.AutomationId="CalendarEventComposePrivateToggle"
+                            AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_Private, Mode=OneTime}"
                             IsChecked="{x:Bind ViewModel.IsPrivate, Mode=TwoWay}"
                             Style="{StaticResource ComposeToggleButtonStyle}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.CalendarEventCompose_PrivateTooltip, Mode=OneTime}">
@@ -252,6 +255,7 @@
                     Spacing="8">
                     <Button
                         AutomationProperties.AutomationId="CalendarEventComposePageAppBarButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Discard, Mode=OneTime}"
                         Command="{x:Bind ViewModel.CancelCommand}"
                         Style="{StaticResource DefaultButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -512,6 +516,7 @@
                                             SelectedItem="{x:Bind ViewModel.SelectedRecurrenceInterval, Mode=TwoWay}" />
                                         <ComboBox
                                             AutomationProperties.AutomationId="CalendarEventComposePageComboBox4"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_RepeatEvery, Mode=OneTime}"
                                             ItemsSource="{x:Bind ViewModel.RecurrenceFrequencyOptions}"
                                             SelectedItem="{x:Bind ViewModel.SelectedRecurrenceFrequencyOption, Mode=TwoWay}">
                                             <ComboBox.ItemTemplate>
@@ -608,6 +613,7 @@
                                 <ToggleButton
                                     Grid.Column="1"
                                     AutomationProperties.AutomationId="CalendarEventComposeOnlineMeetingToggle"
+                                    AutomationProperties.Name="{x:Bind ViewModel.OnlineMeetingProviderText, Mode=OneWay}"
                                     IsChecked="{x:Bind ViewModel.IsOnlineMeeting, Mode=TwoWay}"
                                     Style="{StaticResource ComposeToggleButtonStyle}"
                                     Visibility="{x:Bind ViewModel.CanAddOnlineMeeting, Mode=OneWay}">
@@ -681,6 +687,7 @@
                                             OverflowButtonAlignment="Left">
                                             <AppBarButton
                                                 AutomationProperties.AutomationId="CalendarEventComposePageAppBarButton3"
+                                                AutomationProperties.Name="{x:Bind GetEditorThemeToolTip(NotesEditor.IsEditorDarkMode), Mode=OneWay}"
                                                 Click="ToggleNotesEditorThemeClicked"
                                                 ToolTipService.ToolTip="{x:Bind GetEditorThemeToolTip(NotesEditor.IsEditorDarkMode), Mode=OneWay}">
                                                 <AppBarButton.Icon>

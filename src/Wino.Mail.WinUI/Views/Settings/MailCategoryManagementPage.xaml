@@ -130,6 +130,7 @@
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
                     AutomationProperties.AutomationId="MailCategoryManagementPageButton3"
+                    AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Refresh, Mode=OneTime}"
                     Command="{x:Bind ViewModel.RefreshCategoriesCommand}"
                     Visibility="{x:Bind ViewModel.CanRefresh, Mode=OneWay}">
                     <StackPanel Spacing="6">
