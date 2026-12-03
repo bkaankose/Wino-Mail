@@ -92,7 +92,7 @@
                 AutomationProperties.AutomationId="ModeSwitcherInvokedText"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Style="{ThemeResource CaptionTextBlockStyle}"
-                Text="Nothing invoked yet. Click a mode, or focus one and use the arrow keys." />
+                Text="Nothing invoked yet. Click a mode, or move to one with the arrow keys and press Enter." />
 
             <StackPanel Spacing="12">
                 <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Modes the accounts provide" />

@@ -544,10 +544,10 @@ public sealed partial class WinoModeSwitcher : UserControl
         if (visible.Count == 0)
             return;
 
-        var isToggle = SelectionMode == WinoModeSwitcherSelectionMode.Toggle;
-        var current = isToggle
-            ? visible.FindIndex(view => view.Button.FocusState != FocusState.Unfocused)
-            : visible.FindIndex(view => ReferenceEquals(view.Item, SelectedItem));
+        var current = visible.FindIndex(view => view.Button.FocusState != FocusState.Unfocused);
+
+        if (current < 0)
+            current = visible.FindIndex(view => ReferenceEquals(view.Item, SelectedItem));
 
         var next = e.Key switch
         {
@@ -563,15 +563,9 @@ public sealed partial class WinoModeSwitcher : UserControl
 
         e.Handled = true;
 
-        var view = visible[next];
-
-        // Arrow keys only move focus in toggle mode; there a selection opens something, so it takes Enter or Space.
-        if (!isToggle && !ReferenceEquals(view.Item, SelectedItem))
-        {
-            Invoke(view.Item);
-        }
-
-        view.Button.Focus(FocusState.Keyboard);
+        // Arrow keys only move focus. Selecting an item switches what the host shows, so it takes Enter or Space, as a
+        // screen reader user moving through the items would otherwise switch at every step.
+        visible[next].Button.Focus(FocusState.Keyboard);
     }
 
     private void Invoke(WinoModeSwitcherItem item)
