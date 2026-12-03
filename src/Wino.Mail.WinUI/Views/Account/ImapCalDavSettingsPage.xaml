@@ -10,6 +10,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
     xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
+    Loaded="SettingsPageLoaded"
+    Unloaded="SettingsPageUnloaded"
     mc:Ignorable="d">
 
     <Page.Resources>
@@ -161,6 +163,7 @@
 
         <!--  ============ Features (adding an account before the apps were chosen) ============  -->
         <StackPanel
+            x:Name="FeaturesStepPanel"
             Margin="0,8,0,0"
             Spacing="4"
             Visibility="{x:Bind ViewModel.IsFeaturesStepVisible, Mode=OneWay}">
@@ -214,6 +217,7 @@
 
         <!--  ============ Sign in (adding an account) ============  -->
         <StackPanel
+            x:Name="SignInStepPanel"
             Margin="0,8,0,0"
             Spacing="16"
             Visibility="{x:Bind ViewModel.IsSignInStepVisible, Mode=OneWay}">
@@ -585,7 +589,10 @@
         </StackPanel>
 
         <!--  ============ Servers ============  -->
-        <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.IsServersStepVisible, Mode=OneWay}">
+        <StackPanel
+            x:Name="ServersStepPanel"
+            Spacing="4"
+            Visibility="{x:Bind ViewModel.IsServersStepVisible, Mode=OneWay}">
             <InfoBar
                 AutomationProperties.AutomationId="ImapSetupDiscoveryFoundInfoBar"
                 IsClosable="False"

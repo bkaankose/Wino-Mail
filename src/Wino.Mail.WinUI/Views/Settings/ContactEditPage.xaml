@@ -288,6 +288,7 @@
                                         Icon="Person" />
                                     <StackPanel Margin="{StaticResource EditorSectionBodyMargin}" Spacing="10">
                                         <TextBox
+                                            x:Name="DisplayNameTextBox"
                                             AutomationProperties.AutomationId="ContactEditorDisplayName"
                                             AutomationProperties.Name="{x:Bind domain:Translator.ContactEditor_DisplayName, Mode=OneTime}"
                                             Text="{x:Bind ViewModel.DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">

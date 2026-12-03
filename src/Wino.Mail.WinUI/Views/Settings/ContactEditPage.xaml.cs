@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -6,6 +7,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Mail.ViewModels;
+using Wino.Mail.WinUI.Helpers;
 using Wino.Mail.WinUI.Views.Abstract;
 using WinRT;
 
@@ -15,12 +17,28 @@ public sealed partial class ContactEditPage : ContactEditPageAbstract
 {
     public ContactEditPage() => InitializeComponent();
 
+    // The editor opens from Ctrl+N or a New contact button while focus is in the mode switcher, which the page's own
+    // navigation focus leaves alone. The editor always takes focus into its first field instead.
+    protected override bool MovesFocusAfterNavigation => false;
+
     private void ContactEditPage_Loaded(object sender, RoutedEventArgs e)
     {
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         Bindings.Update();
         SelectCategoryNavigationItem();
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, FocusFirstField);
+    }
+
+    private void FocusFirstField()
+    {
+        if (!IsLoaded || ReferenceEquals(KeyboardFocusRecovery.FindHostPage(KeyboardFocusRecovery.GetFocusedElement(XamlRoot)), this))
+            return;
+
+        if (DisplayNameTextBox.Visibility == Visibility.Visible && DisplayNameTextBox.IsEnabled)
+            KeyboardFocusRecovery.TryFocus(DisplayNameTextBox);
+        else if (FocusManager.FindFirstFocusableElement(this) is { } target)
+            KeyboardFocusRecovery.TryFocus(target);
     }
 
     private void ContactEditPage_Unloaded(object sender, RoutedEventArgs e)
