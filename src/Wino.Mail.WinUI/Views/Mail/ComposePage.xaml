@@ -326,6 +326,7 @@
 
                             <!--  Draft autosave. A spinner alone says something is happening but not what.  -->
                             <AppBarElementContainer
+                                x:Name="DraftSavingIndicator"
                                 VerticalContentAlignment="Center"
                                 IsTabStop="False"
                                 Visibility="{x:Bind ViewModel.IsDraftBusy, Mode=OneWay}">
@@ -817,6 +818,7 @@
                             TokenDelimiter=";"
                             TokenItemAdded="TokenItemAdded"
                             TokenItemAdding="TokenItemAdding"
+                            TokenItemRemoved="TokenItemRemoved"
                             TokenItemTemplate="{StaticResource ContactTokenTemplate}" />
 
                         <Button
@@ -868,6 +870,7 @@
                         TokenDelimiter=";"
                         TokenItemAdded="TokenItemAdded"
                         TokenItemAdding="TokenItemAdding"
+                        TokenItemRemoved="TokenItemRemoved"
                         TokenItemTemplate="{StaticResource ContactTokenTemplate}"
                         Visibility="{x:Bind ViewModel.IsCCBCCVisible, Mode=OneWay}" />
 
@@ -898,6 +901,7 @@
                         TokenDelimiter=";"
                         TokenItemAdded="TokenItemAdded"
                         TokenItemAdding="TokenItemAdding"
+                        TokenItemRemoved="TokenItemRemoved"
                         TokenItemTemplate="{StaticResource ContactTokenTemplate}"
                         Visibility="{x:Bind ViewModel.IsCCBCCVisible, Mode=OneWay}" />
 
@@ -1197,6 +1201,19 @@
                 </Grid>
             </Grid>
         </Border>
+
+        <!--  Spoken for changes that do not move focus: a recipient added or removed and a saved draft. It is in the automation tree but never seen.  -->
+        <TextBlock
+            x:Name="ComposeAnnouncementText"
+            Grid.Row="0"
+            Width="1"
+            Height="1"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            AutomationProperties.AutomationId="ComposeAnnouncementText"
+            AutomationProperties.LiveSetting="Polite"
+            IsHitTestVisible="False"
+            Opacity="0" />
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="FilesDropZoneState">
                 <VisualState x:Name="FilesDropZoneHovered">

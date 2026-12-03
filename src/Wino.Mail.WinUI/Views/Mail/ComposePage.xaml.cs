@@ -11,6 +11,7 @@ using EmailValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -65,6 +66,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
     private bool _isEditorLastTextInput;
     private bool _shouldReturnFocusToEditor;
     private bool _isNavigatingFrom;
+    private bool _isDraftSaveAnnouncementPending;
     // The editor session lives as long as the page instance, so a disposed editor stays disposed even if the page is navigated to again.
     private bool _isEditorDisposed;
     private int _isExecutingEditorShortcut;
@@ -96,6 +98,39 @@ public sealed partial class ComposePage : ComposePageAbstract,
         ViewModel.CloseRequested += ViewModel_CloseRequested;
         BuildRewriteModesFlyout();
         RegisterFollowUpChoices();
+        DraftSavingIndicator.RegisterPropertyChangedCallback(VisibilityProperty, DraftSavingIndicatorVisibilityChanged);
+    }
+
+    // The indicator follows IsDraftBusy. It closing without a sync failure means the draft reached the server.
+    private void DraftSavingIndicatorVisibilityChanged(DependencyObject sender, DependencyProperty property)
+    {
+        if (DraftSavingIndicator.Visibility == Visibility.Visible)
+        {
+            _isDraftSaveAnnouncementPending = true;
+            return;
+        }
+
+        if (!_isDraftSaveAnnouncementPending || IsEditorUnavailable || ViewModel.IsDraftSyncFailed)
+        {
+            _isDraftSaveAnnouncementPending = false;
+            return;
+        }
+
+        _isDraftSaveAnnouncementPending = false;
+        Announce(Translator.Composer_DraftSavedAnnouncement);
+    }
+
+    private void Announce(string text)
+    {
+        ComposeAnnouncementText.Text = text;
+
+        // The peer reads the new text on the next tick; raised at once, screen readers can speak the previous one.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            var peer = FrameworkElementAutomationPeer.FromElement(ComposeAnnouncementText)
+                ?? FrameworkElementAutomationPeer.CreatePeerForElement(ComposeAnnouncementText);
+            peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        });
     }
 
     // The choice follows IsChecked rather than Click: a screen reader toggles a radio item through UI Automation without clicking it.
@@ -808,7 +843,16 @@ public sealed partial class ComposePage : ComposePageAbstract,
         {
             DispatcherQueue.TryEnqueue(() => RemoveRecipient(addressCollection, recipient));
             ViewModel.NotifyAddressExists();
+            return;
         }
+
+        Announce(string.Format(Translator.Composer_RecipientAddedAnnouncement, XamlHelpers.GetRecipientAutomationName(recipient.DisplayName, recipient.Address)));
+    }
+
+    private void TokenItemRemoved(TokenizingTextBox sender, object item)
+    {
+        if (item is AccountContact recipient)
+            Announce(string.Format(Translator.Composer_RecipientRemovedAnnouncement, XamlHelpers.GetRecipientAutomationName(recipient.DisplayName, recipient.Address)));
     }
 
     // Suggestions for one contact can share its Id, so remove by reference, not by equality.
