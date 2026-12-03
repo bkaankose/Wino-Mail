@@ -178,6 +178,16 @@
     </UserControl.Resources>
 
     <Grid>
+        <!--  Focus stays on the item that opens a mode, so its name is spoken from here once the mode opens.  -->
+        <TextBlock
+            x:Name="SelectionAnnouncer"
+            Width="1"
+            Height="1"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            AutomationProperties.LiveSetting="Polite"
+            IsHitTestVisible="False"
+            Opacity="0" />
         <!--
             The card floats above the pane with a ThemeShadow; its Translation Z is set in
             code because the compact layout drops the card, and the shadow with it.

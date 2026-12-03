@@ -526,15 +526,19 @@ public sealed partial class WinoModeSwitcher : UserControl
 
     /// <summary>
     /// Focus stays on the item after Enter or Space, so a screen reader only says "pressed" while the host switches
-    /// what it shows. A name change of the focused item is read once (a notification event is read twice by NVDA),
-    /// so the item's name is announced again.
+    /// what it shows. A polite live region speaks the mode's name once; a notification event is read twice by NVDA,
+    /// and NVDA ignores a name change that does not change the name.
     /// </summary>
-    private static void AnnounceSelection(ItemView view)
+    private void AnnounceSelection(ItemView view)
     {
-        if (string.IsNullOrEmpty(view.Item.Label) || FrameworkElementAutomationPeer.FromElement(view.Button) is not { } peer)
+        var label = view.Item.Label;
+
+        if (string.IsNullOrEmpty(label))
             return;
 
-        peer.RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, string.Empty, view.Item.Label);
+        SelectionAnnouncer.Text = label;
+        DispatcherQueue.TryEnqueue(() =>
+            FrameworkElementAutomationPeer.CreatePeerForElement(SelectionAnnouncer)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged));
     }
 
     private void ItemsPanelKeyDown(object sender, KeyRoutedEventArgs e)
