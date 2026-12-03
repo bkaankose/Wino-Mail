@@ -296,10 +296,14 @@
                     SpellCheckLanguageChanged="EditorCommandBar_SpellCheckLanguageChanged">
                     <coreControls:EditorTabbedCommandBarControl.PaneCustomContent>
                         <toolkit:TabbedCommandBarItem
+                            winuiHelpers:Accessibility.NumbersContainedCommands="True"
                             CommandAlignment="Right"
                             IsDynamicOverflowEnabled="True"
                             OverflowButtonAlignment="Left">
-                            <AppBarElementContainer VerticalContentAlignment="Center" Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.AvailableEmailTemplates.Count), Mode=OneWay}">
+                            <AppBarElementContainer
+                                VerticalContentAlignment="Center"
+                                IsTabStop="False"
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.AvailableEmailTemplates.Count), Mode=OneWay}">
                                 <ComboBox
                                     x:Name="EmailTemplatesComboBox"
                                     Height="32"
@@ -321,7 +325,10 @@
                             </AppBarElementContainer>
 
                             <!--  Draft autosave. A spinner alone says something is happening but not what.  -->
-                            <AppBarElementContainer VerticalContentAlignment="Center" Visibility="{x:Bind ViewModel.IsDraftBusy, Mode=OneWay}">
+                            <AppBarElementContainer
+                                VerticalContentAlignment="Center"
+                                IsTabStop="False"
+                                Visibility="{x:Bind ViewModel.IsDraftBusy, Mode=OneWay}">
                                 <StackPanel
                                     Margin="4,0,8,0"
                                     VerticalAlignment="Center"
@@ -393,7 +400,10 @@
                             </AppBarButton>
 
                             <!--  Send is the one thing this page exists for, so it is the only accented control on it. SplitButton has no accent style, so its brushes point at the accent button's.  -->
-                            <AppBarElementContainer VerticalContentAlignment="Center" Visibility="{x:Bind ViewModel.ShouldShowSendButton, Mode=OneWay}">
+                            <AppBarElementContainer
+                                VerticalContentAlignment="Center"
+                                IsTabStop="False"
+                                Visibility="{x:Bind ViewModel.ShouldShowSendButton, Mode=OneWay}">
                                 <SplitButton
                                     Height="32"
                                     Margin="4,0,8,0"
@@ -468,7 +478,10 @@
                                 </SplitButton>
                             </AppBarElementContainer>
 
-                            <AppBarElementContainer VerticalContentAlignment="Center" Visibility="{x:Bind ViewModel.ShouldShowSendToServerButton, Mode=OneWay}">
+                            <AppBarElementContainer
+                                VerticalContentAlignment="Center"
+                                IsTabStop="False"
+                                Visibility="{x:Bind ViewModel.ShouldShowSendToServerButton, Mode=OneWay}">
                                 <Button
                                     Height="32"
                                     Margin="4,0,8,0"
@@ -506,7 +519,10 @@
                     <coreControls:EditorTabbedCommandBarControl.OptionsCustomContent>
                         <StackPanel Orientation="Horizontal">
 
-                            <AppBarElementContainer VerticalContentAlignment="Center" Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.AvailableSignatures.Count), Mode=OneWay}">
+                            <AppBarElementContainer
+                                VerticalContentAlignment="Center"
+                                IsTabStop="False"
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.AvailableSignatures.Count), Mode=OneWay}">
                                 <ComboBox
                                     x:Name="SignatureComboBox"
                                     Height="32"
@@ -756,8 +772,7 @@
                         AutomationProperties.Name="{x:Bind domain:Translator.ComposerFrom, Mode=OneTime}"
                         IsEditable="False"
                         ItemsSource="{x:Bind ViewModel.AvailableAliases, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedAlias, Mode=TwoWay}"
-                        TabIndex="0">
+                        SelectedItem="{x:Bind ViewModel.SelectedAlias, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="mail:MailAccountAlias">
                                 <TextBlock Text="{x:Bind AliasAddress}" />
@@ -798,7 +813,6 @@
                             PreviewKeyDown="AddressBoxPreviewKeyDown"
                             SelectionMode="Extended"
                             SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
-                            TabIndex="1"
                             Tag="ToBox"
                             TokenDelimiter=";"
                             TokenItemAdded="TokenItemAdded"
@@ -814,7 +828,6 @@
                             AutomationProperties.Name="{x:Bind domain:Translator.Composer_CcBcc, Mode=OneTime}"
                             Click="ShowCCBCCClicked"
                             GotFocus="CCBBCGotFocus"
-                            TabIndex="2"
                             Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsCCBCCVisible), Mode=OneWay}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <coreControls:WinoFontIcon
@@ -851,7 +864,6 @@
                         PreviewKeyDown="AddressBoxPreviewKeyDown"
                         SelectionMode="Extended"
                         SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
-                        TabIndex="3"
                         Tag="CCBox"
                         TokenDelimiter=";"
                         TokenItemAdded="TokenItemAdded"
@@ -882,7 +894,6 @@
                         PreviewKeyDown="AddressBoxPreviewKeyDown"
                         SelectionMode="Extended"
                         SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
-                        TabIndex="4"
                         Tag="BCCBox"
                         TokenDelimiter=";"
                         TokenItemAdded="TokenItemAdded"
@@ -907,7 +918,6 @@
                         AutomationProperties.Name="{x:Bind domain:Translator.ComposerSubject, Mode=OneTime}"
                         BorderThickness="0"
                         PreviewKeyDown="SubjectTextBoxPreviewKeyDown"
-                        TabIndex="5"
                         Text="{x:Bind ViewModel.Subject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                     <!--  Rewrite status. Shown while a rewrite runs and until the user keeps or undoes it.  -->
@@ -1122,8 +1132,7 @@
                     AutomationProperties.AutomationId="ComposeMailEditor"
                     FilesReceived="ComposeEditor_FilesReceived"
                     LinkOpenRequested="EditorLinkOpenRequested"
-                    LostFocus="ComposeEditor_LostFocus"
-                    TabIndex="6" />
+                    LostFocus="ComposeEditor_LostFocus" />
 
                 <!--  People for an @mention typed in the body. Nothing in it takes focus, so the caret stays in the editor and the editor hands over the list keys.  -->
                 <Popup

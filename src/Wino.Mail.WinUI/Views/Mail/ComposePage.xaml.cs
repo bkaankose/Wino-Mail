@@ -1099,9 +1099,12 @@ public sealed partial class ComposePage : ComposePageAbstract,
 
         _hasLoaded = true;
 
-        if (ShouldFocusRecipients())
+        // The recipients are focused once the draft is in place (ApplyInitialFocusAsync). Loading the draft rebuilds
+        // the To field, so a field focused earlier is torn down and focus passes through the next control on the way
+        // back, and screen readers read every stop.
+        if (ShouldFocusRecipients() && _isInitialFocusHandled && !IsFocusWithin(ToBox))
         {
-            ToBox.Focus(FocusState.Programmatic);
+            FocusRecipientField(ToBox);
         }
     }
 
@@ -1140,8 +1143,37 @@ public sealed partial class ComposePage : ComposePageAbstract,
         if (ShouldFocusRecipients() && !_isInitialFocusHandled)
         {
             _isInitialFocusHandled = true;
-            ToBox.Focus(FocusState.Programmatic);
+            FocusRecipientField(ToBox);
         }
+    }
+
+    /// <summary>
+    /// Focuses the field that takes typed addresses. Focusing the box itself focuses the list first and the toolkit
+    /// then moves on to the field, which screen readers announce as two stops.
+    /// </summary>
+    [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
+    private static bool FocusRecipientField(TokenizingTextBox box)
+    {
+        var typingField = box.FindDescendants<TextBox>()
+            .LastOrDefault(textBox => textBox.DataContext is ITokenStringContainer { IsLast: true });
+
+        return typingField?.Focus(FocusState.Programmatic) ?? box.Focus(FocusState.Programmatic);
+    }
+
+    private bool IsFocusWithin(DependencyObject element)
+    {
+        if (XamlRoot is null)
+            return false;
+
+        for (var focused = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+             focused is not null;
+             focused = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(focused))
+        {
+            if (ReferenceEquals(focused, element))
+                return true;
+        }
+
+        return false;
     }
 
     protected override async void OnNavigatingFrom(NavigatingCancelEventArgs e)
@@ -1369,9 +1401,9 @@ public sealed partial class ComposePage : ComposePageAbstract,
             }
             else
             {
-                ToBox.Focus(FocusState.Programmatic);
-
-                if (ReferenceEquals(FocusManager.GetFocusedElement(), ToBox))
+                // Focus lands in the typing field inside the box, never on the box, so the check looks within it.
+                // Comparing with the box never matched and every attempt focused the field again.
+                if (IsFocusWithin(ToBox) || (FocusRecipientField(ToBox) && IsFocusWithin(ToBox)))
                 {
                     return;
                 }

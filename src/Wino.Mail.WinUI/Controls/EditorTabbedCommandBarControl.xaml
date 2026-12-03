@@ -15,6 +15,8 @@
     <UserControl.Resources>
         <!--  Pickers sit next to 48px app bar buttons, so they are vertically centered against them.  -->
         <Style x:Key="PickerContainerStyle" TargetType="AppBarElementContainer">
+            <!--  The container is a tab stop of its own with no automation peer, so screen readers stop on it in silence.  -->
+            <Setter Property="IsTabStop" Value="False" />
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="Margin" Value="2,0" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -88,7 +90,10 @@
 
             <!--  ============================ FORMAT ============================  -->
             <!--  Icon only: these are the commands every editor renders the same way, and labels would cost the whole row.  -->
-            <toolkit:TabbedCommandBarItem DefaultLabelPosition="Collapsed" Header="{x:Bind domain:Translator.Composer_TabFormat, Mode=OneTime}">
+            <toolkit:TabbedCommandBarItem
+                winuiHelpers:Accessibility.NumbersContainedCommands="True"
+                DefaultLabelPosition="Collapsed"
+                Header="{x:Bind domain:Translator.Composer_TabFormat, Mode=OneTime}">
                 <toolkit:TabbedCommandBarItem.Resources>
                     <Style BasedOn="{StaticResource DefaultAppBarButtonStyle}" TargetType="AppBarButton">
                         <Setter Property="Width" Value="44" />
@@ -399,6 +404,7 @@
             <!--  Labelled: these commands are used rarely enough that an icon alone is a guessing game.  -->
             <toolkit:TabbedCommandBarItem
                 x:Name="InsertTabItem"
+                winuiHelpers:Accessibility.NumbersContainedCommands="True"
                 DefaultLabelPosition="Right"
                 Header="{x:Bind domain:Translator.Composer_TabInsert, Mode=OneTime}">
 
@@ -479,13 +485,14 @@
             <!--  Labelled: every command here changes how the mail is *sent*, so it must read as words.  -->
             <toolkit:TabbedCommandBarItem
                 x:Name="OptionsTabItem"
+                winuiHelpers:Accessibility.NumbersContainedCommands="True"
                 DefaultLabelPosition="Right"
                 Header="{x:Bind domain:Translator.Composer_TabOptions, Mode=OneTime}">
 
                 <!--  Importance, signing, encryption and read receipts are injected in front of these by the composer.  -->
                 <AppBarSeparator x:Name="OptionsInjectedCommandsSeparator" />
 
-                <AppBarElementContainer>
+                <AppBarElementContainer IsTabStop="False">
                     <ToggleSplitButton
                         x:Name="SpellCheckButton"
                         AutomationProperties.AutomationId="SpellCheckButton"
