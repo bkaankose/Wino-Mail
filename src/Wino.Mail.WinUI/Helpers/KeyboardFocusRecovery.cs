@@ -75,11 +75,13 @@ internal static class KeyboardFocusRecovery
 
         var focused = GetFocusedElement(root);
 
-        if (focused is null)
+        if (focused is null || IsParkedFrame(focused))
             return true;
 
+        // An element outside the content is either in an open popup (a menu, a dialog), placed there on purpose, or
+        // it has just left the tree and WinUI has not moved focus yet.
         if (!IsWithin(focused, content))
-            return false;
+            return !IsInOpenPopup(focused, root);
 
         var page = FindHostPage(focused);
 
@@ -88,8 +90,118 @@ internal static class KeyboardFocusRecovery
 
     private static bool IsCurrentPage(BasePage page) => page.Frame is not { } frame || ReferenceEquals(frame.Content, page);
 
+    private static bool IsInOpenPopup(DependencyObject element, XamlRoot root)
+    {
+        foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(root))
+        {
+            if (popup.Child is { } child && IsWithin(element, child))
+                return true;
+        }
+
+        return false;
+    }
+
     public static void TryFocus(DependencyObject target)
         => _ = FocusManager.TryFocusAsync(target, FocusState.Programmatic);
+
+    /// <summary>Moves focus at once, unlike <see cref="TryFocus"/>, so no other element is focused in between.</summary>
+    [DynamicWindowsRuntimeCast(typeof(UIElement))]
+    [DynamicWindowsRuntimeCast(typeof(Microsoft.UI.Xaml.Documents.Hyperlink))]
+    public static bool TryFocusNow(DependencyObject target) => target switch
+    {
+        UIElement uiElement => uiElement.Focus(FocusState.Programmatic),
+        Microsoft.UI.Xaml.Documents.Hyperlink hyperlink => hyperlink.Focus(FocusState.Programmatic),
+        _ => false
+    };
+
+    /// <summary>
+    /// Where focus goes when the control the user worked in went away and nothing better is known: the selected (or
+    /// first) item of the first list on screen, such as the message the composer was opened over, or else the first
+    /// focusable element.
+    /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(ListViewBase))]
+    public static DependencyObject? FindPreferredFocusTarget(DependencyObject root)
+    {
+        foreach (var list in root.FindDescendants<ListViewBase>())
+        {
+            if (list.Visibility != Visibility.Visible || list.ActualHeight <= 0 || list.Items.Count == 0)
+                continue;
+
+            var index = list.SelectedIndex >= 0 ? list.SelectedIndex : 0;
+
+            if (list.ContainerFromIndex(index) is { } container)
+                return container;
+        }
+
+        return FocusManager.FindFirstFocusableElement(root);
+    }
+
+    #region Parking
+
+    // While a frame replaces the page that holds focus, focus waits on the frame itself. A frame has no automation
+    // peer, so screen readers say nothing there, whereas WinUI's own fallback is the title bar's first button, which
+    // screen readers read before the new page takes focus.
+    private static WeakReference<Frame>? s_parkedFrame;
+
+    private static bool IsParkedFrame(DependencyObject element)
+        => s_parkedFrame is { } parked && parked.TryGetTarget(out var frame) && ReferenceEquals(frame, element);
+
+    /// <summary>Moves focus out of the page a frame is about to remove and onto the frame, which stays.</summary>
+    public static void Park(Frame frame, Page leavingPage)
+    {
+        var focused = GetFocusedElement(frame.XamlRoot);
+
+        if (focused is null || !IsWithin(focused, leavingPage))
+            return;
+
+        Unpark();
+
+        frame.IsTabStop = true;
+        if (!frame.Focus(FocusState.Programmatic))
+        {
+            frame.IsTabStop = false;
+            return;
+        }
+
+        s_parkedFrame = new WeakReference<Frame>(frame);
+
+        // A cancelled navigation keeps the page; focus then goes back where it was. A page of this app takes focus
+        // from the frame itself once it has loaded; any other content gives it to the frame's surroundings.
+        frame.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => ReleaseParkedFocus(frame, leavingPage, focused));
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(BasePage))]
+    private static void ReleaseParkedFocus(Frame frame, Page leavingPage, DependencyObject focused)
+    {
+        if (!IsParkedFrame(frame))
+            return;
+
+        if (ReferenceEquals(frame.Content, leavingPage))
+        {
+            TryFocusNow(focused);
+        }
+        else if (frame.Content is BasePage)
+        {
+            return;
+        }
+        else if (FindHostPage(VisualTreeHelper.GetParent(frame)) is { IsNavigationChrome: false } host
+            && FindPreferredFocusTarget(host) is { } target)
+        {
+            TryFocusNow(target);
+        }
+
+        Unpark();
+    }
+
+    public static void Unpark()
+    {
+        if (s_parkedFrame is { } parked && parked.TryGetTarget(out var frame))
+            frame.IsTabStop = false;
+
+        s_parkedFrame = null;
+    }
+
+    #endregion
 
     /// <summary>Records where focus is before a dialog opens, so <see cref="FocusSnapshot.Restore"/> can return there.</summary>
     public static FocusSnapshot? Capture(XamlRoot? root)

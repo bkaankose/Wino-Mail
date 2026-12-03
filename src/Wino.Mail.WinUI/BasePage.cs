@@ -61,7 +61,14 @@ public partial class BasePage : Page, IRecipient<LanguageChanged>
         s_frameLosingFocus = null;
 
         if (!MovesFocusAfterNavigation)
+        {
+            KeyboardFocusRecovery.Unpark();
             return;
+        }
+
+        // The first attempt runs before the page is first rendered, so focus goes from the parked frame straight to
+        // the page. Content that only appears once the page has loaded gets a second attempt.
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High, FocusBeforeFirstRender);
 
         if (IsLoaded)
             QueueFocusAfterNavigation();
@@ -79,6 +86,7 @@ public partial class BasePage : Page, IRecipient<LanguageChanged>
         if (IsFocusInNavigationArea(frame))
         {
             s_frameLosingFocus = new WeakReference<Frame>(frame);
+            KeyboardFocusRecovery.Park(frame, this);
         }
         else if (s_frameLosingFocus?.TryGetTarget(out var pending) == true && ReferenceEquals(pending, frame))
         {
@@ -113,14 +121,43 @@ public partial class BasePage : Page, IRecipient<LanguageChanged>
     private void QueueFocusAfterNavigation()
         => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusAfterNavigation);
 
-    private void FocusAfterNavigation()
+    private void FocusBeforeFirstRender()
     {
-        if (_isPreparedForClose || !KeyboardFocusRecovery.HasFocusFallenBack(XamlRoot))
+        if (_isPreparedForClose || XamlRoot is null)
             return;
 
-        if (GetNavigationFocusTarget() is { } target)
-            KeyboardFocusRecovery.TryFocus(target);
+        UpdateLayout();
+        TryTakeFocusAfterNavigation();
     }
+
+    private void FocusAfterNavigation()
+    {
+        if (!_isPreparedForClose)
+            TryTakeFocusAfterNavigation();
+
+        KeyboardFocusRecovery.Unpark();
+    }
+
+    private void TryTakeFocusAfterNavigation()
+    {
+        if (!KeyboardFocusRecovery.HasFocusFallenBack(XamlRoot))
+        {
+            KeyboardFocusRecovery.Unpark();
+            return;
+        }
+
+        if ((GetNavigationFocusTarget() ?? GetSurroundingFocusTarget()) is { } target && KeyboardFocusRecovery.TryFocusNow(target))
+            KeyboardFocusRecovery.Unpark();
+    }
+
+    /// <summary>
+    /// A page with nothing to focus, such as the empty reader after a draft is discarded, leaves focus to the content
+    /// page around its frame: its selected list item, for example the message list.
+    /// </summary>
+    private DependencyObject? GetSurroundingFocusTarget()
+        => Frame is { } frame && KeyboardFocusRecovery.FindHostPage(VisualTreeHelper.GetParent(frame)) is { IsNavigationChrome: false } host
+            ? KeyboardFocusRecovery.FindPreferredFocusTarget(host)
+            : null;
 
     public void Receive(LanguageChanged message)
     {
