@@ -798,7 +798,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <toolkit:TokenizingTextBox
+                        <coreControls:RecipientTokenBox
                             x:Name="ToBox"
                             Grid.Column="0"
                             VerticalAlignment="Center"
@@ -812,6 +812,7 @@
                             LostFocus="AddressBoxLostFocus"
                             PlaceholderText="{x:Bind domain:Translator.ComposerToPlaceholder}"
                             PreviewKeyDown="AddressBoxPreviewKeyDown"
+                            RecipientRemoveRequested="RecipientRemoveRequested"
                             SelectionMode="Extended"
                             SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
                             Tag="ToBox"
@@ -850,7 +851,7 @@
                         Text="Cc: "
                         Visibility="{x:Bind ViewModel.IsCCBCCVisible, Mode=OneWay}" />
 
-                    <toolkit:TokenizingTextBox
+                    <coreControls:RecipientTokenBox
                         x:Name="CCBox"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -864,6 +865,7 @@
                         LostFocus="AddressBoxLostFocus"
                         PlaceholderText="{x:Bind domain:Translator.ComposerToPlaceholder}"
                         PreviewKeyDown="AddressBoxPreviewKeyDown"
+                        RecipientRemoveRequested="RecipientRemoveRequested"
                         SelectionMode="Extended"
                         SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
                         Tag="CCBox"
@@ -881,7 +883,7 @@
                         Text="Bcc: "
                         Visibility="{x:Bind ViewModel.IsCCBCCVisible, Mode=OneWay}" />
 
-                    <toolkit:TokenizingTextBox
+                    <coreControls:RecipientTokenBox
                         x:Name="BccBox"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -895,6 +897,7 @@
                         LostFocus="AddressBoxLostFocus"
                         PlaceholderText="{x:Bind domain:Translator.ComposerToPlaceholder}"
                         PreviewKeyDown="AddressBoxPreviewKeyDown"
+                        RecipientRemoveRequested="RecipientRemoveRequested"
                         SelectionMode="Extended"
                         SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
                         Tag="BCCBox"
