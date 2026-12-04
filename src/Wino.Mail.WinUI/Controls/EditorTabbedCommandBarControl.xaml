@@ -75,7 +75,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <toolkit:TabbedCommandBar>
+    <toolkit:TabbedCommandBar x:Name="TabbedBar">
         <toolkit:TabbedCommandBar.Resources>
             <SolidColorBrush x:Key="TabContentContentBorderBackground" Color="Transparent" />
             <SolidColorBrush x:Key="TabContentContentBorderBorderBrush" Color="Transparent" />

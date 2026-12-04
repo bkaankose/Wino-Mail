@@ -64,7 +64,7 @@ public static class Accessibility
 
     public static void SetNumbersContainedCommands(DependencyObject element, bool value) => element.SetValue(NumbersContainedCommandsProperty, value);
 
-    private static readonly DependencyProperty IsVisibilityWatchedProperty = DependencyProperty.RegisterAttached(
+    public static readonly DependencyProperty IsVisibilityWatchedProperty = DependencyProperty.RegisterAttached(
         "IsVisibilityWatched", typeof(bool), typeof(Accessibility), new PropertyMetadata(false));
 
     [DynamicWindowsRuntimeCast(typeof(CommandBar))]

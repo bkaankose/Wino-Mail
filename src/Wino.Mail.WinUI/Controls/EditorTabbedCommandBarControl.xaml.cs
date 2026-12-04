@@ -14,6 +14,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.WinUI;
+using Wino.Mail.WinUI.Helpers;
 using Wino.Mail.WinUI.Interfaces;
 using Wino.Mail.Rendering;
 using WinRT;
@@ -169,6 +170,15 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
     {
         AttachCommandTarget(CommandTarget);
         EnsureSpellCheckLanguages();
+        RemoveContentHostTabStop();
+    }
+
+    // The toolkit's template hosts the selected tab's commands in a ContentControl that stays a tab stop. It has no
+    // automation peer, so screen readers stop on it in silence between the tab row and the first command.
+    private void RemoveContentHostTabStop()
+    {
+        if (TabbedBar.FindDescendants<ContentControl>().FirstOrDefault(host => host.Name == "PART_TabbedCommandBarContent") is { } contentHost)
+            contentHost.IsTabStop = false;
     }
 
     // A host may configure the languages itself. Every other host gets the saved composer choice,
