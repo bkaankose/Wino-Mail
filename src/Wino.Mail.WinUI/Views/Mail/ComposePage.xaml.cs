@@ -98,26 +98,27 @@ public sealed partial class ComposePage : ComposePageAbstract,
         ViewModel.CloseRequested += ViewModel_CloseRequested;
         BuildRewriteModesFlyout();
         RegisterFollowUpChoices();
-        DraftSavingIndicator.RegisterPropertyChangedCallback(VisibilityProperty, DraftSavingIndicatorVisibilityChanged);
     }
 
-    // The indicator follows IsDraftBusy. It closing without a sync failure means the draft reached the server.
-    private void DraftSavingIndicatorVisibilityChanged(DependencyObject sender, DependencyProperty property)
+    // IsDraftBusy only covers server work on the draft (creating it, sending a local copy to the server); Windows saves
+    // typed changes when the composer is left. The indicator's Visibility starts Visible, so it cannot tell when saving
+    // started, and the draft can already be busy when the page arrives.
+    private void ViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (DraftSavingIndicator.Visibility == Visibility.Visible)
+        if (e.PropertyName != nameof(ComposePageViewModel.IsDraftBusy))
+            return;
+
+        if (ViewModel.IsDraftBusy)
         {
             _isDraftSaveAnnouncementPending = true;
             return;
         }
 
-        if (!_isDraftSaveAnnouncementPending || IsEditorUnavailable || ViewModel.IsDraftSyncFailed)
-        {
-            _isDraftSaveAnnouncementPending = false;
-            return;
-        }
-
+        var shouldAnnounce = _isDraftSaveAnnouncementPending && !IsEditorUnavailable && !ViewModel.IsDraftSyncFailed;
         _isDraftSaveAnnouncementPending = false;
-        Announce(Translator.Composer_DraftSavedAnnouncement);
+
+        if (shouldAnnounce)
+            Announce(Translator.Composer_DraftSavedAnnouncement);
     }
 
     private void Announce(string text)
@@ -477,6 +478,10 @@ public sealed partial class ComposePage : ComposePageAbstract,
         ViewModel.GetHTMLBodyFunction = GetEditorHtmlBodyAsync;
         ViewModel.RenderHtmlBodyAsyncFunc = html => RenderComposeHtmlAsync(html, editorLifecycleToken);
         ViewModel.ApplySignatureHtmlFunc = ApplySignatureHtmlAsync;
+
+        _isDraftSaveAnnouncementPending = ViewModel.IsDraftBusy;
+        ViewModel.PropertyChanged -= ViewModelPropertyChanged;
+        ViewModel.PropertyChanged += ViewModelPropertyChanged;
 
         base.OnNavigatedTo(e);
 
@@ -1187,6 +1192,8 @@ public sealed partial class ComposePage : ComposePageAbstract,
     protected override async void OnNavigatingFrom(NavigatingCancelEventArgs e)
     {
         base.OnNavigatingFrom(e);
+
+        ViewModel.PropertyChanged -= ViewModelPropertyChanged;
 
         _isNavigatingFrom = true;
         _editorLifecycleCancellationSource?.Cancel();

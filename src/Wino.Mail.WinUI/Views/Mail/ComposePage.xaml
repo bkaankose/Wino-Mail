@@ -326,7 +326,6 @@
 
                             <!--  Draft autosave. A spinner alone says something is happening but not what.  -->
                             <AppBarElementContainer
-                                x:Name="DraftSavingIndicator"
                                 VerticalContentAlignment="Center"
                                 IsTabStop="False"
                                 Visibility="{x:Bind ViewModel.IsDraftBusy, Mode=OneWay}">
