@@ -134,12 +134,21 @@ public class WinoRequestProcessor : IWinoRequestProcessor
             ValidateMoveTarget(mailItems, moveTargetStructure);
         }
 
+        // A toggle is decided once for the whole set, so a conversation of read and unread mails becomes all read
+        // instead of each mail flipping on its own.
+        if (preperationRequest.ToggleExecution
+            && _toggleRequestRules.Find(rule => rule.SourceAction == action) is { } toggleRule
+            && mailItems.All(toggleRule.Condition))
+        {
+            action = toggleRule.TargetAction;
+        }
+
         var requests = new List<IMailActionRequest>();
 
         // TODO: Fix: Collection was modified; enumeration operation may not execute
         foreach (var item in mailItems)
         {
-            var singleRequest = await GetSingleRequestAsync(item, action, moveTargetStructure, preperationRequest.ToggleExecution);
+            var singleRequest = await GetSingleRequestAsync(item, action, moveTargetStructure);
 
             if (singleRequest == null) continue;
 
@@ -197,7 +206,7 @@ public class WinoRequestProcessor : IWinoRequestProcessor
             throw new InvalidMoveTargetException(InvalidMoveTargetReason.CrossMailbox);
     }
 
-    private async Task<IMailActionRequest> GetSingleRequestAsync(MailCopy mailItem, MailOperation action, IMailItemFolder moveTargetStructure, bool shouldToggleActions)
+    private async Task<IMailActionRequest> GetSingleRequestAsync(MailCopy mailItem, MailOperation action, IMailItemFolder moveTargetStructure)
     {
         if (mailItem.AssignedAccount == null) throw new ArgumentException(Translator.Exception_NullAssignedAccount);
         if (mailItem.AssignedFolder == null) throw new ArgumentException(Translator.Exception_NullAssignedFolder);
@@ -221,17 +230,6 @@ public class WinoRequestProcessor : IWinoRequestProcessor
                 .DiscardLocalDraftAsync(mailItem.AssignedAccount.Id, mailItem.UniqueId)
                 .ConfigureAwait(false);
             return mappedDraft == null ? null : new DeleteRequest(mappedDraft);
-        }
-
-        // Rule: Toggle actions must be reverted if ToggleExecution is passed true.
-        if (shouldToggleActions)
-        {
-            var toggleRule = _toggleRequestRules.Find(a => a.SourceAction == action);
-
-            if (toggleRule != null && toggleRule.Condition(mailItem))
-            {
-                action = toggleRule.TargetAction;
-            }
         }
 
         if (action == MailOperation.MarkAsRead)
