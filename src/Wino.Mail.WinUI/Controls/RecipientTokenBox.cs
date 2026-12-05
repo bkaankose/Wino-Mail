@@ -26,6 +26,7 @@ public sealed partial class RecipientTokenBox : TokenizingTextBox
     public event TypedEventHandler<RecipientTokenBox, object>? RecipientRemoveRequested;
 
     // The toolkit's PreviewKeyDown handler is subscribed in its constructor; this override runs before any handler.
+    [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
     protected override void OnPreviewKeyDown(KeyRoutedEventArgs e)
     {
         if (e.Key is VirtualKey.A or VirtualKey.C or VirtualKey.X && AltGrKeys.IsDown()
