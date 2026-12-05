@@ -35,6 +35,9 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
     private readonly IDateContextProvider _dateContext;
     private readonly IMailDialogService _dialogs;
     private readonly SemaphoreSlim _paneGate = new(1, 1);
+    // Every display type change and Today navigate to a new page and toolbar, so the week view last shown outlives
+    // them here. Today on a weekend shows Week without changing the saved Work Week choice.
+    private static CalendarDisplayType? _lastShownWeekType;
     private CalendarToolbarView _toolbar = null!;
     private WinoZoneView _zone = null!;
     private WinoCalendarSurfaceView _surface = null!;
@@ -198,7 +201,7 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
     {
         BindDueTasks();
         BindPrint();
-        _toolbar.WeekViewType = ViewModel.WeekViewType;
+        _toolbar.WeekViewType = _lastShownWeekType ?? ViewModel.WeekViewType;
         Bind(nameof(ViewModel.VisibleDateRangeText), vm => vm.VisibleDateRangeText, text => _toolbar.RangeText = text);
         Bind(nameof(ViewModel.VisibleWeekNumberText), vm => vm.VisibleWeekNumberText, text => _toolbar.WeekNumberText = text);
         Bind(nameof(ViewModel.CurrentVisibleRange), vm => vm.CurrentVisibleRange, ApplyVisibleRange);
@@ -210,11 +213,17 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
         Bind(nameof(ViewModel.QuickEventSelectionEnd), vm => vm.QuickEventSelectionEnd, _ => ApplySelectionRange());
         Bind(nameof(ViewModel.SelectedStartTimeString), vm => vm.SelectedStartTimeString, _ => ApplySelectionRange());
         Bindings.Own(new PropertyBinding<IStatePersistanceService, CalendarDisplayType>(ViewModel.StatePersistanceService,
-            nameof(IStatePersistanceService.CalendarDisplayType), state => state.CalendarDisplayType, type => _toolbar.SelectedType = type, Dispatcher, ReportError));
+            nameof(IStatePersistanceService.CalendarDisplayType), state => state.CalendarDisplayType, ApplyDisplayType, Dispatcher, ReportError));
         Bindings.Own(new PropertyBinding<ModeReadinessViewModel, bool>(ViewModel.Readiness, nameof(ModeReadinessViewModel.IsBlocked),
             readiness => readiness.IsBlocked, _ => ApplyReadiness(), Dispatcher, ReportError));
         Bindings.Own(new PropertyBinding<ModeReadinessViewModel, string>(ViewModel.Readiness, nameof(ModeReadinessViewModel.Message),
             readiness => readiness.Message, _ => ApplyReadiness(), Dispatcher, ReportError));
+    }
+
+    private void ApplyDisplayType(CalendarDisplayType type)
+    {
+        if (type is CalendarDisplayType.Week or CalendarDisplayType.WorkWeek) _lastShownWeekType = type;
+        _toolbar.SelectedType = type;
     }
 
     private void ApplySelectionRange()
