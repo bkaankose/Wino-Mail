@@ -17,7 +17,8 @@ namespace Wino.Mail.Android.Views.Shell;
 
 /// <summary>
 /// Long-press menus on drawer rows (Windows ShellMenuTemplates context flyouts, iPhone Mailboxes menus): the shared
-/// folder actions of the mail provider for folders, Mark all as read for linked accounts, and for accounts Manage
+/// folder actions of the mail provider for folders and for the node of a shared mailbox (Pin or Unpin, Rename, Create
+/// folder, Mark all as read, Shared mailbox settings), Mark all as read for linked accounts, and for accounts Manage
 /// account settings, Fix account, Create folder and Mark all as read (no Synchronize: pull to refresh only); for
 /// address books, lists and categories New category, Rename or Edit, and Delete.
 /// </summary>
@@ -49,14 +50,22 @@ internal static class ShellMenuActions
         var actions = new List<(string Title, Func<Task> Run, bool Enabled)?>();
         switch (item)
         {
-            case IBaseFolderMenuItem { IsSelectable: true } folder when item is FolderMenuItem or MergedAccountFolderMenuItem && mail is not null:
+            // The view model offers actions for selectable folders and for the node of a shared mailbox, nothing else.
+            case IBaseFolderMenuItem folder when item is FolderMenuItem or MergedAccountFolderMenuItem && mail is not null:
+                var sharedMailbox = folder.HandlingFolders?.FirstOrDefault() is { IsSharedMailboxContainer: true } container ? container : null;
                 foreach (var action in mail.GetFolderContextMenuActions(folder) ?? [])
                 {
                     if (action.Operation == FolderOperation.Seperator) { actions.Add(null); continue; }
-                    var title = FolderOperationDisplay.GetTitle(action.Operation);
-                    if (string.IsNullOrEmpty(title)) continue;
                     var operation = action.Operation;
-                    actions.Add((FolderOperationDisplay.AsksForInput(operation) ? $"{title}…" : title, () => mail.PerformFolderOperationAsync(operation, folder), action.IsEnabled));
+                    // On the node of a shared mailbox, creating a folder makes a top-level folder of that mailbox (Windows FolderOperationFlyout).
+                    var title = sharedMailbox is not null && operation == FolderOperation.CreateSubFolder
+                        ? Translator.AccountContextMenu_CreateFolder
+                        : FolderOperationDisplay.GetTitle(operation);
+                    if (string.IsNullOrEmpty(title)) continue;
+                    var run = sharedMailbox is not null && operation == FolderOperation.ManageSharedMailbox
+                        ? () => OpenSharedMailboxSettings(services, sharedMailbox.MailAccountId)
+                        : (Func<Task>)(() => mail.PerformFolderOperationAsync(operation, folder));
+                    actions.Add((FolderOperationDisplay.AsksForInput(operation) ? $"{title}…" : title, run, action.IsEnabled));
                 }
                 break;
             case MergedAccountMenuItem merged when mail is not null:
@@ -88,6 +97,17 @@ internal static class ShellMenuActions
         // Separators only between groups.
         while (actions.Count > 0 && actions[^1] is null) actions.RemoveAt(actions.Count - 1);
         return actions;
+    }
+
+    /// <summary>
+    /// Shared mailbox settings opens the account's Shared mailboxes page over the Settings list. The shared view model
+    /// passes Windows' breadcrumb route, which the Android Settings stack does not take, so the page opens here with the
+    /// account id, as the account's Mail settings open it.
+    /// </summary>
+    private static Task OpenSharedMailboxSettings(IServiceProvider services, Guid accountId)
+    {
+        services.GetRequiredService<INavigationService>().Navigate(WinoPage.SharedMailboxesPage, accountId);
+        return Task.CompletedTask;
     }
 
     private static Task Execute(System.Windows.Input.ICommand command)

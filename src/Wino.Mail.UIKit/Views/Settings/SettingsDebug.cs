@@ -19,6 +19,7 @@ internal static class SettingsDebug
 {
     public static void Register(IServiceProvider services)
     {
+        SharedMailboxDebug.Register(services);
         UIKitDebugBridge.Register("settingspage", args =>
         {
             if (args.Length == 0 || !Enum.TryParse<WinoPage>(args[0], true, out var page)) return Task.FromResult("usage: settingspage WinoPage");

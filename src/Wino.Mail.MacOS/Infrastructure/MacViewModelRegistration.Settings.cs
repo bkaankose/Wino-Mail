@@ -45,12 +45,14 @@ public static partial class MacViewModelRegistration
         services.AddTransient<CalendarPreferenceSettingsPageViewController>();
         services.AddTransient<CalendarRenderingSettingsPageViewController>();
         services.AddTransient<AliasManagementPageViewController>();
+        services.AddTransient<SharedMailboxesPageViewController>();
         services.AddTransient<WinoIntelligencePageViewController>();
         services.AddTransient<WinoIntelligenceManagementPageViewController>();
         services.AddTransient<IntelligenceCoveragePageViewController>();
         services.AddTransient<MailClassificationPageViewController>();
 #if DEBUG
         WinoIntelligenceDebug.Register();
+        SharedMailboxesDebug.Register();
         Views.Account.WinoAccountSheetsDebug.Register();
 #endif
     }

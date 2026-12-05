@@ -61,6 +61,7 @@ public static class SettingsPageRoutes
         Route<AccountDetailsPageViewController>(registry, WinoPage.AccountDetailsPage, host);
         Route<AccountGroupDetailsPageViewController>(registry, WinoPage.MergedAccountDetailsPage, host);
         Route<AliasManagementPageViewController>(registry, WinoPage.AliasManagementPage, host);
+        Route<SharedMailboxesPageViewController>(registry, WinoPage.SharedMailboxesPage, host);
         Route<MailCategoryManagementPageViewController>(registry, WinoPage.MailCategoryManagementPage, host);
         Route<SignatureManagementPageViewController>(registry, WinoPage.SignatureManagementPage, host);
         Route<FolderCustomizationPageViewController>(registry, WinoPage.FolderCustomizationPage, host);

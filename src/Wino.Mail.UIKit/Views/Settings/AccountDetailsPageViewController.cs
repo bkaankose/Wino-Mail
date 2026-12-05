@@ -126,11 +126,14 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         CapabilitySwitchSection(AppSwitch(Translator.AccountCapability_Mail, nameof(vm.IsMailCapabilitySelected), s => s.IsMailCapabilitySelected,
             (s, v) => s.IsMailCapabilitySelected = v));
 
+        var sharedMailboxes = NavigationRow(Translator.SharedMailboxes_Title, () => vm.ManageSharedMailboxesCommand.Execute(null));
+        Bind.Visible(sharedMailboxes, vm, nameof(vm.IsSharedMailboxesEntryVisible), s => s.IsSharedMailboxesEntryVisible);
         var details = AddSection(null, null,
             Bind.TextRow(vm, Translator.Mobile_AccountMail_SenderName, nameof(vm.SenderName), s => s.SenderName, (s, v) => s.SenderName = v,
                 Translator.AccountSettingsDialog_AccountNamePlaceholder),
             NavigationRow(Translator.SettingsSignature_Title, () => vm.EditSignatureCommand.Execute(null)),
             NavigationRow(Translator.SettingsManageAliases_Title, () => vm.EditAliasesCommand.Execute(null)),
+            sharedMailboxes,
             NavigationRow(Translator.AutomaticReplies_Title, () => vm.ManageAutomaticRepliesCommand.Execute(null)),
             Bind.SwitchRow(vm, Translator.Mobile_AccountMail_SaveSent, nameof(vm.IsAppendMessageSettinEnabled), s => s.IsAppendMessageSettinEnabled, (s, v) => s.IsAppendMessageSettinEnabled = v));
         Bind.Visible(details, vm, nameof(vm.IsMailCapabilitySelected), s => s.IsMailCapabilitySelected);

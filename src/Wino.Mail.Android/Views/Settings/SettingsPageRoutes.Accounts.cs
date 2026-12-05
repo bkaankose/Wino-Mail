@@ -35,6 +35,7 @@ public static partial class SettingsPageRoutes
         registry.Register<AccountGroupDetailsPageFragment, AccountGroupDetailsPageViewModel>(WinoPage.MergedAccountDetailsPage, host);
         registry.Register<AliasManagementPageFragment, AliasManagementPageViewModel>(WinoPage.AliasManagementPage, host,
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
+        registry.Register<SharedMailboxesPageFragment, SharedMailboxesPageViewModel>(WinoPage.SharedMailboxesPage, host);
         registry.Register<MailCategoryManagementPageFragment, MailCategoryManagementPageViewModel>(WinoPage.MailCategoryManagementPage, host,
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
         registry.Register<SignatureManagementPageFragment, SignatureManagementPageViewModel>(WinoPage.SignatureManagementPage, host,

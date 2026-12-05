@@ -211,7 +211,10 @@ public sealed class MailboxesViewController : UIViewController
         var actions = new List<UIMenuElement>();
         switch (item)
         {
-            case IBaseFolderMenuItem { IsSelectable: true } folder when item is FolderMenuItem or MergedAccountFolderMenuItem && mail is not null:
+            // The shared ViewModel offers actions for selectable folders and for the node of a shared mailbox (which is
+            // not selectable), and none for anything else.
+            case IBaseFolderMenuItem folder when item is FolderMenuItem or MergedAccountFolderMenuItem && mail is not null:
+                var isSharedMailboxNode = folder.HandlingFolders?.FirstOrDefault()?.IsSharedMailboxContainer == true;
                 var group = new List<UIMenuElement>();
                 foreach (var action in mail.GetFolderContextMenuActions(folder) ?? [])
                 {
@@ -221,7 +224,10 @@ public sealed class MailboxesViewController : UIViewController
                         group = [];
                         continue;
                     }
-                    var title = FolderOperationDisplay.GetTitle(action.Operation);
+                    // On the node, creating a folder makes a top-level folder of that mailbox (Windows FolderOperationFlyout).
+                    var title = isSharedMailboxNode && action.Operation == FolderOperation.CreateSubFolder
+                        ? Translator.AccountContextMenu_CreateFolder
+                        : FolderOperationDisplay.GetTitle(action.Operation);
                     if (string.IsNullOrEmpty(title)) continue;
                     var operation = action.Operation;
                     group.Add(Action(FolderOperationDisplay.AsksForInput(operation) ? $"{title}…" : title, FolderOperationDisplay.GetGlyph(operation),
@@ -270,6 +276,35 @@ public sealed class MailboxesViewController : UIViewController
             IBaseFolderMenuItem folder => $"{folder.FolderName} unread={folder.UnreadItemCount}{(MailboxesRows.HasChildren(folder) ? folder.IsExpanded ? " (-)" : " (+)" : string.Empty)}",
             _ => row.Item.GetType().Name
         }));
+
+    /// <summary>The long-press menu of the named Mailboxes row, as the drawer would show it.</summary>
+    internal string DebugMenu(string name)
+    {
+        var row = _rows.Rows.FirstOrDefault(entry => entry.Item is IBaseFolderMenuItem folder && string.Equals(folder.FolderName, name, StringComparison.OrdinalIgnoreCase));
+        if (row.Item is null) return "no folder " + name;
+        return BuildMenu(row.Item) is { } menu ? DescribeMenu(menu) : "no menu";
+    }
+
+    private static string DescribeMenu(UIMenuElement element) => element switch
+    {
+        UIMenu menu => "[" + string.Join(", ", menu.Children.Select(DescribeMenu)) + "]",
+        UIAction action => action.Title
+            + (action.Attributes.HasFlag(UIMenuElementAttributes.Destructive) ? "[red]" : string.Empty)
+            + (action.Attributes.HasFlag(UIMenuElementAttributes.Disabled) ? "[off]" : string.Empty),
+        _ => element.GetType().Name,
+    };
+
+    /// <summary>Runs the named action of the named row's long-press menu, as a tap on it would.</summary>
+    internal string DebugMenuRun(string name, string title)
+    {
+        var row = _rows.Rows.FirstOrDefault(entry => entry.Item is IBaseFolderMenuItem folder && string.Equals(folder.FolderName, name, StringComparison.OrdinalIgnoreCase));
+        if (row.Item is not IBaseFolderMenuItem target || _services.GetService<IMailShellClient>() is not { } mail) return "no folder " + name;
+        var action = (mail.GetFolderContextMenuActions(target) ?? []).FirstOrDefault(entry =>
+            string.Equals(entry.Operation.ToString(), title, StringComparison.OrdinalIgnoreCase));
+        if (action is null) return "no action " + title;
+        _ = RunAsync(() => mail.PerformFolderOperationAsync(action.Operation, target));
+        return "ok";
+    }
 
     internal string DebugOpen(string name)
     {

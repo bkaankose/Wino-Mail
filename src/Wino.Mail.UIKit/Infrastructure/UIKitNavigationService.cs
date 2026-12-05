@@ -69,8 +69,21 @@ public sealed class UIKitNavigationService : INavigationService, INavigationHost
 
     public bool ChangeApplicationMode(WinoApplicationMode mode) => _coordinator.ChangeApplicationMode(mode);
 
+    /// <summary>
+    /// Settings with a route (the shared mailbox node's "Shared mailbox settings") opens the route's last page as the
+    /// Settings sheet, the way the account row's Manage account settings opens account details; the coordinator alone
+    /// would open the Settings root.
+    /// </summary>
     public bool ChangeApplicationMode(WinoApplicationMode mode, ShellModeActivationContext activationContext)
-        => _coordinator.ChangeApplicationMode(mode, activationContext);
+    {
+        if (mode == WinoApplicationMode.Settings
+            && activationContext?.Parameter is SettingsPageActivationContext { PageParameter: SettingsNavigationRoute { Steps.Count: > 0 } route })
+        {
+            var step = route.Steps[route.Steps.Count - 1];
+            if (_registry.TryGet(step.PageType, step.Parameter, out _, out _)) return _coordinator.Navigate(step.PageType, step.Parameter);
+        }
+        return _coordinator.ChangeApplicationMode(mode, activationContext);
+    }
 
     public bool IsModeAvailable(WinoApplicationMode mode) => _coordinator.IsModeAvailable(mode);
     public bool ParkShell() => _coordinator.ParkShell();

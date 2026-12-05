@@ -41,6 +41,9 @@ public sealed class AccountMailPageFragment : AccountAppPageFragment<AccountMail
 
         var aliases = CommandCard(Translator.SettingsManageAliases_Title, null, WinoIconGlyph.PersonSwap, vm.EditAliasesCommand);
 
+        var sharedMailboxes = CommandCard(Translator.SharedMailboxes_Title, null, WinoIconGlyph.People, vm.ManageSharedMailboxesCommand);
+        Bind.Visible(sharedMailboxes, vm, nameof(vm.Account), s => s.IsSharedMailboxesEntryVisible);
+
         var automaticReplies = NavigationCard(Translator.AutomaticReplies_Title, null, WinoIconGlyph.Reply, () => AccountSettingsParts.Execute(vm.ManageAutomaticRepliesCommand, null, ReportError));
         Bind.Bind(vm, nameof(vm.AutomaticRepliesStatusText), s => s.AutomaticRepliesStatusText, text => automaticReplies.Description = text);
         Bind.Visible(automaticReplies, vm, nameof(vm.IsAutomaticRepliesEntryVisible), s => s.IsAutomaticRepliesEntryVisible);
@@ -49,7 +52,7 @@ public sealed class AccountMailPageFragment : AccountAppPageFragment<AccountMail
             Bind.Switch(vm, nameof(vm.IsAppendMessageSettingEnabled), s => s.IsAppendMessageSettingEnabled, (s, v) => s.IsAppendMessageSettingEnabled = v, Translator.Mobile_AccountMail_SaveSent));
         Bind.Visible(appendToSent, vm, nameof(vm.IsAppendMessageSettingVisible), s => s.IsAppendMessageSettingVisible);
 
-        AddGroup(Translator.AccountMail_SendingHeader, senderName, signature, aliases, automaticReplies, appendToSent);
+        AddGroup(Translator.AccountMail_SendingHeader, senderName, signature, aliases, sharedMailboxes, automaticReplies, appendToSent);
 
         AddGroup(Translator.Mobile_AccountMail_Organize,
             CommandCard(Translator.Mobile_AccountMail_FolderList, null, WinoIconGlyph.List, vm.CustomizeFolderListCommand),

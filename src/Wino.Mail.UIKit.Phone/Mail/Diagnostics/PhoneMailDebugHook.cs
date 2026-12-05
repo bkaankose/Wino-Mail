@@ -16,6 +16,10 @@ internal sealed class PhoneMailDebugHook(IServiceProvider services) : IApplicati
     {
         UIKitDebugBridge.Register("mailboxes", _ => Task.FromResult(Describe()));
         UIKitDebugBridge.Register("openfolder", args => Task.FromResult(OpenFolder(string.Join(' ', args))));
+        // foldermenu NAME: the long-press menu of a Mailboxes row; foldermenu-run OPERATION NAME runs one of its actions.
+        UIKitDebugBridge.Register("foldermenu", args => Task.FromResult(Shell?.DebugFolderMenu(string.Join(' ', args)) ?? "no shell"));
+        UIKitDebugBridge.Register("foldermenu-run", args => Task.FromResult(args.Length < 2 ? "usage: foldermenu-run OPERATION NAME"
+            : Shell?.DebugFolderMenuRun(string.Join(' ', args[1..]), args[0]) ?? "no shell"));
         UIKitDebugBridge.Register("drawer", args => Task.FromResult(Shell?.DebugDrawer(args.Length > 0 ? args[0] : null) ?? "no shell"));
         // A native back (the back button or edge swipe), unlike the bridge's router "back".
         UIKitDebugBridge.Register("toolbarinfo", _ => Task.FromResult(Shell?.CurrentNavigationController?.Toolbar is { } bar ? Dump(bar, 0) : "no toolbar"));

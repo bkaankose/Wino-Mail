@@ -152,7 +152,7 @@ public static class IOSPlatformRegistration
             BadgeLaunchNavigation: false, AddressFirstAccountSetup: true, MailTriage: true,
             // Safari suspends the app while the user signs in, so a 127.0.0.1 listener never sees the redirect, and the
             // web authentication sheet completes only the custom scheme.
-            OAuthLoopbackRedirect: false, MailFollowUp: true));
+            OAuthLoopbackRedirect: false, MailFollowUp: true, SharedMailboxSettings: true));
         return services;
     }
 

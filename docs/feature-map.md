@@ -584,7 +584,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Read and send mail from mailboxes your organization shares with you, such as a team or support address. You add a mailbox by its email address, with an optional name; Wino checks access before adding it. Its folders appear under the account in the folder list, and mail moves only within the same mailbox. "Rename" changes the name shown in the folder list and as the sender name. "Remove" removes the mailbox, its folders and its mail from this device only. The mailbox's node in the folder list is pinned by default, below the pinned folders; "Unpin" moves it with its folders into "More", and "Pin" brings it back. Right-click the node for "Pin" / "Unpin", "Rename" (the local name only), "Create folder" (a top-level folder in that mailbox), "Mark all as read" (its Inbox) and "Shared mailbox settings".
 - **Where:**
   - Windows: (account) > Mail > "Sending" > "Shared mailboxes". The node menu: right-click the shared mailbox in the navigation pane, or Shift+F10 or the Menu key on it.
-  - macOS, iPhone, iPad, Android, Linux: not yet.
+  - macOS: (account) > Mail > "Sending" > "Shared mailboxes" in the Settings window, after "Aliases". The node menu: right-click the shared mailbox in the sidebar.
+  - iPhone, iPad: Account details > Mail > "Shared mailboxes", after "Aliases"; "+" in the bar adds a mailbox, and each mailbox's "…" menu has "Rename…" and "Remove". The node menu: touch and hold the shared mailbox in the Mailboxes drawer.
+  - Android: Account details > Mail > "Sending" > "Shared mailboxes", after "Aliases"; "+" in the top bar adds a mailbox, and each row's "…" menu has "Rename…" and "Remove". The node menu: touch and hold the shared mailbox in the navigation drawer (phone) or the folder pane (tablet).
+  - All of these: the address is in the composer's From list.
+  - Linux: not yet.
 - **Needs:** An Outlook work or school account that has been given access to the mailbox. New mail in a shared mailbox arrives on the normal sync schedule, without instant notifications.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/SharedMailboxesPage.xaml`, `src/Wino.Mail.ViewModels/SharedMailboxesPageViewModel.cs`
 

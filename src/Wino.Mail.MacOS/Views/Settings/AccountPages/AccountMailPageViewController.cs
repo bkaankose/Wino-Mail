@@ -45,6 +45,8 @@ public sealed class AccountMailPageViewController(AccountMailSettingsPageViewMod
             Bind.TextField(vm, nameof(vm.SenderName), s => s.SenderName, (s, v) => s.SenderName = v, Translator.AccountSettingsDialog_AccountNamePlaceholder));
         Bind.Visible(senderName, vm, nameof(vm.IsSenderNameEditable), s => s.IsSenderNameEditable);
         var aliases = CommandCard(Translator.SettingsManageAliases_Title, Translator.SettingsManageAliases_Description, WinoIconGlyph.PersonSwap, vm.EditAliasesCommand);
+        var sharedMailboxes = CommandCard(Translator.SharedMailboxes_Title, Translator.SharedMailboxes_Description, WinoIconGlyph.People, vm.ManageSharedMailboxesCommand);
+        Bind.Visible(sharedMailboxes, vm, nameof(vm.IsSharedMailboxesEntryVisible), s => s.IsSharedMailboxesEntryVisible);
         var signature = NavigationCard(Translator.SettingsSignature_Title, Translator.SettingsSignature_Description, WinoIconGlyph.Signature,
             () => { if (vm.EditSignatureCommand.CanExecute(null)) vm.EditSignatureCommand.Execute(null); },
             Bind.Switch(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v, Translator.SettingsSignature_Title));
@@ -54,7 +56,7 @@ public sealed class AccountMailPageViewController(AccountMailSettingsPageViewMod
         var appendSent = Card(Translator.SettingsAccountManagementAppendMessage_Title, Translator.SettingsAccountManagementAppendMessage_Description, WinoIconGlyph.MailArrowUp,
             Bind.Switch(vm, nameof(vm.IsAppendMessageSettingEnabled), s => s.IsAppendMessageSettingEnabled, (s, v) => s.IsAppendMessageSettingEnabled = v, Translator.SettingsAccountManagementAppendMessage_Title));
         Bind.Visible(appendSent, vm, nameof(vm.IsAppendMessageSettingVisible), s => s.IsAppendMessageSettingVisible);
-        AddGroup(Translator.AccountMail_SendingHeader, providerManaged, senderName, aliases, signature, automaticReplies, appendSent);
+        AddGroup(Translator.AccountMail_SendingHeader, providerManaged, senderName, aliases, sharedMailboxes, signature, automaticReplies, appendSent);
 
         var folderTable = WinoLayout.VStack(0, FolderColumnHeader(), _folderRows);
         folderTable.Alignment = NSLayoutAttribute.Leading;

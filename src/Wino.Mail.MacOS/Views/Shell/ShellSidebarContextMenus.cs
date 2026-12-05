@@ -2,6 +2,7 @@ using AppKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels.Data;
@@ -89,6 +90,7 @@ internal static class ShellSidebarContextMenus
     private static IReadOnlyList<NSMenuItem> BuiltInItems(ShellSidebarMenuTarget target, ShellSidebarMenuContext context) => target.Item switch
     {
         FolderMenuItem or MergedAccountFolderMenuItem when target.Item is IBaseFolderMenuItem { IsSelectable: true } folder => FolderItems(folder, context),
+        FolderMenuItem folder when SharedMailboxContainer(folder) is not null => FolderItems(folder, context),
         ContactFilterViewModel { HasAccountIcon: false } list => ContactListItems(list, context),
         ContactCategoriesExpanderMenuItem { NewCategoryRequested: { } newCategory } =>
             new List<NSMenuItem> { Item($"{Translator.ContactsPage_NewCategory}…", WinoIconGlyph.New, newCategory, context) },
@@ -105,21 +107,42 @@ internal static class ShellSidebarContextMenus
     {
         if (context.Mail is not { } mail) return [];
         var items = new List<NSMenuItem>();
-        foreach (var action in mail.GetFolderContextMenuActions(folder))
+        var sharedMailbox = SharedMailboxContainer(folder);
+        foreach (var action in mail.GetFolderContextMenuActions(folder) ?? [])
         {
             if (action.Operation == FolderOperation.Seperator)
             {
                 items.Add(NSMenuItem.SeparatorItem);
                 continue;
             }
-            var title = FolderOperationPresentation.MenuTitle(action.Operation);
+            // On the node of a shared mailbox, creating a folder makes a top-level folder of that mailbox (Windows FolderOperationFlyout).
+            var title = sharedMailbox is not null && action.Operation == FolderOperation.CreateSubFolder
+                ? $"{Translator.AccountContextMenu_CreateFolder}…"
+                : FolderOperationPresentation.MenuTitle(action.Operation);
             if (string.IsNullOrEmpty(title)) continue;
             var operation = action.Operation;
-            var item = Item(title, WinoIconGlyph.None, () => mail.PerformFolderOperationAsync(operation, folder), context, action.IsEnabled);
+            Func<Task> run = sharedMailbox is not null && operation == FolderOperation.ManageSharedMailbox
+                ? () => OpenSharedMailboxSettings(sharedMailbox, context)
+                : () => mail.PerformFolderOperationAsync(operation, folder);
+            var item = Item(title, WinoIconGlyph.None, run, context, action.IsEnabled);
             item.Image = FolderOperationPresentation.Image(operation, IconSize);
             items.Add(item);
         }
         return items;
+    }
+
+    /// <summary>The container of a shared mailbox added to the account, when the row is that mailbox's node.</summary>
+    private static IMailItemFolder? SharedMailboxContainer(IBaseFolderMenuItem folder)
+        => folder.HandlingFolders?.FirstOrDefault() is { IsSharedMailboxContainer: true } container ? container : null;
+
+    /// <summary>
+    /// The Mac Settings window opens a page by route, not through the Windows shell mode switch the shared view model uses,
+    /// so the node's "Shared mailbox settings" navigates to the owner account's page itself.
+    /// </summary>
+    private static Task OpenSharedMailboxSettings(IMailItemFolder container, ShellSidebarMenuContext context)
+    {
+        context.Navigation.Navigate(WinoPage.SharedMailboxesPage, container.MailAccountId);
+        return Task.CompletedTask;
     }
 
     // ---- Accounts (Windows AccountContextRequested / MergedAccountContextRequested)

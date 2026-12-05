@@ -189,6 +189,7 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
     public bool IsTaskReauthorizationRequired => Account?.IsTaskReauthorizationRequired == true;
     public bool IsContactReauthorizationRequired => Account?.IsContactReauthorizationRequired == true;
     public bool IsOAuthCapabilityEditable => Account != null && _providers.GetTraits(Account.ProviderType).UsesInteractiveOAuth;
+    public bool IsSharedMailboxesEntryVisible => Account != null && _providers.GetTraits(Account).SupportsSharedMailboxes;
     public bool IsCapabilitySelectionChanged => Account is not null &&
         (Account.IsMailAccessGranted != IsMailCapabilitySelected ||
          Account.IsCalendarAccessGranted != IsCalendarCapabilitySelected ||
@@ -335,6 +336,13 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
     [RelayCommand]
     private void EditAliases()
         => Messenger.Send(new BreadcrumbNavigationRequested(Translator.SettingsManageAliases_Title, WinoPage.AliasManagementPage, Account.Id));
+
+    [RelayCommand]
+    private void ManageSharedMailboxes()
+    {
+        if (IsSharedMailboxesEntryVisible)
+            Messenger.Send(new BreadcrumbNavigationRequested(Translator.SharedMailboxes_Title, WinoPage.SharedMailboxesPage, Account.Id));
+    }
 
     [RelayCommand]
     private void EditCategories()
@@ -1156,6 +1164,7 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
         OnPropertyChanged(nameof(IsTaskReauthorizationRequired));
         OnPropertyChanged(nameof(IsContactReauthorizationRequired));
         OnPropertyChanged(nameof(IsOAuthCapabilityEditable));
+        OnPropertyChanged(nameof(IsSharedMailboxesEntryVisible));
         OnPropertyChanged(nameof(IsCapabilityEditable));
         OnPropertyChanged(nameof(IsCapabilityReauthenticationNoticeVisible));
         NotifyExchangeSettingsChanged();

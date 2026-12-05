@@ -8,7 +8,7 @@ namespace Wino.Mail.MacOS.Views.Mail;
 /// screenshots: <c>compose-rewrite-menu</c> (tone menu; blocks until it closes),
 /// <c>compose-rewrite-state busy|result|error|off</c> (strip preview without calling the service),
 /// <c>compose-templates</c>, <c>compose-signature</c> (pull-down; blocks until it closes),
-/// <c>compose-options</c> (Options tab), <c>compose-find [text]</c>, <c>compose-replace [text]</c>
+/// <c>compose-options</c> (Options tab), <c>compose-from [open]</c> (From choices), <c>compose-find [text]</c>, <c>compose-replace [text]</c>
 /// and <c>compose-find-close</c>. Nothing is sent or saved.
 /// </summary>
 public sealed partial class ComposePageViewController
@@ -28,6 +28,14 @@ public sealed partial class ComposePageViewController
             var state = args.Length > 0 ? args[0].ToLowerInvariant() : "busy";
             PreviewRewriteState(state);
             return $"state={state}";
+        }));
+        // "compose-from [open]" lists the From choices; "open" also opens the pop-up (it tracks until dismissed).
+        MacDebugBridge.Register("compose-from", args => OnUIAsync(() =>
+        {
+            if (args.Length > 0 && args[0] == "open" && !_fromPopup.Hidden)
+                AppKit.NSApplication.SharedApplication.BeginInvokeOnMainThread(() => _fromPopup.PerformClick(null));
+            var titles = string.Join(" | ", _fromPopup.ItemTitles());
+            return $"popup={!_fromPopup.Hidden} selected='{_fromPopup.TitleOfSelectedItem}' items: {titles}";
         }));
         MacDebugBridge.Register("compose-templates", _ => OnUIAsync(() =>
         {
