@@ -49,6 +49,7 @@ public class WinoMailRowCell : UITableViewCell
     private readonly UIButton _chevron;
     private readonly UILabel _subject;
     private readonly UILabel _date;
+    private readonly UILabel _conversationFolder;
     private readonly WinoSurfaceView _unreadDot;
     private readonly UILabel _preview;
     private readonly WinoFlowView _tiles;
@@ -154,9 +155,14 @@ public class WinoMailRowCell : UITableViewCell
         WinoLayout.Size(_busy, 12, 12);
         _date = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.DatePointSize), WinoStyle.SecondaryText);
         WinoLayout.Priorities(_date, UILayoutConstraintAxis.Horizontal, 1000, 1000);
+        _conversationFolder = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.DatePointSize), WinoStyle.SecondaryText);
+        _conversationFolder.LineBreakMode = UILineBreakMode.TailTruncation;
+        _conversationFolder.Hidden = true;
+        WinoLayout.Priorities(_conversationFolder, UILayoutConstraintAxis.Horizontal, 750, 300);
+        _conversationFolder.WidthAnchor.ConstraintLessThanOrEqualTo(120).Active = true;
         _unreadDot = new WinoSurfaceView { CornerRadius = WinoMailRowPhoneMetrics.UnreadDotSize / 2, Fill = WinoStyle.Accent, Hidden = true };
         WinoLayout.Size(_unreadDot, WinoMailRowPhoneMetrics.UnreadDotSize, WinoMailRowPhoneMetrics.UnreadDotSize);
-        _line1 = WinoLayout.HStack(4, _nicknameLeft, _draftTag, _scheduledTag, _sender, _threadCount, _nicknameRight, WinoLayout.Spacer(), _date);
+        _line1 = WinoLayout.HStack(4, _nicknameLeft, _draftTag, _scheduledTag, _sender, _threadCount, _nicknameRight, WinoLayout.Spacer(), _conversationFolder, _date);
         _line1.Distribution = UIStackViewDistribution.Fill;
 
         // ---- Line 2: subject, then the indicators at the trailing edge ----
@@ -478,6 +484,8 @@ public class WinoMailRowCell : UITableViewCell
         WinoAccessibility.Label(_chevron, model.ThreadCount.ToString(System.Globalization.CultureInfo.CurrentCulture));
         _subject.Text = model.Subject;
         _date.Text = model.DateText;
+        _conversationFolder.Text = model.ConversationFolderText;
+        _conversationFolder.Hidden = string.IsNullOrEmpty(model.ConversationFolderText);
         _unreadDot.Hidden = !model.IsUnread;
 
         _preview.Text = model.Preview;

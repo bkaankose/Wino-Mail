@@ -5,6 +5,7 @@ using Wino.Core.Domain.Models.MailItem;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.ViewModels.Data;
 using Wino.Services.Interfaces;
+using Wino.Services.Models.MailItem;
 #endif
 
 namespace Wino.Mail.UIKit.Phone.Mail;
@@ -138,6 +139,38 @@ public sealed partial class MailListPageViewController
             if (UIKitDebugBridge.Services?.GetService(typeof(IMailService)) is not IMailService mailService) return "no mail service";
             await mailService.ApplyMailStateUpdatesAsync([new MailCopyStateUpdate(item.MailCopy.Id, IsDraft: false, ServerScheduledSendUtc: DateTime.UtcNow.AddHours(2))]);
             return "scheduled " + item.Subject;
+        });
+        // "mail-thread-other N [REMOTEFOLDER]" files a reply to row N's conversation in another folder (Sent by default),
+        // so the expanded conversation shows a message from outside the viewed folder.
+        UIKitDebugBridge.Register("mail-thread-other", async args =>
+        {
+            var rows = DisplayedRows().ToArray();
+            int ordinal = args.Length > 0 && int.TryParse(args[0], out var parsed) ? parsed : 0;
+            if (ordinal < 0 || ordinal >= rows.Length || rows[ordinal].Row.SourceItem is not MailItemViewModel item) return "no such row";
+            if (UIKitDebugBridge.Services?.GetService(typeof(IMailService)) is not IMailService mailService) return "no mail service";
+            var account = item.MailCopy.AssignedAccount;
+            if (account is null) return "no account";
+            var folder = args.Length > 1 ? args[1] : "Sent";
+            var messageId = $"{Guid.NewGuid():N}@wino.test";
+            var mime = new MimeKit.MimeMessage { Subject = "Re: " + item.Subject, MessageId = messageId, Date = DateTimeOffset.Now };
+            mime.From.Add(new MimeKit.MailboxAddress(account.SenderName, account.Address));
+            mime.To.Add(new MimeKit.MailboxAddress(item.FromName, item.FromAddress));
+            mime.Body = new MimeKit.TextPart("plain") { Text = "Thanks, sounds good." };
+            var copy = new Wino.Core.Domain.Entities.Mail.MailCopy
+            {
+                Id = messageId,
+                MessageId = messageId,
+                ThreadId = item.MailCopy.ThreadId,
+                FromName = account.SenderName,
+                FromAddress = account.Address,
+                Subject = mime.Subject,
+                PreviewText = "Thanks, sounds good.",
+                CreationDate = DateTime.UtcNow,
+                IsRead = true,
+                FileId = Guid.NewGuid(),
+                Importance = MailImportance.Normal
+            };
+            return await mailService.CreateMailAsync(account.Id, new NewMailItemPackage(copy, mime, folder)) ? "created in " + folder : "not created";
         });
         UIKitDebugBridge.Register("mail-actions", args =>
         {

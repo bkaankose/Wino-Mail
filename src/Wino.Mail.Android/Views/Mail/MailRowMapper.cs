@@ -30,6 +30,7 @@ public static class MailRowMapper
             Subject = content.Subject,
             Preview = content.Preview,
             DateText = content.DateText,
+            ConversationFolderText = content.ConversationFolderText,
             AccessibleDateText = content.AccessibleDateText,
             IsUnread = content.IsUnread,
             IsFlagged = content.IsFlagged,

@@ -142,6 +142,7 @@ public class WinoMailRowView : FrameLayout
         public readonly WinoIconView Flag = root.Require<WinoIconView>(Resource.Id.wino_row_flag);
         public readonly WinoIconView Busy = root.Require<WinoIconView>(Resource.Id.wino_row_busy);
         public readonly LinearLayout CompactTiles = root.Require<LinearLayout>(Resource.Id.wino_row_compact_tiles);
+        public readonly TextView ConversationFolder = root.Require<TextView>(Resource.Id.wino_row_conversation_folder);
         public readonly TextView Date = root.Require<TextView>(Resource.Id.wino_row_date);
         public readonly WinoIconView Chevron = root.Require<WinoIconView>(Resource.Id.wino_row_chevron);
         public readonly TextView Subject = root.Require<TextView>(Resource.Id.wino_row_subject);
@@ -254,6 +255,8 @@ public class WinoMailRowView : FrameLayout
         Show(p.Attachment, old?.HasAttachments, model.HasAttachments);
         Show(p.Flag, old?.IsFlagged, model.IsFlagged);
         Show(p.Busy, old?.IsBusy, model.IsBusy);
+        Text(p.ConversationFolder, old?.ConversationFolderText, model.ConversationFolderText);
+        Show(p.ConversationFolder, old is null ? null : old.ConversationFolderText.Length > 0, model.ConversationFolderText.Length > 0);
         Text(p.Date, old?.DateText, model.DateText);
 
         Show(p.Chevron, old is null ? null : IsThreaded(old), threaded);

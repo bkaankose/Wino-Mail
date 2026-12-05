@@ -26,6 +26,8 @@ public sealed record WinoMailRowModel
     public string Subject { get; init; } = string.Empty;
     public string Preview { get; init; } = string.Empty;
     public string DateText { get; init; } = string.Empty;
+    /// <summary>The folder of a conversation child that lives outside the viewed folder, shown before the date; empty otherwise.</summary>
+    public string ConversationFolderText { get; init; } = string.Empty;
     public string AccessibleDateText { get; init; } = string.Empty;
     public bool IsUnread { get; init; }
     public bool IsFlagged { get; init; }

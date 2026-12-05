@@ -14,7 +14,7 @@ namespace Wino.Mail.Android.Views.Debug;
 /// loopback port with placeholder test credentials, folders and mails; nothing leaves the device) and opens Mail.
 /// <c>--es command seedcalendar</c> adds the shared demo calendars and events
 /// (<see cref="Wino.Mail.ViewModels.Diagnostics.CalendarDebugSeed"/>; <c>--es kind ADDRESS</c> picks the account) and opens
-/// Calendar. <c>--es command mail</c> only opens Mail; <c>gc</c> collects and logs the live Java peers by type (leak checks); <c>welcome</c> shows the welcome page; <c>scheduledmail</c> marks the newest demo inbox mail as scheduled on the server; <c>sharedmailbox</c> adds a demo Outlook account with a shared mailbox (<see cref="DebugSharedMailbox"/>); <c>seedrecipients</c> adds remembered correspondents for compose suggestions; <c>seedcontacts</c> and <c>seedtasks</c> fill a local address book and two task lists (shared <see cref="Wino.Mail.ViewModels.Diagnostics.ModeDebugSeed"/>) and open the mode. The activity finishes at once; results go to the log
+/// Calendar. <c>--es command mail</c> only opens Mail; <c>gc</c> collects and logs the live Java peers by type (leak checks); <c>welcome</c> shows the welcome page; <c>scheduledmail</c> marks the newest demo inbox mail as scheduled on the server; <c>conversationmail</c> adds demo conversation mails in Sent and Archive (<see cref="DebugConversationMail"/>); <c>sharedmailbox</c> adds a demo Outlook account with a shared mailbox (<see cref="DebugSharedMailbox"/>); <c>seedrecipients</c> adds remembered correspondents for compose suggestions; <c>seedcontacts</c> and <c>seedtasks</c> fill a local address book and two task lists (shared <see cref="Wino.Mail.ViewModels.Diagnostics.ModeDebugSeed"/>) and open the mode. The activity finishes at once; results go to the log
 /// (<c>adb logcat -s DOTNET</c>).
 /// </summary>
 [Activity(Name = "com.winomail.android.DebugCommand", Exported = true, NoHistory = true, Theme = "@android:style/Theme.Translucent.NoTitleBar")]
@@ -57,6 +57,9 @@ public sealed class DebugCommandActivity : Activity
                     if (newest is null) break;
                     await mailService.ApplyMailStateUpdatesAsync([new Wino.Core.Domain.Models.MailItem.MailCopyStateUpdate(newest.Id, ServerScheduledSendUtc: DateTime.UtcNow.Date.AddDays(1).AddHours(8))]);
                     Serilog.Log.Information("Debug command scheduledmail: {Subject} scheduled on the server.", newest.Subject);
+                    break;
+                case "conversationmail":
+                    Serilog.Log.Information("Debug command conversationmail: {Result}", await DebugConversationMail.SeedAsync(services));
                     break;
                 case "sharedmailbox":
                     Serilog.Log.Information("Debug command sharedmailbox: {Result}", await DebugSharedMailbox.SeedAsync(services));

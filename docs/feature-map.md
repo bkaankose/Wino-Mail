@@ -289,7 +289,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Drag messages onto folders (Windows, macOS, Linux).
   - Resize the list (Windows: "Resize message list").
   - Open the date jump list (Windows).
-  - See where a message of an expanded conversation lives: a message from another folder (Sent, Archive, Deleted) shows that folder's name next to its time (Windows; macOS, iOS, Android and Linux pending).
+  - See where a message of an expanded conversation lives: a message from another folder (Sent, Archive, Deleted) shows that folder's name next to its time (Windows, macOS, iPhone, iPad, Android; Linux pending).
 - **Where:** All platforms: Mail.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailListPage.xaml`, `src/Wino.Mail.ViewModels/MailListPageViewModel.cs`

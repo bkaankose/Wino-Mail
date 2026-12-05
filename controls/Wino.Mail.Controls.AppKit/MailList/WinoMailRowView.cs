@@ -46,6 +46,7 @@ public class WinoMailRowView : NSTableCellView
     private readonly NSStackView _line2;
     private readonly NSButton _chevron;
     private readonly NSTextField _subject;
+    private readonly NSTextField _conversationFolder;
     private readonly NSTextField _date;
     private readonly WinoSurfaceView _unreadDot;
     private readonly NSTextField _preview;
@@ -145,12 +146,17 @@ public class WinoMailRowView : NSTableCellView
         _subject = WinoStyle.Label(string.Empty, WinoStyle.Body);
         _subject.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
         _subject.SetContentCompressionResistancePriority(200, NSLayoutConstraintOrientation.Horizontal);
+        _conversationFolder = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
+        _conversationFolder.Hidden = true;
+        _conversationFolder.SetContentHuggingPriorityForOrientation(1000, NSLayoutConstraintOrientation.Horizontal);
+        _conversationFolder.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
+        _conversationFolder.WidthAnchor.ConstraintLessThanOrEqualTo(120).Active = true;
         _date = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.LabelWithOpacity(0.7));
         _date.SetContentHuggingPriorityForOrientation(1000, NSLayoutConstraintOrientation.Horizontal);
         _date.SetContentCompressionResistancePriority(1000, NSLayoutConstraintOrientation.Horizontal);
         _unreadDot = new WinoSurfaceView { CornerRadius = 3, Fill = WinoStyle.Accent, Hidden = true };
         WinoLayout.Size(_unreadDot, 6, 6);
-        _line2 = WinoLayout.HStack(8, _chevron, _subject, _date, _unreadDot);
+        _line2 = WinoLayout.HStack(8, _chevron, _subject, _conversationFolder, _date, _unreadDot);
         _line2.Distribution = NSStackViewDistribution.Fill;
         _line2.SetCustomSpacing(4, _chevron);
 
@@ -516,6 +522,8 @@ public class WinoMailRowView : NSTableCellView
         }
         WinoAccessibility.Label(_chevron, model.ThreadCount.ToString());
         _subject.StringValue = model.Subject;
+        _conversationFolder.StringValue = model.ConversationFolderText;
+        _conversationFolder.Hidden = string.IsNullOrEmpty(model.ConversationFolderText);
         _date.StringValue = model.DateText;
         _unreadDot.Hidden = !model.IsUnread;
 

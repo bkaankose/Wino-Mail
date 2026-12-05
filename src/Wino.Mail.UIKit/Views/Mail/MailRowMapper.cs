@@ -57,6 +57,7 @@ public static class MailRowMapper
             Preview = content.Preview,
             DateText = content.DateText,
             AccessibleDateText = content.AccessibleDateText,
+            ConversationFolderText = content.ConversationFolderText,
             IsUnread = content.IsUnread,
             IsFlagged = content.IsFlagged,
             IsPinned = content.IsPinned,
