@@ -117,7 +117,7 @@ internal sealed partial class KeyboardShortcutController : IDisposable
 
     private async void Accelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (_disposed || !_registrations.TryGetValue(sender, out var shortcut))
+        if (_disposed || !_registrations.TryGetValue(sender, out var shortcut) || Helpers.AltGrKeys.IsAltGrChord(sender.Modifiers))
             return;
 
         var focusedElement = _root.XamlRoot is null ? null : FocusManager.GetFocusedElement(_root.XamlRoot);

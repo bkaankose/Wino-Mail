@@ -28,6 +28,16 @@ public sealed partial class RecipientTokenBox : TokenizingTextBox
     // The toolkit's PreviewKeyDown handler is subscribed in its constructor; this override runs before any handler.
     protected override void OnPreviewKeyDown(KeyRoutedEventArgs e)
     {
+        if (e.Key is VirtualKey.A or VirtualKey.C or VirtualKey.X && AltGrKeys.IsDown()
+            && XamlRoot is not null && FocusManager.GetFocusedElement(XamlRoot) is TextBox typingField)
+        {
+            // The toolkit reads A, C and X with Control as Select all, Copy and Cut, also for AltGr (#1261), and
+            // handling the key first also stops the text box from typing it, so the box types the character itself.
+            e.Handled = true;
+            TypeText(typingField, AltGrKeys.GetText(e.Key, e.KeyStatus.ScanCode));
+            return;
+        }
+
         base.OnPreviewKeyDown(e);
 
         if (e.Handled || XamlRoot is null || FocusManager.GetFocusedElement(XamlRoot) is not TokenizingTextBoxItem token)
@@ -44,6 +54,16 @@ public sealed partial class RecipientTokenBox : TokenizingTextBox
             VirtualKey.Delete or VirtualKey.Back => RemoveFrom(index),
             _ => false,
         };
+    }
+
+    private static void TypeText(TextBox textBox, string text)
+    {
+        if (text.Length == 0)
+            return;
+
+        var start = textBox.SelectionStart;
+        textBox.Text = textBox.Text.Remove(start, textBox.SelectionLength).Insert(start, text);
+        textBox.Select(start + text.Length, 0);
     }
 
     /// <summary>

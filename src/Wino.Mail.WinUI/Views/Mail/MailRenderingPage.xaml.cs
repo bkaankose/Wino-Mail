@@ -820,7 +820,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     private void FindInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         // Page accelerators fire wherever focus is; Find belongs to this reader only, and a user shortcut on Ctrl+F wins.
-        if (!IsFocusInsidePage() || ViewModel.IsFindShortcutTakenByUser() || !ViewModel.CanOpenFind)
+        if (global::Wino.Mail.WinUI.Helpers.AltGrKeys.IsAltGrChord(sender.Modifiers)
+            || !IsFocusInsidePage() || ViewModel.IsFindShortcutTakenByUser() || !ViewModel.CanOpenFind)
             return;
 
         args.Handled = true;

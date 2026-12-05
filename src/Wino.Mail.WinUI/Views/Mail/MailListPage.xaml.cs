@@ -1030,6 +1030,9 @@ public sealed partial class MailListPage : MailListPageAbstract,
 
     private async void UndoKeyboardAcceleratorInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (global::Wino.Mail.WinUI.Helpers.AltGrKeys.IsAltGrChord(sender.Modifiers))
+            return;
+
         await ViewModel.UndoLatestQueuedActionCommand.ExecuteAsync(null);
         args.Handled = true;
     }
