@@ -97,7 +97,10 @@ public sealed class NotificationSettingsPageViewController(NotificationSettingsP
         var mail = Expander(Translator.NotificationSettings_Mail_Title, null, WinoIconGlyph.Mail,
             Bind.Switch(p, nameof(p.AreNewMailNotificationsEnabled), s => s.AreNewMailNotificationsEnabled, (s, v) => { s.AreNewMailNotificationsEnabled = v; vm.UpdateSectionSummaries(); }, Translator.NotificationSettings_Mail_Title),
             Card(Translator.NotificationSettings_Mail_Scope_Title, Translator.NotificationSettings_Mail_Scope_Description, WinoIconGlyph.None,
-                OptionPopUp(vm, s => s.ScopeOptions, nameof(vm.SelectedMailScope), s => s.SelectedMailScope, (s, v) => s.SelectedMailScope = v)),
+                WinoLayout.VStack(WinoStyle.Space2,
+                    OptionPopUp(vm, s => s.ScopeOptions, nameof(vm.SelectedMailScope), s => s.SelectedMailScope, (s, v) => s.SelectedMailScope = v),
+                    Bind.Checkbox(vm, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, nameof(vm.IncludeSharedMailboxNotifications),
+                        s => s.IncludeSharedMailboxNotifications, (s, v) => s.IncludeSharedMailboxNotifications = v))),
             Card(Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description, WinoIconGlyph.None,
                 OptionPopUp(vm, s => s.ContentOptions, nameof(vm.SelectedMailContent), s => s.SelectedMailContent, (s, v) => s.SelectedMailContent = v)),
             Card(Translator.NotificationSettings_Mail_FirstAction_Title, Translator.NotificationSettings_Mail_FirstAction_Description, WinoIconGlyph.None,
@@ -334,7 +337,10 @@ public sealed class NotificationSettingsPageViewController(NotificationSettingsP
                 rows.Switch(account, nameof(account.IsNewMailNotificationEnabled), a => a.IsNewMailNotificationEnabled, (a, v) => a.IsNewMailNotificationEnabled = v, Translator.NotificationSettings_Account_NewMail_Title)),
                 account, nameof(account.AreOverrideFieldsEnabled), Overrides));
             expander.Add(rows.Enabled(new WinoSettingsCard(Translator.NotificationSettings_Mail_Scope_Title, Translator.NotificationSettings_Mail_Scope_Description, WinoIconGlyph.None,
-                OptionPopUp(account, a => a.ScopeOptions, nameof(account.SelectedScope), a => a.SelectedScope, (a, v) => a.SelectedScope = v, rows)),
+                WinoLayout.VStack(WinoStyle.Space2,
+                    OptionPopUp(account, a => a.ScopeOptions, nameof(account.SelectedScope), a => a.SelectedScope, (a, v) => a.SelectedScope = v, rows),
+                    rows.Checkbox(account, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, nameof(account.IncludeSharedMailboxes),
+                        a => a.IncludeSharedMailboxes, (a, v) => a.IncludeSharedMailboxes = v))),
                 account, nameof(account.AreOverrideFieldsEnabled), Overrides));
             expander.Add(rows.Enabled(new WinoSettingsCard(Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description, WinoIconGlyph.None,
                 OptionPopUp(account, a => a.ContentOptions, nameof(account.SelectedContent), a => a.SelectedContent, (a, v) => a.SelectedContent = v, rows)),

@@ -133,6 +133,8 @@ public sealed class NotificationSettingsPageFragment : SettingsPageFragment<Noti
             Bind.Switch(p, nameof(p.AreNewMailNotificationsEnabled), s => s.AreNewMailNotificationsEnabled, (s, v) => { s.AreNewMailNotificationsEnabled = v; Summarize(); }, Translator.NotificationSettings_Mail_Title),
             StackedCard(Translator.NotificationSettings_Mail_Scope_Title, null, WinoIconGlyph.None,
                 OptionPopUp(Bind, vm, s => s.ScopeOptions, nameof(vm.SelectedMailScope), s => s.SelectedMailScope, (s, v) => s.SelectedMailScope = v)),
+            Card(Translator.NotificationSettings_Mail_IncludeSharedMailboxes, null, WinoIconGlyph.None,
+                Bind.Switch(vm, nameof(vm.IncludeSharedMailboxNotifications), s => s.IncludeSharedMailboxNotifications, (s, v) => s.IncludeSharedMailboxNotifications = v, Translator.NotificationSettings_Mail_IncludeSharedMailboxes)),
             StackedCard(Translator.NotificationSettings_Mail_Content_Title, null, WinoIconGlyph.None,
                 OptionPopUp(Bind, vm, s => s.ContentOptions, nameof(vm.SelectedMailContent), s => s.SelectedMailContent, (s, v) => s.SelectedMailContent = v)),
             StackedCard(Translator.Mobile_NewMail_First, null, WinoIconGlyph.None,
@@ -330,6 +332,9 @@ public sealed class NotificationSettingsPageFragment : SettingsPageFragment<Noti
                 account, nameof(account.AreOverrideFieldsEnabled), Overrides));
             expander.Add(rows.Enabled(StackedCard(Translator.NotificationSettings_Mail_Scope_Title, Translator.NotificationSettings_Mail_Scope_Description, WinoIconGlyph.None,
                 OptionPopUp(rows, account, a => a.ScopeOptions, nameof(account.SelectedScope), a => a.SelectedScope, (a, v) => a.SelectedScope = v)),
+                account, nameof(account.AreOverrideFieldsEnabled), Overrides));
+            expander.Add(rows.Enabled(Card(Translator.NotificationSettings_Mail_IncludeSharedMailboxes, null, WinoIconGlyph.None,
+                rows.Switch(account, nameof(account.IncludeSharedMailboxes), a => a.IncludeSharedMailboxes, (a, v) => a.IncludeSharedMailboxes = v, Translator.NotificationSettings_Mail_IncludeSharedMailboxes)),
                 account, nameof(account.AreOverrideFieldsEnabled), Overrides));
             expander.Add(rows.Enabled(StackedCard(Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description, WinoIconGlyph.None,
                 OptionPopUp(rows, account, a => a.ContentOptions, nameof(account.SelectedContent), a => a.SelectedContent, (a, v) => a.SelectedContent = v)),

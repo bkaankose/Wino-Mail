@@ -49,6 +49,8 @@ public sealed partial class NotificationSettingsPageViewController
         var details = AddSection(null, Translator.Mobile_NewMail_Footer,
             OptionChoice<NotificationSettingsPageViewModel, MailNotificationScopeOption>(vm, Translator.NotificationSettings_Mail_Scope_Title,
                 s => s.ScopeOptions, nameof(vm.SelectedMailScope), s => s.SelectedMailScope, (s, v) => s.SelectedMailScope = v),
+            Bind.SwitchRow(vm, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, nameof(vm.IncludeSharedMailboxNotifications),
+                s => s.IncludeSharedMailboxNotifications, (s, v) => s.IncludeSharedMailboxNotifications = v),
             OptionChoice<NotificationSettingsPageViewModel, MailNotificationContentOption>(vm, Translator.ToDoPage_ShowScope,
                 s => s.ContentOptions, nameof(vm.SelectedMailContent), s => s.SelectedMailContent, (s, v) => s.SelectedMailContent = v));
         Bind.Visible(details, p, nameof(p.AreNewMailNotificationsEnabled), s => s.AreNewMailNotificationsEnabled);
@@ -123,6 +125,8 @@ public sealed partial class NotificationSettingsPageViewController
                 a => a.IsNewMailNotificationEnabled, (a, v) => a.IsNewMailNotificationEnabled = v),
             OptionChoice<AccountNotificationSettingsViewModel, MailNotificationScopeOption>(account, Translator.NotificationSettings_Mail_Scope_Title,
                 a => a.ScopeOptions, nameof(account.SelectedScope), a => a.SelectedScope, (a, v) => a.SelectedScope = v),
+            Bind.SwitchRow(account, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, nameof(account.IncludeSharedMailboxes),
+                a => a.IncludeSharedMailboxes, (a, v) => a.IncludeSharedMailboxes = v),
             OptionChoice<AccountNotificationSettingsViewModel, MailNotificationContentOption>(account, Translator.ToDoPage_ShowScope,
                 a => a.ContentOptions, nameof(account.SelectedContent), a => a.SelectedContent, (a, v) => a.SelectedContent = v),
             new WinoSettingsRow(Translator.NotificationSound_Title) { Trailing = AccountSoundPicker(account) });

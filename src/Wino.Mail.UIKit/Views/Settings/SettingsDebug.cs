@@ -163,8 +163,33 @@ internal static class SettingsDebug
                 if (VisibleSettingsPage(services)?.View is not { } root) return;
                 var cards = new List<Wino.Mail.Controls.UIKit.Settings.WinoSettingsCard>();
                 Collect(root, cards);
-                if (cards.FirstOrDefault(card => card.Header.StartsWith(title, StringComparison.CurrentCultureIgnoreCase)) is not { } match) return;
-                result = match.AccessibilityActivate() ? "ok" : "not activatable";
+                if (cards.FirstOrDefault(card => card.Header.StartsWith(title, StringComparison.CurrentCultureIgnoreCase)) is { } match)
+                {
+                    result = match.AccessibilityActivate() ? "ok" : "not activatable";
+                    return;
+                }
+                var rows = new List<Wino.Mail.Controls.UIKit.Settings.WinoSettingsRow>();
+                Collect(root, rows);
+                if (rows.FirstOrDefault(row => row.Title.StartsWith(title, StringComparison.CurrentCultureIgnoreCase)) is { } row)
+                    result = row.AccessibilityActivate() ? "ok" : "not activatable";
+            });
+            return result;
+        });
+
+        // settingssegment N: selects segment N (0-based) of the first visible segmented control on the visible Settings page, as a tap does.
+        UIKitDebugBridge.Register("settingssegment", async args =>
+        {
+            var index = args.Length > 0 && int.TryParse(args[0], out var parsed) ? parsed : 0;
+            string result = "no segmented control";
+            await services.GetRequiredService<IDispatcher>().ExecuteOnUIThread(() =>
+            {
+                if (VisibleSettingsPage(services)?.View is not { } root) return;
+                var controls = new List<global::UIKit.UISegmentedControl>();
+                Collect(root, controls);
+                if (controls.FirstOrDefault() is not { } control || index >= control.NumberOfSegments) return;
+                control.SelectedSegment = index;
+                control.SendActionForControlEvents(global::UIKit.UIControlEvent.ValueChanged);
+                result = "ok " + index;
             });
             return result;
         });
