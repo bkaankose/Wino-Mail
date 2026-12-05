@@ -107,7 +107,7 @@ public static class MailRowPresentation
     {
         ArgumentNullException.ThrowIfNull(mail);
 
-        if (mail.AssignedFolder?.SpecialFolderType is SpecialFolderType.Sent or SpecialFolderType.Draft) return true;
+        if (mail.AssignedFolder?.RoleInMailbox is SpecialFolderType.Sent or SpecialFolderType.Draft) return true;
 
         var accountAddress = mail.AssignedAccount?.Address;
         return !string.IsNullOrWhiteSpace(accountAddress) &&

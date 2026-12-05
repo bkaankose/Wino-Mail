@@ -176,7 +176,7 @@ public sealed class ScheduledSendDispatcher
         }
 
         var alias = await ResolveSendingAliasAsync(account.Id, mime).ConfigureAwait(false);
-        var sentFolder = await _folderService.GetSpecialFolderByAccountIdAsync(account.Id, SpecialFolderType.Sent).ConfigureAwait(false);
+        var sentFolder = await _folderService.GetSpecialFolderInMailboxAsync(draftFolder, SpecialFolderType.Sent).ConfigureAwait(false);
         if (alias == null || sentFolder == null)
         {
             await FailAsync(row.Id, alias == null ? "The account has no sending address." : "The account has no Sent folder.").ConfigureAwait(false);

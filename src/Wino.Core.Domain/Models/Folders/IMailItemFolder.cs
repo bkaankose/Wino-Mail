@@ -17,6 +17,11 @@ public interface IMailItemFolder
     bool IsContainer { get; set; }
     bool IsSharedOwnerNode { get; set; }
     string MyRights { get; set; }
+    string MailboxAddress { get; set; }
+    SpecialFolderType MailboxRole { get; set; }
+    bool IsInSharedMailbox { get; }
+    bool IsSharedMailboxContainer { get; }
+    SpecialFolderType RoleInMailbox { get; }
     bool HasKnownRight(char right);
     long HighestModeSeq { get; set; }
     uint HighestKnownUid { get; set; }

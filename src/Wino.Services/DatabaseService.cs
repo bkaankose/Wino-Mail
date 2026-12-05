@@ -282,6 +282,7 @@ VALUES
             Connection.CreateTableAsync<IgnoredMailThread>(),
             Connection.CreateTableAsync<AccountProviderFeature>(),
             Connection.CreateTableAsync<MailItemFolder>(),
+            Connection.CreateTableAsync<SharedMailbox>(),
             Connection.CreateTableAsync<FolderConfigurationOverride>(),
             Connection.CreateTableAsync<MailAccount>(),
             Connection.CreateTableAsync<AccountContact>(),

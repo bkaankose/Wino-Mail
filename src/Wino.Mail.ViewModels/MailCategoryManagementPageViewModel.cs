@@ -45,14 +45,15 @@ public partial class MailCategoryManagementPageViewModel : MailBaseViewModel
         IWinoRequestDelegator winoRequestDelegator,
         IContactQueryService contactService,
         IAppLockService appLockService,
-        IMailProviderRegistry providers) : base(messenger)
+        IMailProviderRegistry providers,
+        IFolderService folderService) : base(messenger)
     {
         _synchronizationManager = synchronizationManager;
         _providers = providers;
         _mailCategoryService = mailCategoryService;
         _accountService = accountService;
         _dialogService = dialogService;
-        _categoryEditor = new CategoryEditor(mailCategoryService, contactService, dialogService, winoRequestDelegator, appLockService, providers);
+        _categoryEditor = new CategoryEditor(mailCategoryService, contactService, dialogService, winoRequestDelegator, appLockService, providers, folderService);
     }
 
     public override async void OnNavigatedTo(NavigationMode mode, object? parameters)

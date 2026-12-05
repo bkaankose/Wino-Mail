@@ -12,6 +12,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.SharedMailboxes;
 using Wino.Core.Domain.Models.Synchronization;
 using Wino.Core.Helpers;
 using Wino.Core.Requests.Calendar;
@@ -344,6 +345,9 @@ public abstract partial class BaseSynchronizer<TBaseRequest> : ObservableObject,
     /// Profile picture, sender name and mailbox settings (todo) will be handled in this step.
     /// </summary>
     public virtual Task<ProfileInformation> GetProfileInformationAsync() => default;
+
+    public virtual Task<SharedMailboxProbeResult> ProbeSharedMailboxAsync(string address, CancellationToken cancellationToken)
+        => Task.FromResult(SharedMailboxProbeResult.NotSupported);
 
     /// <summary>
     /// Safely updates account's profile information.

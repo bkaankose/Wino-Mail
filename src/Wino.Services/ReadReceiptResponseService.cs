@@ -29,7 +29,7 @@ public sealed class ReadReceiptResponseService(IDatabaseService databaseService,
         if (message == null || mailCopy == null || !message.HasReadReceiptRequest())
             return null;
 
-        if (mailCopy.IsDraft || mailCopy.AssignedFolder?.SpecialFolderType is SpecialFolderType.Junk or SpecialFolderType.Sent
+        if (mailCopy.IsDraft || mailCopy.AssignedFolder?.RoleInMailbox is SpecialFolderType.Junk or SpecialFolderType.Sent
                 or SpecialFolderType.Draft or SpecialFolderType.Deleted)
         {
             return null;

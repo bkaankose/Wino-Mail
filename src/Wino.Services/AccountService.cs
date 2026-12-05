@@ -169,7 +169,8 @@ public class AccountService : BaseDatabaseService, IAccountService
         {
             var folders = await Connection.Table<MailItemFolder>().Where(a => a.MailAccountId == accountId).ToListAsync().ConfigureAwait(false);
 
-            foreach (var folder in folders)
+            // A shared mailbox node keeps its pin: unpinned, it would move into More.
+            foreach (var folder in folders.Where(item => !item.IsSharedMailboxContainer))
             {
                 folder.IsSticky = false;
 
@@ -439,6 +440,7 @@ public class AccountService : BaseDatabaseService, IAccountService
         await Connection.Table<AccountCalendar>().DeleteAsync(a => a.AccountId == account.Id).ConfigureAwait(false);
 
         await Connection.Table<MailItemFolder>().DeleteAsync(a => a.MailAccountId == account.Id);
+        await Connection.Table<SharedMailbox>().DeleteAsync(a => a.AccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<FolderConfigurationOverride>().DeleteAsync(a => a.MailAccountId == account.Id);
         await Connection.Table<AccountSignature>().DeleteAsync(a => a.MailAccountId == account.Id);
         await Connection.Table<MailAccountAlias>().DeleteAsync(a => a.AccountId == account.Id);
@@ -1251,6 +1253,10 @@ public class AccountService : BaseDatabaseService, IAccountService
                 var normalizedAddress = NormalizeAliasAddress(remoteAlias.AliasAddress);
                 var existingAlias = localAliases.Find(a => NormalizeAliasAddress(a.AliasAddress) == normalizedAddress);
 
+                // A shared mailbox alias belongs to the mailbox the user added; the account's own alias list does not relabel it.
+                if (existingAlias?.Source == AliasSource.SharedMailbox)
+                    continue;
+
                 if (existingAlias == null)
                 {
                     // A new alias never arrives as the default. Which alias is the default is a
@@ -1342,8 +1348,69 @@ public class AccountService : BaseDatabaseService, IAccountService
         if (alias == null)
             return;
 
+        if (alias.IsRootAlias && capability is AliasSendCapability.Denied or AliasSendCapability.Rewritten)
+            return;
+
         alias.SendCapability = capability;
         await Connection.UpdateAsync(alias, typeof(MailAccountAlias)).ConfigureAwait(false);
+    }
+
+    public async Task<MailAccountAlias> AddSharedMailboxAliasAsync(Guid accountId, string address, string senderName)
+    {
+        var trimmedAddress = address?.Trim();
+        if (string.IsNullOrEmpty(trimmedAddress))
+            return null;
+
+        var alias = new MailAccountAlias
+        {
+            Id = Guid.NewGuid(),
+            AccountId = accountId,
+            AliasAddress = trimmedAddress,
+            ReplyToAddress = trimmedAddress,
+            AliasSenderName = senderName,
+            IsPrimary = false,
+            IsRootAlias = false,
+            IsVerified = false,
+            Source = AliasSource.SharedMailbox,
+            SendCapability = AliasSendCapability.Unknown
+        };
+
+        if (await AddAccountAliasAsync(accountId, alias).ConfigureAwait(false))
+            return alias;
+
+        return await FindAliasByAddressAsync(accountId, trimmedAddress).ConfigureAwait(false);
+    }
+
+    public async Task UpdateSharedMailboxAliasSenderNameAsync(Guid accountId, string address, string senderName)
+    {
+        var alias = await FindAliasByAddressAsync(accountId, address).ConfigureAwait(false);
+
+        if (alias?.Source != AliasSource.SharedMailbox)
+            return;
+
+        alias.AliasSenderName = senderName;
+        await Connection.UpdateAsync(alias, typeof(MailAccountAlias)).ConfigureAwait(false);
+    }
+
+    public async Task RemoveSharedMailboxAliasAsync(Guid accountId, string address)
+    {
+        var alias = await FindAliasByAddressAsync(accountId, address).ConfigureAwait(false);
+
+        if (alias?.Source != AliasSource.SharedMailbox || alias.IsRootAlias)
+            return;
+
+        await DeleteAccountAliasAsync(alias.Id).ConfigureAwait(false);
+    }
+
+    private async Task<MailAccountAlias> FindAliasByAddressAsync(Guid accountId, string address)
+    {
+        var normalizedAddress = NormalizeAliasAddress(address);
+        if (string.IsNullOrEmpty(normalizedAddress))
+            return null;
+
+        var aliases = await GetAccountAliasesAsync(accountId).ConfigureAwait(false);
+
+        return aliases.Find(a => NormalizeAliasAddress(a.AliasAddress) == normalizedAddress);
     }
 
     public async Task DeleteAccountAliasAsync(Guid aliasId)

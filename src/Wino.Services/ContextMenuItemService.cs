@@ -23,32 +23,67 @@ public class ContextMenuItemService(
 {
     public virtual IEnumerable<FolderOperationMenuItem> GetFolderContextMenuActions(bool isSticky, bool isSystemFolder, bool canRenameAndDelete = true, bool canCreateSubFolder = true, bool canEmpty = true)
     {
-        var list = new List<FolderOperationMenuItem>();
-
-        if (isSticky)
-            list.Add(FolderOperationMenuItem.Create(FolderOperation.Unpin));
-        else
-            list.Add(FolderOperationMenuItem.Create(FolderOperation.Pin));
-
-        list.Add(FolderOperationMenuItem.Create(FolderOperation.Seperator));
+        var pinGroup = new List<FolderOperationMenuItem>
+        {
+            FolderOperationMenuItem.Create(isSticky ? FolderOperation.Unpin : FolderOperation.Pin)
+        };
 
         // Disabled for system folders, and left out of a shared folder whose rights do not allow them.
+        var editGroup = new List<FolderOperationMenuItem>();
+
         if (canRenameAndDelete)
-        {
-            list.Add(FolderOperationMenuItem.Create(FolderOperation.Rename, !isSystemFolder));
-            list.Add(FolderOperationMenuItem.Create(FolderOperation.Delete, !isSystemFolder));
-        }
+            editGroup.Add(FolderOperationMenuItem.Create(FolderOperation.Rename, !isSystemFolder));
 
         if (canCreateSubFolder)
-            list.Add(FolderOperationMenuItem.Create(FolderOperation.CreateSubFolder, !isSystemFolder));
+            editGroup.Add(FolderOperationMenuItem.Create(FolderOperation.CreateSubFolder, !isSystemFolder));
 
-        if (canRenameAndDelete || canCreateSubFolder)
-            list.Add(FolderOperationMenuItem.Create(FolderOperation.Seperator));
+        editGroup.Add(FolderOperationMenuItem.Create(FolderOperation.MarkAllAsRead));
+
+        var removeGroup = new List<FolderOperationMenuItem>();
+
+        if (canRenameAndDelete)
+            removeGroup.Add(FolderOperationMenuItem.Create(FolderOperation.Delete, !isSystemFolder));
 
         if (canEmpty)
-            list.Add(FolderOperationMenuItem.Create(FolderOperation.Empty));
+            removeGroup.Add(FolderOperationMenuItem.Create(FolderOperation.Empty));
 
-        list.Add(FolderOperationMenuItem.Create(FolderOperation.MarkAllAsRead));
+        return JoinGroups(pinGroup, editGroup, removeGroup);
+    }
+
+    public virtual IEnumerable<FolderOperationMenuItem> GetSharedMailboxContextMenuActions(bool isSticky, bool canOpenSettings)
+    {
+        var pinGroup = new List<FolderOperationMenuItem>
+        {
+            FolderOperationMenuItem.Create(isSticky ? FolderOperation.Unpin : FolderOperation.Pin)
+        };
+
+        var editGroup = new List<FolderOperationMenuItem>
+        {
+            FolderOperationMenuItem.Create(FolderOperation.Rename),
+            FolderOperationMenuItem.Create(FolderOperation.CreateSubFolder),
+            FolderOperationMenuItem.Create(FolderOperation.MarkAllAsRead)
+        };
+
+        var settingsGroup = new List<FolderOperationMenuItem>();
+
+        if (canOpenSettings)
+            settingsGroup.Add(FolderOperationMenuItem.Create(FolderOperation.ManageSharedMailbox));
+
+        return JoinGroups(pinGroup, editGroup, settingsGroup);
+    }
+
+    /// <summary>The groups in order with one separator between non-empty groups, never at either end.</summary>
+    private static List<FolderOperationMenuItem> JoinGroups(params List<FolderOperationMenuItem>[] groups)
+    {
+        var list = new List<FolderOperationMenuItem>();
+
+        foreach (var group in groups.Where(group => group.Count > 0))
+        {
+            if (list.Count > 0)
+                list.Add(FolderOperationMenuItem.Create(FolderOperation.Seperator));
+
+            list.AddRange(group);
+        }
 
         return list;
     }
@@ -65,9 +100,9 @@ public class ContextMenuItemService(
 
         // Disable archive button for Archive folder itself.
 
-        bool isArchiveFolder = selectedItems.All(a => a.AssignedFolder.SpecialFolderType == SpecialFolderType.Archive);
-        bool isDraftOrSent = selectedItems.All(a => a.AssignedFolder.SpecialFolderType == SpecialFolderType.Draft || a.AssignedFolder.SpecialFolderType == SpecialFolderType.Sent);
-        bool isJunkFolder = selectedItems.All(a => a.AssignedFolder.SpecialFolderType == SpecialFolderType.Junk);
+        bool isArchiveFolder = selectedItems.All(a => a.AssignedFolder.RoleInMailbox == SpecialFolderType.Archive);
+        bool isDraftOrSent = selectedItems.All(a => a.AssignedFolder.RoleInMailbox == SpecialFolderType.Draft || a.AssignedFolder.RoleInMailbox == SpecialFolderType.Sent);
+        bool isJunkFolder = selectedItems.All(a => a.AssignedFolder.RoleInMailbox == SpecialFolderType.Junk);
         bool isPop3 = selectedItems.All(a => a.AssignedAccount?.ProviderType == MailProviderType.POP3);
 
         bool isSingleItem = selectedItems.Count == 1;
@@ -164,7 +199,7 @@ public class ContextMenuItemService(
     {
         var actionList = new List<MailOperationMenuItem>();
 
-        bool isArchiveFolder = mailItem.AssignedFolder.SpecialFolderType == SpecialFolderType.Archive;
+        bool isArchiveFolder = mailItem.AssignedFolder.RoleInMailbox == SpecialFolderType.Archive;
 
         // Add light/dark editor theme switch.
         if (isDarkEditor)
@@ -210,9 +245,9 @@ public class ContextMenuItemService(
         else
             actionList.Add(MailOperationMenuItem.Create(MailOperation.MarkAsRead, true, false));
 
-        if (mailItem.AssignedFolder.SpecialFolderType == SpecialFolderType.Junk && mailItem.AssignedAccount?.ProviderType != MailProviderType.POP3)
+        if (mailItem.AssignedFolder.RoleInMailbox == SpecialFolderType.Junk && mailItem.AssignedAccount?.ProviderType != MailProviderType.POP3)
             actionList.Add(MailOperationMenuItem.Create(MailOperation.MarkAsNotJunk, true, true));
-        else if (!mailItem.IsDraft && mailItem.AssignedFolder.SpecialFolderType != SpecialFolderType.Sent && mailItem.AssignedAccount?.ProviderType != MailProviderType.POP3)
+        else if (!mailItem.IsDraft && mailItem.AssignedFolder.RoleInMailbox != SpecialFolderType.Sent && mailItem.AssignedAccount?.ProviderType != MailProviderType.POP3)
             actionList.Add(MailOperationMenuItem.Create(MailOperation.MoveToJunk, true, true));
 
         AddBlockSenderAction(actionList, new[] { mailItem }, isSecondary: true);
@@ -220,7 +255,7 @@ public class ContextMenuItemService(
         AddSnoozeActions(actionList, new[] { mailItem }, isSecondary: true);
         AddFollowUpActions(actionList, new[] { mailItem }, isSecondary: true);
 
-        if (!mailItem.IsDraft && mailItem.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Sent or SpecialFolderType.Draft))
+        if (!mailItem.IsDraft && mailItem.AssignedFolder?.RoleInMailbox is not (SpecialFolderType.Sent or SpecialFolderType.Draft))
             AddIgnoreAction(actionList, new[] { mailItem }, isSecondary: true);
 
         if (IsFocusedInboxMail(mailItem))
@@ -267,8 +302,8 @@ public class ContextMenuItemService(
         var sentMails = selectedItems
             .Where(item => !item.IsDraft
                 && item.AssignedAccount is { } account
-                && (item.AssignedFolder?.SpecialFolderType == SpecialFolderType.Sent || IsOwnMail(item, account))
-                && item.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Draft or SpecialFolderType.Deleted or SpecialFolderType.Junk))
+                && (item.AssignedFolder?.RoleInMailbox == SpecialFolderType.Sent || IsOwnMail(item, account))
+                && item.AssignedFolder?.RoleInMailbox is not (SpecialFolderType.Draft or SpecialFolderType.Deleted or SpecialFolderType.Junk))
             .ToList();
         if (sentMails.Count == 0)
             return;
@@ -335,7 +370,7 @@ public class ContextMenuItemService(
 
     private static bool IsOwnMail(MailCopy mail, MailAccount account)
         => mail.IsDraft
-           || mail.AssignedFolder?.SpecialFolderType is SpecialFolderType.Sent or SpecialFolderType.Draft
+           || mail.AssignedFolder?.RoleInMailbox is SpecialFolderType.Sent or SpecialFolderType.Draft
            || (!string.IsNullOrWhiteSpace(account.Address)
                && string.Equals(mail.FromAddress?.Trim(), account.Address.Trim(), System.StringComparison.OrdinalIgnoreCase));
 
@@ -343,7 +378,7 @@ public class ContextMenuItemService(
         => mail != null
            && !mail.IsDraft
            && (!string.IsNullOrWhiteSpace(mail.ThreadId) || !string.IsNullOrWhiteSpace(mail.Id))
-           && mail.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Draft or SpecialFolderType.Sent or SpecialFolderType.Deleted or SpecialFolderType.Junk);
+           && mail.AssignedFolder?.RoleInMailbox is not (SpecialFolderType.Draft or SpecialFolderType.Sent or SpecialFolderType.Deleted or SpecialFolderType.Junk);
 
     private static MailOperationMenuItem CreateQuickAction(MailOperation operation)
         => MailOperationMenuItem.Create(operation, placement: MailOperationMenuPlacement.QuickActions);

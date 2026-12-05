@@ -109,6 +109,27 @@
                         </Border>
 
                         <Border
+                            Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+                            BorderBrush="{ThemeResource SystemFillColorCautionBrush}"
+                            Style="{StaticResource AliasBadgeStyle}"
+                            Visibility="{x:Bind IsCapabilityRewritten}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <coreControls:WinoFontIcon
+                                    VerticalAlignment="Center"
+                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                    Icon="Warning" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind StatusText}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border
                             Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
                             BorderBrush="{ThemeResource SystemFillColorCriticalBrush}"
                             Style="{StaticResource AliasBadgeStyle}"
@@ -172,7 +193,7 @@
                 </Button>
 
                 <controls:SettingsExpander.Items>
-                    <!--  Only the two states that need one: what the status means for sending from here.  -->
+                    <!--  Only the states that need one: what the status means for sending from here.  -->
                     <controls:SettingsCard
                         AutomationProperties.AutomationId="AliasManagementStatusDetailCard"
                         ContentAlignment="Left"
@@ -182,6 +203,19 @@
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{ThemeResource CaptionTextBlockStyle}"
                             Text="{x:Bind StatusDetailText}"
+                            TextWrapping="Wrap" />
+                    </controls:SettingsCard>
+
+                    <!--  A shared mailbox's address has no delete action; this says where it goes away.  -->
+                    <controls:SettingsCard
+                        AutomationProperties.AutomationId="AliasManagementSharedMailboxCard"
+                        ContentAlignment="Left"
+                        Visibility="{x:Bind IsSharedMailbox}">
+                        <TextBlock
+                            MaxWidth="560"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{x:Bind SharedMailboxNoteText}"
                             TextWrapping="Wrap" />
                     </controls:SettingsCard>
 

@@ -51,7 +51,7 @@ public class RemoteContentPolicyService : IRemoteContentPolicyService
         RemoteContentMode sessionMode = default;
         var hasSessionOverride = sessionId.HasValue && _sessionService.TryGet(sessionId.Value, out sessionMode);
 
-        if (mail?.AssignedFolder?.SpecialFolderType == SpecialFolderType.Junk)
+        if (mail?.AssignedFolder?.RoleInMailbox == SpecialFolderType.Junk)
         {
             return hasSessionOverride
                 ? Decide(sessionMode, RemoteContentDecisionReason.SessionOverride)

@@ -479,11 +479,17 @@ public sealed partial class ShellMenuTemplates
     private async void MenuItemContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
         if (sender is not WinoNavigationViewItem menuItem ||
-            menuItem.DataContext is not IBaseFolderMenuItem baseFolderMenuItem ||
-            !baseFolderMenuItem.IsSelectable)
+            menuItem.DataContext is not IBaseFolderMenuItem baseFolderMenuItem)
         {
             return;
         }
+
+        // The view model offers actions for selectable folders and for the node of a shared mailbox, nothing else.
+        var mailClient = MailClient;
+        var actions = mailClient.GetFolderContextMenuActions(baseFolderMenuItem);
+
+        if (actions == null)
+            return;
 
         args.Handled = true;
 
@@ -492,10 +498,9 @@ public sealed partial class ShellMenuTemplates
             ? pointerPosition
             : new Point(0, menuItem.ActualHeight);
 
-        var mailClient = MailClient;
+        var isSharedMailboxNode = baseFolderMenuItem.HandlingFolders?.FirstOrDefault()?.IsSharedMailboxContainer == true;
         var completionSource = new TaskCompletionSource<FolderOperationMenuItem>();
-        var actions = mailClient.GetFolderContextMenuActions(baseFolderMenuItem);
-        var flyout = new FolderOperationFlyout(actions, completionSource);
+        var flyout = new FolderOperationFlyout(actions, completionSource, isSharedMailboxNode);
 
         flyout.ShowAt(menuItem, WinoContextFlyoutHelper.CreatePointerAlignedOptions(position));
 

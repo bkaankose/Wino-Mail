@@ -435,7 +435,7 @@ internal static class MailContextFlyoutBuilder
             {
                 Text = folderName,
                 SearchKeywords = "folder destination",
-                Icon = CreateIcon(XamlHelpers.GetFolderGlyph(folder.SpecialFolderType, folder.Scope, folder.IsContainer, folder.IsSharedOwnerNode)),
+                Icon = CreateIcon(XamlHelpers.GetFolderGlyph(folder)),
                 Items = groupItems,
                 AutomationId = $"MoveFolderGroup_{folder.Id:N}"
             });
@@ -451,7 +451,7 @@ internal static class MailContextFlyoutBuilder
         {
             Text = text,
             SearchKeywords = $"folder destination {folder.ResolvedDisplayName}",
-            Icon = CreateIcon(XamlHelpers.GetFolderGlyph(folder.SpecialFolderType, folder.Scope, folder.IsContainer, folder.IsSharedOwnerNode)),
+            Icon = CreateIcon(XamlHelpers.GetFolderGlyph(folder)),
             Command = CreateCommand(() => selected(new MailContextFlyoutSelection(
                 Operation: moveAction,
                 MoveTargetFolder: folder))),

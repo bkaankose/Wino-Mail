@@ -245,7 +245,25 @@ public interface IAccountService
     /// <param name="accountId">Account id.</param>
     /// <returns>Primary alias, or null when the account does not exist or has no address.</returns>
     Task<MailAccountAlias> EnsurePrimaryAccountAliasAsync(Guid accountId);
+
+    /// <summary>
+    /// Records what the server did with mail sent from an alias. The root alias is the account's own address, so it
+    /// never stores <see cref="AliasSendCapability.Denied"/> or <see cref="AliasSendCapability.Rewritten"/>.
+    /// </summary>
     Task UpdateAliasSendCapabilityAsync(Guid accountId, string aliasAddress, AliasSendCapability capability);
+
+    /// <summary>
+    /// Adds the sending alias of a shared mailbox: the mailbox address, replies to that address, and the mailbox name
+    /// as the sender name. An alias the account already has for that address is returned unchanged.
+    /// </summary>
+    /// <returns>The alias for the address, or null when the address is empty.</returns>
+    Task<MailAccountAlias> AddSharedMailboxAliasAsync(Guid accountId, string address, string senderName);
+
+    /// <summary>Sets the sender name of the shared mailbox alias for the address. Other aliases are left alone.</summary>
+    Task UpdateSharedMailboxAliasSenderNameAsync(Guid accountId, string address, string senderName);
+
+    /// <summary>Removes the alias for the address when a shared mailbox added it. Other aliases are left alone.</summary>
+    Task RemoveSharedMailboxAliasAsync(Guid accountId, string address);
     Task<bool> IsAccountFocusedEnabledAsync(Guid accountId);
 
     /// <summary>

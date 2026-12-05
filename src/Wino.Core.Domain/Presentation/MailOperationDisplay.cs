@@ -120,6 +120,7 @@ public static class FolderOperationDisplay
         FolderOperation.Delete => Translator.FolderOperation_Delete,
         FolderOperation.Move => Translator.FolderOperation_Move,
         FolderOperation.CreateSubFolder => Translator.FolderOperation_CreateSubFolder,
+        FolderOperation.ManageSharedMailbox => Translator.SharedMailboxes_ContextMenuSettings,
         _ => string.Empty
     };
 
@@ -135,6 +136,7 @@ public static class FolderOperationDisplay
         FolderOperation.Move => WinoIconGlyph.Forward,
         FolderOperation.TurnOffNotifications => WinoIconGlyph.TurnOfNotifications,
         FolderOperation.CreateSubFolder => WinoIconGlyph.CreateFolder,
+        FolderOperation.ManageSharedMailbox => WinoIconGlyph.Settings,
         _ => WinoIconGlyph.None
     };
 
@@ -178,16 +180,27 @@ public static class SpecialFolderGlyphs
         => GetGlyph(type) is var glyph && glyph != WinoIconGlyph.None ? glyph : WinoIconGlyph.Folder;
 
     /// <summary>
-    /// A folder row's glyph: people for a level of a shared tree (a namespace or another user's mailbox), the shared
-    /// folder glyph for a folder outside the personal namespace, otherwise the special folder's glyph.
+    /// A folder row's glyph: people for a level of a shared tree (a namespace or another user's mailbox), the role's
+    /// glyph for the Inbox, Sent and other role folders of a shared mailbox, the shared folder glyph for any other
+    /// folder outside the personal namespace, otherwise the special folder's glyph.
     /// </summary>
     public static WinoIconGlyph GetGlyph(IMailItemFolder folder)
-        => GetGlyph(folder.SpecialFolderType, folder.Scope, folder.IsContainer || folder.IsSharedOwnerNode);
+        => GetGlyph(folder.SpecialFolderType,
+                    folder.Scope,
+                    folder.IsContainer || folder.IsSharedOwnerNode,
+                    folder.IsInSharedMailbox ? folder.RoleInMailbox : SpecialFolderType.Other);
 
     /// <inheritdoc cref="GetGlyph(IMailItemFolder)"/>
     /// <param name="isSharedTreeLevel">A container or the node of a mailbox owner.</param>
     public static WinoIconGlyph GetGlyph(SpecialFolderType type, MailFolderScope scope, bool isSharedTreeLevel)
+        => GetGlyph(type, scope, isSharedTreeLevel, SpecialFolderType.Other);
+
+    /// <inheritdoc cref="GetGlyph(IMailItemFolder)"/>
+    /// <param name="isSharedTreeLevel">A container or the node of a mailbox owner.</param>
+    /// <param name="roleInSharedMailbox">The role of a folder of a shared mailbox; <see cref="SpecialFolderType.Other"/> for every other folder.</param>
+    public static WinoIconGlyph GetGlyph(SpecialFolderType type, MailFolderScope scope, bool isSharedTreeLevel, SpecialFolderType roleInSharedMailbox)
         => isSharedTreeLevel ? WinoIconGlyph.People
+            : roleInSharedMailbox != SpecialFolderType.Other && GetGlyph(roleInSharedMailbox) is var roleGlyph && roleGlyph != WinoIconGlyph.None ? roleGlyph
             : scope != MailFolderScope.Personal ? WinoIconGlyph.FolderShared
             : GetGlyph(type);
 

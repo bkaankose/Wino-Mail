@@ -181,6 +181,17 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
                 "aliases sender addresses");
         }
 
+        if (traits.SupportsSharedMailboxes)
+        {
+            yield return CreateAccountSearchItem(
+                account,
+                Translator.SharedMailboxes_Title,
+                Translator.SharedMailboxes_Description,
+                WinoPage.SharedMailboxesPage,
+                AccountDetailsTab.Mail,
+                "shared mailbox team delegate");
+        }
+
         if (traits.SupportsCategorySync)
         {
             yield return CreateAccountSearchItem(
@@ -213,14 +224,15 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
         }
     }
 
-    private static SettingsNavigationItemInfo CreateAccountSearchItem(
-        MailAccount account,
-        string title,
-        string description,
-        WinoPage destinationPage,
-        AccountDetailsTab accountTab,
-        string searchKeywords,
-        bool includeDestination = true)
+    /// <summary>The route to a settings page of one account, with the account and its app page as breadcrumb parents.</summary>
+    public static SettingsNavigationRoute CreateAccountPageRoute(MailAccount account, string title, WinoPage destinationPage, AccountDetailsTab accountTab)
+    {
+        var routeSteps = CreateAccountRouteSteps(account, accountTab);
+        routeSteps.Add(new SettingsNavigationRouteStep(title, destinationPage, account.Id));
+        return new SettingsNavigationRoute(routeSteps);
+    }
+
+    private static List<SettingsNavigationRouteStep> CreateAccountRouteSteps(MailAccount account, AccountDetailsTab accountTab)
     {
         var accountTitle = !string.IsNullOrWhiteSpace(account.Name)
             ? account.Name
@@ -242,16 +254,26 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
         };
 
         if (app is { } appMode)
-        {
-            var appPage = AccountAppPresenter.GetPage(appMode);
-            routeSteps.Add(new SettingsNavigationRouteStep(AccountAppPresenter.GetTitle(appMode), appPage, account.Id));
+            routeSteps.Add(new SettingsNavigationRouteStep(AccountAppPresenter.GetTitle(appMode), AccountAppPresenter.GetPage(appMode), account.Id));
 
-            if (!includeDestination)
-                destinationPage = appPage;
-        }
+        return routeSteps;
+    }
+
+    private static SettingsNavigationItemInfo CreateAccountSearchItem(
+        MailAccount account,
+        string title,
+        string description,
+        WinoPage destinationPage,
+        AccountDetailsTab accountTab,
+        string searchKeywords,
+        bool includeDestination = true)
+    {
+        var routeSteps = CreateAccountRouteSteps(account, accountTab);
 
         if (includeDestination)
             routeSteps.Add(new SettingsNavigationRouteStep(title, destinationPage, account.Id));
+        else if (routeSteps.Count > 2)
+            destinationPage = routeSteps[^1].PageType;
 
         var accountName = !string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.Address;
         var contextualDescription = string.Format(Translator.SettingsAccountSubpage_Subtitle, title, accountName);
@@ -291,6 +313,8 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
                     : Translator.SettingsEditLinkedInbox_Description;
             case WinoPage.AliasManagementPage:
                 return Translator.SettingsManageAliases_Description;
+            case WinoPage.SharedMailboxesPage:
+                return Translator.SharedMailboxes_Description;
             case WinoPage.FolderCustomizationPage:
                 return Translator.FolderCustomization_Description;
             case WinoPage.MailCategoryManagementPage:

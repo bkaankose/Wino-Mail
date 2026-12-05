@@ -12,9 +12,11 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Core.Domain.Models.Personalization;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Requests;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Services.Interfaces;
 
 namespace Wino.Mail.ViewModels;
 
@@ -28,6 +30,8 @@ public partial class FolderCustomizationPageViewModel : MailBaseViewModel
     private readonly IFolderService _folderService;
     private readonly IAccountService _accountService;
     private readonly WinoRequestCoordinator _requestCoordinator;
+    private readonly IMailProviderRegistry _providers;
+    private bool _canChangeFolderColors;
 
     private static readonly SpecialFolderType[] GmailCategorySubTypes =
     [
@@ -55,8 +59,10 @@ public partial class FolderCustomizationPageViewModel : MailBaseViewModel
     public FolderCustomizationPageViewModel(IMessenger messenger, IMailDialogService dialogService,
                                             IFolderService folderService,
                                             IAccountService accountService,
-                                            WinoRequestCoordinator requestCoordinator) : base(messenger)
+                                            WinoRequestCoordinator requestCoordinator,
+                                            IMailProviderRegistry providers) : base(messenger)
     {
+        _providers = providers;
         _dialogService = dialogService;
         _folderService = folderService;
         _accountService = accountService;
@@ -82,6 +88,9 @@ public partial class FolderCustomizationPageViewModel : MailBaseViewModel
         AccountName = account.Name;
         IsGmailAccount = account.ProviderType == MailProviderType.Gmail;
 
+        // Folders that are labels (one message in several folders) take their colors from the server.
+        _canChangeFolderColors = !_providers.GetTraits(account).StoresMessageInSeveralFolders;
+
         await LoadFoldersAsync();
         _isLoaded = true;
     }
@@ -99,7 +108,7 @@ public partial class FolderCustomizationPageViewModel : MailBaseViewModel
         // A namespace level the folder list skips (one shared mailbox below it) is not listed here either.
         foreach (var folder in allFolders.Where(f => f.SpecialFolderType != SpecialFolderType.Category && !(f.IsSkippedSharedLevel && !f.IsHidden)))
         {
-            var item = new FolderCustomizationItemViewModel(folder);
+            var item = new FolderCustomizationItemViewModel(folder, _canChangeFolderColors);
 
             if (IsGmailAccount && GmailCategorySubTypes.Contains(folder.SpecialFolderType))
             {
@@ -144,7 +153,7 @@ public partial class FolderCustomizationPageViewModel : MailBaseViewModel
 
         foreach (var item in PinnedFolders)
         {
-            if (!item.Folder.IsSticky && item.CanPinAndRename)
+            if (!item.Folder.IsSticky && item.CanPin)
             {
                 item.Folder.IsSticky = true;
                 touchedFolders.Add(item.Folder);
@@ -174,6 +183,54 @@ public partial class FolderCustomizationPageViewModel : MailBaseViewModel
         orderedIds.AddRange(MoreFolders.Select(a => a.Folder.Id));
 
         await _folderService.UpdateFolderOrdersAsync(_accountId, orderedIds);
+    }
+
+    /// <summary>
+    /// Asks for a folder color. The swatches show the stronger shade of each pair; the pair itself (a pastel
+    /// background and its text color) is what the folder list draws.
+    /// </summary>
+    public async Task ChooseFolderColorAsync(FolderCustomizationItemViewModel item)
+    {
+        if (item == null || !item.CanChangeColor) return;
+
+        var options = FolderColorOption.CreateAll();
+        var current = options.FirstOrDefault(option => string.Equals(option.BackgroundColorHex, item.BackgroundColorHex, StringComparison.OrdinalIgnoreCase));
+        var swatches = options.Select(option => new ColorPickerOption(option.TextColorHex, option.DisplayName)).ToList();
+
+        var result = await _dialogService.ShowColorPickerDialogAsync(Translator.FolderCustomization_Color, swatches, current?.TextColorHex);
+
+        switch (result.Outcome)
+        {
+            case ColorPickerOutcome.Picked:
+                if (options.FirstOrDefault(option => string.Equals(option.TextColorHex, result.ColorHex, StringComparison.OrdinalIgnoreCase)) is { } picked)
+                    await SetFolderColorAsync(item, picked);
+                break;
+            case ColorPickerOutcome.Reset:
+                await SetFolderColorAsync(item, null);
+                break;
+        }
+    }
+
+    private async Task SetFolderColorAsync(FolderCustomizationItemViewModel item, FolderColorOption? option)
+    {
+        var folder = item.Folder;
+
+        if (string.Equals(folder.BackgroundColorHex ?? string.Empty, option?.BackgroundColorHex ?? string.Empty, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(folder.TextColorHex ?? string.Empty, option?.TextColorHex ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        try
+        {
+            await _folderService.UpdateFolderColorAsync(folder.Id, option?.BackgroundColorHex, option?.TextColorHex);
+
+            folder.BackgroundColorHex = option?.BackgroundColorHex;
+            folder.TextColorHex = option?.TextColorHex;
+            item.NotifyColorChanged();
+        }
+        catch (Exception ex)
+        {
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, ex.Message, InfoBarMessageType.Error);
+        }
     }
 
     public async Task ToggleHiddenAsync(FolderCustomizationItemViewModel item)
@@ -242,7 +299,7 @@ public partial class FolderCustomizationPageViewModel : MailBaseViewModel
 
     public async Task TogglePinAsync(FolderCustomizationItemViewModel item)
     {
-        if (item == null || !item.CanPinAndRename) return;
+        if (item == null || !item.CanPin) return;
 
         // Categories sub-items cannot be pinned individually; they always travel
         // with the virtual Categories group.

@@ -31,6 +31,7 @@ public static class SettingsPageAvailability
         WinoPage.KeyboardShortcutsPage => capabilities.KeyboardShortcuts,
         WinoPage.BackupRestorePage => capabilities.FileBackup,
         WinoPage.AppLockPage => capabilities.AppLock,
+        WinoPage.SharedMailboxesPage => capabilities.SharedMailboxSettings,
         _ => IsAvailable(page, capabilities.Smime)
     };
 }

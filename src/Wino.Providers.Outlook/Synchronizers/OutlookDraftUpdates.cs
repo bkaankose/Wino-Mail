@@ -47,20 +47,23 @@ public partial class OutlookSynchronizer
         MailCopy draft, CancellationToken cancellationToken = default)
     {
         using var mime = snapshot.OpenMime();
-        await _graphClient.Me.Messages[draft.Id].PatchAsync(CreateDraftPatch(mime), cancellationToken: cancellationToken).ConfigureAwait(false);
-        await ReconcileDraftAttachmentsAsync(draft.Id, mime, cancellationToken).ConfigureAwait(false);
+        var mailbox = await ResolveMailboxAsync(draft).ConfigureAwait(false);
+        await SendInMailboxAsync(_graphClient.Me.Messages[draft.Id].ToPatchRequestInformation(CreateDraftPatch(mime)), mailbox,
+            Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false);
+        await ReconcileDraftAttachmentsAsync(draft.Id, mailbox, mime, cancellationToken).ConfigureAwait(false);
         return DraftUpdateIdentity.From(draft);
     }
 
     internal static bool SameDraftAttachment(FileAttachment left, FileAttachment right) =>
         left.ContentBytes != null && right.ContentBytes != null && Fingerprint(left) == Fingerprint(right);
 
-    private async Task ReconcileDraftAttachmentsAsync(string messageId, MimeMessage mime, CancellationToken token)
+    private async Task ReconcileDraftAttachmentsAsync(string messageId, string mailbox, MimeMessage mime, CancellationToken token)
     {
         var remaining = mime.ExtractAttachments();
         var existing = new List<Attachment>();
-        var page = await _graphClient.Me.Messages[messageId].Attachments.GetAsync(
-            options => options.QueryParameters.Select = ["id", "name", "contentType", "size", "isInline", "lastModifiedDateTime"], cancellationToken: token).ConfigureAwait(false);
+        var page = await SendInMailboxAsync(_graphClient.Me.Messages[messageId].Attachments.ToGetRequestInformation(
+            options => options.QueryParameters.Select = ["id", "name", "contentType", "size", "isInline", "lastModifiedDateTime"]), mailbox,
+            AttachmentCollectionResponse.CreateFromDiscriminatorValue, token).ConfigureAwait(false);
         while (page != null)
         {
             existing.AddRange(page.Value ?? []);
@@ -80,8 +83,8 @@ public partial class OutlookSynchronizer
             {
                 var full = attachment as FileAttachment;
                 if (full != null && full.ContentBytes == null)
-                    full = await _graphClient.Me.Messages[messageId].Attachments[attachment.Id]
-                        .GetAsync(cancellationToken: token).ConfigureAwait(false) as FileAttachment;
+                    full = await SendInMailboxAsync(_graphClient.Me.Messages[messageId].Attachments[attachment.Id].ToGetRequestInformation(),
+                        mailbox, Attachment.CreateFromDiscriminatorValue, token).ConfigureAwait(false) as FileAttachment;
                 if (full?.ContentBytes != null)
                 {
                     fingerprint = Fingerprint(full);
@@ -93,21 +96,22 @@ public partial class OutlookSynchronizer
             if (match != null) remaining.Remove(match);
             else
             {
-                await _graphClient.Me.Messages[messageId].Attachments[attachment.Id].DeleteAsync(cancellationToken: token).ConfigureAwait(false);
+                await SendNoContentInMailboxAsync(_graphClient.Me.Messages[messageId].Attachments[attachment.Id].ToDeleteRequestInformation(), mailbox, token).ConfigureAwait(false);
                 _draftAttachmentCache.TryRemove(key, out _);
             }
         }
 
         foreach (var attachment in remaining)
-            await UploadDraftAttachmentAsync(messageId, attachment, token).ConfigureAwait(false);
+            await UploadDraftAttachmentAsync(messageId, mailbox, attachment, token).ConfigureAwait(false);
     }
 
-    private async Task UploadDraftAttachmentAsync(string messageId, FileAttachment attachment, CancellationToken token)
+    private async Task UploadDraftAttachmentAsync(string messageId, string mailbox, FileAttachment attachment, CancellationToken token)
     {
         var bytes = attachment.ContentBytes ?? [];
         if (bytes.Length < SimpleAttachmentUploadLimitBytes)
         {
-            await _graphClient.Me.Messages[messageId].Attachments.PostAsync(attachment, cancellationToken: token).ConfigureAwait(false);
+            await SendInMailboxAsync(_graphClient.Me.Messages[messageId].Attachments.ToPostRequestInformation(attachment), mailbox,
+                Attachment.CreateFromDiscriminatorValue, token).ConfigureAwait(false);
             return;
         }
         if (bytes.Length > MaximumUploadSessionAttachmentSizeBytes)
@@ -121,8 +125,17 @@ public partial class OutlookSynchronizer
                 ContentType = attachment.ContentType, ContentId = attachment.ContentId, IsInline = attachment.IsInline
             }
         };
-        var session = await _graphClient.Me.Messages[messageId].Attachments.CreateUploadSession
-            .PostAsync(body, cancellationToken: token).ConfigureAwait(false);
+        UploadSession session;
+        try
+        {
+            session = await SendInMailboxAsync(_graphClient.Me.Messages[messageId].Attachments.CreateUploadSession.ToPostRequestInformation(body),
+                mailbox, UploadSession.CreateFromDiscriminatorValue, token).ConfigureAwait(false);
+        }
+        catch (Microsoft.Kiota.Abstractions.ApiException ex) when (!string.IsNullOrEmpty(mailbox) && ex.ResponseStatusCode == 403)
+        {
+            // Graph refuses delegated upload sessions outside the signed-in user's own mailbox (a known Graph limit).
+            throw new InvalidOperationException(Wino.Core.Domain.Translator.SharedMailbox_LargeAttachmentNotSupported, ex);
+        }
         if (string.IsNullOrEmpty(session?.UploadUrl)) throw new InvalidOperationException("Draft upload session is unavailable.");
 
         try { await UploadAttachmentInChunksAsync(session.UploadUrl, bytes, token).ConfigureAwait(false); }

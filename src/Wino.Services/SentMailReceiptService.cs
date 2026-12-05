@@ -65,7 +65,7 @@ public class SentMailReceiptService(
         if (mailCopy?.AssignedFolder == null || mailCopy.AssignedAccount == null)
             return;
 
-        if (mailCopy.AssignedFolder.SpecialFolderType != SpecialFolderType.Sent)
+        if (mailCopy.AssignedFolder.RoleInMailbox != SpecialFolderType.Sent)
             return;
 
         var isRequested = mailCopy.IsReadReceiptRequested || mimeMessage.HasReadReceiptRequest();

@@ -93,4 +93,7 @@ public interface IPlatformCapabilities
     /// me if no reply. A head turns it on once it has the dialog.
     /// </summary>
     bool MailFollowUp => false;
+
+    /// <summary>The head has the Shared mailboxes page of an account's mail settings. A head turns it on once it has the page.</summary>
+    bool SharedMailboxSettings => false;
 }

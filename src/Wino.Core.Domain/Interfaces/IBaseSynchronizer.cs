@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.SharedMailboxes;
 
 namespace Wino.Core.Domain.Interfaces;
 
@@ -85,4 +87,10 @@ public interface IBaseSynchronizer
     /// </summary>
     /// <returns>Profile information model that holds the values.</returns>
     Task<ProfileInformation> GetProfileInformationAsync();
+
+    /// <summary>
+    /// Asks the server whether the signed-in user can open the mailbox at <paramref name="address"/>, and where its
+    /// folders start. Changes nothing. Providers without shared mailboxes answer <see cref="SharedMailboxProbeStatus.NotSupported"/>.
+    /// </summary>
+    Task<SharedMailboxProbeResult> ProbeSharedMailboxAsync(string address, CancellationToken cancellationToken);
 }

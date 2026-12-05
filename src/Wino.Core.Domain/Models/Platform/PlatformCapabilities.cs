@@ -34,4 +34,5 @@ public sealed record PlatformCapabilities(
     bool AppLock = false,
     bool FlaggedMailTaskView = false,
     bool MailTriage = false,
-    bool MailFollowUp = false) : IPlatformCapabilities;
+    bool MailFollowUp = false,
+    bool SharedMailboxSettings = false) : IPlatformCapabilities;

@@ -1,0 +1,210 @@
+﻿<viewsAbstract:SharedMailboxesPageAbstract
+    x:Class="Wino.Mail.WinUI.Views.Settings.SharedMailboxesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:data="using:Wino.Mail.ViewModels.Data"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
+    xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <DataTemplate x:Key="SharedMailboxRowTemplate" x:DataType="data:SharedMailboxItem">
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="{x:Bind RowAutomationId}"
+                AutomationProperties.Name="{x:Bind RowAutomationName}"
+                Description="{x:Bind Address}"
+                Header="{x:Bind DisplayName}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="People" />
+                </controls:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button
+                        AutomationProperties.AutomationId="SharedMailboxRenameButton"
+                        AutomationProperties.Name="{x:Bind RenameAutomationName}"
+                        Click="RenameMailbox_Click"
+                        Style="{ThemeResource SubtleButtonStyle}"
+                        Tag="{x:Bind}"
+                        ToolTipService.ToolTip="{x:Bind domain:Translator.FolderOperation_Rename, Mode=OneTime}">
+                        <coreControls:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="16"
+                            Icon="Rename" />
+                    </Button>
+                    <Button
+                        AutomationProperties.AutomationId="SharedMailboxRemoveButton"
+                        AutomationProperties.Name="{x:Bind RemoveAutomationName}"
+                        Click="RemoveMailbox_Click"
+                        Content="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}"
+                        Tag="{x:Bind}" />
+                </StackPanel>
+            </controls:SettingsCard>
+        </DataTemplate>
+    </Page.Resources>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel
+            MaxWidth="1000"
+            Padding="24,16,24,40"
+            HorizontalAlignment="Stretch"
+            Spacing="{StaticResource SettingsCardSpacing}">
+
+            <!--  What a shared mailbox is, why the address is typed, and what it does not get. Dismissible once read.  -->
+            <InfoBar
+                Title="{x:Bind domain:Translator.SharedMailboxes_Info_Title, Mode=OneTime}"
+                AutomationProperties.AutomationId="SharedMailboxesInfoBar"
+                IsClosable="True"
+                IsOpen="True"
+                Message="{x:Bind domain:Translator.SharedMailboxes_Info_Message, Mode=OneTime}"
+                Severity="Informational" />
+
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+                Text="{x:Bind domain:Translator.SharedMailboxes_AddHeader, Mode=OneTime}" />
+
+            <Grid
+                Padding="16"
+                AutomationProperties.AutomationId="SharedMailboxesAddForm"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                ColumnSpacing="12"
+                CornerRadius="{ThemeResource ControlCornerRadius}"
+                RowSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBox
+                    x:Name="AddressTextBox"
+                    AutomationProperties.AutomationId="SharedMailboxesAddressTextBox"
+                    Header="{x:Bind domain:Translator.SharedMailboxes_AddressHeader, Mode=OneTime}"
+                    InputScope="EmailSmtpAddress"
+                    IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                    IsSpellCheckEnabled="False"
+                    KeyDown="FormTextBox_KeyDown"
+                    PlaceholderText="{x:Bind domain:Translator.SharedMailboxes_AddressPlaceholder, Mode=OneTime}"
+                    Text="{x:Bind ViewModel.Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBox
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="SharedMailboxesNameTextBox"
+                    Header="{x:Bind domain:Translator.SharedMailboxes_NameHeader, Mode=OneTime}"
+                    IsEnabled="{x:Bind ViewModel.IsFormEnabled, Mode=OneWay}"
+                    KeyDown="FormTextBox_KeyDown"
+                    PlaceholderText="{x:Bind domain:Translator.SharedMailboxes_NamePlaceholder, Mode=OneTime}"
+                    Text="{x:Bind ViewModel.DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                <StackPanel
+                    Grid.Row="1"
+                    Grid.ColumnSpan="2"
+                    Orientation="Horizontal"
+                    Spacing="12">
+                    <Button
+                        AutomationProperties.AutomationId="SharedMailboxesAddButton"
+                        Command="{x:Bind ViewModel.AddCommand}"
+                        Style="{ThemeResource AccentButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <coreControls:WinoFontIcon
+                                VerticalAlignment="Center"
+                                FontSize="14"
+                                Icon="Add" />
+                            <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.Buttons_Add, Mode=OneTime}" />
+                        </StackPanel>
+                    </Button>
+
+                    <!--  The check asks the server, so it says what it is doing while the form waits.  -->
+                    <StackPanel
+                        x:Name="CheckingPanel"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind ViewModel.IsAdding, Mode=OneWay}"
+                        AutomationProperties.AutomationId="SharedMailboxesCheckingText"
+                        AutomationProperties.LiveSetting="Polite"
+                        AutomationProperties.Name="{x:Bind domain:Translator.SharedMailboxes_Checking, Mode=OneTime}"
+                        Orientation="Horizontal"
+                        Spacing="10">
+                        <ProgressRing
+                            Width="16"
+                            Height="16"
+                            IsActive="True" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.SharedMailboxes_Checking, Mode=OneTime}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <!--  A failed add belongs next to the form it came from.  -->
+            <InfoBar
+                Title="{x:Bind domain:Translator.SharedMailboxes_AddErrorTitle, Mode=OneTime}"
+                AutomationProperties.AutomationId="SharedMailboxesAddErrorInfoBar"
+                AutomationProperties.LiveSetting="Assertive"
+                IsClosable="True"
+                IsOpen="{x:Bind ViewModel.HasAddError, Mode=OneWay}"
+                Message="{x:Bind ViewModel.AddError, Mode=OneWay}"
+                Severity="Error" />
+
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+                Text="{x:Bind domain:Translator.SharedMailboxes_ListHeader, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasMailboxes, Mode=OneWay}" />
+
+            <StackPanel
+                Orientation="Horizontal"
+                Spacing="10"
+                Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}">
+                <ProgressRing
+                    Width="16"
+                    Height="16"
+                    IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+                <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.SharedMailboxes_Loading, Mode=OneTime}" />
+            </StackPanel>
+
+            <ItemsRepeater
+                AutomationProperties.AutomationId="SharedMailboxesList"
+                ItemTemplate="{StaticResource SharedMailboxRowTemplate}"
+                ItemsSource="{x:Bind ViewModel.Mailboxes, Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <StackLayout Spacing="2" />
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+
+            <Border
+                Padding="24"
+                AutomationProperties.AutomationId="SharedMailboxesEmptyState"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="{ThemeResource ControlCornerRadius}"
+                Visibility="{x:Bind ViewModel.IsEmptyStateVisible, Mode=OneWay}">
+                <StackPanel HorizontalAlignment="Center" Spacing="8">
+                    <coreControls:WinoFontIcon
+                        HorizontalAlignment="Center"
+                        FontSize="24"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Icon="People" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Style="{ThemeResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.SharedMailboxes_Empty_Title, Mode=OneTime}" />
+                    <TextBlock
+                        MaxWidth="440"
+                        HorizontalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{ThemeResource CaptionTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.SharedMailboxes_Empty_Description, Mode=OneTime}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</viewsAbstract:SharedMailboxesPageAbstract>

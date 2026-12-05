@@ -22,6 +22,7 @@ using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.Synchronization;
 using Wino.Core.Domain.Models.Tasks;
@@ -181,6 +182,18 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         await HandleDialogPresentationAsync(dialog);
 
         return dialog.SelectedUntilUtc;
+    }
+
+    public async Task<ColorPickerResult> ShowColorPickerDialogAsync(string title, IReadOnlyList<ColorPickerOption> colors, string? selectedColorHex)
+    {
+        var dialog = new ColorPickerDialog(title, colors, selectedColorHex)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
     }
 
     public async Task<DateTime?> ShowSendLaterDialogAsync()

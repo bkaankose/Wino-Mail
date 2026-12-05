@@ -125,6 +125,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
     private readonly ISynchronizationManager _synchronizationManager;
     private readonly IMailTransferService _mailTransferService;
+    private readonly ISharedMailboxService _sharedMailboxService;
 
     public MailAppShellViewModel(IMessenger messenger, ISynchronizationManager synchronizationManager, IMailDialogService dialogService,
                              INavigationService navigationService,
@@ -149,8 +150,10 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
                              IConfigurationService configurationService,
                              IAccountReauthenticationService accountReauthenticationService,
                              IMailTransferService mailTransferService,
+                             ISharedMailboxService sharedMailboxService,
                              IMailSnoozeService snoozeService = null) : base(messenger)
     {
+        _sharedMailboxService = sharedMailboxService;
         _snoozeService = snoozeService;
         _synchronizationManager = synchronizationManager;
         _mailTransferService = mailTransferService;
@@ -197,7 +200,13 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
     public IEnumerable<FolderOperationMenuItem> GetFolderContextMenuActions(IBaseFolderMenuItem folder)
     {
-        if (folder == null || folder.SpecialFolderType == SpecialFolderType.Category || folder.SpecialFolderType == SpecialFolderType.More || !folder.IsSelectable)
+        if (folder == null || folder.SpecialFolderType == SpecialFolderType.Category || folder.SpecialFolderType == SpecialFolderType.More)
+            return default;
+
+        if (GetSharedMailboxContainer(folder) is { } container)
+            return _contextMenuItemService.GetSharedMailboxContextMenuActions(container.IsSticky, PlatformCapabilities.SharedMailboxSettings);
+
+        if (!folder.IsSelectable)
             return default;
 
         // A shared folder offers what its known rights allow (RFC 4314: x renames and deletes, k creates subfolders).
@@ -208,6 +217,13 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
         return _contextMenuItemService.GetFolderContextMenuActions(folder.IsSticky, folder.IsSystemFolder, canRenameAndDelete, canCreateSubFolder, canEmpty);
     }
+
+    /// <summary>The container of a shared mailbox added to the account, when the menu item is that mailbox's node.</summary>
+    private static MailItemFolder GetSharedMailboxContainer(IBaseFolderMenuItem folder)
+        => folder is IFolderMenuItem
+           && folder.HandlingFolders?.FirstOrDefault() is MailItemFolder { IsSharedMailboxContainer: true } container
+            ? container
+            : null;
 
     private async Task CreateFooterItemsAsync(bool showNotification = false)
     {
@@ -930,6 +946,13 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         if (folderMenuItem == null)
             return;
 
+        // The node of a shared mailbox is the mailbox, not a folder: its actions never reach the generic folder requests.
+        if (GetSharedMailboxContainer(folderMenuItem) is { } container)
+        {
+            await PerformSharedMailboxOperationAsync(operation, container);
+            return;
+        }
+
         // Ask confirmation for cleaning up the folder.
         if (operation == FolderOperation.Empty)
         {
@@ -953,6 +976,80 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         {
             Messenger.Send(new AccountsMenuRefreshRequested(true));
         }
+    }
+
+    private async Task PerformSharedMailboxOperationAsync(FolderOperation operation, MailItemFolder container)
+    {
+        try
+        {
+            switch (operation)
+            {
+                case FolderOperation.Pin:
+                case FolderOperation.Unpin:
+                    var pinResult = await _requestCoordinator.ExecuteFolderOperationAsync(new FolderOperationPreperationRequest(operation, container));
+                    if (pinResult.Error == null)
+                        Messenger.Send(new AccountsMenuRefreshRequested(true));
+                    break;
+                case FolderOperation.CreateSubFolder:
+                    await _requestCoordinator.ExecuteFolderOperationAsync(new FolderOperationPreperationRequest(operation, container));
+                    break;
+                case FolderOperation.Rename:
+                    await RenameSharedMailboxAsync(container);
+                    break;
+                case FolderOperation.MarkAllAsRead:
+                    var inbox = await _folderService.GetSpecialFolderInMailboxAsync(container, SpecialFolderType.Inbox);
+                    if (inbox == null)
+                    {
+                        Log.Warning("Mark all as read skipped a shared mailbox of account {AccountId}: it has no Inbox yet.", container.MailAccountId);
+                        return;
+                    }
+
+                    await _requestCoordinator.ExecuteFolderOperationAsync(new FolderOperationPreperationRequest(FolderOperation.MarkAllAsRead, inbox));
+                    break;
+                case FolderOperation.ManageSharedMailbox when PlatformCapabilities.SharedMailboxSettings:
+                    var owner = await _accountService.GetAccountAsync(container.MailAccountId);
+                    if (owner == null)
+                        return;
+
+                    NavigationService.ChangeApplicationMode(WinoApplicationMode.Settings, new ShellModeActivationContext
+                    {
+                        Parameter = new SettingsPageActivationContext(
+                            WinoPage.SharedMailboxesPage,
+                            Common.SettingsPageViewModel.CreateAccountPageRoute(owner, Translator.SharedMailboxes_Title, WinoPage.SharedMailboxesPage, AccountDetailsTab.Mail)),
+                        SuppressStartupFlows = true
+                    });
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Shared mailbox action {Operation} failed for account {AccountId}.", operation, container.MailAccountId);
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, ex.Message, InfoBarMessageType.Error);
+        }
+    }
+
+    /// <summary>Renames the mailbox on this device only; the server's folders keep their names.</summary>
+    private async Task RenameSharedMailboxAsync(MailItemFolder container)
+    {
+        var mailboxes = await _sharedMailboxService.GetSharedMailboxesAsync(container.MailAccountId);
+        var mailbox = mailboxes.Find(item => string.Equals(item.Address?.Trim(), container.MailboxAddress.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (mailbox == null)
+        {
+            Log.Warning("Rename skipped a shared mailbox node of account {AccountId}: its mailbox is not stored.", container.MailAccountId);
+            return;
+        }
+
+        var currentName = string.IsNullOrWhiteSpace(mailbox.DisplayName) ? container.ResolvedDisplayName : mailbox.DisplayName;
+        var newName = await _dialogService.ShowTextInputDialogAsync(currentName,
+                                                                    Translator.SharedMailboxes_RenameTitle,
+                                                                    Translator.SharedMailboxes_RenameDescription,
+                                                                    Translator.Buttons_Save);
+
+        if (string.IsNullOrWhiteSpace(newName) || string.Equals(newName.Trim(), currentName, StringComparison.Ordinal))
+            return;
+
+        await _sharedMailboxService.RenameSharedMailboxAsync(mailbox.Id, newName.Trim());
     }
 
     public async Task MarkAccountInboxesAsReadAsync(IAccountMenuItem accountMenuItem)

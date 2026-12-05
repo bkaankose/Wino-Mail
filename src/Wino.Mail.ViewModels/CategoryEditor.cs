@@ -31,6 +31,7 @@ public sealed class CategoryEditor
     private readonly IWinoRequestDelegator _requestDelegator;
     private readonly IAppLockService _appLockService;
     private readonly IMailProviderRegistry _providers;
+    private readonly IFolderService _folderService;
 
     public CategoryEditor(
         IMailCategoryService categoryService,
@@ -38,7 +39,8 @@ public sealed class CategoryEditor
         IMailDialogService dialogService,
         IWinoRequestDelegator requestDelegator,
         IAppLockService appLockService,
-        IMailProviderRegistry providers)
+        IMailProviderRegistry providers,
+        IFolderService folderService = null)
     {
         _categoryService = categoryService;
         _contactService = contactService;
@@ -46,6 +48,7 @@ public sealed class CategoryEditor
         _requestDelegator = requestDelegator;
         _appLockService = appLockService;
         _providers = providers ?? throw new ArgumentNullException(nameof(providers));
+        _folderService = folderService;
     }
 
     // A category is stored before its requests are queued, so the lock is checked before anything is stored.
@@ -210,6 +213,7 @@ public sealed class CategoryEditor
 
         var mailCopies = await _categoryService.GetMailCopiesForCategoryAsync(category.Id);
         var affectedMessages = new List<MailCategoryMessageUpdateTarget>();
+        var mailboxByFolder = new Dictionary<Guid, string>();
 
         foreach (var mailCopy in mailCopies.Where(mail => !string.IsNullOrWhiteSpace(mail.Id)))
         {
@@ -217,9 +221,26 @@ public sealed class CategoryEditor
                 .Where(name => removedName is null || !string.Equals(name, removedName, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            affectedMessages.Add(new MailCategoryMessageUpdateTarget(mailCopy.Id, categoryNames));
+            affectedMessages.Add(new MailCategoryMessageUpdateTarget(
+                mailCopy.Id,
+                categoryNames,
+                await GetMailboxAddressAsync(mailCopy.FolderId, mailboxByFolder)));
         }
 
         return affectedMessages;
+    }
+
+    private async Task<string> GetMailboxAddressAsync(Guid folderId, Dictionary<Guid, string> mailboxByFolder)
+    {
+        if (_folderService is null)
+            return null;
+
+        if (!mailboxByFolder.TryGetValue(folderId, out var mailboxAddress))
+        {
+            mailboxAddress = (await _folderService.GetFolderAsync(folderId))?.MailboxAddress;
+            mailboxByFolder[folderId] = mailboxAddress;
+        }
+
+        return mailboxAddress;
     }
 }

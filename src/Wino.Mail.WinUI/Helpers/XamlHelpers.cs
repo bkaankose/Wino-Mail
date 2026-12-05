@@ -20,6 +20,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.Controls.AccountIcon;
@@ -880,9 +881,14 @@ public static class XamlHelpers
 
     public static WinoIconGlyph GetSpecialFolderPathIconGeometry(SpecialFolderType specialFolderType) => SpecialFolderGlyphs.GetGlyph(specialFolderType);
 
-    /// <summary>A folder row's glyph, with the shared glyphs for folders outside the personal namespace.</summary>
-    public static WinoIconGlyph GetFolderGlyph(SpecialFolderType specialFolderType, MailFolderScope scope, bool isContainer, bool isSharedOwnerNode)
-        => SpecialFolderGlyphs.GetGlyph(specialFolderType, scope, isContainer || isSharedOwnerNode);
+    /// <summary>
+    /// A folder row's glyph, with the shared glyphs for folders outside the personal namespace and the role glyphs for
+    /// the Inbox, Sent and other role folders of a shared mailbox.
+    /// </summary>
+    public static WinoIconGlyph GetFolderGlyph(SpecialFolderType specialFolderType, MailFolderScope scope, bool isContainer, bool isSharedOwnerNode, bool isInSharedMailbox, SpecialFolderType roleInMailbox)
+        => SpecialFolderGlyphs.GetGlyph(specialFolderType, scope, isContainer || isSharedOwnerNode, isInSharedMailbox ? roleInMailbox : SpecialFolderType.Other);
+
+    public static WinoIconGlyph GetFolderGlyph(IMailItemFolder folder) => SpecialFolderGlyphs.GetGlyph(folder);
 
 
     public static WinoIconGlyph GetProviderIcon(MailProviderType providerType, SpecialImapProvider specialImapProvider)

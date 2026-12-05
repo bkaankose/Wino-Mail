@@ -37,6 +37,15 @@ public sealed partial class FolderCustomizationPage : FolderCustomizationPageAbs
     }
 
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    private async void Color_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: FolderCustomizationItemViewModel item })
+        {
+            await ViewModel.ChooseFolderColorAsync(item);
+        }
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     private async void HideToggle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement element && element.DataContext is FolderCustomizationItemViewModel item)

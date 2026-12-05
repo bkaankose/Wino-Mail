@@ -138,6 +138,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<AccountGroupDetailsPageViewModel>();
         services.AddTransient<FolderCustomizationPageViewModel>();
         services.AddTransient<AliasManagementPageViewModel>();
+        services.AddTransient<SharedMailboxesPageViewModel>();
         services.AddTransient<MailCategoryManagementPageViewModel>();
         services.AddTransient<SignatureManagementPageViewModel>();
         services.AddTransient<SignatureAndEncryptionPageViewModel>();

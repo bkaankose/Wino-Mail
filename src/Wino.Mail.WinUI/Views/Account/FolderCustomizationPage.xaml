@@ -28,6 +28,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <coreControls:WinoFontIcon
@@ -43,16 +44,45 @@
                     VerticalAlignment="Center"
                     FontFamily="{ThemeResource WinoIconFontFamily}"
                     FontSize="18"
-                    Icon="{x:Bind winuiHelpers:XamlHelpers.GetFolderGlyph(SpecialFolderType, Scope, IsContainer, IsSharedOwnerNode)}" />
+                    Icon="{x:Bind winuiHelpers:XamlHelpers.GetFolderGlyph(SpecialFolderType, Scope, IsContainer, IsSharedOwnerNode, IsInSharedMailbox, RoleInMailbox)}" />
 
-                <TextBlock
-                    Grid.Column="2"
-                    VerticalAlignment="Center"
-                    Text="{x:Bind FolderName, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis" />
+                <Grid Grid.Column="2" VerticalAlignment="Center">
+                    <!--  The folder's local color as the folder list draws it: a chip behind the name.  -->
+                    <Border
+                        Padding="4,0"
+                        HorizontalAlignment="Left"
+                        Background="{x:Bind winuiHelpers:XamlHelpers.GetCategoryChipBackgroundBrush(BackgroundColorHex), Mode=OneWay}"
+                        CornerRadius="3"
+                        Visibility="{x:Bind HasColor, Mode=OneWay}">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{x:Bind winuiHelpers:XamlHelpers.GetCategoryChipTextBrush(TextColorHex, BackgroundColorHex), Mode=OneWay}"
+                            Text="{x:Bind FolderName, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Border>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Text="{x:Bind FolderName, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(HasColor), Mode=OneWay}" />
+                </Grid>
 
                 <Button
                     Grid.Column="3"
+                    AutomationProperties.AutomationId="FolderCustomizationPageColorButton"
+                    AutomationProperties.Name="{x:Bind ColorAutomationName, Mode=OneWay}"
+                    Click="Color_Click"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.FolderCustomization_Color}"
+                    Visibility="{x:Bind CanChangeColor}">
+                    <coreControls:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="16"
+                        Icon="Color" />
+                </Button>
+
+                <Button
+                    Grid.Column="4"
                     AutomationProperties.AutomationId="FolderCustomizationPageRenameButton"
                     AutomationProperties.Name="{x:Bind domain:Translator.FolderOperation_Rename}"
                     Click="Rename_Click"
@@ -66,7 +96,7 @@
                 </Button>
 
                 <ToggleButton
-                    Grid.Column="4"
+                    Grid.Column="5"
                     AutomationProperties.AutomationId="FolderCustomizationPageToggleButton"
                     AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.ConditionalString(IsHidden, domain:Translator.FolderCustomization_Show, domain:Translator.FolderCustomization_Hide), Mode=OneWay}"
                     Click="HideToggle_Click"
@@ -80,13 +110,13 @@
                 </ToggleButton>
 
                 <Button
-                    Grid.Column="5"
+                    Grid.Column="6"
                     AutomationProperties.AutomationId="FolderCustomizationPageButton"
                     AutomationProperties.Name="{x:Bind domain:Translator.FolderCustomization_Pin}"
                     Click="PinToggle_Click"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.FolderCustomization_Pin}"
-                    Visibility="{x:Bind CanPinAndRename}">
+                    Visibility="{x:Bind CanPin}">
                     <coreControls:WinoFontIcon
                         FontFamily="{ThemeResource WinoIconFontFamily}"
                         FontSize="16"

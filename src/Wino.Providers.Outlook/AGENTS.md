@@ -17,9 +17,19 @@ Outlook and Microsoft 365 mailboxes over Microsoft Graph: the synchronizer for m
 - `MsalLogForwarding` stays in `Wino.Authentication`, because the platform sign-in hosts use it. The interactive part of sign-in is each platform's `IOutlookAuthenticationHost`.
 - Keep JSON source-generated; the Windows app is Native AOT.
 
+## Shared mailboxes
+
+Other mailboxes the user can open are added to the account by address (`SharedMailbox`) and stored as folders with `MailboxAddress` set. Graph reaches them only as `/users/{address}/...`.
+
+- **Every mail and mail folder request goes through the route.** Build it with the `Me` request builders and pass it through `OutlookMailboxRoute.ToMailbox` (or `InMailbox`, `SendInMailboxAsync`, `SendStreamInMailboxAsync`, `SendNoContentInMailboxAsync` in the synchronizer) with the address of the folder the request concerns (`MailboxOf(folder)` or `MailboxOf(mail)`). A null address leaves the request exactly as it was. Never send an id from a shared mailbox to `/me`: Exchange answers with a foreign-mailbox error, and the own-mailbox cleanup for that error must never see a shared folder.
+- **Never routed:** profile, photo, aliases, master categories, `inferenceClassification` overrides, Focused Inbox moves, `sendMail`, automatic replies, mail rules, calendar, contacts, To Do and the push relay. Graph cannot reach another mailbox's categories, settings or rules, and cannot list which mailboxes the user may open.
+- **No push.** Delegated subscriptions do not work on another mailbox, so shared mailboxes are polled with delta: their folder tree after the account's own folders on every synchronization (`SynchronizeSharedMailboxFoldersAsync`), their Inbox with the account's Inbox, every enabled folder on a full synchronization.
+- **Lost access is not a sign-in failure.** A 403 or 404 from a shared mailbox never reaches the error handlers, which flag the account for a new sign-in on a 403. The mailbox keeps its local data, is logged when its state changes, and is skipped for the rest of the round.
+- **Drafts.** A reply, reply all or forward of shared mail is drafted in that mailbox's Drafts and created, updated, sent and deleted there. A new mail always starts in the signed-in mailbox, also when it is sent from a shared mailbox's address. Graph refuses `createUploadSession` for attachments outside the signed-in mailbox with delegated permissions, so a large attachment on a shared draft fails the send with `SharedMailbox_LargeAttachmentNotSupported`.
+
 ## Running a change
 
-No Outlook test mailbox is set up yet, so a full synchronization cannot run from a script. Until one exists:
+Scripts cannot sign in to an Outlook mailbox unattended, so a full synchronization cannot run from a script. The owner signs in to a real Exchange Online mailbox in the app for a live check. From a script:
 
 - Check how a request is built without a token. The synchronizer's request builders can be called from a script through [Wino.Hosting](../Wino.Hosting/AGENTS.md): build the request before and after your change and compare the URL, headers and body.
 - Check response handling by parsing a Graph-shaped JSON document through the same mapping code the synchronizer uses.

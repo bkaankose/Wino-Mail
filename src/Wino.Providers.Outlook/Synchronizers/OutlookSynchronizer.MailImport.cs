@@ -35,6 +35,10 @@ public partial class OutlookSynchronizer
         if (_mailImportTokenProvider is null)
             throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, GetType()));
 
+        // The IMAP sign-in opens the signed-in user's own mailbox, so a shared mailbox's folder is never found there.
+        if (package.TargetFolder?.IsInSharedMailbox == true)
+            throw new InvalidMoveTargetException(InvalidMoveTargetReason.CrossAccountNotSupported);
+
         var token = await _mailImportTokenProvider.GetMailImportTokenAsync(Account, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrEmpty(token))
             throw new MailImportUnavailableException(MailImportUnavailableReason.AuthorizationRequired, "The account has not granted Exchange Online IMAP access.");

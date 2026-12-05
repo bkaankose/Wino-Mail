@@ -79,5 +79,6 @@ public enum WinoPage
     AccountToDoSettingsPage,
     AccountSignInPage,
     AccountTroubleshootingPage,
-    AutomaticRepliesPage
+    AutomaticRepliesPage,
+    SharedMailboxesPage
 }

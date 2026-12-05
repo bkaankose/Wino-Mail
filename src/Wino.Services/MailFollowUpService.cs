@@ -288,7 +288,7 @@ public sealed class MailFollowUpService : BaseDatabaseService, IMailFollowUpServ
         var accountId = MailConversationIdentity.AccountId(mail);
         if (accountId == Guid.Empty || !HasRowsFor(accountId)) return;
 
-        var folderType = mail.AssignedFolder?.SpecialFolderType;
+        var folderType = mail.AssignedFolder?.RoleInMailbox;
         if (mail.IsDraft || folderType is SpecialFolderType.Draft or SpecialFolderType.Deleted or SpecialFolderType.Junk) return;
 
         await _changeLock.WaitAsync().ConfigureAwait(false);

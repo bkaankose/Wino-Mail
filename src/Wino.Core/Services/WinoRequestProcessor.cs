@@ -154,7 +154,7 @@ public class WinoRequestProcessor : IWinoRequestProcessor
     /// Drafts are left out because they are always removed without the permanent delete confirmation.
     /// </summary>
     public static bool DeletesPermanently(MailCopy mailItem)
-        => mailItem?.AssignedFolder?.SpecialFolderType == SpecialFolderType.Deleted && !mailItem.IsDraft;
+        => mailItem?.AssignedFolder?.RoleInMailbox == SpecialFolderType.Deleted && !mailItem.IsDraft;
 
     private List<IMailActionRequest> PrependMarkAsReadForTrashMoves(List<IMailActionRequest> requests)
     {
@@ -165,7 +165,7 @@ public class WinoRequestProcessor : IWinoRequestProcessor
         // server before the move. All marks go first to keep each operation in a single batch.
         var markAsReadRequests = requests
             .OfType<MoveRequest>()
-            .Where(request => request.ToFolder?.SpecialFolderType == SpecialFolderType.Deleted && !request.Item.IsRead)
+            .Where(request => request.ToFolder?.RoleInMailbox == SpecialFolderType.Deleted && !request.Item.IsRead)
             .Select(request => (IMailActionRequest)new MarkReadRequest(request.Item, true))
             .ToList();
 
@@ -191,6 +191,10 @@ public class WinoRequestProcessor : IWinoRequestProcessor
 
         if (hasInvalidSource)
             throw new InvalidMoveTargetException(InvalidMoveTargetReason.NonMoveTarget);
+
+        // A server moves mail only inside one mailbox, so a shared mailbox's mail stays in that mailbox.
+        if (mailItems.Any(mailItem => !MailItemFolder.AreInSameMailbox(mailItem.AssignedFolder, moveTargetFolder)))
+            throw new InvalidMoveTargetException(InvalidMoveTargetReason.CrossMailbox);
     }
 
     private async Task<IMailActionRequest> GetSingleRequestAsync(MailCopy mailItem, MailOperation action, IMailItemFolder moveTargetStructure, bool shouldToggleActions)
@@ -258,7 +262,7 @@ public class WinoRequestProcessor : IWinoRequestProcessor
 
             if (traits.ArchiveRequiresArchiveFolder)
             {
-                archiveFolder = await _folderService.GetSpecialFolderByAccountIdAsync(mailItem.AssignedAccount.Id, SpecialFolderType.Archive)
+                archiveFolder = await _folderService.GetSpecialFolderInMailboxAsync(mailItem.AssignedFolder, SpecialFolderType.Archive)
                 ?? throw new UnavailableSpecialFolderException(SpecialFolderType.Archive, mailItem.AssignedAccount.Id);
             }
 
@@ -266,7 +270,7 @@ public class WinoRequestProcessor : IWinoRequestProcessor
         }
         else if (action == MailOperation.MarkAsNotJunk)
         {
-            var inboxFolder = await _folderService.GetSpecialFolderByAccountIdAsync(mailItem.AssignedAccount.Id, SpecialFolderType.Inbox)
+            var inboxFolder = await _folderService.GetSpecialFolderInMailboxAsync(mailItem.AssignedFolder, SpecialFolderType.Inbox)
                 ?? throw new UnavailableSpecialFolderException(SpecialFolderType.Inbox, mailItem.AssignedAccount.Id);
 
             if (traits.MovesJunkAsFolderMove)
@@ -276,21 +280,21 @@ public class WinoRequestProcessor : IWinoRequestProcessor
         }
         else if (action == MailOperation.UnArchive)
         {
-            var inboxFolder = await _folderService.GetSpecialFolderByAccountIdAsync(mailItem.AssignedAccount.Id, SpecialFolderType.Inbox)
+            var inboxFolder = await _folderService.GetSpecialFolderInMailboxAsync(mailItem.AssignedFolder, SpecialFolderType.Inbox)
                 ?? throw new UnavailableSpecialFolderException(SpecialFolderType.Inbox, mailItem.AssignedAccount.Id);
 
             return new ArchiveRequest(false, mailItem, mailItem.AssignedFolder, inboxFolder);
         }
         else if (action == MailOperation.SoftDelete)
         {
-            var trashFolder = await _folderService.GetSpecialFolderByAccountIdAsync(mailItem.AssignedAccount.Id, SpecialFolderType.Deleted)
+            var trashFolder = await _folderService.GetSpecialFolderInMailboxAsync(mailItem.AssignedFolder, SpecialFolderType.Deleted)
                 ?? throw new UnavailableSpecialFolderException(SpecialFolderType.Deleted, mailItem.AssignedAccount.Id);
 
             return new MoveRequest(mailItem, mailItem.AssignedFolder, trashFolder);
         }
         else if (action == MailOperation.MoveToJunk)
         {
-            var junkFolder = await _folderService.GetSpecialFolderByAccountIdAsync(mailItem.AssignedAccount.Id, SpecialFolderType.Junk)
+            var junkFolder = await _folderService.GetSpecialFolderInMailboxAsync(mailItem.AssignedFolder, SpecialFolderType.Junk)
                 ?? throw new UnavailableSpecialFolderException(SpecialFolderType.Junk, mailItem.AssignedAccount.Id);
 
             if (traits.MovesJunkAsFolderMove)
@@ -324,8 +328,10 @@ public class WinoRequestProcessor : IWinoRequestProcessor
         var folder = request.Folder;
         var operation = request.Action;
 
-        // A container only groups a shared tree; it has no mail and cannot be changed on the server.
-        if (folder.IsContainer)
+        // A container only groups a shared tree; it has no mail and cannot be changed on the server. The container of a
+        // shared mailbox added to the account is that mailbox's folder root: it can be pinned locally, and a folder
+        // created under it is a top-level folder of the mailbox.
+        if (folder.IsContainer && !(folder.IsSharedMailboxContainer && operation is FolderOperation.Pin or FolderOperation.Unpin or FolderOperation.CreateSubFolder))
             return default;
 
         switch (request.Action)

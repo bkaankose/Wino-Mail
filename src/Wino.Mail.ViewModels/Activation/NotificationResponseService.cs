@@ -326,7 +326,11 @@ public sealed partial class NotificationResponseService(
         MailAccount? account = await mailService.GetMailAccountByUniqueIdAsync(mailUniqueId) ?? mailItem.AssignedAccount;
         if (account is null) return null;
 
-        if (await folderService.GetSpecialFolderByAccountIdAsync(account.Id, SpecialFolderType.Draft) is null)
+        var draftFolder = mailItem.AssignedFolder is { MailAccountId: var folderAccountId } sourceFolder && folderAccountId == account.Id
+            ? await folderService.GetSpecialFolderInMailboxAsync(sourceFolder, SpecialFolderType.Draft)
+            : await folderService.GetSpecialFolderByAccountIdAsync(account.Id, SpecialFolderType.Draft);
+
+        if (draftFolder is null)
         {
             _logger.Information("Notification compose: the draft folder of account {Id} is missing.", account.Id);
             return null;
@@ -432,7 +436,9 @@ public sealed partial class NotificationResponseService(
             (draft, var base64) = await CreateDraftAsync(source, MailOperation.Reply, text);
 
             var alias = await ResolveSendingAliasAsync(source.Account.Id, base64);
-            MailItemFolder? sentFolder = await folderService.GetSpecialFolderByAccountIdAsync(source.Account.Id, SpecialFolderType.Sent);
+            MailItemFolder? sentFolder = draft.AssignedFolder is { } draftFolder
+                ? await folderService.GetSpecialFolderInMailboxAsync(draftFolder, SpecialFolderType.Sent)
+                : await folderService.GetSpecialFolderByAccountIdAsync(source.Account.Id, SpecialFolderType.Sent);
 
             if (alias is not null && sentFolder is not null && draft.AssignedFolder is not null)
             {

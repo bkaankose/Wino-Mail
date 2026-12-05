@@ -14,6 +14,7 @@ using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.Tasks;
 
@@ -235,4 +236,13 @@ public interface IMailDialogService : IDialogServiceBase
 
     /// <summary>Asks for a new size of the selected picture in CSS pixels. Null when the user cancelled.</summary>
     Task<PictureSize?> ShowPictureResizeDialogAsync(PictureSize currentSize) => Task.FromResult<PictureSize?>(null);
+
+    /// <summary>
+    /// Lets the user pick one of <paramref name="colors"/> or clear the color. A head without the dialog cancels,
+    /// and the color stays as it is.
+    /// </summary>
+    /// <param name="selectedColorHex">The current color, shown as selected when it is in the list.</param>
+    /// <returns>The picked option's <see cref="ColorPickerOption.ColorHex"/>, a reset, or a cancellation.</returns>
+    Task<ColorPickerResult> ShowColorPickerDialogAsync(string title, IReadOnlyList<ColorPickerOption> colors, string? selectedColorHex)
+        => Task.FromResult(ColorPickerResult.Cancelled);
 }

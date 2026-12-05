@@ -525,7 +525,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                 await ExecuteUIThread(() => DraftUpdateIdentity.From(currentDraft).Apply(CurrentMailDraftItem.MailCopy));
 
             var assignedAccount = CurrentMailDraftItem.MailCopy.AssignedAccount;
-            var sentFolder = await _folderService.GetSpecialFolderByAccountIdAsync(assignedAccount.Id, SpecialFolderType.Sent);
+            var sentFolder = CurrentMailDraftItem.MailCopy.AssignedFolder is { } draftFolder
+                ? await _folderService.GetSpecialFolderInMailboxAsync(draftFolder, SpecialFolderType.Sent)
+                : await _folderService.GetSpecialFolderByAccountIdAsync(assignedAccount.Id, SpecialFolderType.Sent);
 
             if (shouldSign || shouldEncrypt)
             {
@@ -1258,7 +1260,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         try
         {
             var referenceMail = await _mailService.GetMailCopyByMessageIdAsync(accountId.Value, referenceMessageId).ConfigureAwait(false);
-            return referenceMail?.AssignedFolder?.SpecialFolderType == SpecialFolderType.Junk;
+            return referenceMail?.AssignedFolder?.RoleInMailbox == SpecialFolderType.Junk;
         }
         catch (Exception ex)
         {

@@ -671,7 +671,7 @@ public sealed partial class AgentPlanExecutor
                 continue;
 
             var alias = await ResolveSendingAliasAsync(account.Id, message).ConfigureAwait(false);
-            var sentFolder = await folderService.GetSpecialFolderByAccountIdAsync(account.Id, SpecialFolderType.Sent).ConfigureAwait(false);
+            var sentFolder = await folderService.GetSpecialFolderInMailboxAsync(draftFolder, SpecialFolderType.Sent).ConfigureAwait(false);
             if (alias is null || sentFolder is null)
                 continue;
 

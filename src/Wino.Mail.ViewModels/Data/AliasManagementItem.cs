@@ -22,10 +22,15 @@ public sealed partial class AliasManagementItem(MailAccountAlias alias, bool smi
 
     public bool IsPrimary => Alias.IsPrimary;
 
-    /// <summary>The primary alias is what every other address falls back to, so it stays undeletable.</summary>
-    public bool CanDelete => Alias.CanDelete && !Alias.IsPrimary;
+    /// <summary>
+    /// The primary alias is what every other address falls back to, so it stays undeletable. A shared mailbox's
+    /// address goes away with the mailbox, and is not made the account's default address.
+    /// </summary>
+    public bool CanDelete => Alias.CanDelete && !Alias.IsPrimary && !IsSharedMailbox;
 
-    public bool CanSetPrimary => !Alias.IsPrimary;
+    public bool CanSetPrimary => !Alias.IsPrimary && !IsSharedMailbox;
+
+    public bool IsSharedMailbox => Alias.Source == AliasSource.SharedMailbox;
 
     public bool IsCapabilityConfirmed => Alias.IsCapabilityConfirmed;
 
@@ -33,18 +38,24 @@ public sealed partial class AliasManagementItem(MailAccountAlias alias, bool smi
 
     public bool IsCapabilityDenied => Alias.IsCapabilityDenied;
 
+    public bool IsCapabilityRewritten => Alias.IsCapabilityRewritten;
+
     public string StatusText => Alias.CapabilityDisplayName;
 
     /// <summary>
     /// What the status means for sending. A confirmed alias says everything in its badge, so it has no
-    /// detail line; the other two states carry a consequence the badge alone cannot express.
+    /// detail line; the other states carry a consequence the badge alone cannot express.
     /// </summary>
     public string StatusDetailText => Alias.SendCapability switch
     {
         AliasSendCapability.Unknown => Translator.AccountAlias_Status_UnknownDetail,
         AliasSendCapability.Denied => Translator.AccountAlias_Status_DeniedDetail,
+        AliasSendCapability.Rewritten => Translator.AccountAlias_Status_RewrittenDetail,
         _ => string.Empty
     };
+
+    /// <summary>Where a shared mailbox's address is removed, since its row has no delete action.</summary>
+    public string SharedMailboxNoteText => IsSharedMailbox ? Translator.AccountAlias_SharedMailboxNote : string.Empty;
 
     public bool HasStatusDetail => !string.IsNullOrEmpty(StatusDetailText);
 

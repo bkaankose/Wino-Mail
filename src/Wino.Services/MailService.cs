@@ -98,10 +98,14 @@ public partial class MailService : BaseDatabaseService, IMailService
     public async Task<(MailCopy draftMailCopy, string draftBase64MimeMessage)> CreateDraftAsync(Guid accountId, DraftCreationOptions draftCreationOptions)
     {
         var composerAccount = await _accountService.GetAccountAsync(accountId).ConfigureAwait(false);
-        var selectedAlias = await ResolveDraftAliasAsync(composerAccount, draftCreationOptions).ConfigureAwait(false);
+        var referencedSharedMailboxFolder = await GetReferencedSharedMailboxFolderAsync(composerAccount, draftCreationOptions).ConfigureAwait(false);
+        var selectedAlias = await ResolveDraftAliasAsync(composerAccount, draftCreationOptions, referencedSharedMailboxFolder).ConfigureAwait(false);
         var createdDraftMimeMessage = await CreateDraftMimeAsync(composerAccount, draftCreationOptions, selectedAlias).ConfigureAwait(false);
 
-        var draftFolder = await _folderService.GetSpecialFolderByAccountIdAsync(composerAccount.Id, SpecialFolderType.Draft);
+        // A reply or forward of mail in a shared mailbox is drafted in that mailbox, so it is sent from there.
+        var draftFolder = referencedSharedMailboxFolder == null
+            ? await _folderService.GetSpecialFolderByAccountIdAsync(composerAccount.Id, SpecialFolderType.Draft)
+            : await _folderService.GetSpecialFolderInMailboxAsync(referencedSharedMailboxFolder, SpecialFolderType.Draft).ConfigureAwait(false);
 
         if (draftFolder == null)
             throw new UnavailableSpecialFolderException(SpecialFolderType.Draft, accountId);
@@ -2408,7 +2412,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         if (_recipientHistoryService == null || account == null || mailCopy == null || mailCopy.IsDraft)
             return;
 
-        var folderType = mailCopy.AssignedFolder?.SpecialFolderType;
+        var folderType = mailCopy.AssignedFolder?.RoleInMailbox;
         if (folderType is SpecialFolderType.Draft or SpecialFolderType.Deleted or SpecialFolderType.Junk)
             return;
 
@@ -2505,7 +2509,22 @@ public partial class MailService : BaseDatabaseService, IMailService
         return message;
     }
 
-    private async Task<MailAccountAlias> ResolveDraftAliasAsync(MailAccount account, DraftCreationOptions draftCreationOptions)
+    /// <summary>The shared mailbox folder of the mail a reply, reply all or forward refers to; null for every other draft.</summary>
+    private async Task<MailItemFolder> GetReferencedSharedMailboxFolderAsync(MailAccount account, DraftCreationOptions draftCreationOptions)
+    {
+        if (account == null || draftCreationOptions?.Reason is not (DraftCreationReason.Reply or DraftCreationReason.ReplyAll or DraftCreationReason.Forward))
+            return null;
+
+        var referencedMail = draftCreationOptions.ReferencedMessage?.MailCopy;
+        if (referencedMail == null)
+            return null;
+
+        var folder = referencedMail.AssignedFolder ?? await _folderService.GetFolderAsync(referencedMail.FolderId).ConfigureAwait(false);
+
+        return folder is { IsInSharedMailbox: true } && folder.MailAccountId == account.Id ? folder : null;
+    }
+
+    private async Task<MailAccountAlias> ResolveDraftAliasAsync(MailAccount account, DraftCreationOptions draftCreationOptions, MailItemFolder referencedSharedMailboxFolder)
     {
         var aliases = await _accountService.GetAccountAliasesAsync(account.Id).ConfigureAwait(false);
 
@@ -2520,6 +2539,13 @@ public partial class MailService : BaseDatabaseService, IMailService
         }
 
         var primaryAlias = aliases.FirstOrDefault(a => a.IsPrimary) ?? aliases.FirstOrDefault();
+
+        var sharedMailboxAddress = referencedSharedMailboxFolder?.MailboxAddress?.Trim();
+        if (!string.IsNullOrEmpty(sharedMailboxAddress)
+            && aliases.FirstOrDefault(a => a.AliasAddress?.Trim().Equals(sharedMailboxAddress, StringComparison.OrdinalIgnoreCase) == true) is { } sharedMailboxAlias)
+        {
+            return sharedMailboxAlias;
+        }
 
         if (draftCreationOptions?.ReferencedMessage?.MimeMessage == null)
             return primaryAlias;

@@ -59,6 +59,7 @@ public sealed class OutlookProviderModule(
         SupportsProviderMailFilters = true,
         SupportsAutomaticReplies = true,
         SupportsServerScheduledSend = true,
+        SupportsSharedMailboxes = true,
         AutomaticRepliesRequiredFeature = ProviderFeature.MailFilters,
         RunsLocalMailRules = true,
         MailImportRequiresAuthorization = true,

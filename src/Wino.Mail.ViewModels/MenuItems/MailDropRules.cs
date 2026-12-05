@@ -23,7 +23,12 @@ public static class MailDropRules
         var handlingFolders = folder.HandlingFolders?.Where(handling => handling != null).ToList() ?? [];
         var accountIds = handlingFolders.Select(handling => handling.MailAccountId).ToHashSet();
 
-        var sameAccountMails = mailList.Where(mail => accountIds.Contains(mail.AssignedAccount.Id)).ToList();
+        // A server moves mail only inside one mailbox: mail of a shared mailbox stays in it, and the account's own
+        // mail stays out of it. Accounts without shared mailboxes are not affected.
+        var sameAccountMails = mailList
+            .Where(mail => handlingFolders.Any(handling => handling.MailAccountId == mail.AssignedAccount.Id
+                                                           && MailItemFolder.AreInSameMailbox(mail.AssignedFolder, handling)))
+            .ToList();
 
         if (folder is IMergedAccountFolderMenuItem
             || handlingFolders.Count != 1

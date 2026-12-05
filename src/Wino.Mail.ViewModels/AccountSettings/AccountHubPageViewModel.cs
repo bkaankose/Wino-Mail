@@ -16,6 +16,7 @@ using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Synchronization;
 using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.Common.Data;
@@ -101,7 +102,19 @@ public partial class AccountHubPageViewModel : CoreBaseViewModel, IRecipient<Acc
     public partial string AccountName { get; set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedColorName))]
+    [NotifyPropertyChangedFor(nameof(SelectedColorHex))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedColor))]
+    [NotifyPropertyChangedFor(nameof(ColorCardAutomationName))]
     public partial AppColorViewModel? SelectedColor { get; set; }
+
+    public string SelectedColorHex => SelectedColor?.Hex ?? string.Empty;
+
+    public bool HasSelectedColor => SelectedColor != null;
+
+    public string SelectedColorName => SelectedColor?.DisplayName ?? Translator.ColorPickerDialog_NoColor;
+
+    public string ColorCardAutomationName => string.Format(Translator.ColorPickerDialog_CurrentColorFormat, Translator.AccountDetailsPage_ColorPicker_Title, SelectedColorName);
 
     [ObservableProperty]
     public partial bool IsIdentityEditorOpen { get; set; }
@@ -359,6 +372,26 @@ public partial class AccountHubPageViewModel : CoreBaseViewModel, IRecipient<Acc
 
     [RelayCommand]
     private void ResetColor() => SelectedColor = null;
+
+    [RelayCommand]
+    private async Task ChooseColorAsync()
+    {
+        var result = await _dialogService.ShowColorPickerDialogAsync(
+            Translator.AccountDetailsPage_ColorPicker_Title,
+            AvailableColors.Select(color => new ColorPickerOption(color.Hex)).ToList(),
+            SelectedColor?.Hex);
+
+        switch (result.Outcome)
+        {
+            case ColorPickerOutcome.Picked:
+                if (AvailableColors.FirstOrDefault(color => string.Equals(color.Hex, result.ColorHex, StringComparison.OrdinalIgnoreCase)) is { } picked)
+                    SelectedColor = picked;
+                break;
+            case ColorPickerOutcome.Reset:
+                SelectedColor = null;
+                break;
+        }
+    }
 
     partial void OnAccountNameChanged(string value)
     {

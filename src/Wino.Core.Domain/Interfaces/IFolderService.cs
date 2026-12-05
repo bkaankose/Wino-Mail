@@ -34,6 +34,36 @@ public interface IFolderService
     Task<List<MailItemFolder>> GetVisibleFoldersAsync(Guid accountId);
     Task<List<MailItemFolder>> GetFoldersByIdsAsync(IReadOnlyCollection<Guid> folderIds, CancellationToken cancellationToken = default);
     Task<MailItemFolder> GetSpecialFolderByAccountIdAsync(Guid accountId, SpecialFolderType type);
+
+    /// <summary>
+    /// The folder with the role <paramref name="type"/> in the mailbox that holds <paramref name="folderOfTheMail"/>:
+    /// the account's own special folder for a folder of the signed-in mailbox, otherwise the folder of the same shared
+    /// mailbox with that role, or null when the shared mailbox has none.
+    /// </summary>
+    Task<MailItemFolder> GetSpecialFolderInMailboxAsync(MailItemFolder folderOfTheMail, SpecialFolderType type);
+
+    /// <summary>
+    /// Stores the folder's local colors. Null or empty clears a color.
+    /// </summary>
+    Task UpdateFolderColorAsync(Guid folderId, string backgroundColorHex, string textColorHex);
+
+    Task<List<SharedMailbox>> GetSharedMailboxesAsync(Guid accountId);
+    Task<SharedMailbox> GetSharedMailboxAsync(Guid sharedMailboxId);
+
+    /// <summary>
+    /// Stores a shared mailbox and the container folder its folders are listed under.
+    /// </summary>
+    Task InsertSharedMailboxAsync(SharedMailbox sharedMailbox);
+
+    /// <summary>
+    /// Stores the mailbox row. A changed display name renames its container folder too.
+    /// </summary>
+    Task UpdateSharedMailboxAsync(SharedMailbox sharedMailbox);
+
+    /// <summary>
+    /// Deletes the shared mailbox, every folder of it with their mail, and its container.
+    /// </summary>
+    Task DeleteSharedMailboxAsync(Guid sharedMailboxId);
     Task<int> GetCurrentItemCountForFolder(Guid folderId);
     /// <summary>
     /// Unread count of a single folder, applying the Focused Inbox filter and the item-count rule

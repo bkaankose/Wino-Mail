@@ -28,7 +28,7 @@
                     <coreControls:WinoFontIcon
                         FontFamily="{ThemeResource WinoIconFontFamily}"
                         FontSize="20"
-                        Icon="{x:Bind winuiHelpers:XamlHelpers.GetFolderGlyph(SpecialFolderType, Scope, IsContainer, IsSharedOwnerNode)}" />
+                        Icon="{x:Bind winuiHelpers:XamlHelpers.GetFolderGlyph(SpecialFolderType, Scope, IsContainer, IsSharedOwnerNode, IsInSharedMailbox, RoleInMailbox)}" />
                     <TextBlock
                         Grid.Column="1"
                         Margin="12,0"
@@ -168,6 +168,18 @@
                 IsClickEnabled="True">
                 <controls:SettingsCard.HeaderIcon>
                     <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="PersonSwap" />
+                </controls:SettingsCard.HeaderIcon>
+            </accessibilityControls:WinoSettingsCard>
+
+            <accessibilityControls:WinoSettingsCard
+                AutomationProperties.AutomationId="AccountMailSharedMailboxesCard"
+                Command="{x:Bind ViewModel.ManageSharedMailboxesCommand}"
+                Description="{x:Bind domain:Translator.SharedMailboxes_Description, Mode=OneTime}"
+                Header="{x:Bind domain:Translator.SharedMailboxes_Title, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.IsSharedMailboxesEntryVisible, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="People" />
                 </controls:SettingsCard.HeaderIcon>
             </accessibilityControls:WinoSettingsCard>
 

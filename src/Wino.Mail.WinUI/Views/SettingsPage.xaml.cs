@@ -337,6 +337,12 @@ public sealed partial class SettingsPage : SettingsPageAbstract,
             return;
         }
 
+        if (pageParameter is SettingsNavigationRoute route)
+        {
+            NavigateToRoute(route);
+            return;
+        }
+
         NavigateDirectlyToRootPage(targetPage, pageParameter);
     }
 

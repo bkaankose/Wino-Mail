@@ -44,6 +44,12 @@ public interface IDefaultChangeProcessor
     Task UpdateFolderAsync(MailItemFolder folder);
     Task<List<MailItemFolder>> GetLocalFoldersAsync(Guid accountId);
     Task<List<MailItemFolder>> GetSynchronizationFoldersAsync(MailSynchronizationOptions options);
+    Task<List<SharedMailbox>> GetSharedMailboxesAsync(Guid accountId);
+
+    /// <summary>
+    /// Stores a shared mailbox's folder delta state, folder root and name. A changed name or root updates its container folder.
+    /// </summary>
+    Task UpdateSharedMailboxAsync(SharedMailbox sharedMailbox);
     Task<bool> MapLocalDraftAsync(Guid accountId, Guid localDraftCopyUniqueId, string newMailCopyId, string newDraftId, string newThreadId);
     Task<bool> MapLocalDraftAsync(Guid accountId, Guid localDraftCopyUniqueId, string newMailCopyId, string newDraftId, string newThreadId, uint imapUid, uint imapUidValidity);
     Task UpdateDraftIdentityAsync(Guid accountId, Guid uniqueId, DraftUpdateIdentity identity);
@@ -329,6 +335,12 @@ public class DefaultChangeProcessor(IDatabaseService databaseService, IMessenger
 
     public Task<List<MailItemFolder>> GetSynchronizationFoldersAsync(MailSynchronizationOptions options)
         => FolderService.GetSynchronizationFoldersAsync(options);
+
+    public Task<List<SharedMailbox>> GetSharedMailboxesAsync(Guid accountId)
+        => FolderService.GetSharedMailboxesAsync(accountId);
+
+    public Task UpdateSharedMailboxAsync(SharedMailbox sharedMailbox)
+        => FolderService.UpdateSharedMailboxAsync(sharedMailbox);
 
     public Task DeleteFolderAsync(Guid accountId, string remoteFolderId)
         => FolderService.DeleteFolderAsync(accountId, remoteFolderId);

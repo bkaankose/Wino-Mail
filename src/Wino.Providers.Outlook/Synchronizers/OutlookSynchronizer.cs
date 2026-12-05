@@ -1788,11 +1788,16 @@ IAuthenticator authenticator,
                     var statusMessage = string.Format(Translator.Sync_SynchronizingFolder, folder.FolderName, progressPercentage);
                     UpdateSyncProgress(totalFolders, totalFolders - (i + 1), statusMessage);
 
+                    if (IsSharedMailboxSkippedThisRound(folder))
+                        continue;
+
                     try
                     {
                         var folderDownloadedMessageIds = await SynchronizeFolderAsync(folder, options.RangeBackfillTarget, cancellationToken).ConfigureAwait(false);
                         downloadedMessageIds.AddRange(folderDownloadedMessageIds);
-                        if (isIncrementalSync && !options.RangeBackfillTarget.HasValue)
+
+                        // Local mail rules would move a shared mailbox's mail into the account's own folders.
+                        if (isIncrementalSync && !options.RangeBackfillTarget.HasValue && !folder.IsInSharedMailbox)
                             filterCandidateIds.AddRange(folderDownloadedMessageIds);
 
                         folderResults.Add(FolderSyncResult.Successful(folder.Id, folder.FolderName, folderDownloadedMessageIds.Count()));
@@ -1805,6 +1810,12 @@ IAuthenticator authenticator,
                     catch (OutlookForeignMailboxFolderException foreignFolderException)
                     {
                         await RemoveForeignMailboxFolderAsync(foreignFolderException).ConfigureAwait(false);
+                    }
+                    catch (ApiException sharedMailboxException) when (IsSharedMailboxAccessError(folder, sharedMailboxException))
+                    {
+                        // Lost access to a shared mailbox is not the account's sign-in failing, so the error handlers,
+                        // which would flag the account for a new sign-in on a 403, never see it.
+                        ReportSharedMailboxUnreachable(MailboxOf(folder), sharedMailboxException);
                     }
                     catch (ODataError odataError)
                     {
@@ -1901,6 +1912,11 @@ IAuthenticator authenticator,
         if (folder == null || string.IsNullOrEmpty(folder.RemoteFolderId))
             return;
 
+        // A shared mailbox's folder is read through that mailbox; deleting it here would also reset the account's
+        // folder list and drop the whole shared tree on the next full listing.
+        if (folder.IsInSharedMailbox || folder.IsContainer)
+            return;
+
         await _outlookChangeProcessor.DeleteFolderAsync(Account.Id, folder.RemoteFolderId).ConfigureAwait(false);
 
         if (!string.IsNullOrEmpty(Account.SynchronizationDeltaIdentifier))
@@ -1946,15 +1962,16 @@ IAuthenticator authenticator,
         // This method will download the raw mime, get the required enough metadata from the service and create
         // the mail locally. Message ids passed to this method is expected to be non-existent locally.
 
-        var message = await _graphClient.Me.Messages[messageId].GetAsync((config) =>
+        var mailboxAddress = MailboxOf(assignedFolder);
+        var message = await SendInMailboxAsync(_graphClient.Me.Messages[messageId].ToGetRequestInformation((config) =>
         {
             config.QueryParameters.Select = outlookMessageSelectParameters;
-        }, cancellationToken).ConfigureAwait(false);
+        }), mailboxAddress, Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false);
 
         // Check if this is an EventMessage and fetch it separately if needed (only if calendar access granted)
         if (Account.IsCalendarAccessGranted && message is EventMessage)
         {
-            message = await FetchEventMessageAsync(message.Id, cancellationToken).ConfigureAwait(false);
+            message = await FetchEventMessageAsync(message.Id, mailboxAddress, cancellationToken).ConfigureAwait(false);
             if (message == null)
             {
                 _logger.Warning("Failed to fetch EventMessage {MessageId}, skipping", messageId);
@@ -2043,10 +2060,12 @@ IAuthenticator authenticator,
                 _logger.Information("Downloading all available messages for folder {FolderName}", folder.FolderName);
             }
 
+            var mailboxAddress = MailboxOf(folder);
+
             DeltaGetResponse messageCollectionPage;
             try
             {
-                messageCollectionPage = await _graphClient.Me.MailFolders[folder.RemoteFolderId].Messages.Delta.GetAsDeltaGetResponseAsync((config) =>
+                messageCollectionPage = await SendInMailboxAsync(_graphClient.Me.MailFolders[folder.RemoteFolderId].Messages.Delta.ToGetRequestInformation((config) =>
                 {
                     config.QueryParameters.Select = outlookMessageSelectParameters;
                     config.QueryParameters.Orderby = ["receivedDateTime desc"];
@@ -2055,9 +2074,9 @@ IAuthenticator authenticator,
                     {
                         config.QueryParameters.Filter = $"receivedDateTime ge {filterDate}";
                     }
-                }, cancellationToken).ConfigureAwait(false);
+                }), mailboxAddress, DeltaGetResponse.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false);
             }
-            catch (ODataError odataError) when (IsForeignMailboxIdError(odataError))
+            catch (ODataError odataError) when (IsForeignMailboxIdError(odataError) && !folder.IsInSharedMailbox)
             {
                 throw new OutlookForeignMailboxFolderException(folder, odataError);
             }
@@ -2098,7 +2117,7 @@ IAuthenticator authenticator,
                         // Check if this is an EventMessage and fetch it separately if needed (only if calendar access granted)
                         if (Account.IsCalendarAccessGranted && message is EventMessage)
                         {
-                            message = await FetchEventMessageAsync(message.Id, cancellationToken).ConfigureAwait(false);
+                            message = await FetchEventMessageAsync(message.Id, mailboxAddress, cancellationToken).ConfigureAwait(false);
                             if (message == null)
                             {
                                 return true; // Skip this message if fetch failed
@@ -2106,6 +2125,7 @@ IAuthenticator authenticator,
                         }
 
                         remoteIds.Add(message.Id);
+                        await CheckSentAliasAsync(message, folder).ConfigureAwait(false);
 
                         // Upsert existing messages as well so recovery repairs stale metadata.
                         // For drafts and calendar invitations, download MIME during initial sync like delta sync.
@@ -2213,6 +2233,10 @@ IAuthenticator authenticator,
             _logger.Error(apiException, "API error while downloading older mail for folder {FolderName}. Error: {ErrorCode}", folder.FolderName, apiException.ResponseStatusCode);
             throw;
         }
+        catch (ApiException apiException) when (IsSharedMailboxAccessError(folder, apiException))
+        {
+            throw;
+        }
         catch (ApiException apiException)
         {
             // Handle API errors
@@ -2302,10 +2326,10 @@ IAuthenticator authenticator,
                 // Add all message requests to the batch
                 foreach (var messageId in batch)
                 {
-                    var requestInfo = _graphClient.Me.Messages[messageId].ToGetRequestInformation((config) =>
+                    var requestInfo = InMailbox(_graphClient.Me.Messages[messageId].ToGetRequestInformation((config) =>
                     {
                         config.QueryParameters.Select = outlookMessageSelectParameters;
-                    });
+                    }), MailboxOf(folder));
 
                     var batchRequestId = await batchContent.AddBatchRequestStepAsync(requestInfo).ConfigureAwait(false);
                     requestIdToMessageIdMap[batchRequestId] = messageId;
@@ -2327,7 +2351,7 @@ IAuthenticator authenticator,
                         if (message != null)
                         {
                             if (Account.IsCalendarAccessGranted && message is EventMessage)
-                                message = await FetchEventMessageAsync(message.Id, cancellationToken).ConfigureAwait(false);
+                                message = await FetchEventMessageAsync(message.Id, MailboxOf(folder), cancellationToken).ConfigureAwait(false);
 
                             var itemType = Account.IsCalendarAccessGranted ? message.GetMailItemType() : MailItemType.Mail;
 
@@ -2446,7 +2470,7 @@ IAuthenticator authenticator,
     /// This replaces the scattered CreateMinimalMailCopyAsync and AsMailCopy calls.
     /// </summary>
     private static bool ShouldDownloadMimeForMessage(Message message, MailItemFolder folder, MailItemType itemType)
-        => folder.SpecialFolderType == SpecialFolderType.Draft
+        => folder.RoleInMailbox == SpecialFolderType.Draft
            || itemType != MailItemType.Mail
            || LooksLikeReadReceipt(message);
 
@@ -2616,19 +2640,19 @@ IAuthenticator authenticator,
         return await CreateMailCopyFromMessageAsync(message, assignedFolder).ConfigureAwait(false);
     }
 
-    private async Task<Message> GetMessageByIdAsync(string messageId, CancellationToken cancellationToken = default)
+    private async Task<Message> GetMessageByIdAsync(string messageId, string mailboxAddress, CancellationToken cancellationToken = default)
     {
         try
         {
-            var message = await _graphClient.Me.Messages[messageId].GetAsync((config) =>
+            var message = await SendInMailboxAsync(_graphClient.Me.Messages[messageId].ToGetRequestInformation((config) =>
             {
                 config.QueryParameters.Select = outlookMessageSelectParameters;
-            }, cancellationToken).ConfigureAwait(false);
+            }), mailboxAddress, Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false);
 
             // Check if this is an EventMessage and fetch it separately if needed (only if calendar access granted)
             if (Account.IsCalendarAccessGranted && message is EventMessage)
             {
-                message = await FetchEventMessageAsync(message.Id, cancellationToken).ConfigureAwait(false);
+                message = await FetchEventMessageAsync(message.Id, mailboxAddress, cancellationToken).ConfigureAwait(false);
             }
 
             return message;
@@ -2682,8 +2706,8 @@ IAuthenticator authenticator,
             Message current;
             try
             {
-                current = await _graphClient.Me.Messages[existing.Id].GetAsync(config =>
-                    config.QueryParameters.Select = ["id", "parentFolderId"], cancellationToken).ConfigureAwait(false);
+                current = await SendInMailboxAsync(_graphClient.Me.Messages[existing.Id].ToGetRequestInformation(config =>
+                    config.QueryParameters.Select = ["id", "parentFolderId"]), MailboxOf(folder), Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false);
             }
             catch (ApiException ex) when (ex.ResponseStatusCode == 404 || IsForeignMailboxIdError(ex))
             {
@@ -2717,7 +2741,7 @@ IAuthenticator authenticator,
                     DeltaGetResponse.CreateFromDiscriminatorValue,
                     cancellationToken: cancellationToken);
             }
-            catch (ODataError odataError) when (IsForeignMailboxIdError(odataError))
+            catch (ODataError odataError) when (IsForeignMailboxIdError(odataError) && !folder.IsInSharedMailbox)
             {
                 throw new OutlookForeignMailboxFolderException(folder, odataError);
             }
@@ -2767,6 +2791,10 @@ IAuthenticator authenticator,
                 _logger.Debug("Updated delta token for folder {FolderName} after processing delta changes", folder.FolderName);
             }
         }
+        catch (ApiException apiException) when (IsSharedMailboxAccessError(folder, apiException))
+        {
+            throw;
+        }
         catch (ApiException apiException)
         {
             // Try to handle the error using the error handling factory
@@ -2811,7 +2839,7 @@ IAuthenticator authenticator,
         requestInformation.UrlTemplate = requestInformation.UrlTemplate.Insert(requestInformation.UrlTemplate.Length - 1, ",%24deltatoken");
         requestInformation.QueryParameters.Add("%24deltatoken", folder.DeltaToken);
 
-        return requestInformation;
+        return InMailbox(requestInformation, MailboxOf(folder));
     }
 
     private bool IsResourceDeleted(IDictionary<string, object> additionalData)
@@ -2821,11 +2849,12 @@ IAuthenticator authenticator,
     /// Fetches an EventMessage with full details including MeetingMessageType from the Messages endpoint.
     /// This is necessary because MeetingMessageType is not available when fetching as Message type.
     /// </summary>
-    private async Task<EventMessage> FetchEventMessageAsync(string messageId, CancellationToken cancellationToken)
+    private async Task<EventMessage> FetchEventMessageAsync(string messageId, string mailboxAddress, CancellationToken cancellationToken)
     {
         try
         {
-            var eventMessage = await _graphClient.Me.Messages[messageId].GetAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            var eventMessage = await SendInMailboxAsync(_graphClient.Me.Messages[messageId].ToGetRequestInformation(),
+                mailboxAddress, Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false);
 
             var odataType = eventMessage?.AdditionalData?.ContainsKey("@odata.type") == true
                 ? eventMessage.AdditionalData["@odata.type"]?.ToString()
@@ -2913,12 +2942,14 @@ IAuthenticator authenticator,
             // Check if this is an EventMessage and fetch it separately if needed (only if calendar access granted)
             if (Account.IsCalendarAccessGranted && item is EventMessage)
             {
-                item = await FetchEventMessageAsync(item.Id, cancellationToken).ConfigureAwait(false);
+                item = await FetchEventMessageAsync(item.Id, MailboxOf(folder), cancellationToken).ConfigureAwait(false);
                 if (item == null)
                 {
                     return true; // Skip this message if fetch failed
                 }
             }
+
+            await CheckSentAliasAsync(item, folder).ConfigureAwait(false);
 
             // If the item exists in the local database, it means that it's already downloaded. Process as an Update.
 
@@ -2929,8 +2960,8 @@ IAuthenticator authenticator,
                 if (item.IsDraft == true)
                 {
                     // Draft content is mutable; the normal state-only update is insufficient.
-                    item = await _graphClient.Me.Messages[item.Id].GetAsync(config =>
-                        config.QueryParameters.Select = outlookMessageSelectParameters, cancellationToken).ConfigureAwait(false)
+                    item = await SendInMailboxAsync(_graphClient.Me.Messages[item.Id].ToGetRequestInformation(config =>
+                        config.QueryParameters.Select = outlookMessageSelectParameters), MailboxOf(folder), Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false)
                         ?? throw new InvalidOperationException("Outlook returned no draft message.");
                     await EnsureDeltaMailCategoriesAvailableAsync(item.Categories, cancellationToken).ConfigureAwait(false);
                     var packages = await CreateNewMailPackagesAsync(item, folder, cancellationToken).ConfigureAwait(false);
@@ -2993,7 +3024,9 @@ IAuthenticator authenticator,
                 {
                     foreach (var package in newMailPackages)
                     {
+                        // Mail rules never run on a shared mailbox's mail, so they never hide it either.
                         var shouldSuppressUiChange = _mailFilterExecutor != null
+                            && !folder.IsInSharedMailbox
                             && await _mailFilterExecutor
                                 .ShouldSuppressNewMessageAsync(
                                     Account.Id,
@@ -3027,8 +3060,11 @@ IAuthenticator authenticator,
 
         var specialFolderInfo = await GetSpecialFolderIdsAsync(cancellationToken).ConfigureAwait(false);
         var graphFolders = await GetDeltaFoldersAsync(cancellationToken).ConfigureAwait(false);
+        // Shared mailbox folders are never in the account's own listing and never readable through /me.
         var existingFolders = string.IsNullOrEmpty(Account.SynchronizationDeltaIdentifier)
-            ? await _outlookChangeProcessor.GetLocalFoldersAsync(Account.Id).ConfigureAwait(false)
+            ? (await _outlookChangeProcessor.GetLocalFoldersAsync(Account.Id).ConfigureAwait(false))
+                .Where(folder => !folder.IsInSharedMailbox && !folder.IsContainer)
+                .ToList()
             : new List<MailItemFolder>();
         var remoteFolderIds = new HashSet<string>(StringComparer.Ordinal);
 
@@ -3070,6 +3106,8 @@ IAuthenticator authenticator,
 
         cancellationToken.ThrowIfCancellationRequested();
         await UpdateDeltaSynchronizationIdentifierAsync(iterator.Deltalink).ConfigureAwait(false);
+
+        await SynchronizeSharedMailboxFoldersAsync(cancellationToken).ConfigureAwait(false);
 
         if (_isFolderStructureChanged)
         {
@@ -3236,7 +3274,7 @@ IAuthenticator authenticator,
     }
 
     private static string GetSpecialFolderRemoteId(IEnumerable<MailItemFolder> localFolders, SpecialFolderType specialFolderType)
-        => localFolders.FirstOrDefault(folder => folder.SpecialFolderType == specialFolderType && !string.IsNullOrWhiteSpace(folder.RemoteFolderId))?.RemoteFolderId;
+        => localFolders.FirstOrDefault(folder => !folder.IsInSharedMailbox && folder.SpecialFolderType == specialFolderType && !string.IsNullOrWhiteSpace(folder.RemoteFolderId))?.RemoteFolderId;
 
     private async Task<Microsoft.Graph.Me.MailFolders.Delta.DeltaGetResponse> GetDeltaFoldersAsync(CancellationToken cancellationToken)
     {
@@ -3471,9 +3509,12 @@ IAuthenticator authenticator,
         }
         """;
 
+        var mailbox = MailboxOf(request.FromFolder ?? request.Item.AssignedFolder);
+        var owner = string.IsNullOrEmpty(mailbox) ? "me" : $"users/{Uri.EscapeDataString(mailbox)}";
+
         return PreparePostRequestInformation(new RequestInformation
         {
-            URI = new Uri($"https://graph.microsoft.com/beta/me/messages/{Uri.EscapeDataString(request.Item.Id)}/reportMessage"),
+            URI = new Uri($"https://graph.microsoft.com/beta/{owner}/messages/{Uri.EscapeDataString(request.Item.Id)}/reportMessage"),
             HttpMethod = Method.POST
         }, body);
     }
@@ -3491,7 +3532,7 @@ IAuthenticator authenticator,
                 DestinationId = item.ToFolder.RemoteFolderId
             };
 
-            return _graphClient.Me.Messages[item.Item.Id].Move.ToPostRequestInformation(requestBody);
+            return InMailbox(_graphClient.Me.Messages[item.Item.Id].Move.ToPostRequestInformation(requestBody), MailboxOf(item.FromFolder ?? item.Item.AssignedFolder));
         });
     }
 
@@ -3504,7 +3545,7 @@ IAuthenticator authenticator,
                 Flag = new FollowupFlag() { FlagStatus = item.IsFlagged ? FollowupFlagStatus.Flagged : FollowupFlagStatus.NotFlagged }
             };
 
-            return _graphClient.Me.Messages[item.Item.Id].ToPatchRequestInformation(message);
+            return InMailbox(_graphClient.Me.Messages[item.Item.Id].ToPatchRequestInformation(message), MailboxOf(item.Item));
         });
     }
 
@@ -3519,6 +3560,9 @@ IAuthenticator authenticator,
     }
 
     public override List<IRequestBundle<RequestInformation>> MarkRead(BatchMarkReadRequest request)
+        => MarkRead(request, item => MailboxOf(item.Item));
+
+    private List<IRequestBundle<RequestInformation>> MarkRead(BatchMarkReadRequest request, Func<MarkReadRequest, string> mailboxOf)
     {
         return ForEachRequest(request, (item) =>
         {
@@ -3527,15 +3571,18 @@ IAuthenticator authenticator,
                 IsRead = item.IsRead
             };
 
-            return _graphClient.Me.Messages[item.Item.Id].ToPatchRequestInformation(message);
+            return InMailbox(_graphClient.Me.Messages[item.Item.Id].ToPatchRequestInformation(message), mailboxOf(item));
         });
     }
 
     public override List<IRequestBundle<RequestInformation>> Delete(BatchDeleteRequest request)
+        => Delete(request, item => MailboxOf(item.Item));
+
+    private List<IRequestBundle<RequestInformation>> Delete(BatchDeleteRequest request, Func<DeleteRequest, string> mailboxOf)
     {
         return ForEachRequest(request, (item) =>
         {
-            return _graphClient.Me.Messages[item.Item.Id].ToDeleteRequestInformation();
+            return InMailbox(_graphClient.Me.Messages[item.Item.Id].ToDeleteRequestInformation(), mailboxOf(item));
         });
     }
 
@@ -3598,31 +3645,35 @@ IAuthenticator authenticator,
         var reason = createDraftRequest.DraftPreperationRequest.Reason;
         var message = createDraftRequest.DraftPreperationRequest.CreatedLocalDraftMimeMessage.AsOutlookMessage(true);
 
+        // A reply or forward of shared mail is drafted in that mailbox, where the referenced id belongs. A new mail
+        // always starts in the signed-in mailbox, also when it is sent from a shared mailbox's address.
+        var mailbox = GetCreatedDraftMailbox(createDraftRequest);
+
         if (reason == DraftCreationReason.Empty)
         {
             return [new HttpRequestBundle<RequestInformation>(_graphClient.Me.Messages.ToPostRequestInformation(message), createDraftRequest)];
         }
         else if (reason == DraftCreationReason.Reply)
         {
-            return [new HttpRequestBundle<RequestInformation>(_graphClient.Me.Messages[createDraftRequest.DraftPreperationRequest.ReferenceMailCopy.Id].CreateReply.ToPostRequestInformation(new Microsoft.Graph.Me.Messages.Item.CreateReply.CreateReplyPostRequestBody()
+            return [new HttpRequestBundle<RequestInformation>(InMailbox(_graphClient.Me.Messages[createDraftRequest.DraftPreperationRequest.ReferenceMailCopy.Id].CreateReply.ToPostRequestInformation(new Microsoft.Graph.Me.Messages.Item.CreateReply.CreateReplyPostRequestBody()
             {
                 Message = message
-            }), createDraftRequest)];
+            }), mailbox), createDraftRequest)];
 
         }
         else if (reason == DraftCreationReason.ReplyAll)
         {
-            return [new HttpRequestBundle<RequestInformation>(_graphClient.Me.Messages[createDraftRequest.DraftPreperationRequest.ReferenceMailCopy.Id].CreateReplyAll.ToPostRequestInformation(new Microsoft.Graph.Me.Messages.Item.CreateReplyAll.CreateReplyAllPostRequestBody()
+            return [new HttpRequestBundle<RequestInformation>(InMailbox(_graphClient.Me.Messages[createDraftRequest.DraftPreperationRequest.ReferenceMailCopy.Id].CreateReplyAll.ToPostRequestInformation(new Microsoft.Graph.Me.Messages.Item.CreateReplyAll.CreateReplyAllPostRequestBody()
             {
                 Message = message
-            }), createDraftRequest)];
+            }), mailbox), createDraftRequest)];
         }
         else if (reason == DraftCreationReason.Forward)
         {
-            return [new HttpRequestBundle<RequestInformation>( _graphClient.Me.Messages[createDraftRequest.DraftPreperationRequest.ReferenceMailCopy.Id].CreateForward.ToPostRequestInformation(new Microsoft.Graph.Me.Messages.Item.CreateForward.CreateForwardPostRequestBody()
+            return [new HttpRequestBundle<RequestInformation>(InMailbox(_graphClient.Me.Messages[createDraftRequest.DraftPreperationRequest.ReferenceMailCopy.Id].CreateForward.ToPostRequestInformation(new Microsoft.Graph.Me.Messages.Item.CreateForward.CreateForwardPostRequestBody()
             {
                 Message = message
-            }), createDraftRequest)];
+            }), mailbox), createDraftRequest)];
         }
         else
         {
@@ -3644,10 +3695,12 @@ IAuthenticator authenticator,
         if (sendDraftPreparationRequest.DeferredSendUtc is { } deferredSendUtc)
             outlookMessage.SingleValueExtendedProperties = [CreateDeferredSendTimeProperty(deferredSendUtc)];
 
-        var patchDraftRequest = _graphClient.Me.Messages[mailCopyId].ToPatchRequestInformation(outlookMessage);
+        var mailbox = GetSentDraftMailbox(request);
+
+        var patchDraftRequest = InMailbox(_graphClient.Me.Messages[mailCopyId].ToPatchRequestInformation(outlookMessage), mailbox);
         var patchDraftBundle = new HttpRequestBundle<RequestInformation>(patchDraftRequest, request, request);
 
-        var sendRequest = PreparePostRequestInformation(_graphClient.Me.Messages[mailCopyId].Send.ToPostRequestInformation());
+        var sendRequest = PreparePostRequestInformation(InMailbox(_graphClient.Me.Messages[mailCopyId].Send.ToPostRequestInformation(), mailbox));
         var sendBundle = new HttpRequestBundle<RequestInformation>(sendRequest, request, request);
 
         // Attachment uploads are handled outside batching because large attachments
@@ -3674,7 +3727,7 @@ IAuthenticator authenticator,
     }
 
     private Task UploadDraftAttachmentsAsync(SendDraftRequest request, CancellationToken cancellationToken)
-        => ReconcileDraftAttachmentsAsync(request.Request.MailItem.Id, request.Request.Mime, cancellationToken);
+        => ReconcileDraftAttachmentsAsync(request.Request.MailItem.Id, GetSentDraftMailbox(request), request.Request.Mime, cancellationToken);
 
     private static async Task UploadAttachmentInChunksAsync(string uploadUrl, byte[] content, CancellationToken cancellationToken)
     {
@@ -3717,7 +3770,7 @@ IAuthenticator authenticator,
     }
 
     public override List<IRequestBundle<RequestInformation>> UpdateCategories(BatchMailCategoryAssignmentRequest request)
-        => ForEachRequest(request, item => CreateMessageCategoryPatchRequest(item.Item.Id, item.CategoryNames));
+        => ForEachRequest(request, item => CreateMessageCategoryPatchRequest(item.Item.Id, item.CategoryNames, MailboxOf(item.Item)));
 
     public override List<IRequestBundle<RequestInformation>> CreateCategory(MailCategoryCreateRequest request)
     {
@@ -3767,7 +3820,7 @@ IAuthenticator authenticator,
         foreach (var target in request.AffectedMessages ?? [])
         {
             bundles.Add(new HttpRequestBundle<RequestInformation>(
-                CreateMessageCategoryPatchRequest(target.MessageId, target.CategoryNames),
+                CreateMessageCategoryPatchRequest(target.MessageId, target.CategoryNames, target.MailboxAddress),
                 request));
         }
 
@@ -3792,7 +3845,7 @@ IAuthenticator authenticator,
         foreach (var target in request.AffectedMessages ?? [])
         {
             bundles.Add(new HttpRequestBundle<RequestInformation>(
-                CreateMessageCategoryPatchRequest(target.MessageId, target.CategoryNames),
+                CreateMessageCategoryPatchRequest(target.MessageId, target.CategoryNames, target.MailboxAddress),
                 request));
         }
 
@@ -3803,11 +3856,11 @@ IAuthenticator authenticator,
         return bundles;
     }
 
-    private RequestInformation CreateMessageCategoryPatchRequest(string messageId, IReadOnlyList<string> categoryNames)
-        => _graphClient.Me.Messages[messageId].ToPatchRequestInformation(new Message
+    private RequestInformation CreateMessageCategoryPatchRequest(string messageId, IReadOnlyList<string> categoryNames, string mailboxAddress)
+        => InMailbox(_graphClient.Me.Messages[messageId].ToPatchRequestInformation(new Message
         {
             Categories = categoryNames?.ToList() ?? []
-        });
+        }), mailboxAddress);
 
     /// <summary>
     /// Reads bodies through Graph JSON batching, 20 messages per request. Steps Graph throttles
@@ -3819,6 +3872,7 @@ IAuthenticator authenticator,
     {
         ArgumentNullException.ThrowIfNull(locators);
         var contents = new System.Collections.Concurrent.ConcurrentDictionary<string, SemanticMailContent>(StringComparer.Ordinal);
+        var sharedMailboxes = await GetSharedMailboxesByRemoteFolderIdAsync().ConfigureAwait(false);
 
         async Task ReadBatchAsync(MailBodyLocator[] batch)
         {
@@ -3826,12 +3880,12 @@ IAuthenticator authenticator,
             var locatorsByRequestId = new Dictionary<string, MailBodyLocator>(StringComparer.Ordinal);
             foreach (var locator in batch)
             {
-                var requestInfo = _graphClient.Me.Messages[locator.ProviderMessageId ?? locator.RemoteMessageId].ToGetRequestInformation(request =>
+                var requestInfo = InMailbox(_graphClient.Me.Messages[locator.ProviderMessageId ?? locator.RemoteMessageId].ToGetRequestInformation(request =>
                 {
                     request.QueryParameters.Select = ["body", "from", "toRecipients", "ccRecipients", "attachments"];
                     request.QueryParameters.Expand = ["attachments($select=name,contentType)"];
                     request.Headers.Add("Prefer", "outlook.body-content-type=\"html\"");
-                });
+                }), MailboxOf(sharedMailboxes, locator));
                 locatorsByRequestId[await batchContent.AddBatchRequestStepAsync(requestInfo).ConfigureAwait(false)] = locator;
             }
 
@@ -3888,13 +3942,14 @@ IAuthenticator authenticator,
         ArgumentNullException.ThrowIfNull(locator);
 
         var providerMessageId = locator.ProviderMessageId ?? locator.RemoteMessageId;
-        var message = await _graphClient.Me.Messages[providerMessageId]
-            .GetAsync(request =>
+        var sharedMailboxes = await GetSharedMailboxesByRemoteFolderIdAsync().ConfigureAwait(false);
+        var message = await SendInMailboxAsync(_graphClient.Me.Messages[providerMessageId]
+            .ToGetRequestInformation(request =>
             {
                 request.QueryParameters.Select = ["body", "from", "toRecipients", "ccRecipients", "attachments"];
                 request.QueryParameters.Expand = ["attachments($select=name,contentType)"];
                 request.Headers.Add("Prefer", "outlook.body-content-type=\"html\"");
-            }, cancellationToken)
+            }), MailboxOf(sharedMailboxes, locator), Message.CreateFromDiscriminatorValue, cancellationToken)
             .ConfigureAwait(false);
 
         var content = message?.Body?.Content ?? string.Empty;
@@ -3919,7 +3974,8 @@ IAuthenticator authenticator,
     {
         try
         {
-            var mimeMessage = await DownloadMimeMessageAsync(mailItem.Id, cancellationToken).ConfigureAwait(false);
+            var mailbox = await ResolveMailboxAsync(mailItem).ConfigureAwait(false);
+            var mimeMessage = await DownloadMimeMessageAsync(mailItem.Id, mailbox, cancellationToken).ConfigureAwait(false);
             await _outlookChangeProcessor.SaveMimeFileAsync(mailItem.FileId, mimeMessage, Account.Id, mailItem.Id).ConfigureAwait(false);
         }
         catch (ODataError ex) when (ex.ResponseStatusCode == 404)
@@ -3993,20 +4049,20 @@ IAuthenticator authenticator,
             DisplayName = request.NewFolderName,
         };
 
-        var networkCall = _graphClient.Me.MailFolders[request.Folder.RemoteFolderId].ToPatchRequestInformation(requestBody);
+        var networkCall = InMailbox(_graphClient.Me.MailFolders[request.Folder.RemoteFolderId].ToPatchRequestInformation(requestBody), MailboxOf(request.Folder));
 
         return [new HttpRequestBundle<RequestInformation>(networkCall, request)];
     }
 
     public override List<IRequestBundle<RequestInformation>> EmptyFolder(EmptyFolderRequest request)
-        => Delete(new BatchDeleteRequest(request.MailsToDelete.Select(a => new DeleteRequest(a))));
+        => Delete(new BatchDeleteRequest(request.MailsToDelete.Select(a => new DeleteRequest(a))), _ => MailboxOf(request.Folder));
 
     public override List<IRequestBundle<RequestInformation>> MarkFolderAsRead(MarkFolderAsReadRequest request)
-        => MarkRead(new BatchMarkReadRequest(request.MailsToMarkRead.Select(a => new MarkReadRequest(a, true))));
+        => MarkRead(new BatchMarkReadRequest(request.MailsToMarkRead.Select(a => new MarkReadRequest(a, true))), _ => MailboxOf(request.Folder));
 
     public override List<IRequestBundle<RequestInformation>> DeleteFolder(DeleteFolderRequest request)
     {
-        var networkCall = _graphClient.Me.MailFolders[request.Folder.RemoteFolderId].ToDeleteRequestInformation();
+        var networkCall = InMailbox(_graphClient.Me.MailFolders[request.Folder.RemoteFolderId].ToDeleteRequestInformation(), MailboxOf(request.Folder));
         return [new HttpRequestBundle<RequestInformation>(networkCall, request)];
     }
 
@@ -4017,7 +4073,7 @@ IAuthenticator authenticator,
             DisplayName = request.NewFolderName
         };
 
-        var networkCall = _graphClient.Me.MailFolders[request.Folder.RemoteFolderId].ChildFolders.ToPostRequestInformation(requestBody);
+        var networkCall = InMailbox(_graphClient.Me.MailFolders[request.Folder.RemoteFolderId].ChildFolders.ToPostRequestInformation(requestBody), MailboxOf(request.Folder));
         return [new HttpRequestBundle<RequestInformation>(networkCall, request)];
     }
 
@@ -4331,6 +4387,12 @@ IAuthenticator authenticator,
     {
         try
         {
+            if (bundle?.UIChangeRequest is SendDraftRequest sentDraftRequest && bundle.NativeRequest?.HttpMethod == Method.POST)
+            {
+                RememberAliasSend(sentDraftRequest);
+                return;
+            }
+
             if (bundle?.UIChangeRequest is MarkReadRequest markReadRequest)
             {
                 await _outlookChangeProcessor.ChangeMailReadStatusAsync(markReadRequest.Item.Id, markReadRequest.IsRead).ConfigureAwait(false);
@@ -4412,9 +4474,8 @@ IAuthenticator authenticator,
                     // The local draft was discarded while Microsoft Graph was creating it.
                     // Delete the remote result before the post-request folder sync can add it
                     // back to the Drafts list as a new message.
-                    await _graphClient.Me.Messages[createdDraftId]
-                        .DeleteAsync()
-                        .ConfigureAwait(false);
+                    await SendNoContentInMailboxAsync(_graphClient.Me.Messages[createdDraftId].ToDeleteRequestInformation(),
+                        GetCreatedDraftMailbox(createDraftRequest), CancellationToken.None).ConfigureAwait(false);
                 }
 
                 return;
@@ -4546,23 +4607,24 @@ IAuthenticator authenticator,
         // Perform search for each folder separately.
         if (folders?.Count > 0)
         {
-            var folderIds = folders
+            // Each folder is searched in the mailbox that holds it.
+            var searchFolders = folders
                 .Where(a => a != null && !string.IsNullOrWhiteSpace(a.RemoteFolderId))
-                .Select(a => a.RemoteFolderId)
-                .Distinct(StringComparer.Ordinal)
+                .GroupBy(a => a.RemoteFolderId, StringComparer.Ordinal)
+                .Select(group => group.First())
                 .ToList();
 
-            var tasks = folderIds.Select(async folderId =>
+            var tasks = searchFolders.Select(async searchFolder =>
             {
-                var mailQuery = _graphClient.Me.MailFolders[folderId].Messages
-                    .GetAsync(requestConfig =>
+                var mailQuery = SendInMailboxAsync(_graphClient.Me.MailFolders[searchFolder.RemoteFolderId].Messages
+                    .ToGetRequestInformation(requestConfig =>
                     {
                         requestConfig.QueryParameters.Search = searchParameter;
                         requestConfig.QueryParameters.Filter = filterQuery;
                         requestConfig.QueryParameters.Orderby = useSearch ? null : ["receivedDateTime desc"];
                         requestConfig.QueryParameters.Select = ["Id, ParentFolderId"];
                         requestConfig.QueryParameters.Top = 1000;
-                    }, cancellationToken);
+                    }), MailboxOf(searchFolder), MessageCollectionResponse.CreateFromDiscriminatorValue, cancellationToken);
 
                 var result = await mailQuery;
 
@@ -4698,9 +4760,9 @@ IAuthenticator authenticator,
         return trimmed.Any(char.IsWhiteSpace) ? $"\"{trimmed.Replace("\"", string.Empty)}\"" : trimmed;
     }
 
-    private async Task<MimeMessage> DownloadMimeMessageAsync(string messageId, CancellationToken cancellationToken = default)
+    private async Task<MimeMessage> DownloadMimeMessageAsync(string messageId, string mailboxAddress, CancellationToken cancellationToken = default)
     {
-        var mimeContentStream = await _graphClient.Me.Messages[messageId].Content.GetAsync(null, cancellationToken).ConfigureAwait(false);
+        var mimeContentStream = await SendStreamInMailboxAsync(_graphClient.Me.Messages[messageId].Content.ToGetRequestInformation(), mailboxAddress, cancellationToken).ConfigureAwait(false);
         var mimeMessage = await MimeMessage.LoadAsync(mimeContentStream, cancellationToken).ConfigureAwait(false);
 
         return mimeMessage.RecoverHeaderCharsets();
@@ -4710,7 +4772,7 @@ IAuthenticator authenticator,
     {
         // Download MIME message for specific scenarios (e.g., search results, draft handling)
         // During normal sync, this method should not be called - use CreateMailCopyFromMessageAsync instead
-        var mimeMessage = await DownloadMimeMessageAsync(message.Id, cancellationToken).ConfigureAwait(false);
+        var mimeMessage = await DownloadMimeMessageAsync(message.Id, MailboxOf(assignedFolder), cancellationToken).ConfigureAwait(false);
         var mailCopy = await CreateMailCopyFromMessageAsync(message, assignedFolder).ConfigureAwait(false);
 
         // Draft mapping can resolve an existing local copy. Save through the draft-protected path.
@@ -4723,7 +4785,9 @@ IAuthenticator authenticator,
             return null;
         }
 
-        await TryMapCalendarInvitationAsync(mailCopy, mimeMessage, cancellationToken).ConfigureAwait(false);
+        // An invitation in a shared mailbox belongs to that mailbox's calendar, which the account does not synchronize.
+        if (!assignedFolder.IsInSharedMailbox)
+            await TryMapCalendarInvitationAsync(mailCopy, mimeMessage, cancellationToken).ConfigureAwait(false);
 
         // Outlook messages can only be assigned to 1 folder at a time.
         // Therefore we don't need to create multiple copies of the same message for different folders.

@@ -689,8 +689,14 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     // POP3 downloads only the Inbox; its other folders exist only on this device and cannot be synchronized.
     public bool IsSynchronizationDisabledNoticeVisible => !IsFolderSynchronizationEnabled
         && ActiveFolder is not IFolderMenuItem { ParentAccount.ProviderType: MailProviderType.POP3 };
-    public bool IsArchiveSpecialFolder => ActiveFolder?.SpecialFolderType == SpecialFolderType.Archive;
-    public bool IsJunkFolder => ActiveFolder?.SpecialFolderType == SpecialFolderType.Junk;
+    public bool IsArchiveSpecialFolder => ActiveFolderRole == SpecialFolderType.Archive;
+    public bool IsJunkFolder => ActiveFolderRole == SpecialFolderType.Junk;
+
+    /// <summary>The active folder's role in its mailbox, so a shared mailbox's Archive or Junk acts like the account's own.</summary>
+    private SpecialFolderType? ActiveFolderRole
+        => ActiveFolder is IFolderMenuItem && ActiveFolder.HandlingFolders?.FirstOrDefault() is { IsInSharedMailbox: true } sharedFolder
+            ? sharedFolder.RoleInMailbox
+            : ActiveFolder?.SpecialFolderType;
     public bool IsCategoryView => ActiveFolder is IMailCategoryMenuItem or IMergedMailCategoryMenuItem;
     public bool IsSyncButtonVisible => !IsCategoryView && !IsSnoozedView;
     public bool IsEmptyFolderButtonVisible => IsJunkFolder && PreferencesService.IsShowEmptyJunkFolderEnabled;
@@ -1921,10 +1927,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     }
 
     private static bool IsDraftOrSentFolder(MailCopy mailItem)
-        => mailItem?.AssignedFolder?.SpecialFolderType is SpecialFolderType.Draft or SpecialFolderType.Sent;
+        => mailItem?.AssignedFolder?.RoleInMailbox is SpecialFolderType.Draft or SpecialFolderType.Sent;
 
     private bool IsActiveDraftFolder()
-        => ActiveFolder?.SpecialFolderType == SpecialFolderType.Draft;
+        => ActiveFolderRole == SpecialFolderType.Draft;
 
     private bool IsInActiveFolder(MailCopy mailItem)
         => !IsCategoryView && mailItem?.AssignedFolder != null && ActiveFolder?.HandlingFolders?.Any(a => a.Id == mailItem.AssignedFolder.Id) == true;
@@ -3094,6 +3100,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     /// </summary>
     public Task<List<IMailItemFolder>> GetMoveTargetFoldersAsync(Guid accountId)
         => _mailTransferService.GetMoveTargetsAsync(accountId, displayShape: true);
+
+    /// <summary>The move targets for <paramref name="mails"/>: only folders of the mailbox that holds them, plus other accounts.</summary>
+    public async Task<List<IMailItemFolder>> GetMoveTargetFoldersAsync(Guid accountId, IReadOnlyCollection<MailCopy> mails)
+        => MailboxMoveTargets.ForMails(await _mailTransferService.GetMoveTargetsAsync(accountId, displayShape: true), mails);
 
     private async Task<HashSet<Guid>> GetPendingOperationUniqueIdsForActiveFolderAccountsAsync(
         IReadOnlyList<IMailItemFolder> handlingFolders = null,

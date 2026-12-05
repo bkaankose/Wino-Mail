@@ -485,7 +485,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
         {
             // The move menu mirrors the navigation menu, so it uses the same shaping: shell order,
             // nested child folders, and the virtual Categories and More groups. Other accounts follow as groups.
-            return await ViewModel.GetMoveTargetFoldersAsync(accountIds[0]!.Value);
+            return await ViewModel.GetMoveTargetFoldersAsync(accountIds[0]!.Value, targetItems.Select(item => item.MailCopy).ToList());
         }
         catch (Exception ex)
         {

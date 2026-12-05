@@ -114,6 +114,12 @@ public sealed record MailProviderTraits
     /// <summary>The server holds a message sent with a deferred send time and sends it then; otherwise Wino sends it at that time.</summary>
     public bool SupportsServerScheduledSend { get; init; }
 
+    /// <summary>
+    /// Other mailboxes the user can open (shared mailboxes) can be added to the account by their address and are
+    /// synchronized as folder trees inside it.
+    /// </summary>
+    public bool SupportsSharedMailboxes { get; init; }
+
     /// <summary>What delivers live mail updates on desktop.</summary>
     public LiveCoverageKind LiveCoverage { get; init; }
 }

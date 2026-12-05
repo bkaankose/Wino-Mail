@@ -76,6 +76,7 @@ public static class NavigationRouteTable
         Settings(WinoPage.MailPreferencesPage, typeof(MailPreferencesPage)),
         Settings(WinoPage.BackupRestorePage, typeof(BackupRestorePage)),
         Settings(WinoPage.AliasManagementPage, typeof(AliasManagementPage)),
+        Settings(WinoPage.SharedMailboxesPage, typeof(SharedMailboxesPage)),
         Settings(WinoPage.MailCategoryManagementPage, typeof(MailCategoryManagementPage)),
         Settings(WinoPage.MailFiltersPage, typeof(MailFiltersPage)),
         Settings(WinoPage.MailFilterEditorPage, typeof(MailFilterEditorPage)),

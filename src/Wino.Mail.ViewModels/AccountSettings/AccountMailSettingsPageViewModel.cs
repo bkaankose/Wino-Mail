@@ -121,6 +121,8 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
 
     public bool IsProviderManagedSenderNameNoteVisible => Account != null && !IsSenderNameEditable;
 
+    public bool IsSharedMailboxesEntryVisible => Account != null && _providers.GetTraits(Account).SupportsSharedMailboxes;
+
     public bool IsFocusedInboxSupported => Account?.Preferences?.IsFocusedInboxEnabled != null;
 
     public bool IsAppendMessageSettingVisible => Account?.ProviderType == MailProviderType.IMAP4;
@@ -219,6 +221,7 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
     {
         OnPropertyChanged(nameof(IsSenderNameEditable));
         OnPropertyChanged(nameof(IsProviderManagedSenderNameNoteVisible));
+        OnPropertyChanged(nameof(IsSharedMailboxesEntryVisible));
         OnPropertyChanged(nameof(IsFocusedInboxSupported));
         OnPropertyChanged(nameof(IsAppendMessageSettingVisible));
         OnPropertyChanged(nameof(IsPop3));
@@ -413,6 +416,13 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
 
     [RelayCommand]
     private void EditAliases() => NavigateWithAccount(Translator.SettingsManageAliases_Title, WinoPage.AliasManagementPage);
+
+    [RelayCommand]
+    private void ManageSharedMailboxes()
+    {
+        if (IsSharedMailboxesEntryVisible)
+            NavigateWithAccount(Translator.SharedMailboxes_Title, WinoPage.SharedMailboxesPage);
+    }
 
     [RelayCommand]
     private void EditCategories() => NavigateWithAccount(Translator.MailCategoryManagementPage_Title, WinoPage.MailCategoryManagementPage);

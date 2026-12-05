@@ -167,7 +167,8 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         IMailShellClient mailShell = null,
         IMailCategoryService mailCategoryService = null,
         IAppLockService appLockService = null,
-        IMailProviderRegistry providers = null) : base(messenger)
+        IMailProviderRegistry providers = null,
+        IFolderService folderService = null) : base(messenger)
     {
         Readiness = new ModeReadinessViewModel(
             WinoApplicationMode.Contacts,
@@ -194,7 +195,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         _mailCategoryService = mailCategoryService;
         _categoryEditor = mailCategoryService is null || providers is null
             ? null
-            : new CategoryEditor(mailCategoryService, contactService, dialogService, requestDelegator, appLockService, providers);
+            : new CategoryEditor(mailCategoryService, contactService, dialogService, requestDelegator, appLockService, providers, folderService);
         _categoriesExpander.NewCategoryRequested = () => CreateCategoryAsync(GetActiveAccountId());
         Contacts.CollectionChanged += ContactsCollectionChanged;
     }

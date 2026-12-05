@@ -74,10 +74,14 @@ public class FolderService : BaseDatabaseService, IFolderService
         {
             conn.Execute("UPDATE MailItemFolder SET \"Order\" = 0, IsHidden = 0 WHERE MailAccountId = ?", accountId);
 
-            // Restore system folder stickiness. Category-type folders are virtual stickies too.
+            // Restore system folder stickiness. Category-type folders are virtual stickies too. A shared mailbox is
+            // pinned as one node; pinning its Inbox and other role folders would take them out of its tree.
             conn.Execute(
-                "UPDATE MailItemFolder SET IsSticky = 1 WHERE MailAccountId = ? AND (IsSystemFolder = 1 OR SpecialFolderType = ?)",
+                "UPDATE MailItemFolder SET IsSticky = 1 WHERE MailAccountId = ? AND (MailboxAddress IS NULL OR MailboxAddress = '') AND (IsSystemFolder = 1 OR SpecialFolderType = ?)",
                 accountId, (int)SpecialFolderType.Category);
+            conn.Execute(
+                "UPDATE MailItemFolder SET IsSticky = 1 WHERE MailAccountId = ? AND IsContainer = 1 AND MailboxAddress IS NOT NULL AND MailboxAddress <> ''",
+                accountId);
 
             // Drop imported layout that has not been applied yet, otherwise it would resurrect
             // the customization the user just asked to reset once the folder arrives.
@@ -144,9 +148,25 @@ public class FolderService : BaseDatabaseService, IFolderService
     }
 
     private static int GetDefaultFolderOrder(MailItemFolder folder)
-        => folder.SpecialFolderType == SpecialFolderType.Other
+    {
+        if (folder.IsInSharedMailbox)
+            return GetSharedMailboxRoleOrder(folder.RoleInMailbox);
+
+        return folder.SpecialFolderType == SpecialFolderType.Other
             ? int.MaxValue
             : (int)folder.SpecialFolderType;
+    }
+
+    private static int GetSharedMailboxRoleOrder(SpecialFolderType role) => role switch
+    {
+        SpecialFolderType.Inbox => 0,
+        SpecialFolderType.Draft => 1,
+        SpecialFolderType.Sent => 2,
+        SpecialFolderType.Archive => 3,
+        SpecialFolderType.Deleted => 4,
+        SpecialFolderType.Junk => 5,
+        _ => int.MaxValue
+    };
 
     /// <summary>
     /// Orders folders by user-set Order first (customized entries ahead of uncustomized ones),
@@ -227,9 +247,11 @@ public class FolderService : BaseDatabaseService, IFolderService
         string sqlQuery;
         object[] parameters;
         
+        var role = folder.RoleInMailbox;
+
         if (account.Preferences.IsFocusedInboxEnabled.GetValueOrDefault() && folder.SpecialFolderType == SpecialFolderType.Inbox)
         {
-            if (folder.SpecialFolderType != SpecialFolderType.Draft && folder.SpecialFolderType != SpecialFolderType.Junk)
+            if (role != SpecialFolderType.Draft && role != SpecialFolderType.Junk)
             {
                 sqlQuery = "SELECT COUNT(*) FROM MailCopy WHERE FolderId = ? AND IsFocused = ? AND IsRead = ?";
                 parameters = new object[] { folderId, 1, 0 };
@@ -242,7 +264,7 @@ public class FolderService : BaseDatabaseService, IFolderService
         }
         else
         {
-            if (folder.SpecialFolderType != SpecialFolderType.Draft && folder.SpecialFolderType != SpecialFolderType.Junk)
+            if (role != SpecialFolderType.Draft && role != SpecialFolderType.Junk)
             {
                 sqlQuery = "SELECT COUNT(*) FROM MailCopy WHERE FolderId = ? AND IsRead = ?";
                 parameters = new object[] { folderId, 0 };
@@ -480,6 +502,10 @@ public class FolderService : BaseDatabaseService, IFolderService
         if (ServiceConstants.SubCategoryFolderLabelIds.Contains(folder.RemoteFolderId))
             return FolderDisplayPlacement.Nested;
 
+        // Pinning the node of a shared mailbox keeps it after the pinned folders instead of among them.
+        if (folder.IsSharedMailboxContainer)
+            return folder.IsSticky ? FolderDisplayPlacement.Shared : FolderDisplayPlacement.More;
+
         if (folder.IsSticky)
             return FolderDisplayPlacement.Root;
 
@@ -524,11 +550,18 @@ public class FolderService : BaseDatabaseService, IFolderService
     /// </summary>
     private static List<MailItemFolder> FlattenSingleSharedMailbox(FolderHierarchy hierarchy, List<MailItemFolder> sharedRoots)
     {
-        if (sharedRoots.Count == 1 && sharedRoots[0].IsContainer && hierarchy.GetChildren(sharedRoots[0]) is { Count: 1 } children)
+        if (sharedRoots.Count == 1 && IsFlattenableNamespaceLevel(sharedRoots[0]) && hierarchy.GetChildren(sharedRoots[0]) is { Count: 1 } children)
             return [children[0]];
 
         return sharedRoots;
     }
+
+    /// <summary>
+    /// An IMAP namespace container. The container of a shared mailbox added to the account is the mailbox itself, so it
+    /// is never skipped, also when it holds a single folder.
+    /// </summary>
+    private static bool IsFlattenableNamespaceLevel(MailItemFolder folder)
+        => folder.IsContainer && !folder.IsInSharedMailbox;
 
     /// <summary>
     /// Fills what the folder lists need to show a shared tree: <see cref="MailItemFolder.OwnerName"/> (the name of the
@@ -567,10 +600,13 @@ public class FolderService : BaseDatabaseService, IFolderService
                 path.Insert(0, parentFolder);
             }
 
-            if (path.Count == 1 && !folder.IsSticky)
+            if (path.Count == 1 && GetFolderDisplayPlacement(folder) == FolderDisplayPlacement.Shared)
                 sharedRoots.Add(folder);
 
-            var owner = path[0].IsContainer ? (path.Count > 1 ? path[1] : null) : path[0];
+            // The container of a shared mailbox added to the account stands for that mailbox. An IMAP namespace
+            // container only groups the owners below it.
+            var owner = path.Find(level => level.IsContainer && level.IsInSharedMailbox)
+                ?? (path[0].IsContainer ? (path.Count > 1 ? path[1] : null) : path[0]);
 
             if (owner == null)
                 continue;
@@ -582,7 +618,7 @@ public class FolderService : BaseDatabaseService, IFolderService
         }
 
         // The rule of FlattenSingleSharedMailbox, applied to every folder instead of the visible ones.
-        if (sharedRoots.Count == 1 && sharedRoots[0].IsContainer &&
+        if (sharedRoots.Count == 1 && IsFlattenableNamespaceLevel(sharedRoots[0]) &&
             childCounts.TryGetValue(sharedRoots[0].RemoteFolderId ?? string.Empty, out var rootChildren) && rootChildren == 1)
         {
             sharedRoots[0].IsSkippedSharedLevel = true;
@@ -809,6 +845,173 @@ public class FolderService : BaseDatabaseService, IFolderService
     public async Task<MailItemFolder> GetSpecialFolderByAccountIdAsync(Guid accountId, SpecialFolderType type)
         => await Connection.Table<MailItemFolder>().FirstOrDefaultAsync(a => a.MailAccountId == accountId && a.SpecialFolderType == type);
 
+    public async Task<MailItemFolder> GetSpecialFolderInMailboxAsync(MailItemFolder folderOfTheMail, SpecialFolderType type)
+    {
+        ArgumentNullException.ThrowIfNull(folderOfTheMail);
+
+        if (!folderOfTheMail.IsInSharedMailbox)
+            return await GetSpecialFolderByAccountIdAsync(folderOfTheMail.MailAccountId, type).ConfigureAwait(false);
+
+        var mailboxFolders = await GetSharedMailboxFoldersAsync(folderOfTheMail.MailAccountId, folderOfTheMail.MailboxAddress).ConfigureAwait(false);
+
+        return mailboxFolders.Find(folder => !folder.IsContainer && folder.RoleInMailbox == type);
+    }
+
+    /// <summary>Every folder of one shared mailbox of the account, its container included.</summary>
+    private async Task<List<MailItemFolder>> GetSharedMailboxFoldersAsync(Guid accountId, string mailboxAddress)
+    {
+        if (string.IsNullOrWhiteSpace(mailboxAddress))
+            return [];
+
+        var address = mailboxAddress.Trim();
+        var rows = await GetAllSharedMailboxFoldersAsync(accountId).ConfigureAwait(false);
+
+        return rows.Where(folder => string.Equals(folder.MailboxAddress.Trim(), address, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    private Task<List<MailItemFolder>> GetAllSharedMailboxFoldersAsync(Guid accountId)
+        => Connection.QueryAsync<MailItemFolder>(
+            $"SELECT * FROM {nameof(MailItemFolder)} WHERE {nameof(MailItemFolder.MailAccountId)} = ? AND {nameof(MailItemFolder.MailboxAddress)} IS NOT NULL AND {nameof(MailItemFolder.MailboxAddress)} <> ''",
+            accountId);
+
+    public async Task UpdateFolderColorAsync(Guid folderId, string backgroundColorHex, string textColorHex)
+    {
+        var folder = await GetFolderAsync(folderId).ConfigureAwait(false);
+
+        if (folder == null)
+            return;
+
+        await Connection.ExecuteAsync(
+            $"UPDATE {nameof(MailItemFolder)} SET {nameof(MailItemFolder.BackgroundColorHex)} = ?, {nameof(MailItemFolder.TextColorHex)} = ? WHERE {nameof(MailItemFolder.Id)} = ?",
+            NullIfEmpty(backgroundColorHex),
+            NullIfEmpty(textColorHex),
+            folderId).ConfigureAwait(false);
+
+        ReportUIChange(new AccountFolderConfigurationUpdated(folder.MailAccountId));
+    }
+
+    private static string NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    public Task<List<SharedMailbox>> GetSharedMailboxesAsync(Guid accountId)
+        => Connection.Table<SharedMailbox>().Where(mailbox => mailbox.AccountId == accountId).ToListAsync();
+
+    public Task<SharedMailbox> GetSharedMailboxAsync(Guid sharedMailboxId)
+        => Connection.Table<SharedMailbox>().FirstOrDefaultAsync(mailbox => mailbox.Id == sharedMailboxId);
+
+    public async Task InsertSharedMailboxAsync(SharedMailbox sharedMailbox)
+    {
+        ArgumentNullException.ThrowIfNull(sharedMailbox);
+
+        if (string.IsNullOrWhiteSpace(sharedMailbox.Address))
+            throw new ArgumentException("A shared mailbox needs an address.", nameof(sharedMailbox));
+
+        if (string.IsNullOrWhiteSpace(sharedMailbox.RootFolderId))
+            throw new ArgumentException("A shared mailbox needs the remote id of its folder root.", nameof(sharedMailbox));
+
+        sharedMailbox.Address = sharedMailbox.Address.Trim();
+
+        if (sharedMailbox.Id == Guid.Empty)
+            sharedMailbox.Id = Guid.NewGuid();
+
+        if (sharedMailbox.CreatedAtUtc == default)
+            sharedMailbox.CreatedAtUtc = DateTime.UtcNow;
+
+        // A container left behind by an earlier add of the same mailbox is reused instead of listed twice.
+        var existingContainer = await GetFolderAsync(sharedMailbox.AccountId, sharedMailbox.RootFolderId).ConfigureAwait(false);
+        var container = existingContainer ?? new MailItemFolder { Id = Guid.NewGuid() };
+
+        container.MailAccountId = sharedMailbox.AccountId;
+        container.RemoteFolderId = sharedMailbox.RootFolderId;
+        container.ParentRemoteFolderId = null;
+        container.FolderName = sharedMailbox.DisplayName;
+        container.MailboxAddress = sharedMailbox.Address;
+        container.MailboxRole = SpecialFolderType.Other;
+        container.Scope = MailFolderScope.Shared;
+        container.IsContainer = true;
+        container.SpecialFolderType = SpecialFolderType.Other;
+        container.IsSystemFolder = false;
+        container.IsSticky = true;
+        container.IsSynchronizationEnabled = false;
+        container.ShowUnreadCount = false;
+        container.IsCountedInAccountTotal = false;
+        container.IsJumpListEnabled = false;
+
+        await Connection.RunInTransactionAsync(connection =>
+        {
+            connection.Insert(sharedMailbox, typeof(SharedMailbox));
+
+            if (existingContainer == null)
+                connection.Insert(container, typeof(MailItemFolder));
+            else
+                connection.Update(container, typeof(MailItemFolder));
+        }).ConfigureAwait(false);
+
+        ReportUIChange(new AccountFolderConfigurationUpdated(sharedMailbox.AccountId));
+    }
+
+    public async Task UpdateSharedMailboxAsync(SharedMailbox sharedMailbox)
+    {
+        ArgumentNullException.ThrowIfNull(sharedMailbox);
+
+        var stored = await GetSharedMailboxAsync(sharedMailbox.Id).ConfigureAwait(false);
+
+        if (stored == null)
+        {
+            _logger.Warning("Shared mailbox {SharedMailboxId} does not exist. Update canceled.", sharedMailbox.Id);
+            return;
+        }
+
+        var mailboxFolders = await GetSharedMailboxFoldersAsync(stored.AccountId, stored.Address).ConfigureAwait(false);
+        var container = mailboxFolders.Find(folder => folder.IsContainer && string.Equals(folder.RemoteFolderId, stored.RootFolderId, StringComparison.Ordinal))
+            ?? mailboxFolders.Find(folder => folder.IsContainer);
+
+        var hasNewRoot = !string.IsNullOrWhiteSpace(sharedMailbox.RootFolderId);
+        var isContainerChanged = container != null
+            && (!string.Equals(container.FolderName, sharedMailbox.DisplayName, StringComparison.Ordinal)
+                || (hasNewRoot && !string.Equals(container.RemoteFolderId, sharedMailbox.RootFolderId, StringComparison.Ordinal)));
+
+        if (isContainerChanged)
+        {
+            container.FolderName = sharedMailbox.DisplayName;
+
+            if (hasNewRoot)
+                container.RemoteFolderId = sharedMailbox.RootFolderId;
+        }
+
+        await Connection.RunInTransactionAsync(connection =>
+        {
+            connection.Update(sharedMailbox, typeof(SharedMailbox));
+
+            if (isContainerChanged)
+                connection.Update(container, typeof(MailItemFolder));
+        }).ConfigureAwait(false);
+
+        if (isContainerChanged)
+            ReportUIChange(new AccountFolderConfigurationUpdated(stored.AccountId));
+    }
+
+    public async Task DeleteSharedMailboxAsync(Guid sharedMailboxId)
+    {
+        var stored = await GetSharedMailboxAsync(sharedMailboxId).ConfigureAwait(false);
+
+        if (stored == null)
+        {
+            _logger.Warning("Shared mailbox {SharedMailboxId} does not exist. Delete canceled.", sharedMailboxId);
+            return;
+        }
+
+        var mailboxFolders = await GetSharedMailboxFoldersAsync(stored.AccountId, stored.Address).ConfigureAwait(false);
+
+        foreach (var folder in mailboxFolders)
+        {
+            await DeleteFolderAsync(folder).ConfigureAwait(false);
+        }
+
+        await Connection.DeleteAsync<SharedMailbox>(stored.Id).ConfigureAwait(false);
+
+        ReportUIChange(new AccountFolderConfigurationUpdated(stored.AccountId));
+    }
+
     public async Task<MailItemFolder> GetFolderAsync(Guid folderId)
         => await Connection.Table<MailItemFolder>().FirstOrDefaultAsync(a => a.Id.Equals(folderId));
 
@@ -990,6 +1193,12 @@ public class FolderService : BaseDatabaseService, IFolderService
             folder.HighestKnownUid = existingFolder.HighestKnownUid;
             folder.LastUidReconcileUtc = existingFolder.LastUidReconcileUtc;
             folder.DeltaToken = existingFolder.DeltaToken;
+
+            if (!folder.IsInSharedMailbox && existingFolder.IsInSharedMailbox)
+            {
+                folder.MailboxAddress = existingFolder.MailboxAddress;
+                folder.MailboxRole = existingFolder.MailboxRole;
+            }
 
             // An imported layout represents newer user intent than the values preserved above, so it wins.
             await ApplyPendingFolderConfigurationAsync(folder).ConfigureAwait(false);
@@ -1187,6 +1396,12 @@ public class FolderService : BaseDatabaseService, IFolderService
         {
             folders.Add(draftFolder);
         }
+
+        // A shared mailbox's Inbox is refreshed with the account's own Inbox, unless the user turned its synchronization off.
+        var sharedMailboxFolders = await GetAllSharedMailboxFoldersAsync(accountId).ConfigureAwait(false);
+
+        folders.AddRange(sharedMailboxFolders.Where(folder =>
+            folder.IsSynchronizationEnabled && !folder.IsContainer && folder.RoleInMailbox == SpecialFolderType.Inbox));
 
         return folders;
     }

@@ -183,7 +183,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Account name, picture and color
 - **What:** Rename the account, change, refresh or remove its profile picture, and pick an "Account color".
 - **Where:**
-  - Windows, macOS, Linux: Settings > Manage Accounts > (account) > "Edit name, picture and color".
+  - Windows, macOS, Linux: Settings > Manage Accounts > (account) > "Edit name, picture and color". On Windows the "Account color" card shows the current color and opens a grid of colors with "Reset" and "Cancel".
   - iPhone, iPad: Account details; the picture is a detail page, and the name and color are rows at the top.
   - Android: Account details > General.
 - **Needs:** Nothing.
@@ -279,6 +279,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad: Account details > Mail > Folders > "Folder list". Edit turns on the reorder handles; swipe a folder to hide or pin it; press and hold a folder to rename it.
   - Android: Account details > Mail.
 - **Needs:** Gmail shows its category tabs as "Categories".
+  - Windows: the "Folder color" button on a folder in "Customize folder list" opens a grid of colors with "Reset" and "Cancel"; the color is kept on this device and drawn behind the folder name. Gmail labels keep the colors set on the server.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/FolderCustomizationPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
 
 ### Message list
@@ -575,7 +576,17 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Windows, macOS, Linux: (account) > Mail > "Sending" > "Aliases".
   - iPhone, iPad, Android: Account details > Mail > "Aliases". On Android, "Sync aliases" is in the top bar for accounts that can sync aliases, and "Add alias" is the other bar action.
 - **Needs:** Outlook, Gmail and Exchange read aliases from the server. For IMAP you add them yourself.
+  - The address of each shared mailbox added to an Outlook account is listed as an alias. It can't be deleted or made primary here; removing the shared mailbox removes it.
+  - Windows: an alias the server sends from your main address instead shows "Sent from your main address".
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AliasManagementPage.xaml`, `src/Wino.Mail.WinUI/Dialogs/CreateAccountAliasDialog.xaml`
+
+### Shared mailboxes
+- **What:** Read and send mail from mailboxes your organization shares with you, such as a team or support address. You add a mailbox by its email address, with an optional name; Wino checks access before adding it. Its folders appear under the account in the folder list, and mail moves only within the same mailbox. "Rename" changes the name shown in the folder list and as the sender name. "Remove" removes the mailbox, its folders and its mail from this device only. The mailbox's node in the folder list is pinned by default, below the pinned folders; "Unpin" moves it with its folders into "More", and "Pin" brings it back. Right-click the node for "Pin" / "Unpin", "Rename" (the local name only), "Create folder" (a top-level folder in that mailbox), "Mark all as read" (its Inbox) and "Shared mailbox settings".
+- **Where:**
+  - Windows: (account) > Mail > "Sending" > "Shared mailboxes". The node menu: right-click the shared mailbox in the navigation pane, or Shift+F10 or the Menu key on it.
+  - macOS, iPhone, iPad, Android, Linux: not yet.
+- **Needs:** An Outlook work or school account that has been given access to the mailbox. New mail in a shared mailbox arrives on the normal sync schedule, without instant notifications.
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/SharedMailboxesPage.xaml`, `src/Wino.Mail.ViewModels/SharedMailboxesPageViewModel.cs`
 
 ### Append sent messages to Sent folder
 - **What:** Saves a copy of each sent message in the Sent folder, for servers that don't do it themselves.

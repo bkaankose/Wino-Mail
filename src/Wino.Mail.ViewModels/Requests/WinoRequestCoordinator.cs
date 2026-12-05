@@ -183,7 +183,9 @@ public sealed class WinoRequestCoordinator(
             if (HasSeveralAccounts(mailItems)) return answered;
 
             // Other accounts that can receive mail are listed under their names after the account's own folders.
-            var targets = await mailTransferService.GetMoveTargetsAsync(mailItems[0].AssignedAccount.Id, displayShape: false);
+            var targets = MailboxMoveTargets.ForMails(
+                await mailTransferService.GetMoveTargetsAsync(mailItems[0].AssignedAccount.Id, displayShape: false),
+                mailItems);
             var target = await dialogService.ShowMoveMailFolderDialogAsync(targets);
             if (target == null) return null;
 
@@ -218,6 +220,9 @@ public sealed class WinoRequestCoordinator(
                 break;
             case InvalidMoveTargetException { Reason: InvalidMoveTargetReason.CrossAccountNotSupported }:
                 dialogService.InfoBarMessage(Translator.Info_InvalidMoveTargetTitle, Translator.Info_CrossAccountMoveNotSupportedMessage, InfoBarMessageType.Warning);
+                break;
+            case InvalidMoveTargetException { Reason: InvalidMoveTargetReason.CrossMailbox }:
+                dialogService.InfoBarMessage(Translator.Info_InvalidMoveTargetTitle, Translator.Info_CrossMailboxMoveNotSupportedMessage, InfoBarMessageType.Warning);
                 break;
             case InvalidMoveTargetException:
                 break;
@@ -257,13 +262,20 @@ public sealed class WinoRequestCoordinator(
 
                 break;
             }
-            case FolderOperation.CreateSubFolder:
+            case FolderOperation.CreateSubFolder when request.NewFolderName == null:
             {
-                var subFolderName = await dialogService.ShowTextInputDialogAsync(
-                    string.Empty,
-                    Translator.FolderOperation_CreateSubFolder,
-                    Translator.DialogMessage_RenameFolderMessage,
-                    Translator.FolderOperation_CreateSubFolder);
+                // Under the node of a shared mailbox the new folder is a top-level folder of that mailbox.
+                var subFolderName = folder.IsSharedMailboxContainer
+                    ? await dialogService.ShowTextInputDialogAsync(
+                        string.Empty,
+                        Translator.AccountContextMenu_CreateFolder,
+                        Translator.DialogMessage_CreateFolderMessage,
+                        Translator.Buttons_Create)
+                    : await dialogService.ShowTextInputDialogAsync(
+                        string.Empty,
+                        Translator.FolderOperation_CreateSubFolder,
+                        Translator.DialogMessage_RenameFolderMessage,
+                        Translator.FolderOperation_CreateSubFolder);
                 if (string.IsNullOrWhiteSpace(subFolderName)) return Cancelled;
 
                 request = request with { NewFolderName = subFolderName };

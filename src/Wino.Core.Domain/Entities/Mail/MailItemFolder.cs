@@ -76,6 +76,46 @@ public class MailItemFolder : IMailItemFolder
 
     private bool AllowsRight(char right) => MyRights == null || MyRights.Contains(right);
 
+    /// <summary>
+    /// The address of the shared mailbox that holds the folder; null or empty for folders of the signed-in mailbox.
+    /// </summary>
+    public string MailboxAddress { get; set; }
+
+    /// <remarks>
+    /// The folder's role inside its shared mailbox. Rows stored before this column existed read as
+    /// <see cref="SpecialFolderType.Inbox"/>, so it means nothing without <see cref="MailboxAddress"/>: read
+    /// <see cref="RoleInMailbox"/> instead.
+    /// </remarks>
+    public SpecialFolderType MailboxRole { get; set; } = SpecialFolderType.Other;
+
+    [Ignore]
+    public bool IsInSharedMailbox => !string.IsNullOrEmpty(MailboxAddress);
+
+    /// <summary>
+    /// The container of a shared mailbox added to the account. It stands for the mailbox in the folder list; an IMAP
+    /// namespace container is not one.
+    /// </summary>
+    [Ignore]
+    public bool IsSharedMailboxContainer => IsContainer && IsInSharedMailbox;
+
+    /// <summary>
+    /// The folder's role in the mailbox that holds it: <see cref="SpecialFolderType"/> for the signed-in mailbox, the
+    /// shared mailbox role otherwise. A shared mailbox's own Inbox, Sent and others stay <see cref="SpecialFolderType.Other"/>
+    /// in <see cref="SpecialFolderType"/>, because the account has one of each.
+    /// </summary>
+    [Ignore]
+    public SpecialFolderType RoleInMailbox => !IsInSharedMailbox
+        ? SpecialFolderType
+        : IsContainer ? SpecialFolderType.Other : MailboxRole;
+
+    /// <summary>
+    /// Whether both folders are in the same mailbox: both in the signed-in mailbox, or both in the same shared mailbox.
+    /// </summary>
+    public static bool AreInSameMailbox(IMailItemFolder first, IMailItemFolder second)
+        => string.Equals(first?.MailboxAddress?.Trim() ?? string.Empty,
+                         second?.MailboxAddress?.Trim() ?? string.Empty,
+                         StringComparison.OrdinalIgnoreCase);
+
     public SpecialFolderType SpecialFolderType { get; set; }
     public bool IsSystemFolder { get; set; }
     public bool IsSticky { get; set; }

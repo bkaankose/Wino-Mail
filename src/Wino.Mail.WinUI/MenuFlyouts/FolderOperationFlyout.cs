@@ -12,7 +12,10 @@ namespace Wino.Mail.WinUI.MenuFlyouts;
 
 public partial class FolderOperationFlyout : WinoOperationFlyout<FolderOperationMenuItem>
 {
-    public FolderOperationFlyout(IEnumerable<FolderOperationMenuItem> availableActions, TaskCompletionSource<FolderOperationMenuItem> completionSource) : base(availableActions, completionSource)
+    /// <param name="isSharedMailboxNode">The node of a shared mailbox, where creating a folder makes a top-level folder of that mailbox.</param>
+    public FolderOperationFlyout(IEnumerable<FolderOperationMenuItem> availableActions,
+                                 TaskCompletionSource<FolderOperationMenuItem> completionSource,
+                                 bool isSharedMailboxNode = false) : base(availableActions, completionSource)
     {
         if (AvailableActions == null)
             return;
@@ -31,7 +34,9 @@ public partial class FolderOperationFlyout : WinoOperationFlyout<FolderOperation
             {
                 items.Add(new ContextFlyoutCommandEntry
                 {
-                    Text = XamlHelpers.GetOperationString(action.Operation),
+                    Text = isSharedMailboxNode && action.Operation == FolderOperation.CreateSubFolder
+                        ? Translator.AccountContextMenu_CreateFolder
+                        : XamlHelpers.GetOperationString(action.Operation),
                     Icon = CreateIcon(action.Operation),
                     IsEnabled = action.IsEnabled,
                     IsDestructive = action.Operation is FolderOperation.Delete or FolderOperation.Empty,

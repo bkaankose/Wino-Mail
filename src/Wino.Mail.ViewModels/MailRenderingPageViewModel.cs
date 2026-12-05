@@ -97,7 +97,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     public bool CanUnsubscribe => CurrentRenderModel?.UnsubscribeInfo?.CanUnsubscribe ?? false;
     public bool IsSmimeSigned => (CurrentRenderModel?.Signatures?.Count ?? 0) > 0;
     public bool IsSmimeEncrypted => CurrentRenderModel?.IsSmimeEncrypted ?? false;
-    public bool IsJunkMail => initializedMailItemViewModel?.MailCopy.AssignedFolder != null && initializedMailItemViewModel.MailCopy.AssignedFolder.SpecialFolderType == SpecialFolderType.Junk;
+    public bool IsJunkMail => initializedMailItemViewModel?.MailCopy.AssignedFolder != null && initializedMailItemViewModel.MailCopy.AssignedFolder.RoleInMailbox == SpecialFolderType.Junk;
     public bool SmimeSignaturesValid => CurrentRenderModel?.Signatures?.Any(x => x.Value) ?? false;
     public bool SmimeSignaturesInvalid => !SmimeSignaturesValid;
     public bool CanShowAllAttachments => Attachments.Count > AttachmentPreviewLimit && !IsShowingAllAttachments;
@@ -264,7 +264,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         {
             KeyboardShortcutAction.ToggleReadUnread => initializedMailItemViewModel.IsRead ? MailOperation.MarkAsUnread : MailOperation.MarkAsRead,
             KeyboardShortcutAction.ToggleFlag => initializedMailItemViewModel.IsFlagged ? MailOperation.ClearFlag : MailOperation.SetFlag,
-            KeyboardShortcutAction.ToggleArchive => initializedMailItemViewModel.MailCopy.AssignedFolder?.SpecialFolderType == SpecialFolderType.Archive
+            KeyboardShortcutAction.ToggleArchive => initializedMailItemViewModel.MailCopy.AssignedFolder?.RoleInMailbox == SpecialFolderType.Archive
                 ? MailOperation.UnArchive
                 : MailOperation.Archive,
             KeyboardShortcutAction.Delete => MailOperation.SoftDelete,
@@ -911,7 +911,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
         var renderingOptions = PreferencesService.GetRenderingOptions();
         var mailCopy = initializedMailItemViewModel?.MailCopy;
-        var isJunk = mailCopy?.AssignedFolder?.SpecialFolderType == SpecialFolderType.Junk;
+        var isJunk = mailCopy?.AssignedFolder?.RoleInMailbox == SpecialFolderType.Junk;
         var decision = await ResolveRemoteContentDecisionAsync(mailCopy, message, messagePath, isJunk);
 
         if (transientMode is RemoteContentMode oneTimeMode)

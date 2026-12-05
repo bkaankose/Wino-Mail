@@ -1,6 +1,9 @@
 namespace Wino.Core.Domain.Enums;
 
-/// <summary>The IMAP namespace (RFC 2342) a folder belongs to. Folders of every other provider are personal.</summary>
+/// <summary>
+/// Where a folder lives relative to the signed-in user's own mailbox: the IMAP namespace (RFC 2342) of the folder,
+/// or <see cref="Shared"/> for the folders of a shared mailbox added to an account. Other folders are personal.
+/// </summary>
 public enum MailFolderScope
 {
     Personal = 0,

@@ -62,6 +62,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(AliasManagementItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AliasManagementItemList))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AliasCertificateList))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SharedMailboxItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<SharedMailboxItem>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ContactGroup))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(TaskGroup))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailItemViewModel))]

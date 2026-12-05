@@ -93,10 +93,14 @@ public class MailAccountAlias : RemoteAccountAlias
     public bool IsCapabilityDenied => SendCapability == AliasSendCapability.Denied;
 
     [Ignore]
+    public bool IsCapabilityRewritten => SendCapability == AliasSendCapability.Rewritten;
+
+    [Ignore]
     public string CapabilityDisplayName => SendCapability switch
     {
         AliasSendCapability.Confirmed => Translator.AccountAlias_Status_Confirmed,
         AliasSendCapability.Denied => Translator.AccountAlias_Status_Denied,
+        AliasSendCapability.Rewritten => Translator.AccountAlias_Status_Rewritten,
         _ => Translator.AccountAlias_Status_Unknown
     };
 
@@ -104,6 +108,7 @@ public class MailAccountAlias : RemoteAccountAlias
     public string SourceDisplayName => Source switch
     {
         AliasSource.ProviderDiscovered => Translator.AccountAlias_Source_ProviderDiscovered,
+        AliasSource.SharedMailbox => Translator.AccountAlias_Source_SharedMailbox,
         _ => Translator.AccountAlias_Source_Manual
     };
 }

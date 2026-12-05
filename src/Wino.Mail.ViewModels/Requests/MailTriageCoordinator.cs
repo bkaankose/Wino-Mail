@@ -95,7 +95,7 @@ public sealed class MailTriageCoordinator(
     {
         // The user's own replies and drafts travel with their conversation; they do not start a snooze of their own.
         var mails = selectedMails
-            .Where(mail => !mail.IsDraft && mail.AssignedFolder?.SpecialFolderType is not
+            .Where(mail => !mail.IsDraft && mail.AssignedFolder?.RoleInMailbox is not
                 (SpecialFolderType.Sent or SpecialFolderType.Draft or SpecialFolderType.Deleted or SpecialFolderType.Junk))
             .ToList();
         if (mails.Count == 0) return;
@@ -131,8 +131,8 @@ public sealed class MailTriageCoordinator(
         var sentMails = selectedMails
             .Where(mail => !mail.IsDraft
                 && !string.IsNullOrWhiteSpace(mail.MessageId)
-                && mail.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Draft or SpecialFolderType.Deleted or SpecialFolderType.Junk)
-                && (mail.AssignedFolder?.SpecialFolderType == SpecialFolderType.Sent || IsFromAccount(mail)))
+                && mail.AssignedFolder?.RoleInMailbox is not (SpecialFolderType.Draft or SpecialFolderType.Deleted or SpecialFolderType.Junk)
+                && (mail.AssignedFolder?.RoleInMailbox == SpecialFolderType.Sent || IsFromAccount(mail)))
             .GroupBy(mail => MailConversationIdentity.ThreadKey(mail) ?? mail.UniqueId.ToString("N"))
             .Select(conversation => conversation.OrderByDescending(mail => mail.CreationDate).First())
             .ToList();
@@ -268,7 +268,7 @@ public sealed class MailTriageCoordinator(
             var archived = new List<MailCopy>();
             foreach (var uniqueId in archivedIds)
             {
-                if (await mailService.GetSingleMailItemAsync(uniqueId).ConfigureAwait(false) is { AssignedFolder.SpecialFolderType: SpecialFolderType.Archive } mail)
+                if (await mailService.GetSingleMailItemAsync(uniqueId).ConfigureAwait(false) is { AssignedFolder.RoleInMailbox: SpecialFolderType.Archive } mail)
                     archived.Add(mail);
             }
 
@@ -292,7 +292,7 @@ public sealed class MailTriageCoordinator(
 
         var senders = mails
             .Where(mail => !mail.IsDraft
-                && mail.AssignedFolder?.SpecialFolderType is not (SpecialFolderType.Sent or SpecialFolderType.Draft)
+                && mail.AssignedFolder?.RoleInMailbox is not (SpecialFolderType.Sent or SpecialFolderType.Draft)
                 && !string.Equals(mail.FromAddress?.Trim(), account.Address?.Trim(), StringComparison.OrdinalIgnoreCase))
             .Select(mail => mail.FromAddress?.Trim() ?? string.Empty)
             .Distinct(StringComparer.OrdinalIgnoreCase)

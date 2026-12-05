@@ -96,10 +96,12 @@ public sealed class MailTransferService(
             ? await folderService.GetFolderStructureForDisplayAsync(accountId).ConfigureAwait(false)
             : (await folderService.GetFolderStructureForAccountAsync(accountId, false).ConfigureAwait(false)).Folders;
 
-    // Mail can't be moved into another account's Drafts, so the folder is not offered there.
+    // Mail can't be moved into another account's Drafts or shared mailboxes, so those folders are not offered there.
     private static List<IMailItemFolder> WithoutDrafts(List<IMailItemFolder> folders)
     {
-        var kept = folders.Where(folder => folder.SpecialFolderType != SpecialFolderType.Draft || folder.ChildFolders?.Count > 0).ToList();
+        var kept = folders
+            .Where(folder => !folder.IsInSharedMailbox && (folder.SpecialFolderType != SpecialFolderType.Draft || folder.ChildFolders?.Count > 0))
+            .ToList();
 
         foreach (var folder in kept.Where(folder => folder.ChildFolders?.Count > 0))
             folder.ChildFolders = WithoutDrafts(folder.ChildFolders);
@@ -125,8 +127,9 @@ public sealed class MailTransferService(
         if (mailItems.Any(item => item.AssignedAccount == null || item.AssignedFolder == null || item.AssignedAccount.Id == folder.MailAccountId))
             throw new InvalidMoveTargetException(InvalidMoveTargetReason.NonMoveTarget);
 
-        // A draft is not mail yet, and a copy in another account's Drafts would be a draft nobody composed.
-        if (folder.SpecialFolderType == SpecialFolderType.Draft || mailItems.Any(item => item.IsDraft || item.IsLocalDraft))
+        // A draft is not mail yet, and a copy in another account's Drafts would be a draft nobody composed. Moved mail
+        // goes in through the receiving account's own mailbox, so a shared mailbox of it cannot receive any.
+        if (folder.RoleInMailbox == SpecialFolderType.Draft || folder.IsInSharedMailbox || mailItems.Any(item => item.IsDraft || item.IsLocalDraft))
             throw new InvalidMoveTargetException(InvalidMoveTargetReason.CrossAccountNotSupported);
 
         var account = await accountService.GetAccountAsync(folder.MailAccountId).ConfigureAwait(false);
@@ -139,10 +142,11 @@ public sealed class MailTransferService(
             throw new MailOperationDecisionRequiredException(MailOperationDecision.AuthorizeMailImport);
         }
 
-        foreach (var sourceAccountId in mailItems.Select(item => item.AssignedAccount.Id).Distinct())
+        // The source copy goes to the Trash of the mailbox that holds it.
+        foreach (var sourceFolder in mailItems.Select(item => item.AssignedFolder).DistinctBy(sourceFolder => sourceFolder.Id))
         {
-            _ = await folderService.GetSpecialFolderByAccountIdAsync(sourceAccountId, SpecialFolderType.Deleted).ConfigureAwait(false)
-                ?? throw new UnavailableSpecialFolderException(SpecialFolderType.Deleted, sourceAccountId);
+            _ = await folderService.GetSpecialFolderInMailboxAsync(sourceFolder, SpecialFolderType.Deleted).ConfigureAwait(false)
+                ?? throw new UnavailableSpecialFolderException(SpecialFolderType.Deleted, sourceFolder.MailAccountId);
         }
 
         return (folder, account);

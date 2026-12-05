@@ -31,7 +31,7 @@
                     <coreControls:WinoFontIcon
                         FontFamily="{ThemeResource WinoIconFontFamily}"
                         FontSize="20"
-                        Icon="{x:Bind winuiHelpers:XamlHelpers.GetFolderGlyph(SpecialFolderType, Scope, IsContainer, IsSharedOwnerNode)}" />
+                        Icon="{x:Bind winuiHelpers:XamlHelpers.GetFolderGlyph(SpecialFolderType, Scope, IsContainer, IsSharedOwnerNode, IsInSharedMailbox, RoleInMailbox)}" />
                     <TextBlock
                         VerticalAlignment="Center"
                         Style="{ThemeResource BodyTextBlockStyle}"

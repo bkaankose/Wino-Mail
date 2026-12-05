@@ -84,10 +84,12 @@ public partial class AliasManagementPageViewModel : MailBaseViewModel
             var confirmed = aliases.Count(alias => alias.IsCapabilityConfirmed);
             var unknown = aliases.Count(alias => alias.IsCapabilityUnknown);
             var denied = aliases.Count(alias => alias.IsCapabilityDenied);
+            var rewritten = aliases.Count(alias => alias.IsCapabilityRewritten);
 
             if (confirmed > 0) parts.Add(string.Format(Translator.AccountAlias_Summary_Confirmed, confirmed));
             if (unknown > 0) parts.Add(string.Format(Translator.AccountAlias_Summary_Unknown, unknown));
             if (denied > 0) parts.Add(string.Format(Translator.AccountAlias_Summary_Denied, denied));
+            if (rewritten > 0) parts.Add(string.Format(Translator.AccountAlias_Summary_Rewritten, rewritten));
 
             return string.Join(" • ", parts);
         }
@@ -160,9 +162,15 @@ public partial class AliasManagementPageViewModel : MailBaseViewModel
 
     [RelayCommand]
     private Task SetAliasPrimaryAsync(MailAccountAlias alias)
+    {
+        // Removing a shared mailbox deletes its alias, which would leave the account without a default address.
+        if (alias.Source == AliasSource.SharedMailbox)
+            return Task.CompletedTask;
+
         // A targeted write, not a resubmitted list: the copy this page holds may already be
         // behind an alias sync, and writing it back would undo whatever that sync brought in.
-        => WriteAliasSettingAsync(() => _accountService.SetDefaultAccountAliasAsync(Account.Id, alias.Id));
+        return WriteAliasSettingAsync(() => _accountService.SetDefaultAccountAliasAsync(Account.Id, alias.Id));
+    }
 
     [RelayCommand]
     private async Task SyncAliasesAsync()
@@ -257,6 +265,14 @@ public partial class AliasManagementPageViewModel : MailBaseViewModel
         {
             await _dialogService.ShowMessageAsync(Translator.DialogMessage_CantDeleteRootAliasTitle,
                                                  Translator.DialogMessage_CantDeleteRootAliasMessage,
+                                                 WinoCustomMessageDialogIcon.Warning);
+            return;
+        }
+
+        if (alias.Source == AliasSource.SharedMailbox)
+        {
+            await _dialogService.ShowMessageAsync(Translator.AccountAlias_SharedMailboxNote,
+                                                 Translator.GeneralTitle_Warning,
                                                  WinoCustomMessageDialogIcon.Warning);
             return;
         }
