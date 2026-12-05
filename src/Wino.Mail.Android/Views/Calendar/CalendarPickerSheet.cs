@@ -31,7 +31,7 @@ internal interface ICalendarPickerHost
 
 /// <summary>
 /// The phone calendar's date picker sheet (option B, 15 Oct 2026; the iPhone CalendarPickerSheetViewController), opened
-/// from the app bar title: Day · Week · Month, the agenda toggle and the calendars filter in one row, Today, and the Wino
+/// from the app bar title: Day · Week · Month · Year, the agenda toggle (not in Year) and the calendars filter in one row, Today, and the Wino
 /// month grid with the visible range highlighted. Picking a day goes there (the shell's DateClicked) and closes the sheet;
 /// the period, agenda and Today keep it open; the calendars filter replaces it with the calendars in the navigation
 /// drawer. The page (<see cref="CalendarPageFragment"/>, the parent fragment) is the host, so the sheet survives
@@ -40,7 +40,7 @@ internal interface ICalendarPickerHost
 public sealed class CalendarPickerSheet : BottomSheetDialogFragment
 {
     /// <summary>The phone segments; Work week shows as Week.</summary>
-    internal static readonly CalendarDisplayType[] DisplayTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month];
+    internal static readonly CalendarDisplayType[] DisplayTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month, CalendarDisplayType.Year];
 
     private MaterialButtonToggleGroup? _types;
     private WinoIconView? _agenda;
@@ -69,6 +69,7 @@ public sealed class CalendarPickerSheet : BottomSheetDialogFragment
                 {
                     CalendarDisplayType.Day => Translator.CalendarTypeSelector_Day,
                     CalendarDisplayType.Month => Translator.CalendarTypeSelector_Month,
+                    CalendarDisplayType.Year => Translator.CalendarTypeSelector_Year,
                     _ => Translator.CalendarTypeSelector_Week
                 };
                 button.Tag = (int)type;
@@ -170,6 +171,8 @@ public sealed class CalendarPickerSheet : BottomSheetDialogFragment
         }
         if (_agenda is not null)
         {
+            // The year view has no list form; the choice stays as it was for the other views.
+            _agenda.Visibility = host.DisplayType == CalendarDisplayType.Year ? ViewStates.Gone : ViewStates.Visible;
             bool on = host.IsAgendaOn;
             _agenda.SetTextColor(on ? WinoColors.AccentText(context) : WinoColors.SecondaryText(context));
             var fill = new GradientDrawable();
@@ -185,7 +188,7 @@ public sealed class CalendarPickerSheet : BottomSheetDialogFragment
             _grid.FirstDayOfWeek = host.FirstDayOfWeek;
             if (host.VisibleRange is { } range)
             {
-                _grid.HighlightedDates = new HashSet<DateOnly>(range.Dates);
+                _grid.HighlightedDates = range.DisplayType == CalendarDisplayType.Year ? new HashSet<DateOnly>() : new HashSet<DateOnly>(range.Dates);
                 _grid.DisplayMonth = range.AnchorDate;
             }
             UpdateMonthTitle();

@@ -8,6 +8,7 @@
     <type fullname="Wino.Mail.Controls.Android.Calendar.WinoCalendarMonthGridView" preserve="all" />
     <type fullname="Wino.Mail.Controls.Android.Calendar.WinoCalendarSurfaceView" preserve="all" />
     <type fullname="Wino.Mail.Controls.Android.Calendar.WinoCalendarWeekStripView" preserve="all" />
+    <type fullname="Wino.Mail.Controls.Android.Calendar.WinoCalendarYearView" preserve="all" />
     <type fullname="Wino.Mail.Controls.Android.Common.WinoAccountIconView" preserve="all" />
     <type fullname="Wino.Mail.Controls.Android.Common.WinoChipView" preserve="all" />
     <type fullname="Wino.Mail.Controls.Android.Common.WinoContactPicture" preserve="all" />

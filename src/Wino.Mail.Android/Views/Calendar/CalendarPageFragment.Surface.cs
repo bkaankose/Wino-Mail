@@ -17,14 +17,14 @@ namespace Wino.Mail.Android.Views.Calendar;
 
 /// <summary>
 /// Medium and expanded widths (canvas board CalendarTablet; Windows CalendarPage and its title bar): the top app bar with
-/// New event and Print in the overflow, the period header (previous, next, the range text, Today, Day · Week · Month) and
+/// New event and Print in the overflow, the period header (previous, next, the range text, Today, Day · Week · Month · Year) and
 /// the Windows calendar surface. The Week segment opens the remembered week view (Week or Work week) and carries a menu that
 /// switches between them: a tap while a week view shows, or a long press, opens it. A tile tap opens the details in the shell's details pane; a tap on empty time opens the event
 /// composer for that slot through the shared quick event range (the Windows quick event's "More details").
 /// </summary>
 public sealed partial class CalendarPageFragment
 {
-    private static readonly CalendarDisplayType[] SurfaceTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month];
+    private static readonly CalendarDisplayType[] SurfaceTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month, CalendarDisplayType.Year];
     private const int MenuNewEvent = 20;
     private const int MenuWeek = 21;
     private const int MenuWorkWeek = 22;
@@ -79,6 +79,7 @@ public sealed partial class CalendarPageFragment
                 {
                     CalendarDisplayType.Day => Translator.CalendarTypeSelector_Day,
                     CalendarDisplayType.Month => Translator.CalendarTypeSelector_Month,
+                    CalendarDisplayType.Year => Translator.CalendarTypeSelector_Year,
                     _ => Translator.CalendarTypeSelector_Week
                 };
                 button.Tag = (int)type;
@@ -177,7 +178,7 @@ public sealed partial class CalendarPageFragment
     /// <summary>Glides the rail by whole periods; before the surface shows a period the shell steps instead.</summary>
     private void NavigatePeriods(int direction)
     {
-        if (_surface?.NavigatePeriods(direction) == true) return;
+        if (!IsYear && _surface?.NavigatePeriods(direction) == true) return;
         if (direction < 0) GoPrevious();
         else GoNext();
     }
@@ -215,7 +216,7 @@ public sealed partial class CalendarPageFragment
 
     private void SurfaceRangeChanged(VisibleDateRange? range)
     {
-        if (_surface is null) return;
+        if (_surface is null || !FilterSurfaceRange(range)) return;
         _surface.VisibleRange = range;
     }
 

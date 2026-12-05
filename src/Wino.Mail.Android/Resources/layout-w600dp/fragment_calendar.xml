@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Calendar, medium and expanded widths (canvas board CalendarTablet; Windows CalendarPage): the 64 dp top app bar
-     (menu, the visible range, New event) over the wallpaper, then one Wino zone with the period header (previous, next, Today and the Day · Week · Work week · Month segments) and the Windows calendar surface. The event details
+     (menu, the visible range, New event) over the wallpaper, then one Wino zone with the period header (previous, next, Today and the Day · Week · Work week · Month · Year segments) and the Windows calendar surface or the year view. The event details
      open in the shell's details pane beside it; the calendars and the date picker are in the shell pane. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -91,6 +91,12 @@
               android:layout_width="match_parent"
               android:layout_height="match_parent" />
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+        <com.winomail.controls.WinoCalendarYearView
+            android:id="@+id/calendar_year"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/calendar_blocked"

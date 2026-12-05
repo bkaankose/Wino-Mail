@@ -28,9 +28,9 @@ namespace Wino.Mail.Android.Views.Calendar;
 /// and the calendar shell (<see cref="CalendarAppShellViewModel"/>: previous, next, today, the date picker, new event).
 /// Compact widths show the Windows surface (Day, Week, Month) or the agenda under the range title that opens the date
 /// picker sheet (option B), with the week strip in Day view; medium and expanded widths show the surface (Day, Week,
-/// Work week, Month) under the period header with the event details in the shell's details pane. A tile or row tap sets
+/// Work week, Month, Year) under the period header with the event details in the shell's details pane. A tile or row tap sets
 /// the shared details item, which routes the event details page. Partial files: .Agenda (compact), .Surface (the surface
-/// for every width and the medium and expanded header), and <see cref="CalendarPickerSheet"/>.
+/// for every width and the medium and expanded header), .Year (the year view), and <see cref="CalendarPickerSheet"/>.
 /// </summary>
 public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageViewModel>, IShellWideContent, IKeyShortcutHandler
 {
@@ -128,6 +128,7 @@ public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageView
         // The compact layout has the range title (date picker option B); wider layouts the period header.
         if (view.FindViewById(Resource.Id.calendar_title) is not null) BuildPhone(view, context, viewModel);
         else BuildSurface(view, context, viewModel);
+        BuildYear(view, context);
         if (_toolbar is not null)
         {
             Extras.DailyBriefingToolbarAction.Add(_toolbar.Menu);
@@ -167,12 +168,14 @@ public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageView
     {
         SurfaceRangeChanged(range);
         PhoneRangeChanged(range);
+        ApplyYear();
     }
 
     private void SettingsChanged(CalendarSettings? settings)
     {
         SurfaceSettingsChanged(settings);
         PhoneSettingsChanged(settings);
+        ApplyYear();
     }
 
     private void RangeTextChanged(string? text)
@@ -220,6 +223,7 @@ public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageView
         _blocked.Text = readiness.IsBlocked ? $"{readiness.Title}\n{readiness.Message}" : string.Empty;
         if (_refresh is not null) _refresh.Visibility = readiness.IsBlocked ? ViewStates.Invisible : ViewStates.Visible;
         SurfaceReadinessChanged(readiness.IsBlocked);
+        ApplyYearVisibility();
     }
 
     // ---- Selection and the details route ----

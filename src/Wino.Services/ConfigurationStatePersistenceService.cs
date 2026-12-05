@@ -95,9 +95,9 @@ public sealed class ConfigurationStatePersistenceService : ObservableObject, ISt
         set { if (SetProperty(ref _dayDisplayCount, Math.Max(1, value))) _configuration.Set(nameof(DayDisplayCount), _dayDisplayCount); }
     }
 
-    // Android and Linux do not draw the year view yet; a Year restored from a synced snapshot opens the month view there.
+    // Linux does not draw the year view yet; a Year restored from a synced snapshot opens the month view there.
     private static CalendarDisplayType ValidCalendar(CalendarDisplayType value)
-        => value == CalendarDisplayType.Year && !(OperatingSystem.IsMacOS() || OperatingSystem.IsIOS()) ? CalendarDisplayType.Month
+        => value == CalendarDisplayType.Year && !(OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() || OperatingSystem.IsAndroid()) ? CalendarDisplayType.Month
             : Enum.IsDefined(value) ? value : CalendarDisplayType.Week;
     private static double ValidLength(double value, double fallback) => double.IsFinite(value) && value >= 0 ? value : fallback;
 }

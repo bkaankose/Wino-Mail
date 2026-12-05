@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Calendar, compact width (date picker option B, 15 Oct 2026; the iPhone CalendarPage): the docked search bar (menu,
      Search calendar, Today, overflow) and under it the visible range that opens the date picker sheet, over the wallpaper; in Day view a
-     small zone with the week strip; then the content zone with the Windows calendar surface (Day, Week, Month) or the
-     agenda list, pull to refresh, the readiness message and the tonal New event FAB. Week and Month have no header
+     small zone with the week strip; then the content zone with the Windows calendar surface (Day, Week, Month), the year view or
+     the agenda list, pull to refresh, the readiness message and the tonal New event FAB. Week and Month have no header
      above the grid. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -62,6 +62,12 @@
               android:visibility="gone" />
         </FrameLayout>
       </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+      <com.winomail.controls.WinoCalendarYearView
+          android:id="@+id/calendar_year"
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:visibility="gone" />
 
       <TextView
           android:id="@+id/calendar_blocked"

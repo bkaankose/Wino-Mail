@@ -18,7 +18,7 @@ namespace Wino.Mail.Android.Views.Calendar;
 /// <summary>
 /// Compact widths (date picker option B, 15 Oct 2026; the iPhone CalendarPageViewController): the app bar title is the
 /// visible range with a dropdown arrow and opens the date picker sheet (<see cref="CalendarPickerSheet"/>: Day · Week ·
-/// Month, the agenda toggle, the calendars filter, Today and the month grid). Day view shows the week strip in its own
+/// Month · Year, the agenda toggle, the calendars filter, Today and the month grid). Day view shows the week strip in its own
 /// small zone, and so does the agenda of a day or week (canvas Material pass Calendar board); Week and Month grids and the
 /// month agenda start right under the bar. The content zone holds the Windows calendar surface or, with the agenda
 /// toggle on, the agenda list of the visible range. A horizontal drag on the surface moves its rail
@@ -164,8 +164,9 @@ public sealed partial class CalendarPageFragment : ICalendarPickerHost
     private void ApplyContentVisibility()
     {
         if (!IsPhone) return;
-        if (_surface is not null) _surface.Visibility = _agendaOn ? ViewStates.Invisible : ViewStates.Visible;
-        if (_agendaList is not null) _agendaList.Visibility = _agendaOn ? ViewStates.Visible : ViewStates.Gone;
+        bool year = IsYear;
+        if (_surface is not null) _surface.Visibility = _agendaOn || year ? ViewStates.Invisible : ViewStates.Visible;
+        if (_agendaList is not null) _agendaList.Visibility = _agendaOn && !year ? ViewStates.Visible : ViewStates.Gone;
     }
 
     private void PhoneDisplayTypeChanged(CalendarDisplayType type)
@@ -183,7 +184,7 @@ public sealed partial class CalendarPageFragment : ICalendarPickerHost
     private void ApplyStripVisibility()
     {
         if (_stripZone is null) return;
-        bool strip = _displayType == CalendarDisplayType.Day || (_agendaOn && _displayType != CalendarDisplayType.Month);
+        bool strip = !IsYear && (_displayType == CalendarDisplayType.Day || (_agendaOn && _displayType is not (CalendarDisplayType.Month or CalendarDisplayType.Year)));
         _stripZone.Visibility = strip ? ViewStates.Visible : ViewStates.Gone;
     }
 
@@ -226,7 +227,7 @@ public sealed partial class CalendarPageFragment : ICalendarPickerHost
     /// <summary>The agenda of the visible range: every day of a week, the days with events of a month.</summary>
     private void ReloadAgenda(bool scrollToToday)
     {
-        if (_agenda is null || !_agendaOn || ViewModel is not { } viewModel) return;
+        if (_agenda is null || !_agendaOn || IsYear || ViewModel is not { } viewModel) return;
         var range = viewModel.CurrentVisibleRange;
         bool month = range?.DisplayType == CalendarDisplayType.Month;
         IEnumerable<DateOnly> dates = range is null ? []
