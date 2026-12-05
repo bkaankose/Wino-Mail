@@ -370,6 +370,9 @@ public sealed partial class MailListPage : MailListPageAbstract,
             return;
         }
 
+        // A message the server holds until its send time has no menu; its sending is cancelled from the reader.
+        if (targetItems.Any(item => item.IsServerScheduledSend)) return;
+
         var areAllPinned = targetItems.Any() && targetItems.All(item => item.MailCopy.IsPinned);
         var availableActions = ViewModel.GetAvailableMailActions(targetItems).ToList();
         var categoriesTask = ViewModel.GetAvailableCategoriesAsync(targetItems);

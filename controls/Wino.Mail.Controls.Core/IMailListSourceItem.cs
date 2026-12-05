@@ -20,4 +20,7 @@ public interface IMailListSourceItem : INotifyPropertyChanged
 
     /// <summary>The item's snooze time came; the list shows it in a group above the pinned items.</summary>
     bool IsBackFromSnooze => false;
+
+    /// <summary>The item offers no hover actions, such as a message the server holds until its send time.</summary>
+    bool TakesNoActions => false;
 }

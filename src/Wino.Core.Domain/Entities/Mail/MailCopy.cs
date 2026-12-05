@@ -166,6 +166,12 @@ public class MailCopy
     public bool IsDraft { get; set; }
 
     /// <summary>
+    /// When the server sends this message, which it holds until then; null when the server holds nothing. Such a
+    /// message is no longer a draft: it can only be read, or have its sending cancelled.
+    /// </summary>
+    public DateTime? ServerScheduledSendUtc { get; set; }
+
+    /// <summary>
     /// File id that this mail is assigned to.
     /// This Id is immutable. It's used to find the file in the file system.
     /// Even after mapping local draft to remote draft, it will not change.

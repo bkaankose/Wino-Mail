@@ -519,6 +519,10 @@ public abstract class WinoSynchronizer<TBaseRequest, TMessageType, TCalendarEven
                                 foreach (var request in group.Cast<SendReadReceiptRequest>())
                                     nativeRequests.AddRange(SendReadReceipt(request));
                                 break;
+                            case MailSynchronizerOperation.CancelScheduledSend:
+                                foreach (var request in group.Cast<CancelScheduledSendRequest>())
+                                    nativeRequests.AddRange(CancelScheduledSend(request));
+                                break;
                             default:
                                 break;
                         }
@@ -1068,6 +1072,7 @@ public abstract class WinoSynchronizer<TBaseRequest, TMessageType, TCalendarEven
     public virtual List<IRequestBundle<TBaseRequest>> CreateDraft(CreateDraftRequest request) => throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, this.GetType()));
     public virtual List<IRequestBundle<TBaseRequest>> SendDraft(SendDraftRequest request) => throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, this.GetType()));
     public virtual List<IRequestBundle<TBaseRequest>> SendReadReceipt(SendReadReceiptRequest request) => throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, this.GetType()));
+    public virtual List<IRequestBundle<TBaseRequest>> CancelScheduledSend(CancelScheduledSendRequest request) => throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, this.GetType()));
 
     protected virtual Task MarkDraftSyncFailedAsync(Guid mailUniqueId, string error) => Task.CompletedTask;
     public virtual List<IRequestBundle<TBaseRequest>> Archive(BatchArchiveRequest request) => throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, this.GetType()));

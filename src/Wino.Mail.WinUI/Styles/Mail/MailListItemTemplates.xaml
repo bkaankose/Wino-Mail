@@ -172,6 +172,14 @@
                         x:Load="{x:Bind IsDraft, Mode=OneWay}"
                         Foreground="{ThemeResource DeleteBrush}"
                         Text="{x:Bind winuiHelpers:XamlHelpers.GetDraftTagText(), Mode=OneTime}" />
+                    <TextBlock
+                        x:Name="ScheduledTagTextBlock"
+                        Grid.Column="1"
+                        Margin="0,0,4,0"
+                        x:Load="{x:Bind IsServerScheduledSend, Mode=OneWay}"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Text="{x:Bind winuiHelpers:XamlHelpers.GetScheduledTagText(), Mode=OneTime}"
+                        ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
                     <Grid x:Name="OwnSenderHost" Grid.Column="2">
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
@@ -393,6 +401,14 @@
                         x:Load="{x:Bind IsDraft, Mode=OneWay}"
                         Foreground="{ThemeResource DeleteBrush}"
                         Text="{x:Bind winuiHelpers:XamlHelpers.GetDraftTagText(), Mode=OneTime}" />
+                    <TextBlock
+                        x:Name="ScheduledTagTextBlock"
+                        Grid.Column="1"
+                        Margin="0,0,4,0"
+                        x:Load="{x:Bind IsServerScheduledSend, Mode=OneWay}"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Text="{x:Bind winuiHelpers:XamlHelpers.GetScheduledTagText(), Mode=OneTime}"
+                        ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
                     <Grid x:Name="OwnSenderHost" Grid.Column="2">
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
@@ -627,6 +643,14 @@
                             x:Load="{x:Bind IsDraft, Mode=OneWay}"
                             Foreground="{ThemeResource DeleteBrush}"
                             Text="{x:Bind winuiHelpers:XamlHelpers.GetDraftTagText(), Mode=OneTime}" />
+                        <TextBlock
+                            x:Name="ScheduledTagTextBlock"
+                            Grid.Column="1"
+                            Margin="0,0,4,0"
+                            x:Load="{x:Bind IsServerScheduledSend, Mode=OneWay}"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Text="{x:Bind winuiHelpers:XamlHelpers.GetScheduledTagText(), Mode=OneTime}"
+                            ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
                         <Grid x:Name="OwnSenderHost" Grid.Column="2">
                             <TextBlock
                                 FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"

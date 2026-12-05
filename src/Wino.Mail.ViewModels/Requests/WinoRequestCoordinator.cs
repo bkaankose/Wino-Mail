@@ -42,6 +42,13 @@ public sealed class WinoRequestCoordinator(
     /// <summary>Asks what the mail operation needs, queues it, and shows the error that stopped it.</summary>
     public async Task<WinoRequestDelegationResult> ExecuteMailOperationAsync(MailOperationPreperationRequest request)
     {
+        // A message the server holds until its send time takes no operation but Cancel sending.
+        if (request.MailItems.Any(static mail => mail?.ServerScheduledSendUtc.HasValue == true))
+        {
+            request = request with { MailItems = request.MailItems.Where(static mail => mail?.ServerScheduledSendUtc.HasValue != true).ToList() };
+            if (!request.MailItems.Any()) return Cancelled;
+        }
+
         // Create task and Create event change no mail; they open the task or event editor for the mail.
         if (Links.ConnectedItemsCoordinator.IsConnectedMailOperation(request.Action))
         {
@@ -104,6 +111,34 @@ public sealed class WinoRequestCoordinator(
         {
             Log.Error(ex, "Queueing a read receipt for account {AccountId} failed.", accountId);
             dialogService.InfoBarMessage(Translator.ReadReceipt_SendFailedTitle, ex.Message, InfoBarMessageType.Error);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Queues the cancel of a send the server holds until its scheduled time. False when nothing was queued. A failed
+    /// cancel is reverted by the pipeline and the message stays scheduled.
+    /// </summary>
+    public async Task<bool> CancelServerScheduledSendAsync(MailCopy mailCopy)
+    {
+        if (mailCopy.AssignedAccount?.Id is not { } accountId) return false;
+
+        try
+        {
+            IRequestBase[] requests = [new Wino.Core.Requests.Mail.CancelScheduledSendRequest(mailCopy)];
+
+            await requestDelegator.ExecuteAsync(accountId, requests);
+            return true;
+        }
+        catch (AppLockedException)
+        {
+            ShowLockedMessage();
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Queueing the cancel of a scheduled send for account {AccountId} failed.", accountId);
+            dialogService.InfoBarMessage(Translator.SendLater_CancelSendingFailedTitle, ex.Message, InfoBarMessageType.Error);
             return false;
         }
     }

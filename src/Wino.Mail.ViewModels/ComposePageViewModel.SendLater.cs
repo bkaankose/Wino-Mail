@@ -68,7 +68,7 @@ public partial class ComposePageViewModel : IRecipient<ScheduledSendChanged>
             if (await SendCoreAsync(utc))
             {
                 _dialogService.InfoBarMessage(Translator.SendLater_ScheduledOnServerTitle,
-                    string.Format(CultureInfo.CurrentCulture, Translator.SendLater_ScheduledOnServerMessage, FormatSendTime(utc)),
+                    string.Format(CultureInfo.CurrentCulture, Translator.SendLater_ServerScheduledMessage, FormatSendTime(utc)),
                     InfoBarMessageType.Success);
             }
 

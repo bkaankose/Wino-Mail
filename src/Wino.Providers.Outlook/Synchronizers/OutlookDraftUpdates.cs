@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Concurrent;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Graph.Models;
@@ -11,6 +13,7 @@ using MimeKit;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Extensions;
+using Wino.Core.Requests.Mail;
 using Wino.Providers.Outlook.Extensions;
 using Wino.Services.Models.MailItem;
 
@@ -36,12 +39,71 @@ public partial class OutlookSynchronizer
         return message;
     }
 
-    // PidTagDeferredSendTime: Exchange keeps the sent message in the Outbox and sends it at this time.
+    private const string DeferredSendTimePropertyId = "SystemTime 0x3FEF";
+    private const string DeferredSendTimeExpand = "singleValueExtendedProperties($filter=id eq 'SystemTime 0x3FEF')";
+
+    // PidTagDeferredSendTime: Exchange Online keeps the sent message in Drafts, read-only, and sends it at this time.
     internal static SingleValueLegacyExtendedProperty CreateDeferredSendTimeProperty(DateTime sendAtUtc) => new()
     {
-        Id = "SystemTime 0x3FEF",
+        Id = DeferredSendTimePropertyId,
         Value = DateTime.SpecifyKind(sendAtUtc, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture)
     };
+
+    internal static DateTime? GetDeferredSendTime(Message message)
+    {
+        var value = message?.SingleValueExtendedProperties?.FirstOrDefault(property =>
+            string.Equals(property.Id, DeferredSendTimePropertyId, StringComparison.OrdinalIgnoreCase))?.Value;
+
+        return DateTimeOffset.TryParse(value, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal, out var sendAt)
+            ? sendAt.UtcDateTime
+            : null;
+    }
+
+    // A message scheduled on the server is no longer a draft Wino can edit; it is stored as sent until Exchange sends it.
+    private async Task<DateTime?> GetServerScheduledSendTimeAsync(Message item, MailItemFolder folder, CancellationToken cancellationToken)
+    {
+        var scheduled = await SendInMailboxAsync(_graphClient.Me.Messages[item.Id].ToGetRequestInformation(config =>
+        {
+            config.QueryParameters.Select = ["id"];
+            config.QueryParameters.Expand = [DeferredSendTimeExpand];
+        }), MailboxOf(folder), Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false);
+
+        return GetDeferredSendTime(scheduled);
+    }
+
+    // Graph cannot clear the deferred send time, and the server refuses changes to a scheduled message. The message is
+    // copied into a new draft through its MIME, then the scheduled one is deleted, which stops the send.
+    private async Task CancelServerScheduledSendAsync(CancelScheduledSendRequest request, CancellationToken cancellationToken)
+    {
+        var mailbox = await ResolveMailboxAsync(request.Item).ConfigureAwait(false);
+
+        byte[] mime;
+        using (var mimeStream = await SendStreamInMailboxAsync(_graphClient.Me.Messages[request.Item.Id].Content.ToGetRequestInformation(),
+                   mailbox, cancellationToken).ConfigureAwait(false))
+        using (var message = await MimeMessage.LoadAsync(mimeStream, cancellationToken).ConfigureAwait(false))
+        using (var buffer = new MemoryStream())
+        {
+            // The new draft is a server draft; its draft id would point at the local draft that this cancel removes.
+            message.Headers.Remove(Wino.Core.Domain.Constants.WinoLocalDraftHeader);
+            message.Headers.Remove(Wino.Core.Domain.Constants.LegacyWinoLocalDraftHeader);
+            await message.WriteToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            mime = buffer.ToArray();
+        }
+
+        var createDraft = _graphClient.Me.Messages.ToPostRequestInformation(new Message());
+        createDraft.Headers.Clear();
+        createDraft.Content = new MemoryStream(Encoding.ASCII.GetBytes(Convert.ToBase64String(mime)));
+        createDraft.Headers.Add("Content-Type", "text/plain");
+        createDraft.Headers.Add("Accept", "application/json");
+        await SendInMailboxAsync(createDraft, mailbox, Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false);
+
+        // A failure from here leaves the new draft beside the scheduled message, which the server still sends.
+        await SendNoContentInMailboxAsync(_graphClient.Me.Messages[request.Item.Id].PermanentDelete.ToPostRequestInformation(),
+            mailbox, cancellationToken).ConfigureAwait(false);
+
+        await _outlookChangeProcessor.DeleteMailAsync(Account.Id, request.Item.Id).ConfigureAwait(false);
+    }
 
     public override async Task<DraftUpdateIdentity> UpdateDraftAsync(DraftUpdateSnapshot snapshot,
         MailCopy draft, CancellationToken cancellationToken = default)

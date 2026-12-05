@@ -735,6 +735,26 @@
         </Border>
 
         <StackPanel Grid.Row="1">
+            <InfoBar
+                x:Name="ServerScheduledSendBar"
+                Title="{x:Bind ViewModel.ServerScheduledSendTitle, Mode=OneWay}"
+                Margin="0,6,0,0"
+                HorizontalContentAlignment="Stretch"
+                x:Load="{x:Bind ViewModel.IsServerScheduledSend, Mode=OneWay}"
+                AutomationProperties.AutomationId="ServerScheduledSendBar"
+                IsClosable="False"
+                IsOpen="True"
+                Message="{x:Bind domain:Translator.SendLater_ServerScheduledReaderMessage, Mode=OneTime}"
+                Severity="Informational">
+                <InfoBar.ActionButton>
+                    <Button
+                        HorizontalAlignment="Right"
+                        AutomationProperties.AutomationId="ServerScheduledSendCancelButton"
+                        Command="{x:Bind ViewModel.CancelServerScheduledSendCommand}"
+                        Content="{x:Bind domain:Translator.SendLater_CancelSending, Mode=OneTime}" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
             <!--  Withheld remote content has no bar here: the privacy shield in the command bar says it and offers Load once.  -->
             <StackPanel
                 Margin="0,6,0,0"

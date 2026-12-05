@@ -1850,7 +1850,9 @@ public partial class MailService : BaseDatabaseService, IMailService
                     update.MailCopyId,
                     update.IsRead ?? existingUpdate.IsRead,
                     update.IsFlagged ?? existingUpdate.IsFlagged,
-                    update.IsFocused ?? existingUpdate.IsFocused);
+                    update.IsFocused ?? existingUpdate.IsFocused,
+                    update.IsDraft ?? existingUpdate.IsDraft,
+                    update.ServerScheduledSendUtc ?? existingUpdate.ServerScheduledSendUtc);
             }
             else
             {
@@ -1894,6 +1896,18 @@ public partial class MailService : BaseDatabaseService, IMailService
             {
                 mailCopy.IsFocused = update.IsFocused.Value;
                 changedProperties |= MailCopyChangeFlags.IsFocused;
+            }
+
+            if (update.IsDraft.HasValue && mailCopy.IsDraft != update.IsDraft.Value)
+            {
+                mailCopy.IsDraft = update.IsDraft.Value;
+                changedProperties |= MailCopyChangeFlags.IsDraft;
+            }
+
+            if (update.ServerScheduledSendUtc.HasValue && mailCopy.ServerScheduledSendUtc != update.ServerScheduledSendUtc)
+            {
+                mailCopy.ServerScheduledSendUtc = update.ServerScheduledSendUtc;
+                changedProperties |= MailCopyChangeFlags.IsDraft;
             }
 
             if (changedProperties != MailCopyChangeFlags.None)
@@ -2084,6 +2098,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             ItemType = source.ItemType,
             DraftId = source.DraftId,
             IsDraft = source.IsDraft,
+            ServerScheduledSendUtc = source.ServerScheduledSendUtc,
             FileId = source.FileId,
             AssignedFolder = source.AssignedFolder,
             AssignedAccount = source.AssignedAccount,

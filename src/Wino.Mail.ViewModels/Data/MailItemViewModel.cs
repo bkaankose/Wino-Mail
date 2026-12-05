@@ -160,11 +160,16 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
     [NotifyPropertyChangedFor(nameof(ScheduledSendIndicatorText))]
     public partial bool IsScheduledSendFailed { get; set; }
 
-    public bool IsSendScheduled => ScheduledSendUtc.HasValue;
+    public bool IsSendScheduled => ScheduledSendUtc.HasValue || IsServerScheduledSend;
+
+    /// <summary>The server holds this message and sends it at <see cref="MailCopy.ServerScheduledSendUtc"/>.</summary>
+    public bool IsServerScheduledSend => MailCopy?.ServerScheduledSendUtc.HasValue == true;
+
+    public bool TakesNoActions => IsServerScheduledSend;
 
     public string ScheduledSendIndicatorText => IsScheduledSendFailed
         ? Translator.SendLater_FailedTooltip
-        : ScheduledSendUtc is { } sendAtUtc
+        : (ScheduledSendUtc ?? MailCopy?.ServerScheduledSendUtc) is { } sendAtUtc
             ? string.Format(Translator.SendLater_ScheduledFormat, Wino.Core.Domain.Models.Reminders.SnoozePresets.FormatShort(DateTime.SpecifyKind(sendAtUtc, DateTimeKind.Utc).ToLocalTime(), DateTime.Now))
             : string.Empty;
 
@@ -603,6 +608,7 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
             changedFlags |= SetIfChanged(MailCopy.References, source.References, value => MailCopy.References = value, MailCopyChangeFlags.References);
             changedFlags |= SetIfChanged(MailCopy.InReplyTo, source.InReplyTo, value => MailCopy.InReplyTo = value, MailCopyChangeFlags.InReplyTo);
             changedFlags |= SetIfChanged(MailCopy.IsDraft, source.IsDraft, value => MailCopy.IsDraft = value, MailCopyChangeFlags.IsDraft);
+            changedFlags |= SetIfChanged(MailCopy.ServerScheduledSendUtc, source.ServerScheduledSendUtc, value => MailCopy.ServerScheduledSendUtc = value, MailCopyChangeFlags.IsDraft);
             changedFlags |= SetIfChanged(MailCopy.DraftId, source.DraftId, value => MailCopy.DraftId = value, MailCopyChangeFlags.DraftId);
             changedFlags |= SetIfChanged(MailCopy.DraftSyncState, source.DraftSyncState, value => MailCopy.DraftSyncState = value, MailCopyChangeFlags.DraftSyncState);
             changedFlags |= SetIfChanged(MailCopy.DraftSyncAttemptCount, source.DraftSyncAttemptCount, value => MailCopy.DraftSyncAttemptCount = value, MailCopyChangeFlags.DraftSyncState);
@@ -749,7 +755,12 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
             Queue(nameof(IsRead));
 
         if ((changedFlags & MailCopyChangeFlags.IsDraft) != 0)
+        {
             Queue(nameof(IsDraft));
+            Queue(nameof(IsServerScheduledSend));
+            Queue(nameof(IsSendScheduled));
+            Queue(nameof(ScheduledSendIndicatorText));
+        }
 
         if ((changedFlags & MailCopyChangeFlags.ReadReceiptState) != 0)
         {

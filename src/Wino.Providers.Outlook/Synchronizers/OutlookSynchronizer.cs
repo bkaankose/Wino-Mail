@@ -2961,8 +2961,19 @@ IAuthenticator authenticator,
                 {
                     // Draft content is mutable; the normal state-only update is insufficient.
                     item = await SendInMailboxAsync(_graphClient.Me.Messages[item.Id].ToGetRequestInformation(config =>
-                        config.QueryParameters.Select = outlookMessageSelectParameters), MailboxOf(folder), Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false)
+                    {
+                        config.QueryParameters.Select = outlookMessageSelectParameters;
+                        config.QueryParameters.Expand = [DeferredSendTimeExpand];
+                    }), MailboxOf(folder), Message.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false)
                         ?? throw new InvalidOperationException("Outlook returned no draft message.");
+
+                    if (GetDeferredSendTime(item) is { } serverSendUtc)
+                    {
+                        await _outlookChangeProcessor.ApplyMailStateUpdatesAsync(
+                            [new MailCopyStateUpdate(item.Id, IsDraft: false, ServerScheduledSendUtc: serverSendUtc)]).ConfigureAwait(false);
+                        return true;
+                    }
+
                     await EnsureDeltaMailCategoriesAvailableAsync(item.Categories, cancellationToken).ConfigureAwait(false);
                     var packages = await CreateNewMailPackagesAsync(item, folder, cancellationToken).ConfigureAwait(false);
                     if (packages != null)
@@ -3017,6 +3028,13 @@ IAuthenticator authenticator,
 
                 // Package may return null on some cases mapping the remote draft to existing local draft.
 
+                var serverScheduledSendUtc = item.IsDraft == true
+                    ? await GetServerScheduledSendTimeAsync(item, folder, cancellationToken).ConfigureAwait(false)
+                    : null;
+
+                if (serverScheduledSendUtc.HasValue)
+                    item.IsDraft = false;
+
                 await EnsureDeltaMailCategoriesAvailableAsync(item.Categories, cancellationToken).ConfigureAwait(false);
                 var newMailPackages = await CreateNewMailPackagesAsync(item, folder, cancellationToken);
 
@@ -3024,6 +3042,9 @@ IAuthenticator authenticator,
                 {
                     foreach (var package in newMailPackages)
                     {
+                        if (package?.Copy != null)
+                            package.Copy.ServerScheduledSendUtc = serverScheduledSendUtc;
+
                         // Mail rules never run on a shared mailbox's mail, so they never hide it either.
                         var shouldSuppressUiChange = _mailFilterExecutor != null
                             && !folder.IsInSharedMailbox
@@ -3681,6 +3702,12 @@ IAuthenticator authenticator,
         }
     }
 
+    // Run outside the batch by ExecuteNativeRequestsAsync: the cancel needs the message's MIME before its next call.
+    public override List<IRequestBundle<RequestInformation>> CancelScheduledSend(CancelScheduledSendRequest request)
+        => [new HttpRequestBundle<RequestInformation>(
+            InMailbox(_graphClient.Me.Messages[request.Item.Id].PermanentDelete.ToPostRequestInformation(), MailboxOf(request.Item)),
+            request, request)];
+
     public override List<IRequestBundle<RequestInformation>> SendDraft(SendDraftRequest request)
     {
         var sendDraftPreparationRequest = request.Request;
@@ -4122,6 +4149,23 @@ IAuthenticator authenticator,
             }
         }
 
+        var cancelScheduledSendBundles = batchedRequests
+            .Where(bundle => bundle.UIChangeRequest is CancelScheduledSendRequest)
+            .ToList();
+
+        foreach (var cancelBundle in cancelScheduledSendBundles)
+        {
+            try
+            {
+                await CancelServerScheduledSendAsync((CancelScheduledSendRequest)cancelBundle.UIChangeRequest, cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                UiChanges.RevertBundle(cancelBundle);
+                throw;
+            }
+        }
+
         var directRequests = batchedRequests
             .Where(bundle => bundle.Request is ChangeJunkStateRequest)
             .ToList();
@@ -4145,6 +4189,7 @@ IAuthenticator authenticator,
         // Now batch and execute the network requests.
         var batchEligibleRequests = batchedRequests
             .Except(directRequests)
+            .Except(cancelScheduledSendBundles)
             .ToList();
 
         var batchedGroups = batchEligibleRequests.Batch((int)MaximumAllowedBatchRequestSize);
@@ -4389,6 +4434,13 @@ IAuthenticator authenticator,
         {
             if (bundle?.UIChangeRequest is SendDraftRequest sentDraftRequest && bundle.NativeRequest?.HttpMethod == Method.POST)
             {
+                if (sentDraftRequest.Request.DeferredSendUtc is { } deferredSendUtc)
+                {
+                    await _outlookChangeProcessor.ApplyMailStateUpdatesAsync(
+                        [new MailCopyStateUpdate(sentDraftRequest.Request.MailItem.Id, IsDraft: false,
+                            ServerScheduledSendUtc: DateTime.SpecifyKind(deferredSendUtc, DateTimeKind.Utc))]).ConfigureAwait(false);
+                }
+
                 RememberAliasSend(sentDraftRequest);
                 return;
             }

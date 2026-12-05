@@ -480,6 +480,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
     private async Task HandleMailOperationAsync(MailOperation operation)
     {
+        // A message the server holds until its send time takes no action but Cancel sending.
+        if (IsServerScheduledSend) return;
+
         if ((operation == MailOperation.Print && !PlatformCapabilities.Printing) ||
             ((operation is MailOperation.SaveAs or MailOperation.SaveAsPdf) && !PlatformCapabilities.PdfExport))
             return;
@@ -664,6 +667,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     private void ClearDisplayedMessage()
     {
         CurrentMailItemDisplayInformation = null;
+        ServerScheduledSendUtc = null;
         ResetPrivacyState();
         ResetInvitation();
         ResetReadReceipt();
@@ -1140,7 +1144,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
                 .Select(item => MailOperationMenuItem.Create(item.Operation, item.IsEnabled, isSecondaryMenuItem: true)));
         }
 
-        MenuItems = menuItems;
+        ServerScheduledSendUtc = initializedMailItemViewModel?.MailCopy.ServerScheduledSendUtc;
+        MenuItems = ServerScheduledSendUtc.HasValue ? [] : menuItems;
     }
 
     protected override async void OnMailUpdated(MailCopy updatedMail, EntityUpdateSource source, MailCopyChangeFlags changedProperties)

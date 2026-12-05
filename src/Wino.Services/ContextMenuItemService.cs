@@ -93,7 +93,8 @@ public class ContextMenuItemService(
             .Where(static item => item != null)
             .ToList() ?? [];
 
-        if (selectedItems.Count == 0)
+        // A message the server holds until its send time can only have its sending cancelled, from the reader.
+        if (selectedItems.Count == 0 || selectedItems.Any(static item => item.ServerScheduledSendUtc.HasValue))
             return [];
 
         var operationList = new List<MailOperationMenuItem>();

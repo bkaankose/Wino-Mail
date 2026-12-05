@@ -623,6 +623,7 @@ public static class XamlHelpers
     public static bool IsAccountNicknameVisible(string accountNickname, AccountNicknamePosition position, AccountNicknamePosition targetPosition)
         => !string.IsNullOrWhiteSpace(accountNickname) && position == targetPosition;
     public static string GetDraftTagText() => $"[{Translator.Draft}]";
+    public static string GetScheduledTagText() => $"[{Translator.SendLater_ScheduledTag}]";
     public static string GetMailItemSubjectForListing(string? subject) => string.IsNullOrWhiteSpace(subject) ? $"({Translator.MailItemNoSubject})" : subject;
     public static TimeFormatPreference CurrentMailTimeFormatPreference
         => PreferencesService?.MailTimeFormatPreference ?? TimeFormatPreference.UseLanguageCulture;

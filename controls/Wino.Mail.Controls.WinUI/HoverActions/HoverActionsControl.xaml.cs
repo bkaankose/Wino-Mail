@@ -85,7 +85,7 @@ public sealed partial class HoverActionsControl : UserControl
 
         ActionItems.Clear();
 
-        if (MailRow is null)
+        if (MailRow is null || MailRow.LeafItems.All(static item => item.TakesNoActions))
         {
             Visibility = Visibility.Collapsed;
             IsHitTestVisible = false;
