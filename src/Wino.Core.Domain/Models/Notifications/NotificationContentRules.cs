@@ -25,19 +25,39 @@ public static class NotificationContentRules
     public const int MaxIndividualMailNotifications = 3;
 
     /// <summary>
-    /// Whether a new mail is in the folders the scope covers. Folders other users share are covered only by
-    /// "All folders": a custom folder is the user's own.
+    /// Whether a new mail is in the folders the settings cover. A shared mailbox (Outlook) or a folder another user
+    /// shares (IMAP) is covered only while shared mailboxes are included, and then like the user's own folders: its
+    /// Inbox as an inbox, its other folders as custom folders.
     /// </summary>
-    public static bool IsWithinNotificationScope(MailCopy mailItem, MailNotificationScope scope)
+    public static bool IsWithinNotificationScope(MailCopy mailItem, EffectiveMailNotificationSettings settings)
     {
-        if (scope == MailNotificationScope.AllFolders) return true;
-        var isInbox = mailItem.AssignedFolder?.SpecialFolderType == SpecialFolderType.Inbox;
-        var isOwnCustomFolder = mailItem.AssignedFolder is { SpecialFolderType: SpecialFolderType.Other, Scope: MailFolderScope.Personal };
-        return scope switch
+        var folder = mailItem.AssignedFolder;
+        var sharedFolder = folder is not null && (folder.IsInSharedMailbox || folder.Scope != MailFolderScope.Personal) ? folder : null;
+
+        if (sharedFolder is not null && !settings.IncludeSharedMailboxes) return false;
+        if (settings.Scope == MailNotificationScope.AllFolders) return true;
+
+        bool isInbox;
+        bool isCustomFolder;
+
+        if (sharedFolder is not null)
+        {
+            // An IMAP folder another user shares has no role; that user's INBOX is the one named so.
+            isInbox = sharedFolder.RoleInMailbox == SpecialFolderType.Inbox
+                || (!sharedFolder.IsInSharedMailbox && string.Equals(sharedFolder.FolderName, "INBOX", StringComparison.OrdinalIgnoreCase));
+            isCustomFolder = !isInbox && sharedFolder.RoleInMailbox == SpecialFolderType.Other;
+        }
+        else
+        {
+            isInbox = folder?.SpecialFolderType == SpecialFolderType.Inbox;
+            isCustomFolder = folder?.SpecialFolderType == SpecialFolderType.Other;
+        }
+
+        return settings.Scope switch
         {
             MailNotificationScope.InboxOnly => isInbox,
             MailNotificationScope.FocusedInboxOnly => isInbox && mailItem.IsFocused,
-            MailNotificationScope.InboxAndCustomFolders => isInbox || isOwnCustomFolder,
+            MailNotificationScope.InboxAndCustomFolders => isInbox || isCustomFolder,
             _ => true
         };
     }

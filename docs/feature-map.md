@@ -974,6 +974,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Mail, calendar and To Do notifications
 - **What:** Alerts for new mail, calendar reminders and to-do reminders. Options:
   - "Notify for", "Show in the notification".
+  - "Include shared mailboxes", under "Notify for" (on by default): new mail in an Outlook shared mailbox or in an IMAP folder another user shares follows "Notify for" like your own folders (its Inbox counts as an Inbox). When off, shared mail raises no notification.
   - "First quick action", "Second quick action".
   - "Play notification sound".
   - "Default reminder", "Default snooze duration".

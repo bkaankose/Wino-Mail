@@ -785,7 +785,7 @@ public class NotificationBuilder : INotificationBuilder
         var account = accounts.FirstOrDefault(account => account.Id == mailItem.AssignedFolder.MailAccountId);
         var settings = NotificationSettingsResolver.ResolveMail(_preferencesService, account?.Preferences);
 
-        return settings.IsEnabled && NotificationContentRules.IsWithinNotificationScope(mailItem, settings.Scope);
+        return settings.IsEnabled && NotificationContentRules.IsWithinNotificationScope(mailItem, settings);
     }
 
     private void UpdateBadge(string applicationId, int? badgeCount)

@@ -57,6 +57,13 @@ public partial class MailAccountPreferences
     public MailNotificationScope NotificationScope { get; set; } = MailNotificationScope.InboxOnly;
 
     /// <summary>
+    /// Gets or sets whether new mail in shared mailboxes and in folders other users share stays silent for this account.
+    /// Only read when <see cref="HasCustomNotificationSettings"/> is true.
+    /// </summary>
+    /// <remarks>Stored as an exclusion so accounts saved before the column existed read as included.</remarks>
+    public bool ExcludeSharedMailboxNotifications { get; set; }
+
+    /// <summary>
     /// Gets or sets how much of a message is shown on this account's notifications.
     /// Only read when <see cref="HasCustomNotificationSettings"/> is true.
     /// </summary>

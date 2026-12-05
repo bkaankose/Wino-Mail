@@ -243,17 +243,24 @@
                     AutomationProperties.AutomationId="NotificationSettingsMailScopeCard"
                     Description="{x:Bind domain:Translator.NotificationSettings_Mail_Scope_Description, Mode=OneTime}"
                     Header="{x:Bind domain:Translator.NotificationSettings_Mail_Scope_Title, Mode=OneTime}">
-                    <ComboBox
-                        AutomationProperties.AutomationId="NotificationSettingsMailScopeComboBox"
-                        AutomationProperties.Name="{x:Bind domain:Translator.NotificationSettings_Mail_Scope_Title, Mode=OneTime}"
-                        ItemsSource="{x:Bind ViewModel.ScopeOptions, Mode=OneTime}"
-                        SelectedItem="{x:Bind ViewModel.SelectedMailScope, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="data:MailNotificationScopeOption">
-                                <TextBlock Text="{x:Bind DisplayText}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <StackPanel HorizontalAlignment="Right" Spacing="4">
+                        <ComboBox
+                            HorizontalAlignment="Right"
+                            AutomationProperties.AutomationId="NotificationSettingsMailScopeComboBox"
+                            AutomationProperties.Name="{x:Bind domain:Translator.NotificationSettings_Mail_Scope_Title, Mode=OneTime}"
+                            ItemsSource="{x:Bind ViewModel.ScopeOptions, Mode=OneTime}"
+                            SelectedItem="{x:Bind ViewModel.SelectedMailScope, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="data:MailNotificationScopeOption">
+                                    <TextBlock Text="{x:Bind DisplayText}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <CheckBox
+                            AutomationProperties.AutomationId="NotificationSettingsMailIncludeSharedCheckBox"
+                            Content="{x:Bind domain:Translator.NotificationSettings_Mail_IncludeSharedMailboxes, Mode=OneTime}"
+                            IsChecked="{x:Bind ViewModel.IncludeSharedMailboxNotifications, Mode=TwoWay}" />
+                    </StackPanel>
                 </controls:SettingsCard>
 
                 <controls:SettingsCard
@@ -554,17 +561,24 @@
                                 Description="{x:Bind domain:Translator.NotificationSettings_Mail_Scope_Description, Mode=OneTime}"
                                 Header="{x:Bind domain:Translator.NotificationSettings_Mail_Scope_Title, Mode=OneTime}"
                                 IsEnabled="{x:Bind AreOverrideFieldsEnabled, Mode=OneWay}">
-                                <ComboBox
-                                    AutomationProperties.AutomationId="NotificationSettingsPageComboBox"
-                                    AutomationProperties.Name="{x:Bind domain:Translator.NotificationSettings_Mail_Scope_Title, Mode=OneTime}"
-                                    ItemsSource="{x:Bind ScopeOptions}"
-                                    SelectedItem="{x:Bind SelectedScope, Mode=TwoWay}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="data:MailNotificationScopeOption">
-                                            <TextBlock Text="{x:Bind DisplayText}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
+                                <StackPanel HorizontalAlignment="Right" Spacing="4">
+                                    <ComboBox
+                                        HorizontalAlignment="Right"
+                                        AutomationProperties.AutomationId="NotificationSettingsPageComboBox"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.NotificationSettings_Mail_Scope_Title, Mode=OneTime}"
+                                        ItemsSource="{x:Bind ScopeOptions}"
+                                        SelectedItem="{x:Bind SelectedScope, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="data:MailNotificationScopeOption">
+                                                <TextBlock Text="{x:Bind DisplayText}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <CheckBox
+                                        AutomationProperties.AutomationId="NotificationSettingsAccountIncludeSharedCheckBox"
+                                        Content="{x:Bind domain:Translator.NotificationSettings_Mail_IncludeSharedMailboxes, Mode=OneTime}"
+                                        IsChecked="{x:Bind IncludeSharedMailboxes, Mode=TwoWay}" />
+                                </StackPanel>
                             </controls:SettingsCard>
 
                             <controls:SettingsCard

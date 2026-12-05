@@ -258,7 +258,7 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
                 // iOS: the relay's own alert (filled in by the Notification Service Extension) already covers this message.
                 if (account is not null && IsCoveredByRelayAlert(account.Id, mailItem.Id)) continue;
                 var settings = NotificationSettingsResolver.ResolveMail(_preferences, account?.Preferences);
-                if (settings.IsEnabled && NotificationContentRules.IsWithinNotificationScope(mailItem, settings.Scope))
+                if (settings.IsEnabled && NotificationContentRules.IsWithinNotificationScope(mailItem, settings))
                     notifiable.Add((mailItem, account?.Preferences));
             }
 

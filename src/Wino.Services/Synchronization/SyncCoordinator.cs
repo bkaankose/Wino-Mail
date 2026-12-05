@@ -54,6 +54,7 @@ public sealed class SyncCoordinator : ISyncCoordinator,
         (nameof(IPreferencesService.SnoozeWhilePresenting), p => p.SnoozeWhilePresenting),
         (nameof(IPreferencesService.AreNewMailNotificationsEnabled), p => p.AreNewMailNotificationsEnabled),
         (nameof(IPreferencesService.MailNotificationScope), p => p.MailNotificationScope),
+        (nameof(IPreferencesService.MailNotificationIncludeSharedMailboxes), p => p.MailNotificationIncludeSharedMailboxes),
         (nameof(IPreferencesService.MailNotificationContent), p => p.MailNotificationContent),
         (nameof(IPreferencesService.AreCalendarRemindersEnabled), p => p.AreCalendarRemindersEnabled),
         (nameof(IPreferencesService.AreTaskRemindersEnabled), p => p.AreTaskRemindersEnabled),
@@ -993,6 +994,7 @@ public sealed class SyncCoordinator : ISyncCoordinator,
         bool? HasCustomNotificationSettings,
         bool? NewMailNotificationEnabled,
         MailNotificationScope? NotificationScope,
+        bool? ExcludeSharedMailboxNotifications,
         MailNotificationContent? NotificationContent,
         AccountQuietHoursStance? QuietHoursStance,
         bool? CalendarRemindersEnabled)
@@ -1009,6 +1011,7 @@ public sealed class SyncCoordinator : ISyncCoordinator,
                 preferences?.HasCustomNotificationSettings,
                 preferences?.IsNewMailNotificationEnabled,
                 preferences?.NotificationScope,
+                preferences?.ExcludeSharedMailboxNotifications,
                 preferences?.NotificationContent,
                 preferences?.QuietHoursStance,
                 preferences?.AreCalendarRemindersEnabled);
@@ -1021,6 +1024,7 @@ public sealed class SyncCoordinator : ISyncCoordinator,
             Add(changes, "custom settings", HasCustomNotificationSettings, updated.HasCustomNotificationSettings);
             Add(changes, "new mail", NewMailNotificationEnabled, updated.NewMailNotificationEnabled);
             Add(changes, "scope", NotificationScope, updated.NotificationScope);
+            Add(changes, "exclude shared mailboxes", ExcludeSharedMailboxNotifications, updated.ExcludeSharedMailboxNotifications);
             Add(changes, "content", NotificationContent, updated.NotificationContent);
             Add(changes, "quiet hours stance", QuietHoursStance, updated.QuietHoursStance);
             Add(changes, "calendar reminders", CalendarRemindersEnabled, updated.CalendarRemindersEnabled);

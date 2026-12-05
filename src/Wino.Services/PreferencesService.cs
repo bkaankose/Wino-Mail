@@ -1304,6 +1304,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(MailNotificationScope), GetDefinedValue(value, MailNotificationScope.InboxOnly));
     }
 
+    public bool MailNotificationIncludeSharedMailboxes
+    {
+        get => _configurationService.Get(nameof(MailNotificationIncludeSharedMailboxes), true);
+        set => SetPropertyAndSave(nameof(MailNotificationIncludeSharedMailboxes), value);
+    }
+
     public MailNotificationContent MailNotificationContent
     {
         get => GetDefinedEnum(nameof(MailNotificationContent), MailNotificationContent.SenderSubjectPreview);

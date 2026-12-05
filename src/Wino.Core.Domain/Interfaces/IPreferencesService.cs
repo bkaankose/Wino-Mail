@@ -220,6 +220,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     MailNotificationScope MailNotificationScope { get; set; }
 
     /// <summary>
+    /// Setting: Whether new mail in shared mailboxes and in folders other users share raises a notification.
+    /// </summary>
+    bool MailNotificationIncludeSharedMailboxes { get; set; }
+
+    /// <summary>
     /// Setting: How much of a message is shown on its notification.
     /// </summary>
     MailNotificationContent MailNotificationContent { get; set; }

@@ -11,6 +11,7 @@ namespace Wino.Core.Domain.Models.Notifications;
 public sealed record EffectiveMailNotificationSettings(
     bool IsEnabled,
     MailNotificationScope Scope,
+    bool IncludeSharedMailboxes,
     MailNotificationContent Content,
     NotificationSoundEvent Sound,
     AccountQuietHoursStance QuietHoursStance);
@@ -30,6 +31,7 @@ public static class NotificationSettingsResolver
             return new EffectiveMailNotificationSettings(
                 IsEnabled: defaults.AreNewMailNotificationsEnabled,
                 Scope: defaults.MailNotificationScope,
+                IncludeSharedMailboxes: defaults.MailNotificationIncludeSharedMailboxes,
                 Content: defaults.MailNotificationContent,
                 Sound: defaults.MailNotificationSoundEvent,
                 QuietHoursStance: AccountQuietHoursStance.Follow);
@@ -41,6 +43,7 @@ public static class NotificationSettingsResolver
             return new EffectiveMailNotificationSettings(
                 IsEnabled: false,
                 Scope: defaults.MailNotificationScope,
+                IncludeSharedMailboxes: defaults.MailNotificationIncludeSharedMailboxes,
                 Content: ResolveContent(account, defaults.MailNotificationContent),
                 Sound: defaults.MailNotificationSoundEvent,
                 QuietHoursStance: account.QuietHoursStance);
@@ -51,6 +54,7 @@ public static class NotificationSettingsResolver
             return new EffectiveMailNotificationSettings(
                 IsEnabled: defaults.AreNewMailNotificationsEnabled,
                 Scope: defaults.MailNotificationScope,
+                IncludeSharedMailboxes: defaults.MailNotificationIncludeSharedMailboxes,
                 Content: ResolveContent(account, defaults.MailNotificationContent),
                 Sound: defaults.MailNotificationSoundEvent,
                 QuietHoursStance: account.QuietHoursStance);
@@ -59,6 +63,7 @@ public static class NotificationSettingsResolver
         return new EffectiveMailNotificationSettings(
             IsEnabled: defaults.AreNewMailNotificationsEnabled && account.IsNewMailNotificationEnabled,
             Scope: account.NotificationScope,
+            IncludeSharedMailboxes: !account.ExcludeSharedMailboxNotifications,
             Content: ResolveContent(account, account.NotificationContent),
             Sound: account.AccountNotificationSoundEvent,
             QuietHoursStance: account.QuietHoursStance);

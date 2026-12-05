@@ -40,6 +40,7 @@ public sealed partial class AccountNotificationSettingsViewModel : ObservableObj
         HasCustomNotificationSettings = preferences.HasCustomNotificationSettings;
         IsNewMailNotificationEnabled = preferences.IsNewMailNotificationEnabled;
         AreCalendarRemindersEnabled = preferences.AreCalendarRemindersEnabled;
+        IncludeSharedMailboxes = !preferences.ExcludeSharedMailboxNotifications;
 
         SelectedScope = NotificationOptionLookup.Find(scopeOptions, preferences.NotificationScope, option => option.Value);
         SelectedContent = NotificationOptionLookup.Find(contentOptions, preferences.NotificationContent, option => option.Value);
@@ -79,6 +80,9 @@ public sealed partial class AccountNotificationSettingsViewModel : ObservableObj
 
     [ObservableProperty]
     public partial MailNotificationScopeOption SelectedScope { get; set; }
+
+    [ObservableProperty]
+    public partial bool IncludeSharedMailboxes { get; set; }
 
     [ObservableProperty]
     public partial MailNotificationContentOption SelectedContent { get; set; }

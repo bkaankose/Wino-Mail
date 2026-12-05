@@ -210,7 +210,7 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
                 if (mailItem?.AssignedFolder is null) continue;
                 var account = accounts.FirstOrDefault(account => account.Id == mailItem.AssignedFolder.MailAccountId);
                 var settings = NotificationSettingsResolver.ResolveMail(_preferences, account?.Preferences);
-                if (settings.IsEnabled && NotificationContentRules.IsWithinNotificationScope(mailItem, settings.Scope))
+                if (settings.IsEnabled && NotificationContentRules.IsWithinNotificationScope(mailItem, settings))
                     notifiable.Add((mailItem, account));
             }
 

@@ -235,6 +235,9 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
     public partial MailNotificationScopeOption SelectedMailScope { get; set; }
 
     [ObservableProperty]
+    public partial bool IncludeSharedMailboxNotifications { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MailSummary))]
     public partial MailNotificationContentOption SelectedMailContent { get; set; }
 
@@ -741,6 +744,7 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
 
         PreferencesService.AreNewMailNotificationsEnabled = true;
         PreferencesService.MailNotificationScope = MailNotificationScope.InboxOnly;
+        PreferencesService.MailNotificationIncludeSharedMailboxes = true;
         PreferencesService.MailNotificationContent = MailNotificationContent.SenderSubjectPreview;
         PreferencesService.FirstMailNotificationAction = MailOperation.MarkAsRead;
         PreferencesService.SecondMailNotificationAction = MailOperation.SoftDelete;
@@ -817,6 +821,7 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         account.Preferences.IsNewMailNotificationEnabled = accountViewModel.IsNewMailNotificationEnabled;
         account.Preferences.AreCalendarRemindersEnabled = accountViewModel.AreCalendarRemindersEnabled;
         account.Preferences.NotificationScope = accountViewModel.SelectedScope?.Value ?? MailNotificationScope.InboxOnly;
+        account.Preferences.ExcludeSharedMailboxNotifications = !accountViewModel.IncludeSharedMailboxes;
         account.Preferences.NotificationContent = accountViewModel.SelectedContent?.Value ?? MailNotificationContent.SenderSubjectPreview;
         account.Preferences.AccountNotificationSoundEvent = accountViewModel.SelectedSound?.Value ?? NotificationSoundEvent.Mail;
         account.Preferences.QuietHoursStance = accountViewModel.SelectedQuietHoursStance?.Value ?? AccountQuietHoursStance.Follow;
@@ -829,6 +834,7 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         _isLoaded = false;
 
         SelectedMailScope = NotificationOptionLookup.Find(ScopeOptions, PreferencesService.MailNotificationScope, option => option.Value);
+        IncludeSharedMailboxNotifications = PreferencesService.MailNotificationIncludeSharedMailboxes;
         SelectedMailContent = NotificationOptionLookup.Find(ContentOptions, PreferencesService.MailNotificationContent, option => option.Value);
         SelectedMailSound = NotificationOptionLookup.Find(SoundOptions, PreferencesService.MailNotificationSoundEvent, option => option.Value);
 
@@ -891,6 +897,14 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         if (_isLoaded && value is not null)
         {
             PreferencesService.MailNotificationScope = value.Value;
+        }
+    }
+
+    partial void OnIncludeSharedMailboxNotificationsChanged(bool value)
+    {
+        if (_isLoaded)
+        {
+            PreferencesService.MailNotificationIncludeSharedMailboxes = value;
         }
     }
 

@@ -4960,6 +4960,7 @@
   "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
   "NotificationSettings_Mail_Scope_Title": "Notify for",
   "NotificationSettings_Mail_Scope_Description": "Which folders raise a notification when new mail arrives.",
+  "NotificationSettings_Mail_IncludeSharedMailboxes": "Include shared mailboxes",
   "NotificationSettings_Mail_Content_Title": "Show in the notification",
   "NotificationSettings_Mail_Content_Description": "Hide message content on shared or public machines.",
   "NotificationSettings_Mail_FirstAction_Title": "First quick action",

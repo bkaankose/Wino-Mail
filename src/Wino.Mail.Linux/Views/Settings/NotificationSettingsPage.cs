@@ -219,6 +219,8 @@ internal sealed class NotificationSettingsPage(NotificationSettingsPageViewModel
         var expander = WinoSettingsRows.Expander(Translator.NotificationSettings_Mail_Title, null, WinoIconGlyph.Mail, false,
             Option(vm, Translator.NotificationSettings_Mail_Scope_Title, Translator.NotificationSettings_Mail_Scope_Description,
                 static s => s.ScopeOptions, nameof(vm.SelectedMailScope), static s => s.SelectedMailScope, static (s, v) => s.SelectedMailScope = v),
+            Settings.Switch(vm, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, null, WinoIconGlyph.None,
+                nameof(vm.IncludeSharedMailboxNotifications), static s => s.IncludeSharedMailboxNotifications, static (s, v) => s.IncludeSharedMailboxNotifications = v),
             Option(vm, Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description,
                 static s => s.ContentOptions, nameof(vm.SelectedMailContent), static s => s.SelectedMailContent, static (s, v) => s.SelectedMailContent = v),
             // Stored for notification buttons (PL-02); Linux notifications carry none yet.
@@ -298,6 +300,9 @@ internal sealed class NotificationSettingsPage(NotificationSettingsPageViewModel
             var scope = rows.Enabled(Option(account, Translator.NotificationSettings_Mail_Scope_Title, Translator.NotificationSettings_Mail_Scope_Description,
                 static a => a.ScopeOptions, nameof(account.SelectedScope), static a => a.SelectedScope, static (a, v) => a.SelectedScope = v, rows),
                 account, nameof(account.AreOverrideFieldsEnabled), Overrides);
+            var shared = rows.Enabled(rows.Switch(account, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, null, WinoIconGlyph.None,
+                nameof(account.IncludeSharedMailboxes), static a => a.IncludeSharedMailboxes, static (a, v) => a.IncludeSharedMailboxes = v),
+                account, nameof(account.AreOverrideFieldsEnabled), Overrides);
             var content = rows.Enabled(Option(account, Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description,
                 static a => a.ContentOptions, nameof(account.SelectedContent), static a => a.SelectedContent, static (a, v) => a.SelectedContent = v, rows),
                 account, nameof(account.AreOverrideFieldsEnabled), Overrides);
@@ -312,7 +317,7 @@ internal sealed class NotificationSettingsPage(NotificationSettingsPageViewModel
                 static a => a.QuietHoursOptions, nameof(account.SelectedQuietHoursStance), static a => a.SelectedQuietHoursStance, static (a, v) => a.SelectedQuietHoursStance = v, rows),
                 account, nameof(account.AreNotificationsEnabled), Enabled);
 
-            var expander = WinoSettingsRows.Expander(name, account.AccountAddress, WinoIconGlyph.None, false, source, newMail, scope, content, sound, calendar, quiet);
+            var expander = WinoSettingsRows.Expander(name, account.AccountAddress, WinoIconGlyph.None, false, source, newMail, scope, shared, content, sound, calendar, quiet);
             var icon = new WinoAccountIcon(28) { Account = MailAccountIconInfoFactory.Create(account.Account, pictures), AccessibleName = name };
             expander.AddPrefix(icon.Root);
             WinoSettingsRows.Suffix(expander, rows.SwitchSuffix(account, name, nameof(account.AreNotificationsEnabled), Enabled, static (a, v) => a.AreNotificationsEnabled = v));
