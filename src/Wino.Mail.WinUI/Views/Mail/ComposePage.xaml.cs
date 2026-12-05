@@ -1173,6 +1173,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
         return typingField?.Focus(FocusState.Programmatic) ?? box.Focus(FocusState.Programmatic);
     }
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(DependencyObject))]
     private bool IsFocusWithin(DependencyObject element)
     {
         if (XamlRoot is null)

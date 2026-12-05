@@ -10,7 +10,7 @@ namespace Wino.Mail.WinUI.Helpers;
 /// occasions and Tab stops on it once per cycle; the dialog has no name of its own there, so screen readers say
 /// nothing. Focus goes to the default button, or to the first or last control for Tab and Shift+Tab, instead.
 /// </summary>
-internal sealed class DialogFocusGuard : IDisposable
+internal sealed partial class DialogFocusGuard : IDisposable
 {
     private readonly ContentDialog _dialog;
 
