@@ -38,7 +38,8 @@ public sealed record MailRowContent(
     string? AccountNickname,
     string AccessibilityText,
     string SnoozeText = "",
-    string ConversationFolderText = "");
+    string ConversationFolderText = "",
+    bool IsServerScheduledSend = false);
 
 /// <summary>
 /// Shared presentation rules for native mail lists and readers: thread aggregation, sender and subject
@@ -173,8 +174,12 @@ public static class MailRowPresentation
             item.AccountNickname,
             string.Join(", ", accessible.Where(static part => !string.IsNullOrWhiteSpace(part))),
             snoozeText,
-            conversationFolder);
+            conversationFolder,
+            item.IsServerScheduledSend);
     }
+
+    /// <summary>"[Scheduled]", the tag a row shows before the sender for a message the server holds until its send time.</summary>
+    public static string ScheduledTagText => $"[{Translator.SendLater_ScheduledTag}]";
 
     /// <summary>
     /// "&lt;address&gt;" to show after the sender's name when the privacy setting asks for it, otherwise empty.

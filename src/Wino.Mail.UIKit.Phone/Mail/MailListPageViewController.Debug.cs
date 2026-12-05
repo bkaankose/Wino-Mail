@@ -1,7 +1,10 @@
 using UIKit;
 using Wino.Core.Domain.Enums;
 #if DEBUG
+using Wino.Core.Domain.Models.MailItem;
 using Wino.Mail.UIKit.Infrastructure;
+using Wino.Mail.ViewModels.Data;
+using Wino.Services.Interfaces;
 #endif
 
 namespace Wino.Mail.UIKit.Phone.Mail;
@@ -124,6 +127,26 @@ public sealed partial class MailListPageViewController
             if (ordinal < 0 || ordinal >= rows.Length) return Task.FromResult("no thread");
             ToggleThread(rows[ordinal]);
             return Task.FromResult("ok");
+        });
+        // "mail-schedule N" marks row N's message as held by the server until two hours from now (Send later on Outlook);
+        // "mail-actions N" reports what the row offers (swipes, long press).
+        UIKitDebugBridge.Register("mail-schedule", async args =>
+        {
+            var rows = DisplayedRows().ToArray();
+            int ordinal = args.Length > 0 && int.TryParse(args[0], out var parsed) ? parsed : 0;
+            if (ordinal < 0 || ordinal >= rows.Length || rows[ordinal].Row.SourceItem is not MailItemViewModel item) return "no such row";
+            if (UIKitDebugBridge.Services?.GetService(typeof(IMailService)) is not IMailService mailService) return "no mail service";
+            await mailService.ApplyMailStateUpdatesAsync([new MailCopyStateUpdate(item.MailCopy.Id, IsDraft: false, ServerScheduledSendUtc: DateTime.UtcNow.AddHours(2))]);
+            return "scheduled " + item.Subject;
+        });
+        UIKitDebugBridge.Register("mail-actions", args =>
+        {
+            var rows = DisplayedRows().ToArray();
+            int ordinal = args.Length > 0 && int.TryParse(args[0], out var parsed) ? parsed : 0;
+            if (ordinal < 0 || ordinal >= rows.Length) return Task.FromResult("no such row");
+            var (indexPath, row) = rows[ordinal];
+            return Task.FromResult($"takesNoActions={TakesNoActions(row)} leading={SwipeActions(indexPath, true) is not null} trailing={SwipeActions(indexPath, false) is not null} " +
+                $"selectionMenu={SelectionMenuElements(Leaves(row)).Length}");
         });
         UIKitDebugBridge.Register("listbar", _ =>
         {

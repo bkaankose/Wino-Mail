@@ -915,7 +915,7 @@ public sealed partial class MailListPageViewController
         PropertyChangedEventHandler handler = (_, args) =>
         {
             if (args.PropertyName is nameof(MailItemViewModel.IsSelected) or nameof(MailItemViewModel.ThumbnailUpdatedEvent)) return;
-            Schedule(false, args.PropertyName is nameof(MailItemViewModel.IsRead) or nameof(MailItemViewModel.IsFlagged));
+            Schedule(false, args.PropertyName is nameof(MailItemViewModel.IsRead) or nameof(MailItemViewModel.IsFlagged) or nameof(MailItemViewModel.IsServerScheduledSend));
         };
         foreach (var leaf in leaves) leaf.PropertyChanged += handler;
         PropertyChangedEventHandler rowHandler = (_, args) =>
@@ -1251,7 +1251,7 @@ public sealed partial class MailListPageViewController
         public override NSMenu? MenuForEvent(NSEvent theEvent)
         {
             var point = ConvertPointFromView(theEvent.LocationInWindow, null);
-            return GetRow(point) is var row && row >= 0 && owner.RowAt(row) is not null ? base.MenuForEvent(theEvent) : null;
+            return GetRow(point) is var row && row >= 0 && owner.RowAt(row) is { } listRow && owner.OffersContextMenu(listRow) ? base.MenuForEvent(theEvent) : null;
         }
     }
 }

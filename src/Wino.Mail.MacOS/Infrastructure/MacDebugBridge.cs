@@ -70,7 +70,7 @@ public static class MacDebugBridge
         finally { _busy = false; }
     }
 
-    private static T Get<T>() where T : notnull => _services!.GetRequiredService<T>();
+    internal static T Get<T>() where T : notnull => _services!.GetRequiredService<T>();
 
     private static void RegisterBuiltIns()
     {

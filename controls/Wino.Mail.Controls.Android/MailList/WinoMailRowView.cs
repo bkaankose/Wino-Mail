@@ -133,6 +133,7 @@ public class WinoMailRowView : FrameLayout
         public readonly WinoChipView NicknameLeft = root.Require<WinoChipView>(Resource.Id.wino_row_nickname_left);
         public readonly WinoChipView NicknameRight = root.Require<WinoChipView>(Resource.Id.wino_row_nickname_right);
         public readonly TextView Draft = root.Require<TextView>(Resource.Id.wino_row_draft);
+        public readonly TextView Scheduled = root.Require<TextView>(Resource.Id.wino_row_scheduled);
         public readonly TextView Sender = root.Require<TextView>(Resource.Id.wino_row_sender);
         public readonly WinoIconView Pin = root.Require<WinoIconView>(Resource.Id.wino_row_pin);
         public readonly WinoIconView Ignored = root.Require<WinoIconView>(Resource.Id.wino_row_ignored);
@@ -233,6 +234,8 @@ public class WinoMailRowView : FrameLayout
 
         if (old?.DraftLabel != model.DraftLabel) p.Draft.Text = $"[{model.DraftLabel}]";
         Show(p.Draft, old?.IsDraft, model.IsDraft);
+        Text(p.Scheduled, old?.ScheduledLabel, model.ScheduledLabel);
+        Show(p.Scheduled, old?.IsServerScheduledSend, model.IsServerScheduledSend);
         if (old is null || !string.Equals(SenderText(old), SenderText(model), StringComparison.Ordinal)
             || !string.Equals(old.SenderAddressSuffix, model.SenderAddressSuffix, StringComparison.Ordinal))
         {
@@ -446,6 +449,7 @@ public class WinoMailRowView : FrameLayout
             p.Snoozed.SetTextColor(_palette.SecondaryText);
             p.Busy.SetTextColor(_palette.SecondaryText);
             p.Chevron.SetTextColor(_palette.SecondaryText);
+            p.Scheduled.SetTextColor(_palette.AccentText);
             _senderDirty = true;
         }
         if (_senderDirty)

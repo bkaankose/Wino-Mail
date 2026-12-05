@@ -49,6 +49,19 @@ public sealed partial class MailListPageViewController
             return Task.FromResult(_filterPopover?.Dump() ?? "closed");
         });
         MacDebugBridge.Register("mail-multiselect-pane", _ => Task.FromResult(_released ? "released" : _multiSelectionView.Dump()));
+        // "mail-serverscheduled ROW [HOURS]" stores mail row ROW as held by the server until HOURS (default 3) from now, as an
+        // Outlook Send later does, so the [Scheduled] tag and the reader bar show without an Outlook account.
+        MacDebugBridge.Register("mail-serverscheduled", async args =>
+        {
+            if (_released) return "released";
+            int ordinal = args.Length > 0 ? int.Parse(args[0]) : 0;
+            var row = _entries.Where(static entry => entry.Row is not null).Select(static entry => entry.Row!).ElementAtOrDefault(ordinal);
+            if (row is null || Leaves(row).FirstOrDefault() is not { } item) return "no such row";
+            var sendAt = DateTime.UtcNow.AddHours(args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 3);
+            await MacDebugBridge.Get<Wino.Services.Interfaces.IMailService>().ApplyMailStateUpdatesAsync(
+                [new Wino.Core.Domain.Models.MailItem.MailCopyStateUpdate(item.MailCopy.Id, IsDraft: false, ServerScheduledSendUtc: sendAt)]);
+            return $"{item.MailCopy.Subject} scheduled={item.IsServerScheduledSend} takesNoActions={item.TakesNoActions}";
+        });
 #endif
     }
 }

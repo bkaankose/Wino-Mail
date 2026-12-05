@@ -101,7 +101,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         set
         {
             _showsCommandBar = value;
-            _commandBar.Hidden = !value;
+            _commandBar.Hidden = !value || ViewModel.IsServerScheduledSend;
         }
     }
 
@@ -180,6 +180,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _chips.Hidden = true;
 
         var privacyBars = BuildPrivacyBars();
+        var scheduledSendBar = BuildScheduledSendBar();
 
         BuildIntelligenceHeader(_intelligenceHost);
         // Read from the MIME, so invitations synced before they were recognized still get the card.
@@ -203,7 +204,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ]);
         _unsubscribeRow = unsubscribeRow;
 
-        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, _chips, senderRow, detailsCard, unsubscribeRow, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, IsPhone ? 0 : 10, Gutter);
+        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, _chips, senderRow, detailsCard, unsubscribeRow, scheduledSendBar, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, IsPhone ? 0 : 10, Gutter);
         header.Alignment = UIStackViewAlignment.Fill;
         // The chip row hugs its chips from the leading edge.
         _chips.Alignment = UIStackViewAlignment.Center;
@@ -348,6 +349,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             UpdateAttachments();
         });
         BindPrivacy();
+        BindScheduledSend();
         ObserveCollection(ViewModel.ToItems);
         ObserveCollection(ViewModel.CcItems);
         ObserveCollection(ViewModel.BccItems);
@@ -547,6 +549,16 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     /// </summary>
     private void UpdateCommandBar()
     {
+        // A message the server holds until its send time takes no command but Cancel sending, in its bar.
+        if (ViewModel.IsServerScheduledSend)
+        {
+            _primaryCommands = [];
+            _overflow = [];
+            _commandBar.Hidden = true;
+            CommandsChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+        _commandBar.Hidden = !_showsCommandBar;
         var plan = MailReaderCommandLayout.Build(ViewModel.MenuItems, _currentItem is not null, offerMove: true);
         _primaryCommands = plan.Primary.Select(slot => slot is null ? null
             : slot.Item is { } item ? Command(item)
@@ -559,6 +571,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     /// <summary>The More menu: the remaining operations, then Reader View and the reader theme toggle (Windows OperationCommandBar).</summary>
     public UIMenu CreateMoreMenu(UIView? anchor)
     {
+        if (ViewModel.IsServerScheduledSend) return UIMenu.Create([]);
         var groups = new List<UIMenuElement>();
         var group = new List<UIMenuElement>();
         foreach (var item in _overflow)

@@ -31,6 +31,8 @@ public sealed record WinoMailRowModel
     public bool IsFlagged { get; init; }
     public bool IsPinned { get; init; }
     public bool IsDraft { get; init; }
+    /// <summary>The server holds the message until its send time; the row shows <see cref="ScheduledLabel"/> before the sender.</summary>
+    public bool IsServerScheduledSend { get; init; }
     public bool IsBusy { get; init; }
     public bool HasAttachments { get; init; }
     /// <summary>The conversation is ignored: later replies are archived as they arrive.</summary>
@@ -47,6 +49,7 @@ public sealed record WinoMailRowModel
     public bool ShowPicture { get; init; } = true;
     public bool ShowPreview { get; init; } = true;
     public string DraftLabel { get; init; } = "Draft";
+    public string ScheduledLabel { get; init; } = "[Scheduled]";
     public string AccessibilityText { get; init; } = string.Empty;
 
     /// <summary>Detailed rows add a tile line under the preview when categories or intelligence tiles exist.</summary>

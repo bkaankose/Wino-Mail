@@ -14,7 +14,7 @@ namespace Wino.Mail.Android.Views.Debug;
 /// loopback port with placeholder test credentials, folders and mails; nothing leaves the device) and opens Mail.
 /// <c>--es command seedcalendar</c> adds the shared demo calendars and events
 /// (<see cref="Wino.Mail.ViewModels.Diagnostics.CalendarDebugSeed"/>; <c>--es kind ADDRESS</c> picks the account) and opens
-/// Calendar. <c>--es command mail</c> only opens Mail; <c>gc</c> collects and logs the live Java peers by type (leak checks); <c>welcome</c> shows the welcome page; <c>seedrecipients</c> adds remembered correspondents for compose suggestions; <c>seedcontacts</c> and <c>seedtasks</c> fill a local address book and two task lists (shared <see cref="Wino.Mail.ViewModels.Diagnostics.ModeDebugSeed"/>) and open the mode. The activity finishes at once; results go to the log
+/// Calendar. <c>--es command mail</c> only opens Mail; <c>gc</c> collects and logs the live Java peers by type (leak checks); <c>welcome</c> shows the welcome page; <c>scheduledmail</c> marks the newest demo inbox mail as scheduled on the server; <c>seedrecipients</c> adds remembered correspondents for compose suggestions; <c>seedcontacts</c> and <c>seedtasks</c> fill a local address book and two task lists (shared <see cref="Wino.Mail.ViewModels.Diagnostics.ModeDebugSeed"/>) and open the mode. The activity finishes at once; results go to the log
 /// (<c>adb logcat -s DOTNET</c>).
 /// </summary>
 [Activity(Name = "com.winomail.android.DebugCommand", Exported = true, NoHistory = true, Theme = "@android:style/Theme.Translucent.NoTitleBar")]
@@ -43,6 +43,20 @@ public sealed class DebugCommandActivity : Activity
                     var result = await Wino.Mail.ViewModels.Diagnostics.MailDebugSeed.SeedAsync(services);
                     Serilog.Log.Information("Debug command seedmail: {Result}", result);
                     await navigation.EnsureShellAsync(WinoApplicationMode.Mail);
+                    break;
+                case "scheduledmail":
+                    // Marks the newest demo inbox mail as held by the server until tomorrow (an Outlook Send later), so the
+                    // row's [Scheduled] tag and the reader's Cancel sending bar show without an Outlook account.
+                    var demoAccounts = await services.GetRequiredService<Wino.Core.Domain.Interfaces.IAccountService>().GetAccountsAsync();
+                    var demo = demoAccounts.FirstOrDefault(static account => account.Address == "alex@example.com") ?? demoAccounts.FirstOrDefault();
+                    if (demo is null) break;
+                    var inbox = await services.GetRequiredService<Wino.Core.Domain.Interfaces.IFolderService>().GetSpecialFolderByAccountIdAsync(demo.Id, SpecialFolderType.Inbox);
+                    if (inbox is null) break;
+                    var mailService = services.GetRequiredService<Wino.Services.Interfaces.IMailService>();
+                    var newest = (await mailService.GetMailsByFolderIdAsync(inbox.Id)).OrderByDescending(static mail => mail.CreationDate).FirstOrDefault();
+                    if (newest is null) break;
+                    await mailService.ApplyMailStateUpdatesAsync([new Wino.Core.Domain.Models.MailItem.MailCopyStateUpdate(newest.Id, ServerScheduledSendUtc: DateTime.UtcNow.Date.AddDays(1).AddHours(8))]);
+                    Serilog.Log.Information("Debug command scheduledmail: {Subject} scheduled on the server.", newest.Subject);
                     break;
                 case "seedrecipients":
                     // Remembered correspondents for the composer's suggestions (the demo seed has mail but no history).

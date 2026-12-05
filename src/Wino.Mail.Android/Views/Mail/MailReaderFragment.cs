@@ -117,6 +117,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         BuildChrome(view, context);
         BuildHeader(context, viewModel, dispatcher);
         BuildHeaderExtras(view, context, viewModel, dispatcher, services);
+        BuildScheduledSend(view, viewModel, dispatcher);
         BuildPrivacy(view, context, viewModel, dispatcher);
         BuildReadReceipt(view, context, viewModel, dispatcher);
         BuildInvitation(view, context, viewModel, dispatcher);
@@ -284,6 +285,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
     {
         if (ViewModel is not { } viewModel || View?.Context is not { } context) return;
         _plan = MailReaderCommandLayout.BuildInUserOrder(viewModel.MenuItems, CurrentItem is not null, offerMove: true);
+        if (HideCommandsForScheduledSend(context)) return;
         if (_compact) UpdateBottomBar(context);
         else UpdateCommandBar(context);
     }

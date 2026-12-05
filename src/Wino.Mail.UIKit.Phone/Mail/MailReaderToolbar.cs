@@ -23,12 +23,16 @@ public sealed class MailReaderToolbar : IDisposable
     private readonly UIButton[] _slots = new UIButton[SlotCount];
     private readonly MailReaderCommand?[] _slotCommands = new MailReaderCommand?[SlotCount];
     private readonly UIButton _more;
+    private readonly UIViewController? _owner;
     private MailReaderCommand[] _spilled = [];
+    private bool? _shownEmpty;
     private bool _disposed;
 
-    public MailReaderToolbar(IMailReaderCommands commands)
+    /// <param name="owner">The reader page; it gets these items, and none while the reader offers no command (a message the server holds until its send time).</param>
+    public MailReaderToolbar(IMailReaderCommands commands, UIViewController? owner = null)
     {
         _commands = commands;
+        _owner = owner;
         // The phone shows these commands in this toolbar, not in the page's own bar.
         _commands.ShowsCommandBar = false;
         for (int index = 0; index < SlotCount; index++)
@@ -48,7 +52,7 @@ public sealed class MailReaderToolbar : IDisposable
     public UIBarButtonItem[] Items { get; }
 
     /// <summary>The shown command buttons, in toolbar order (accessibility and the debug bridge).</summary>
-    public UIButton[] Buttons => [.. _slots.Where(static button => !button.Hidden), _more];
+    public UIButton[] Buttons => [.. _slots.Append(_more).Where(static button => !button.Hidden)];
 
     private void CommandsChanged(object? sender, EventArgs args) => Update();
 
@@ -98,6 +102,17 @@ public sealed class MailReaderToolbar : IDisposable
             }
         }
         _spilled = entries.Skip(SlotCount).SelectMany(static entry => entry).ToArray();
+        ApplyEmpty(commands.Length == 0);
+    }
+
+    private void ApplyEmpty(bool empty)
+    {
+        _more.Hidden = empty;
+        if (_owner is not { } owner || _shownEmpty == empty) return;
+        _shownEmpty = empty;
+        owner.ToolbarItems = empty ? [] : Items;
+        if (owner.NavigationController is { } navigation && ReferenceEquals(navigation.TopViewController, owner))
+            navigation.SetToolbarHidden(empty, true);
     }
 
     private static void Apply(UIButton button, WinoIconGlyph glyph, string title, bool enabled)

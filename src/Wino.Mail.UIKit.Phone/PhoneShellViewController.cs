@@ -557,8 +557,7 @@ public sealed class PhoneShellViewController : UIKitShellViewController
     /// <summary>Gives the reader page its bottom toolbar; it is released when the reader leaves the stack.</summary>
     internal void AttachReaderToolbar(UIViewController reader, IMailReaderCommands commands)
     {
-        var toolbar = new MailReaderToolbar(commands);
-        reader.ToolbarItems = toolbar.Items;
+        var toolbar = new MailReaderToolbar(commands, reader);
         _readerToolbars.Add((new WeakReference<UIViewController>(reader), toolbar));
     }
 

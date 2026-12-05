@@ -37,6 +37,8 @@ public sealed partial class MailListFragment
     private MailOperation? SwipeOperation(MailListRow row, bool leading)
     {
         if (_selecting || ViewModel is not { } viewModel) return null;
+        var leaves = Wino.Mail.ViewModels.Collections.MailRowPresentation.Leaves(row);
+        if (leaves.Length > 0 && leaves.All(static leaf => leaf.TakesNoActions)) return null;
         var operation = viewModel.ResolveSwipeOperation(row, leading);
         return operation == MailOperation.None ? null : operation;
     }
@@ -184,7 +186,8 @@ public sealed partial class MailListFragment
         if (_selectionToolbar is not { } bar || bar.Context is not { } context || ViewModel is not { } viewModel) return;
         bar.RemoveAllViews();
         var selected = viewModel.SelectedItems.ToArray();
-        bool any = selected.Length > 0;
+        // A message the server holds until its send time takes no action (Windows shows no menu for it).
+        bool any = selected.Length > 0 && !selected.Any(static mail => mail.IsServerScheduledSend);
         var archive = viewModel.IsArchiveSpecialFolder ? MailOperation.UnArchive : MailOperation.Archive;
         bool allRead = any && selected.All(static mail => mail.IsRead);
         var readOperation = allRead ? MailOperation.MarkAsUnread : MailOperation.MarkAsRead;
@@ -223,7 +226,7 @@ public sealed partial class MailListFragment
     {
         if (ViewModel is not { } viewModel || anchor.Context is not { } context) return;
         var selected = viewModel.SelectedItems.ToArray();
-        if (selected.Length == 0) return;
+        if (selected.Length == 0 || selected.Any(static mail => mail.IsServerScheduledSend)) return;
         const int topRowGroup = 1;
         var popup = new AndroidX.AppCompat.Widget.PopupMenu(context, anchor);
         var actions = new Dictionary<int, Action>();

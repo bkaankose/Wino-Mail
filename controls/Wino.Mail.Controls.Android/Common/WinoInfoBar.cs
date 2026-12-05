@@ -228,6 +228,13 @@ public class WinoInfoBar : LinearLayout
         }
     }
 
+    /// <summary>Enables the action button, such as while its command runs.</summary>
+    public bool IsActionEnabled
+    {
+        get => _action?.Enabled ?? false;
+        set { if (_action is not null) _action.Enabled = value; }
+    }
+
     public bool IsClosable
     {
         get => _close?.Visibility == ViewStates.Visible;

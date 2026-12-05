@@ -27,13 +27,16 @@ public sealed partial class MailListPageViewController
     /// The toolbar shows mail actions while a message is open in the reading pane or several mails are selected (the
     /// actions then apply to the whole selection, as the multi-selection pane's buttons do).
     /// </summary>
-    public bool ShowsMailActions => !_released && (_paneChild is MailRenderingPageViewController || IsMultiSelectionShown);
+    public bool ShowsMailActions => !_released && (_paneChild is MailRenderingPageViewController || IsMultiSelectionShown) && !SelectionHasServerScheduledSend;
+
+    /// <summary>A message the server holds until its send time takes no action (Windows MailListPage); Cancel sending is in the reader.</summary>
+    private bool SelectionHasServerScheduledSend => ViewModel.SelectedItems.Any(static item => item.IsServerScheduledSend);
 
     // ---- Toolbar and Message menu ----
 
     public bool CanExecute(ShellCommand command)
     {
-        if (_released || ViewModel.SelectedItemsCount == 0) return false;
+        if (_released || ViewModel.SelectedItemsCount == 0 || SelectionHasServerScheduledSend) return false;
         return command switch
         {
             ShellCommand.Reply or ShellCommand.ReplyAll or ShellCommand.Forward
@@ -184,7 +187,7 @@ public sealed partial class MailListPageViewController
 
     private NSTableViewRowAction[] SwipeActions(nint index, NSTableRowActionEdge edge)
     {
-        if (RowAt(index) is not { } row) return [];
+        if (RowAt(index) is not { } row || Leaves(row).Any(static leaf => leaf.TakesNoActions)) return [];
         bool leading = edge == NSTableRowActionEdge.Leading;
         var operation = ViewModel.ResolveSwipeOperation(row, leading);
         if (operation == MailOperation.None) return [];
@@ -210,15 +213,23 @@ public sealed partial class MailListPageViewController
 
     private void BuildContextMenu(NSMenu menu) => BuildContextMenu(menu, _table.ClickedRow);
 
+    private IReadOnlyList<MailItemViewModel> ContextMenuTargets(MailListRow row)
+    {
+        var item = (MailItemViewModel)row.SourceItem;
+        if (row.IsThreadHead) return Leaves(row);
+        return ViewModel.IsMailSelected(item.UniqueId) ? ViewModel.SelectedItems.ToArray() : [item];
+    }
+
+    /// <summary>Windows MailListPage: a message the server holds until its send time has no menu.</summary>
+    internal bool OffersContextMenu(MailListRow row) => !ContextMenuTargets(row).Any(static target => target.IsServerScheduledSend);
+
     private void BuildContextMenu(NSMenu menu, nint clicked)
     {
         menu.RemoveAllItems();
-        if (RowAt(clicked) is not { } row) return;
+        if (RowAt(clicked) is not { } row || !OffersContextMenu(row)) return;
 
-        IReadOnlyList<MailItemViewModel> targets;
         var item = (MailItemViewModel)row.SourceItem;
-        if (row.IsThreadHead) targets = Leaves(row);
-        else targets = ViewModel.IsMailSelected(item.UniqueId) ? ViewModel.SelectedItems.ToArray() : [item];
+        var targets = ContextMenuTargets(row);
         if (targets.Count == 0) return;
 
         NSView? anchor = _table.GetRowView(clicked, false);

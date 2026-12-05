@@ -29,6 +29,9 @@ public static class UIKitDebugBridge
     /// <summary>The folder the bridge reads commands from and writes results and snapshots to.</summary>
     public static string CommandFolder => Folder;
 
+    /// <summary>The app's services, for feature commands that change data directly.</summary>
+    public static IServiceProvider? Services => _services;
+
     public static void Register(string name, Func<string[], Task<string>> handler) => Commands[name] = handler;
 
     public static void Start(IServiceProvider services)

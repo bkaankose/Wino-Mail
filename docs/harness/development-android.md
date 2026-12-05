@@ -120,7 +120,7 @@ These activities exist only in Debug builds and are exported so `adb` can start 
 
 | Activity | Use |
 | --- | --- |
-| `com.winomail.android.DebugCommand` | `adb shell am start -n com.winomail.android/com.winomail.android.DebugCommand --es command <name>`. Demo data: `seedmail` (a demo account with mail; its sync fails fast on a closed port), `seedrecipients`, `seedcalendar`, `seedcontacts`, `seedtasks`. Background checks are listed under [Background and notifications](#background-and-notifications). |
+| `com.winomail.android.DebugCommand` | `adb shell am start -n com.winomail.android/com.winomail.android.DebugCommand --es command <name>`. Demo data: `seedmail` (a demo account with mail; its sync fails fast on a closed port), `scheduledmail` (the newest demo inbox mail becomes a message the server holds until tomorrow 08:00 UTC, for the [Scheduled] tag and the reader's Cancel sending bar; Cancel sending then fails on the demo IMAP account), `seedrecipients`, `seedcalendar`, `seedcontacts`, `seedtasks`. Background checks are listed under [Background and notifications](#background-and-notifications). |
 | `com.winomail.android.SettingsDebug` | `--es command page --es arg <WinoPage>` opens a Settings page; other commands are `settings`, `accountpage`, `dialog`, `theme`, `mode`, `accent`, and `close` |
 | `com.winomail.android.ControlsGallery` | The controls gallery above |
 

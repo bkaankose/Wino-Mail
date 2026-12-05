@@ -61,6 +61,8 @@ public static class MailRowMapper
             IsFlagged = content.IsFlagged,
             IsPinned = content.IsPinned,
             IsDraft = content.IsDraft,
+            IsServerScheduledSend = content.IsServerScheduledSend,
+            ScheduledTagText = MailRowPresentation.ScheduledTagText,
             IsBusy = content.IsBusy,
             HasAttachments = content.HasAttachments,
             SnoozeText = content.SnoozeText.Length > 0 ? content.SnoozeText : MailRowPresentation.Leaves(row).FirstOrDefault(static leaf => leaf.IsSendScheduled)?.ScheduledSendIndicatorText ?? string.Empty,

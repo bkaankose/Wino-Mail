@@ -31,6 +31,10 @@ public sealed record WinoMailRowModel
     public bool IsFlagged { get; init; }
     public bool IsPinned { get; init; }
     public bool IsDraft { get; init; }
+
+    /// <summary>The server holds the message until its send time: the row shows <see cref="ScheduledTagText"/> before the sender.</summary>
+    public bool IsServerScheduledSend { get; init; }
+    public string ScheduledTagText { get; init; } = "[Scheduled]";
     public bool IsBusy { get; init; }
     public bool HasAttachments { get; init; }
 

@@ -124,7 +124,7 @@ public sealed partial class MailListPageViewController
 
     private void UpdateEditToolbar()
     {
-        bool any = ViewModel.SelectedItemsCount > 0;
+        bool any = ViewModel.SelectedItemsCount > 0 && !SelectionTakesNoActions;
         foreach (var button in _editButtons) button.Enabled = any;
         if (_selectAllItem is not null)
         {
@@ -163,7 +163,7 @@ public sealed partial class MailListPageViewController
 
     private void RunOnSelection(MailOperation operation)
     {
-        if (ViewModel.SelectedItemsCount == 0) return;
+        if (ViewModel.SelectedItemsCount == 0 || SelectionTakesNoActions) return;
         Observe(ViewModel.ExecuteMailOperationCommand.ExecuteAsync(operation));
         if (_selectionMode && operation is MailOperation.Archive or MailOperation.UnArchive or MailOperation.SoftDelete or MailOperation.HardDelete)
             ViewModel.IsMultiSelectionModeEnabled = false;
@@ -190,6 +190,15 @@ public sealed partial class MailListPageViewController
         }
     }
 
+    /// <summary>A row whose messages the server holds until their send time offers no swipe, long press or menu (Windows MailListPage).</summary>
+    private static bool TakesNoActions(MailListRow row)
+    {
+        var leaves = Leaves(row);
+        return leaves.Count > 0 && leaves.All(static leaf => leaf.TakesNoActions);
+    }
+
+    private bool SelectionTakesNoActions => ViewModel.SelectedItems.Any(static item => item.IsServerScheduledSend);
+
     private static IReadOnlyList<MailItemViewModel> Leaves(MailListRow row)
         => (row.IsThreadHead ? row.LeafItems : new[] { row.SourceItem }).OfType<MailItemViewModel>().ToArray();
 
@@ -205,7 +214,7 @@ public sealed partial class MailListPageViewController
 
     private UISwipeActionsConfiguration? SwipeActions(NSIndexPath indexPath, bool leading)
     {
-        if (_selectionMode || RowAt(indexPath) is not { } row) return null;
+        if (_selectionMode || RowAt(indexPath) is not { } row || TakesNoActions(row)) return null;
         var operation = ViewModel.ResolveSwipeOperation(row, leading);
         if (operation == MailOperation.None) return null;
         var primary = Swipe(operation, () => Observe(ViewModel.ExecuteSwipeAsync(row, leading)));
@@ -277,7 +286,7 @@ public sealed partial class MailListPageViewController
     private void RowLongPressed(UILongPressGestureRecognizer recognizer)
     {
         if (recognizer.State != UIGestureRecognizerState.Began || _selectionMode || _released) return;
-        if (_table.IndexPathForRowAtPoint(recognizer.LocationInView(_table)) is not { } indexPath || RowAt(indexPath) is null) return;
+        if (_table.IndexPathForRowAtPoint(recognizer.LocationInView(_table)) is not { } indexPath || RowAt(indexPath) is not { } row || TakesNoActions(row)) return;
         BeginSelectionByInteraction();
         _table.SelectRow(indexPath, false, UITableViewScrollPosition.None);
         SyncSelectionFromTable();
@@ -296,7 +305,7 @@ public sealed partial class MailListPageViewController
     /// </summary>
     private UIMenuElement[] SelectionMenuElements(IReadOnlyList<MailItemViewModel> targets, MailItemViewModel? composeTarget = null)
     {
-        if (targets.Count == 0) return [];
+        if (targets.Count == 0 || targets.Any(static item => item.IsServerScheduledSend)) return [];
         var elements = new List<UIMenuElement>();
         var group = new List<UIMenuElement>();
         var actions = ViewModel.GetAvailableMailActions(targets).ToArray();

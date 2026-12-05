@@ -31,6 +31,13 @@ public sealed record WinoMailRowModel
     public bool IsFlagged { get; init; }
     public bool IsPinned { get; init; }
     public bool IsDraft { get; init; }
+
+    /// <summary>The server holds the message until its send time: the row shows <see cref="ScheduledLabel"/> and offers no actions.</summary>
+    public bool IsServerScheduledSend { get; init; }
+    public string ScheduledLabel { get; init; } = string.Empty;
+
+    /// <summary>True when the row offers no hover actions (every message in it is held by the server until its send time).</summary>
+    public bool TakesNoActions { get; init; }
     public bool IsBusy { get; init; }
     public bool HasAttachments { get; init; }
 

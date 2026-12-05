@@ -34,6 +34,7 @@ public class WinoMailRowCell : UITableViewCell
     private readonly WinoChipView _nicknameLeft;
     private readonly WinoChipView _nicknameRight;
     private readonly UILabel _draftTag;
+    private readonly UILabel _scheduledTag;
     private readonly UILabel _sender;
     private readonly UILabel _threadCount;
     private readonly UIStackView _indicators;
@@ -134,6 +135,9 @@ public class WinoMailRowCell : UITableViewCell
         _nicknameRight = NicknameChip();
         _draftTag = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize), WinoStyle.Flagged);
         _draftTag.Hidden = true;
+        _scheduledTag = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowMetrics.PrimaryFontSize), WinoStyle.Accent);
+        _scheduledTag.Hidden = true;
+        _scheduledTag.SetContentCompressionResistancePriority(1000, UILayoutConstraintAxis.Horizontal);
         _sender = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.SenderPointSize(WinoMailRowDensity.Medium)));
         WinoLayout.Priorities(_sender, UILayoutConstraintAxis.Horizontal, 1000, 200);
         _threadCount = WinoStyle.Label(string.Empty, WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.DatePointSize), WinoStyle.SecondaryText);
@@ -152,7 +156,7 @@ public class WinoMailRowCell : UITableViewCell
         WinoLayout.Priorities(_date, UILayoutConstraintAxis.Horizontal, 1000, 1000);
         _unreadDot = new WinoSurfaceView { CornerRadius = WinoMailRowPhoneMetrics.UnreadDotSize / 2, Fill = WinoStyle.Accent, Hidden = true };
         WinoLayout.Size(_unreadDot, WinoMailRowPhoneMetrics.UnreadDotSize, WinoMailRowPhoneMetrics.UnreadDotSize);
-        _line1 = WinoLayout.HStack(4, _nicknameLeft, _draftTag, _sender, _threadCount, _nicknameRight, WinoLayout.Spacer(), _date);
+        _line1 = WinoLayout.HStack(4, _nicknameLeft, _draftTag, _scheduledTag, _sender, _threadCount, _nicknameRight, WinoLayout.Spacer(), _date);
         _line1.Distribution = UIStackViewDistribution.Fill;
 
         // ---- Line 2: subject, then the indicators at the trailing edge ----
@@ -451,6 +455,8 @@ public class WinoMailRowCell : UITableViewCell
 
         _draftTag.Text = $"[{model.DraftLabel}]";
         _draftTag.Hidden = !model.IsDraft;
+        _scheduledTag.Text = model.ScheduledTagText;
+        _scheduledTag.Hidden = !model.IsServerScheduledSend;
         _threadCount.Text = model.ThreadCount.ToString(System.Globalization.CultureInfo.CurrentCulture);
         _threadCount.Hidden = model.Kind != WinoMailRowKind.ThreadHead || model.ThreadCount < 2;
         ApplyNickname(_nicknameLeft, model, AccountNicknamePosition.Left);
@@ -622,6 +628,7 @@ public class WinoMailRowCell : UITableViewCell
         _subject.Font = WinoMailRowMeasure.Font(WinoMailRowPhoneMetrics.SubjectPointSize, unread ? UIFontWeight.Semibold : UIFontWeight.Regular);
         _subject.TextColor = unread ? WinoStyle.Accent : WinoStyle.PrimaryText;
         _unreadDot.Fill = WinoStyle.Accent;
+        _scheduledTag.TextColor = WinoStyle.Accent;
         ApplySenderText(senderFont);
     }
 

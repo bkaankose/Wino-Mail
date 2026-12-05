@@ -165,6 +165,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _chips.Hidden = true;
         _chips.SetClippingResistancePriority(200, NSLayoutConstraintOrientation.Horizontal);
 
+        var serverScheduledBar = BuildServerScheduledSendBar();
         var privacyBars = BuildPrivacyBars();
         // Read from the MIME, so invitations synced before they were recognized still get the card.
         var invitationCard = BuildInvitationCard();
@@ -175,9 +176,9 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         BuildIntelligenceHeader(_intelligenceHost);
 
         var linkedRow = BuildLinkedItemsRow();
-        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard);
+        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard);
         header.EdgeInsets = new NSEdgeInsets(14, 24, 10, 24);
-        foreach (var view in new NSView[] { senderRow, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard })
+        foreach (var view in new NSView[] { senderRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard })
             _headerWidths.Add(view.WidthAnchor.ConstraintEqualTo(header.WidthAnchor, 1, -48));
         // The tile row hugs its chips from the leading edge; it is only capped (and clips) at the header width.
         _headerWidths.Add(_chips.WidthAnchor.ConstraintLessThanOrEqualTo(header.WidthAnchor, 1, -48));
@@ -273,7 +274,8 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         UpdateCommandBar();
         View = root;
 #if DEBUG
-        MacDebugBridge.Register("readerbar", _ => Task.FromResult(_commandBar.Dump() + " menu=" + ViewModel.MenuItems.Count));
+        MacDebugBridge.Register("readerbar", _ => Task.FromResult(_commandBar.Dump() + " menu=" + ViewModel.MenuItems.Count
+            + $" scheduledBar={(_serverScheduledBar.Hidden ? "hidden" : "shown")} '{_serverScheduledBar.Title}' cancelEnabled={_serverScheduledBar.IsActionEnabled}"));
         RegisterReaderDebugCommands();
         RegisterPopOutDebugCommands();
 #endif
@@ -328,6 +330,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             UpdateAttachments();
         });
         BindPrivacy();
+        BindServerScheduledSend();
         ObserveCollection(ViewModel.ToItems);
         ObserveCollection(ViewModel.CcItems);
         ObserveCollection(ViewModel.BccItems);
@@ -427,8 +430,16 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     /// <summary>The primary commands and the More menu from the shared <see cref="MailReaderCommandLayout"/>.</summary>
     private void UpdateCommandBar()
     {
-        var plan = MailReaderCommandLayout.Build(ViewModel.MenuItems, _currentItem is not null, offerMove: false);
         var commands = new List<MailReaderCommand?>();
+        // A message the server holds until its send time takes no mail command; Cancel sending is on its bar.
+        if (ViewModel.IsServerScheduledSend)
+        {
+            commands.Add(new MailReaderCommand(_dark ? WinoIconGlyph.LightEditor : WinoIconGlyph.DarkEditor, ThemeLabel, ToggleTheme));
+            AppendPopOutCommand(commands);
+            _commandBar.SetCommands(commands, null);
+            return;
+        }
+        var plan = MailReaderCommandLayout.Build(ViewModel.MenuItems, _currentItem is not null, offerMove: false);
         foreach (var slot in plan.Primary)
         {
             // The window toolbar carries reply, file and mark actions; the reader keeps the rest. A pop-out

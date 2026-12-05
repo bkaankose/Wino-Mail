@@ -33,6 +33,7 @@ public class WinoMailRowView : NSTableCellView
     private readonly WinoChipView _nicknameLeft;
     private readonly WinoChipView _nicknameRight;
     private readonly NSTextField _draftTag;
+    private readonly NSTextField _scheduledTag;
     private readonly NSTextField _sender;
     private readonly NSStackView _indicators;
     private readonly NSStackView _compactTiles;
@@ -105,6 +106,9 @@ public class WinoMailRowView : NSTableCellView
         _nicknameRight = NicknameChip();
         _draftTag = WinoStyle.Label(string.Empty, WinoStyle.Body, WinoStyle.Flagged);
         _draftTag.Hidden = true;
+        _scheduledTag = WinoStyle.Label(string.Empty, WinoStyle.Body, WinoStyle.Accent);
+        _scheduledTag.Hidden = true;
+        _scheduledTag.SetContentCompressionResistancePriority(750, NSLayoutConstraintOrientation.Horizontal);
         _sender = WinoStyle.Label(string.Empty, WinoStyle.Body);
         _sender.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
         _sender.SetContentCompressionResistancePriority(200, NSLayoutConstraintOrientation.Horizontal);
@@ -121,7 +125,7 @@ public class WinoMailRowView : NSTableCellView
         _indicators.SetContentHuggingPriorityForOrientation(1000, NSLayoutConstraintOrientation.Horizontal);
         _indicators.SetContentCompressionResistancePriority(1000, NSLayoutConstraintOrientation.Horizontal);
         _indicators.EdgeInsets = new NSEdgeInsets(0, 4, 0, 0);
-        _line1 = WinoLayout.HStack(4, _nicknameLeft, _draftTag, _sender, _nicknameRight, _indicators);
+        _line1 = WinoLayout.HStack(4, _nicknameLeft, _draftTag, _scheduledTag, _sender, _nicknameRight, _indicators);
         _line1.Distribution = NSStackViewDistribution.Fill;
 
         // ---- Line 2 ----
@@ -399,7 +403,7 @@ public class WinoMailRowView : NSTableCellView
         set => _checkbox.State = value ? NSCellStateValue.On : NSCellStateValue.Off;
     }
 
-    private void UpdateHover() => SetHoverShown(_hovered && _hoverActionsEnabled && HasHoverActions && !_selectionMode && !_model.IsBusy, animate: true);
+    private void UpdateHover() => SetHoverShown(_hovered && _hoverActionsEnabled && HasHoverActions && !_selectionMode && !_model.IsBusy && !_model.TakesNoActions, animate: true);
 
     /// <summary>Shows or hides the hover bar with the chosen animation (Windows WinoMailListViewItem: 150 ms in, 90 ms out).</summary>
     private void SetHoverShown(bool shown, bool animate)
@@ -488,6 +492,9 @@ public class WinoMailRowView : NSTableCellView
 
         _draftTag.StringValue = $"[{model.DraftLabel}]";
         _draftTag.Hidden = !model.IsDraft;
+        _scheduledTag.StringValue = model.ScheduledLabel;
+        _scheduledTag.Hidden = !model.IsServerScheduledSend;
+        _scheduledTag.ToolTip = model.IsServerScheduledSend && !string.IsNullOrEmpty(model.SnoozeText) ? model.SnoozeText : null;
         ApplyNickname(_nicknameLeft, model, AccountNicknamePosition.Left);
         ApplyNickname(_nicknameRight, model, AccountNicknamePosition.Right);
         _pinGlyph.Hidden = !model.IsPinned;
@@ -713,6 +720,7 @@ public class WinoMailRowView : NSTableCellView
         _sender.TextColor = WinoStyle.PrimaryText;
         _subject.TextColor = unread ? WinoStyle.Accent : WinoStyle.PrimaryText;
         _unreadDot.Fill = WinoStyle.Accent;
+        _scheduledTag.TextColor = WinoStyle.Accent;
         ApplySenderText(unread);
     }
 

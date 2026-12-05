@@ -35,6 +35,7 @@ public static class MailRowMapper
             IsFlagged = content.IsFlagged,
             IsPinned = content.IsPinned,
             IsDraft = content.IsDraft,
+            IsServerScheduledSend = content.IsServerScheduledSend,
             IsBusy = content.IsBusy,
             HasAttachments = content.HasAttachments,
             IsSnoozed = content.SnoozeText.Length > 0 || MailRowPresentation.Leaves(row).Any(static leaf => leaf.IsSendScheduled),
@@ -49,6 +50,7 @@ public static class MailRowMapper
             ShowPicture = preferences.IsShowSenderPicturesEnabled,
             ShowPreview = preferences.IsShowPreviewEnabled,
             DraftLabel = Translator.Draft,
+            ScheduledLabel = MailRowPresentation.ScheduledTagText,
             AccessibilityText = content.AccessibilityText
         };
     }
