@@ -231,6 +231,10 @@ internal sealed class CalendarToolbarView : NSView
         set
         {
             _selectedType = value;
+            // The Week segment returns to the week view last shown. Today on a weekend shows Week without changing the
+            // saved Work Week choice, which still applies at the next launch.
+            if (value is CalendarDisplayType.Week or CalendarDisplayType.WorkWeek)
+                _weekViewType = value;
             _displayType.SelectedSegment = value switch
             {
                 CalendarDisplayType.Day => DaySegment,
