@@ -1,3 +1,4 @@
+using CoreGraphics;
 using Foundation;
 using UIKit;
 using Wino.Core.Domain.Enums;
@@ -47,6 +48,7 @@ public sealed class WinoShellRowCell : UITableViewCell
     private readonly WinoSurfaceView _fill;
     private readonly WinoSurfaceView _pipe;
     private readonly WinoSurfaceView _newItemSurface;
+    private readonly WinoSurfaceView _titleChip;
     private readonly WinoIconView _glyph;
     private readonly WinoAccountIconView _accountIcon;
     private readonly UILabel _title;
@@ -90,6 +92,9 @@ public sealed class WinoShellRowCell : UITableViewCell
 
         _newItemSurface = new WinoSurfaceView { CornerRadius = WinoStyle.ControlRadius, Fill = WinoStyle.Accent, Hidden = true };
         WinoLayout.Fill(_newItemSurface, ContentView, 6, 10, 6, 10);
+
+        _titleChip = new WinoSurfaceView { CornerRadius = 3, Hidden = true, UserInteractionEnabled = false, TranslatesAutoresizingMaskIntoConstraints = true };
+        ContentView.AddSubview(_titleChip);
 
         _glyph = new WinoIconView(WinoIconGlyph.Folder, 16);
         WinoLayout.Size(_glyph, 20, 20);
@@ -234,8 +239,21 @@ public sealed class WinoShellRowCell : UITableViewCell
         if (!_syncBar.Hidden) _syncBar.Update(indeterminate, value);
     }
 
+    /// <summary>
+    /// Draws a folder's local color as Windows does: the name on a chip of <paramref name="fill"/> in <paramref name="text"/>.
+    /// Call after <see cref="ConfigureFolder"/>, which removes it.
+    /// </summary>
+    public void SetTitleChip(UIColor? fill, UIColor? text)
+    {
+        _titleChip.Fill = fill;
+        _titleChip.Hidden = fill is null;
+        _title.TextColor = fill is not null && text is not null ? text : WinoStyle.PrimaryText;
+        SetNeedsLayout();
+    }
+
     private void Reset(WinoShellRowKind kind)
     {
+        _titleChip.Hidden = true;
         _kind = kind;
         _isGroup = false;
         _newItemSurface.Hidden = true;
@@ -329,6 +347,14 @@ public sealed class WinoShellRowCell : UITableViewCell
         var inset = Math.Min(11, height / 4);
         var pipe = (nfloat)Math.Max(0, height - inset * 2);
         if (_pipeHeight.Constant != pipe) _pipeHeight.Constant = pipe;
+        if (!_titleChip.Hidden)
+        {
+            // The chip hugs the name (the label itself stretches across the text column).
+            _row.LayoutIfNeeded();
+            var frame = _title.ConvertRectToView(_title.Bounds, ContentView);
+            var width = Math.Min((double)frame.Width, (double)_title.SizeThatFits(frame.Size).Width);
+            _titleChip.Frame = new CGRect(frame.X - 4, frame.Y - 2, width + 8, frame.Height + 4);
+        }
     }
 
     private void AccentChanged(object? sender, EventArgs args)

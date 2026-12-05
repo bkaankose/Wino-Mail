@@ -49,6 +49,7 @@ public class WinoShellRowView : FrameLayout
     private bool _isCompact;
     private Typeface? _titleTypeface;
     private bool? _appliedCompact;
+    private Color? _chipText;
 
     public WinoShellRowView(Context context) : base(context) => Initialize(context);
     public WinoShellRowView(Context context, IAttributeSet? attrs) : base(context, attrs) => Initialize(context);
@@ -229,12 +230,48 @@ public class WinoShellRowView : FrameLayout
         set { _showsIndicator = value; Apply(); }
     }
 
+    /// <summary>
+    /// A folder's color (Windows ShellMenuTemplates BackgroundColorGrid): the name on a chip of <paramref name="fill"/> in
+    /// <paramref name="text"/>. Null for both draws the plain name. Call after <see cref="ConfigureFolder"/>.
+    /// </summary>
+    public void SetTitleChip(Color? fill, Color? text)
+    {
+        var p = P;
+        var context = this.RequireContext();
+        _chipText = fill is null ? null : text;
+        if (fill is { } color)
+        {
+            var chip = new GradientDrawable();
+            chip.SetColor(color);
+            chip.SetCornerRadius(WinoUnits.DpF(context, 3));
+            p.Title.Background = chip;
+            int padding = WinoUnits.Dp(context, 4);
+            p.Title.SetPaddingRelative(padding, 0, padding, 0);
+        }
+        else
+        {
+            p.Title.Background = null;
+            p.Title.SetPaddingRelative(0, 0, 0, 0);
+        }
+        if (p.Title.LayoutParameters is { } layout)
+        {
+            int width = fill is null ? ViewGroup.LayoutParams.MatchParent : ViewGroup.LayoutParams.WrapContent;
+            if (layout.Width != width)
+            {
+                layout.Width = width;
+                p.Title.LayoutParameters = layout;
+            }
+        }
+        Apply();
+    }
+
     private void Reset(WinoShellRowKind kind)
     {
         _kind = kind;
         _isGroup = false;
         _groupTint = null;
         var p = P;
+        if (_chipText is not null || p.Title.Background is not null) SetTitleChip(null, null);
         p.Disclosure.ImportantForAccessibility = ImportantForAccessibility.Auto;
         AndroidX.Core.View.ViewCompat.SetStateDescription(this, (string?)null);
         p.Glyph.Visibility = ViewStates.Gone;
@@ -283,7 +320,7 @@ public class WinoShellRowView : FrameLayout
         Focusable = !header;
         var content = newItem ? WinoColors.OnPrimaryContainer(context) : _isRowSelected ? WinoColors.PrimaryText(context) : WinoColors.SecondaryText(context);
         bool activeAccount = _isActiveAccount && _kind == WinoShellRowKind.Account;
-        p.Title.SetTextColor(_isGroup ? _groupTint ?? WinoColors.PrimaryText(context) : activeAccount ? WinoColors.AccentText(context) : content);
+        p.Title.SetTextColor(_chipText ?? (_isGroup ? _groupTint ?? WinoColors.PrimaryText(context) : activeAccount ? WinoColors.AccentText(context) : content));
         _titleTypeface ??= p.Title.Typeface;
         p.Title.Typeface = activeAccount || _isGroup ? SemiboldTypeface(_titleTypeface) : _titleTypeface;
         p.Glyph.SetTextColor(_isGroup ? _groupTint ?? WinoColors.PrimaryText(context) : content);

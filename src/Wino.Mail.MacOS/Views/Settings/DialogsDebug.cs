@@ -28,6 +28,7 @@ internal static class DialogsDebug
 
     public static void Register()
     {
+        AppKitDialogService.RegisterColorPickerDebugCommand();
         MacDebugBridge.Register("dlg-sysfolders", async _ =>
         {
             var account = await FirstAccountAsync();

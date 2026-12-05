@@ -159,10 +159,25 @@ public static class MacDebugBridge
                 CGRequestScreenCaptureAccess();
                 return Task.FromResult("no screen recording permission; prompt requested");
             }
-            var window = AllWindows().Where(item => item.IsVisible && item.StyleMask.HasFlag(NSWindowStyle.Titled)).MaxBy(item => item.Frame.Width * item.Frame.Height);
+            // "wsnap NAME [TITLE]" captures the largest titled window, or the one whose title contains TITLE; a window with
+            // an attached sheet is captured with the sheet over it.
+            var title = string.Join(' ', args.Skip(1));
+            var window = AllWindows().Where(item => item.IsVisible && item.StyleMask.HasFlag(NSWindowStyle.Titled)
+                && (title.Length == 0 || item.Title.Contains(title, StringComparison.OrdinalIgnoreCase))).MaxBy(item => item.Frame.Width * item.Frame.Height);
             if (window is null) return Task.FromResult("no window");
-            // kCGWindowListOptionIncludingWindow, kCGWindowImageBoundsIgnoreFraming | kCGWindowImageBestResolution
-            var handle = CGWindowListCreateImage(CoreGraphics.CGRect.Null, 8, (uint)window.WindowNumber, 9);
+            IntPtr handle;
+            if (window.AttachedSheet is { } sheet && NSScreen.Screens.FirstOrDefault() is { } primary)
+            {
+                var frame = window.Frame;
+                var bounds = new CoreGraphics.CGRect(frame.X, primary.Frame.Height - frame.Bottom, frame.Width, frame.Height);
+                // kCGWindowListOptionOnScreenBelowWindow | kCGWindowListOptionIncludingWindow, relative to the sheet.
+                handle = CGWindowListCreateImage(bounds, 12, (uint)sheet.WindowNumber, 9);
+            }
+            else
+            {
+                // kCGWindowListOptionIncludingWindow, kCGWindowImageBoundsIgnoreFraming | kCGWindowImageBestResolution
+                handle = CGWindowListCreateImage(CoreGraphics.CGRect.Null, 8, (uint)window.WindowNumber, 9);
+            }
             if (handle == IntPtr.Zero) return Task.FromResult("capture failed");
             using var image = ObjCRuntime.Runtime.GetINativeObject<CoreGraphics.CGImage>(handle, true)!;
             using var rep = new NSBitmapImageRep(image);

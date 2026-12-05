@@ -230,6 +230,8 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
                 break;
             default:
                 view.ConfigureFolder(row.Glyph, row.Title, row.UnreadCount, row.Indent, row.IsExpanded);
+                if (item is FolderMenuItem { HasTextColor: true } colored)
+                    view.SetTitleChip(WinoColors.FromHexString(colored.Parameter.BackgroundColorHex), WinoColors.FromHexString(colored.Parameter.TextColorHex));
                 break;
         }
         // Mail folders are denser than the other drawer items.

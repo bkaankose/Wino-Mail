@@ -255,7 +255,9 @@ internal sealed class ShellPaneCell : NSTableCellView
                 SetTitle(Translator.More, WinoStyle.Body);
                 break;
             case FolderMenuItem { HasTextColor: true } coloured:
-                GlyphRow(SpecialFolderGlyphs.GetGlyph(coloured.SpecialFolderType), 16, null);
+                GlyphRow(coloured.Parameter is { } colouredFolder
+                    ? SpecialFolderGlyphs.GetGlyph(colouredFolder)
+                    : SpecialFolderGlyphs.GetGlyph(coloured.SpecialFolderType), 16, null);
                 SetTitle(coloured.FolderName, WinoStyle.Body, WinoStyle.FromHexString(coloured.Parameter?.TextColorHex),
                     WinoStyle.FromHexString(coloured.Parameter?.BackgroundColorHex));
                 _pill.Count = coloured.ShowUnreadCount ? coloured.UnreadItemCount : 0;

@@ -27,7 +27,6 @@ public sealed class AccountHubPageViewController(AccountHubPageViewModel viewMod
     private readonly WinoAccountIconView _picture = new(64);
     private readonly WinoSettingsCard _identityName = new(Translator.AccountHub_NameHeader, Translator.AccountHub_NameDescription, WinoIconGlyph.Person);
     private readonly WinoSettingsCard _identityPicture = new(Translator.AccountDetailsPage_ProfilePictureTitle, null, WinoIconGlyph.Person);
-    private readonly WinoSettingsCard _identityColor = new(Translator.AccountDetailsPage_ColorPicker_Title, Translator.AccountDetailsPage_ColorPicker_Description, WinoIconGlyph.Color);
 
     public string? PageTitle => ViewModel.Account?.Name;
 
@@ -67,6 +66,16 @@ public sealed class AccountHubPageViewController(AccountHubPageViewModel viewMod
             var isOn = args[1].Equals("on", StringComparison.OrdinalIgnoreCase);
             await Dispatcher.ExecuteOnUIThread(() => item.IsOn = isOn);
             return $"{app}={(isOn ? "on" : "off")}";
+        });
+        // hub-color: opens the name, picture and color editor and runs the Account color card, as a click does.
+        MacDebugBridge.Register("hub-color", async _ =>
+        {
+            await Dispatcher.ExecuteOnUIThread(() =>
+            {
+                ViewModel.IsIdentityEditorOpen = true;
+                ViewModel.ChooseColorCommand.Execute(null);
+            });
+            return $"color={ViewModel.SelectedColorHex}";
         });
         // hub-signin: the Sign-in and servers row of the hub.
         MacDebugBridge.Register("hub-signin", async _ =>
@@ -143,20 +152,21 @@ public sealed class AccountHubPageViewController(AccountHubPageViewModel viewMod
             refresh);
         Bind.Bind(vm, nameof(vm.ProfilePictureDescription), s => s.ProfilePictureDescription, text => _identityPicture.Description = text);
 
-        var swatches = new WinoColorSwatchPicker();
-        swatches.WidthAnchor.ConstraintEqualTo(260).Active = true;
-        Bind.Bind(vm, nameof(vm.AvailableColors), s => s.AvailableColors, colors => swatches.Colors = colors?.Select(color => color.Hex).ToList() ?? []);
-        Bind.Bind(vm, nameof(vm.SelectedColor), s => s.SelectedColor, color => swatches.SelectedHex = color?.Hex);
-        EventHandler<string> picked = (_, hex) =>
+        // Windows: the card shows the current color and opens the color dialog with Reset and Cancel.
+        var color = CommandCard(Translator.AccountDetailsPage_ColorPicker_Title, Translator.AccountDetailsPage_ColorPicker_Description, WinoIconGlyph.Color, vm.ChooseColorCommand);
+        var swatch = new WinoSurfaceView { CornerRadius = 4 };
+        WinoLayout.Size(swatch, 24, 24);
+        var noColor = Caption(Translator.ColorPickerDialog_NoColor);
+        Bind.Bind(vm, nameof(vm.SelectedColorHex), s => s.SelectedColorHex, hex =>
         {
-            var match = vm.AvailableColors.FirstOrDefault(color => string.Equals(color.Hex, hex, StringComparison.OrdinalIgnoreCase));
-            if (match is not null) vm.SelectedColor = match;
-        };
-        swatches.SelectionChanged += picked;
-        Bindings.Own(new ActionDisposable(() => swatches.SelectionChanged -= picked));
-        _identityColor.Content = Row(swatches, Bind.Button(Translator.Buttons_Reset, vm.ResetColorCommand));
+            swatch.Fill = WinoStyle.FromHexString(hex);
+            swatch.Hidden = string.IsNullOrEmpty(hex);
+            noColor.Hidden = !swatch.Hidden;
+        });
+        Bind.Bind(vm, nameof(vm.ColorCardAutomationName), s => s.ColorCardAutomationName, text => WinoAccessibility.Label(color, text));
+        color.Content = Row(swatch, noColor);
 
-        var editor = Group(null, _identityName, _identityPicture, _identityColor);
+        var editor = Group(null, _identityName, _identityPicture, color);
         Bind.Visible(editor, vm, nameof(vm.IsIdentityEditorOpen), s => s.IsIdentityEditorOpen);
         return editor;
     }

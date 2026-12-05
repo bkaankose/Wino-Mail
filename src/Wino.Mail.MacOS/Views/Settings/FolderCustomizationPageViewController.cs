@@ -73,7 +73,23 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
     }
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)
-        => ViewModel.InitializeAsync(mode, parameter!);
+    {
+#if DEBUG
+        // "folder-color" lists the folders with their colors; "folder-color N" runs the Nth folder's color button.
+        MacDebugBridge.Register("folder-color", args =>
+        {
+            var folders = ViewModel.PinnedFolders.Concat(ViewModel.MoreFolders).ToList();
+            if (args.Length == 0)
+                return Task.FromResult(string.Join(Environment.NewLine, folders.Select((item, index) =>
+                    $"{index} {item.FolderName} canColor={item.CanChangeColor} background={item.BackgroundColorHex} text={item.TextColorHex}")));
+            var item = folders.ElementAtOrDefault(int.Parse(args[0]));
+            if (item is null) return Task.FromResult("no folder " + args[0]);
+            Run(ViewModel.ChooseFolderColorAsync(item));
+            return Task.FromResult("opened " + item.FolderName);
+        });
+#endif
+        return ViewModel.InitializeAsync(mode, parameter);
+    }
 
     private WinoSettingsExpander Section(string key, ObservableCollection<FolderCustomizationItemViewModel> items, string title, string description, WinoIconGlyph icon)
     {
@@ -89,14 +105,15 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
     }
 
     /// <summary>
-    /// Redraws a row when its name changes: a display name saves at once, a server rename lands after synchronization.
+    /// Redraws a row when its name or color changes: a display name saves at once, a server rename lands after synchronization.
     /// </summary>
     private IDisposable ObserveFolderNames(string key, ObservableCollection<FolderCustomizationItemViewModel> items)
     {
         var observed = new HashSet<FolderCustomizationItemViewModel>();
         PropertyChangedEventHandler nameChanged = (sender, args) =>
         {
-            if (args.PropertyName == nameof(FolderCustomizationItemViewModel.FolderName) && sender is FolderCustomizationItemViewModel item)
+            if (args.PropertyName is nameof(FolderCustomizationItemViewModel.FolderName) or nameof(FolderCustomizationItemViewModel.BackgroundColorHex)
+                && sender is FolderCustomizationItemViewModel item)
                 _ = Dispatcher.ExecuteOnUIThread(() => _sections[key].List.ReloadRow(item));
         };
 
@@ -160,12 +177,24 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
         name.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
         name.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
 
-        var content = WinoLayout.HStack(WinoStyle.Space3, handle, icon, name);
+        var content = WinoLayout.HStack(WinoStyle.Space3, handle, icon, item.HasColor ? ColoredName(item, name) : name);
         content.Alignment = NSLayoutAttribute.CenterY;
         if (item.IsSystemFolder) content.AddArrangedSubview(SettingsRowParts.Tag(Translator.FolderCustomization_SystemTag));
         if (item.IsHidden) content.AddArrangedSubview(SettingsRowParts.Tag(Translator.FolderCustomization_HiddenTag));
 
         // A level of a shared tree can only be hidden; empty slots keep the buttons in their columns.
+        if (item.CanChangeColor)
+        {
+            var color = new SettingsGlyphButton(WinoIconGlyph.Color, Translator.FolderCustomization_Color);
+            WinoAccessibility.Label(color, item.ColorAutomationName);
+            color.Activated += (_, _) => Run(ViewModel.ChooseFolderColorAsync(item));
+            content.AddArrangedSubview(color);
+        }
+        else if (OffersFolderColors)
+        {
+            content.AddArrangedSubview(SettingsRowParts.Slot());
+        }
+
         if (item.CanPinAndRename)
         {
             var rename = new SettingsGlyphButton(WinoIconGlyph.Rename, Translator.FolderOperation_Rename);
@@ -184,7 +213,7 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
         hide.Activated += (_, _) => ToggleHidden(key, item);
         content.AddArrangedSubview(hide);
 
-        if (key == CategoriesKey || !item.CanPinAndRename)
+        if (key == CategoriesKey || !item.CanPin)
         {
             content.AddArrangedSubview(SettingsRowParts.Slot());
         }
@@ -211,6 +240,22 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
         content.AlphaValue = item.IsHidden ? 0.55f : 1;
         WinoAccessibility.Label(row, item.IsHidden ? $"{item.FolderName}, {Translator.FolderCustomization_HiddenTag}" : item.FolderName);
         return row;
+    }
+
+    private bool OffersFolderColors => ViewModel.PinnedFolders.Concat(ViewModel.MoreFolders).Concat(ViewModel.CategoryFolders).Any(static folder => folder.CanChangeColor);
+
+    /// <summary>The name on the folder's color, as the folder list draws it.</summary>
+    private static NSView ColoredName(FolderCustomizationItemViewModel item, NSTextField name)
+    {
+        name.TextColor = WinoStyle.FromHexString(item.TextColorHex) ?? WinoStyle.PrimaryText;
+        var chip = new WinoSurfaceView { CornerRadius = 3, Fill = WinoStyle.FromHexString(item.BackgroundColorHex) };
+        WinoLayout.Fill(name, chip, 1, 4, 1, 4);
+        chip.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
+        chip.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
+        var host = WinoLayout.HStack(0, chip, WinoLayout.Spacer());
+        host.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
+        host.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
+        return host;
     }
 
     private void ToggleHidden(string key, FolderCustomizationItemViewModel item)

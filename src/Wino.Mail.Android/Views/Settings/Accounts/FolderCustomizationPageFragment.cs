@@ -17,7 +17,8 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 /// <summary>
 /// Customize folder list (iOS FolderCustomizationPageViewController, Windows FolderCustomizationPage): the account line
 /// with Reset to defaults, then Pinned, Categories (Gmail only) and More as expanded sections. Each folder row has the
-/// special-folder glyph, the name, System and Hidden tags, Rename, the hide toggle, Pin to top / Move to More, and a reorder
+/// special-folder glyph, the name (on its folder color's chip), System and Hidden tags, Folder color (where the server does not own
+/// folder colors), Rename, the hide toggle, Pin to top / Move to More, and a reorder
 /// button whose menu moves the row up or down inside its section (iOS drags the reorder handle). The pin button moves
 /// rows between Pinned and More. Every change persists at once.
 /// </summary>
@@ -121,12 +122,23 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
             name.Text = folderName;
             name.ContentDescription = item.IsHidden ? $"{folderName}, {Translator.FolderCustomization_HiddenTag}" : folderName;
         });
-        text.AddView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        // The folder's local color as the folder list draws it: a chip behind the name (Windows FolderCustomizationPage).
+        rows.Bind(item, nameof(item.BackgroundColorHex), s => s.BackgroundColorHex, _ => ApplyColorChip(name, item));
+        var nameHost = new LinearLayout(Ctx);
+        nameHost.AddView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+        text.AddView(nameHost, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         // At phone width the System tag would truncate the name; the rename dialog says system folders keep their server name.
         var isCompact = AndroidWindowSizeClassService.Classify(Ctx.Resources?.Configuration?.ScreenWidthDp ?? 0) == WindowWidthClass.Compact;
         if (item.IsSystemFolder && !isCompact) text.AddView(AccountSettingsParts.Tag(Ctx, Translator.FolderCustomization_SystemTag), AccountSettingsParts.RowItem(Ctx, marginStart: Resource.Dimension.wino_space_xs));
         if (item.IsHidden) text.AddView(AccountSettingsParts.Tag(Ctx, Translator.FolderCustomization_HiddenTag), AccountSettingsParts.RowItem(Ctx, marginStart: Resource.Dimension.wino_space_xs));
         row.AddView(text, AccountSettingsParts.RowItem(Ctx, weight: 1, marginStart: Resource.Dimension.wino_space_m));
+
+        // Only where the server does not own folder colors (not Gmail labels) and not for a level of a shared tree.
+        var color = AccountSettingsParts.GlyphButton(Ctx, WinoIconGlyph.Color, item.ColorAutomationName);
+        AndroidX.Core.View.ViewCompat.SetTooltipText(color, Translator.FolderCustomization_Color);
+        rows.Views.Click(color, () => AccountSettingsParts.Run(VM.ChooseFolderColorAsync(item), ReportError));
+        color.Visibility = item.CanChangeColor ? ViewStates.Visible : ViewStates.Gone;
+        row.AddView(color);
 
         var rename = AccountSettingsParts.GlyphButton(Ctx, WinoIconGlyph.Rename, $"{Translator.FolderOperation_Rename}, {item.FolderName}");
         rows.Views.Click(rename, () => AccountSettingsParts.Run(VM.RenameFolderAsync(item), ReportError));
@@ -167,6 +179,26 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
         row.Alpha = item.IsHidden ? 0.55f : 1f;
         host.AddView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         return host;
+    }
+
+    private void ApplyColorChip(TextView name, FolderCustomizationItemViewModel item)
+    {
+        if (item.HasColor && WinoColors.FromHexString(item.BackgroundColorHex) is { } fill)
+        {
+            var chip = new global::Android.Graphics.Drawables.GradientDrawable();
+            chip.SetColor(fill);
+            chip.SetCornerRadius(WinoUnits.DpF(Ctx, 3));
+            name.Background = chip;
+            int padding = WinoUnits.Dp(Ctx, 4);
+            name.SetPaddingRelative(padding, 0, padding, 0);
+            name.SetTextColor(WinoColors.FromHexString(item.TextColorHex) ?? WinoColors.PrimaryText(Ctx));
+        }
+        else
+        {
+            name.Background = null;
+            name.SetPaddingRelative(0, 0, 0, 0);
+            name.SetTextColor(WinoColors.PrimaryText(Ctx));
+        }
     }
 
     private void ToggleHidden(string key, FolderCustomizationItemViewModel item)

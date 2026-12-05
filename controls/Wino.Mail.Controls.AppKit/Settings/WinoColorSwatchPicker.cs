@@ -28,21 +28,24 @@ public sealed class WinoColorSwatchPicker : NSView
     public IReadOnlyList<string> Colors
     {
         get => _swatches.Select(swatch => swatch.Hex).ToList();
-        set
+        set => SetColors(value.Select(static hex => (hex, hex)).ToList());
+    }
+
+    /// <summary>Sets the swatches with the names they are announced and tooltipped by.</summary>
+    public void SetColors(IReadOnlyList<(string Hex, string Label)> colors)
+    {
+        foreach (var swatch in _swatches) swatch.RemoveFromSuperview();
+        _swatches.Clear();
+        foreach (var (hex, label) in colors)
         {
-            foreach (var swatch in _swatches) swatch.RemoveFromSuperview();
-            _swatches.Clear();
-            foreach (var hex in value)
-            {
-                var swatch = new SwatchView(hex, WinoStyle.FromHexString(hex) ?? WinoStyle.Accent);
-                swatch.Pressed += (_, _) => Select(swatch.Hex, notify: true);
-                _swatches.Add(swatch);
-                AddSubview(swatch);
-            }
-            ApplySelection();
-            InvalidateIntrinsicContentSize();
-            NeedsLayout = true;
+            var swatch = new SwatchView(hex, label, WinoStyle.FromHexString(hex) ?? WinoStyle.Accent);
+            swatch.Pressed += (_, _) => Select(swatch.Hex, notify: true);
+            _swatches.Add(swatch);
+            AddSubview(swatch);
         }
+        ApplySelection();
+        InvalidateIntrinsicContentSize();
+        NeedsLayout = true;
     }
 
     public string? SelectedHex
@@ -90,12 +93,12 @@ public sealed class WinoColorSwatchPicker : NSView
         private readonly NSColor _color;
         private bool _isSelected;
 
-        public SwatchView(string hex, NSColor color)
+        public SwatchView(string hex, string label, NSColor color)
         {
             Hex = hex;
             _color = color;
-            AccessibilityLabel = hex;
-            ToolTip = hex;
+            AccessibilityLabel = label;
+            ToolTip = label;
         }
 
         public string Hex { get; }

@@ -183,9 +183,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Account name, picture and color
 - **What:** Rename the account, change, refresh or remove its profile picture, and pick an "Account color".
 - **Where:**
-  - Windows, macOS, Linux: Settings > Manage Accounts > (account) > "Edit name, picture and color". On Windows the "Account color" card shows the current color and opens a grid of colors with "Reset" and "Cancel".
+  - Windows, macOS, Linux: Settings > Manage Accounts > (account) > "Edit name, picture and color". On Windows and macOS the "Account color" card shows the current color (or "No color") and opens a grid of colors with "Reset" and "Cancel".
   - iPhone, iPad: Account details; the picture is a detail page, and the name and color are rows at the top.
-  - Android: Account details > General.
+  - Android: Account details > General. iPhone, iPad and Android pick the account color from a grid of colors with "Reset" right on that page.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountHubPage.xaml`
 
@@ -279,7 +279,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad: Account details > Mail > Folders > "Folder list". Edit turns on the reorder handles; swipe a folder to hide or pin it; press and hold a folder to rename it.
   - Android: Account details > Mail.
 - **Needs:** Gmail shows its category tabs as "Categories".
-  - Windows: the "Folder color" button on a folder in "Customize folder list" opens a grid of colors with "Reset" and "Cancel"; the color is kept on this device and drawn behind the folder name. Gmail labels keep the colors set on the server.
+  - Folder color: on Windows and macOS the "Folder color" button on a folder in "Customize folder list", on iPhone and iPad press and hold a folder in "Folder list" > "Folder color", on Android the palette button on a folder in "Customize folder list". It opens a grid of colors with "Reset" and "Cancel"; the color is kept on this device and drawn behind the folder name in that list and in the folder list (sidebar, Mailboxes drawer, navigation drawer or folder pane). Gmail labels and shared mailbox levels can't get one; Gmail labels keep the colors set on the server. Linux: not yet.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/FolderCustomizationPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
 
 ### Message list

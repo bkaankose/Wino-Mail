@@ -18,7 +18,7 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// Customize folder list (Mac FolderCustomizationPageViewController, Windows FolderCustomizationPage): Pinned, Categories
 /// (Gmail only) and More, each a group of one-line folder rows. A row shows Hidden as its value. Edit turns on the
 /// reorder handles, where a row drags within its section or between Pinned and More. A swipe hides or pins a folder, and
-/// a long press renames it. Every change persists at once.
+/// a long press renames it or picks its color (drawn behind the name, as in the folder list). Every change persists at once.
 /// </summary>
 public sealed class FolderCustomizationPageViewController(FolderCustomizationPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<FolderCustomizationPageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
@@ -59,7 +59,23 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
     }
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)
-        => ViewModel.InitializeAsync(mode, parameter);
+    {
+#if DEBUG
+        // "folder-color" lists the folders with their colors; "folder-color N" runs the Nth folder's Folder color action.
+        UIKitDialogService.RegisterColorPickerDebugCommand(Dispatcher);
+        UIKitDebugBridge.Register("folder-color", args =>
+        {
+            var folders = ViewModel.PinnedFolders.Concat(ViewModel.MoreFolders).ToList();
+            if (args.Length == 0)
+                return Task.FromResult(string.Join(Environment.NewLine, folders.Select((item, index) =>
+                    $"{index} {item.FolderName} canColor={item.CanChangeColor} background={item.BackgroundColorHex} text={item.TextColorHex}")));
+            if (!int.TryParse(args[0], out var ordinal) || folders.ElementAtOrDefault(ordinal) is not { } item) return Task.FromResult("no folder " + args[0]);
+            _ = Dispatcher.ExecuteOnUIThread(() => Run(ViewModel.ChooseFolderColorAsync(item)));
+            return Task.FromResult("opened " + item.FolderName);
+        });
+#endif
+        return ViewModel.InitializeAsync(mode, parameter);
+    }
 
     private void ToggleReordering()
     {
@@ -92,7 +108,7 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
     }
 
     /// <summary>
-    /// Redraws a row when its name or hidden state changes: a display name saves at once, a server rename lands after synchronization.
+    /// Redraws a row when its name, hidden state or color changes: a display name saves at once, a server rename lands after synchronization.
     /// </summary>
     private IDisposable ObserveFolderNames(string key, ObservableCollection<FolderCustomizationItemViewModel> items)
     {
@@ -100,6 +116,7 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
         PropertyChangedEventHandler nameChanged = (sender, args) =>
         {
             if (args.PropertyName is nameof(FolderCustomizationItemViewModel.FolderName) or nameof(FolderCustomizationItemViewModel.IsHidden)
+                    or nameof(FolderCustomizationItemViewModel.BackgroundColorHex)
                 && sender is FolderCustomizationItemViewModel item)
                 _ = Dispatcher.ExecuteOnUIThread(() => _sections[key].List.ReloadRow(item));
         };
@@ -136,16 +153,19 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
             Value = item.IsHidden ? Translator.FolderCustomization_HiddenTag : null,
             ShowsTopSeparator = index > 0,
         };
+        if (item.HasColor) row.SetTitleChip(WinoStyle.FromHexString(item.BackgroundColorHex), WinoStyle.FromHexString(item.TextColorHex));
         row.AddInteraction(new UIContextMenuInteraction(new FolderMenuDelegate(() => FolderMenu(key, item))));
         return row;
     }
 
-    /// <summary>Hide or Show, then Pin to top or Move to More, and Rename for the folders that can be renamed.</summary>
+    /// <summary>Rename and Folder color where the folder allows them, then Hide or Show, then Pin to top or Move to More.</summary>
     private UIMenu FolderMenu(string key, FolderCustomizationItemViewModel item)
     {
         var actions = new List<UIMenuElement>();
         if (item.CanPinAndRename)
             actions.Add(UIAction.Create(Translator.FolderOperation_Rename, WinoIcons.Image(WinoIconGlyph.Rename, 17), null, _ => Run(ViewModel.RenameFolderAsync(item))));
+        if (item.CanChangeColor)
+            actions.Add(UIAction.Create(Translator.FolderCustomization_Color, WinoIcons.Image(WinoIconGlyph.Color, 17), null, _ => Run(ViewModel.ChooseFolderColorAsync(item))));
         actions.Add(UIAction.Create(item.IsHidden ? Translator.FolderCustomization_Show : Translator.FolderCustomization_Hide,
             WinoIcons.Image(WinoIconGlyph.EyeOff, 17), null, _ => ToggleHidden(key, item)));
         if (key != CategoriesKey && item.CanPinAndRename)

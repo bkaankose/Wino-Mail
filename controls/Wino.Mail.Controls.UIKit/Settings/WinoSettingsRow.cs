@@ -41,6 +41,8 @@ public sealed class WinoSettingsRow : UIView
     private bool _rowEnabled = true;
     private bool _isChecked;
     private WinoSettingsAccessory _accessoryKind;
+    private WinoSurfaceView? _titleChip;
+    private UIColor? _titleChipText;
 
     public WinoSettingsRow(string title, UIView? leading = null)
     {
@@ -300,7 +302,41 @@ public sealed class WinoSettingsRow : UIView
 
     private void ApplyTitleColor()
     {
-        _title.TextColor = _isDestructive ? WinoSettingsStyle.Red : _isAction ? WinoSettingsStyle.Accent : WinoSettingsStyle.Label;
+        _title.TextColor = _titleChip is { Hidden: false } && _titleChipText is { } chipText ? chipText
+            : _isDestructive ? WinoSettingsStyle.Red : _isAction ? WinoSettingsStyle.Accent : WinoSettingsStyle.Label;
+    }
+
+    /// <summary>
+    /// Draws the title on a colored chip (Windows folder list colors: a pastel background and its text color); a null
+    /// <paramref name="fill"/> removes it.
+    /// </summary>
+    public void SetTitleChip(UIColor? fill, UIColor? text)
+    {
+        if (fill is null)
+        {
+            if (_titleChip is not null) _titleChip.Hidden = true;
+            _titleChipText = null;
+            ApplyTitleColor();
+            return;
+        }
+
+        if (_titleChip is null)
+        {
+            _titleChip = new WinoSurfaceView { CornerRadius = 4, TranslatesAutoresizingMaskIntoConstraints = false, UserInteractionEnabled = false };
+            InsertSubview(_titleChip, 0);
+            NSLayoutConstraint.ActivateConstraints(
+            [
+                _titleChip.LeadingAnchor.ConstraintEqualTo(_title.LeadingAnchor, -5),
+                _titleChip.TrailingAnchor.ConstraintEqualTo(_title.TrailingAnchor, 5),
+                _titleChip.TopAnchor.ConstraintEqualTo(_title.TopAnchor, -2),
+                _titleChip.BottomAnchor.ConstraintEqualTo(_title.BottomAnchor, 2),
+            ]);
+        }
+
+        _titleChip.Fill = fill;
+        _titleChip.Hidden = false;
+        _titleChipText = text;
+        ApplyTitleColor();
     }
 
     private void UpdateAccessibility()

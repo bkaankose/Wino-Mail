@@ -16,6 +16,7 @@ using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Synchronization;
 using Wino.Mail.Android.Views.Dialogs;
 using Wino.Mail.Controls.Android.Common;
@@ -118,6 +119,27 @@ public sealed partial class AndroidDialogService
         UpdatePreview();
         return form;
     }, null);
+
+    /// <summary>
+    /// Windows ColorPickerDialog: a grid of swatches where a tap closes the dialog with that color, Reset (clears the color)
+    /// and Cancel. The current color carries the selection ring.
+    /// </summary>
+    public Task<ColorPickerResult> ShowColorPickerDialogAsync(string title, IReadOnlyList<ColorPickerOption> colors, string? selectedColorHex) => FormAsync(activity =>
+    {
+        var form = new AndroidFormDialog<ColorPickerResult>(activity, title, null, Translator.Buttons_Reset);
+        var names = colors.Select(option => string.IsNullOrWhiteSpace(option.DisplayName)
+            ? string.Format(Translator.Accessibility_ColorOption, option.ColorHex) : option.DisplayName).ToList();
+        var swatches = new SwatchGrid(activity, colors.Select(option => option.ColorHex).ToList(), names) { SelectedHex = selectedColorHex, ContentDescription = title };
+        swatches.ColumnCount = 6;
+        swatches.Picked += (_, hex) => form.Finish(ColorPickerResult.Picked(hex));
+        form.Add(swatches, Resource.Dimension.wino_space_2xs);
+        form.Primary = () =>
+        {
+            form.Finish(ColorPickerResult.Reset);
+            return Task.CompletedTask;
+        };
+        return form;
+    }, ColorPickerResult.Cancelled);
 
     /// <summary>Windows RenameFolderDialog: the server folder name and the local-only display name; null when cancelled.</summary>
     public Task<FolderRenameDialogResult?> ShowRenameFolderDialogAsync(string folderName, string? displayName, bool canRenameOnServer) => FormAsync<FolderRenameDialogResult?>(activity =>
@@ -402,9 +424,10 @@ public sealed partial class AndroidDialogService
     {
         private readonly List<(string Hex, View View, GradientDrawable Ring)> _items = [];
 
-        public SwatchGrid(Context context, IReadOnlyList<string> colors) : base(context)
+        public SwatchGrid(Context context, IReadOnlyList<string> colors, IReadOnlyList<string>? names = null) : base(context)
         {
             ColumnCount = 7;
+            int index = 0;
             int size = WinoTokens.Px(context, Resource.Dimension.wino_size_swatch_large);
             int gap = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs);
             foreach (var hex in colors)
@@ -416,7 +439,8 @@ public sealed partial class AndroidDialogService
                 var ring = new GradientDrawable();
                 ring.SetShape(ShapeType.Oval);
                 ring.SetColor(Color.Transparent);
-                var swatch = new View(context) { Background = fill, Foreground = ring, Clickable = true, Focusable = true, ContentDescription = hex };
+                var swatch = new View(context) { Background = fill, Foreground = ring, Clickable = true, Focusable = true, ContentDescription = names is not null && index < names.Count ? names[index] : hex };
+                index++;
                 swatch.Click += (_, _) =>
                 {
                     SelectedHex = hex;

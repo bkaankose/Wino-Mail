@@ -204,6 +204,8 @@ internal sealed class MailboxesRows : UITableViewSource
                 cell.ConfigureFolder(folder is FolderMenuItem { Parameter: { } single } ? SpecialFolderGlyphs.GetGlyphOrFolder(single) : SpecialFolderGlyphs.GetGlyphOrFolder(folder.SpecialFolderType), folder.FolderName ?? string.Empty,
                     folder.ShowUnreadCount ? folder.UnreadItemCount : 0, ShellMenuItemRules.FolderIndent(folder),
                     HasChildren(folder) ? folder.IsExpanded : null);
+                if (folder is FolderMenuItem { HasTextColor: true, Parameter: { } colored })
+                    cell.SetTitleChip(WinoStyle.FromHexString(colored.BackgroundColorHex), WinoStyle.FromHexString(colored.TextColorHex));
                 break;
         }
         // After Configure*, which resets the row: interaction follows the shared rules.
