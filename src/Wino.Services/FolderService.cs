@@ -1397,11 +1397,13 @@ public class FolderService : BaseDatabaseService, IFolderService
             folders.Add(draftFolder);
         }
 
-        // A shared mailbox's Inbox is refreshed with the account's own Inbox, unless the user turned its synchronization off.
+        // A shared mailbox's Inbox, Sent and Drafts are refreshed with the account's own, unless the user turned their synchronization off.
+        // Exchange moves a sent shared draft to Sent only after the sync that follows the send request has run.
         var sharedMailboxFolders = await GetAllSharedMailboxFoldersAsync(accountId).ConfigureAwait(false);
 
         folders.AddRange(sharedMailboxFolders.Where(folder =>
-            folder.IsSynchronizationEnabled && !folder.IsContainer && folder.RoleInMailbox == SpecialFolderType.Inbox));
+            folder.IsSynchronizationEnabled && !folder.IsContainer
+            && folder.RoleInMailbox is SpecialFolderType.Inbox or SpecialFolderType.Sent or SpecialFolderType.Draft));
 
         return folders;
     }
