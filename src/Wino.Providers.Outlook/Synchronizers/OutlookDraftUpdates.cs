@@ -87,7 +87,11 @@ public partial class OutlookSynchronizer
             // The new draft is a server draft; its draft id would point at the local draft that this cancel removes.
             message.Headers.Remove(Wino.Core.Domain.Constants.WinoLocalDraftHeader);
             message.Headers.Remove(Wino.Core.Domain.Constants.LegacyWinoLocalDraftHeader);
-            await message.WriteToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            // Graph reads quoted-printable soft line breaks only with CRLF; MimeKit writes LF on macOS, iOS and Android,
+            // which left "=" in the body of the new draft.
+            var format = FormatOptions.Default.Clone();
+            format.NewLineFormat = NewLineFormat.Dos;
+            await message.WriteToAsync(format, buffer, cancellationToken).ConfigureAwait(false);
             mime = buffer.ToArray();
         }
 
