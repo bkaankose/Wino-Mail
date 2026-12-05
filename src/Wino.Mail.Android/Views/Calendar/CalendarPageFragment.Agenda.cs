@@ -203,11 +203,11 @@ public sealed partial class CalendarPageFragment : ICalendarPickerHost
         Picker?.Refresh();
     }
 
-    private void PhoneRangeTextChanged(string? text)
+    private void PhoneRangeTextChanged(Java.Lang.ICharSequence text, string description)
     {
         if (_title is null) return;
-        _title.Text = string.IsNullOrWhiteSpace(text) ? Translator.KeyboardShortcuts_ModeCalendar : text;
-        _title.ContentDescription = _title.Text;
+        _title.TextFormatted = text;
+        _title.ContentDescription = description;
     }
 
     private void PhoneSettingsChanged(CalendarSettings? settings)

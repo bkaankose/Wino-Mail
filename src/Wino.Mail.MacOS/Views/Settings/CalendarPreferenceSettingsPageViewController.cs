@@ -15,7 +15,7 @@ namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
 /// Calendar preferences: overlapping event layout with its live preview, sync interval, account
-/// grouping with the startup account, the Agenda in the title bar switch and the New event behaviour (Windows CalendarPreferenceSettingsPage).
+/// grouping with the startup account, the Agenda in the title bar and Week number switches and the New event behaviour (Windows CalendarPreferenceSettingsPage).
 /// </summary>
 public sealed class CalendarPreferenceSettingsPageViewController(CalendarPreferenceSettingsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<CalendarPreferenceSettingsPageViewModel>(viewModel, dispatcher, logger)
@@ -66,7 +66,9 @@ public sealed class CalendarPreferenceSettingsPageViewController(CalendarPrefere
             Bind.Switch(vm, nameof(vm.ShowTasksInCalendar), s => s.ShowTasksInCalendar, (s, v) => s.ShowTasksInCalendar = v, Translator.CalendarSettings_ShowTasks_Header));
         var agenda = Card(Translator.CalendarSettings_AgendaPane_Header, Translator.CalendarSettings_AgendaPane_Description, WinoIconGlyph.CalendarAgenda,
             Bind.Switch(vm, nameof(vm.IsAgendaPaneEnabled), s => s.IsAgendaPaneEnabled, (s, v) => s.IsAgendaPaneEnabled = v, Translator.CalendarSettings_AgendaPane_Header));
-        AddGroup(null, overlap, previewCard, vm.IsSyncIntervalAvailable ? sync : null, grouping, dueTasks, agenda, newEvent);
+        var weekNumber = Card(Translator.CalendarSettings_WeekNumber_Header, Translator.CalendarSettings_WeekNumber_Description, WinoIconGlyph.CalendarWorkWeek,
+            Bind.Switch(vm, nameof(vm.IsWeekNumberEnabled), s => s.IsWeekNumberEnabled, (s, v) => s.IsWeekNumberEnabled = v, Translator.CalendarSettings_WeekNumber_Header));
+        AddGroup(null, overlap, previewCard, vm.IsSyncIntervalAvailable ? sync : null, grouping, dueTasks, agenda, weekNumber, newEvent);
     }
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)

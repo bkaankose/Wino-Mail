@@ -31,6 +31,7 @@ internal sealed class CalendarToolbarView : NSView
     private const double ArrowFrameSeconds = 1d / 120;
 
     private readonly NSTextField _rangeText;
+    private readonly NSTextField _weekNumberText;
     private readonly NSSegmentedControl _navigation;
     private readonly NSSegmentedControl _displayType;
     private readonly NSMenu _weekMenu;
@@ -78,6 +79,10 @@ internal sealed class CalendarToolbarView : NSView
         _rangeText = WinoStyle.Label(string.Empty, NSFont.SystemFontOfSize(18, NSFontWeight.Semibold));
         _rangeText.SetContentCompressionResistancePriority(260, NSLayoutConstraintOrientation.Horizontal);
         _rangeText.SetContentHuggingPriorityForOrientation(751, NSLayoutConstraintOrientation.Horizontal);
+        _weekNumberText = WinoStyle.Label(string.Empty, NSFont.SystemFontOfSize(18), WinoStyle.SecondaryText);
+        _weekNumberText.SetContentCompressionResistancePriority(270, NSLayoutConstraintOrientation.Horizontal);
+        _weekNumberText.SetContentHuggingPriorityForOrientation(751, NSLayoutConstraintOrientation.Horizontal);
+        _weekNumberText.Hidden = true;
 
         var today = new NSButton
         {
@@ -151,8 +156,9 @@ internal sealed class CalendarToolbarView : NSView
         _more.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Horizontal);
         // Today sits beside the period arrows, as in Calendar; the view switcher keeps the trailing edge, with More
         // after it as on the Windows title bar.
-        var row = WinoLayout.HStack(16, _navigation, today, _rangeText, WinoLayout.Spacer(), _displayType, _more);
+        var row = WinoLayout.HStack(16, _navigation, today, _rangeText, _weekNumberText, WinoLayout.Spacer(), _displayType, _more);
         row.SetCustomSpacing(8, _displayType);
+        row.SetCustomSpacing(8, _rangeText);
         row.SetCustomSpacing(8, _navigation);
         row.Alignment = NSLayoutAttribute.CenterY;
         row.EdgeInsets = new NSEdgeInsets(0, 4, 0, 7);
@@ -223,6 +229,17 @@ internal sealed class CalendarToolbarView : NSView
     {
         get => _rangeText.StringValue;
         set => _rangeText.StringValue = value ?? string.Empty;
+    }
+
+    /// <summary>"CW 49" next to the range when the Week number preference is on; empty hides it.</summary>
+    public string WeekNumberText
+    {
+        get => _weekNumberText.StringValue;
+        set
+        {
+            _weekNumberText.StringValue = value ?? string.Empty;
+            _weekNumberText.Hidden = string.IsNullOrEmpty(value);
+        }
     }
 
     /// <summary>The display type the page reports.</summary>

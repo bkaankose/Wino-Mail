@@ -143,6 +143,7 @@ public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageView
         Bind(viewModel, dispatcher, nameof(viewModel.CurrentSettings), vm => vm.CurrentSettings, SettingsChanged);
         Bind(viewModel, dispatcher, nameof(viewModel.CalendarItems), vm => vm.CalendarItems, ObserveItems);
         Bind(viewModel, dispatcher, nameof(viewModel.VisibleDateRangeText), vm => vm.VisibleDateRangeText, RangeTextChanged);
+        Bind(viewModel, dispatcher, nameof(viewModel.VisibleWeekNumberText), vm => vm.VisibleWeekNumberText, _ => RangeTextChanged(ViewModel?.VisibleDateRangeText));
         Bind(viewModel, dispatcher, nameof(viewModel.DisplayDetailsCalendarItemViewModel), vm => vm.DisplayDetailsCalendarItemViewModel, DetailsItemChanged);
         Bindings.Own(new PropertyBinding<IStatePersistanceService, CalendarDisplayType>(viewModel.StatePersistanceService,
             nameof(IStatePersistanceService.CalendarDisplayType), state => state.CalendarDisplayType, DisplayTypeChanged, dispatcher, ReportError));
@@ -178,10 +179,28 @@ public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageView
         ApplyYear();
     }
 
-    private void RangeTextChanged(string? text)
+    private void RangeTextChanged(string? text) => ShowRangeText(text, ViewModel?.VisibleWeekNumberText);
+
+    /// <summary>
+    /// The range title with the week number after it ("CW 49", Windows CalendarTitleBarContent) when the Week number
+    /// preference is on; the shared ViewModel leaves the text empty for Month, Year and when the preference is off.
+    /// </summary>
+    private void ShowRangeText(string? text, string? weekNumber)
     {
-        if (IsPhone) PhoneRangeTextChanged(text);
-        else SurfaceRangeTextChanged(text);
+        var range = string.IsNullOrWhiteSpace(text) ? Translator.KeyboardShortcuts_ModeCalendar : text;
+        Java.Lang.ICharSequence shown = new Java.Lang.String(range);
+        string description = range;
+        if (!string.IsNullOrWhiteSpace(weekNumber) && View?.Context is { } context)
+        {
+            var composed = new global::Android.Text.SpannableString($"{range}  {weekNumber}");
+            int start = range.Length + 2;
+            composed.SetSpan(new global::Android.Text.Style.ForegroundColorSpan(WinoColors.SecondaryText(context)), start, composed.Length(), global::Android.Text.SpanTypes.ExclusiveExclusive);
+            composed.SetSpan(new global::Android.Text.Style.RelativeSizeSpan(0.7f), start, composed.Length(), global::Android.Text.SpanTypes.ExclusiveExclusive);
+            shown = composed;
+            description = $"{range}, {weekNumber}";
+        }
+        if (IsPhone) PhoneRangeTextChanged(shown, description);
+        else SurfaceRangeTextChanged(shown, description);
     }
 
     private void DisplayTypeChanged(CalendarDisplayType type)

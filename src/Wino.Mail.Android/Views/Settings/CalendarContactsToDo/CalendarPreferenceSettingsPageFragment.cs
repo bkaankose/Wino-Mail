@@ -15,7 +15,7 @@ using View = Android.Views.View;
 namespace Wino.Mail.Android.Views.Settings.CalendarContactsToDo;
 
 /// <summary>
-/// Calendar preferences: overlapping event layout with its live preview, sync interval, account grouping with the
+/// Calendar preferences: overlapping event layout with its live preview, the week number (off by default), sync interval, account grouping with the
 /// startup account, and the New event behaviour (Windows CalendarPreferenceSettingsPage, iOS
 /// CalendarPreferenceSettingsPageViewController).
 /// </summary>
@@ -41,6 +41,10 @@ public sealed class CalendarPreferenceSettingsPageFragment : SettingsPageFragmen
             StackedCard(Translator.Mobile_CalendarPrefs_Layout, null, WinoIconGlyph.None, modePopup),
             preview);
         Bind.Bind(vm, nameof(vm.SelectedEventDisplayModeOption), s => s.SelectedEventDisplayModeOption?.Description, text => overlapping.Footer = text);
+
+        AddGroup(null, Card(Translator.CalendarSettings_WeekNumber_Header, null, WinoIconGlyph.None,
+            Bind.Switch(vm, nameof(vm.IsWeekNumberEnabled), s => s.IsWeekNumberEnabled, (s, v) => s.IsWeekNumberEnabled = v,
+                Translator.CalendarSettings_WeekNumber_Header))).Footer = Translator.CalendarSettings_WeekNumber_Description;
 
         if (vm.IsSyncIntervalAvailable)
         {

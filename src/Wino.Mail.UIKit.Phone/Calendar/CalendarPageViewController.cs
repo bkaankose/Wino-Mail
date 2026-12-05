@@ -105,6 +105,12 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         ApplyLayout(animated: false);
     }
 
+    protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
+    {
+        await base.InitializeAsync(mode, parameter);
+        Bind(nameof(ViewModel.VisibleWeekNumberText), vm => vm.VisibleWeekNumberText, _ => UpdateTitle());
+    }
+
     public override void ViewWillAppear(bool animated)
     {
         base.ViewWillAppear(animated);
@@ -312,7 +318,7 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         {
             case CalendarDisplayType.Day:
                 var day = range.AnchorDate;
-                return new NSAttributedString(At(day).ToString(day.Year == thisYear ? DateTimeDisplayFormatter.GetWeekdayMonthDayPattern(culture, abbreviatedWeekday: true, abbreviatedMonth: true) : DateTimeDisplayFormatter.GetLongDatePattern(culture, abbreviated: true), culture), primary);
+                return WithWeekNumber(At(day).ToString(day.Year == thisYear ? DateTimeDisplayFormatter.GetWeekdayMonthDayPattern(culture, abbreviatedWeekday: true, abbreviatedMonth: true) : DateTimeDisplayFormatter.GetLongDatePattern(culture, abbreviated: true), culture), range, primary);
             case CalendarDisplayType.Year:
                 return new NSAttributedString(range.StartDate.Year.ToString(culture), primary);
             case CalendarDisplayType.Month:
@@ -327,8 +333,24 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
                 var last = dates[^1];
                 var span = DateTimeDisplayFormatter.FormatMonthDayRange(At(first), At(last), culture, abbreviatedMonth: true, separator: " – ");
                 if (last.Year != thisYear) span += ", " + last.Year.ToString(culture);
-                return new NSAttributedString(span, primary);
+                return WithWeekNumber(span, range, primary);
         }
+    }
+
+    /// <summary>
+    /// The Windows title bar's week number ("CW 49") after the date in secondary text, when the preference is on. Only a
+    /// iPad whose window has regular width has room (the page's own trait is compact inside the shell's column): on the iPhone the longer title pushes the leading items out of the bar, and the date
+    /// selector's footer names the week there.
+    /// </summary>
+    private NSAttributedString WithWeekNumber(string title, VisibleDateRange range, UIStringAttributes primary)
+    {
+        var week = PhoneShellViewController.IsPad && (ViewIfLoaded?.Window?.TraitCollection.HorizontalSizeClass ?? UIUserInterfaceSizeClass.Regular) == UIUserInterfaceSizeClass.Regular
+            ? ViewModel.FormatWeekNumberText(range.DisplayType, range.AnchorDate)
+            : string.Empty;
+        if (string.IsNullOrEmpty(week)) return new NSAttributedString(title, primary);
+        var text = new NSMutableAttributedString(title, primary);
+        text.Append(new NSAttributedString("  " + week, new UIStringAttributes { Font = WinoStyle.Fixed(20), ForegroundColor = UIColor.SecondaryLabel }));
+        return text;
     }
 
     /// <summary>The leading title: the date with an accent chevron; a tap opens or closes the date selector.</summary>

@@ -15,7 +15,8 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// <summary>
 /// Calendar preferences (Windows CalendarPreferenceSettingsPage): the overlap behaviour as one value row with its live
 /// preview under it on the page, the sync interval, account grouping with the startup account as the next row, and the
-/// New event behaviour with the specific calendar as the next row. Every choice is one push deep (18 Oct 2026).
+/// New event behaviour with the specific calendar as the next row. "Week number" is a switch of its own after the overlap
+/// card. Every choice is one push deep (18 Oct 2026).
 /// </summary>
 public sealed class CalendarPreferenceSettingsPageViewController(CalendarPreferenceSettingsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<CalendarPreferenceSettingsPageViewModel>(viewModel, dispatcher, logger)
@@ -32,6 +33,10 @@ public sealed class CalendarPreferenceSettingsPageViewController(CalendarPrefere
                 nameof(vm.SelectedEventDisplayModeOption), s => s.SelectedEventDisplayModeOption, (s, v) => s.SelectedEventDisplayModeOption = v,
                 itemsProperty: nameof(vm.EventDisplayModeOptions)));
         overlap.AddAttached(SettingsCardLayout.Leading(preview));
+
+        AddSection(null, Translator.CalendarSettings_WeekNumber_Description,
+            Bind.SwitchRow(vm, Translator.CalendarSettings_WeekNumber_Header, nameof(vm.IsWeekNumberEnabled),
+                s => s.IsWeekNumberEnabled, (s, v) => s.IsWeekNumberEnabled = v));
 
         var grouping = Bind.SwitchRow(vm, Translator.Mobile_CalendarPrefs_GroupByAccount, nameof(vm.IsCalendarAccountsGrouped),
             s => s.IsCalendarAccountsGrouped, (s, v) => s.IsCalendarAccountsGrouped = v);

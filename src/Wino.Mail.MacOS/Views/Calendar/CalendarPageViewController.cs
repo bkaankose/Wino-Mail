@@ -200,6 +200,7 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
         BindPrint();
         _toolbar.WeekViewType = ViewModel.WeekViewType;
         Bind(nameof(ViewModel.VisibleDateRangeText), vm => vm.VisibleDateRangeText, text => _toolbar.RangeText = text);
+        Bind(nameof(ViewModel.VisibleWeekNumberText), vm => vm.VisibleWeekNumberText, text => _toolbar.WeekNumberText = text);
         Bind(nameof(ViewModel.CurrentVisibleRange), vm => vm.CurrentVisibleRange, ApplyVisibleRange);
         Bind(nameof(ViewModel.CurrentSettings), vm => vm.CurrentSettings, settings => { _surface.Settings = settings; ApplyYear(); });
         Bind(nameof(ViewModel.CalendarItems), vm => vm.CalendarItems, items => _surface.Items = items);
@@ -318,7 +319,10 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
 
     /// <summary>While the rail moves the title names the period nearest to the viewport; the view model writes the same text once it loads.</summary>
     private void SurfaceViewportPeriodChanged(object? sender, CalendarPeriodEventArgs args)
-        => _toolbar.RangeText = ViewModel.FormatRangeText(args.DisplayType, args.AnchorDate);
+    {
+        _toolbar.RangeText = ViewModel.FormatRangeText(args.DisplayType, args.AnchorDate);
+        _toolbar.WeekNumberText = ViewModel.FormatWeekNumberText(args.DisplayType, args.AnchorDate);
+    }
 
     // ------------------------------------------------------------ surface interaction
 
@@ -578,7 +582,7 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
                 // "calrail +0.4" moves relative to the current position (absolute positions are day numbers, never negative).
                 _surface.DebugSetRailPosition(_surface.DebugRailPosition + double.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture));
             else if (args.Length > 0) _surface.DebugSetRailPosition(double.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture));
-            return Task.FromResult($"{_surface.DescribeRail()} title='{_toolbar.RangeText}' vmRange={ViewModel.CurrentVisibleRange?.StartDate}..{ViewModel.CurrentVisibleRange?.EndDate}");
+            return Task.FromResult($"{_surface.DescribeRail()} title='{_toolbar.RangeText}' week='{_toolbar.WeekNumberText}' vmRange={ViewModel.CurrentVisibleRange?.StartDate}..{ViewModel.CurrentVisibleRange?.EndDate}");
         });
         MacDebugBridge.Register("caltoday", _ => { _shell.TodayClickedCommand.Execute(null); return Task.FromResult("ok"); });
         MacDebugBridge.Register("caltype", args => { ViewModel.StatePersistanceService.CalendarDisplayType = Enum.Parse<CalendarDisplayType>(args[0], true); return Task.FromResult("ok"); });

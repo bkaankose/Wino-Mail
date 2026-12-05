@@ -193,7 +193,7 @@ public sealed partial class CalendarPageFragment
     /// <summary>While the rail moves the title names the period nearest to the viewport; the view model writes the same text once it loads.</summary>
     private void SurfaceViewportPeriodChanged(object? sender, CalendarPeriodEventArgs args)
     {
-        if (ViewModel is { } viewModel) RangeTextChanged(viewModel.FormatRangeText(args.DisplayType, args.AnchorDate));
+        if (ViewModel is { } viewModel) ShowRangeText(viewModel.FormatRangeText(args.DisplayType, args.AnchorDate), viewModel.FormatWeekNumberText(args.DisplayType, args.AnchorDate));
     }
 
     private void ConfigureHeaderButton(View view, Context context, int id, WinoIconGlyph glyph, string description, Action action)
@@ -225,10 +225,12 @@ public sealed partial class CalendarPageFragment
         if (_surface is not null) _surface.Settings = settings;
     }
 
-    private void SurfaceRangeTextChanged(string? text)
+    private void SurfaceRangeTextChanged(Java.Lang.ICharSequence text, string description)
     {
         // The range leads the period header (the search bar took the app bar title's place).
-        if (View?.FindViewById<TextView>(Resource.Id.calendar_range) is { } range) range.Text = string.IsNullOrWhiteSpace(text) ? Translator.KeyboardShortcuts_ModeCalendar : text;
+        if (View?.FindViewById<TextView>(Resource.Id.calendar_range) is not { } range) return;
+        range.TextFormatted = text;
+        range.ContentDescription = description;
     }
 
     private void SurfaceItemsChanged()
