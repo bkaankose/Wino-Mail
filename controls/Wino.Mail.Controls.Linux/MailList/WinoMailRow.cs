@@ -10,7 +10,7 @@ namespace Wino.Mail.Controls.Linux.MailList;
 /// <summary>
 /// The Wino mail row, laid out like the Windows MailListItemTemplates and the AppKit WinoMailRowView: a highlight box
 /// with the selection pill, the avatar, then three lines. Line 1: nickname, draft or scheduled tag, sender, indicators (pin,
-/// ignored, snoozed, attachment, flag). Line 2: thread chevron, subject, date and unread dot. Line 3: the preview (not in
+/// ignored, snoozed, attachment, flag). Line 2: thread chevron, subject, conversation folder, date and unread dot. Line 3: the preview (not in
 /// Compact). Density padding comes from the density class on the list. <see cref="Apply"/> touches only what changed, so recycled cells stay cheap.
 /// </summary>
 public sealed class WinoMailRow : IDisposable
@@ -33,6 +33,7 @@ public sealed class WinoMailRow : IDisposable
     private readonly Gtk.Button _chevron;
     private readonly Gtk.Label _chevronGlyph;
     private readonly Gtk.Label _subject;
+    private readonly Gtk.Label _conversationFolder;
     private readonly Gtk.Label _date;
     private readonly Gtk.Box _unreadDot;
     private readonly Gtk.Label _preview;
@@ -139,6 +140,10 @@ public sealed class WinoMailRow : IDisposable
 
         _subject = Text(WinoCssClass.MailSubject);
         _subject.SetHexpand(true);
+        _conversationFolder = Text("caption");
+        _conversationFolder.AddCssClass("dim-label");
+        _conversationFolder.SetVisible(false);
+        _conversationFolder.SetMaxWidthChars(16);
         _date = Text("caption");
         _date.AddCssClass("dim-label");
         _date.AddCssClass("numeric");
@@ -156,6 +161,7 @@ public sealed class WinoMailRow : IDisposable
         subjectLine.Append(_subject);
         var line2 = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
         line2.Append(subjectLine);
+        line2.Append(_conversationFolder);
         line2.Append(_date);
         line2.Append(_unreadDot);
 
@@ -303,6 +309,11 @@ public sealed class WinoMailRow : IDisposable
         }
 
         if (all || previous.Subject != model.Subject) _subject.SetText(model.Subject);
+        if (all || previous.ConversationFolderText != model.ConversationFolderText)
+        {
+            _conversationFolder.SetText(model.ConversationFolderText);
+            _conversationFolder.SetVisible(model.ConversationFolderText.Length > 0);
+        }
         if (all || previous.DateText != model.DateText) _date.SetText(model.DateText);
         if (all || previous.IsUnread != model.IsUnread)
         {

@@ -112,6 +112,7 @@ internal static class MailRowDebugActions
             plain with { Kind = WinoMailRowKind.ThreadHead, ThreadCount = 3, Sender = "Thread Head", Subject = "Collapsed conversation" },
             plain with { Kind = WinoMailRowKind.ThreadHead, ThreadCount = 3, IsThreadExpanded = true, Sender = "Thread Head", Subject = "Expanded conversation" },
             plain with { Kind = WinoMailRowKind.ThreadChild, Sender = "Thread Child", Subject = "Re: Expanded conversation" },
+            plain with { Kind = WinoMailRowKind.ThreadChild, Sender = "Thread Child", Subject = "Re: Expanded conversation, from another folder", ConversationFolderText = "Sent Items" },
             plain with
             {
                 Sender = "Server Scheduled",
