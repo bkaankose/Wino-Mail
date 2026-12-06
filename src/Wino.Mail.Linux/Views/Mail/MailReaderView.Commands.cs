@@ -148,6 +148,7 @@ internal sealed partial class MailReaderView
             }
             var title = MailOperationDisplay.GetTitle(item.Operation);
             if (string.IsNullOrEmpty(title)) continue;
+            if (item.Operation is MailOperation.Snooze or MailOperation.FollowUp or MailOperation.BlockSender) title += "…";
             if (item.Operation == MailOperation.SaveAs)
             {
                 builder.Submenu(title, child =>
