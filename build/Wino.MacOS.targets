@@ -41,4 +41,27 @@
       </ResolvedFileToPublish>
     </ItemGroup>
   </Target>
+
+  <!--
+    From macOS SDK 27.2 an assembly preparer replaces the linker's custom steps under Native AOT and turns [Preserve]
+    attributes into module initializers whose dynamic dependencies ILC reports in detail (SQLite-net). The linker's
+    own custom steps, which earlier releases used, keep handling them. The ILC response file still gets the single-warn
+    rule directly, since ILC reads the ILLink output and not ResolvedFileToPublish.
+  -->
+  <PropertyGroup Condition="'$(WinoIsReleaseBuild)' == 'true' and '$(PublishAot)' == 'true' and '$(OutputType)' == 'Exe'">
+    <PrepareAssemblies>false</PrepareAssemblies>
+    <PostProcessAssemblies>false</PostProcessAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(WinoIsReleaseBuild)' == 'true' and '$(PublishAot)' == 'true' and '$(OutputType)' == 'Exe'">
+    <_WinoIlcSingleWarnAssembly Include="Ical.Net;Exchange.WebServices.NETCore" />
+  </ItemGroup>
+
+  <Target Name="WinoCollapseUpstreamIlcTrimWarnings"
+          BeforeTargets="WriteIlcRspFileForCompilation"
+          Condition="'$(WinoIsReleaseBuild)' == 'true' and '$(PublishAot)' == 'true' and '$(OutputType)' == 'Exe'">
+    <ItemGroup>
+      <IlcArg Include="@(_WinoIlcSingleWarnAssembly->'--singlewarnassembly:%(Identity)')" />
+    </ItemGroup>
+  </Target>
 </Project>
