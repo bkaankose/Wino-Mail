@@ -13,7 +13,7 @@ namespace Wino.Mail.Linux.Views.Mail.Compose;
 /// </summary>
 internal sealed partial class ComposeView
 {
-    private readonly Gtk.Button _sendOptionsButton = WinoIcons.Button(WinoIconGlyph.ChevronDown, Translator.Buttons_SendLater, 10);
+    private readonly Gtk.Button _sendOptionsButton = WinoIcons.Button(WinoIconGlyph.ChevronDown, Translator.Buttons_SendLater, 10, flat: false);
     private WinoInfoBar? _scheduledSendBar;
     private bool _scheduledSendAnnounced;
 
