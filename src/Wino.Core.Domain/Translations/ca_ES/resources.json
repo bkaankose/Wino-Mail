@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Notifica per",
     "NotificationSettings_Mail_Scope_Description": "Quines carpetes generen una notificació quan arriba correu nou.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Inclou les bústies de correu compartides",
     "NotificationSettings_Mail_Content_Title": "Mostra a la notificació",
     "NotificationSettings_Mail_Content_Description": "Amaga el contingut dels missatges en màquines compartides o públiques.",
     "NotificationSettings_Mail_FirstAction_Title": "Primera acció ràpida",

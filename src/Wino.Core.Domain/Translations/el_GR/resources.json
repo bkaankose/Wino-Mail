@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Ειδοποίηση για",
     "NotificationSettings_Mail_Scope_Description": "Ποιοι φάκελοι εμφανίζουν ειδοποίηση όταν φτάνει νέα αλληλογραφία.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Συμπερίληψη κοινόχρηστων γραμματοκιβωτίων",
     "NotificationSettings_Mail_Content_Title": "Εμφάνιση στην ειδοποίηση",
     "NotificationSettings_Mail_Content_Description": "Αποκρύψτε το περιεχόμενο των μηνυμάτων σε κοινόχρηστους ή δημόσιους υπολογιστές.",
     "NotificationSettings_Mail_FirstAction_Title": "Πρώτη γρήγορη ενέργεια",

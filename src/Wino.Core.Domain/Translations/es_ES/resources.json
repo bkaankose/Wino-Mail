@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Notificar para",
     "NotificationSettings_Mail_Scope_Description": "Qué carpetas generan una notificación cuando llega correo nuevo.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Incluir buzones compartidos",
     "NotificationSettings_Mail_Content_Title": "Mostrar en la notificación",
     "NotificationSettings_Mail_Content_Description": "Oculta el contenido del mensaje en equipos compartidos o públicos.",
     "NotificationSettings_Mail_FirstAction_Title": "Primera acción rápida",

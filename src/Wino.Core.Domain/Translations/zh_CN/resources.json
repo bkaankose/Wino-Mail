@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "通知范围",
     "NotificationSettings_Mail_Scope_Description": "新邮件到达时，哪些文件夹会触发通知。",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "包括共享邮箱",
     "NotificationSettings_Mail_Content_Title": "在通知中显示",
     "NotificationSettings_Mail_Content_Description": "在共享或公共计算机上隐藏邮件内容。",
     "NotificationSettings_Mail_FirstAction_Title": "第一个快捷操作",

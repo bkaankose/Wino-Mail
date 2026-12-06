@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Ilmoita kohteesta",
     "NotificationSettings_Mail_Scope_Description": "Mitkä kansiot tuottavat ilmoituksen uuden sähköpostin saapuessa.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Sisällytä jaetut postilaatikot",
     "NotificationSettings_Mail_Content_Title": "Näytä ilmoituksessa",
     "NotificationSettings_Mail_Content_Description": "Piilota viestin sisältö jaetuilla tai julkisilla tietokoneilla.",
     "NotificationSettings_Mail_FirstAction_Title": "Ensimmäinen pikatoiminto",

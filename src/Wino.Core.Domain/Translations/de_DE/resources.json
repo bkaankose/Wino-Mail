@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Benachrichtigen für",
     "NotificationSettings_Mail_Scope_Description": "Welche Ordner bei Eingang neuer E-Mails eine Benachrichtigung auslösen.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Freigegebene Postfächer einschließen",
     "NotificationSettings_Mail_Content_Title": "In der Benachrichtigung anzeigen",
     "NotificationSettings_Mail_Content_Description": "Nachrichteninhalt auf gemeinsam genutzten oder öffentlichen Geräten ausblenden.",
     "NotificationSettings_Mail_FirstAction_Title": "Erste Schnellaktion",

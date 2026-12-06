@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "通知の対象",
     "NotificationSettings_Mail_Scope_Description": "新着メールの到着時に通知を表示するフォルダー。",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "共有メールボックスを含める",
     "NotificationSettings_Mail_Content_Title": "通知に表示する内容",
     "NotificationSettings_Mail_Content_Description": "共有または公開の PC ではメッセージの内容を非表示にします。",
     "NotificationSettings_Mail_FirstAction_Title": "1 番目のクイック アクション",

@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Notifier pour",
     "NotificationSettings_Mail_Scope_Description": "Dossiers qui génèrent une notification à l’arrivée d’un nouveau courrier.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Inclure les boîtes aux lettres partagées",
     "NotificationSettings_Mail_Content_Title": "Afficher dans la notification",
     "NotificationSettings_Mail_Content_Description": "Masquer le contenu des messages sur les appareils partagés ou publics.",
     "NotificationSettings_Mail_FirstAction_Title": "Première action rapide",

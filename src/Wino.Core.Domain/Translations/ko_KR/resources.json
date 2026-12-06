@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "알림 대상",
     "NotificationSettings_Mail_Scope_Description": "새 메일이 도착할 때 알림을 표시할 폴더입니다.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "공유 사서함 포함",
     "NotificationSettings_Mail_Content_Title": "알림에 표시할 내용",
     "NotificationSettings_Mail_Content_Description": "공용 또는 공유 컴퓨터에서 메시지 내용을 숨깁니다.",
     "NotificationSettings_Mail_FirstAction_Title": "첫 번째 빠른 작업",

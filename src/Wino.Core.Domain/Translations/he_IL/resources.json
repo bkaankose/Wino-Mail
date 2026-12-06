@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "הודע עבור",
     "NotificationSettings_Mail_Scope_Description": "אילו תיקיות יפעילו התראה כאשר יגיע דואר חדש.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "כלול תיבות דואר משותפות",
     "NotificationSettings_Mail_Content_Title": "הצג בהתראה",
     "NotificationSettings_Mail_Content_Description": "הסתר את תוכן ההודעה במחשבים משותפים או ציבוריים.",
     "NotificationSettings_Mail_FirstAction_Title": "פעולה מהירה ראשונה",

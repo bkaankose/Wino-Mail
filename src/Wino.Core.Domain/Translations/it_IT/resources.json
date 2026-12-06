@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Notifica per",
     "NotificationSettings_Mail_Scope_Description": "Le cartelle che generano una notifica quando arriva nuova posta.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Includi cassette postali condivise",
     "NotificationSettings_Mail_Content_Title": "Mostra nella notifica",
     "NotificationSettings_Mail_Content_Description": "Nascondi il contenuto dei messaggi sui computer condivisi o pubblici.",
     "NotificationSettings_Mail_FirstAction_Title": "Prima azione rapida",

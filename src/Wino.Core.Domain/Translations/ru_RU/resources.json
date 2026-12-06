@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Уведомлять о",
     "NotificationSettings_Mail_Scope_Description": "Выберите папки, при поступлении новой почты в которые будет появляться уведомление.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Включать общие почтовые ящики",
     "NotificationSettings_Mail_Content_Title": "Показывать в уведомлении",
     "NotificationSettings_Mail_Content_Description": "Скрывайте содержимое сообщений на общих или общедоступных компьютерах.",
     "NotificationSettings_Mail_FirstAction_Title": "Первое быстрое действие",

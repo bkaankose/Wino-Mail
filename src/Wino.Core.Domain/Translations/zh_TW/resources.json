@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "通知內容",
     "NotificationSettings_Mail_Scope_Description": "新郵件抵達時，哪些資料夾會產生通知。",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "包含共用信箱",
     "NotificationSettings_Mail_Content_Title": "在通知中顯示",
     "NotificationSettings_Mail_Content_Description": "在共用或公開電腦上隱藏郵件內容。",
     "NotificationSettings_Mail_FirstAction_Title": "第一個快速動作",

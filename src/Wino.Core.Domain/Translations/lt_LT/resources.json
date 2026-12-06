@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Apie ką pranešti",
     "NotificationSettings_Mail_Scope_Description": "Kuriuose aplankuose gavus naują paštą rodomas pranešimas.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Įtraukti bendras pašto dėžutes",
     "NotificationSettings_Mail_Content_Title": "Rodyti pranešime",
     "NotificationSettings_Mail_Content_Description": "Slėpti pranešimo turinį bendruose arba viešuose kompiuteriuose.",
     "NotificationSettings_Mail_FirstAction_Title": "Pirmas spartusis veiksmas",

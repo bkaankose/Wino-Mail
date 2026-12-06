@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Notifică pentru",
     "NotificationSettings_Mail_Scope_Description": "Folderele care generează o notificare când sosesc e-mailuri noi.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Includeți cutiile poștale partajate",
     "NotificationSettings_Mail_Content_Title": "Afișează în notificare",
     "NotificationSettings_Mail_Content_Description": "Ascunde conținutul mesajului pe dispozitive partajate sau publice.",
     "NotificationSettings_Mail_FirstAction_Title": "Prima acțiune rapidă",

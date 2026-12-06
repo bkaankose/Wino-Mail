@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Upozorňovat na",
     "NotificationSettings_Mail_Scope_Description": "Složky, které zobrazí oznámení při přijetí nové pošty.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Zahrnout sdílené poštovní schránky",
     "NotificationSettings_Mail_Content_Title": "Zobrazit v oznámení",
     "NotificationSettings_Mail_Content_Description": "Skryjte obsah zpráv na sdílených nebo veřejných počítačích.",
     "NotificationSettings_Mail_FirstAction_Title": "První rychlá akce",

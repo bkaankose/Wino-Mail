@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Giv besked om",
     "NotificationSettings_Mail_Scope_Description": "Hvilke mapper der viser en meddelelse, når der kommer ny mail.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Medtag delte postkasser",
     "NotificationSettings_Mail_Content_Title": "Vis i meddelelsen",
     "NotificationSettings_Mail_Content_Description": "Skjul meddelelsesindhold på delte eller offentlige computere.",
     "NotificationSettings_Mail_FirstAction_Title": "Første hurtighandling",

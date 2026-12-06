@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Beri tahu untuk",
     "NotificationSettings_Mail_Scope_Description": "Folder mana yang memunculkan notifikasi saat email baru tiba.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Sertakan kotak surat bersama",
     "NotificationSettings_Mail_Content_Title": "Tampilkan dalam notifikasi",
     "NotificationSettings_Mail_Content_Description": "Sembunyikan isi pesan di komputer bersama atau publik.",
     "NotificationSettings_Mail_FirstAction_Title": "Tindakan cepat pertama",

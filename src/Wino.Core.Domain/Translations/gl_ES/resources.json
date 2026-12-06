@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Notificar para",
     "NotificationSettings_Mail_Scope_Description": "Que cartafoles xeran unha notificación cando chega correo novo.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Incluír caixas de correo compartidas",
     "NotificationSettings_Mail_Content_Title": "Mostrar na notificación",
     "NotificationSettings_Mail_Content_Description": "Agocha o contido das mensaxes en equipos compartidos ou públicos.",
     "NotificationSettings_Mail_FirstAction_Title": "Primeira acción rápida",

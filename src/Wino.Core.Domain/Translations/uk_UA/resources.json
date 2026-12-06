@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Сповіщати про",
     "NotificationSettings_Mail_Scope_Description": "Папки, які надсилають сповіщення про надходження нової пошти.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Включати спільні поштові скриньки",
     "NotificationSettings_Mail_Content_Title": "Показувати у сповіщенні",
     "NotificationSettings_Mail_Content_Description": "Приховати вміст повідомлень на спільних або загальнодоступних комп’ютерах.",
     "NotificationSettings_Mail_FirstAction_Title": "Перша швидка дія",

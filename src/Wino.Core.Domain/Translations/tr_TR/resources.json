@@ -4960,6 +4960,7 @@
     "NotificationSettings_Mail_SummaryFormat": "{0} · {1}",
     "NotificationSettings_Mail_Scope_Title": "Şunlar için bildirim gönder",
     "NotificationSettings_Mail_Scope_Description": "Yeni posta geldiğinde hangi klasörlerin bildirim oluşturacağı.",
+    "NotificationSettings_Mail_IncludeSharedMailboxes": "Paylaşılan posta kutularını dahil et",
     "NotificationSettings_Mail_Content_Title": "Bildirimde göster",
     "NotificationSettings_Mail_Content_Description": "Paylaşılan veya herkese açık bilgisayarlarda mesaj içeriğini gizleyin.",
     "NotificationSettings_Mail_FirstAction_Title": "İlk hızlı işlem",
