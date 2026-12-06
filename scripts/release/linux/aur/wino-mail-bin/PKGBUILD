@@ -5,7 +5,7 @@ pkgname=wino-mail-bin
 _pkgname=wino-mail
 _channel=beta
 _upstreamrel=1
-pkgver=2.2.17beta263341008
+pkgver=2.2.18beta263400137
 pkgrel=1
 pkgdesc='Mail, calendar, contacts and To Do in one app (beta)'
 arch=('x86_64')
@@ -38,7 +38,7 @@ provides=("$_pkgname=$pkgver")
 conflicts=("$_pkgname")
 options=('!strip' '!debug' '!zipman' '!emptydirs' '!lto')
 source=("https://download.winomail.app/linux/$_channel/$_pkgname-$pkgver-$_upstreamrel-x86_64.pkg.tar.zst")
-sha256sums=('04031b797b59346232a088a4b4a1a2251369444aa979846e7810540052db1a23')
+sha256sums=('fcfb604964da0d9622e65e65b3ff2be72a6f16b38dbb058d4712e5286b08881b')
 
 package() {
   cp -a --no-preserve=ownership "$srcdir/usr" "$pkgdir/"
