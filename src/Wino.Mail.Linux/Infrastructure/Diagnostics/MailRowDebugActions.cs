@@ -6,6 +6,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Controls.Core.MailRow;
 using Wino.Mail.Controls.Linux.MailList;
+using Wino.Mail.ViewModels.Collections;
 using Wino.Presentation.Linux;
 using Wino.Presentation.Linux.Style;
 
@@ -111,6 +112,15 @@ internal static class MailRowDebugActions
             plain with { Kind = WinoMailRowKind.ThreadHead, ThreadCount = 3, Sender = "Thread Head", Subject = "Collapsed conversation" },
             plain with { Kind = WinoMailRowKind.ThreadHead, ThreadCount = 3, IsThreadExpanded = true, Sender = "Thread Head", Subject = "Expanded conversation" },
             plain with { Kind = WinoMailRowKind.ThreadChild, Sender = "Thread Child", Subject = "Re: Expanded conversation" },
+            plain with
+            {
+                Sender = "Server Scheduled",
+                Subject = "Held by the server until its send time",
+                IsServerScheduledSend = true,
+                ScheduledLabel = MailRowPresentation.ScheduledTagText,
+                TakesNoActions = true,
+                SnoozeText = "Scheduled for Tue 08:00",
+            },
             plain with { Sender = "Left Nickname", AccountNickname = "Work", NicknamePosition = AccountNicknamePosition.Left, AccountColorHex = "#E74C3C" },
             plain with { Sender = "Right Nickname", AccountNickname = "Home", NicknamePosition = AccountNicknamePosition.Right, AccountColorHex = "#2ECC71" },
             plain with

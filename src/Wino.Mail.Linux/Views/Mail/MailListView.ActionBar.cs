@@ -59,7 +59,8 @@ internal sealed partial class MailListView
         }
         var bar = EnsureActionBar(_header);
         _actionBarHost?.SetVisible(true);
-        var hasSelection = ViewModel.SelectedItemsCount > 0;
+        // A message the server holds until its send time takes no action; Cancel sending is in the reader.
+        var hasSelection = ViewModel.SelectedItemsCount > 0 && !ViewModel.SelectedItems.Any(static item => item.IsServerScheduledSend);
         var commands = new List<MailReaderCommand?>();
         foreach (var item in ViewModel.ActionItems.OfType<MailOperationMenuItem>())
         {

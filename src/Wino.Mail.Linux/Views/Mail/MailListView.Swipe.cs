@@ -10,7 +10,7 @@ namespace Wino.Mail.Linux.Views.Mail;
 /// <summary>
 /// Swipe actions (Windows <c>WinoSwipeControl</c>, macOS row actions): a touch or two-finger touchpad swipe slides the
 /// row and runs the "swipe right" or "swipe left" operation on release past the threshold. Never in select mode, during
-/// a drag or on a busy row.
+/// a drag, on a busy row or on a row the server holds until its send time.
 /// </summary>
 internal sealed partial class MailListView
 {
@@ -84,7 +84,7 @@ internal sealed partial class MailListView
 
     private WinoSwipeAction? DescribeSwipe(MailRowCell cell, WinoSwipeSide side)
     {
-        if (IsReleased || cell.Item is not { } row || ViewModel.IsMultiSelectionModeEnabled || ViewModel.IsDragInProgress || cell.Content is { IsBusy: true }) return null;
+        if (IsReleased || cell.Item is not { } row || ViewModel.IsMultiSelectionModeEnabled || ViewModel.IsDragInProgress || cell.Content is { IsBusy: true } or { TakesNoActions: true }) return null;
         var operation = ViewModel.ResolveSwipeOperation(row, side == WinoSwipeSide.Leading);
         if (operation == MailOperation.None) return null;
         var title = MailOperationDisplay.GetTitle(operation);

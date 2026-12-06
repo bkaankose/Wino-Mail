@@ -9,8 +9,8 @@ namespace Wino.Mail.Controls.Linux.MailList;
 
 /// <summary>
 /// The Wino mail row, laid out like the Windows MailListItemTemplates and the AppKit WinoMailRowView: a highlight box
-/// with the selection pill, the avatar, then three lines. Line 1: nickname, draft tag, sender, indicators (pin, ignored,
-/// snoozed, attachment, flag). Line 2: thread chevron, subject, date and unread dot. Line 3: the preview (not in
+/// with the selection pill, the avatar, then three lines. Line 1: nickname, draft or scheduled tag, sender, indicators (pin,
+/// ignored, snoozed, attachment, flag). Line 2: thread chevron, subject, date and unread dot. Line 3: the preview (not in
 /// Compact). Density padding comes from the density class on the list. <see cref="Apply"/> touches only what changed, so recycled cells stay cheap.
 /// </summary>
 public sealed class WinoMailRow : IDisposable
@@ -21,6 +21,7 @@ public sealed class WinoMailRow : IDisposable
     private readonly WinoContactPicture _avatar;
     private readonly Gtk.Label _nicknameLeft;
     private readonly Gtk.Label _draftTag;
+    private readonly Gtk.Label _scheduledTag;
     private readonly Gtk.Label _sender;
     private readonly Gtk.Label _nicknameRight;
     private readonly Gtk.Label _pin;
@@ -83,6 +84,11 @@ public sealed class WinoMailRow : IDisposable
         _draftTag.SetVisible(false);
         _draftTag.SetEllipsize(Pango.EllipsizeMode.None);
         _draftTag.SetMaxWidthChars(-1);
+        _scheduledTag = Text("accent");
+        _scheduledTag.SetVisible(false);
+        _scheduledTag.SetEllipsize(Pango.EllipsizeMode.None);
+        _scheduledTag.SetMaxWidthChars(-1);
+        _scheduledTag.SetCanTarget(true);
         _sender = Text(WinoCssClass.MailSender);
         _sender.SetHexpand(true);
         _nicknameRight = Text(WinoCssClass.MailNickname);
@@ -117,6 +123,7 @@ public sealed class WinoMailRow : IDisposable
         var line1 = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
         line1.Append(_nicknameLeft);
         line1.Append(_draftTag);
+        line1.Append(_scheduledTag);
         line1.Append(_sender);
         line1.Append(_nicknameRight);
         line1.Append(indicators);
@@ -255,7 +262,14 @@ public sealed class WinoMailRow : IDisposable
             else _sender.SetMarkup(GLib.Functions.MarkupEscapeText(sender, -1)
                 + " <span weight=\"normal\" alpha=\"55%\">" + GLib.Functions.MarkupEscapeText(model.SenderAddressSuffix, -1) + "</span>");
         }
-        if (all || previous.IsDraft != model.IsDraft) _draftTag.SetVisible(model.IsDraft);
+        if (all || previous.IsDraft != model.IsDraft || previous.IsServerScheduledSend != model.IsServerScheduledSend)
+            _draftTag.SetVisible(model.IsDraft && !model.IsServerScheduledSend);
+        if (all || previous.IsServerScheduledSend != model.IsServerScheduledSend || previous.ScheduledLabel != model.ScheduledLabel || previous.SnoozeText != model.SnoozeText)
+        {
+            _scheduledTag.SetVisible(model.IsServerScheduledSend);
+            _scheduledTag.SetText(model.ScheduledLabel);
+            _scheduledTag.SetTooltipText(model.IsServerScheduledSend && model.SnoozeText.Length > 0 ? model.SnoozeText : null);
+        }
 
         if (all || previous.ShowNickname != model.ShowNickname || previous.NicknamePosition != model.NicknamePosition
             || previous.AccountNickname != model.AccountNickname || previous.AccountColorHex != model.AccountColorHex)

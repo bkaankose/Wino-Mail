@@ -13,8 +13,8 @@ namespace Wino.Mail.Linux.Views.Mail;
 
 /// <summary>
 /// Hover actions (macOS <c>UpdateHover</c>, Windows <c>HoverActionsControl</c>): the bar of the row under the pointer,
-/// with the actions, position, size and animation of the Message list settings. Never in select mode, during a drag or
-/// on a busy row; kept on the row whose context menu is open.
+/// with the actions, position, size and animation of the Message list settings. Never in select mode, during a drag, on a
+/// busy row or on a row the server holds until its send time; kept on the row whose context menu is open.
 /// </summary>
 internal sealed partial class MailListView
 {
@@ -128,6 +128,7 @@ internal sealed partial class MailListView
             && !ViewModel.IsMultiSelectionModeEnabled
             && !ViewModel.IsDragInProgress
             && cell.Content is not { IsBusy: true }
+            && cell.Content is not { TakesNoActions: true }
             && !cell.Swipe.IsActive
             && (ReferenceEquals(_hoveredCell, cell) || ReferenceEquals(_forcedHoverRow, row) || ReferenceEquals(ContextMenuRow, row));
         cell.Hover.SetShown(shown, animate);

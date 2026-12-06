@@ -16,6 +16,7 @@ internal static class MailRowMapper
     public static WinoMailRowModel? Map(MailListRow row, IPreferencesService preferences, bool showAccountColor, LinuxSenderPictureProvider? pictures, WinoMailRowDensity? densityOverride = null)
     {
         if (MailRowPresentation.Describe(row, preferences.MailTimeFormatPreference, preferences.AlwaysShowSenderAddress) is not { } content) return null;
+        var leaves = MailRowPresentation.Leaves(row);
         return new WinoMailRowModel
         {
             Kind = content.Kind,
@@ -30,12 +31,17 @@ internal static class MailRowMapper
             IsFlagged = content.IsFlagged,
             IsPinned = content.IsPinned,
             IsDraft = content.IsDraft,
+            IsServerScheduledSend = content.IsServerScheduledSend,
+            ScheduledLabel = MailRowPresentation.ScheduledTagText,
+            TakesNoActions = leaves.Length > 0 && leaves.All(static leaf => leaf.TakesNoActions),
             IsBusy = content.IsBusy,
             HasAttachments = content.HasAttachments,
             ThreadCount = content.ThreadCount,
             IsThreadExpanded = content.IsThreadExpanded,
-            SnoozeText = content.SnoozeText,
-            IsIgnored = MailRowPresentation.Leaves(row).Any(static leaf => leaf.IsIgnoredThread),
+            SnoozeText = content.SnoozeText.Length > 0
+                ? content.SnoozeText
+                : leaves.FirstOrDefault(static leaf => leaf.IsSendScheduled)?.ScheduledSendIndicatorText ?? string.Empty,
+            IsIgnored = leaves.Any(static leaf => leaf.IsIgnoredThread),
             AccountColorHex = showAccountColor ? content.AccountColorHex : null,
             AccountNickname = content.AccountNickname,
             NicknamePosition = preferences.AccountNicknamePosition,

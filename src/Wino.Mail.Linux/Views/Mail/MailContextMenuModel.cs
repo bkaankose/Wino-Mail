@@ -50,6 +50,8 @@ internal static class MailContextMenuModel
 
     public static MailMenuEntry[] Build(MailContextMenuInput input, MailContextMenuCommands commands)
     {
+        // A message the server holds until its send time offers no menu (Windows MailListPage, macOS OffersContextMenu).
+        if (input.Targets.Items.Any(static item => item.IsServerScheduledSend)) return [];
         var entries = new List<MailMenuEntry>();
         var actions = input.Actions;
         for (var index = 0; index < actions.Length; index++)
