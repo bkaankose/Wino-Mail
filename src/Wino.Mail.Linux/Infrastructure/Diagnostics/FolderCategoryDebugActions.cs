@@ -5,6 +5,7 @@ using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Linux.Views.Dialogs;
 using Wino.Mail.Linux.Views.Settings;
 
 namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
@@ -12,7 +13,8 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <summary>
 /// <c>debug-folder-customization</c> (<c>as</c>): <c>['open', address]</c>, <c>['move', folder, 'up'|'down']</c> (the
 /// drag list's Move path), <c>['page', path]</c> (the open page's sections), <c>['state', address, path]</c> (folders read
-/// fresh from the service). <c>debug-categories</c> (<c>as</c>): <c>['open', address]</c>,
+/// fresh from the service), <c>['color', folder]</c> (the folder's Color button), <c>['colorpick', hex|'reset'|'cancel'|'list', path]</c>
+/// (answers the open color dialog and writes its swatches, the selected one marked *). <c>debug-categories</c> (<c>as</c>): <c>['open', address]</c>,
 /// <c>['seed', address, name, bg, fg]</c>, <c>['list', address, path]</c>, <c>['page', path]</c>,
 /// <c>['clear', address]</c> (names starting with "Lab ").
 /// </summary>
@@ -49,6 +51,29 @@ internal static class FolderCategoryDebugActions
             case ["page", var path]:
                 DebugActions.WriteText(path, FolderCustomizationPage.DebugCurrent?.DebugDescribe() ?? "no page\n");
                 break;
+            case ["color", var folder]:
+                Serilog.Log.Information("Debug action: folder color {Result}.", FolderCustomizationPage.DebugCurrent?.DebugChooseColor(folder) ?? false);
+                break;
+            case ["colorpick", var answer, var path]:
+            {
+                if (ColorPickerDialog.DebugOpen is not { } open)
+                {
+                    DebugActions.WriteText(path, "no color dialog\n");
+                    break;
+                }
+                DebugActions.WriteText(path, string.Join(' ', open.Colors.Select(hex => string.Equals(hex, open.Selected, StringComparison.OrdinalIgnoreCase) ? "*" + hex : hex)) + "\n");
+                switch (answer)
+                {
+                    case "reset": open.Reset(); break;
+                    case "cancel": open.Cancel(); break;
+                    case "list": break;
+                    default:
+                        if (!open.Colors.Contains(answer, StringComparer.OrdinalIgnoreCase)) throw new ArgumentException($"No swatch '{answer}'.");
+                        open.Pick(answer);
+                        break;
+                }
+                break;
+            }
             case ["state", var address, var path]:
             {
                 var text = new StringBuilder();

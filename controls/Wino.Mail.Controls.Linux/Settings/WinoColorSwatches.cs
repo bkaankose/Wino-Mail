@@ -30,39 +30,42 @@ public sealed class WinoColorSwatches
 
     public IReadOnlyList<string> Colors
     {
-        set
+        set => SetColors(value.Select(static hex => (hex, hex)).ToArray());
+    }
+
+    /// <summary>The swatches with the accessible name of each.</summary>
+    public void SetColors(IReadOnlyList<(string Hex, string Name)> colors)
+    {
+        Clear();
+        Gtk.ToggleButton? first = null;
+        foreach (var (hex, name) in colors)
         {
-            Clear();
-            Gtk.ToggleButton? first = null;
-            foreach (var hex in value)
+            var css = WinoSwatchCss.Solid(hex);
+            if (css.Length == 0) continue;
+            var button = Gtk.ToggleButton.New();
+            button.AddCssClass("wino-swatch");
+            button.AddCssClass(css);
+            button.SetSizeRequest(32, 32);
+            button.SetValign(Gtk.Align.Center);
+            var check = new WinoIcon(WinoIconGlyph.Checkmark, 14).Root;
+            check.AddCssClass("wino-swatch-check");
+            check.SetHalign(Gtk.Align.Center);
+            check.SetValign(Gtk.Align.Center);
+            button.SetChild(check);
+            WinoA11y.Label(button, name);
+            if (first is null) first = button;
+            else button.SetGroup(first);
+            var current = hex;
+            _subscriptions.Add(GtkSignals.OnToggled(button, () =>
             {
-                var css = WinoSwatchCss.Solid(hex);
-                if (css.Length == 0) continue;
-                var button = Gtk.ToggleButton.New();
-                button.AddCssClass("wino-swatch");
-                button.AddCssClass(css);
-                button.SetSizeRequest(32, 32);
-                button.SetValign(Gtk.Align.Center);
-                var check = new WinoIcon(WinoIconGlyph.Checkmark, 14).Root;
-                check.AddCssClass("wino-swatch-check");
-                check.SetHalign(Gtk.Align.Center);
-                check.SetValign(Gtk.Align.Center);
-                button.SetChild(check);
-                WinoA11y.Label(button, hex);
-                if (first is null) first = button;
-                else button.SetGroup(first);
-                var current = hex;
-                _subscriptions.Add(GtkSignals.OnToggled(button, () =>
-                {
-                    if (_syncing || !button.GetActive()) return;
-                    _selected = current;
-                    SelectionChanged?.Invoke(current);
-                }));
-                _buttons.Add((hex, button));
-                _box.Append(button);
-            }
-            Sync();
+                if (_syncing || !button.GetActive()) return;
+                _selected = current;
+                SelectionChanged?.Invoke(current);
+            }));
+            _buttons.Add((hex, button));
+            _box.Append(button);
         }
+        Sync();
     }
 
     public string? SelectedHex

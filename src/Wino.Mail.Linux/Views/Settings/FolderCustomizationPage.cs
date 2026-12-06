@@ -15,7 +15,8 @@ namespace Wino.Mail.Linux.Views.Settings;
 /// <summary>
 /// An account's folder list (Windows FolderCustomizationPage): Pinned, Categories (Gmail) and More, each a drag list.
 /// Rows move by drag, Alt+Up / Alt+Down and Move up / Move down; Pinned and More accept each other's rows, Categories
-/// only reorders itself. Every change is written at once and the sidebar follows through the folder service's messages.
+/// only reorders itself. A folder's color is picked from a grid of swatches and drawn behind its name. Every change is
+/// written at once and the sidebar follows through the folder service's messages.
 /// The navigation parameter is the account id.
 /// </summary>
 internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel viewModel, WinoViewServices services)
@@ -162,7 +163,14 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
         var hidden = Tag(Translator.FolderCustomization_HiddenTag);
         WinoSettingsRows.Suffix(row, hidden);
 
-        // A level of a shared tree can only be hidden (macOS).
+        Gtk.Button? color = null;
+        if (item.CanChangeColor)
+        {
+            color = WinoSettingsRows.Suffix(row, WinoSettingsRows.GlyphButton(WinoIconGlyph.Color, item.ColorAutomationName));
+            rows.Own(GtkSignals.OnClicked(color, () => Observe(ViewModel.ChooseFolderColorAsync(item))));
+        }
+
+        // A level of a shared tree can only be hidden (macOS); a shared mailbox can also be pinned.
         Gtk.Button? rename = null;
         if (item.CanPinAndRename)
         {
@@ -181,7 +189,7 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
         }));
 
         Gtk.Button? pin = null;
-        if (section.Pinnable && item.CanPinAndRename)
+        if (section.Pinnable && item.CanPin)
         {
             pin = WinoSettingsRows.Suffix(row, WinoSettingsRows.GlyphButton(WinoIconGlyph.Pin,
                 $"{(section.IsPinned ? Translator.FolderCustomization_Unpin : Translator.FolderCustomization_Pin)}: {name}"));
@@ -194,12 +202,14 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
         rows.Bind(item, nameof(item.FolderName), static s => s.FolderName, folderName =>
         {
             var text = folderName ?? string.Empty;
-            row.SetTitle(text);
+            ApplyTitle(row, item);
+            if (color is not null) WinoA11y.Rename(color, item.ColorAutomationName);
             if (rename is not null) WinoA11y.Rename(rename, $"{Translator.FolderOperation_Rename}: {text}");
             if (pin is not null)
                 WinoA11y.Rename(pin, $"{(section.IsPinned ? Translator.FolderCustomization_Unpin : Translator.FolderCustomization_Pin)}: {text}");
             UpdateHidden(item, row, hidden, hide, ref applying);
         });
+        rows.Bind(item, nameof(item.BackgroundColorHex), static s => s.BackgroundColorHex, _ => ApplyTitle(row, item));
         rows.Bind(item, nameof(item.IsHidden), static s => s.IsHidden, _ =>
         {
             UpdateHidden(item, row, hidden, hide, ref applying);
@@ -207,6 +217,23 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
         });
         return entry;
     }
+
+    /// <summary>The name on its color chip when the folder has a color (the sidebar's <c>WinoShellRow</c> markup).</summary>
+    private static void ApplyTitle(Adw.ActionRow row, FolderCustomizationItemViewModel item)
+    {
+        var text = item.FolderName ?? string.Empty;
+        if (item.HasColor && IsHexColor(item.BackgroundColorHex))
+        {
+            var foreground = IsHexColor(item.TextColorHex) ? $" foreground=\"{item.TextColorHex}\"" : string.Empty;
+            row.SetUseMarkup(true);
+            row.SetTitle($"<span background=\"{item.BackgroundColorHex}\"{foreground}> {GLib.Functions.MarkupEscapeText(text, -1)} </span>");
+            return;
+        }
+        row.SetUseMarkup(false);
+        row.SetTitle(text);
+    }
+
+    private static bool IsHexColor(string? value) => value is { Length: 7 } && value[0] == '#' && value.Skip(1).All(Uri.IsHexDigit);
 
     private static void UpdateHidden(FolderCustomizationItemViewModel item, Adw.ActionRow row, Gtk.Label tag, Gtk.ToggleButton hide, ref bool applying)
     {
@@ -254,7 +281,7 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
         else
         {
             var item = sourceSection.Items[from];
-            if (!item.CanPinAndRename) return;
+            if (!item.CanPin) return;
             sourceSection.Items.RemoveAt(from);
             targetSection.Items.Insert(Math.Clamp(to, 0, targetSection.Items.Count), item);
         }
@@ -274,7 +301,16 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
 
     internal string DebugDescribe()
         => string.Join('\n', _sections.Select(section => $"{section.Group.Root.GetTitle()}|{section.Group.Root.GetVisible()}|{section.Count.GetText()}|"
-            + string.Join(", ", section.Items.Select(item => item.FolderName + (item.IsHidden ? " (hidden)" : string.Empty))))) + "\n";
+            + string.Join(", ", section.Items.Select(item => item.FolderName + (item.IsHidden ? " (hidden)" : string.Empty)
+                + (item.HasColor ? $" (color {item.BackgroundColorHex}/{item.TextColorHex})" : string.Empty))))) + "\n";
+
+    internal bool DebugChooseColor(string folderName)
+    {
+        if (_sections.SelectMany(static section => section.Items).FirstOrDefault(item => string.Equals(item.FolderName, folderName, StringComparison.Ordinal)) is not { } item)
+            return false;
+        Observe(ViewModel.ChooseFolderColorAsync(item));
+        return true;
+    }
 #endif
 
     private sealed record Section(WinoSettingsGroup Group, WinoDragList List, ObservableCollection<FolderCustomizationItemViewModel> Items,
