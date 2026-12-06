@@ -147,6 +147,12 @@ public static class WinoCssClass
     public const string Today = "wino-today";
     public const string RangeStart = "wino-range-start";
     public const string RangeEnd = "wino-range-end";
+    public const string YearView = "wino-year-view";
+    public const string YearCard = "wino-year-card";
+    public const string YearMonth = "wino-year-month";
+    public const string YearDay = "wino-year-day";
+    public const string YearDayLabel = "wino-year-day-label";
+    public const string CurrentMonth = "wino-current-month";
     public const string Menu = "wino-menu";
     public const string MenuItem = "wino-menu-item";
     public const string MenuDestructive = "wino-menu-destructive";

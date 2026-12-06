@@ -38,8 +38,12 @@ internal sealed partial class CalendarPageView
             surface.PeriodSettled += settled;
             surface.ViewportPeriodChanged += viewport;
             surface.TodayRequested += today;
-            Bind.Bind(nameof(CalendarPageViewModel.CurrentSettings), static vm => vm.CurrentSettings, settings => surface.Settings = settings);
-            Bind.Bind(nameof(CalendarPageViewModel.CurrentVisibleRange), static vm => vm.CurrentVisibleRange, range => surface.VisibleRange = range);
+            Bind.Bind(nameof(CalendarPageViewModel.CurrentSettings), static vm => vm.CurrentSettings, settings =>
+            {
+                surface.Settings = settings;
+                ApplyYear();
+            });
+            Bind.Bind(nameof(CalendarPageViewModel.CurrentVisibleRange), static vm => vm.CurrentVisibleRange, range => ApplyVisibleRange(surface, range));
             Bind.Bind(nameof(CalendarPageViewModel.CalendarItems), static vm => vm.CalendarItems, items => surface.Items = items is null ? (ICalendarItem[])[] : items);
             Bind.Bind(nameof(CalendarPageViewModel.IsCalendarEnabled), static vm => vm.IsCalendarEnabled, enabled => surface.Root.SetOpacity(enabled ? 1 : 0.6));
 #if DEBUG

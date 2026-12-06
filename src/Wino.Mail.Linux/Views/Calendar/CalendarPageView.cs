@@ -12,9 +12,10 @@ using Wino.Presentation.Linux.Style;
 namespace Wino.Mail.Linux.Views.Calendar;
 
 /// <summary>
-/// Calendar mode content (Windows CalendarPage, macOS CalendarPageViewController): the period row above the surface,
-/// the 320 px details zone at the trailing edge (floating over the surface on a narrow page) and a cover slot over the
-/// whole page. While it is shown the page is the rendering frame, so event details and the composer land here.
+/// Calendar mode content (Windows CalendarPage, macOS CalendarPageViewController): the period row above the surface
+/// (the year view takes its place while Year is selected), the 320 px details zone at the trailing edge (floating over
+/// the surface on a narrow page) and a cover slot over the whole page. While it is shown the page is the rendering frame,
+/// so event details and the composer land here.
 /// Later packages extend it through the <c>Build…</c> hooks and their own partial files; none edits this file.
 /// </summary>
 internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>, IRenderingFrameHost
@@ -39,6 +40,8 @@ internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>
     private readonly List<Action> _activated = [];
     private readonly List<Func<Task>> _deactivating = [];
     private IDisposable? _hostOverride;
+    private bool _isBlocked;
+    private bool _showsYear;
 
     public CalendarPageView(CalendarPageViewModel viewModel, WinoViewServices services, GtkNavigationService navigation,
         CalendarAppShellViewModel shell, IDateContextProvider dateContext, IContextMenuItemService contextMenus)
@@ -53,6 +56,7 @@ internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>
         _stack.SetVexpand(true);
         _stack.AddNamed(_surfaceHost, "surface");
         _stack.AddNamed(_readiness.Root, "readiness");
+        BuildYear(_stack);
         _stack.SetVisibleChildName("surface");
 
         _detailsZone.SetSizeRequest(DetailsWidth, -1);
@@ -95,6 +99,7 @@ internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>
     internal CalendarAppShellViewModel Shell => _shell;
 
     partial void BuildSurface(Adw.Bin host);
+    partial void BuildYear(Gtk.Stack stack);
     partial void BuildDueTasks(Gtk.Box page);
     partial void BuildInteraction();
     partial void BuildQuickEvent();
@@ -145,7 +150,7 @@ internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>
 
     internal void NavigatePeriods(int direction)
     {
-        if (SurfaceNavigator?.Invoke(direction) == true) return;
+        if (!_showsYear && SurfaceNavigator?.Invoke(direction) == true) return;
         var command = direction < 0 ? _shell.PreviousDateRangeCommand : _shell.NextDateRangeCommand;
         if (command.CanExecute(null)) command.Execute(null);
     }
@@ -157,10 +162,13 @@ internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>
 
     private void ApplyReadiness((bool IsBlocked, string Title, string Message, bool IsProgressVisible) state)
     {
-        _stack.SetVisibleChildName(state.IsBlocked ? "readiness" : "surface");
+        _isBlocked = state.IsBlocked;
+        ApplyVisibleChild();
         _readiness.Update(state.Title, state.Message, state.IsProgressVisible);
         _toolbar.Root.SetSensitive(!state.IsBlocked);
     }
+
+    private void ApplyVisibleChild() => _stack.SetVisibleChildName(_isBlocked ? "readiness" : _showsYear ? "year" : "surface");
 
     private void AddBreakpoint(int belowWidth, Action<bool> apply)
     {

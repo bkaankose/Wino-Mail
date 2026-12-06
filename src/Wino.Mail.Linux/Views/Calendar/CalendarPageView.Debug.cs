@@ -22,7 +22,7 @@ internal sealed partial class CalendarPageView
             Bindings.Own(CalendarDebugActions.AddVerb("info", _ => DebugInfo()));
             Bindings.Own(CalendarDebugActions.AddVerb("type", args =>
             {
-                if (args.Length == 0 || !Enum.TryParse<CalendarDisplayType>(args[0], true, out var type)) return "usage: type Day|WorkWeek|Week|Month";
+                if (args.Length == 0 || !Enum.TryParse<CalendarDisplayType>(args[0], true, out var type)) return "usage: type Day|WorkWeek|Week|Month|Year";
                 ViewModel.StatePersistanceService.CalendarDisplayType = type;
                 return "ok";
             }));
@@ -63,8 +63,11 @@ internal sealed partial class CalendarPageView
         return string.Create(CultureInfo.InvariantCulture,
             $"type={range?.DisplayType} range={range?.StartDate:yyyy-MM-dd}..{range?.EndDate:yyyy-MM-dd} anchor={range?.AnchorDate:yyyy-MM-dd} title='{ViewModel.VisibleDateRangeText}' toolbar='{_toolbar.RangeText}' " +
             $"selected={_toolbar.SelectedType} items={ViewModel.CalendarItems.Count} visibleItems={visible} active={state.ActiveCalendars.Count()} all={state.AllCalendars.Count()} groups={state.GroupedAccountCalendars.Count} " +
-            $"ready={ViewModel.Readiness.IsReady} readiness='{ViewModel.Readiness.Title}' {DescribePanes()}");
+            $"ready={ViewModel.Readiness.IsReady} readiness='{ViewModel.Readiness.Title}' {DescribeYear()} {DescribePanes()}");
     }
+
+    private string DescribeYear()
+        => _yearView is { } year ? $"year={(_showsYear ? year.Year : 0)} yearColumns={year.Columns} visible={_stack.GetVisibleChildName()}" : "year=none";
 
     private string DebugCalendars()
     {

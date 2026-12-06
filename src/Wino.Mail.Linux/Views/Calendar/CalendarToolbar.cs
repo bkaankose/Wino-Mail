@@ -7,14 +7,15 @@ namespace Wino.Mail.Linux.Views.Calendar;
 
 /// <summary>
 /// The calendar page's period row (macOS CalendarToolbarView, Windows CalendarTitleBarContent): previous and next
-/// period, Today, the range title, the Day / Week / Month switcher, which becomes a Day / Week / Work week / Month drop-down
-/// on a narrow page, and More with Print at the trailing end. The Week segment opens the remembered week view and carries
-/// a menu arrow that switches between Week and Work week.
+/// period, Today, the range title, the Day / Week / Month / Year switcher, which becomes a Day / Week / Work week / Month / Year
+/// drop-down on a narrow page, and More with Print at the trailing end. The Week segment opens the remembered week view and
+/// carries a menu arrow that switches between Week and Work week. The month and year views page vertically, so their arrows
+/// turn a quarter clockwise.
 /// </summary>
 internal sealed class CalendarToolbar : IDisposable
 {
-    private static readonly CalendarDisplayType[] DisplayTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month];
-    private static readonly CalendarDisplayType[] SegmentTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month];
+    private static readonly CalendarDisplayType[] DisplayTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month, CalendarDisplayType.Year];
+    private static readonly CalendarDisplayType[] SegmentTypes = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.Month, CalendarDisplayType.Year];
 
     private readonly Gtk.Box _root = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
     private readonly Gtk.Button _previous = Gtk.Button.New();
@@ -185,7 +186,7 @@ internal sealed class CalendarToolbar : IDisposable
             ApplyWeekSegment();
             foreach (var icon in (Gtk.Widget[])[_previousIcon, _nextIcon])
             {
-                if (value == CalendarDisplayType.Month) icon.AddCssClass(WinoCssClass.CalendarArrowMonth);
+                if (value is CalendarDisplayType.Month or CalendarDisplayType.Year) icon.AddCssClass(WinoCssClass.CalendarArrowMonth);
                 else icon.RemoveCssClass(WinoCssClass.CalendarArrowMonth);
             }
         }
@@ -279,6 +280,7 @@ internal sealed class CalendarToolbar : IDisposable
         CalendarDisplayType.Day => Translator.CalendarTypeSelector_Day,
         CalendarDisplayType.WorkWeek => Translator.CalendarTypeSelector_WorkWeek,
         CalendarDisplayType.Month => Translator.CalendarTypeSelector_Month,
+        CalendarDisplayType.Year => Translator.CalendarTypeSelector_Year,
         _ => Translator.CalendarTypeSelector_Week
     };
 }

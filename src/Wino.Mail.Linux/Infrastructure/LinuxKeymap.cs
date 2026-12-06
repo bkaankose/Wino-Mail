@@ -50,7 +50,7 @@ internal static class LinuxKeymap
     public const string TaskComplete = "task-complete";
     public const string FocusSearch = "focus-search";
 
-    private static readonly CalendarDisplayType[] CalendarViews = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month];
+    private static readonly CalendarDisplayType[] CalendarViews = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month, CalendarDisplayType.Year];
 
     public static IReadOnlyList<LinuxKey> All { get; } = Build();
 
@@ -63,7 +63,7 @@ internal static class LinuxKeymap
     public static string CalendarViewAction(int index) => "calendar-view-" + (index + 1);
 
     public static CalendarDisplayType? CalendarViewOf(string action)
-        => action.StartsWith("calendar-view-", StringComparison.Ordinal) && int.TryParse(action.AsSpan(14), out var number) && number is >= 1 and <= 4
+        => action.StartsWith("calendar-view-", StringComparison.Ordinal) && int.TryParse(action.AsSpan(14), out var number) && number >= 1 && number <= CalendarViews.Length
             ? CalendarViews[number - 1]
             : null;
 

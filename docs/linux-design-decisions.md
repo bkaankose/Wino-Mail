@@ -26,7 +26,7 @@ The owner asked that shortcuts cover the most used actions and that the UI is ea
 | Topic | Decision |
 | --- | --- |
 | One table | Every fixed key is a row of `LinuxKeymap`: registration, the router, the shortcuts overview, tooltips, menu hints and the recorder's conflict check read it. The configurable shortcuts stay in the shared service and Settings. |
-| Two kinds of fixed key | Global keys are application accelerators. Keys that depend on the focus (F6, Escape, Alt+Down, Ctrl+J, Ctrl+P, zoom, Ctrl+T, Alt+1 to 4, Ctrl+D, Ctrl+Shift+A) are matched by the window's router after the configurable shortcuts, because accelerators also fire inside dialogs, popovers and entries. A key that does not apply passes on to the focused widget. |
+| Two kinds of fixed key | Global keys are application accelerators. Keys that depend on the focus (F6, Escape, Alt+Down, Ctrl+J, Ctrl+P, zoom, Ctrl+T, Alt+1 to 5, Ctrl+D, Ctrl+Shift+A) are matched by the window's router after the configurable shortcuts, because accelerators also fire inside dialogs, popovers and entries. A key that does not apply passes on to the focused widget. |
 | Window guard | The shell's actions act only while the main window is active, so F9, F5, Ctrl+1 to 4 or Alt+Left in a pop-out or in Settings leave the shell alone. Ctrl+F opens the find bar of the active pop-out; F1 shows the overview over the active window; Ctrl+W closes the active window through its own close request (a visible dialog first). |
 | Panes | F6 and Shift+F6 cycle the visible panes: sidebar, content, detail (reader, composer, contact detail, task drawer), trailing panel. The stacked layout offers only the page it shows. While the keyboard moves focus, the pane that holds it gets a thin inner accent line; a click removes it. |
 | Escape, Enter, Right | Escape steps from the detail, the trailing panel, an overlay sidebar or the search entry back to the content; a trailing panel that floats over the content closes, and its header button takes the focus. In the list it clears the selection as before. Enter on a list row, and Right on a mail row that is not a collapsed conversation, move into the detail once it shows. Enter on a sidebar row moves to the content. |
@@ -64,7 +64,7 @@ The owner asked that shortcuts cover the most used actions and that the UI is ea
 | Ctrl+plus or Ctrl+equal, Ctrl+minus, Ctrl+0 | Zoom in, zoom out, reset zoom | Reader, also popped out |
 | Ctrl+Shift+A | Attach files | Focus in the composer, also popped out |
 | Ctrl+T | Today | Calendar |
-| Alt+1 to Alt+4 | Day, Week, Work week, Month | Calendar |
+| Alt+1 to Alt+5 | Day, Week, Work week, Month, Year | Calendar |
 | Ctrl+D | Complete the selected tasks | To Do |
 | j, k | Next and previous message | Mail, single keys on |
 | r, a, f | Reply, reply all, forward | Mail, single keys on |

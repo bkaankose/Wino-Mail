@@ -2,11 +2,12 @@ using Wino.Mail.Linux.Infrastructure;
 
 namespace Wino.Mail.Linux.Views.Calendar;
 
-/// <summary>Keyboard movement for the shell: the surface as the content pane, Alt+Down and Alt+Up through periods, Ctrl+T for today, Ctrl+P to print, Alt+1 to Alt+4 for the views in toolbar order.</summary>
+/// <summary>Keyboard movement for the shell: the surface (or the year view's today) as the content pane, Alt+Down and Alt+Up through periods, Ctrl+T for today, Ctrl+P to print, Alt+1 to Alt+5 for the views in toolbar order.</summary>
 internal sealed partial class CalendarPageView : IPaneFocus, IItemNavigation, IKeyActionTarget
 {
     public bool FocusPrimary()
     {
+        if (!IsReleased && _showsYear && _yearView is { } year) return year.Root.GetMapped() && year.FocusDate(_dateContext.GetToday());
         if (IsReleased || _surface is not { } surface || !surface.Root.GetMapped()) return false;
         surface.FocusSurface();
         return true;
