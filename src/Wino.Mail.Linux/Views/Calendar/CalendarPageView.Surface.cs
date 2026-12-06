@@ -31,7 +31,11 @@ internal sealed partial class CalendarPageView
             CloseQuickEvent();
             Messenger.Send(new LoadCalendarMessage(new CalendarDisplayRequest(args.DisplayType, args.AnchorDate)));
         };
-        EventHandler<CalendarPeriodEventArgs> viewport = (_, args) => _toolbar.RangeText = ViewModel.FormatRangeText(args.DisplayType, args.AnchorDate);
+        EventHandler<CalendarPeriodEventArgs> viewport = (_, args) =>
+        {
+            _toolbar.RangeText = ViewModel.FormatRangeText(args.DisplayType, args.AnchorDate);
+            _toolbar.WeekNumberText = ViewModel.FormatWeekNumberText(args.DisplayType, args.AnchorDate);
+        };
         EventHandler today = (_, _) => RequestToday();
         _activated.Add(() =>
         {

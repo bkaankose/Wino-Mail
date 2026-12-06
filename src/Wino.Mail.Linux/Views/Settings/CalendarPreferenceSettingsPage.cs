@@ -13,7 +13,7 @@ namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
 /// Calendar preferences (Windows CalendarPreferenceSettingsPage): overlapping events with the sample, sync interval,
-/// account grouping with the startup account, tasks above the calendar, the Agenda in Mail, and where new events go.
+/// account grouping with the startup account, tasks above the calendar, the Agenda in Mail, the week number, and where new events go.
 /// </summary>
 internal sealed class CalendarPreferenceSettingsPage(CalendarPreferenceSettingsPageViewModel viewModel, WinoViewServices services)
     : SettingsPageView<CalendarPreferenceSettingsPageViewModel>(viewModel, services)
@@ -63,6 +63,8 @@ internal sealed class CalendarPreferenceSettingsPage(CalendarPreferenceSettingsP
                 nameof(vm.ShowTasksInCalendar), static s => s.ShowTasksInCalendar, static (s, v) => s.ShowTasksInCalendar = v),
             Settings.Switch(vm, Translator.CalendarSettings_AgendaPane_Header, Translator.CalendarSettings_AgendaPane_Description, WinoIconGlyph.CalendarAgenda,
                 nameof(vm.IsAgendaPaneEnabled), static s => s.IsAgendaPaneEnabled, static (s, v) => s.IsAgendaPaneEnabled = v),
+            Settings.Switch(vm, Translator.CalendarSettings_WeekNumber_Header, Translator.CalendarSettings_WeekNumber_Description, WinoIconGlyph.CalendarWorkWeek,
+                nameof(vm.IsWeekNumberEnabled), static s => s.IsWeekNumberEnabled, static (s, v) => s.IsWeekNumberEnabled = v),
             behavior,
             calendarRow);
     }

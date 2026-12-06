@@ -7,10 +7,10 @@ namespace Wino.Mail.Linux.Views.Calendar;
 
 /// <summary>
 /// The calendar page's period row (macOS CalendarToolbarView, Windows CalendarTitleBarContent): previous and next
-/// period, Today, the range title, the Day / Week / Month / Year switcher, which becomes a Day / Week / Work week / Month / Year
-/// drop-down on a narrow page, and More with Print at the trailing end. The Week segment opens the remembered week view and
-/// carries a menu arrow that switches between Week and Work week. The month and year views page vertically, so their arrows
-/// turn a quarter clockwise.
+/// period, Today, the range title with the week number ("CW 49") when that preference is on, the Day / Week / Month / Year
+/// switcher, which becomes a Day / Week / Work week / Month / Year drop-down on a narrow page, and More with Print at the
+/// trailing end. The Week segment opens the remembered week view and carries a menu arrow that switches between Week and
+/// Work week. The month and year views page vertically, so their arrows turn a quarter clockwise.
 /// </summary>
 internal sealed class CalendarToolbar : IDisposable
 {
@@ -22,6 +22,7 @@ internal sealed class CalendarToolbar : IDisposable
     private readonly Gtk.Button _next = Gtk.Button.New();
     private readonly Gtk.Button _today = Gtk.Button.NewWithLabel(Translator.Today);
     private readonly Gtk.Label _range = Gtk.Label.New(string.Empty);
+    private readonly Gtk.Label _weekNumber = Gtk.Label.New(string.Empty);
     private readonly Adw.ToggleGroup _types = Adw.ToggleGroup.New();
     private readonly Gtk.DropDown _typesDropDown;
     private readonly Gtk.Label _weekLabel = Gtk.Label.New(Translator.CalendarTypeSelector_Week);
@@ -62,9 +63,16 @@ internal sealed class CalendarToolbar : IDisposable
         _range.AddCssClass(WinoCssClass.CalendarRange);
         _range.SetXalign(0);
         _range.SetEllipsize(Pango.EllipsizeMode.End);
-        _range.SetHexpand(true);
         _range.SetWidthChars(4);
         _range.SetSelectable(false);
+        _weekNumber.AddCssClass(WinoCssClass.CalendarWeekNumber);
+        _weekNumber.AddCssClass("dim-label");
+        _weekNumber.SetXalign(0);
+        _weekNumber.SetVisible(false);
+        var title = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+        title.SetHexpand(true);
+        title.Append(_range);
+        title.Append(_weekNumber);
 
         _weekMenu = WinoIcons.Button(WinoIconGlyph.ChevronDown, $"{Translator.CalendarTypeSelector_Week}, {Translator.CalendarTypeSelector_WorkWeek}", 10);
         _weekMenu.AddCssClass(WinoCssClass.CalendarWeekMenu);
@@ -108,7 +116,7 @@ internal sealed class CalendarToolbar : IDisposable
 
         _root.Append(arrows);
         _root.Append(_today);
-        _root.Append(_range);
+        _root.Append(title);
         _root.Append(_types);
         _root.Append(_typesDropDown);
 
@@ -167,6 +175,17 @@ internal sealed class CalendarToolbar : IDisposable
     {
         get => _range.GetText();
         set => _range.SetText(value ?? string.Empty);
+    }
+
+    /// <summary>"CW 49" after the range when the Week number preference is on; empty hides it.</summary>
+    public string WeekNumberText
+    {
+        get => _weekNumber.GetText();
+        set
+        {
+            _weekNumber.SetText(value ?? string.Empty);
+            _weekNumber.SetVisible(!string.IsNullOrEmpty(value));
+        }
     }
 
     public CalendarDisplayType SelectedType

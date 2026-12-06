@@ -61,7 +61,7 @@ internal sealed partial class CalendarPageView
         var state = _shell.AccountCalendarStateService;
         var visible = range is null ? 0 : ViewModel.CalendarItems.Count(item => item.StartDate < range.EndDate.ToDateTime(TimeOnly.MinValue).AddDays(1) && item.EndDate > range.StartDate.ToDateTime(TimeOnly.MinValue));
         return string.Create(CultureInfo.InvariantCulture,
-            $"type={range?.DisplayType} range={range?.StartDate:yyyy-MM-dd}..{range?.EndDate:yyyy-MM-dd} anchor={range?.AnchorDate:yyyy-MM-dd} title='{ViewModel.VisibleDateRangeText}' toolbar='{_toolbar.RangeText}' " +
+            $"type={range?.DisplayType} range={range?.StartDate:yyyy-MM-dd}..{range?.EndDate:yyyy-MM-dd} anchor={range?.AnchorDate:yyyy-MM-dd} title='{ViewModel.VisibleDateRangeText}' toolbar='{_toolbar.RangeText}' week='{_toolbar.WeekNumberText}' " +
             $"selected={_toolbar.SelectedType} items={ViewModel.CalendarItems.Count} visibleItems={visible} active={state.ActiveCalendars.Count()} all={state.AllCalendars.Count()} groups={state.GroupedAccountCalendars.Count} " +
             $"ready={ViewModel.Readiness.IsReady} readiness='{ViewModel.Readiness.Title}' {DescribeYear()} {DescribePanes()}");
     }

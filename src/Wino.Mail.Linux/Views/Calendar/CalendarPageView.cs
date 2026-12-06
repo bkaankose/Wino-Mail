@@ -117,6 +117,7 @@ internal sealed partial class CalendarPageView : WinoView<CalendarPageViewModel>
         _pendingTarget = (parameter as CalendarPageNavigationArgs)?.PendingTarget;
 
         Bind.Bind(nameof(CalendarPageViewModel.VisibleDateRangeText), static vm => vm.VisibleDateRangeText, text => _toolbar.RangeText = text ?? string.Empty);
+        Bind.Bind(nameof(CalendarPageViewModel.VisibleWeekNumberText), static vm => vm.VisibleWeekNumberText, text => _toolbar.WeekNumberText = text ?? string.Empty);
         Bindings.Own(new PropertyBinding<IStatePersistanceService, CalendarDisplayType>(ViewModel.StatePersistanceService,
             nameof(IStatePersistanceService.CalendarDisplayType), static state => state.CalendarDisplayType, type => _toolbar.SelectedType = type, Dispatcher, ReportError));
         var readiness = Bind.For(ViewModel.Readiness);
