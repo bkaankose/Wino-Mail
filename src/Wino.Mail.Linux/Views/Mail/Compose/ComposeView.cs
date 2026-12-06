@@ -145,6 +145,8 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     partial void DeactivateSecurity();
     partial void InitializeSendLater();
     partial void DeactivateSendLater();
+    partial void InitializeFollowUp();
+    partial void DeactivateFollowUp();
     partial void ClosePopOutWindow();
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -181,6 +183,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         InitializeRewrite();
         InitializeSecurity();
         InitializeSendLater();
+        InitializeFollowUp();
 
         await editor.SetLinkLabelsAsync(Translator.Composer_OpenLink, Translator.Composer_RemoveLink);
         await editor.InitializeAsync();
@@ -195,6 +198,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
 
     protected override async Task DeactivateAsync()
     {
+        DeactivateFollowUp();
         DeactivateSendLater();
         DeactivateSecurity();
         DeactivateRewrite();

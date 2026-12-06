@@ -182,11 +182,15 @@ internal sealed partial class MailListView
         },
         () => ViewModel.CreateTestNotificationsAsync(targets.Items),
         operation => MailShortcutHints.Accelerator(_shortcuts, operation),
-        (untilUtc, pickCustom) => ViewModel.ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Snooze, targets.Mails)
+        (untilUtc, pickCustom) => RunTimed(MailOperation.Snooze, targets, untilUtc, pickCustom),
+        (dueUtc, pickCustom) => RunTimed(MailOperation.FollowUp, targets, dueUtc, pickCustom));
+
+    private Task RunTimed(MailOperation operation, MailListTargets targets, DateTime? atUtc, bool pickCustom)
+        => ViewModel.ExecuteMailOperationAsync(new MailOperationPreperationRequest(operation, targets.Mails)
         {
-            SnoozeUntilUtc = untilUtc,
+            SnoozeUntilUtc = atUtc,
             StartSnoozeAtCustomTime = pickCustom,
-        }));
+        });
 
     private Task RunMenuOperation(MailOperation operation, IMailItemFolder? folder, MailListTargets targets) => operation switch
     {

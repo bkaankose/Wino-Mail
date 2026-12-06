@@ -36,12 +36,13 @@ internal sealed record MailContextMenuCommands(
     Func<Task> ToggleThread,
     Func<Task> TestNotification,
     Func<MailOperation, string?> Accelerator,
-    Func<DateTime?, bool, Task> Snooze);
+    Func<DateTime?, bool, Task> Snooze,
+    Func<DateTime?, bool, Task> FollowUp);
 
 /// <summary>
 /// The mail context menu as plain data: the port of Windows <c>MailContextFlyoutBuilder</c> and macOS
-/// <c>BuildContextMenu</c> (the shared operations in their order and groups, Move with the folder tree, the Snooze and
-/// Create submenus, Pin, categories, the thread toggle and, in Debug, the test notification).
+/// <c>BuildContextMenu</c> (the shared operations in their order and groups, Move with the folder tree, the Snooze,
+/// Remind me if no reply and Create submenus, Pin, categories, the thread toggle and, in Debug, the test notification).
 /// </summary>
 internal static class MailContextMenuModel
 {
@@ -80,6 +81,13 @@ internal static class MailContextMenuModel
                 MailOperationMenuItem? unsnooze = null;
                 if (index + 1 < actions.Length && actions[index + 1].Operation == MailOperation.Unsnooze) unsnooze = actions[++index];
                 entries.Add(Snooze(action, unsnooze, commands));
+                continue;
+            }
+            if (operation == MailOperation.FollowUp)
+            {
+                MailOperationMenuItem? cancel = null;
+                if (index + 1 < actions.Length && actions[index + 1].Operation == MailOperation.CancelFollowUp) cancel = actions[++index];
+                entries.Add(FollowUp(action, cancel, commands));
                 continue;
             }
             if (Leaf(action, MailOperationDisplay.GetTitle(operation), commands) is { } leaf) entries.Add(leaf);
@@ -174,6 +182,31 @@ internal static class MailContextMenuModel
         children.Add(new MailMenuEntry(Translator.ToDoPage_ReminderPickDateTime, () => commands.Snooze(null, true), Glyph: WinoIconGlyph.Calendar));
         return new MailMenuEntry(MailOperationDisplay.GetTitle(MailOperation.Snooze), null, snooze.IsEnabled, Children: Normalize(children),
             Glyph: MailOperationDisplay.GetGlyph(MailOperation.Snooze));
+    }
+
+    /// <summary>
+    /// Windows <c>CreateFollowUpItem</c>: Cancel reminder for a message that has one, the waiting times with their moment
+    /// at the trailing edge, and the custom date and time, which opens the Remind me dialog at its pickers.
+    /// </summary>
+    private static MailMenuEntry FollowUp(MailOperationMenuItem followUp, MailOperationMenuItem? cancel, MailContextMenuCommands commands)
+    {
+        var children = new List<MailMenuEntry>();
+        if (cancel is not null && Leaf(cancel, MailOperationDisplay.GetTitle(MailOperation.CancelFollowUp), commands) is { } cancelEntry)
+        {
+            children.Add(cancelEntry);
+            children.Add(MailMenuEntry.Separator);
+        }
+        var now = DateTime.Now;
+        foreach (var preset in FollowUpPresets.For(now))
+        {
+            var dueUtc = DateTime.SpecifyKind(preset.Local, DateTimeKind.Local).ToUniversalTime();
+            children.Add(new MailMenuEntry(preset.Title, () => commands.FollowUp(dueUtc, false), Accelerator: SnoozePresets.FormatShort(preset.Local, now),
+                Glyph: WinoIconGlyph.Reminder));
+        }
+        children.Add(MailMenuEntry.Separator);
+        children.Add(new MailMenuEntry(Translator.ToDoPage_ReminderPickDateTime, () => commands.FollowUp(null, true), Glyph: WinoIconGlyph.Calendar));
+        return new MailMenuEntry(MailOperationDisplay.GetTitle(MailOperation.FollowUp), null, followUp.IsEnabled, Children: Normalize(children),
+            Glyph: MailOperationDisplay.GetGlyph(MailOperation.FollowUp));
     }
 
     private static MailMenuEntry Move(MailContextMenuInput input, MailContextMenuCommands commands, MailOperationMenuItem move)

@@ -241,6 +241,29 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
         await CreateSingleNotificationAsync(mailItem, account?.Preferences, Translator.MailListGroup_BackFromSnooze).ConfigureAwait(false);
     }
 
+    /// <summary>Tells that nobody replied to a sent message by its reminder time (Windows CreateMailFollowUpNotificationAsync); Open goes to the sent message.</summary>
+    public async Task CreateMailFollowUpNotificationAsync(Guid mailUniqueId, string tag)
+    {
+        var mailItem = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
+        if (mailItem?.AssignedFolder is null) return;
+        var accountPreferences = (await _accountService.GetAccountAsync(mailItem.AssignedFolder.MailAccountId).ConfigureAwait(false))?.Preferences;
+        var settings = NotificationSettingsResolver.ResolveMail(_preferences, accountPreferences);
+        if (!settings.IsEnabled) return;
+        var hidesContent = NotificationSettingsResolver.HidesNotificationContent(accountPreferences);
+        var body = hidesContent || settings.Content == MailNotificationContent.Nothing
+            ? NotificationContentRules.ComposeHiddenMailText(1)
+            : string.IsNullOrWhiteSpace(mailItem.Subject) ? Translator.MailItemNoSubject : mailItem.Subject;
+
+        await ShowAsync(new LinuxNotificationRequest(tag, Translator.MailFollowUp_NoReplyYet, body, null, Gio.NotificationPriority.Normal,
+            hidesContent ? MailHiddenCategory : MailCategory, [Dismiss()],
+            new Dictionary<string, string>
+            {
+                [Constants.ToastMailUniqueIdKey] = mailItem.UniqueId.ToString(),
+                [Constants.ToastActionKey] = MailOperation.Navigate.ToString(),
+                [Constants.ToastModeKey] = Constants.ToastModeMail,
+            }), NotificationKind.Mail, accountPreferences).ConfigureAwait(false);
+    }
+
     private async Task CreateSingleNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences = null, string? attribution = null)
     {
         var settings = NotificationSettingsResolver.ResolveMail(_preferences, accountPreferences);

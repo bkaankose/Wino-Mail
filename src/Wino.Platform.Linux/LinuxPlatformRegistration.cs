@@ -132,6 +132,7 @@ public static class LinuxPlatformRegistration
             FlaggedMailTaskView: true,
             GeneralActivation: true,
             KeyboardShortcuts: true,
+            MailFollowUp: true,
             MailListDensity: true,
             MailTriage: true,
             NotificationActions: true,
