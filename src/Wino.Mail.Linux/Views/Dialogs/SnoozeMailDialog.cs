@@ -7,30 +7,37 @@ using Wino.Presentation.Linux;
 namespace Wino.Mail.Linux.Views.Dialogs;
 
 /// <summary>
-/// Snooze until (Windows SnoozeMailDialog): the presets with their time, which close the dialog at once, then a date and
-/// a time that Snooze takes and that must lie in the future. Cancel and Snooze, Snooze the default.
+/// Snooze until, Send later and Remind me if no reply (Windows SnoozeMailDialog, macOS SnoozeMailSheet): the presets with
+/// their time, which close the dialog at once, then a date and a time that the confirm button takes and that must lie
+/// in the future. Cancel and the confirm button, the confirm button the default.
 /// </summary>
 internal static class SnoozeMailDialog
 {
     /// <summary>The chosen wake time in UTC, or null when the user cancels. Main thread.</summary>
-    public static async Task<DateTime?> ShowAsync(Gtk.Widget owner, bool startAtCustomTime)
+    public static async Task<DateTime?> ShowAsync(Gtk.Widget owner, bool startAtCustomTime, string? dialogTitle = null, string? confirmText = null,
+        bool isFollowUp = false)
     {
         var now = DateTime.Now;
-        var form = new FormDialog(Translator.MailSnooze_DialogTitle, null, Translator.MailOperation_Snooze);
+        var title = dialogTitle ?? Translator.MailSnooze_DialogTitle;
+        var form = new FormDialog(title, null, confirmText ?? Translator.MailOperation_Snooze);
         DateTime? chosenLocal = null;
 
         var presets = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
         presets.AddCssClass("card");
-        WinoA11y.Label(presets, Translator.MailSnooze_DialogTitle);
-        var presetButtons = new List<(SnoozePresetKind Kind, Gtk.Button Button)>();
-        foreach (var preset in SnoozePresets.ForMail(now))
+        WinoA11y.Label(presets, title);
+        var presetButtons = new List<(string Kind, Gtk.Button Button)>();
+        var presetTimes = isFollowUp
+            ? FollowUpPresets.For(now).Select(static preset => (Kind: preset.Kind.ToString(), preset.Title, preset.Local))
+            : SnoozePresets.ForMail(now).Select(static preset => (Kind: preset.Kind.ToString(), preset.Title, preset.Local));
+        var glyph = isFollowUp ? WinoIconGlyph.Reminder : WinoIconGlyph.Clock;
+        foreach (var preset in presetTimes)
         {
             var timeText = SnoozePresets.FormatShort(preset.Local, now);
-            var icon = WinoIcons.Label(WinoIconGlyph.Clock, 16);
+            var icon = WinoIcons.Label(glyph, 16);
             icon.SetCanTarget(false);
-            var title = Gtk.Label.New(preset.Title);
-            title.SetXalign(0);
-            title.SetHexpand(true);
+            var presetTitle = Gtk.Label.New(preset.Title);
+            presetTitle.SetXalign(0);
+            presetTitle.SetHexpand(true);
             var time = Gtk.Label.New(timeText);
             time.AddCssClass("caption");
             time.AddCssClass("dim-label");
@@ -39,7 +46,7 @@ internal static class SnoozeMailDialog
             content.SetMarginTop(6);
             content.SetMarginBottom(6);
             content.Append(icon);
-            content.Append(title);
+            content.Append(presetTitle);
             content.Append(time);
             var button = Gtk.Button.New();
             button.AddCssClass("flat");
@@ -61,7 +68,9 @@ internal static class SnoozeMailDialog
         pickCaption.AddCssClass("heading");
         form.Add(pickCaption);
 
-        var initial = SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.AddDays(1);
+        var initial = isFollowUp
+            ? now.AddDays(3).AddSeconds(-now.Second)
+            : SnoozePresets.Resolve(SnoozePresetKind.TomorrowMorning, now) ?? now.AddDays(1);
         var calendar = Gtk.Calendar.New();
         // Day 1 first: moving 31 January to February must never pass through an invalid date. The month is 0-based.
         calendar.SetDay(1);
@@ -90,7 +99,7 @@ internal static class SnoozeMailDialog
 
 #if DEBUG
         Debug = new DebugForm(form, () => $"presets=[{string.Join(", ", presetButtons.Select(pair => pair.Kind))}] picked={Picked():yyyy-MM-ddTHH:mm} error='{form.ErrorText}'",
-            kind => presetButtons.FirstOrDefault(pair => string.Equals(pair.Kind.ToString(), kind, StringComparison.OrdinalIgnoreCase)).Button?.Activate(),
+            kind => presetButtons.FirstOrDefault(pair => string.Equals(pair.Kind, kind, StringComparison.OrdinalIgnoreCase)).Button?.Activate(),
             value =>
             {
                 calendar.SetDay(1);
@@ -116,7 +125,7 @@ internal static class SnoozeMailDialog
     }
 
 #if DEBUG
-    /// <param name="PickPreset">Clicks the preset of that <see cref="SnoozePresetKind"/> name.</param>
+    /// <param name="PickPreset">Clicks the preset of that <see cref="SnoozePresetKind"/> or <see cref="FollowUpPresetKind"/> name.</param>
     /// <param name="SetCustom">Sets the date and the time as the user does.</param>
     internal sealed record DebugForm(FormDialog Form, Func<string> Describe, Action<string> PickPreset, Action<DateTime> SetCustom);
 

@@ -1421,7 +1421,6 @@ Found during the surveys as missing on Windows and macOS too. Not part of parity
 | Feature | Evidence |
 | --- | --- |
 | Snooze | `MailOperation` has no snooze member; no flow in either head |
-| Schedule send | No `ScheduledSend` or `SendLater` in `Wino.Mail.ViewModels` |
 | Find in page in the reader | Only the composer has find |
 | Reader zoom | Only the reader font size preference exists |
 | Dragging mail out to the desktop as `.eml` | Windows and macOS drag inside the app only |

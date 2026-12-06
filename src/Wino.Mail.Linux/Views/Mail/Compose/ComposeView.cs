@@ -78,7 +78,9 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         commandRow.SetMarginBottom(10);
         commandRow.SetMarginStart(16);
         commandRow.SetMarginEnd(12);
-        commandRow.Append(_sendButton);
+        SendGroup.AddCssClass("linked");
+        SendGroup.Append(_sendButton);
+        commandRow.Append(SendGroup);
         commandRow.Append(_sendToServerButton);
         commandRow.Append(CommandSlot);
         commandRow.Append(_draftStatus);
@@ -113,6 +115,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     public override Gtk.Widget Root => _overlay;
     internal WebKitGtkHtmlMailEditorSession? Editor { get; private set; }
     internal Gtk.Box CommandSlot { get; } = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
+    internal Gtk.Box SendGroup { get; } = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
     internal Gtk.Box PopOutSlot { get; } = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
     internal Gtk.Box ToolbarSlot { get; } = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
     internal Gtk.Box AttachmentSlot { get; } = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
@@ -140,6 +143,8 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     partial void DeactivateRewrite();
     partial void InitializeSecurity();
     partial void DeactivateSecurity();
+    partial void InitializeSendLater();
+    partial void DeactivateSendLater();
     partial void ClosePopOutWindow();
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -175,6 +180,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         InitializePopOut();
         InitializeRewrite();
         InitializeSecurity();
+        InitializeSendLater();
 
         await editor.SetLinkLabelsAsync(Translator.Composer_OpenLink, Translator.Composer_RemoveLink);
         await editor.InitializeAsync();
@@ -189,6 +195,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
 
     protected override async Task DeactivateAsync()
     {
+        DeactivateSendLater();
         DeactivateSecurity();
         DeactivateRewrite();
         DeactivatePopOut();

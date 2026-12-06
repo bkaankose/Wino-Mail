@@ -538,7 +538,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Windows, macOS: the arrow beside "Send" in the composer.
   - iPhone, iPad: touch and hold "Send".
   - Android: touch and hold "Send", or the composer's More menu.
-  - Linux: not yet.
+  - Linux: the arrow beside "Send" in the composer.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.ViewModels/ComposePageViewModel.SendLater.cs`, `src/Wino.Core/Services/ScheduledSendDispatcher.cs`, `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`
 
