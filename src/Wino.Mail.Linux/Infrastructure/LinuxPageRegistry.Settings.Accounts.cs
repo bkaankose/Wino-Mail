@@ -20,5 +20,6 @@ internal sealed partial class LinuxPageRegistry
         Register<AccountTroubleshootingPage>(WinoPage.AccountTroubleshootingPage, LinuxPageHost.Settings);
         Register<AliasManagementPage>(WinoPage.AliasManagementPage, LinuxPageHost.Settings);
         Register<AutomaticRepliesPage>(WinoPage.AutomaticRepliesPage, LinuxPageHost.Settings);
+        Register<SharedMailboxesPage>(WinoPage.SharedMailboxesPage, LinuxPageHost.Settings);
     }
 }

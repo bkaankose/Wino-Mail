@@ -12,7 +12,7 @@ namespace Wino.Mail.Linux.Views.Settings.Accounts;
 
 /// <summary>
 /// The Mail app of an account (Windows AccountMailSettingsPage, macOS AccountMailPageViewController): sending (sender name,
-/// aliases, signature, automatic replies, sent copies), organizing (folder options with each folder's Synchronize switch, filters, categories,
+/// aliases, shared mailboxes, signature, automatic replies, sent copies), organizing (folder options with each folder's Synchronize switch, filters, categories,
 /// Focused Inbox, Wino Intelligence, notifications), then POP3. The Windows Jump List and macOS Dock menu columns have no
 /// Linux counterpart.
 /// </summary>
@@ -65,6 +65,8 @@ internal sealed class AccountMailSettingsPage(AccountMailSettingsPageViewModel v
             nameof(vm.SenderName), static s => s.SenderName, static (s, v) => s.SenderName = v));
         Settings.Visible(senderName, vm, nameof(vm.IsSenderNameEditable), static s => s.IsSenderNameEditable);
         var aliases = Settings.Command(Translator.SettingsManageAliases_Title, Translator.SettingsManageAliases_Description, WinoIconGlyph.PersonSwap, vm.EditAliasesCommand);
+        var sharedMailboxes = Settings.Command(Translator.SharedMailboxes_Title, Translator.SharedMailboxes_Description, WinoIconGlyph.People, vm.ManageSharedMailboxesCommand);
+        Settings.Visible(sharedMailboxes, vm, nameof(vm.IsSharedMailboxesEntryVisible), static s => s.IsSharedMailboxesEntryVisible);
         var signature = WinoSettingsRows.Action(Translator.SettingsSignature_Title, Translator.SettingsSignature_Description, WinoIconGlyph.Signature);
         WinoSettingsRows.Suffix(signature, Settings.SwitchSuffix(vm, Translator.SettingsSignature_Title,
             nameof(vm.IsSignatureEnabled), static s => s.IsSignatureEnabled, static (s, v) => s.IsSignatureEnabled = v));
@@ -80,7 +82,7 @@ internal sealed class AccountMailSettingsPage(AccountMailSettingsPageViewModel v
         var appendSent = Settings.Switch(vm, Translator.SettingsAccountManagementAppendMessage_Title, Translator.SettingsAccountManagementAppendMessage_Description,
             WinoIconGlyph.MailArrowUp, nameof(vm.IsAppendMessageSettingEnabled), static s => s.IsAppendMessageSettingEnabled, static (s, v) => s.IsAppendMessageSettingEnabled = v);
         Settings.Visible(appendSent, vm, nameof(vm.IsAppendMessageSettingVisible), static s => s.IsAppendMessageSettingVisible);
-        Page.AddGroup(Translator.AccountMail_SendingHeader, null, senderName, aliases, signature, automaticReplies, appendSent);
+        Page.AddGroup(Translator.AccountMail_SendingHeader, null, senderName, aliases, sharedMailboxes, signature, automaticReplies, appendSent);
 
         _folderOptions = WinoSettingsRows.Expander(Translator.SettingsFolderOptions_Title, Translator.SettingsFolderOptions_Description, WinoIconGlyph.FolderSync, false,
             Settings.Command(Translator.FolderCustomization_EntryCardTitle, Translator.FolderCustomization_EntryCardDescription, WinoIconGlyph.List, vm.CustomizeFolderListCommand),

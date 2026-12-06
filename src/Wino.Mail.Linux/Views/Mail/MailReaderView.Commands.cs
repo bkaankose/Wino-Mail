@@ -209,7 +209,7 @@ internal sealed partial class MailReaderView
         var coordinator = _provider.GetRequiredService<WinoRequestCoordinator>();
         var transfers = _provider.GetRequiredService<IMailTransferService>();
         var popover = await MoveFolderPopover.ShowForAsync(anchor, [item], request => coordinator.ExecuteMailOperationAsync(request),
-            accountId => transfers.GetMoveTargetsAsync(accountId, displayShape: true), Dispatcher);
+            async (accountId, mails) => MailboxMoveTargets.ForMails(await transfers.GetMoveTargetsAsync(accountId, displayShape: true), mails), Dispatcher);
         if (IsReleased)
         {
             popover?.Dispose();

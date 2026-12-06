@@ -1,6 +1,7 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.ViewModels.Data;
@@ -66,6 +67,8 @@ internal static class ShellSidebarContextMenus
         {
             case FolderMenuItem or MergedAccountFolderMenuItem when item is IBaseFolderMenuItem { IsSelectable: true } folder:
                 return FolderEntries(folder, context);
+            case FolderMenuItem sharedMailbox when SharedMailboxContainer(sharedMailbox) is not null:
+                return FolderEntries(sharedMailbox, context);
             case MergedAccountMenuItem merged:
                 return context.Mail() is { } mergedMail ? [MarkInboxes(merged, mergedMail)] : [];
             case IAccountNavigationMenuItem account when ShellMenuItemRules.IsAccountRow(account):
@@ -80,6 +83,7 @@ internal static class ShellSidebarContextMenus
         if (context.Mail() is not { } mail) return [];
         var actions = mail.GetFolderContextMenuActions(folder);
         if (actions is null) return [];
+        var sharedMailbox = SharedMailboxContainer(folder);
         var entries = new List<SidebarMenuEntry>();
         foreach (var action in actions)
         {
@@ -89,13 +93,33 @@ internal static class ShellSidebarContextMenus
                 entries.Add(SidebarMenuEntry.Separator);
                 continue;
             }
-            var title = FolderOperationDisplay.GetTitle(operation);
+            // On the node of a shared mailbox, creating a folder makes a top-level folder of that mailbox (Windows FolderOperationFlyout).
+            var title = sharedMailbox is not null && operation == FolderOperation.CreateSubFolder
+                ? Translator.AccountContextMenu_CreateFolder
+                : FolderOperationDisplay.GetTitle(operation);
             if (string.IsNullOrEmpty(title)) continue;
             if (FolderOperationDisplay.AsksForInput(operation)) title += "…";
-            entries.Add(new SidebarMenuEntry(title, () => mail.PerformFolderOperationAsync(operation, folder), action.IsEnabled,
+            Func<Task> run = sharedMailbox is not null && operation == FolderOperation.ManageSharedMailbox
+                ? () => OpenSharedMailboxSettings(sharedMailbox, context)
+                : () => mail.PerformFolderOperationAsync(operation, folder);
+            entries.Add(new SidebarMenuEntry(title, run, action.IsEnabled,
                 Glyph: FolderOperationDisplay.GetGlyph(operation), IsDestructive: FolderOperationDisplay.IsDestructive(operation)));
         }
         return [.. entries];
+    }
+
+    /// <summary>The container of a shared mailbox added to the account, when the row is that mailbox's node.</summary>
+    private static IMailItemFolder? SharedMailboxContainer(IBaseFolderMenuItem folder)
+        => folder.HandlingFolders?.FirstOrDefault() is { IsSharedMailboxContainer: true } container ? container : null;
+
+    /// <summary>
+    /// The shared view model opens the page through a Settings mode switch with a route, which the Linux navigation
+    /// coordinator opens as the Settings root, so the node navigates to the owner account's page itself (as on macOS).
+    /// </summary>
+    private static Task OpenSharedMailboxSettings(IMailItemFolder container, ShellSidebarMenuContext context)
+    {
+        context.Navigation.Navigate(WinoPage.SharedMailboxesPage, container.MailAccountId);
+        return Task.CompletedTask;
     }
 
     private static SidebarMenuEntry[] AccountEntries(IAccountNavigationMenuItem account, ShellSidebarMenuContext context)

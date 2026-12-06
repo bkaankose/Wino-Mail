@@ -147,11 +147,13 @@ internal sealed class AliasManagementPage(AliasManagementPageViewModel viewModel
             }
             var status = Gtk.Label.New(item.StatusText);
             status.AddCssClass("caption");
-            status.AddCssClass(item.IsCapabilityDenied ? "error" : item.IsCapabilityUnknown ? "warning" : "dim-label");
+            status.AddCssClass(item.IsCapabilityDenied ? "error" : item.IsCapabilityUnknown || item.IsCapabilityRewritten ? "warning" : "dim-label");
             WinoSettingsRows.Suffix(row, status);
 
             if (item.IsSmimeAvailable) AddSmimeRows(row, rows, item);
             row.AddRow(WinoSettingsRows.Action(Translator.AccountAlias_ReplyTo_Title, item.ReplyToText, WinoIconGlyph.Reply));
+            // A shared mailbox's address has no Delete; the note says where it goes away.
+            if (item.IsSharedMailbox) row.AddRow(WinoSettingsRows.Custom(WinoSettingsRows.Caption(item.SharedMailboxNoteText), item.SharedMailboxNoteText));
             WinoA11y.Rename(row, item.RowAutomationName);
             row.SetExpanded(expanded.Contains(item.Alias.Id));
             _expanders.Add((item.Alias.Id, row));

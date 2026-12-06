@@ -142,6 +142,7 @@ public static class LinuxPlatformRegistration
             PointerHover: true,
             Printing: true,
             Purchases: true,
+            SharedMailboxSettings: true,
             Smime: true,
             StartupIntegration: true));
         return services;

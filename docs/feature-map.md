@@ -587,8 +587,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - macOS: (account) > Mail > "Sending" > "Shared mailboxes" in the Settings window, after "Aliases". The node menu: right-click the shared mailbox in the sidebar.
   - iPhone, iPad: Account details > Mail > "Shared mailboxes", after "Aliases"; "+" in the bar adds a mailbox, and each mailbox's "…" menu has "Rename…" and "Remove". The node menu: touch and hold the shared mailbox in the Mailboxes drawer.
   - Android: Account details > Mail > "Sending" > "Shared mailboxes", after "Aliases"; "+" in the top bar adds a mailbox, and each row's "…" menu has "Rename…" and "Remove". The node menu: touch and hold the shared mailbox in the navigation drawer (phone) or the folder pane (tablet).
+  - Linux: (account) > Mail > "Sending" > "Shared mailboxes" in the Settings window, after "Aliases"; each mailbox row has "Rename" and "Remove". The node menu: right-click the shared mailbox in the sidebar, or Shift+F10 or the Menu key on it.
   - All of these: the address is in the composer's From list.
-  - Linux: not yet.
 - **Needs:** An Outlook work or school account that has been given access to the mailbox. New mail in a shared mailbox arrives on the normal sync schedule, without instant notifications.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/SharedMailboxesPage.xaml`, `src/Wino.Mail.ViewModels/SharedMailboxesPageViewModel.cs`
 
