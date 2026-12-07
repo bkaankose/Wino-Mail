@@ -534,6 +534,16 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
+
+                    <!--  Messages, files and meetings with the selected contact. The cards above already show who it is.  -->
+                    <Border
+                        Padding="10,12"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <coreControls:PersonHubPanel x:Name="ContactPersonHub" ShowIdentity="False" />
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

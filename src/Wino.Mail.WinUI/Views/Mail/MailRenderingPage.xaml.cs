@@ -557,6 +557,9 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
         base.OnNavigatedFrom(e);
 
+        PersonHubFlyout.Hide();
+        PersonHubFlyout.Panel.ViewModel.Detach();
+
         ViewModel.PrintPresenter = null;
         ViewModel.MessageReader = null;
         ViewModel.MessageFinder = null;
@@ -714,23 +717,31 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         DispatcherQueue.TryEnqueue(() => ViewModel.ApplyApplicationTheme(message.IsUnderlyingThemeDark));
     }
 
-    [DynamicWindowsRuntimeCast(typeof(HyperlinkButton))]
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     private void InternetAddressClicked(object sender, RoutedEventArgs e)
     {
-        // TODO: Popped out windows don't have xaml root assigned properly, therefore ShowAt will fail.
-        if (sender is HyperlinkButton hyperlinkButton && !_isPoppedOut)
-        {
-            hyperlinkButton.ContextFlyout.ShowAt(hyperlinkButton);
-        }
+        if (sender is FrameworkElement anchor)
+            ShowPersonHub(anchor);
     }
 
-    [DynamicWindowsRuntimeCast(typeof(HyperlinkButton))]
-    private void CopyAddress_Click(object sender, RoutedEventArgs e)
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    private void InternetAddressContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
-        if (sender is HyperlinkButton button && button.CommandParameter is string address)
-        {
-            ViewModel.CopyClipboardCommand.Execute(address);
-        }
+        if (sender is not FrameworkElement anchor)
+            return;
+
+        args.Handled = true;
+        ShowPersonHub(anchor);
+    }
+
+    private void ShowPersonHub(FrameworkElement anchor)
+    {
+        // TODO: Popped out windows don't have xaml root assigned properly, therefore ShowAt will fail.
+        if (_isPoppedOut || anchor.Tag is not AccountContactViewModel contact)
+            return;
+
+        // An address without a saved contact carries an unsaved AccountContact; the hub finds no record by its id and resolves the address.
+        PersonHubFlyout.ShowFor(anchor, contact.Address, contact.Name, contact.SourceContact, ViewModel.CurrentMailAccountId);
     }
 
     private void RendererCommandBar_PopOutClicked(object? sender, EventArgs e)

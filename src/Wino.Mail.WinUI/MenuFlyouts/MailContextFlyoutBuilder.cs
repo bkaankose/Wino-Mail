@@ -30,6 +30,7 @@ internal static class MailContextFlyoutBuilder
         IReadOnlyList<IMailItemFolder>? moveFolders,
         IReadOnlySet<Guid> sourceFolderIds,
         bool areAllPinned,
+        bool canShowPerson,
         IKeyboardShortcutService shortcutService,
         Action<MailContextFlyoutSelection> selected)
     {
@@ -121,6 +122,17 @@ internal static class MailContextFlyoutBuilder
             Command = CreateCommand(() => selected(new MailContextFlyoutSelection(PinState: !areAllPinned))),
             AutomationId = "MailContextPin"
         });
+
+        if (canShowPerson)
+        {
+            items.Add(new ContextFlyoutCommandEntry
+            {
+                Text = Translator.PersonHub_ShowPerson,
+                Icon = CreateIcon(WinoIconGlyph.Person),
+                Command = CreateCommand(() => selected(new MailContextFlyoutSelection(ShowPerson: true))),
+                AutomationId = "MailContextShowPerson"
+            });
+        }
 
         if (availableCategories?.Count > 0)
         {
@@ -557,4 +569,5 @@ internal sealed record MailContextFlyoutSelection(
     IMailItemFolder? MoveTargetFolder = null,
     bool OpenAssistant = false,
     DateTime? SnoozeUntilUtc = null,
-    bool SnoozePickCustom = false);
+    bool SnoozePickCustom = false,
+    bool ShowPerson = false);

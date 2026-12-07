@@ -701,6 +701,8 @@
                 x:Key="MailGroupHeaderTemplateSelector"
                 DefaultHeaderTemplate="{StaticResource MailGroupHeaderDefaultTemplate}"
                 EmptyHeaderTemplate="{StaticResource MailGroupHeaderEmptyTemplate}" />
+
+            <coreControls:PersonHubFlyout x:Key="PersonHubFlyout" x:Name="PersonHubFlyout" />
         </ResourceDictionary>
     </Page.Resources>
 

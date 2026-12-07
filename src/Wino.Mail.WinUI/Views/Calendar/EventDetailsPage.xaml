@@ -21,6 +21,8 @@
     mc:Ignorable="d">
 
     <Page.Resources>
+        <coreControls:PersonHubFlyout x:Key="PersonHubFlyout" x:Name="PersonHubFlyout" />
+
         <selectors:RsvpStatusIconTemplateSelector x:Key="RsvpStatusIconSelector">
             <selectors:RsvpStatusIconTemplateSelector.NotRespondedTemplate>
                 <DataTemplate>
@@ -595,6 +597,7 @@
                             AutomationProperties.AutomationId="EventDetailsPageListView2"
                             AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventDetails_People, Mode=OneTime}"
                             IsItemClickEnabled="True"
+                            ItemClick="AttendeeClicked"
                             ItemsSource="{x:Bind ViewModel.CurrentEvent.Attendees, Mode=OneWay}"
                             SelectionMode="None">
                             <ListView.ItemTemplate>

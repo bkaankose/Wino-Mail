@@ -206,6 +206,8 @@ public sealed partial class MailListPage : MailListPageAbstract,
         {
             MailContextFlyout.Hide();
         }
+        PersonHubFlyout.Hide();
+        PersonHubFlyout.Panel.ViewModel.Detach();
         DetachPopoutClient();
 
         this.Bindings.StopTracking();
@@ -374,6 +376,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
         if (targetItems.Any(item => item.IsServerScheduledSend)) return;
 
         var areAllPinned = targetItems.Any() && targetItems.All(item => item.MailCopy.IsPinned);
+        var canShowPerson = !string.IsNullOrWhiteSpace(composeTargetItem?.FromAddress);
         var availableActions = ViewModel.GetAvailableMailActions(targetItems).ToList();
         var categoriesTask = ViewModel.GetAvailableCategoriesAsync(targetItems);
         var moveFoldersTask = TryGetMoveFolderHierarchyAsync(targetItems);
@@ -406,6 +409,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
                 moveFolders,
                 sourceFolderIds,
                 areAllPinned,
+                canShowPerson,
                 control,
                 p.X,
                 p.Y);
@@ -431,6 +435,17 @@ public sealed partial class MailListPage : MailListPageAbstract,
             return;
         }
 #endif
+
+        if (clickedAction.ShowPerson)
+        {
+            if (composeTargetItem != null)
+            {
+                PersonHubFlyout.ShowFor(control, composeTargetItem.FromAddress, composeTargetItem.FromName,
+                    composeTargetItem.SenderContact, composeTargetItem.MailCopy.AssignedAccount?.Id);
+            }
+
+            return;
+        }
 
         if (clickedAction.PinState.HasValue)
         {
@@ -504,6 +519,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
         IReadOnlyList<IMailItemFolder>? moveFolders,
         IReadOnlySet<Guid> sourceFolderIds,
         bool areAllPinned,
+        bool canShowPerson,
         UIElement showAtElement,
         double x,
         double y)
@@ -525,6 +541,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
                 moveFolders,
                 sourceFolderIds,
                 areAllPinned,
+                canShowPerson,
                 KeyboardShortcutService,
                 OnSelected);
 

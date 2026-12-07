@@ -64,6 +64,8 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
         ViewModel.PropertyChanged += ViewModelPropertyChanged;
 
+        LoadPersonHub();
+
         if (ViewModel.ListScrollOffset is double verticalOffset)
         {
             DispatcherQueue.TryEnqueue(() =>
@@ -105,6 +107,7 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
     private void DetachFromViewModel()
     {
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
+        ContactPersonHub.ViewModel.Detach();
         _searchCancellationTokenSource?.Cancel();
         _searchCancellationTokenSource?.Dispose();
         _searchCancellationTokenSource = null;
@@ -212,14 +215,30 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
         {
             ClearSelection();
         }
+        else if (e.PropertyName == nameof(ContactsPageViewModel.SelectedContact))
+        {
+            LoadPersonHub();
+        }
     }
 
     private void ContactsPageUnloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
+        ContactPersonHub.ViewModel.Detach();
         _searchCancellationTokenSource?.Cancel();
         _searchCancellationTokenSource?.Dispose();
         _searchCancellationTokenSource = null;
+    }
+
+    private void LoadPersonHub()
+    {
+        if (ViewModel.SelectedContact?.SourceContact is not { } contact)
+        {
+            ContactPersonHub.ViewModel.Detach();
+            return;
+        }
+
+        _ = ContactPersonHub.ViewModel.LoadAsync(contact.PrimaryEmailAddress, ViewModel.SelectedContact.Name, contact);
     }
 
     private void ClearSelection()

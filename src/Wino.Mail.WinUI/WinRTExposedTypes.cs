@@ -209,3 +209,14 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(FlaggedMailItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<FlaggedMailItemViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(FlaggedMailTaskMenuItem))]
+
+// The person hub.
+[assembly: GeneratedWinRTExposedExternalType(typeof(PersonHubViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(PersonHubContactLineViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<PersonHubContactLineViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(PersonHubMessageRowViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<PersonHubMessageRowViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(PersonHubFileRowViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<PersonHubFileRowViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(PersonHubMeetingRowViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<PersonHubMeetingRowViewModel>))]

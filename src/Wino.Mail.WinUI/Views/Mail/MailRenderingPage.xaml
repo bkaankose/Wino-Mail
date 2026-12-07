@@ -42,6 +42,8 @@
         <!--  The header card and the message body share this radius; the mail view is clipped to it as well.  -->
         <CornerRadius x:Key="ReaderCardCornerRadius">8</CornerRadius>
 
+        <coreControls:PersonHubFlyout x:Key="PersonHubFlyout" x:Name="PersonHubFlyout" />
+
         <DataTemplate x:Key="InternetAddressTemplate" x:DataType="viewModelData:AccountContactViewModel">
             <HyperlinkButton
                 Margin="0"
@@ -50,42 +52,9 @@
                 AutomationProperties.Name="{x:Bind DisplayName}"
                 Click="InternetAddressClicked"
                 Content="{x:Bind ShortNameOrYou}"
-                ToolTipService.ToolTip="{x:Bind DisplayName}">
-                <HyperlinkButton.ContextFlyout>
-                    <Flyout Placement="Bottom">
-                        <Grid ColumnSpacing="10">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <mailControls:WinoContactPicture
-                                Grid.RowSpan="2"
-                                Width="36"
-                                Height="36"
-                                ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(SenderContact, FromName, FromAddress), Mode=OneWay}"
-                                IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
-                                IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
-
-                            <TextBlock Grid.Column="1" Text="{x:Bind Name}" />
-
-                            <HyperlinkButton
-                                Grid.Row="1"
-                                Grid.Column="1"
-                                Padding="0"
-                                AutomationProperties.AutomationId="XBindAddress"
-                                AutomationProperties.Name="{x:Bind Address}"
-                                Click="CopyAddress_Click"
-                                CommandParameter="{x:Bind Address}"
-                                Content="{x:Bind Address}" />
-                        </Grid>
-                    </Flyout>
-                </HyperlinkButton.ContextFlyout>
-            </HyperlinkButton>
+                ContextRequested="InternetAddressContextRequested"
+                Tag="{x:Bind}"
+                ToolTipService.ToolTip="{x:Bind DisplayName}" />
         </DataTemplate>
 
         <!--  Attachment Template  -->

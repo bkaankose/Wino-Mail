@@ -17,6 +17,7 @@ using Wino.Editor;
 using Wino.Mail.Controls.Core.ContextFlyout;
 using Wino.Mail.WinUI;
 using Wino.Mail.WinUI.Views.Abstract;
+using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Messaging.Client.Calendar;
@@ -67,6 +68,9 @@ public sealed partial class EventDetailsPage : EventDetailsPageAbstract,
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+
+        PersonHubFlyout.Hide();
+        PersonHubFlyout.Panel.ViewModel.Detach();
 
         _descriptionSession.NavigationRequested -= EventDetailsRenderer_NavigationRequested;
         _ = _descriptionSession.DisposeAsync();
@@ -226,6 +230,19 @@ public sealed partial class EventDetailsPage : EventDetailsPageAbstract,
         {
             ViewModel?.OpenAttachmentCommand.Execute(attachmentViewModel);
         }
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(ListViewBase))]
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    private void AttendeeClicked(object sender, ItemClickEventArgs e)
+    {
+        if (sender is not ListViewBase list || e.ClickedItem is not CalendarEventAttendee attendee)
+            return;
+
+        if (list.ContainerFromItem(attendee) is not FrameworkElement anchor)
+            return;
+
+        PersonHubFlyout.ShowFor(anchor, attendee.Email, attendee.Name, attendee.ResolvedContact, ViewModel?.CurrentEvent?.AssignedCalendar?.AccountId);
     }
 
     private void CalendarAttachmentContextRequested(UIElement sender, ContextRequestedEventArgs args)

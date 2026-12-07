@@ -535,6 +535,13 @@ public sealed partial class ComposePage : ComposePageAbstract,
                 Command = new RelayCommand(() => CopyContactAddress(contact.Address)),
                 Shortcut = new ContextFlyoutShortcut("Ctrl+C", "C", Control: true),
                 AutomationId = "ComposeContactCopyAddress"
+            },
+            new ContextFlyoutCommandEntry
+            {
+                Text = Translator.PersonHub_ShowPerson,
+                Icon = new ContextFlyoutIcon(WinoIconGlyphs.GetGlyph(WinoIconGlyph.Person)),
+                Command = new RelayCommand(() => PersonHubFlyout.ShowFor(target, contact.Address, contact.DisplayName, contact.PreviewContact, ViewModel.ComposingAccount?.Id)),
+                AutomationId = "ComposeContactShowPerson"
             }
         ]);
     }
@@ -1195,6 +1202,9 @@ public sealed partial class ComposePage : ComposePageAbstract,
         base.OnNavigatingFrom(e);
 
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
+
+        PersonHubFlyout.Hide();
+        PersonHubFlyout.Panel.ViewModel.Detach();
 
         _isNavigatingFrom = true;
         _editorLifecycleCancellationSource?.Cancel();

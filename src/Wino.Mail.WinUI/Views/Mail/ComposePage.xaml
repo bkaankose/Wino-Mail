@@ -39,6 +39,8 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
 
+            <coreControls:PersonHubFlyout x:Key="PersonHubFlyout" x:Name="PersonHubFlyout" />
+
             <DataTemplate x:Key="ContactTokenTemplate" x:DataType="entities:IContactDisplayItem">
                 <Grid winuiHelpers:Accessibility.ContainerName="{x:Bind winuiHelpers:XamlHelpers.GetRecipientAutomationName(DisplayName, Address)}" ContextRequested="ContactTokenContextRequested">
 
