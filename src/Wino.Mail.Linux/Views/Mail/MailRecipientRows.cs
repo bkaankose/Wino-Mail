@@ -51,7 +51,7 @@ internal sealed class MailRecipientRows : IDisposable
 
     public Gtk.Widget Root => _root;
 
-    public event Action<string, string, Gtk.Widget>? ContactInvoked;
+    public event Action<AccountContactViewModel, Gtk.Widget>? ContactInvoked;
     public event Action<string>? CopyRequested;
 
     /// <summary>True when the last call changed the tokens of the row (the owner closes an open contact card first).</summary>
@@ -152,9 +152,8 @@ internal sealed class MailRecipientRows : IDisposable
         var display = contact.DisplayName ?? text;
         token.SetTooltipText(display);
         WinoA11y.Rename(token, display);
-        var name = contact.Name ?? string.Empty;
         var address = contact.Address ?? string.Empty;
-        row.Subscriptions.Add(GtkSignals.OnClicked(token, () => ContactInvoked?.Invoke(name, address, token)));
+        row.Subscriptions.Add(GtkSignals.OnClicked(token, () => ContactInvoked?.Invoke(contact, token)));
         row.Subscriptions.Add(ContextMenu.Attach(token, builder => builder.Item(Translator.MacOS_Reader_CopyAddress, () => CopyRequested?.Invoke(address), address.Length > 0, icon: WinoIconGlyph.Copy)));
         row.Tokens.Add(text);
         return token;

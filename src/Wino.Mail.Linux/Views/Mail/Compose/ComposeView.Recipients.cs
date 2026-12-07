@@ -4,6 +4,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Mail.Controls.Linux.Compose;
+using Wino.Mail.Linux.Views.PersonHub;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Linux;
 
@@ -13,6 +14,7 @@ internal sealed partial class ComposeView
 {
     private readonly RecipientBoxes _recipients = new();
     private readonly List<Task> _pendingRecipients = [];
+    private PersonHubPopover? _personHub;
 
     private Gtk.Widget ToField => _recipients.To.Root;
     private Gtk.Widget CcField => _recipients.Cc.Root;
@@ -124,7 +126,10 @@ internal sealed partial class ComposeView
     {
         var index = Array.IndexOf(box.Addresses, chip.Address);
         if (index < 0) return;
+        var address = chip.Address;
         var menu = WinoMenus.Create()
+            .Item(Translator.PersonHub_ShowPerson, () => MainLoop.Post(() => ShowPersonHub(box, chip, address)), icon: WinoIconGlyph.Person)
+            .Separator()
             .Item(Translator.Buttons_Copy, () => box.RunChipCommand(index, "copy"), icon: WinoIconGlyph.Copy)
             .Item(Translator.Buttons_Edit, () => box.RunChipCommand(index, "edit"), icon: WinoIconGlyph.Edit)
             .Separator();
@@ -136,6 +141,15 @@ internal sealed partial class ComposeView
         }
         menu.Separator().Item(Translator.Buttons_Remove, () => box.RunChipCommand(index, "remove"), icon: WinoIconGlyph.Delete, destructive: true);
         ContextMenu.Show(chip.Root, menu.Build(), x, y);
+    }
+
+    /// <summary>The person hub for a chip; it opens after the chip menu gave up its grab.</summary>
+    private void ShowPersonHub(WinoRecipientTokenBox box, WinoRecipientChip chip, string address)
+    {
+        if (IsReleased || chip.Root.GetRoot() is null) return;
+        var contact = CollectionFor(box).FirstOrDefault(item => string.Equals(item.Address?.Trim(), address, StringComparison.OrdinalIgnoreCase));
+        _personHub ??= Bindings.Own(new PersonHubPopover(() => IsReleased ? null : _provider, ReportError));
+        _personHub.Show(chip.Root, contact?.Name, address, contact, ViewModel.CurrentMailDraftItem?.MailCopy?.AssignedAccount?.Id);
     }
 
     /// <param name="includeTyped">

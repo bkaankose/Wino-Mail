@@ -35,6 +35,8 @@ internal sealed partial class EventDetailsView
     private readonly Gtk.Box _attachmentsCard = Gtk.Box.New(Gtk.Orientation.Vertical, 8);
     private readonly Gtk.Box _attachmentList = Gtk.Box.New(Gtk.Orientation.Vertical, 2);
     private BindingScope? _attachmentScope;
+    private BindingScope? _attendeeScope;
+    private PersonHub.PersonHubPopover? _personHub;
     private WebKitGtkHtmlMailReaderSession? _notes;
     private int _notesVersion;
     private string? _renderedNotes;
@@ -112,13 +114,46 @@ internal sealed partial class EventDetailsView
 
     private void ApplyAttendees()
     {
+        _personHub?.Close();
+        _attendeeScope?.Dispose();
+        _attendeeScope = null;
         while (_peopleList.GetFirstChild() is { } child) _peopleList.Remove(child);
         var attendees = ViewModel.CurrentEvent?.Attendees;
         var count = attendees?.Count ?? 0;
         _peopleCard.SetVisible(count > 0);
         if (attendees is null || count == 0) return;
         _peopleTitle.SetText($"{Translator.CalendarEventDetails_People} · {count}");
-        foreach (var attendee in attendees) _peopleList.Append(AttendeeRow(attendee));
+        var scope = _attendeeScope = Bindings.Own(new BindingScope());
+        var accountId = ViewModel.CurrentEvent?.AssignedCalendar?.MailAccount?.Id;
+        foreach (var attendee in attendees)
+        {
+            var row = AttendeeRow(attendee);
+            if (string.IsNullOrWhiteSpace(attendee.Email))
+            {
+                _peopleList.Append(row);
+                continue;
+            }
+            // The row is the person hub's anchor: a flat button, so AT-SPI can activate it too.
+            var button = Gtk.Button.New();
+            button.AddCssClass("flat");
+            button.AddCssClass("wino-attendee-row");
+            button.SetChild(row);
+            var name = string.IsNullOrWhiteSpace(attendee.Name) ? attendee.Email : attendee.Name;
+            var statusText = CalendarEventDisplay.GetAttendeeStatusText(attendee.AttendenceStatus);
+            WinoA11y.Label(button, $"{name}, {statusText}");
+            WinoA11y.Description(button, Translator.PersonHub_ShowPerson);
+            var email = attendee.Email;
+            var attendeeName = attendee.Name;
+            scope.Own(GtkSignals.OnClicked(button, () => ShowPersonHub(button, attendeeName, email, accountId)));
+            _peopleList.Append(button);
+        }
+    }
+
+    private void ShowPersonHub(Gtk.Widget anchor, string? name, string address, Guid? accountId)
+    {
+        if (IsReleased) return;
+        _personHub ??= Bindings.Own(new PersonHub.PersonHubPopover(() => IsReleased ? null : _services, ReportError));
+        _personHub.Show(anchor, name, address, accountId: accountId);
     }
 
     private static Gtk.Widget AttendeeRow(CalendarEventAttendee attendee)

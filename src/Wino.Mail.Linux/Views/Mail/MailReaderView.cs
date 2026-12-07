@@ -6,6 +6,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Editor;
 using Wino.Editor.WebKitGtk;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Views.PersonHub;
 #if DEBUG
 using Wino.Mail.Linux.Infrastructure.Diagnostics;
 #endif
@@ -40,7 +41,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private readonly Gtk.Box _toolbar = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
     private readonly Gtk.Label _subject = Gtk.Label.New(string.Empty);
     private readonly MailReaderHeader _header = new();
-    private readonly ContactCardPopover _card;
+    private readonly PersonHubPopover _card;
     private readonly MailLoadingView _loading = new();
     private readonly Adw.Bin _commandSlot = Adw.Bin.New();
     private readonly Adw.Bin _scheduledSendSlot = Adw.Bin.New();
@@ -76,7 +77,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     {
         _provider = provider;
         _pictures = pictures;
-        _card = new ContactCardPopover(pictures.Get);
+        _card = new PersonHubPopover(() => _provider, ReportError);
         _width = new MainLoop.Coalescer(ApplyWidth);
         Bindings.Own(_width);
         Bindings.Own(_card);
@@ -243,11 +244,10 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         preferences.PreferenceChanged += preferenceChanged;
         Bindings.Own(new ActionDisposable(() => preferences.PreferenceChanged -= preferenceChanged));
 
-        _header.SenderInvoked += anchor => _card.Show(anchor, ViewModel.FromName, ViewModel.FromAddress ?? string.Empty);
+        _header.SenderInvoked += anchor => _card.Show(anchor, ViewModel.FromName, ViewModel.FromAddress, accountId: ViewModel.CurrentMailAccountId);
         _header.SenderCopyRequested += () => CopyAddress(ViewModel.FromAddress);
-        _header.Recipients.ContactInvoked += (name, address, anchor) => _card.Show(anchor, name, address);
+        _header.Recipients.ContactInvoked += (contact, anchor) => _card.Show(anchor, contact.Name, contact.Address, contact.SourceContact, ViewModel.CurrentMailAccountId);
         _header.Recipients.CopyRequested += CopyAddress;
-        _card.CopyRequested += CopyAddress;
         _header.UnsubscribeInvoked += () => Observe(ViewModel.UnsubscribeCommand.ExecuteAsync(null));
         _header.SignatureInvoked += () => Observe(ViewModel.ShowSmimeSigningCertificateInfoCommand.ExecuteAsync(null));
         UpdateChips();
@@ -489,10 +489,10 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
 
     internal WebKit.WebView? DebugWebView => _reader?.View;
     internal MailReaderHeader DebugHeader => _header;
-    internal ContactCardPopover DebugCard => _card;
+    internal PersonHubPopover DebugCard => _card;
     internal int DebugSampleWidth => _paneWidth;
 
-    internal void DebugShowSenderCard() => _card.Show(_header.SenderAnchor, ViewModel.FromName, ViewModel.FromAddress ?? string.Empty);
+    internal void DebugShowSenderCard() => _card.Show(_header.SenderAnchor, ViewModel.FromName, ViewModel.FromAddress, accountId: ViewModel.CurrentMailAccountId);
 
     internal string Describe()
     {
@@ -503,7 +503,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
             .AppendLine();
         text.AppendLine(_header.Describe());
         text.AppendLine(_header.Recipients.Describe());
-        text.AppendLine($"card={_card.IsShown}");
+        text.AppendLine($"card={_card.Describe()}");
         foreach (var describe in _describing) text.AppendLine(describe());
         return text.ToString();
     }

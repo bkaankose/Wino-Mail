@@ -37,7 +37,8 @@ internal sealed record MailContextMenuCommands(
     Func<Task> TestNotification,
     Func<MailOperation, string?> Accelerator,
     Func<DateTime?, bool, Task> Snooze,
-    Func<DateTime?, bool, Task> FollowUp);
+    Func<DateTime?, bool, Task> FollowUp,
+    Func<Task>? ShowPerson = null);
 
 /// <summary>
 /// The mail context menu as plain data: the port of Windows <c>MailContextFlyoutBuilder</c> and macOS
@@ -93,6 +94,13 @@ internal static class MailContextMenuModel
                 continue;
             }
             if (Leaf(action, MailOperationDisplay.GetTitle(operation), commands) is { } leaf) entries.Add(leaf);
+        }
+
+        // A head-side item, not a shared MailOperation: the person hub for the row's sender.
+        if (commands.ShowPerson is { } showPerson)
+        {
+            entries.Add(MailMenuEntry.Separator);
+            entries.Add(new MailMenuEntry(Translator.PersonHub_ShowPerson, showPerson, Glyph: WinoIconGlyph.Person));
         }
 
         entries.Add(MailMenuEntry.Separator);

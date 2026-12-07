@@ -1,9 +1,11 @@
 using System.ComponentModel;
+using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.Controls.Linux.Contacts;
+using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
@@ -20,6 +22,7 @@ namespace Wino.Mail.Linux.Views.Contacts;
 internal sealed partial class ContactsPageView
 {
     private const int DetailPictureSize = 88;
+    private const uint DetailHubDelay = 400;
 
     private Gtk.Stack? _detailStack;
     private Gtk.ScrolledWindow? _detailScroller;
@@ -38,6 +41,9 @@ internal sealed partial class ContactsPageView
     private Gtk.Box? _detailCards;
     private AccountContactViewModel? _detailContact;
     private PropertyChangedEventHandler? _detailChanged;
+    private Adw.Bin? _detailHub;
+    private PersonHub.PersonHubView? _detailHubView;
+    private IDisposable? _detailHubLoad;
 
     internal AccountContactViewModel? DetailContact => _detailContact;
 
@@ -108,6 +114,9 @@ internal sealed partial class ContactsPageView
 
         _detailCards = Gtk.Box.New(Gtk.Orientation.Vertical, 14);
         column.Append(_detailCards);
+        _detailHub = Adw.Bin.New();
+        _detailHub.SetVisible(false);
+        column.Append(_detailHub);
 
         var clamp = Adw.Clamp.New();
         clamp.SetMaximumSize(420);
@@ -148,7 +157,50 @@ internal sealed partial class ContactsPageView
         {
             _pictures.Loaded -= loaded;
             ObserveDetailContact(null);
+            _detailHubLoad?.Dispose();
+            _detailHubLoad = null;
+            _detailHubView?.ViewModel.Detach();
+            _detailHubView?.Dispose();
+            _detailHubView = null;
         }));
+    }
+
+    /// <summary>
+    /// The person hub of the shown contact below its fields. It loads once the selection rests, because opening a person
+    /// starts gathering their files: arrowing through the list must not start one gathering per contact passed.
+    /// </summary>
+    private void ShowDetailHub(AccountContactViewModel? contact)
+    {
+        _detailHubLoad?.Dispose();
+        _detailHubLoad = null;
+        if (contact is null || _detailHub is null)
+        {
+            _detailHub?.SetVisible(false);
+            _detailHubView?.ViewModel.Detach();
+            return;
+        }
+        var self = _self;
+        _detailHubLoad = MainLoop.Delay(DetailHubDelay, () =>
+        {
+            if (self.Value is not { IsReleased: false } view) return;
+            view._detailHubLoad = null;
+            if (view._detailContact is not { } current || !ReferenceEquals(current, contact) || view.EnsureDetailHub() is not { } hub) return;
+            view._detailHub?.SetVisible(true);
+            view.Observe(hub.ViewModel.LoadAsync(contact.Address, contact.Name, contact.SourceContact));
+        });
+    }
+
+    private PersonHub.PersonHubView? EnsureDetailHub()
+    {
+        if (_detailHubView is { } existing) return existing;
+        if (_detailHub is null || PageScopes.ServicesOf(this) is not { } services) return null;
+        var viewModel = services.GetRequiredService<PersonHubViewModel>();
+        var view = new PersonHub.PersonHubView(viewModel, Dispatcher, services.GetRequiredService<LinuxSenderPictureProvider>(), ReportError,
+            PersonHub.PersonHubViewMode.Embedded);
+        view.Root.SetMarginTop(4);
+        _detailHub.SetChild(view.Root);
+        _detailHubView = view;
+        return view;
     }
 
     partial void LayoutStateChanged(EndPaneState state) => _detailBack?.SetVisible(state == EndPaneState.Swapped);
@@ -161,6 +213,7 @@ internal sealed partial class ContactsPageView
     private void ShowDetail(AccountContactViewModel? contact)
     {
         ObserveDetailContact(contact);
+        ShowDetailHub(contact);
         _detailStack?.SetVisibleChildName(contact is null ? "empty" : "detail");
         if (contact is null) return;
         ApplyDetail(contact);

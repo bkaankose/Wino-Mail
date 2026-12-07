@@ -29,6 +29,12 @@ internal static class PageScopes
         }
     }
 
+    /// <summary>
+    /// The services of the view's own scope, for a part of the view that resolves a transient later (the person hub of the
+    /// mail list): it is then disposed with the view. Null once the view was released.
+    /// </summary>
+    public static IServiceProvider? ServicesOf(object instance) => _scopes.TryGetValue(instance, out var scope) ? scope.ServiceProvider : null;
+
     /// <summary>Disposes the view's scope, and with it every disposable its construction resolved.</summary>
     public static void Release(object instance)
     {
