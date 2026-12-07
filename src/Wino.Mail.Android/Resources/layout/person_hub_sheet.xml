@@ -44,9 +44,10 @@
           android:maxLines="2"
           android:textAppearance="@style/TextAppearance.WinoKit.TopAppBarTitle" />
 
+      <!-- wrap_content keeps the copy button beside the address; the weight only shrinks a long address. -->
       <LinearLayout
           android:id="@+id/person_hub_address_row"
-          android:layout_width="match_parent"
+          android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:gravity="center_vertical"
           android:orientation="horizontal">

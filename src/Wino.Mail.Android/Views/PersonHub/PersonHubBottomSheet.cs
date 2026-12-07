@@ -227,13 +227,16 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
         double glyph = WinoTokens.Dp(context, Resource.Dimension.wino_person_hub_glyph);
         var send = HeaderButton(view, context, Resource.Id.person_hub_send, WinoIconGlyph.NewMail, Translator.ContactAction_SendMail, glyph);
         binder.Command(send, viewModel.SendMailCommand);
+        DimWhenDisabled(binder, send, viewModel.SendMailCommand);
 
         var open = HeaderButton(view, context, Resource.Id.person_hub_open_contact, WinoIconGlyph.ContactCard, Translator.PersonHub_OpenInContacts, glyph);
         binder.Command(open, viewModel.OpenInContactsCommand);
+        DimWhenDisabled(binder, open, viewModel.OpenInContactsCommand);
         binder.Visible(open, viewModel, nameof(PersonHubViewModel.IsSavedContact), static vm => vm.IsSavedContact);
 
         var add = HeaderButton(view, context, Resource.Id.person_hub_add_contact, WinoIconGlyph.PersonAdd, Translator.PersonHub_AddToContacts, glyph);
         binder.Command(add, viewModel.AddToContactsCommand);
+        DimWhenDisabled(binder, add, viewModel.AddToContactsCommand);
         binder.Visible(add, viewModel, nameof(PersonHubViewModel.IsSavedContact), static vm => !vm.IsSavedContact);
         binder.Visible(view.Require<LinearProgressIndicator>(Resource.Id.person_hub_loading), viewModel, nameof(PersonHubViewModel.IsLoading), static vm => vm.IsLoading);
         view.Require<LinearProgressIndicator>(Resource.Id.person_hub_loading).SetIndicatorColor(WinoColors.Accent(context));
@@ -530,6 +533,19 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
         button.ContentDescription = label;
         TooltipCompat.SetTooltipText(button, label);
         return button;
+    }
+
+    // An ImageButton has no disabled look of its own, and the WinoIcons drawable is not stateful.
+    private static void DimWhenDisabled(ViewBinder binder, View button, System.Windows.Input.ICommand command)
+    {
+        void Apply() => button.Alpha = command.CanExecute(null) ? 1f : 0.38f;
+        EventHandler changed = (_, _) => _ = binder.Dispatcher.ExecuteOnUIThread(() =>
+        {
+            if (!binder.Scope.IsDisposed) Apply();
+        });
+        command.CanExecuteChanged += changed;
+        binder.Scope.Own(new ActionDisposable(() => command.CanExecuteChanged -= changed));
+        Apply();
     }
 
     private static RecyclerView List<T>(View view, ViewBinder binder, int id, PersonHubListAdapter<T> adapter) where T : class
