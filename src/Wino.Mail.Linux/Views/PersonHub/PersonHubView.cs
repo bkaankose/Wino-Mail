@@ -122,7 +122,7 @@ internal sealed class PersonHubView : IDisposable
     internal string Describe()
         => $"tab={_stack.GetVisibleChildName()} name=\"{_hub.DisplayName}\" address={_hub.PrimaryAddress} saved={_hub.IsSavedContact} loading={_hub.IsLoading} "
             + $"gathering={_hub.IsGathering} lines={_hub.ContactLines.Count} messages={_hub.Messages.Count} files={_hub.Files.Count} "
-            + $"meetings={_hub.Meetings.Count} more={_hub.HasMoreToSearch} status=\"{_hub.GatherStatusText}\"";
+            + $"upcoming={_hub.UpcomingMeetings.Count} past={_hub.PastMeetings.Count} more={_hub.HasMoreToSearch} status=\"{_hub.GatherStatusText}\"";
 
     private Gtk.Widget BuildHeader(GtkBinder<PersonHubViewModel> bind)
     {
@@ -139,15 +139,43 @@ internal sealed class PersonHubView : IDisposable
         address.SetEllipsize(Pango.EllipsizeMode.Middle);
         address.SetSelectable(true);
         address.SetFocusable(false);
+        var copy = WinoIcons.Button(WinoIconGlyph.Copy, Translator.PersonHub_CopyValue, 12);
+        copy.SetValign(Gtk.Align.Center);
+        _scope.Own(GtkSignals.OnClicked(copy, () => _hub.CopyAddressCommand.Execute(null)));
+        var addressRow = Gtk.Box.New(Gtk.Orientation.Horizontal, 2);
+        addressRow.Append(address);
+        addressRow.Append(copy);
         var text = Gtk.Box.New(Gtk.Orientation.Vertical, 2);
         text.SetHexpand(true);
         text.SetValign(Gtk.Align.Center);
         text.Append(name);
+        text.Append(addressRow);
         text.Append(secondary);
-        text.Append(address);
-        var header = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);
-        header.Append(_picture.Root);
-        header.Append(text);
+
+        var sendMail = WinoIcons.Button(WinoIconGlyph.Mail, Translator.ContactAction_SendMail, 14);
+        bind.BindCommand(sendMail, _hub.SendMailCommand);
+        var openInContacts = WinoIcons.Button(WinoIconGlyph.ContactCard, Translator.PersonHub_OpenInContacts, 14);
+        bind.BindCommand(openInContacts, _hub.OpenInContactsCommand);
+        var addToContacts = WinoIcons.Button(WinoIconGlyph.PersonAdd, Translator.PersonHub_AddToContacts, 14);
+        bind.BindCommand(addToContacts, _hub.AddToContactsCommand);
+        bind.Bind(nameof(PersonHubViewModel.IsSavedContact), static vm => vm.IsSavedContact, saved =>
+        {
+            openInContacts.SetVisible(saved);
+            addToContacts.SetVisible(!saved);
+        });
+        var actions = Gtk.Box.New(Gtk.Orientation.Horizontal, 2);
+        actions.SetValign(Gtk.Align.Start);
+        actions.Append(sendMail);
+        actions.Append(openInContacts);
+        actions.Append(addToContacts);
+
+        var identity = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);
+        identity.SetHexpand(true);
+        identity.Append(_picture.Root);
+        identity.Append(text);
+        var header = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+        header.Append(identity);
+        header.Append(actions);
 
         bind.BindAny(static vm => (vm.DisplayName, vm.PrimaryAddress), value =>
         {
@@ -155,10 +183,11 @@ internal sealed class PersonHubView : IDisposable
             name.SetText(display ?? string.Empty);
             name.SetTooltipText(display);
             address.SetText(value.PrimaryAddress ?? string.Empty);
-            address.SetVisible(!string.IsNullOrEmpty(value.PrimaryAddress) && !string.Equals(display, value.PrimaryAddress, StringComparison.OrdinalIgnoreCase));
+            addressRow.SetVisible(!string.IsNullOrEmpty(value.PrimaryAddress));
+            WinoA11y.LabelWithTooltip(copy, string.Format(Translator.PersonHub_CopyValue, value.PrimaryAddress ?? string.Empty));
             _picture.SetIdentity(display, value.PrimaryAddress);
             _picture.Picture = _pictures.Get(value.PrimaryAddress);
-            WinoA11y.Label(header, string.IsNullOrEmpty(value.PrimaryAddress) ? display : $"{display}, {value.PrimaryAddress}");
+            WinoA11y.Label(identity, string.IsNullOrEmpty(value.PrimaryAddress) ? display : $"{display}, {value.PrimaryAddress}");
         });
         bind.Bind(nameof(PersonHubViewModel.SecondaryLine), static vm => vm.SecondaryLine, line =>
         {
@@ -179,12 +208,9 @@ internal sealed class PersonHubView : IDisposable
 
         if (_mode == PersonHubViewMode.Popover)
         {
-            var contactTitle = PersonHubRows.SectionTitle(Translator.PersonHub_ContactSection);
             var lines = _scope.Own(new PersonHubRowList<PersonHubContactLineViewModel>(_hub.ContactLines,
                 (line, scope) => PersonHubRows.ContactLine(_hub, line, scope), _dispatcher, _error, 2));
-            column.Append(contactTitle);
             column.Append(lines.Root);
-            bind.BindVisible(contactTitle, nameof(PersonHubViewModel.HasContactLines), static vm => vm.HasContactLines);
             bind.BindVisible(lines.Root, nameof(PersonHubViewModel.HasContactLines), static vm => vm.HasContactLines);
         }
 
@@ -226,51 +252,23 @@ internal sealed class PersonHubView : IDisposable
             allFiles.SetVisible(value.Count > 5 || value.IsGathering);
         });
 
-        var meetingsTitle = PersonHubRows.SectionTitle(Translator.PersonHub_Meetings);
-        var meetings = _scope.Own(new PersonHubRowList<PersonHubMeetingRowViewModel>(_hub.Meetings,
+        var upcomingTitle = PersonHubRows.SectionTitle(Translator.PersonHub_MeetingsUpcoming);
+        var upcoming = _scope.Own(new PersonHubRowList<PersonHubMeetingRowViewModel>(_hub.UpcomingMeetings,
             (meeting, scope) => PersonHubRows.Meeting(_hub, meeting, scope), _dispatcher, _error));
-        column.Append(meetingsTitle);
-        column.Append(meetings.Root);
-        bind.BindVisible(meetingsTitle, nameof(PersonHubViewModel.HasMeetings), static vm => vm.HasMeetings);
-        bind.BindVisible(meetings.Root, nameof(PersonHubViewModel.HasMeetings), static vm => vm.HasMeetings);
+        column.Append(upcomingTitle);
+        column.Append(upcoming.Root);
+        bind.BindVisible(upcomingTitle, nameof(PersonHubViewModel.HasUpcomingMeetings), static vm => vm.HasUpcomingMeetings);
+        bind.BindVisible(upcoming.Root, nameof(PersonHubViewModel.HasUpcomingMeetings), static vm => vm.HasUpcomingMeetings);
 
-        if (_mode == PersonHubViewMode.Popover) column.Append(BuildActions(bind));
+        var pastTitle = PersonHubRows.SectionTitle(Translator.PersonHub_MeetingsPast);
+        var past = _scope.Own(new PersonHubRowList<PersonHubMeetingRowViewModel>(_hub.PastMeetings,
+            (meeting, scope) => PersonHubRows.Meeting(_hub, meeting, scope), _dispatcher, _error));
+        column.Append(pastTitle);
+        column.Append(past.Root);
+        bind.BindVisible(pastTitle, nameof(PersonHubViewModel.HasPastMeetings), static vm => vm.HasPastMeetings);
+        bind.BindVisible(past.Root, nameof(PersonHubViewModel.HasPastMeetings), static vm => vm.HasPastMeetings);
 
         return Scroll(column, EmbeddedListHeight);
-    }
-
-    private Gtk.Widget BuildActions(GtkBinder<PersonHubViewModel> bind)
-    {
-        var sendMail = Gtk.Button.New();
-        sendMail.SetChild(WinoIcons.ButtonContent(WinoIconGlyph.Mail, Translator.ContactAction_SendMail, 14));
-        sendMail.AddCssClass("suggested-action");
-        WinoA11y.Label(sendMail, Translator.ContactAction_SendMail);
-        bind.BindCommand(sendMail, _hub.SendMailCommand);
-
-        var openInContacts = Gtk.Button.New();
-        openInContacts.SetChild(WinoIcons.ButtonContent(WinoIconGlyph.ContactCard, Translator.PersonHub_OpenInContacts, 14));
-        WinoA11y.Label(openInContacts, Translator.PersonHub_OpenInContacts);
-        bind.BindCommand(openInContacts, _hub.OpenInContactsCommand);
-
-        var addToContacts = Gtk.Button.New();
-        addToContacts.SetChild(WinoIcons.ButtonContent(WinoIconGlyph.PersonAdd, Translator.PersonHub_AddToContacts, 14));
-        WinoA11y.Label(addToContacts, Translator.PersonHub_AddToContacts);
-        bind.BindCommand(addToContacts, _hub.AddToContactsCommand);
-
-        bind.Bind(nameof(PersonHubViewModel.IsSavedContact), static vm => vm.IsSavedContact, saved =>
-        {
-            openInContacts.SetVisible(saved);
-            addToContacts.SetVisible(!saved);
-        });
-
-        var actions = Adw.WrapBox.New();
-        actions.SetChildSpacing(6);
-        actions.SetLineSpacing(6);
-        actions.SetMarginTop(10);
-        actions.Append(sendMail);
-        actions.Append(openInContacts);
-        actions.Append(addToContacts);
-        return actions;
     }
 
     private Gtk.Widget BuildMessages(GtkBinder<PersonHubViewModel> bind)

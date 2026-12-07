@@ -103,7 +103,8 @@ internal static class PersonHubDebugActions
         foreach (var line in hub.ContactLines) text.AppendLine($"line {line.Kind} '{line.Value}' copy='{line.CopyActionText}'");
         foreach (var message in hub.Messages) text.AppendLine($"message '{message.SenderName}' '{message.Subject}' {message.DateText} fromPerson={message.IsFromPerson} attachments={message.HasAttachments} account='{message.AccountName}'");
         foreach (var file in hub.Files) text.AppendLine($"file '{file.FileName}' {file.ReadableSize} '{file.MailSubject}' ext={file.FileExtensionLabel} busy={file.IsBusy}");
-        foreach (var meeting in hub.Meetings) text.AppendLine($"meeting '{meeting.Title}' {meeting.WhenText} organizer={meeting.IsPersonOrganizer}");
+        foreach (var meeting in hub.UpcomingMeetings) text.AppendLine($"upcoming '{meeting.Title}' {meeting.WhenText} organizer={meeting.IsPersonOrganizer}");
+        foreach (var meeting in hub.PastMeetings) text.AppendLine($"past '{meeting.Title}' {meeting.WhenText} organizer={meeting.IsPersonOrganizer}");
         text.AppendLine($"recentMessages={hub.RecentMessages.Count} recentFiles={hub.RecentFiles.Count} pending={hub.PendingCount} processed={hub.ProcessedCount} tab={hub.SelectedTab}");
         return text.ToString();
     }

@@ -52,40 +52,34 @@ internal static class PersonHubRows
         return row;
     }
 
-    /// <param name="full">The Messages tab: the preview line too.</param>
+    /// <param name="full">The Messages tab: one line of preview under the subject instead of the sender.</param>
     public static Gtk.Widget Message(PersonHubViewModel hub, PersonHubMessageRowViewModel message, BindingScope scope, IDispatcher dispatcher,
         Action<Exception> error, bool full)
     {
-        var sender = Gtk.Label.New(message.SenderName);
-        sender.SetXalign(0);
-        sender.SetHexpand(true);
-        sender.SetEllipsize(Pango.EllipsizeMode.End);
+        var subject = Gtk.Label.New(string.IsNullOrWhiteSpace(message.Subject) ? Translator.MailItemNoSubject : message.Subject);
+        subject.SetXalign(0);
+        subject.SetHexpand(true);
+        subject.SetEllipsize(Pango.EllipsizeMode.End);
         var attachment = WinoIcons.Label(WinoIconGlyph.Attachment, 12);
         attachment.AddCssClass("dim-label");
         attachment.SetVisible(message.HasAttachments);
         var date = Caption(message.DateText);
         date.SetXalign(1);
         var top = Gtk.Box.New(Gtk.Orientation.Horizontal, 6);
-        top.Append(sender);
+        top.Append(subject);
         top.Append(attachment);
         top.Append(date);
 
-        var subject = Gtk.Label.New(message.Subject);
-        subject.SetXalign(0);
-        subject.SetEllipsize(Pango.EllipsizeMode.End);
-
         var column = Gtk.Box.New(Gtk.Orientation.Vertical, 1);
         column.Append(top);
-        column.Append(subject);
-        if (full && !string.IsNullOrWhiteSpace(message.PreviewText))
+        var second = full ? message.PreviewText.ReplaceLineEndings(" ").Trim() : message.SenderName;
+        if (!string.IsNullOrWhiteSpace(second))
         {
-            var preview = Caption(message.PreviewText.ReplaceLineEndings(" "));
-            preview.SetEllipsize(Pango.EllipsizeMode.End);
-            column.Append(preview);
+            var line = Caption(second);
+            line.SetSingleLineMode(true);
+            line.SetEllipsize(Pango.EllipsizeMode.End);
+            column.Append(line);
         }
-        var account = Caption(message.AccountName);
-        account.SetEllipsize(Pango.EllipsizeMode.End);
-        column.Append(account);
 
         var button = Gtk.Button.New();
         button.AddCssClass("flat");
@@ -97,11 +91,9 @@ internal static class PersonHubRows
         var bind = new GtkBinder<PersonHubMessageRowViewModel>(message, scope, dispatcher, error);
         bind.Bind(nameof(PersonHubMessageRowViewModel.IsRead), static row => row.IsRead, read =>
         {
-            if (read) sender.RemoveCssClass("heading");
-            else sender.AddCssClass("heading");
+            if (read) subject.RemoveCssClass("heading");
+            else subject.AddCssClass("heading");
         });
-        bind.For(hub).Bind(nameof(PersonHubViewModel.ShowAccountNames), static vm => vm.ShowAccountNames,
-            show => account.SetVisible(show && !string.IsNullOrEmpty(message.AccountName)));
         return button;
     }
 
@@ -121,7 +113,7 @@ internal static class PersonHubRows
             badge.SetValign(Gtk.Align.Center);
             top.Append(badge);
         }
-        var when = Caption($"{meeting.GroupTitle} · {meeting.WhenText}");
+        var when = Caption(meeting.WhenText);
         when.SetEllipsize(Pango.EllipsizeMode.End);
         var column = Gtk.Box.New(Gtk.Orientation.Vertical, 1);
         column.Append(top);
@@ -248,6 +240,8 @@ internal sealed class PersonHubFileRow : IWinoCell<PersonHubFileRowViewModel>
         _name.SetTooltipText(file.FileName);
         _details.SetText($"{file.ReadableSize} · {file.DateText}");
         var source = string.Format(Translator.PersonHub_FileFromMail, string.IsNullOrWhiteSpace(file.MailSubject) ? Translator.MailItemNoSubject : file.MailSubject);
+        _source.SetText(source);
+        _source.SetTooltipText(source);
         WinoA11y.Label(_root, $"{file.FileName}, {file.ReadableSize}, {file.DateText}");
         WinoA11y.LabelWithTooltip(_open, $"{Translator.Buttons_Open} {file.FileName}");
         WinoA11y.LabelWithTooltip(_save, $"{Translator.Buttons_Save} {file.FileName}");
@@ -263,12 +257,6 @@ internal sealed class PersonHubFileRow : IWinoCell<PersonHubFileRowViewModel>
             _busy.SetVisible(busy);
             _open.SetSensitive(!busy);
             _save.SetSensitive(!busy);
-        });
-        bind.For(_hub).Bind(nameof(PersonHubViewModel.ShowAccountNames), static vm => vm.ShowAccountNames, show =>
-        {
-            var text = show && !string.IsNullOrEmpty(file.AccountName) ? $"{source} · {file.AccountName}" : source;
-            _source.SetText(text);
-            _source.SetTooltipText(text);
         });
     }
 
