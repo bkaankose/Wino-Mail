@@ -72,7 +72,10 @@
                     Style="{StaticResource PersonHubRowButtonStyle}"
                     Tag="{x:Bind Value}"
                     ToolTipService.ToolTip="{x:Bind CopyActionText}">
-                    <local:WinoFontIcon FontSize="14" Icon="Copy" />
+                    <local:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="14"
+                        Icon="Copy" />
                 </Button>
             </Grid>
         </DataTemplate>
@@ -137,6 +140,7 @@
                     Orientation="Horizontal"
                     Spacing="6">
                     <local:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Icon="Attachment"
@@ -192,6 +196,7 @@
                     Orientation="Horizontal"
                     Spacing="6">
                     <local:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Icon="Attachment"
@@ -316,7 +321,10 @@
                             Style="{StaticResource PersonHubRowButtonStyle}"
                             Tag="{x:Bind}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Open}">
-                            <local:WinoFontIcon FontSize="14" Icon="Open" />
+                            <local:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Icon="Open" />
                         </Button>
                         <Button
                             AutomationProperties.AutomationId="PersonHubSaveFile"
@@ -325,7 +333,10 @@
                             Style="{StaticResource PersonHubRowButtonStyle}"
                             Tag="{x:Bind}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Save}">
-                            <local:WinoFontIcon FontSize="14" Icon="ArrowDownload" />
+                            <local:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Icon="ArrowDownload" />
                         </Button>
                         <Button
                             AutomationProperties.AutomationId="PersonHubOpenFileMessage"
@@ -334,7 +345,10 @@
                             Style="{StaticResource PersonHubRowButtonStyle}"
                             Tag="{x:Bind}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.PersonHub_OpenSourceMail}">
-                            <local:WinoFontIcon FontSize="14" Icon="Mail" />
+                            <local:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Icon="Mail" />
                         </Button>
                     </StackPanel>
                 </Grid>
@@ -403,7 +417,10 @@
                             Style="{StaticResource PersonHubRowButtonStyle}"
                             Tag="{x:Bind}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Open}">
-                            <local:WinoFontIcon FontSize="14" Icon="Open" />
+                            <local:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Icon="Open" />
                         </Button>
                         <Button
                             AutomationProperties.AutomationId="PersonHubSaveFile"
@@ -412,7 +429,10 @@
                             Style="{StaticResource PersonHubRowButtonStyle}"
                             Tag="{x:Bind}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Save}">
-                            <local:WinoFontIcon FontSize="14" Icon="ArrowDownload" />
+                            <local:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Icon="ArrowDownload" />
                         </Button>
                         <Button
                             AutomationProperties.AutomationId="PersonHubOpenFileMessage"
@@ -421,7 +441,10 @@
                             Style="{StaticResource PersonHubRowButtonStyle}"
                             Tag="{x:Bind}"
                             ToolTipService.ToolTip="{x:Bind domain:Translator.PersonHub_OpenSourceMail}">
-                            <local:WinoFontIcon FontSize="14" Icon="Mail" />
+                            <local:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Icon="Mail" />
                         </Button>
                     </StackPanel>
                 </Grid>

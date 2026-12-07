@@ -530,8 +530,8 @@
                                         Padding="-1,2"
                                         AutomationProperties.AutomationId="XBindHelpersXamlHelpersGetMailAddressAutomationNameDomainTranslatorComposerFromViewModelFromNameViewModelFromAddressModeOneWay"
                                         AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetMailAddressAutomationName(domain:Translator.ComposerFrom, ViewModel.FromName, ViewModel.FromAddress), Mode=OneWay}"
-                                        Command="{x:Bind ViewModel.CopyClipboardCommand}"
-                                        CommandParameter="{x:Bind ViewModel.FromAddress, Mode=OneWay}"
+                                        Click="SenderClicked"
+                                        ContextRequested="SenderContextRequested"
                                         FontWeight="SemiBold">
                                         <Grid>
                                             <TextBlock Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ViewModel.FromName), Mode=OneWay}">

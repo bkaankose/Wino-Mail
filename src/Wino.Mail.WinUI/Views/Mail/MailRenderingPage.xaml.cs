@@ -734,6 +734,32 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         ShowPersonHub(anchor);
     }
 
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    private void SenderClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement anchor)
+            ShowSenderPersonHub(anchor);
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    private void SenderContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (sender is not FrameworkElement anchor)
+            return;
+
+        args.Handled = true;
+        ShowSenderPersonHub(anchor);
+    }
+
+    private void ShowSenderPersonHub(FrameworkElement anchor)
+    {
+        // TODO: Popped out windows don't have xaml root assigned properly, therefore ShowAt will fail.
+        if (_isPoppedOut || string.IsNullOrWhiteSpace(ViewModel.FromAddress))
+            return;
+
+        PersonHubFlyout.ShowFor(anchor, ViewModel.FromAddress, ViewModel.FromName, null, ViewModel.CurrentMailAccountId);
+    }
+
     private void ShowPersonHub(FrameworkElement anchor)
     {
         // TODO: Popped out windows don't have xaml root assigned properly, therefore ShowAt will fail.
