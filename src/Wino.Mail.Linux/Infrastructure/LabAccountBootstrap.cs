@@ -32,6 +32,10 @@ internal static class LabAccountBootstrap
             return;
         }
 
+        // The welcome page creates the protection key when setup starts; this path skips that page.
+        if (!await services.GetRequiredService<Wino.Platform.Linux.Security.LinuxProtectionKeySetup>().EnsureKeyAsync())
+            throw new InvalidOperationException("The keyring did not store the protection key.");
+
         var plan = BuildPlan(lease);
         var runner = services.GetRequiredService<IAccountSetupRunner>();
         var dialogs = services.GetRequiredService<IMailDialogService>();

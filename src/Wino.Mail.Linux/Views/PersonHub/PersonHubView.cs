@@ -78,7 +78,6 @@ internal sealed class PersonHubView : IDisposable
         _stack.AddTitled(BuildOverview(bind), TabNames[0], Translator.PersonHub_TabOverview);
         _stack.AddTitled(BuildMessages(bind), TabNames[1], Translator.PersonHub_TabMessages);
         _stack.AddTitled(BuildFiles(bind), TabNames[2], Translator.PersonHub_TabFiles);
-        if (mode == PersonHubViewMode.Popover) _stack.SetSizeRequest(-1, PopoverHeight);
 
         var switcher = Adw.InlineViewSwitcher.New();
         switcher.SetStack(_stack);
@@ -328,12 +327,7 @@ internal sealed class PersonHubView : IDisposable
         var scroller = Gtk.ScrolledWindow.New();
         scroller.SetPolicy(Gtk.PolicyType.Never, Gtk.PolicyType.Automatic);
         scroller.SetChild(list);
-        if (_mode == PersonHubViewMode.Popover) scroller.SetVexpand(true);
-        else
-        {
-            scroller.SetPropagateNaturalHeight(true);
-            scroller.SetMaxContentHeight(EmbeddedListHeight);
-        }
+        LimitHeight(scroller);
 
         var empty = Empty(bind, nameof(PersonHubViewModel.FilesEmptyText), static vm => vm.FilesEmptyText);
         var older = Gtk.Button.New();
@@ -399,12 +393,21 @@ internal sealed class PersonHubView : IDisposable
         var scroller = Gtk.ScrolledWindow.New();
         scroller.SetPolicy(Gtk.PolicyType.Never, Gtk.PolicyType.Automatic);
         scroller.SetChild(content);
-        if (_mode == PersonHubViewMode.Popover) scroller.SetVexpand(true);
-        else
-        {
-            scroller.SetPropagateNaturalHeight(true);
-            scroller.SetMaxContentHeight(embeddedMaximum);
-        }
+        LimitHeight(scroller, embeddedMaximum);
         return scroller;
+    }
+
+    // The popover asks for PopoverHeight but may shrink to what the screen leaves around its anchor: a fixed minimum
+    // taller than that space makes the compositor dismiss the popup the moment it opens (rows low in the mail list).
+    private void LimitHeight(Gtk.ScrolledWindow scroller, int embeddedMaximum = EmbeddedListHeight)
+    {
+        scroller.SetPropagateNaturalHeight(true);
+        if (_mode == PersonHubViewMode.Popover)
+        {
+            scroller.SetVexpand(true);
+            scroller.SetMinContentHeight(-1);
+            scroller.SetMaxContentHeight(PopoverHeight);
+        }
+        else scroller.SetMaxContentHeight(embeddedMaximum);
     }
 }

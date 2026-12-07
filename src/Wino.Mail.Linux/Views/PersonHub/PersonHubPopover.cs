@@ -49,7 +49,7 @@ internal sealed class PersonHubPopover : IDisposable
             previous.Popdown();
             Teardown(previous);
         }
-        if (view.Root.GetParent() is Gtk.Popover owner) owner.SetChild(null);
+        HostOf(view.Root)?.SetChild(null);
 
         var popover = Gtk.Popover.New();
         popover.AddCssClass("wino-person-hub-popover");
@@ -68,6 +68,9 @@ internal sealed class PersonHubPopover : IDisposable
             });
         }
         _popover = popover;
+#if DEBUG
+        DebugLast = new WeakReference<PersonHubPopover>(this);
+#endif
         _subscriptions.Add(GtkSignals.Connect<Gtk.Popover>(h => popover.OnClosed += h, h => popover.OnClosed -= h, (_, _) => Teardown(popover)));
 
         Observe(viewModel.LoadAsync(address, name, contact, accountId));
@@ -93,6 +96,13 @@ internal sealed class PersonHubPopover : IDisposable
     }
 
     internal string Describe() => $"shown={IsShown} {(_view?.Describe() ?? "view=none")}";
+
+#if DEBUG
+    /// <summary>The popover that showed last, for <c>debug-person-hub</c>.</summary>
+    internal static WeakReference<PersonHubPopover>? DebugLast { get; private set; }
+
+    internal Gtk.Popover? DebugPopover => _popover;
+#endif
 
     private bool EnsureView()
     {
@@ -126,9 +136,19 @@ internal sealed class PersonHubPopover : IDisposable
         // GTK still uses the popover after its closed signal; it leaves its anchor one main-loop turn later.
         MainLoop.Post(() =>
         {
-            if (_view is { } view && ReferenceEquals(view.Root.GetParent(), popover)) popover.SetChild(null);
+            if (_view is { } view && ReferenceEquals(HostOf(view.Root), popover)) popover.SetChild(null);
             popover.Unparent();
         });
+    }
+
+    // A popover parents its child to an internal contents widget, so the view's parent is never the popover itself.
+    private static Gtk.Popover? HostOf(Gtk.Widget root)
+    {
+        for (var parent = root.GetParent(); parent is not null; parent = parent.GetParent())
+        {
+            if (parent is Gtk.Popover popover) return popover;
+        }
+        return null;
     }
 
     private async void Observe(Task task)

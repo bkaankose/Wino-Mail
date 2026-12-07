@@ -47,6 +47,10 @@ internal sealed partial class ContactsPageView
 
     internal AccountContactViewModel? DetailContact => _detailContact;
 
+#if DEBUG
+    internal PersonHub.PersonHubView? DebugDetailHub => _detailHubView;
+#endif
+
     partial void BuildDetail(Adw.Bin host)
     {
         var empty = host.GetChild();

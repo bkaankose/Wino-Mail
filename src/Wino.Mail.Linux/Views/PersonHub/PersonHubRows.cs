@@ -251,6 +251,7 @@ internal sealed class PersonHubFileRow : IWinoCell<PersonHubFileRowViewModel>
         WinoA11y.Label(_root, $"{file.FileName}, {file.ReadableSize}, {file.DateText}");
         WinoA11y.LabelWithTooltip(_open, $"{Translator.Buttons_Open} {file.FileName}");
         WinoA11y.LabelWithTooltip(_save, $"{Translator.Buttons_Save} {file.FileName}");
+        WinoA11y.Label(_openMail, $"{Translator.PersonHub_OpenSourceMail}, {file.FileName}");
 
         scope.Own(GtkSignals.OnClicked(_open, () => _hub.OpenFileCommand.Execute(file)));
         scope.Own(GtkSignals.OnClicked(_save, () => _hub.SaveFileCommand.Execute(file)));
