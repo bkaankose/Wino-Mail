@@ -6,10 +6,11 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). -->
-    <WinoRendererVersion>0.1.0-preview.12</WinoRendererVersion>
+    <WinoRendererVersion>0.1.0-preview.13</WinoRendererVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Wino.Tuval" Version="$(WinoRendererVersion)" />
+    <PackageVersion Include="Wino.Tuval.Mime" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.Windows" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.Android" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.iOS" Version="$(WinoRendererVersion)" />

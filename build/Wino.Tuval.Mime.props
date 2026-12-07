@@ -1,0 +1,10 @@
+<Project>
+  <!-- The renderer's engine-free MIME layer (attachment rules): what Wino.Services references. Import it once. -->
+  <Import Project="Wino.Tuval.Root.props" Condition="'$(WinoRendererRootImported)' != 'true'" />
+  <ItemGroup Condition="'$(WinoRendererSource)' == 'Package'">
+    <PackageReference Include="Wino.Tuval.Mime" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WinoRendererDirectory)' != ''">
+    <ProjectReference Include="$(WinoRendererDirectory)src\Wino.Tuval.Mime.Structure\Wino.Tuval.Mime.Structure.csproj" />
+  </ItemGroup>
+</Project>

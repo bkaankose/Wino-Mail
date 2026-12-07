@@ -42,4 +42,5 @@
 		<EmbeddedResource Include="Security\Keys\intelligence-public.pem" />
 		<EmbeddedResource Include="Configuration\known-imap-providers.json" />
 	</ItemGroup>
+	<Import Project="..\..\build\Wino.Tuval.Mime.props" />
 </Project>
