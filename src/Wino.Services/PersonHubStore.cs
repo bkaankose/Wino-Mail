@@ -45,7 +45,8 @@ public sealed class PersonHubStore : BaseDatabaseService, IPersonHubStore
                  WITH person AS (
                    SELECT DISTINCT p.ThreadId AS ThreadId, pf.MailAccountId AS AccountId
                    FROM MailCopy p JOIN MailItemFolder pf ON pf.Id = p.FolderId
-                   WHERE p.FromAddress COLLATE NOCASE IN ({placeholders}) AND p.ThreadId IS NOT NULL AND p.ThreadId <> '')
+                   WHERE p.FromAddress COLLATE NOCASE IN ({placeholders}) AND p.ThreadId IS NOT NULL AND p.ThreadId <> ''
+                     AND p.IsDraft = 0 AND pf.SpecialFolderType NOT IN ({(int)SpecialFolderType.Deleted}, {(int)SpecialFolderType.Junk}))
                  SELECT m.UniqueId, m.Id, m.FolderId, m.FileId, m.ThreadId, m.Subject, m.PreviewText, m.FromName, m.FromAddress,
                         m.CreationDate, m.IsRead, m.HasAttachments, f.MailAccountId AS AccountId, f.SpecialFolderType,
                         s.AttachmentCount AS IndexedAttachmentCount
