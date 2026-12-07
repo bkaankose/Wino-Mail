@@ -401,8 +401,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Reading pane and reader
 - **What:** Shows the open message. It includes:
-  - Sender and recipients ("You" for mail sent to any of your aliases).
-  - Attachments, with "Show all attachments" and "Save all attachments".
+  - Sender and recipients ("You" for mail sent to any of your aliases). Clicking a name opens the person hub (see "Person hub").
+  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not.
   - "Unsubscribe".
   - A Junk banner ("This message is in Junk.").
   - Light or dark message view ("Dark" / "Light").
@@ -410,6 +410,19 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** All platforms: open a message.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.cs`
+
+### Person hub
+- **What:** Everything with one person, gathered when you open it, never while a message is shown. Three tabs:
+  - "Overview": the person's addresses (and phones and postal addresses of a saved contact), each with copy, the latest messages and files, and "Meetings" ("Upcoming" and "Recent", with an "Organizer" badge). Actions: "Send mail", "Open in People" for a saved contact or "Add to contacts".
+  - "Messages": the last 20 messages from the person, and the other messages in conversations they wrote in, from all accounts (the account shows when there are several).
+  - "Files": the files the person sent, with "Open", "Save" and "Open message". Messages whose content is not on the device yet are downloaded, newest first, up to 30 at a time ("Checking mail for files (n of m)…"); "Look in older mail" continues. Closing the hub does not stop the search, and opening it again shows where it is.
+- **Where:**
+  - All platforms: click or tap a sender or recipient in an open message.
+  - "Show person" in the mail list's item menu (iPhone, iPad and Android: the More menu), in a recipient's menu in the composer, and on an event's attendees and organizer.
+  - People: Windows and Linux show the hub's tabs in the contact's details; macOS, iPhone, iPad and Android have a "Show person" button there.
+  - Windows, macOS and Linux: a flyout or popover. iPad: a popover. iPhone: a sheet. Android: a bottom sheet.
+- **Needs:** Nothing. Files come from messages from that person; downloading needs a connection.
+- **Code:** `src/Wino.Core/Services/PersonHubService.cs`, `src/Wino.Mail.ViewModels/PersonHubViewModel.cs`, `src/Wino.Services/MailAttachmentIndexService.cs`, `src/Wino.Mail.WinUI/Controls/PersonHubPanel.xaml`, `src/Wino.Mail.MacOS/Views/Contacts/PersonHubViewController.cs`, `src/Wino.Mail.UIKit/Views/Mail/PersonHubViewController.cs`, `src/Wino.Mail.Android/Views/PersonHub/PersonHubBottomSheet.cs`, `src/Wino.Mail.Linux/Views/PersonHub/PersonHubView.cs`
 
 ### Reader actions
 - **What:** Choose and reorder the buttons above an open message. Unchecked actions move to the More menu.
