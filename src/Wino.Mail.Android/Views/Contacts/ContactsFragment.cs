@@ -5,6 +5,7 @@ using Android.Views;
 using Android.Widget;
 using AndroidX.RecyclerView.Widget;
 using AndroidX.SwipeRefreshLayout.Widget;
+using CommunityToolkit.Mvvm.Messaging;
 using Google.Android.Material.AppBar;
 using Google.Android.Material.Chip;
 using Google.Android.Material.FloatingActionButton;
@@ -14,6 +15,8 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.Client.Navigation;
+using Wino.Core.Domain.Models.Contacts;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.Android.Views.Shell;
 using Wino.Mail.Controls.Android.Common;
@@ -55,6 +58,8 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
     private IReadOnlyList<AccountContactViewModel>? _searchResults;
     private CancellationTokenSource? _searchCancellation;
     private bool _reloadScheduled;
+    // A contact shown from elsewhere (the person hub) opens its card once selected, as a tap does.
+    private bool _showRequested;
 
     protected override int LayoutResource => Resource.Layout.fragment_contacts;
 
@@ -106,8 +111,13 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
             if (_searchBar is not null) _searchBar.Hint = $"{Translator.SearchBar_SearchIn} {filter?.Name ?? Translator.ContactsPage_Title}";
             ScheduleChips();
         });
+        WeakReferenceMessenger.Default.Register<ContactsFragment, ContactShowRequested>(this, static (fragment, _) => fragment._showRequested = true);
+        Bindings.Own(new ActionDisposable(() => WeakReferenceMessenger.Default.Unregister<ContactShowRequested>(this)));
         Bind(viewModel, dispatcher, nameof(ContactsPageViewModel.SelectedContact), static vm => vm.SelectedContact, contact =>
-            _adapter?.SetSelected(Chrome?.WidthClass is WindowWidthClass.Compact or null ? null : contact?.Id));
+        {
+            _adapter?.SetSelected(Chrome?.WidthClass is WindowWidthClass.Compact or null ? null : contact?.Id);
+            if (contact is not null && TakeShowRequest(contact)) _list?.PostDelayed(() => OpenShownContact(contact), ShownContactDelayMs);
+        });
         Bind(viewModel, dispatcher, nameof(ContactsPageViewModel.IsLoading), static vm => vm.IsLoading, _ => UpdateState());
         Bind(viewModel, dispatcher, nameof(ContactsPageViewModel.IsEmpty), static vm => vm.IsEmpty, _ => UpdateState());
         Bind(viewModel, dispatcher, nameof(ContactsPageViewModel.IsSynchronizationSupported), static vm => vm.IsSynchronizationSupported, supported =>
@@ -382,6 +392,34 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
     }
 
     // ---- Open, menu ----
+
+    // Switching to People replaces the shell content and drops the open detail after the selection arrives, so the card
+    // opens once that switch has settled.
+    private const int ShownContactDelayMs = 300;
+    private const string ShownParameterKey = "contacts.shownParameter";
+
+    private void OpenShownContact(AccountContactViewModel contact)
+    {
+        if (ViewModel is not { } viewModel || _navigation is not { } navigation || !ReferenceEquals(viewModel.SelectedContact, contact)) return;
+        if (navigation.CurrentDetailKey == CardKey) return;
+        PeopleViews.Observe(navigation.ShowDetailAsync(CardKey, static () => new ContactCardFragment()), ReportError);
+    }
+
+    private bool TakeShowRequest(AccountContactViewModel contact)
+    {
+        // Kept on the entry: popping the card recreates this fragment, which must not open the card again.
+        if (Entry is { Parameter: ContactShowNavigationParameter show } entry && show.ContactId == contact.Id
+            && !(entry.State.TryGetValue(ShownParameterKey, out var handled) && ReferenceEquals(handled, show)))
+        {
+            entry.State[ShownParameterKey] = show;
+            _showRequested = false;
+            return true;
+        }
+
+        if (!_showRequested) return false;
+        _showRequested = false;
+        return true;
+    }
 
     private void Open(AccountContactViewModel contact)
     {
