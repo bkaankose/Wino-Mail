@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The person hub sheet (PersonHubBottomSheet). -->
+<resources>
+  <dimen name="wino_person_hub_avatar">56dp</dimen>
+  <dimen name="wino_person_hub_spinner">20dp</dimen>
+  <dimen name="wino_person_hub_row_padding_vertical">10dp</dimen>
+  <dimen name="wino_person_hub_row_min_height">56dp</dimen>
+  <dimen name="wino_person_hub_icon_button">40dp</dimen>
+  <dimen name="wino_person_hub_glyph">18dp</dimen>
+  <dimen name="wino_person_hub_glyph_inline">14dp</dimen>
+  <dimen name="wino_person_hub_badge_radius">4dp</dimen>
+</resources>

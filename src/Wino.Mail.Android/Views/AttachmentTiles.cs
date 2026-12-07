@@ -72,7 +72,7 @@ internal static class AttachmentTiles
         tile.ClipToOutline = true;
     }
 
-    private static void ApplyBadge(Context context, TextView badge, AttachmentViewModelBase attachment)
+    internal static void ApplyBadge(Context context, TextView badge, AttachmentViewModelBase attachment)
     {
         var fill = new GradientDrawable();
         fill.SetCornerRadius(WinoTokens.PxF(context, Resource.Dimension.wino_attachment_badge_radius));

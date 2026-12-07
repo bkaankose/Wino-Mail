@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Android.Infrastructure;
+using Wino.Mail.Android.Views.PersonHub;
 using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.Controls.Core.IntelligenceHeader;
 using Wino.Mail.Controls.Core.IntelligenceTileBar;
@@ -21,8 +22,8 @@ using PopupMenu = AndroidX.AppCompat.Widget.PopupMenu;
 namespace Wino.Mail.Android.Views.Mail;
 
 /// <summary>
-/// The reader header's extras that the Mac and iOS readers bind: Unsubscribe, Copy address on the sender and the
-/// recipients (CopyClipboardCommand), and a small Wino Intelligence card over the shared
+/// The reader header's extras that the Mac and iOS readers bind: Unsubscribe, the person hub on a tap of the sender or
+/// the recipients (<see cref="PersonHubBottomSheet"/>), Copy address on a long press of either (CopyClipboardCommand), and a small Wino Intelligence card over the shared
 /// <see cref="WinoIntelligenceHeaderPresenter"/> (insights, tiles, verification code, processing and summary). The
 /// translation panel of the other readers is not built here. S/MIME indicators stay hidden: the platform capabilities
 /// declare no S/MIME on Android.
@@ -68,11 +69,22 @@ public sealed partial class MailReaderFragment
 
         if (view.FindViewById(Resource.Id.reader_sender_row) is { } senderRow)
         {
+            senderRow.Clickable = true;
+            senderRow.Focusable = true;
+            senderRow.Foreground = AndroidX.Core.Content.ContextCompat.GetDrawable(context, Shell.ShellViews.Ripple(context));
+            senderRow.Click += (_, _) =>
+            {
+                if (ViewModel is { } current) PersonHubBottomSheet.Show(this, current.FromAddress, current.FromName, null, current.CurrentMailAccountId);
+            };
             senderRow.LongClickable = true;
             senderRow.LongClick += (_, _) => ShowCopyMenu(senderRow, [ViewModel?.FromAddress]);
         }
         if (_recipients is not null)
         {
+            _recipients.Clickable = true;
+            _recipients.Focusable = true;
+            _recipients.Foreground = AndroidX.Core.Content.ContextCompat.GetDrawable(context, Shell.ShellViews.Ripple(context));
+            _recipients.Click += (_, _) => ShowRecipientPeople(_recipients);
             _recipients.LongClickable = true;
             _recipients.LongClick += (_, _) =>
             {
@@ -96,6 +108,32 @@ public sealed partial class MailReaderFragment
         popup.MenuItemClick += (_, args) =>
         {
             if (args.Item?.ItemId is int id && id >= 0 && id < distinct.Length) Observe(ViewModel?.CopyClipboardCommand.ExecuteAsync(distinct[id]));
+        };
+        popup.Show();
+    }
+
+    /// <summary>Opens the person hub for the only recipient, or lets the reader pick one of several.</summary>
+    private void ShowRecipientPeople(View anchor)
+    {
+        if (ViewModel is not { } current || anchor.Context is not { } context) return;
+        var people = current.ToItems.Concat(current.CcItems)
+            .Where(static contact => !string.IsNullOrWhiteSpace(contact.Address))
+            .DistinctBy(static contact => contact.Address.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (people.Length == 0) return;
+        var accountId = current.CurrentMailAccountId;
+        if (people.Length == 1)
+        {
+            PersonHubBottomSheet.Show(this, people[0].Address, people[0].Name, people[0].SourceContact, accountId);
+            return;
+        }
+        var popup = new PopupMenu(context, anchor);
+        for (int index = 0; index < people.Length; index++)
+            popup.Menu.Add(0, index, index, people[index].DisplayName);
+        popup.MenuItemClick += (_, args) =>
+        {
+            if (args.Item?.ItemId is int id && id >= 0 && id < people.Length)
+                PersonHubBottomSheet.Show(this, people[id].Address, people[id].Name, people[id].SourceContact, accountId);
         };
         popup.Show();
     }

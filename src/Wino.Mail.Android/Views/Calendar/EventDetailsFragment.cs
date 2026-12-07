@@ -21,6 +21,7 @@ using Wino.Presentation.Android;
 using Wino.Presentation.Bindings;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.Calendar.Data;
+using Wino.Mail.Android.Views.PersonHub;
 
 namespace Wino.Mail.Android.Views.Calendar;
 
@@ -225,6 +226,12 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
                     Text = string.IsNullOrWhiteSpace(attendee.Name) ? attendee.Email : attendee.Name,
                     Supporting = attendee.IsOrganizer ? Translator.CalendarEventDetails_Organizer : CalendarEventDisplay.GetAttendeeStatusText(attendee.AttendenceStatus)
                 };
+                if (!string.IsNullOrWhiteSpace(attendee.Email))
+                {
+                    var person = attendee;
+                    var accountId = item.AssignedCalendar?.MailAccount?.Id;
+                    row.OnTap(() => PersonHubBottomSheet.Show(this, person.Email, person.Name, null, accountId));
+                }
                 _column.AddView(row);
             }
         }

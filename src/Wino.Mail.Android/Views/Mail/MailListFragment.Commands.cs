@@ -14,6 +14,7 @@ using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Android;
 
 using Wino.Mail.Android.Infrastructure;
+using Wino.Mail.Android.Views.PersonHub;
 
 namespace Wino.Mail.Android.Views.Mail;
 
@@ -220,7 +221,8 @@ public sealed partial class MailListFragment
 
     /// <summary>
     /// More, in the Windows context menu's order: the top row's Reply, Reply all and Forward, a divider, the Create
-    /// submenu (Task, Event), Flag, the rest of the shared actions (with the Snooze and Remind me if no reply submenus) and Pin. Archive, Delete and Move stay on the toolbar.
+    /// submenu (Task, Event), Flag, the rest of the shared actions (with the Snooze and Remind me if no reply submenus), Pin, and
+    /// Show person (the person hub) when every selected message has the same sender. Archive, Delete and Move stay on the toolbar.
     /// </summary>
     private void ShowMoreActions(View anchor)
     {
@@ -317,6 +319,15 @@ public sealed partial class MailListFragment
         bool allPinned = selected.All(static item => item.MailCopy.IsPinned);
         Add(popup.Menu, 0, allPinned ? Translator.FolderOperation_Unpin : Translator.FolderOperation_Pin,
             () => Observe(viewModel.ChangePinnedStatusAsync(selected, !allPinned)));
+        if (selected.Select(static mail => mail.MailCopy.FromAddress?.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() is [{ Length: > 0 } fromAddress])
+        {
+            var first = selected[0];
+            Add(popup.Menu, 0, Translator.PersonHub_ShowPerson, () =>
+            {
+                EndSelectionMode();
+                PersonHubBottomSheet.Show(this, fromAddress, first.MailCopy.FromName, null, first.MailCopy.AssignedAccount?.Id);
+            });
+        }
         popup.MenuItemClick += (_, args) => { if (args.Item?.ItemId is int id && actions.TryGetValue(id, out var run)) run(); };
         popup.Show();
     }

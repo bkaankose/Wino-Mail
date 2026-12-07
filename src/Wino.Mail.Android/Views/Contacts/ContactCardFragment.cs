@@ -14,6 +14,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Presentation;
 using Wino.Mail.Android.Infrastructure;
+using Wino.Mail.Android.Views.PersonHub;
 using Wino.Mail.Android.Views.Shell;
 using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.ViewModels;
@@ -27,7 +28,8 @@ namespace Wino.Mail.Android.Views.Contacts;
 /// The contact card (Windows ContactsPage detail pane; Mac and iOS contact cards; tablet board ContactsTablet) over the
 /// shared <see cref="ContactsPageViewModel.SelectedContact"/>. Not a routed page: <see cref="ContactsFragment"/> places it
 /// through <see cref="AndroidNavigationService.ShowDetailAsync"/>, so it covers the shell on compact widths (with Back)
-/// and sits in the reader pane otherwise. It shows the picture, name, job, source and category chips, Send mail and Edit,
+/// and sits in the reader pane otherwise. It shows the picture, name, job, source and category chips, Send mail, Edit and Show person (the person hub sheet with
+/// the contact's messages, files and meetings),
 /// the Windows field sections (Email, Phone, Address, Personal; empty ones left out), Remove from this list on a list
 /// filter, and Edit, Favourite and Delete in the top app bar. It closes when the selection empties.
 /// </summary>
@@ -76,6 +78,18 @@ public sealed class ContactCardFragment : WinoFragment
             edit.Icon = WinoIcons.Drawable(context, WinoIconGlyph.Edit, WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph_small), WinoColors.AccentText(context));
             WinoMaterialAccent.Tint(edit, filled: false);
             edit.Click += (_, _) => Edit();
+        }
+        if (view.FindViewById<MaterialButton>(Resource.Id.contact_card_person) is { } person)
+        {
+            person.Text = Translator.PersonHub_ShowPerson;
+            person.Icon = WinoIcons.Drawable(context, WinoIconGlyph.Person, WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph_small), WinoColors.AccentText(context));
+            WinoMaterialAccent.Tint(person, filled: false);
+            person.Click += (_, _) =>
+            {
+                if (_contact is { } contact)
+                    PersonHubBottomSheet.Show(this, contact.SourceContact.PrimaryEmailAddress, contact.Name, contact.SourceContact,
+                        contact.SourceContact.MailAccountId == Guid.Empty ? null : contact.SourceContact.MailAccountId);
+            };
         }
         if (view.FindViewById<MaterialButton>(Resource.Id.contact_card_remove_from_list) is { } remove)
         {

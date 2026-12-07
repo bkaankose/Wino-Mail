@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The person hub sheet (PersonHubBottomSheet). -->
+<resources>
+  <style name="Widget.Wino.PersonHub.Subheader" parent="">
+    <item name="android:minHeight">@dimen/wino_m3_subheader_height</item>
+    <item name="android:gravity">center_vertical|start</item>
+    <item name="android:paddingStart">@dimen/wino_m3_sheet_title_padding_horizontal</item>
+    <item name="android:paddingEnd">@dimen/wino_m3_sheet_title_padding_horizontal</item>
+    <item name="android:paddingTop">@dimen/wino_space_s</item>
+    <item name="android:textAppearance">@style/TextAppearance.WinoKit.Subheader</item>
+  </style>
+
+  <style name="Widget.Wino.PersonHub.Empty" parent="">
+    <item name="android:paddingStart">@dimen/wino_m3_sheet_title_padding_horizontal</item>
+    <item name="android:paddingEnd">@dimen/wino_m3_sheet_title_padding_horizontal</item>
+    <item name="android:paddingTop">@dimen/wino_space_xs</item>
+    <item name="android:paddingBottom">@dimen/wino_space_xs</item>
+    <item name="android:textAppearance">@style/TextAppearance.WinoKit.BodySecondary</item>
+  </style>
+
+  <style name="Widget.Wino.PersonHub.Row" parent="">
+    <item name="android:minHeight">@dimen/wino_person_hub_row_min_height</item>
+    <item name="android:paddingStart">@dimen/wino_m3_sheet_title_padding_horizontal</item>
+    <item name="android:paddingEnd">@dimen/wino_space_l</item>
+    <item name="android:paddingTop">@dimen/wino_person_hub_row_padding_vertical</item>
+    <item name="android:paddingBottom">@dimen/wino_person_hub_row_padding_vertical</item>
+    <item name="android:background">?attr/selectableItemBackground</item>
+    <item name="android:focusable">true</item>
+    <item name="android:clickable">true</item>
+  </style>
+
+  <style name="Widget.Wino.PersonHub.IconButton" parent="">
+    <item name="android:layout_width">@dimen/wino_person_hub_icon_button</item>
+    <item name="android:layout_height">@dimen/wino_person_hub_icon_button</item>
+    <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    <item name="android:scaleType">center</item>
+  </style>
+</resources>

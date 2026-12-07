@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A message in the person hub: the sender, the attachment glyph and the date on the first line, then the subject, the
+     preview and, when the rows come from more than one account, the account. Tapping the row opens the message. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Wino.PersonHub.Row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/person_hub_message_sender"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.WinoKit.ItemTitle" />
+
+    <TextView
+        android:id="@+id/person_hub_message_attachment"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/wino_space_xs"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/person_hub_message_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/wino_space_s"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.WinoKit.Caption" />
+  </LinearLayout>
+
+  <TextView
+      android:id="@+id/person_hub_message_subject"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textAppearance="@style/TextAppearance.WinoKit.Body" />
+
+  <TextView
+      android:id="@+id/person_hub_message_preview"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textAppearance="@style/TextAppearance.WinoKit.ItemSupporting" />
+
+  <TextView
+      android:id="@+id/person_hub_message_account"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textAppearance="@style/TextAppearance.WinoKit.Caption"
+      android:visibility="gone" />
+</LinearLayout>

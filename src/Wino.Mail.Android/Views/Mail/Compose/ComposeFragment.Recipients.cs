@@ -13,6 +13,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Mail.Android.Infrastructure;
+using Wino.Mail.Android.Views.PersonHub;
 using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Android;
@@ -155,8 +156,20 @@ public sealed partial class ComposeFragment
                 row.Collection.Remove(current);
                 ScheduleAutosave();
             }));
+            chip.LongClickable = true;
+            chip.LongClick += (_, _) => ShowRecipientMenu(chip, current);
             row.Chips.AddView(chip, row.Chips.ChildCount - 1);
         }
+    }
+
+    /// <summary>A recipient chip's long-press menu: Show person opens the person hub for that recipient.</summary>
+    private void ShowRecipientMenu(View anchor, AccountContact contact)
+    {
+        if (string.IsNullOrWhiteSpace(contact.Address) || anchor.Context is not { } context) return;
+        var popup = new AndroidX.AppCompat.Widget.PopupMenu(context, anchor);
+        popup.Menu.Add(0, 1, 0, Translator.PersonHub_ShowPerson);
+        popup.MenuItemClick += (_, _) => PersonHubBottomSheet.Show(this, contact.Address, contact.Name, contact, ViewModel?.ComposingAccount?.Id);
+        popup.Show();
     }
 
     private void ApplyCcBccVisibility(bool visible)

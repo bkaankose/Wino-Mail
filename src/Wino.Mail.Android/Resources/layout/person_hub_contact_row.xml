@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A contact line in the person hub's Overview: the label over the value (an address, a phone number or a postal
+     address) and Copy. Tapping the row copies too. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Wino.PersonHub.Row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+  <TextView
+      android:id="@+id/person_hub_line_glyph"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginEnd="@dimen/wino_space_l"
+      android:importantForAccessibility="no" />
+
+  <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/person_hub_line_value"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.WinoKit.ItemTitle" />
+
+    <TextView
+        android:id="@+id/person_hub_line_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.WinoKit.ItemSupporting" />
+  </LinearLayout>
+
+  <ImageButton
+      android:id="@+id/person_hub_line_copy"
+      style="@style/Widget.Wino.PersonHub.IconButton" />
+</LinearLayout>
