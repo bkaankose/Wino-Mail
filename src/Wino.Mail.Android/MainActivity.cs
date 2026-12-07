@@ -56,6 +56,7 @@ public sealed class MainActivity : AppCompatActivity
         _navigation.BackStateChanged += OnBackStateChanged;
         _navigation.AttachActivity(this);
         _back.Enabled = _navigation.CanHandleBack;
+        if (savedInstanceState is not null) Views.PersonHub.PersonHubBottomSheet.ReopenAfterRecreation(SupportFragmentManager);
         HandleNotificationIntent(Intent);
     }
 

@@ -85,6 +85,19 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
 
         var sheet = new PersonHubBottomSheet { Arguments = arguments, _launchContact = contact };
         sheet.Show(manager, SheetTag);
+        s_openArguments = arguments;
+    }
+
+    // MainActivity does not restore fragments from saved state, so an open hub is shown again for the same person after
+    // the activity is recreated (rotation, dark mode).
+    private static Bundle? s_openArguments;
+
+    public static void ReopenAfterRecreation(FragmentManager manager)
+    {
+        if (s_openArguments is not { } arguments || manager.IsStateSaved || manager.IsDestroyed) return;
+        if (manager.FindFragmentByTag(SheetTag) is not null) return;
+        var sheet = new PersonHubBottomSheet { Arguments = arguments };
+        sheet.Show(manager, SheetTag);
     }
 
     public override void OnCreate(Bundle? savedInstanceState)
@@ -147,6 +160,7 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
     public override void OnDismiss(IDialogInterface dialog)
     {
         base.OnDismiss(dialog);
+        if (ReferenceEquals(Arguments, s_openArguments) && Activity is not { IsChangingConfigurations: true }) s_openArguments = null;
         DetachViewModel();
     }
 
