@@ -128,6 +128,7 @@ public static class ThemeCss
         css.AppendLine(".card, list.boxed-list, .boxed-list-separate > row { box-shadow: none; border: 1px solid alpha(currentColor, 0.12); border-radius: 4px; }");
         css.AppendLine("popover > contents { border-radius: 4px; box-shadow: 0 0 0 1px alpha(currentColor, 0.15); }");
         css.AppendLine("floating-sheet > sheet, dialog.floating > sheet, .dialog-sheet { border-radius: 4px; box-shadow: 0 0 0 1px alpha(currentColor, 0.15); }");
+        css.AppendLine(".wino-voice-bubble { box-shadow: 0 0 0 1px alpha(currentColor, 0.15); }");
         css.AppendLine("button:not(.pill):not(.circular), entry, spinbutton, dropdown > button, combobox > box > button { border-radius: 4px; }");
     }
 

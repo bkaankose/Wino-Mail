@@ -32,7 +32,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   | Keyboard Shortcuts | yes | yes | iPad only | no | yes |
   | Backup and restore | yes | yes | no | no | yes |
   | Signature and Encryption (S/MIME) | yes | yes | no | no | yes |
-  | Wino Assistant | yes | yes | no | no | no |
+  | Wino Assistant | yes | yes | no | no | yes |
 
 - Capability flags per platform are set in:
   - Windows: `src/Wino.Mail.WinUI/CoreUWPContainerSetup.cs`
@@ -151,7 +151,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Free vs paid
 - **What:** Wino Mail is free with up to 3 mail accounts, plus Mail, Calendar, Contacts and To Do. There are two optional add-ons:
   - **Unlimited Accounts:** a one-time purchase that removes the 3-account limit.
-  - **Wino Intelligence:** a monthly subscription. Daily briefing, smart labels, summaries, translations, rewrites, and Wino Assistant on Windows and Mac.
+  - **Wino Intelligence:** a monthly subscription. Daily briefing, smart labels, summaries, translations, rewrites, and Wino Assistant on Windows, Mac and Linux.
   - Add-ons bought with a Wino Account follow you to every device where you sign in.
 - **Where:** Settings > Wino Account > "Wino Add-Ons". Settings > Wino Intelligence. Settings > Manage Accounts shows "Upgrade to Unlimited Accounts" when the limit is reached. Buying works per platform as follows:
   - Windows: Microsoft Store or Wino Account web checkout. A Store purchase can be redeemed into the Wino Account ("Microsoft Store purchase found" > "Redeem").
@@ -952,20 +952,21 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Type or speak a request ("find a message", "move mail", "add an event or task") and Wino does it from a floating bubble. Settings:
   - "Voice shortcut", "Typing shortcut".
   - "Microphone" ("Test").
-  - "Bubble position".
+  - "Bubble position" (not on Linux: Wayland lets the compositor place the bubble).
   - "How Wino answers".
   - "Run requests without asking".
 - **Where:**
   - Windows, macOS: Settings > Wino Intelligence > "Wino Assistant", plus the global shortcuts.
-  - iPhone, iPad, Android, Linux: not available.
+  - Linux: Settings > Wino Intelligence > "Wino Assistant". The desktop owns the keys (GlobalShortcuts portal): Wino proposes Ctrl+Alt+P to speak and Ctrl+Alt+A to type, the page shows the keys the desktop assigned, a switch per shortcut and "Change in system settings". Without the portal the same keys work while Wino Mail is in front. The microphone needs PulseAudio or PipeWire (libpulse).
+  - iPhone, iPad, Android: not available.
 - **Needs:** Wino Intelligence. 200 requests a month, 50 spoken.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceControlSettingsPage.xaml`, `src/Wino.Mail.MacOS/AppDelegate.Voice.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceControlSettingsPage.xaml`, `src/Wino.Mail.MacOS/AppDelegate.Voice.cs`, `src/Wino.Mail.Linux/Infrastructure/Voice/`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceControlSettingsPage.cs`
 
 ### What Wino remembers
 - **What:** The assistant's memory of people, accounts, folders and defaults. You can review it, "Forget" items, "Delete everything", and turn on "Sync across devices" (password protected).
-- **Where:** Windows and macOS only: Settings > Wino Intelligence > Wino Assistant > "What Wino remembers".
+- **Where:** Windows, macOS and Linux: Settings > Wino Intelligence > Wino Assistant > "What Wino remembers".
 - **Needs:** Wino Intelligence.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceBrainPage.xaml`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceBrainPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceBrainPage.cs`
 
 ---
 
@@ -1145,7 +1146,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
     - Cmd+, opens Settings on macOS; Ctrl+comma on Linux.
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.
-  - **Global shortcuts** (Windows, macOS): the companion shortcut and the Wino Assistant voice and typing shortcuts.
+  - **Global shortcuts** (Windows, macOS): the companion shortcut and the Wino Assistant voice and typing shortcuts. On Linux the Wino Assistant shortcuts (Ctrl+Alt+P, Ctrl+Alt+A) go through the desktop's GlobalShortcuts portal and also work as fixed keys while Wino Mail is in front.
 - **Where:**
   - Windows, macOS, Linux, iPad: Settings > General > Keyboard Shortcuts.
   - iPhone, Android: not available.

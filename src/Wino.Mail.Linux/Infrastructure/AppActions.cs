@@ -2,7 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Controls.Core.VoiceBubble;
 using Wino.Mail.Linux.Infrastructure.Updates;
+using Wino.Mail.Linux.Infrastructure.Voice;
 using Wino.Mail.Linux.Views;
 using Wino.Platform.Linux;
 
@@ -30,6 +32,8 @@ internal static class AppActions
     public const string Agenda = "agenda";
     public const string Account = "account";
     public const string CheckForUpdates = "check-updates";
+    public const string AssistantVoice = "assistant-voice";
+    public const string AssistantText = "assistant-text";
 
     private const string DeveloperName = "Burak Kaan Köse";
 
@@ -58,6 +62,10 @@ internal static class AppActions
             }
             if (window()?.Window is { IsActive: true }) Shell(services())?.HandleAction(Search);
         });
+        // The assistant keys act in every Wino window, the bubble's included, where a second press sends or closes it;
+        // LinuxVoiceCoordinator enables them while Wino Assistant runs and voice control is on.
+        AddUnguarded(application, AssistantVoice, () => services()?.GetService<LinuxVoiceCoordinator>()?.PressShortcut(VoiceBubbleInputMode.Voice));
+        AddUnguarded(application, AssistantText, () => services()?.GetService<LinuxVoiceCoordinator>()?.PressShortcut(VoiceBubbleInputMode.Text));
         foreach (var name in new[] { ToggleSidebar, Synchronize, Back, Briefing, Agenda, Account })
         {
             Add(application, window, name, () => Shell(services())?.HandleAction(name));
@@ -72,6 +80,8 @@ internal static class AppActions
         SetEnabled(application, Shortcuts, false);
         SetEnabled(application, WhatsNew, false);
         SetEnabled(application, CheckForUpdates, HasUpdates);
+        SetEnabled(application, AssistantVoice, false);
+        SetEnabled(application, AssistantText, false);
 
         foreach (var key in LinuxKeymap.All)
         {

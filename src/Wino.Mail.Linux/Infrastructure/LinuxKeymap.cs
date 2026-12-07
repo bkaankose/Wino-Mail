@@ -49,6 +49,8 @@ internal static class LinuxKeymap
     public const string CalendarPrint = "calendar-print";
     public const string TaskComplete = "task-complete";
     public const string FocusSearch = "focus-search";
+    public const string AssistantVoice = AppActions.AssistantVoice;
+    public const string AssistantText = AppActions.AssistantText;
 
     private static readonly CalendarDisplayType[] CalendarViews = [CalendarDisplayType.Day, CalendarDisplayType.Week, CalendarDisplayType.WorkWeek, CalendarDisplayType.Month, CalendarDisplayType.Year];
 
@@ -56,7 +58,7 @@ internal static class LinuxKeymap
 
     /// <summary>The actions the main window's shell owns: they act only while the main window is the active window.</summary>
     public static bool IsShellAction(string action)
-        => action is not (Preferences or Quit or CloseWindow or AppActions.About or AppActions.CheckForUpdates);
+        => action is not (Preferences or Quit or CloseWindow or AppActions.About or AppActions.CheckForUpdates or AssistantVoice or AssistantText);
 
     public static LinuxKey? Find(string action) => All.FirstOrDefault(key => key.Action == action && key.Scope != LinuxKeyScope.SingleKey);
 
@@ -141,6 +143,8 @@ internal static class LinuxKeymap
             new(Search, ["<Control>f"], LinuxKeyScope.Global, LinuxKeyGroup.General, static () => Translator.SearchBarPlaceholder),
             new(CloseWindow, ["<Control>w"], LinuxKeyScope.Global, LinuxKeyGroup.General, static () => Translator.MacOSMenu_CloseWindow),
             new(Quit, ["<Control>q"], LinuxKeyScope.Global, LinuxKeyGroup.General, static () => string.Format(Translator.MacOSMenu_Quit, AppActions.ApplicationName)),
+            new(AssistantVoice, ["<Control><Alt>p"], LinuxKeyScope.Global, LinuxKeyGroup.General, static () => Translator.Linux_Keymap_AssistantVoice),
+            new(AssistantText, ["<Control><Alt>a"], LinuxKeyScope.Global, LinuxKeyGroup.General, static () => Translator.Linux_Keymap_AssistantText),
 
             new(NextPane, ["F6"], LinuxKeyScope.Context, LinuxKeyGroup.Navigation, static () => Translator.Linux_Shortcuts_NextPane, WorksInTextInput: true),
             new(PreviousPane, ["<Shift>F6"], LinuxKeyScope.Context, LinuxKeyGroup.Navigation, static () => Translator.Linux_Shortcuts_PreviousPane, WorksInTextInput: true),

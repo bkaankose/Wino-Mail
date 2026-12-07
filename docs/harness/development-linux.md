@@ -11,10 +11,11 @@ The port's status, the skipped features, the open handoffs to shared code and it
 
 - The .NET SDK selected by `global.json`. No workload is needed.
 - GTK 4 (4.22 or later), libadwaita (1.8 or later) and WebKitGTK 6.0. Gir.Core loads the shared libraries at run time, so the runtime packages are enough to build and run; the development packages are only needed for `pkg-config` and headers.
-  - Ubuntu: `sudo apt install libgtk-4-1 libadwaita-1-0 libwebkitgtk-6.0-4 libsecret-1-0 gnome-keyring libcanberra0 sound-theme-freedesktop`
-  - Fedora: `sudo dnf install gtk4 libadwaita webkitgtk6.0 libsecret gnome-keyring libcanberra sound-theme-freedesktop`
-  - Arch Linux and Omarchy: `sudo pacman -S gtk4 libadwaita webkitgtk-6.0 libsecret gnome-keyring libcanberra sound-theme-freedesktop`
+  - Ubuntu: `sudo apt install libgtk-4-1 libadwaita-1-0 libwebkitgtk-6.0-4 libsecret-1-0 gnome-keyring libcanberra0 libpulse0 sound-theme-freedesktop`
+  - Fedora: `sudo dnf install gtk4 libadwaita webkitgtk6.0 libsecret gnome-keyring libcanberra pulseaudio-libs sound-theme-freedesktop`
+  - Arch Linux and Omarchy: `sudo pacman -S gtk4 libadwaita webkitgtk-6.0 libsecret gnome-keyring libcanberra libpulse sound-theme-freedesktop`
 - libcanberra plays the notification and task sounds; without it (or without a sound server) the app is silent and otherwise unaffected.
+- libpulse (`libpulse.so.0` and `libpulse-simple.so.0`) records the microphone for Wino Assistant; it talks to PulseAudio or to PipeWire through pipewire-pulse. Without it the microphone reports unavailable and typed requests still work.
 - Fonts: a CJK font (`fonts-noto-cjk`) for Chinese, Japanese and Korean text. The Wino icon fonts ship next to the executable.
 - A Secret Service with an unlocked default collection (GNOME Keyring in a normal GNOME login). The app stores its protection key there and does not start without it.
 - For spell checking in the composer: Enchant 2 and a dictionary for each language to check. WebKitGTK checks through Enchant; a language without a dictionary is silently not checked.
@@ -99,6 +100,7 @@ The lab rules are in the [root guidance](../../AGENTS.md); the manifest `~/.wino
 | Sign-in | `debug-signin-*`, `debug-outlook-*`, `debug-gmail-*`, `debug-embedded-signin` |
 | Platform | `debug-applock`, `debug-notify`, `debug-shortcut` (keys and panes, below) |
 | Desktop profile | `debug-desktop-style`, `debug-omarchy-source`, `debug-desktop-report` |
+| Wino Assistant | `debug-mic` (devices, level, capture to WAV, portal state, bind), `debug-voice-demo <state>` (the bubble with sample content in its own window), `debug-voice` (the running assistant, below) |
 | Leaks and performance | `debug-live-objects` (live views and cells per type), `debug-perf-apply`, `debug-perf-scroll`, `debug-perf-folder-switch` |
 
 Call them on the bus the app runs on; in the private session above that is the session's own bus, so take its address from the app's environment:
@@ -138,7 +140,36 @@ act debug-shortcut "[<['single','on']>]"                  # on, off or default (
 
 Application accelerators (F1, F5, F9, Ctrl+W, Ctrl+1 to 4) are reached by activating the action itself, for example `act sync` or `act close-window`; with another window active the shell's actions log that they were ignored. Real typing into the focused window (an owner check on GNOME; on Hyprland an input tool can type plain characters) is the end-to-end check that letters still type in entries and the composer.
 
-### Tiling desktops and Omarchy
+### Wino Assistant checks
+
+The assistant runs only with Wino Intelligence (a signed-in Wino Account with the add-on) and Settings › Wino Intelligence › Wino Assistant on. `debug-voice` drives it without keys; each call logs one `Debug action debug-voice <verb>` line, and a last argument ending in `.txt` receives it too.
+
+```sh
+act debug-voice "[<['status','/tmp/v.txt']>]"                 # window, shortcut switches, portal, triggers, bubble state, entitlement
+act debug-voice "[<['open','text']>]"                         # opens the bubble for typing (voice: listening), as the settings page does
+act debug-voice "[<['type','show unread mail from last week']>]"  # types the request into the bubble and sends it
+act debug-voice "[<['confirm']>]"                             # the plan's Yes
+act debug-voice "[<['hotkey-fire','assistant-voice']>]"       # a portal activation; dropped while that shortcut's switch is off
+act debug-voice "[<['app-key','text']>]"                      # the in-app Ctrl+Alt+A path
+act debug-voice-demo "[<'steps'>]"                            # listening, analyzing, inline, steps, question, composing, success, failed, hide, close
+act debug-mic "[<['capture','3','/tmp/c.wav']>]"              # 16 kHz mono through the capture path
+```
+
+A spoken request without a real microphone uses a virtual one: speak a WAV into a null sink and remap its monitor as the default source.
+
+```sh
+espeak-ng -w /tmp/req.wav "show unread mail from last week"
+pactl load-module module-null-sink sink_name=wino_tts
+pactl load-module module-remap-source master=wino_tts.monitor source_name=wino_mic
+pactl set-default-source wino_mic
+act debug-voice "[<['open','voice']>]"
+paplay --device=wino_tts /tmp/req.wav                         # the bubble sends after the silence that follows
+```
+
+The shortcuts portal registers the app id `app.winomail.Mail` on a connection of its own, and xdg-desktop-portal refuses an id without an installed desktop file ("App info not found"). A package installs one. For a development build, copy `src/Wino.Mail.Linux/Resources/app.winomail.Mail.desktop` to `~/.local/share/applications/` with `Exec=` pointing at the build. `debug-mic bind` then opens GNOME's "Add Keyboard Shortcuts" dialog, which lists both shortcuts.
+
+Remove the modules afterwards (`pactl unload-module module-remap-source; pactl unload-module module-null-sink`) and set the old default source again. The GNOME prompt that allows the shortcuts, real key presses and a real microphone are owner checks.
+
 
 On Hyprland, Sway, Niri, river and i3 (detected from `XDG_CURRENT_DESKTOP` and the compositors' socket variables) the Automatic window style is Tiling: no window buttons (`gtk-decoration-layout` is `:`), flat windows and thin outlines. On Omarchy the app also takes its colours from the active Omarchy theme while the Default Wino theme is selected. The rules are in the [Linux design decisions](../linux-design-decisions.md); Settings › Personalization has Window style and Follow the Omarchy theme.
 
@@ -203,6 +234,8 @@ Gmail uses the shared loopback receiver (`http://127.0.0.1:<port>/authorize/`, P
 | S/MIME certificates | The per-user .NET certificate store, in stores named `wino-mail-personal` and `wino-mail-recipient` (Linux has no certificate friendly names to mark Wino's own) | **Private keys are protected by file permissions only:** .NET keeps each store as files under `~/.dotnet/corefx/cryptography/x509stores` (mode 0600), not in the keyring, so anyone who can read the user's files can read the keys. Each signing or decryption copies the certificates into an in-memory MimeKit context; the system CA bundle (the machine Root store) is the trust anchor set. Start a development run with `HOME` set to a scratch folder to keep test certificates out of your real store |
 | Notification sounds | Freedesktop sound-theme events through libcanberra (`libcanberra.so.0`, non-variadic calls only) | Played when a notification is shown and for a completed task; without the library or a sound server they are silent. GNOME's do-not-disturb is not readable over a freedesktop interface, so it does not silence them |
 | Printing and PDF | `WebKit.PrintOperation`: the GTK print dialog; Save as PDF prints without a dialog to GTK's "Print to File" printer | Part of GTK 4, no CUPS needed. The reader sets its own `LinuxMailPrintPresenter` |
+| Microphone | libpulse-simple (`LinuxMicrophoneService`), on PulseAudio or PipeWire through pipewire-pulse | Wino Assistant only; opened only while a spoken request listens |
+| Global shortcuts | `org.freedesktop.portal.GlobalShortcuts` (`LinuxGlobalShortcuts`) | Wino Assistant's two shortcuts; the desktop owns the keys. Without the portal they work as application keys while Wino is in front |
 
 ## Trimming and Native AOT
 

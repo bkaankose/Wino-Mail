@@ -109,7 +109,7 @@ All three install the same files; only `distribution` names its format. The Debi
 
 The data stays beside the executable because the app reads it from `AppContext.BaseDirectory`, which Native AOT
 resolves through the `/usr/bin` link. `dpkg-shlibdeps` finds only libc, libgcc and libstdc++ (GTK, libadwaita,
-WebKitGTK, libsecret, libcanberra, ICU and OpenSSL are loaded by name at run time), so the rest of `Depends` is in
+WebKitGTK, libsecret, libcanberra, libpulse, ICU and OpenSSL are loaded by name at run time), so the rest of `Depends` is in
 `scripts/release/linux/deb/control.in`. There are no maintainer scripts: the triggers of `desktop-file-utils`,
 `hicolor-icon-theme` and AppStream refresh the caches. Removing the package keeps the user's data in
 `~/.local/share/wino-mail` and the keyring item.
@@ -124,7 +124,7 @@ PKGBUILD that copies the staged tree; `arch/makepkg.conf` is a complete configur
 executable byte for byte (the script checks its SHA-256), the package is zstd level 19, and it has no install script:
 pacman's hooks refresh the icon and desktop caches. Instead of `/usr/share/doc` and the lintian overrides it carries
 `/usr/share/licenses/wino-mail/` (`LICENSE`, the copyright file, plus `MIT` and `BSD-3-Clause`, which namcap requires).
-`depends` lists the libraries loaded by name (gtk4, libadwaita, webkitgtk-6.0, libsecret, libcanberra, icu, openssl,
+`depends` lists the libraries loaded by name (gtk4, libadwaita, webkitgtk-6.0, libsecret, libcanberra, libpulse, icu, openssl,
 glibc, gcc-libs, ca-certificates, hicolor-icon-theme); gnome-keyring, sounds, the portal, fonts, Enchant, the English
 dictionary and krb5 are `optdepends`. A Secret Service with an unlocked default collection is still required at run
 time; Omarchy has gnome-keyring.
@@ -132,7 +132,7 @@ time; Omarchy has gnome-keyring.
 The **RPM** (`build-rpm.sh`, `rpm/wino-mail.spec.in`) is made by `rpmbuild` with stripping, debug packages, build-id
 links and `brp` post-processing turned off, `AutoReqProv: no` (the bundled libraries must not become Provides of the
 system), RPM v4 format (`_rpmformat 4`; rpm 6 writes v6 by default) and a zstd level 19 payload. `Requires` names
-the same libraries by Fedora package (`gtk4 >= 4.20`, `libadwaita >= 1.8`, `webkitgtk6.0`, `libsecret`, `libcanberra`,
+the same libraries by Fedora package (`gtk4 >= 4.20`, `libadwaita >= 1.8`, `webkitgtk6.0`, `libsecret`, `libcanberra`, `pulseaudio-libs`,
 `libicu`, `openssl-libs`, `glibc >= 2.38`, `libstdc++`, `libgcc`, `ca-certificates`, `hicolor-icon-theme`);
 `Recommends` and `Suggests` the optional ones. rpmlint findings are checked against `rpm/rpmlint-accepted`
 (`no-signature`, `explicit-lib-dependency`, and the openSUSE defaults of Ubuntu's rpmlint); any other finding fails the

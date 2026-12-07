@@ -177,6 +177,9 @@ internal static partial class ReaderDebugActions
         RegisterInvitation(application, services);
         RegisterWindows(application, services);
         RegisterIntelligence(application, services);
+        RegisterMicrophone(application, services);
+        RegisterVoiceBubble(application, services);
+        RegisterVoice(application, services);
 
         GLib.Functions.TimeoutAdd(GLib.Constants.PRIORITY_DEFAULT, 500, () =>
         {
@@ -198,6 +201,9 @@ internal static partial class ReaderDebugActions
     static partial void RegisterInvitation(Adw.Application application, Func<IServiceProvider?> services);
     static partial void RegisterWindows(Adw.Application application, Func<IServiceProvider?> services);
     static partial void RegisterIntelligence(Adw.Application application, Func<IServiceProvider?> services);
+    static partial void RegisterMicrophone(Adw.Application application, Func<IServiceProvider?> services);
+    static partial void RegisterVoiceBubble(Adw.Application application, Func<IServiceProvider?> services);
+    static partial void RegisterVoice(Adw.Application application, Func<IServiceProvider?> services);
 
     private static MailReaderView Current() => ReaderDiagnostics.Current ?? throw new InvalidOperationException("No reader is shown.");
 

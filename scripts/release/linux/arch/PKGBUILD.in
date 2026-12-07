@@ -13,6 +13,7 @@ depends=(
   'webkitgtk-6.0'
   'libsecret'
   'libcanberra'
+  'libpulse'
   'icu'
   'openssl'
   'glibc>=2.38'

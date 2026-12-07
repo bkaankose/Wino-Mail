@@ -6773,5 +6773,13 @@
   "FolderCustomization_Color": "Folder color",
   "FolderCustomization_ColorAutomationName": "Color of {0}",
   "ColorPickerDialog_NoColor": "No color",
-  "ColorPickerDialog_CurrentColorFormat": "{0}, {1}"
+  "ColorPickerDialog_CurrentColorFormat": "{0}, {1}",
+  "Linux_VoiceControl_Enable_Description": "Type or speak requests in a floating bubble.",
+  "Linux_VoiceControl_Shortcut_Current": "Works in any app. Keys: {0}",
+  "Linux_VoiceControl_Shortcut_NotSet": "No keys assigned",
+  "Linux_VoiceControl_Shortcut_Change": "Change in system settings",
+  "Linux_VoiceControl_Shortcut_Unavailable": "This desktop has no global shortcuts. While Wino Mail is in front, press {0} to speak or {1} to type.",
+  "Linux_VoiceControl_Shortcut_Refused": "The desktop did not accept the shortcuts.",
+  "Linux_Keymap_AssistantVoice": "Ask Wino Assistant by voice",
+  "Linux_Keymap_AssistantText": "Ask Wino Assistant by typing"
 }

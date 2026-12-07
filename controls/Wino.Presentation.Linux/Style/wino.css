@@ -580,3 +580,26 @@ button.wino-source-card .wino-source-card-glyph { color: @accent_color; }
 
 /* Keyboard pane focus: while the window shows keyboard focus, the pane that holds it gets an inner accent line. */
 .wino-keyboard .wino-pane:focus-within { outline: 2px solid alpha(@accent_color, 0.55); outline-offset: -2px; }
+
+/* Wino Assistant voice bubble. The host window is transparent; the card carries the shape, outline and shadow. Its
+   radius follows --wino-popover-radius, so the tiling look flattens it, and its colours are the popover colours, which
+   the Omarchy palette replaces. */
+window.wino-voice-bubble-window { background: none; box-shadow: none; border-radius: 0; outline: none; }
+.wino-voice-bubble-host { padding: 10px; }
+.wino-voice-bubble { background-color: @popover_bg_color; color: @popover_fg_color; border-radius: var(--wino-popover-radius); box-shadow: 0 0 0 1px alpha(currentColor, 0.12), 0 4px 14px @shade_color; }
+.wino-voice-bubble:focus-visible { outline: none; }
+.wino-voice-bubble-bars { color: @accent_color; }
+button.wino-voice-bubble-logo { padding: 0; min-width: 32px; min-height: 32px; border-radius: 999px; }
+button.wino-voice-bubble-logo:disabled { filter: none; opacity: 1; }
+button.wino-voice-bubble-logo:disabled image { -gtk-icon-filter: none; }
+button.wino-voice-bubble-badge { min-width: 16px; min-height: 16px; padding: 0; border-radius: 999px; background-color: @popover_bg_color; box-shadow: 0 0 0 1px alpha(currentColor, 0.2); }
+.wino-voice-bubble-completion { background-color: @popover_bg_color; border-radius: 999px; }
+.wino-voice-bubble-success { color: @success_color; }
+.wino-voice-bubble-error { color: @error_color; }
+.wino-voice-bubble-warning { color: @warning_color; }
+.wino-voice-bubble-question { color: @accent_color; }
+entry.wino-voice-bubble-compose { min-height: 34px; padding: 0 4px; background: none; box-shadow: none; outline: none; }
+.wino-voice-bubble-notice { padding: 6px 8px; border-radius: var(--wino-control-radius); background-color: alpha(@warning_bg_color, 0.16); }
+.wino-voice-bubble-choices { border-radius: var(--wino-control-radius); background-color: alpha(currentColor, 0.03); }
+button.wino-voice-bubble-choice { padding: 4px 6px; min-height: 28px; font-weight: normal; border-radius: var(--wino-control-radius); }
+button.wino-voice-bubble-choice.wino-voice-bubble-choice-selected { background-color: alpha(@accent_bg_color, 0.14); }

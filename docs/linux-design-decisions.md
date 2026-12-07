@@ -66,9 +66,18 @@ The owner asked that shortcuts cover the most used actions and that the UI is ea
 | Ctrl+T | Today | Calendar |
 | Alt+1 to Alt+5 | Day, Week, Work week, Month, Year | Calendar |
 | Ctrl+D | Complete the selected tasks | To Do |
+| Ctrl+Alt+P, Ctrl+Alt+A | Ask Wino Assistant by voice, by typing (a second press sends or closes the bubble) | Every Wino window while Wino Assistant runs |
 | j, k | Next and previous message | Mail, single keys on |
 | r, a, f | Reply, reply all, forward | Mail, single keys on |
 | e, #, u, s, v | Archive, delete, read or unread, flag, move | Mail, single keys on |
 | /, ? | Search, shortcuts overview | Mail, single keys on |
 
 The Settings window is not an application window: it keeps its own Ctrl+W and Escape, and the application keys do not reach it. The overview also lists keys GTK widgets handle themselves: Ctrl+A and Ctrl+Z in the list, Left and Right on conversations and calendar periods, Menu and Shift+F10, F10, and Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+K, Ctrl+F and Ctrl+H in the composer.
+
+## Wino Assistant (6 December 2026)
+
+- **Own window.** The bubble is a small undecorated, non-resizable top-level window with a transparent background (`LinuxVoiceBubbleHost`), sized by the bubble's content and transient for the main window while it is shown. It is not a popover or an overlay of the main window, because the assistant opens while Wino is in the background. The window belongs to the application, so it carries the app id `app.winomail.Mail`; tiling compositors float it as a fixed-size transient window.
+- **No position.** Wayland lets no client place a window, so the compositor decides where the bubble opens and Settings has no "Bubble position" row.
+- **Portal-owned keys.** The system-wide shortcuts go through `org.freedesktop.portal.GlobalShortcuts`: Wino proposes Ctrl+Alt+P (voice) and Ctrl+Alt+A (typing) once, and the desktop owns the keys from then on. There is no shortcut recorder; Settings shows the desktop's description of the keys, a switch per shortcut (an activation of a switched-off shortcut is dropped) and "Change in system settings" when the portal can open them. The keys differ from Windows and macOS (Ctrl+Alt+T opens a terminal on GNOME and Ubuntu).
+- **In-app fallback.** The same two keys are fixed application keys (`LinuxKeymap`), so they work while a Wino window has the focus on a desktop without the portal; Settings then says so. They act in every Wino window, the bubble included, and only while Wino Assistant runs and voice control is on.
+- **Tiling look.** Under the Tiling style the bubble drops its soft shadow for a 1 px outline, like popovers.

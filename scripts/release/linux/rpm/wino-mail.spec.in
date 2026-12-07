@@ -21,6 +21,7 @@ Requires:       libadwaita >= 1.8
 Requires:       webkitgtk6.0
 Requires:       libsecret
 Requires:       libcanberra
+Requires:       pulseaudio-libs
 Requires:       libicu
 Requires:       openssl-libs
 Requires:       glibc >= 2.38

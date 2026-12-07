@@ -8,13 +8,13 @@ Stack: GTK 4 + libadwaita (minimum 1.8) through Gir.Core 0.8.1, WebKitGTK 6.0, p
 
 ## Status
 
-Updated 2026-11-22. Every package of phases 0 to 11 has landed on `feature/1216-linux-gtk`: spikes and the Debug-action harness, foundation, shell, mail list, folders and reader, composer and editor, dialogs, settings, accounts and sign-in, Calendar, Contacts, To Do, intelligence surfaces, and app lock, notifications, startup, desktop integration, S/MIME, onboarding and What's New. After them landed the port of the `main` 2.2.15 merge (MP-01 to MP-15), the switch to the Windows Classic icon set (IC-01), and two final passes over every mode with their fixes. Voice control (phase 12) was dropped (Q6). PO-01 ran as a partial audit only (no unnamed interactive widgets found). The Debug and Release builds of the Linux projects end with 0 warnings.
+Updated 2026-11-22. Every package of phases 0 to 11 has landed on `feature/1216-linux-gtk`: spikes and the Debug-action harness, foundation, shell, mail list, folders and reader, composer and editor, dialogs, settings, accounts and sign-in, Calendar, Contacts, To Do, intelligence surfaces, and app lock, notifications, startup, desktop integration, S/MIME, onboarding and What's New. After them landed the port of the `main` 2.2.15 merge (MP-01 to MP-15), the switch to the Windows Classic icon set (IC-01), and two final passes over every mode with their fixes. Voice control (phase 12) was first dropped (Q6); the owner asked for it on 6 December 2026, and Wino Assistant landed as VC-01 and VC-02 (below). PO-01 ran as a partial audit only (no unnamed interactive widgets found). The Debug and Release builds of the Linux projects end with 0 warnings.
 
 The rest of this document is the plan as written before the work; package details describe the plan, not always the result. The developer guide is [Linux development](harness/development-linux.md).
 
 Released as a beta for amd64 as a `.deb`, an Arch package (Omarchy, AUR `wino-mail-bin`) and a Fedora RPM, with an in-app update check and telemetry in packaged builds ([Linux release guide](releases-linux.md); owner answers to Q8 and Q12). The tiling desktop profile and the Omarchy theme (TP-01) are on `feature/1216-omarchy`; their decisions start the [Linux design decisions](linux-design-decisions.md). Not done yet: the rest of the Linux design-decisions document, and the trimmed and Native AOT publish runs against a lab account (PO-03 §3). The Wino Account checkout address for Linux waits for Q5. `scripts/release/release.ps1 mark 1216` is pending on the Windows machine.
 
-**Skipped on Linux.** The platform gaps in [section 4](#4-skipped-on-linux): Windows widgets, jump list and taskbar identity, Windows Hello (PIN lock only), store purchases (Wino Account channel instead), Mica and Acrylic, tray icon and Companion flyout, dock badge, composer auto-correct, window position, presentation and do-not-disturb detection, attachment security check, the legacy Outlook client, native Google and Apple sign-in SDKs, list and thread animations, the semantic-zoom jump list and print header and footer text. Deferred: push relay and live notifications, the compact navigation rail (full collapse instead), voice control and global hotkeys, sandbox specifics. Accepted deviations: no event summary popover and a New Event-only slot menu (CA-06), no timed to all-day conversion by drag (CA-08), no do-not-disturb check for sounds (PL-06), badge rows hidden (ST-05), Move up and Move down for task reorder (TD-05).
+**Skipped on Linux.** The platform gaps in [section 4](#4-skipped-on-linux): Windows widgets, jump list and taskbar identity, Windows Hello (PIN lock only), store purchases (Wino Account channel instead), Mica and Acrylic, tray icon and Companion flyout, dock badge, composer auto-correct, window position, presentation and do-not-disturb detection, attachment security check, the legacy Outlook client, native Google and Apple sign-in SDKs, list and thread animations, the semantic-zoom jump list and print header and footer text. Deferred: push relay and live notifications, the compact navigation rail (full collapse instead), the companion's global hotkey (`GlobalHotkeys` stays false), sandbox specifics. Wino Assistant has no "Bubble position" (Wayland places the window). Accepted deviations: no event summary popover and a New Event-only slot menu (CA-06), no timed to all-day conversion by drag (CA-08), no do-not-disturb check for sounds (PL-06), badge rows hidden (ST-05), Move up and Move down for task reorder (TD-05).
 
 ### Open handoffs to shared code
 
@@ -1303,7 +1303,7 @@ All three need a signed-in Wino Account with the entitlement (AC-12), so the ent
 
 ML-07 (swipe actions, defined in Phase 3) is scheduled in this phase.
 
-### Phase 12: needs owner confirmation before planning (open question Q6)
+### Phase 12: Wino Assistant (owner asked to build it, 6 December 2026)
 
 ### VC-01 · Microphone service · L
 
@@ -1314,6 +1314,7 @@ ML-07 (swipe actions, defined in Phase 3) is scheduled in this phase.
 - Deps: none. Parallel: any.
 - Shared touch: none.
 - Verify: device list matches `pactl list sources short`; a 3-second capture has a non-zero level.
+- Landed (6 December 2026): `P:Native/PulseAudio.cs` (libpulse and libpulse-simple through `LibraryImport`, works on PipeWire through pipewire-pulse), `P:Voice/LinuxMicrophoneService.cs` (the stub left `LinuxPlatformServices.cs`), Debug action `H:Infrastructure/Diagnostics/MicrophoneDebugActions.cs` (`debug-mic`). Packages depend on libpulse (`libpulse0`, `pulseaudio-libs`, `libpulse`).
 
 ### VC-02 · Voice control UI, voice settings and the global hotkey · L
 
@@ -1324,6 +1325,12 @@ ML-07 (swipe actions, defined in Phase 3) is scheduled in this phase.
 - Deps: VC-01, ST-02, AC-12. Parallel: none.
 - Shared touch: none.
 - Verify: the portal registers the shortcut (owner confirms the GNOME prompt once); a spoken command reaches the shared pipeline (owner check).
+- Landed (6 December 2026), `VoiceControl: true`, `GlobalHotkeys` unchanged (false; it is read nowhere):
+  - Portal: `P:Native/GlobalShortcutsPortal.cs`, `P:Voice/LinuxGlobalShortcuts.cs` (one session binds `assistant-voice` and `assistant-text`, preferred `CTRL+ALT+p` and `CTRL+ALT+a`).
+  - Bubble: `CG:VoiceBubble/WinoVoiceBubble.cs`, `WinoVoiceBubble.Parts.cs`, `VoiceBubbleBars.cs`, its block in `wino.css`; Debug action `debug-voice-demo` (`H:Infrastructure/Diagnostics/VoiceBubbleDebugActions.cs`).
+  - Head: `H:Infrastructure/Voice/LinuxVoiceBubbleHost.cs` (the window, the 16 ms frame source, the shortcut switches), `LinuxVoicePlanHost.cs`, `LinuxVoiceCoordinator.cs` (a lifecycle hook around the shared `VoiceAssistantActivation`), `LinuxVoiceHotKeyAccess.cs` (the settings page's bridge), `LinuxViewModelRegistration.Intelligence.cs`; the in-app keys Ctrl+Alt+P and Ctrl+Alt+A in `LinuxKeymap` and `AppActions`; the tiling outline in `ThemeCss`; Debug action `debug-voice` (`H:Infrastructure/Diagnostics/VoiceDebugActions.cs`).
+  - Settings: `H:Views/Settings/Intelligence/VoiceControlSettingsPage.cs`, `VoiceBrainPage.cs`.
+  - The portal's `activation_token` (in `Activated` options) is passed with the id; the host sets it with `Gtk.Window.SetStartupId` before `Present`, so the typing bubble can take the keyboard focus.
 
 ### Package totals
 
@@ -1341,7 +1348,7 @@ ML-07 (swipe actions, defined in Phase 3) is scheduled in this phase.
 | 9 To Do | 0 | 4 | 1 | TD-01 to TD-05 |
 | 10 Intelligence surfaces | 0 | 2 | 1 | IN-01 to IN-03 |
 | 11 App lock, notifications, startup, onboarding, What's New, polish | 4 | 6 | 1 | PL-01 to PL-06, ON-01, WN-01, PO-01 to PO-03 |
-| 12 Voice (needs Q6) | 0 | 0 | 2 | VC-01, VC-02 |
+| 12 Voice (built 6 Dec 2026) | 0 | 0 | 2 | VC-01, VC-02 |
 | **Total** | **24** | **82** | **11** | **117 packages**; 93 Fable plans (82 M + 11 L), 24 planned inline by Opus |
 
 Without Phase 12: 115 packages (24 S, 82 M, 9 L). L packages: ST-13, AC-04, AC-05, CA-03, CA-04, CT-03, TD-02, IN-01, PL-05, VC-01, VC-02. Each L plan must name its split points (for example CA-03: grid and gutter, then tiles and all-day, then overflow and current time) so the implementing agent can stop after two builds with a working subset.
@@ -1380,7 +1387,7 @@ Lane A works mostly in `H:` (head), lane B mostly in `PG:`, `CG:`, `EG:` and `P:
 | 25 | IN-02, IN-03, ON-01, WN-01 | IN-01, PL-02, PL-03, PL-06 |
 | 26 | PL-01, PL-04, PL-05 | ML-07 |
 | 27 | PO-01 | PO-02, PO-03 |
-| 28 | VC-01, then VC-02 (only after Q6) | |
+| 28 | VC-01, then VC-02 (built 6 Dec 2026) | |
 
 ## 4. Skipped on Linux
 
@@ -1412,7 +1419,7 @@ Deferred by owner decision (not a gap):
 | --- | --- |
 | Push relay and live notifications (`RemoteNotifications`, relay device contracts) | Deferred. Linux keeps reporting "unsupported"; the relay rows and indicators show the shared unsupported state. Foreground and background sync cover notifications |
 | Compact icon-only navigation rail (`SetPaneCompact`) | Follows the macOS decision (sidebar collapses fully). Feasible; open question Q11 |
-| Voice control and global hotkeys | Feasible (PipeWire, GlobalShortcuts portal). Phase 12, waits for Q6 |
+| Companion global hotkey (`GlobalHotkeys`) | No companion on Linux. Wino Assistant's own shortcuts use the GlobalShortcuts portal (VC-02, built 6 Dec 2026) |
 | Flatpak sandbox specifics (Secret portal, print portal, Background portal in a sandbox) | Waits for the packaging decision Q8; all APIs chosen are portal-aware |
 
 ## 5. Not on any platform
@@ -1441,7 +1448,7 @@ Found during the surveys as missing on Windows and macOS too. Not part of parity
 | Q3 | Which WinoIcons glyph set does Linux bundle: Classic (Windows), Framework7 (Apple) or Material Rounded (Android)? | F-03 (one constant) | Material Rounded, the closest to Adwaita's rounded symbolic style |
 | Q4 | Settings as its own window (macOS and GNOME convention, planned) or as a mode inside the shell (Windows)? | ST-02 | Own window |
 | Q5 | Which checkout URL does the `WinoAccount` purchase channel open, and does the API credit a purchase started from a Linux client? | AC-14 | AC-14 waits |
-| Q6 | Are voice control and its global hotkey in scope for Linux? They are feasible but cost two L packages | VC-01, VC-02 | Not built; pages stay hidden by capability |
+| Q6 | Are voice control and its global hotkey in scope for Linux? They are feasible but cost two L packages | VC-01, VC-02 | Owner asked to build it on 6 Dec 2026; built (VC-01, VC-02) |
 | Q7 | S/MIME certificate source: the per-user .NET `X509Store` (planned, same code path as Windows) or the system NSS / p11-kit stores? | PL-05 | .NET per-user store with import |
 | Q8 | Packaging: Flatpak, deb, AppImage or several? It decides autostart (portal or file), font and asset install paths, the Secret portal test, and the release guide | PL-03, PL-04, PO-03 | Answered: a beta `.deb` (amd64) first; APT repository, Flatpak and arm64 later |
 | Q9 | Is a StatusNotifierItem tray (and with it the Companion) wanted later for KDE or GNOME with the AppIndicator extension? | none now | No |
@@ -1460,7 +1467,7 @@ Found during the surveys as missing on Windows and macOS too. Not part of parity
 | Q3 | Material Rounded (Android set). Changed 2026-11-21: Classic (Windows set), with the same glyph per command as Windows (IC-01). |
 | Q4 | Settings is its own window. |
 | Q5 | Open — AC-14 waits for checkout URL. |
-| Q6 | Voice: not now. VC-01/VC-02 dropped. |
+| Q6 | Voice: not now. VC-01/VC-02 dropped. Changed 6 Dec 2026: the owner asked to build it; VC-01 and VC-02 landed. |
 | Q7 | .NET per-user X509Store. |
 | Q8 | Packaging later; portal-aware APIs everywhere. |
 | Q10 | No badge. |

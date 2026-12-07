@@ -2,7 +2,6 @@ using System.Runtime.InteropServices;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Platform;
-using Wino.Core.Domain.Models.Voice;
 
 namespace Wino.Platform.Linux.Services;
 
@@ -137,25 +136,4 @@ public sealed class LinuxStoreService : IMicrosoftStoreService
     public Task<bool> RefreshAvailabilityAsync() => Task.FromResult(false);
 
     public Task<bool> StartUpdateAsync(IProgress<double>? progress = null) => Task.FromResult(false);
-}
-
-public sealed class LinuxMicrophoneService : IMicrophoneService
-{
-    public event EventHandler? DevicesChanged
-    {
-        add { }
-        remove { }
-    }
-
-    public Task<IReadOnlyList<MicrophoneDevice>> GetDevicesAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<MicrophoneDevice>>(Array.Empty<MicrophoneDevice>());
-
-    public MicrophoneAccess GetAccessStatus() => MicrophoneAccess.NoDevice;
-
-    public Task<MicrophoneSessionResult> StartLevelMonitorAsync(string? deviceId, Action<double> levelChanged, CancellationToken cancellationToken = default)
-        => Task.FromResult(MicrophoneSessionResult.Failed(MicrophoneAccess.NoDevice));
-
-    public Task<MicrophoneSessionResult> StartCaptureAsync(string? deviceId, int sampleRate, Action<ReadOnlyMemory<byte>> audioAvailable,
-        Action<double> levelChanged, CancellationToken cancellationToken = default)
-        => Task.FromResult(MicrophoneSessionResult.Failed(MicrophoneAccess.NoDevice));
 }

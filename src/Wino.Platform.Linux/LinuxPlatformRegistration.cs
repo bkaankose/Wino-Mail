@@ -9,6 +9,7 @@ using Wino.Platform.Linux.Authentication;
 using Wino.Platform.Linux.Notifications;
 using Wino.Platform.Linux.Security;
 using Wino.Platform.Linux.Services;
+using Wino.Platform.Linux.Voice;
 using Wino.Services;
 using Wino.Services.Interfaces;
 using Wino.Services.Platform;
@@ -92,6 +93,7 @@ public static class LinuxPlatformRegistration
         services.AddSingleton<LinuxAppLockPlatform>();
         services.AddSingleton<IAppLockPlatform>(provider => provider.GetRequiredService<LinuxAppLockPlatform>());
         services.AddSingleton<IMicrophoneService, LinuxMicrophoneService>();
+        services.AddSingleton(provider => new LinuxGlobalShortcuts(provider.GetRequiredService<IDispatcher>(), bootstrap.ApplicationIdentity));
         services.AddSingleton<LinuxNotificationSounds>();
         services.AddSingleton<INotificationSoundProvider>(provider => provider.GetRequiredService<LinuxNotificationSounds>());
         services.Replace(ServiceDescriptor.Singleton<INotificationBuilder, LinuxNotificationBuilder>());
@@ -144,7 +146,8 @@ public static class LinuxPlatformRegistration
             Purchases: true,
             SharedMailboxSettings: true,
             Smime: true,
-            StartupIntegration: true));
+            StartupIntegration: true,
+            VoiceControl: true));
         return services;
     }
 

@@ -38,9 +38,8 @@ internal static class BackgroundPortal
                 var token = "wino" + Guid.NewGuid().ToString("N");
                 var sender = (connection.GetUniqueName() ?? string.Empty).TrimStart(':').Replace('.', '_');
                 var requestPath = $"{ObjectPath}/request/{sender}/{token}";
-                subscription = connection.SignalSubscribe(Destination, "org.freedesktop.portal.Request", "Response", requestPath, null,
-                    Gio.DBusSignalFlags.None,
-                    (_, _, _, _, _, parameters) => answer.TrySetResult(ReadAnswer(parameters)));
+                subscription = DBusSignals.Subscribe(connection, Destination, "org.freedesktop.portal.Request", "Response", requestPath,
+                    parameters => answer.TrySetResult(ReadAnswer(parameters)));
 
                 var options = GLib.Variant.NewArray(GLib.VariantType.New("{sv}"),
                 [
@@ -68,7 +67,7 @@ internal static class BackgroundPortal
             var result = await answer.Task;
             await dispatcher.ExecuteOnUIThread(() =>
             {
-                if (subscription != 0) connection?.SignalUnsubscribe(subscription);
+                if (connection is not null) DBusSignals.Unsubscribe(connection, subscription);
             });
             return result;
         }

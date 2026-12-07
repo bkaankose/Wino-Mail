@@ -10,6 +10,7 @@ pkgbase = wino-mail-bin
 	depends = webkitgtk-6.0
 	depends = libsecret
 	depends = libcanberra
+	depends = libpulse
 	depends = icu
 	depends = openssl
 	depends = glibc>=2.38
