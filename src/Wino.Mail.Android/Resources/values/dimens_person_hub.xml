@@ -6,6 +6,7 @@
   <dimen name="wino_person_hub_row_padding_vertical">10dp</dimen>
   <dimen name="wino_person_hub_row_min_height">56dp</dimen>
   <dimen name="wino_person_hub_icon_button">40dp</dimen>
+  <dimen name="wino_person_hub_icon_button_small">32dp</dimen>
   <dimen name="wino_person_hub_glyph">18dp</dimen>
   <dimen name="wino_person_hub_glyph_inline">14dp</dimen>
   <dimen name="wino_person_hub_badge_radius">4dp</dimen>

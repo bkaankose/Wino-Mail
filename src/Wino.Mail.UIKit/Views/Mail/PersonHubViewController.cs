@@ -15,9 +15,10 @@ namespace Wino.Mail.UIKit.Views.Mail;
 
 /// <summary>
 /// The person hub (Mac PersonHubView, Windows PersonHubPanel) over <see cref="PersonHubViewModel"/>: the header with the
-/// picture, name and job line, a segmented control for Overview, Messages and Files, and one scroll page per tab.
-/// Overview holds the contact lines (tap copies), Send mail and Open in People or Add to contacts, the five most recent
-/// messages and files and the meetings; Messages lists up to twenty messages; Files lists the gathered files with the
+/// picture, name, address with Copy, job line and the Send mail and Open in People or Add to People icon buttons, a
+/// segmented control for Overview, Messages and Files, and one scroll page per tab. Overview holds the saved contact's
+/// other lines (tap copies), the five most recent messages and files, and the upcoming and past meetings; Messages lists
+/// up to twenty messages; Files lists the gathered files with the
 /// gathering progress and "Look in older mail". Rows follow the ViewModel's collections change by change
 /// (<see cref="PersonHubRowList{T}"/>). <see cref="PersonHubPresenter"/> presents it and calls <see cref="Load"/>; the
 /// hub detaches its ViewModel when it is dismissed (popover tap-out, sheet swipe, or a command's CloseRequested).
@@ -32,11 +33,13 @@ public sealed partial class PersonHubViewController : UIViewController
     private readonly UIKitSenderPictureProvider _pictures;
     private readonly Action _released;
     private readonly List<IDisposable> _lists = [];
-    private readonly List<PersonHubRowView> _accountRows = [];
 
     private readonly WinoContactPicture _picture = new(PictureSize);
     private readonly UILabel _name = WinoStyle.Label(string.Empty, WinoStyle.Scaled(20, UIFontWeight.Semibold), WinoStyle.PrimaryText, 2);
     private readonly UILabel _secondary = WinoStyle.Label(string.Empty, WinoStyle.Description, WinoStyle.SecondaryText, 2);
+    private readonly UILabel _address = WinoStyle.Label(string.Empty, WinoStyle.Description, WinoStyle.SecondaryText);
+    private readonly UIButton _copyAddress = IconButton(WinoIconGlyph.Copy, 14, 32, WinoStyle.SecondaryText);
+    private readonly UIStackView _addressRow = WinoLayout.HStack(2);
     private readonly UIActivityIndicatorView _loading = new(UIActivityIndicatorViewStyle.Medium) { TranslatesAutoresizingMaskIntoConstraints = false, HidesWhenStopped = true };
     private readonly UISegmentedControl _tabs = new(Translator.PersonHub_TabOverview, Translator.PersonHub_TabMessages, Translator.PersonHub_TabFiles)
     {
@@ -45,16 +48,18 @@ public sealed partial class PersonHubViewController : UIViewController
     };
     private readonly UIScrollView[] _pages = [NewPage(), NewPage(), NewPage()];
 
-    private readonly UIButton _sendMail = ActionButton(WinoIconGlyph.Mail, Translator.ContactAction_SendMail, accent: true);
-    private readonly UIButton _contactsAction = ActionButton(WinoIconGlyph.People, Translator.PersonHub_OpenInContacts, accent: false);
-    private readonly UIView _contactSection = new();
+    private readonly UIButton _sendMail = IconButton(WinoIconGlyph.NewMail, 20, 44, WinoStyle.Accent);
+    private readonly UIButton _contactsAction = IconButton(WinoIconGlyph.ContactCard, 20, 44, WinoStyle.Accent);
     private readonly UIStackView _contactLines = RowStack();
+    private UIView _contactCard = null!;
     private readonly UIStackView _recentMessages = RowStack();
     private readonly UILabel _recentMessagesEmpty = EmptyLabel();
     private readonly UIStackView _recentFiles = RowStack();
     private readonly UILabel _recentFilesEmpty = EmptyLabel();
-    private readonly UIView _meetingsSection = new();
-    private readonly UIStackView _meetings = RowStack();
+    private readonly UIView _upcomingMeetingsSection = new();
+    private readonly UIStackView _upcomingMeetings = RowStack();
+    private readonly UIView _pastMeetingsSection = new();
+    private readonly UIStackView _pastMeetings = RowStack();
 
     private readonly UIStackView _messages = RowStack();
     private readonly UILabel _messagesEmpty = EmptyLabel();
@@ -91,11 +96,28 @@ public sealed partial class PersonHubViewController : UIViewController
         var root = new UIView { BackgroundColor = UIColor.SystemGroupedBackground };
         WinoAccessibility.Label(root, Translator.PersonHub_ShowPerson);
 
-        // Header: picture, name and job line, the loading spinner.
         _name.AccessibilityTraits = UIAccessibilityTrait.Header;
-        var names = WinoLayout.VStack(2, _name, _secondary);
+        _address.LineBreakMode = UILineBreakMode.MiddleTruncation;
+        WinoLayout.Priorities(_address, UILayoutConstraintAxis.Horizontal, 1, 250);
+        _copyAddress.PrimaryActionTriggered += (_, _) => Observe(_viewModel.CopyAddressCommand.ExecuteAsync(null));
+        _addressRow.Alignment = UIStackViewAlignment.Center;
+        _addressRow.AddArrangedSubview(_address);
+        _addressRow.AddArrangedSubview(_copyAddress);
+        var names = WinoLayout.VStack(2, _name, _addressRow, _secondary);
+        names.Alignment = UIStackViewAlignment.Leading;
         WinoLayout.Priorities(names, UILayoutConstraintAxis.Horizontal, 1, 250);
-        var header = WinoLayout.Insets(WinoLayout.HStack(12, _picture, names, WinoLayout.Spacer(), _loading), 20, 16, 8, 16);
+        _sendMail.PrimaryActionTriggered += (_, _) => Observe(_viewModel.SendMailCommand.ExecuteAsync(null));
+        WinoAccessibility.Label(_sendMail, Translator.ContactAction_SendMail);
+        _contactsAction.PrimaryActionTriggered += (_, _) =>
+        {
+            if (_viewModel.IsSavedContact) Observe(_viewModel.OpenInContactsCommand.ExecuteAsync(null));
+            else Observe(_viewModel.AddToContactsCommand.ExecuteAsync(null));
+        };
+        var actions = WinoLayout.HStack(0, _loading, _sendMail, _contactsAction);
+        actions.Alignment = UIStackViewAlignment.Center;
+        var headerRow = WinoLayout.HStack(12, _picture, names, WinoLayout.Spacer(), actions);
+        headerRow.Alignment = UIStackViewAlignment.Top;
+        var header = WinoLayout.Insets(headerRow, 20, 16, 8, 12);
 
         _tabs.ValueChanged += (_, _) => _viewModel.SelectedTabIndex = (int)_tabs.SelectedSegment;
         var tabsRow = WinoLayout.Insets(WinoLayout.VStack(0, _tabs), 4, 16, 8, 16);
@@ -135,17 +157,7 @@ public sealed partial class PersonHubViewController : UIViewController
 
     private void BuildOverview(UIScrollView page)
     {
-        _sendMail.PrimaryActionTriggered += (_, _) => Observe(_viewModel.SendMailCommand.ExecuteAsync(null));
-        _contactsAction.PrimaryActionTriggered += (_, _) =>
-        {
-            if (_viewModel.IsSavedContact) Observe(_viewModel.OpenInContactsCommand.ExecuteAsync(null));
-            else Observe(_viewModel.AddToContactsCommand.ExecuteAsync(null));
-        };
-        var actions = WinoLayout.HStack(10, _sendMail, _contactsAction);
-        actions.Distribution = UIStackViewDistribution.FillEqually;
-        actions.Alignment = UIStackViewAlignment.Fill;
-
-        Section(_contactSection, Translator.PersonHub_ContactSection, Card(_contactLines), null);
+        _contactCard = Card(_contactLines);
 
         var seeMessages = LinkButton(Translator.PersonHub_SeeAllMessages, () => _viewModel.SelectTabCommand.Execute(PersonHubTab.Messages));
         var recentMessages = Section(new UIView(), Translator.PersonHub_RecentMessages, Card(_recentMessages, _recentMessagesEmpty), seeMessages);
@@ -153,9 +165,10 @@ public sealed partial class PersonHubViewController : UIViewController
         var seeFiles = LinkButton(Translator.PersonHub_SeeAllFiles, () => _viewModel.SelectTabCommand.Execute(PersonHubTab.Files));
         var recentFiles = Section(new UIView(), Translator.PersonHub_RecentFiles, Card(_recentFiles, _recentFilesEmpty), seeFiles);
 
-        Section(_meetingsSection, Translator.PersonHub_Meetings, Card(_meetings), null);
+        Section(_upcomingMeetingsSection, Translator.PersonHub_MeetingsUpcoming, Card(_upcomingMeetings), null);
+        Section(_pastMeetingsSection, Translator.PersonHub_MeetingsPast, Card(_pastMeetings), null);
 
-        Fill(page, actions, _contactSection, recentMessages, recentFiles, _meetingsSection);
+        Fill(page, _contactCard, recentMessages, recentFiles, _upcomingMeetingsSection, _pastMeetingsSection);
     }
 
     private void BuildMessages(UIScrollView page)
@@ -184,10 +197,11 @@ public sealed partial class PersonHubViewController : UIViewController
     private void BindLists()
     {
         _lists.Add(new PersonHubRowList<PersonHubContactLineViewModel>(_viewModel.ContactLines, _contactLines, ContactLineRow, ListChanged));
-        _lists.Add(new PersonHubRowList<PersonHubMessageRowViewModel>(_viewModel.RecentMessages, _recentMessages, MessageRow, ListChanged));
+        _lists.Add(new PersonHubRowList<PersonHubMessageRowViewModel>(_viewModel.RecentMessages, _recentMessages, message => MessageRow(message, showSender: true), ListChanged));
         _lists.Add(new PersonHubRowList<PersonHubFileRowViewModel>(_viewModel.RecentFiles, _recentFiles, FileRow, ListChanged));
-        _lists.Add(new PersonHubRowList<PersonHubMeetingRowViewModel>(_viewModel.Meetings, _meetings, MeetingRow, ListChanged));
-        _lists.Add(new PersonHubRowList<PersonHubMessageRowViewModel>(_viewModel.Messages, _messages, MessageRow, ListChanged));
+        _lists.Add(new PersonHubRowList<PersonHubMeetingRowViewModel>(_viewModel.UpcomingMeetings, _upcomingMeetings, MeetingRow, ListChanged));
+        _lists.Add(new PersonHubRowList<PersonHubMeetingRowViewModel>(_viewModel.PastMeetings, _pastMeetings, MeetingRow, ListChanged));
+        _lists.Add(new PersonHubRowList<PersonHubMessageRowViewModel>(_viewModel.Messages, _messages, message => MessageRow(message, showSender: false), ListChanged));
         _lists.Add(new PersonHubRowList<PersonHubFileRowViewModel>(_viewModel.Files, _files, FileRow, ListChanged));
     }
 
@@ -231,12 +245,10 @@ public sealed partial class PersonHubViewController : UIViewController
             case nameof(PersonHubViewModel.HasMoreToSearch):
                 ApplyGathering();
                 break;
-            case nameof(PersonHubViewModel.ShowAccountNames):
-                foreach (var row in _accountRows) row.SetShowsAccount(_viewModel.ShowAccountNames);
-                break;
             case nameof(PersonHubViewModel.HasMessages):
             case nameof(PersonHubViewModel.HasFiles):
-            case nameof(PersonHubViewModel.HasMeetings):
+            case nameof(PersonHubViewModel.HasUpcomingMeetings):
+            case nameof(PersonHubViewModel.HasPastMeetings):
             case nameof(PersonHubViewModel.HasContactLines):
             case nameof(PersonHubViewModel.MessagesEmptyText):
             case nameof(PersonHubViewModel.FilesEmptyText):
@@ -262,11 +274,11 @@ public sealed partial class PersonHubViewController : UIViewController
     {
         var name = string.IsNullOrWhiteSpace(_viewModel.DisplayName) ? _viewModel.PrimaryAddress : _viewModel.DisplayName;
         _name.Text = name;
-        var secondary = !string.IsNullOrWhiteSpace(_viewModel.SecondaryLine) ? _viewModel.SecondaryLine
-            : !string.Equals(name, _viewModel.PrimaryAddress, StringComparison.OrdinalIgnoreCase) ? _viewModel.PrimaryAddress
-            : string.Empty;
-        _secondary.Text = secondary;
-        _secondary.Hidden = string.IsNullOrEmpty(secondary);
+        _address.Text = _viewModel.PrimaryAddress;
+        _addressRow.Hidden = string.IsNullOrWhiteSpace(_viewModel.PrimaryAddress);
+        WinoAccessibility.Label(_copyAddress, string.Format(Translator.PersonHub_CopyValue, _viewModel.PrimaryAddress));
+        _secondary.Text = _viewModel.SecondaryLine;
+        _secondary.Hidden = string.IsNullOrWhiteSpace(_viewModel.SecondaryLine);
         _picture.SetIdentity(name, _viewModel.PrimaryAddress);
         _picture.Image = _pictures.Get(_viewModel.PrimaryAddress);
         Title = name;
@@ -278,8 +290,7 @@ public sealed partial class PersonHubViewController : UIViewController
         var saved = _viewModel.IsSavedContact;
         if (_contactsAction.Configuration is { } configuration)
         {
-            configuration.Title = saved ? Translator.PersonHub_OpenInContacts : Translator.PersonHub_AddToContacts;
-            configuration.Image = WinoIcons.TemplateImage(saved ? WinoIconGlyph.People : WinoIconGlyph.PersonAdd, 18);
+            configuration.Image = WinoIcons.TemplateImage(saved ? WinoIconGlyph.ContactCard : WinoIconGlyph.PersonAdd, 20);
             _contactsAction.Configuration = configuration;
         }
         WinoAccessibility.Label(_contactsAction, saved ? Translator.PersonHub_OpenInContacts : Translator.PersonHub_AddToContacts);
@@ -309,8 +320,9 @@ public sealed partial class PersonHubViewController : UIViewController
 
     private void ApplyEmptyStates()
     {
-        _contactSection.Hidden = _viewModel.ContactLines.Count == 0;
-        _meetingsSection.Hidden = _viewModel.Meetings.Count == 0;
+        _contactCard.Hidden = !_viewModel.HasContactLines;
+        _upcomingMeetingsSection.Hidden = !_viewModel.HasUpcomingMeetings;
+        _pastMeetingsSection.Hidden = !_viewModel.HasPastMeetings;
 
         _recentMessagesEmpty.Text = _viewModel.MessagesEmptyText;
         _recentMessagesEmpty.Hidden = _viewModel.RecentMessages.Count > 0;
@@ -358,7 +370,6 @@ public sealed partial class PersonHubViewController : UIViewController
         _pictures.PictureChanged -= PictureChanged;
         foreach (var list in _lists) list.Dispose();
         _lists.Clear();
-        _accountRows.Clear();
         _viewModel.Detach();
         _released();
     }
@@ -436,19 +447,15 @@ public sealed partial class PersonHubViewController : UIViewController
         ]);
     }
 
-    private static UIButton ActionButton(WinoIconGlyph glyph, string title, bool accent)
+    private static UIButton IconButton(WinoIconGlyph glyph, double glyphSize, double size, UIColor color)
     {
-        var configuration = accent ? UIButtonConfiguration.FilledButtonConfiguration : UIButtonConfiguration.TintedButtonConfiguration;
-        configuration.Image = WinoIcons.TemplateImage(glyph, 18);
-        configuration.ImagePadding = 6;
-        configuration.Title = title;
-        configuration.TitleLineBreakMode = UILineBreakMode.TailTruncation;
-        configuration.CornerStyle = UIButtonConfigurationCornerStyle.Large;
-        if (accent) configuration.BaseBackgroundColor = WinoStyle.Accent;
-        else configuration.BaseForegroundColor = WinoStyle.Accent;
+        var configuration = UIButtonConfiguration.PlainButtonConfiguration;
+        configuration.Image = WinoIcons.TemplateImage(glyph, glyphSize);
+        configuration.BaseForegroundColor = color;
+        configuration.ContentInsets = new NSDirectionalEdgeInsets(0, 0, 0, 0);
         var button = new UIButton { Configuration = configuration, TranslatesAutoresizingMaskIntoConstraints = false };
-        button.HeightAnchor.ConstraintGreaterThanOrEqualTo(44).Active = true;
-        WinoAccessibility.Label(button, title);
+        WinoLayout.Size(button, size, size);
+        WinoLayout.Priorities(button, UILayoutConstraintAxis.Horizontal, 1000, 1000);
         return button;
     }
 

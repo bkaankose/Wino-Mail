@@ -33,7 +33,7 @@ internal sealed class PersonHubRowList<TItem> : IDisposable where TItem : class
 
     public NSStackView Stack { get; }
 
-    /// <summary>Raised after the rows changed, so the owner can refresh empty states and group headers.</summary>
+    /// <summary>Raised after the rows changed, so the owner can refresh empty states.</summary>
     public event EventHandler? Changed;
 
     public IEnumerable<PersonHubRowView> Rows => Stack.ArrangedSubviews.OfType<PersonHubRowView>();
@@ -244,39 +244,32 @@ internal sealed class PersonHubContactLineRow : PersonHubRowView
     }
 }
 
-/// <summary>A message: sender and date, subject, preview, and the account when the rows span accounts.</summary>
+/// <summary>A message: subject (bold while unread), attachment glyph and date, then the sender in the overview or one line of preview in the Messages tab.</summary>
 internal sealed class PersonHubMessageRow : PersonHubRowView
 {
     private readonly PersonHubMessageRowViewModel _message;
-    private readonly NSTextField _sender;
-    private readonly NSTextField _account;
-    private readonly WinoSurfaceView _unreadDot;
+    private readonly NSTextField _subject;
 
-    public PersonHubMessageRow(PersonHubMessageRowViewModel message, bool showAccount) : base(true)
+    public PersonHubMessageRow(PersonHubMessageRowViewModel message, bool showSender) : base(true)
     {
         _message = message;
-        _sender = Text(message.SenderName, WinoStyle.Body);
-        _unreadDot = new WinoSurfaceView { Fill = WinoStyle.Accent, CornerRadius = 3.5 };
-        WinoLayout.Size(_unreadDot, 7, 7);
+        _subject = Text(message.Subject, WinoStyle.Body);
         var attachment = new WinoIconView(WinoIconGlyph.Attachment, 12, WinoStyle.SecondaryText) { Hidden = !message.HasAttachments };
         var date = Fixed(message.DateText, WinoStyle.Caption, WinoStyle.SecondaryText);
-        var top = WinoLayout.HStack(5, _unreadDot, _sender, attachment, date);
-        var subject = Text(message.Subject, NSFont.SystemFontOfSize(12));
-        var preview = Text(message.PreviewText, WinoStyle.Caption, WinoStyle.SecondaryText);
-        preview.Hidden = string.IsNullOrWhiteSpace(message.PreviewText);
-        _account = Text(message.AccountName, WinoStyle.Caption, WinoStyle.TertiaryText);
-        var column = WinoLayout.VStack(1, top, subject, preview, _account);
-        foreach (var line in new NSView[] { top, subject, preview, _account })
+        var top = WinoLayout.HStack(6, _subject, attachment, date);
+        var secondText = showSender ? message.SenderName : message.PreviewText;
+        var second = Text(secondText, WinoStyle.Caption, WinoStyle.SecondaryText);
+        second.MaximumNumberOfLines = 1;
+        second.Hidden = string.IsNullOrWhiteSpace(secondText);
+        var column = WinoLayout.VStack(1, top, second);
+        foreach (var line in new NSView[] { top, second })
             line.WidthAnchor.ConstraintEqualTo(column.WidthAnchor).Active = true;
         WinoLayout.Fill(column, this, 6, 8, 6, 8);
         ToolTip = message.Subject;
         WinoAccessibility.Label(this, message.ToString());
-        SetShowAccount(showAccount);
         ApplyRead();
         _message.PropertyChanged += MessageChanged;
     }
-
-    public void SetShowAccount(bool show) => _account.Hidden = !show || string.IsNullOrWhiteSpace(_message.AccountName);
 
     private void MessageChanged(object? sender, PropertyChangedEventArgs args)
     {
@@ -288,11 +281,8 @@ internal sealed class PersonHubMessageRow : PersonHubRowView
     private void ApplyRead()
     {
         if (Handle == IntPtr.Zero) return;
-        _sender.Font = _message.IsRead ? WinoStyle.Body : WinoStyle.BodyStrong;
-        _unreadDot.Hidden = _message.IsRead;
+        _subject.Font = _message.IsRead ? WinoStyle.Body : WinoStyle.BodyStrong;
     }
-
-    public void RefreshAccent() => _unreadDot.Fill = WinoStyle.Accent;
 
     protected override void Dispose(bool disposing)
     {
@@ -308,11 +298,10 @@ internal sealed class PersonHubFileRow : PersonHubRowView
     private readonly Action<PersonHubFileRowViewModel> _open;
     private readonly Action<PersonHubFileRowViewModel> _save;
     private readonly Action<PersonHubFileRowViewModel> _openMail;
-    private readonly NSTextField _account;
     private readonly NSProgressIndicator _busy;
     private readonly NSStackView _buttons;
 
-    public PersonHubFileRow(PersonHubFileRowViewModel file, bool showAccount, Action<PersonHubFileRowViewModel> open,
+    public PersonHubFileRow(PersonHubFileRowViewModel file, Action<PersonHubFileRowViewModel> open,
         Action<PersonHubFileRowViewModel> save, Action<PersonHubFileRowViewModel> openMail) : base(true)
     {
         _file = file;
@@ -326,9 +315,8 @@ internal sealed class PersonHubFileRow : PersonHubRowView
         details.AttributedStringValue = Details(file);
         var source = Text(string.Format(Translator.PersonHub_FileFromMail, file.MailSubject), WinoStyle.Caption, WinoStyle.SecondaryText);
         source.Hidden = string.IsNullOrWhiteSpace(file.MailSubject);
-        _account = Text(file.AccountName, WinoStyle.Caption, WinoStyle.TertiaryText);
-        var column = WinoLayout.VStack(1, name, details, source, _account);
-        foreach (var line in new NSView[] { name, details, source, _account })
+        var column = WinoLayout.VStack(1, name, details, source);
+        foreach (var line in new NSView[] { name, details, source })
             line.WidthAnchor.ConstraintEqualTo(column.WidthAnchor).Active = true;
         column.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
 
@@ -353,7 +341,6 @@ internal sealed class PersonHubFileRow : PersonHubRowView
         Menu.AddItem(new NSMenuItem(Translator.Buttons_Save, (_, _) => save(file)) { Image = WinoIcons.Image(WinoIconGlyph.Save, 16) });
         Menu.AddItem(new NSMenuItem(Translator.PersonHub_OpenSourceMail, (_, _) => openMail(file)) { Image = WinoIcons.Image(WinoIconGlyph.Mail, 16) });
 
-        SetShowAccount(showAccount);
         ApplyBusy();
         _file.PropertyChanged += FileChanged;
     }
@@ -372,8 +359,6 @@ internal sealed class PersonHubFileRow : PersonHubRowView
         if (!string.IsNullOrEmpty(file.DateText)) text.Append(new NSAttributedString($" · {file.DateText}", secondary));
         return text;
     }
-
-    public void SetShowAccount(bool show) => _account.Hidden = !show || string.IsNullOrWhiteSpace(_file.AccountName);
 
     private void FileChanged(object? sender, PropertyChangedEventArgs args)
     {
@@ -397,15 +382,12 @@ internal sealed class PersonHubFileRow : PersonHubRowView
     }
 }
 
-/// <summary>A meeting: the Upcoming or Recent heading on the first row of its group, title, time, place and the organizer badge.</summary>
+/// <summary>A meeting: title, time, place and the organizer badge.</summary>
 internal sealed class PersonHubMeetingRow : PersonHubRowView
 {
-    private readonly NSTextField _group;
-
     public PersonHubMeetingRow(PersonHubMeetingRowViewModel meeting) : base(true)
     {
         Meeting = meeting;
-        _group = WinoStyle.Label(meeting.GroupTitle, WinoStyle.CaptionStrong, WinoStyle.SecondaryText);
         var title = Text(meeting.Title, WinoStyle.Body);
         var line = WinoLayout.HStack(6, title);
         if (meeting.IsPersonOrganizer)
@@ -425,18 +407,10 @@ internal sealed class PersonHubMeetingRow : PersonHubRowView
         foreach (var view in new NSView[] { line, when, place }) view.WidthAnchor.ConstraintLessThanOrEqualTo(column.WidthAnchor).Active = true;
         var body = WinoLayout.HStack(8, icon, column);
         body.Alignment = NSLayoutAttribute.Top;
-        var stack = WinoLayout.VStack(4, _group, body);
-        body.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
-        WinoLayout.Fill(stack, this, 6, 8, 6, 8);
+        WinoLayout.Fill(body, this, 6, 8, 6, 8);
         WinoAccessibility.Label(this, meeting.ToString());
         ToolTip = meeting.Title;
     }
 
     public PersonHubMeetingRowViewModel Meeting { get; }
-
-    public bool ShowsGroup
-    {
-        get => !_group.Hidden;
-        set => _group.Hidden = !value;
-    }
 }

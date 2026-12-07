@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The person hub (PersonHubBottomSheet; Windows PersonHubPanel, Mac and iOS person hub popovers): the drag handle, the
-     header with the picture, the name, the job line and the address, the Overview, Messages and Files tabs, and one
-     page per tab. The code sets texts, colours and glyphs and fills the lists from the shared PersonHubViewModel. -->
+     header with the picture, the name, the address with Copy, the job line and the Send mail and Open in People or Add
+     to People icon buttons, the Overview, Messages and Files tabs, and one page per tab. The code sets texts, colours
+     and glyphs and fills the lists from the shared PersonHubViewModel. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/person_hub_root"
@@ -16,10 +17,10 @@
   <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:gravity="center_vertical"
+      android:gravity="top"
       android:orientation="horizontal"
       android:paddingStart="@dimen/wino_m3_sheet_title_padding_horizontal"
-      android:paddingEnd="@dimen/wino_m3_sheet_title_padding_horizontal"
+      android:paddingEnd="@dimen/wino_space_m"
       android:paddingBottom="@dimen/wino_space_m">
 
     <com.winomail.controls.WinoContactPicture
@@ -43,23 +44,52 @@
           android:maxLines="2"
           android:textAppearance="@style/TextAppearance.WinoKit.TopAppBarTitle" />
 
+      <LinearLayout
+          android:id="@+id/person_hub_address_row"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/person_hub_address"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="middle"
+            android:singleLine="true"
+            android:textAppearance="@style/TextAppearance.WinoKit.BodySecondary"
+            android:textIsSelectable="true" />
+
+        <ImageButton
+            android:id="@+id/person_hub_copy_address"
+            style="@style/Widget.Wino.PersonHub.IconButton"
+            android:layout_width="@dimen/wino_person_hub_icon_button_small"
+            android:layout_height="@dimen/wino_person_hub_icon_button_small" />
+      </LinearLayout>
+
       <TextView
           android:id="@+id/person_hub_secondary"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:ellipsize="end"
           android:maxLines="1"
-          android:textAppearance="@style/TextAppearance.WinoKit.BodySecondary"
+          android:textAppearance="@style/TextAppearance.WinoKit.Caption"
           android:visibility="gone" />
-
-      <TextView
-          android:id="@+id/person_hub_address"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:ellipsize="middle"
-          android:singleLine="true"
-          android:textAppearance="@style/TextAppearance.WinoKit.Caption" />
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/person_hub_send"
+        style="@style/Widget.Wino.PersonHub.IconButton"
+        android:layout_marginStart="@dimen/wino_space_s" />
+
+    <ImageButton
+        android:id="@+id/person_hub_open_contact"
+        style="@style/Widget.Wino.PersonHub.IconButton" />
+
+    <ImageButton
+        android:id="@+id/person_hub_add_contact"
+        style="@style/Widget.Wino.PersonHub.IconButton" />
   </LinearLayout>
 
   <com.google.android.material.tabs.TabLayout
@@ -103,39 +133,6 @@
           android:layout_height="wrap_content"
           android:orientation="vertical"
           android:paddingBottom="@dimen/wino_m3_sheet_padding_bottom">
-
-        <com.google.android.material.chip.ChipGroup
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="@dimen/wino_m3_sheet_title_padding_horizontal"
-            android:paddingTop="@dimen/wino_space_m"
-            android:paddingEnd="@dimen/wino_m3_sheet_title_padding_horizontal"
-            app:chipSpacingHorizontal="@dimen/wino_space_s">
-
-          <com.google.android.material.button.MaterialButton
-              android:id="@+id/person_hub_send"
-              style="@style/Widget.Material3.Button.TonalButton"
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content" />
-
-          <com.google.android.material.button.MaterialButton
-              android:id="@+id/person_hub_open_contact"
-              style="@style/Widget.Material3.Button.OutlinedButton"
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content" />
-
-          <com.google.android.material.button.MaterialButton
-              android:id="@+id/person_hub_add_contact"
-              style="@style/Widget.Material3.Button.OutlinedButton"
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content" />
-        </com.google.android.material.chip.ChipGroup>
-
-        <TextView
-            android:id="@+id/person_hub_contact_header"
-            style="@style/Widget.Wino.PersonHub.Subheader"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/person_hub_contact_lines"
@@ -201,13 +198,25 @@
             android:layout_marginStart="@dimen/wino_space_s" />
 
         <TextView
-            android:id="@+id/person_hub_meetings_header"
+            android:id="@+id/person_hub_upcoming_meetings_header"
             style="@style/Widget.Wino.PersonHub.Subheader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/person_hub_meetings"
+            android:id="@+id/person_hub_upcoming_meetings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false" />
+
+        <TextView
+            android:id="@+id/person_hub_past_meetings_header"
+            style="@style/Widget.Wino.PersonHub.Subheader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/person_hub_past_meetings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:nestedScrollingEnabled="false" />

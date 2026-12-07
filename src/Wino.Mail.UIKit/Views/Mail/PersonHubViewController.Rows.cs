@@ -53,40 +53,32 @@ public sealed partial class PersonHubViewController
         return row;
     }
 
-    private PersonHubRowView MessageRow(PersonHubMessageRowViewModel message)
+    /// <summary>Subject, attachment glyph and date, then the sender in the overview or one line of preview in the Messages tab.</summary>
+    private PersonHubRowView MessageRow(PersonHubMessageRowViewModel message, bool showSender)
     {
         var row = new PersonHubRowView();
-        var sender = WinoStyle.Label(message.SenderName, WinoStyle.Subheadline, WinoStyle.PrimaryText);
-        WinoLayout.Priorities(sender, UILayoutConstraintAxis.Horizontal, 1, 250);
+        var subject = WinoStyle.Label(message.Subject, WinoStyle.Subheadline, WinoStyle.PrimaryText);
+        WinoLayout.Priorities(subject, UILayoutConstraintAxis.Horizontal, 1, 250);
         var attachment = new WinoIconView(WinoIconGlyph.Attachment, 14, WinoStyle.SecondaryText) { Hidden = !message.HasAttachments };
         WinoLayout.Size(attachment, 16, 16);
         var date = WinoStyle.Label(message.DateText, WinoStyle.Caption, WinoStyle.SecondaryText);
         WinoLayout.Priorities(date, UILayoutConstraintAxis.Horizontal, 1000, 1000);
-        var top = WinoLayout.HStack(6, sender, WinoLayout.Spacer(), attachment, date);
+        var top = WinoLayout.HStack(6, subject, WinoLayout.Spacer(), attachment, date);
         top.Alignment = UIStackViewAlignment.FirstBaseline;
 
-        var subject = WinoStyle.Label(message.Subject, WinoStyle.Description, WinoStyle.PrimaryText);
-        var preview = WinoStyle.Label(message.PreviewText, WinoStyle.Description, WinoStyle.SecondaryText, 2);
-        preview.Hidden = string.IsNullOrWhiteSpace(message.PreviewText);
-        var account = WinoStyle.Label(message.AccountName, WinoStyle.Caption, WinoStyle.TertiaryText);
-        var column = WinoLayout.VStack(2, top, subject, preview, account);
+        var secondText = showSender ? message.SenderName : message.PreviewText;
+        var second = WinoStyle.Label(secondText, WinoStyle.Description, WinoStyle.SecondaryText, 1);
+        second.Hidden = string.IsNullOrWhiteSpace(secondText);
+        var column = WinoLayout.VStack(2, top, second);
         column.Alignment = UIStackViewAlignment.Fill;
         row.SetContent(column);
-        row.Account = account;
-        row.SetShowsAccount(_viewModel.ShowAccountNames);
-        _accountRows.Add(row);
 
-        void ApplyRead()
-        {
-            sender.Font = message.IsRead ? WinoStyle.Subheadline : WinoStyle.Scaled(15, UIFontWeight.Semibold);
-            subject.TextColor = message.IsRead ? WinoStyle.SecondaryText : WinoStyle.PrimaryText;
-        }
+        void ApplyRead() => subject.Font = message.IsRead ? WinoStyle.Subheadline : WinoStyle.Scaled(15, UIFontWeight.Semibold);
         ApplyRead();
         row.Observe(message, nameof(PersonHubMessageRowViewModel.IsRead), ApplyRead);
 
         row.PrimaryActionTriggered += (_, _) => Observe(_viewModel.OpenMailCommand.ExecuteAsync(message));
         WinoAccessibility.Element(row, UIAccessibilityTrait.Button, message.ToString());
-        row.Released += () => _accountRows.Remove(row);
         return row;
     }
 
@@ -99,14 +91,10 @@ public sealed partial class PersonHubViewController
         var details = WinoStyle.Label($"{file.ReadableSize} · {file.DateText}", WinoStyle.Caption, WinoStyle.SecondaryText);
         var source = WinoStyle.Label(string.Format(Translator.PersonHub_FileFromMail, file.MailSubject), WinoStyle.Caption, WinoStyle.SecondaryText);
         source.Hidden = string.IsNullOrWhiteSpace(file.MailSubject);
-        var account = WinoStyle.Label(file.AccountName, WinoStyle.Caption, WinoStyle.TertiaryText);
-        var text = WinoLayout.VStack(1, name, details, source, account);
+        var text = WinoLayout.VStack(1, name, details, source);
         text.Alignment = UIStackViewAlignment.Fill;
         WinoLayout.Priorities(text, UILayoutConstraintAxis.Horizontal, 1, 250);
         row.SetContent(WinoLayout.HStack(12, badge, text));
-        row.Account = account;
-        row.SetShowsAccount(_viewModel.ShowAccountNames);
-        _accountRows.Add(row);
 
         var spinner = new UIActivityIndicatorView(UIActivityIndicatorViewStyle.Medium) { TranslatesAutoresizingMaskIntoConstraints = false, HidesWhenStopped = true };
         var more = new UIButton(UIButtonType.Custom) { TranslatesAutoresizingMaskIntoConstraints = false, ShowsMenuAsPrimaryAction = true };
@@ -147,7 +135,6 @@ public sealed partial class PersonHubViewController
             new UIAccessibilityCustomAction(Translator.Buttons_Save, (Func<UIAccessibilityCustomAction, bool>)(_ => { Observe(_viewModel.SaveFileCommand.ExecuteAsync(file)); return true; })),
             new UIAccessibilityCustomAction(Translator.PersonHub_OpenSourceMail, (Func<UIAccessibilityCustomAction, bool>)(_ => { Observe(_viewModel.OpenFileMailCommand.ExecuteAsync(file)); return true; }))
         ];
-        row.Released += () => _accountRows.Remove(row);
         return row;
     }
 
@@ -159,7 +146,8 @@ public sealed partial class PersonHubViewController
         var title = WinoStyle.Label(meeting.Title, WinoStyle.Subheadline, WinoStyle.PrimaryText);
         var when = WinoStyle.Label(meeting.WhenText, WinoStyle.Caption, WinoStyle.SecondaryText);
         var place = string.IsNullOrWhiteSpace(meeting.Location) ? meeting.CalendarName : meeting.Location;
-        var detail = WinoStyle.Label(string.IsNullOrWhiteSpace(place) ? meeting.GroupTitle : $"{meeting.GroupTitle} · {place}", WinoStyle.Caption, WinoStyle.TertiaryText);
+        var detail = WinoStyle.Label(place, WinoStyle.Caption, WinoStyle.TertiaryText);
+        detail.Hidden = string.IsNullOrWhiteSpace(place);
         var text = WinoLayout.VStack(1, title, when, detail);
         text.Alignment = UIStackViewAlignment.Fill;
         WinoLayout.Priorities(text, UILayoutConstraintAxis.Horizontal, 1, 250);
@@ -175,7 +163,7 @@ public sealed partial class PersonHubViewController
         row.SetContent(WinoLayout.HStack(12, children.ToArray()));
         row.PrimaryActionTriggered += (_, _) => Observe(_viewModel.OpenMeetingCommand.ExecuteAsync(meeting));
         var label = meeting.IsPersonOrganizer ? $"{meeting}, {Translator.PersonHub_OrganizerBadge}" : meeting.ToString();
-        WinoAccessibility.Element(row, UIAccessibilityTrait.Button, $"{meeting.GroupTitle}, {label}");
+        WinoAccessibility.Element(row, UIAccessibilityTrait.Button, label);
         return row;
     }
 }
@@ -203,9 +191,6 @@ internal sealed class PersonHubRowView : UIControl
         AddInteraction(new UIContextMenuInteraction(new MenuInteraction(() => Menu?.Invoke())));
     }
 
-    /// <summary>The account line, shown only while the hub's rows span several accounts.</summary>
-    public UIView? Account { get; set; }
-
     public Func<UIMenu?>? Menu { get; set; }
 
     public event Action? Released;
@@ -219,11 +204,6 @@ internal sealed class PersonHubRowView : UIControl
     public void SetTrailing(params UIView[] views)
     {
         foreach (var view in views) _stack.AddArrangedSubview(view);
-    }
-
-    public void SetShowsAccount(bool shows)
-    {
-        if (Account is UILabel label) label.Hidden = !shows || string.IsNullOrEmpty(label.Text);
     }
 
     public void Observe(INotifyPropertyChanged source, string propertyName, Action apply)

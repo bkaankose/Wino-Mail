@@ -32,8 +32,9 @@ namespace Wino.Mail.Android.Views.PersonHub;
 
 /// <summary>
 /// The person hub (Windows PersonHubPanel; Mac and iOS person hub popovers) as a modal bottom sheet over the shared
-/// <see cref="PersonHubViewModel"/>: the header, then Overview (contact lines with Copy, Send mail, Open in People or Add
-/// to contacts, five recent messages, five recent files, meetings), Messages and Files as Material tabs. Each sheet owns
+/// <see cref="PersonHubViewModel"/>: the header (address with Copy; Send mail and Open in People or Add to People icon
+/// buttons), then Overview (other contact lines with Copy, five recent messages, five recent files, upcoming and past
+/// meetings), Messages and Files as Material tabs. Each sheet owns
 /// one transient ViewModel. It loads when the sheet starts and detaches when the sheet closes; gathering goes on in the
 /// shared service. After a recreation (rotation, process restore) a new ViewModel loads the same person from the
 /// arguments.
@@ -209,13 +210,31 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
         var secondary = view.Require<TextView>(Resource.Id.person_hub_secondary);
         binder.Text(secondary, viewModel, nameof(PersonHubViewModel.SecondaryLine), static vm => vm.SecondaryLine);
         binder.Visible(secondary, viewModel, nameof(PersonHubViewModel.SecondaryLine), static vm => !string.IsNullOrWhiteSpace(vm.SecondaryLine));
+        var addressRow = view.Require<View>(Resource.Id.person_hub_address_row);
         var address = view.Require<TextView>(Resource.Id.person_hub_address);
+        var copyAddress = view.Require<ImageButton>(Resource.Id.person_hub_copy_address);
+        copyAddress.SetImageDrawable(WinoIcons.Drawable(context, WinoIconGlyph.Copy, WinoTokens.Dp(context, Resource.Dimension.wino_person_hub_glyph_inline), WinoColors.SecondaryText(context)));
+        binder.Click(copyAddress, () => Run(viewModel.CopyAddressCommand.ExecuteAsync(null)));
         binder.Bind(viewModel, nameof(PersonHubViewModel.PrimaryAddress), static vm => vm.PrimaryAddress, value =>
         {
-            bool same = string.Equals(value, viewModel.DisplayName, StringComparison.OrdinalIgnoreCase);
             address.Text = value ?? string.Empty;
-            address.Visibility = string.IsNullOrWhiteSpace(value) || same ? ViewStates.Gone : ViewStates.Visible;
+            addressRow.Visibility = string.IsNullOrWhiteSpace(value) ? ViewStates.Gone : ViewStates.Visible;
+            var copyText = string.Format(Translator.PersonHub_CopyValue, value);
+            copyAddress.ContentDescription = copyText;
+            TooltipCompat.SetTooltipText(copyAddress, copyText);
         });
+
+        double glyph = WinoTokens.Dp(context, Resource.Dimension.wino_person_hub_glyph);
+        var send = HeaderButton(view, context, Resource.Id.person_hub_send, WinoIconGlyph.NewMail, Translator.ContactAction_SendMail, glyph);
+        binder.Command(send, viewModel.SendMailCommand);
+
+        var open = HeaderButton(view, context, Resource.Id.person_hub_open_contact, WinoIconGlyph.ContactCard, Translator.PersonHub_OpenInContacts, glyph);
+        binder.Command(open, viewModel.OpenInContactsCommand);
+        binder.Visible(open, viewModel, nameof(PersonHubViewModel.IsSavedContact), static vm => vm.IsSavedContact);
+
+        var add = HeaderButton(view, context, Resource.Id.person_hub_add_contact, WinoIconGlyph.PersonAdd, Translator.PersonHub_AddToContacts, glyph);
+        binder.Command(add, viewModel.AddToContactsCommand);
+        binder.Visible(add, viewModel, nameof(PersonHubViewModel.IsSavedContact), static vm => !vm.IsSavedContact);
         binder.Visible(view.Require<LinearProgressIndicator>(Resource.Id.person_hub_loading), viewModel, nameof(PersonHubViewModel.IsLoading), static vm => vm.IsLoading);
         view.Require<LinearProgressIndicator>(Resource.Id.person_hub_loading).SetIndicatorColor(WinoColors.Accent(context));
 
@@ -282,35 +301,11 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
 
     private void BindOverview(View view, Context context, ViewBinder binder, PersonHubViewModel viewModel)
     {
-        double glyph = WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph_small);
-        var send = view.Require<MaterialButton>(Resource.Id.person_hub_send);
-        send.Text = Translator.ContactAction_SendMail;
-        send.Icon = WinoIcons.Drawable(context, WinoIconGlyph.Mail, glyph, WinoColors.AccentText(context));
-        binder.Command(send, viewModel.SendMailCommand);
-
-        var open = view.Require<MaterialButton>(Resource.Id.person_hub_open_contact);
-        open.Text = Translator.PersonHub_OpenInContacts;
-        open.Icon = WinoIcons.Drawable(context, WinoIconGlyph.Person, glyph, WinoColors.AccentText(context));
-        WinoMaterialAccent.Tint(open, filled: false);
-        binder.Command(open, viewModel.OpenInContactsCommand);
-        binder.Visible(open, viewModel, nameof(PersonHubViewModel.IsSavedContact), static vm => vm.IsSavedContact);
-
-        var add = view.Require<MaterialButton>(Resource.Id.person_hub_add_contact);
-        add.Text = Translator.PersonHub_AddToContacts;
-        add.Icon = WinoIcons.Drawable(context, WinoIconGlyph.PersonAdd, glyph, WinoColors.AccentText(context));
-        WinoMaterialAccent.Tint(add, filled: false);
-        binder.Command(add, viewModel.AddToContactsCommand);
-        binder.Visible(add, viewModel, nameof(PersonHubViewModel.IsSavedContact), static vm => !vm.IsSavedContact);
-
-        var contactHeader = Subheader(view, Resource.Id.person_hub_contact_header, Translator.PersonHub_ContactSection);
-        binder.Visible(contactHeader, viewModel, nameof(PersonHubViewModel.HasContactLines), static vm => vm.HasContactLines);
         var lines = List(view, binder, Resource.Id.person_hub_contact_lines, ContactLineAdapter(viewModel));
         binder.Visible(lines, viewModel, nameof(PersonHubViewModel.HasContactLines), static vm => vm.HasContactLines);
 
         Subheader(view, Resource.Id.person_hub_recent_messages_header, Translator.PersonHub_RecentMessages);
-        var recentMessages = MessageAdapter(viewModel, viewModel.RecentMessages);
-        List(view, binder, Resource.Id.person_hub_recent_messages, recentMessages);
-        RebindOnAccountNames(binder, viewModel, recentMessages);
+        List(view, binder, Resource.Id.person_hub_recent_messages, MessageAdapter(viewModel, viewModel.RecentMessages, showSender: true));
         var messagesEmpty = view.Require<TextView>(Resource.Id.person_hub_recent_messages_empty);
         binder.Text(messagesEmpty, viewModel, nameof(PersonHubViewModel.MessagesEmptyText), static vm => vm.MessagesEmptyText);
         binder.BindAny(viewModel, static vm => !vm.HasMessages && !vm.IsLoading, empty => messagesEmpty.Visibility = empty ? ViewStates.Visible : ViewStates.Gone);
@@ -324,9 +319,7 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
         var status = view.Require<TextView>(Resource.Id.person_hub_recent_files_status);
         binder.Text(status, viewModel, nameof(PersonHubViewModel.GatherStatusText), static vm => vm.GatherStatusText);
         binder.Visible(status, viewModel, nameof(PersonHubViewModel.GatherStatusText), static vm => !string.IsNullOrEmpty(vm.GatherStatusText));
-        var recentFiles = FileAdapter(viewModel, viewModel.RecentFiles);
-        List(view, binder, Resource.Id.person_hub_recent_files, recentFiles);
-        RebindOnAccountNames(binder, viewModel, recentFiles);
+        List(view, binder, Resource.Id.person_hub_recent_files, FileAdapter(viewModel, viewModel.RecentFiles));
         var filesEmpty = view.Require<TextView>(Resource.Id.person_hub_recent_files_empty);
         binder.Text(filesEmpty, viewModel, nameof(PersonHubViewModel.FilesEmptyText), static vm => vm.FilesEmptyText);
         // While gathering the status line already says so; the empty text would repeat it.
@@ -337,19 +330,22 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
         binder.Click(seeAllFiles, () => viewModel.SelectedTab = PersonHubTab.Files);
         binder.Collection(viewModel.Files, () => seeAllFiles.Visibility = viewModel.Files.Count > viewModel.RecentFiles.Count ? ViewStates.Visible : ViewStates.Gone);
 
-        var meetingsHeader = Subheader(view, Resource.Id.person_hub_meetings_header, Translator.PersonHub_Meetings);
-        binder.Visible(meetingsHeader, viewModel, nameof(PersonHubViewModel.HasMeetings), static vm => vm.HasMeetings);
-        var meetings = List(view, binder, Resource.Id.person_hub_meetings, MeetingAdapter(viewModel));
-        binder.Visible(meetings, viewModel, nameof(PersonHubViewModel.HasMeetings), static vm => vm.HasMeetings);
+        var upcomingHeader = Subheader(view, Resource.Id.person_hub_upcoming_meetings_header, Translator.PersonHub_MeetingsUpcoming);
+        binder.Visible(upcomingHeader, viewModel, nameof(PersonHubViewModel.HasUpcomingMeetings), static vm => vm.HasUpcomingMeetings);
+        var upcoming = List(view, binder, Resource.Id.person_hub_upcoming_meetings, MeetingAdapter(viewModel, viewModel.UpcomingMeetings));
+        binder.Visible(upcoming, viewModel, nameof(PersonHubViewModel.HasUpcomingMeetings), static vm => vm.HasUpcomingMeetings);
+
+        var pastHeader = Subheader(view, Resource.Id.person_hub_past_meetings_header, Translator.PersonHub_MeetingsPast);
+        binder.Visible(pastHeader, viewModel, nameof(PersonHubViewModel.HasPastMeetings), static vm => vm.HasPastMeetings);
+        var past = List(view, binder, Resource.Id.person_hub_past_meetings, MeetingAdapter(viewModel, viewModel.PastMeetings));
+        binder.Visible(past, viewModel, nameof(PersonHubViewModel.HasPastMeetings), static vm => vm.HasPastMeetings);
     }
 
     // ---- Messages ----
 
     private void BindMessages(View view, Context context, ViewBinder binder, PersonHubViewModel viewModel)
     {
-        var messages = MessageAdapter(viewModel, viewModel.Messages);
-        List(view, binder, Resource.Id.person_hub_messages, messages);
-        RebindOnAccountNames(binder, viewModel, messages);
+        List(view, binder, Resource.Id.person_hub_messages, MessageAdapter(viewModel, viewModel.Messages, showSender: false));
         var empty = view.Require<TextView>(Resource.Id.person_hub_messages_empty);
         binder.Text(empty, viewModel, nameof(PersonHubViewModel.MessagesEmptyText), static vm => vm.MessagesEmptyText);
         binder.BindAny(viewModel, static vm => !vm.HasMessages && !vm.IsLoading, show => empty.Visibility = show ? ViewStates.Visible : ViewStates.Gone);
@@ -364,9 +360,7 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
         view.Require<CircularProgressIndicator>(Resource.Id.person_hub_files_spinner).SetIndicatorColor(WinoColors.Accent(context));
         binder.Text(view.Require<TextView>(Resource.Id.person_hub_files_status), viewModel, nameof(PersonHubViewModel.GatherStatusText), static vm => vm.GatherStatusText);
 
-        var files = FileAdapter(viewModel, viewModel.Files);
-        List(view, binder, Resource.Id.person_hub_files, files);
-        RebindOnAccountNames(binder, viewModel, files);
+        List(view, binder, Resource.Id.person_hub_files, FileAdapter(viewModel, viewModel.Files));
         var empty = view.Require<TextView>(Resource.Id.person_hub_files_empty);
         binder.Text(empty, viewModel, nameof(PersonHubViewModel.FilesEmptyText), static vm => vm.FilesEmptyText);
         binder.BindAny(viewModel, static vm => !vm.HasFiles && !vm.IsLoading, show => empty.Visibility = show ? ViewStates.Visible : ViewStates.Gone);
@@ -412,15 +406,14 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
                 row.Click += (_, _) => CopyLine();
             });
 
-    private PersonHubListAdapter<PersonHubMessageRowViewModel> MessageAdapter(PersonHubViewModel viewModel, System.Collections.ObjectModel.ObservableCollection<PersonHubMessageRowViewModel> items)
-    {
-        var adapter = new PersonHubListAdapter<PersonHubMessageRowViewModel>(items, Resource.Layout.person_hub_message_row,
+    private PersonHubListAdapter<PersonHubMessageRowViewModel> MessageAdapter(PersonHubViewModel viewModel, System.Collections.ObjectModel.ObservableCollection<PersonHubMessageRowViewModel> items, bool showSender)
+        => new(items, Resource.Layout.person_hub_message_row,
             bind: (row, message, _) =>
             {
                 var context = row.RequireContext();
-                var sender = row.Require<TextView>(Resource.Id.person_hub_message_sender);
-                sender.Text = message.SenderName;
-                sender.SetTypeface(null, message.IsRead ? TypefaceStyle.Normal : TypefaceStyle.Bold);
+                var subject = row.Require<TextView>(Resource.Id.person_hub_message_subject);
+                subject.Text = message.Subject;
+                subject.SetTypeface(null, message.IsRead ? TypefaceStyle.Normal : TypefaceStyle.Bold);
                 var attachment = row.Require<TextView>(Resource.Id.person_hub_message_attachment);
                 attachment.Visibility = message.HasAttachments ? ViewStates.Visible : ViewStates.Gone;
                 if (message.HasAttachments)
@@ -429,24 +422,16 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
                     attachment.SetTextColor(WinoColors.SecondaryText(context));
                 }
                 row.Require<TextView>(Resource.Id.person_hub_message_date).Text = message.DateText;
-                var subject = row.Require<TextView>(Resource.Id.person_hub_message_subject);
-                subject.Text = message.Subject;
-                subject.SetTextColor(message.IsRead ? WinoColors.PrimaryText(context) : WinoColors.AccentText(context));
+                var secondText = showSender ? message.SenderName : message.PreviewText;
                 var preview = row.Require<TextView>(Resource.Id.person_hub_message_preview);
-                preview.Text = message.PreviewText;
-                preview.Visibility = string.IsNullOrWhiteSpace(message.PreviewText) ? ViewStates.Gone : ViewStates.Visible;
-                var account = row.Require<TextView>(Resource.Id.person_hub_message_account);
-                bool showAccount = viewModel.ShowAccountNames && !string.IsNullOrWhiteSpace(message.AccountName);
-                account.Text = showAccount ? message.AccountName : string.Empty;
-                account.Visibility = showAccount ? ViewStates.Visible : ViewStates.Gone;
-                row.ContentDescription = showAccount ? $"{message}, {message.AccountName}" : message.ToString();
+                preview.Text = secondText;
+                preview.Visibility = string.IsNullOrWhiteSpace(secondText) ? ViewStates.Gone : ViewStates.Visible;
+                row.ContentDescription = message.ToString();
             },
             created: (row, current) => row.Click += (_, _) =>
             {
                 if (current() is { } message) Run(viewModel.OpenMailCommand.ExecuteAsync(message));
             });
-        return adapter;
-    }
 
     private PersonHubListAdapter<PersonHubFileRowViewModel> FileAdapter(PersonHubViewModel viewModel, System.Collections.ObjectModel.ObservableCollection<PersonHubFileRowViewModel> items)
         => new(items, Resource.Layout.person_hub_file_row,
@@ -457,7 +442,6 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
                 row.Require<TextView>(Resource.Id.person_hub_file_name).Text = file.FileName;
                 row.Require<TextView>(Resource.Id.person_hub_file_details).Text = $"{file.DetailsText} · {file.DateText}";
                 var sourceText = string.Format(Translator.PersonHub_FileFromMail, file.MailSubject);
-                if (viewModel.ShowAccountNames && !string.IsNullOrWhiteSpace(file.AccountName)) sourceText = $"{sourceText} · {file.AccountName}";
                 row.Require<TextView>(Resource.Id.person_hub_file_source).Text = sourceText;
                 row.Require<CircularProgressIndicator>(Resource.Id.person_hub_file_busy).Visibility = file.IsBusy ? ViewStates.Visible : ViewStates.Gone;
                 row.Require<ImageButton>(Resource.Id.person_hub_file_more).Enabled = !file.IsBusy;
@@ -496,19 +480,10 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
                 };
             });
 
-    private PersonHubListAdapter<PersonHubMeetingRowViewModel> MeetingAdapter(PersonHubViewModel viewModel)
-    {
-        PersonHubListAdapter<PersonHubMeetingRowViewModel>? adapter = null;
-        adapter = new PersonHubListAdapter<PersonHubMeetingRowViewModel>(viewModel.Meetings, Resource.Layout.person_hub_meeting_row,
-            bind: (row, meeting, position) =>
+    private PersonHubListAdapter<PersonHubMeetingRowViewModel> MeetingAdapter(PersonHubViewModel viewModel, System.Collections.ObjectModel.ObservableCollection<PersonHubMeetingRowViewModel> items)
+        => new(items, Resource.Layout.person_hub_meeting_row,
+            bind: (row, meeting, _) =>
             {
-                var context = row.RequireContext();
-                var items = adapter!.Items;
-                bool firstOfGroup = position == 0 || position > items.Count - 1 || items[position - 1].IsUpcoming != meeting.IsUpcoming;
-                var group = row.Require<TextView>(Resource.Id.person_hub_meeting_group);
-                group.Text = meeting.GroupTitle;
-                group.SetTextColor(WinoColors.SecondaryText(context));
-                group.Visibility = firstOfGroup ? ViewStates.Visible : ViewStates.Gone;
                 row.Require<TextView>(Resource.Id.person_hub_meeting_title).Text = meeting.Title;
                 var organizer = row.Require<TextView>(Resource.Id.person_hub_meeting_organizer);
                 organizer.Visibility = meeting.IsPersonOrganizer ? ViewStates.Visible : ViewStates.Gone;
@@ -535,10 +510,7 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
                 {
                     if (current() is { } meeting) Run(viewModel.OpenMeetingCommand.ExecuteAsync(meeting));
                 };
-            },
-            rebindNeighbours: true);
-        return adapter;
-    }
+            });
 
     // ---- Helpers ----
 
@@ -549,6 +521,15 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
         header.SetTextColor(WinoColors.AccentText(view.RequireContext()));
         AndroidX.Core.View.ViewCompat.SetAccessibilityHeading(header, true);
         return header;
+    }
+
+    private static ImageButton HeaderButton(View view, Context context, int id, WinoIconGlyph glyph, string label, double size)
+    {
+        var button = view.Require<ImageButton>(id);
+        button.SetImageDrawable(WinoIcons.Drawable(context, glyph, size, WinoColors.AccentText(context)));
+        button.ContentDescription = label;
+        TooltipCompat.SetTooltipText(button, label);
+        return button;
     }
 
     private static RecyclerView List<T>(View view, ViewBinder binder, int id, PersonHubListAdapter<T> adapter) where T : class
@@ -565,9 +546,6 @@ public sealed class PersonHubBottomSheet : BottomSheetDialogFragment
         }));
         return list;
     }
-
-    private static void RebindOnAccountNames<T>(ViewBinder binder, PersonHubViewModel viewModel, PersonHubListAdapter<T> adapter) where T : class
-        => binder.Bind(viewModel, nameof(PersonHubViewModel.ShowAccountNames), static vm => vm.ShowAccountNames, _ => adapter.RebindAll());
 
     private static void ReportError(Exception exception) => Serilog.Log.Error(exception, "The person hub failed.");
 

@@ -1,20 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A meeting in the person hub's Overview: the Upcoming or Recent header over the first row of its group, then the
-     title with the Organizer badge, the time and the place or calendar. Tapping the row opens the event. -->
+<!-- A meeting in the person hub's Overview: the title with the Organizer badge, the time and the place or calendar.
+     Tapping the row opens the event. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
-
-  <TextView
-      android:id="@+id/person_hub_meeting_group"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:paddingStart="@dimen/wino_m3_sheet_title_padding_horizontal"
-      android:paddingTop="@dimen/wino_space_xs"
-      android:paddingEnd="@dimen/wino_m3_sheet_title_padding_horizontal"
-      android:textAppearance="@style/TextAppearance.WinoKit.CaptionStrong"
-      android:visibility="gone" />
 
   <LinearLayout
       android:id="@+id/person_hub_meeting_body"

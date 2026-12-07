@@ -13,7 +13,7 @@ using Wino.Presentation.AppKit;
 namespace Wino.Mail.MacOS.Views.Contacts;
 
 /// <summary>
-/// The person hub (Windows PersonHubPanel): picture, name and secondary line over a segmented control with
+/// The person hub (Windows PersonHubPanel): picture, name, address and actions over a segmented control with
 /// Overview, Messages and Files. Lists follow the view model's collections row by row. The controller is
 /// created once with its view model and reused for every person; <see cref="PersonHubPresenter"/> loads and detaches it.
 /// </summary>
@@ -31,11 +31,12 @@ public sealed class PersonHubViewController : NSViewController
     private NSTextField _name = null!;
     private NSTextField _secondary = null!;
     private NSTextField _address = null!;
+    private NSButton _copyAddress = null!;
+    private NSView _addressRow = null!;
     private NSProgressIndicator _loading = null!;
     private NSSegmentedControl _tabs = null!;
     private NSScrollView[] _pages = null!;
 
-    private NSView _contactSection = null!;
     private NSButton _sendMail = null!;
     private NSButton _openInContacts = null!;
     private NSButton _addToContacts = null!;
@@ -43,8 +44,9 @@ public sealed class PersonHubViewController : NSViewController
     private NSButton _seeAllMessages = null!;
     private NSTextField _recentFilesEmpty = null!;
     private NSButton _seeAllFiles = null!;
-    private NSView _meetingsSection = null!;
-    private PersonHubRowList<PersonHubMeetingRowViewModel> _meetings = null!;
+    private NSView _upcomingMeetingsSection = null!;
+    private NSView _pastMeetingsSection = null!;
+    private PersonHubRowList<PersonHubContactLineViewModel> _contactLines = null!;
     private PersonHubRowList<PersonHubMessageRowViewModel> _recentMessages = null!;
     private PersonHubRowList<PersonHubMessageRowViewModel> _messages = null!;
     private PersonHubRowList<PersonHubFileRowViewModel> _recentFiles = null!;
@@ -83,11 +85,28 @@ public sealed class PersonHubViewController : NSViewController
         _address.Selectable = true;
         _address.LineBreakMode = NSLineBreakMode.TruncatingMiddle;
         _address.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
-        var identity = WinoLayout.VStack(1, _name, _secondary, _address);
+        _address.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
+        _copyAddress = new NSButton
+        {
+            Bordered = false,
+            Image = WinoIcons.Image(WinoIconGlyph.Copy, 12),
+            ImagePosition = NSCellImagePosition.ImageOnly,
+            TranslatesAutoresizingMaskIntoConstraints = false
+        };
+        _copyAddress.SetContentCompressionResistancePriority(760, NSLayoutConstraintOrientation.Horizontal);
+        WinoLayout.Size(_copyAddress, 22, 20);
+        _copyAddress.Activated += (_, _) => Run(_viewModel.CopyAddressCommand.ExecuteAsync(null));
+        _addressRow = WinoLayout.HStack(2, _address, _copyAddress);
+        var identity = WinoLayout.VStack(1, _name, _addressRow, _secondary);
         identity.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
         _loading = new NSProgressIndicator { Style = NSProgressIndicatorStyle.Spinning, Indeterminate = true, ControlSize = NSControlSize.Small, IsDisplayedWhenStopped = false, TranslatesAutoresizingMaskIntoConstraints = false };
         WinoLayout.Size(_loading, 16, 16);
-        var header = WinoLayout.HStack(12, _picture, identity, _loading);
+        _sendMail = HeaderButton(WinoIconGlyph.NewMail, Translator.ContactAction_SendMail, () => Run(_viewModel.SendMailCommand.ExecuteAsync(null)));
+        _openInContacts = HeaderButton(WinoIconGlyph.ContactCard, Translator.PersonHub_OpenInContacts, () => Run(_viewModel.OpenInContactsCommand.ExecuteAsync(null)));
+        _addToContacts = HeaderButton(WinoIconGlyph.PersonAdd, Translator.PersonHub_AddToContacts, () => Run(_viewModel.AddToContactsCommand.ExecuteAsync(null)));
+        var actions = WinoLayout.HStack(2, _loading, _sendMail, _openInContacts, _addToContacts);
+        var header = WinoLayout.HStack(12, _picture, identity, actions);
+        header.Alignment = NSLayoutAttribute.Top;
 
         _tabs = new NSSegmentedControl
         {
@@ -132,30 +151,12 @@ public sealed class PersonHubViewController : NSViewController
 
     private NSScrollView BuildOverview()
     {
-        _contactSection = Section(Translator.PersonHub_ContactSection, null, out var contactBody);
         _contactLines = Track(new PersonHubRowList<PersonHubContactLineViewModel>(_viewModel.ContactLines,
             line => new PersonHubContactLineRow(line, CopyValue, SendMailTo)));
-        AddFull(contactBody, _contactLines.Stack);
-
-        _sendMail = new NSButton { Title = Translator.ContactAction_SendMail, BezelStyle = NSBezelStyle.Rounded, TranslatesAutoresizingMaskIntoConstraints = false };
-        _sendMail.Image = WinoIcons.Image(WinoIconGlyph.Mail, 14);
-        _sendMail.ImagePosition = NSCellImagePosition.ImageLeading;
-        _sendMail.BezelColor = WinoStyle.Accent;
-        _sendMail.KeyEquivalent = string.Empty;
-        _sendMail.Activated += (_, _) => Run(_viewModel.SendMailCommand.ExecuteAsync(null));
-        _openInContacts = new NSButton { Title = Translator.PersonHub_OpenInContacts, BezelStyle = NSBezelStyle.Rounded, TranslatesAutoresizingMaskIntoConstraints = false };
-        _openInContacts.Image = WinoIcons.Image(WinoIconGlyph.People, 14);
-        _openInContacts.ImagePosition = NSCellImagePosition.ImageLeading;
-        _openInContacts.Activated += (_, _) => Run(_viewModel.OpenInContactsCommand.ExecuteAsync(null));
-        _addToContacts = new NSButton { Title = Translator.PersonHub_AddToContacts, BezelStyle = NSBezelStyle.Rounded, TranslatesAutoresizingMaskIntoConstraints = false };
-        _addToContacts.Image = WinoIcons.Image(WinoIconGlyph.PersonAdd, 14);
-        _addToContacts.ImagePosition = NSCellImagePosition.ImageLeading;
-        _addToContacts.Activated += (_, _) => Run(_viewModel.AddToContactsCommand.ExecuteAsync(null));
-        var actions = WinoLayout.HStack(8, _sendMail, _openInContacts, _addToContacts);
 
         _seeAllMessages = Link(Translator.PersonHub_SeeAllMessages, () => _viewModel.SelectTabCommand.Execute(PersonHubTab.Messages));
         var recentMessagesSection = Section(Translator.PersonHub_RecentMessages, _seeAllMessages, out var recentMessagesBody);
-        _recentMessages = MessageList(_viewModel.RecentMessages);
+        _recentMessages = MessageList(_viewModel.RecentMessages, true);
         _recentMessagesEmpty = EmptyLabel();
         AddFull(recentMessagesBody, _recentMessages.Stack);
         AddFull(recentMessagesBody, _recentMessagesEmpty);
@@ -167,24 +168,17 @@ public sealed class PersonHubViewController : NSViewController
         AddFull(recentFilesBody, _recentFiles.Stack);
         AddFull(recentFilesBody, _recentFilesEmpty);
 
-        _meetingsSection = Section(Translator.PersonHub_Meetings, null, out var meetingsBody);
-        _meetings = Track(new PersonHubRowList<PersonHubMeetingRowViewModel>(_viewModel.Meetings, meeting =>
-        {
-            var row = new PersonHubMeetingRow(meeting);
-            row.Invoked = () => Run(_viewModel.OpenMeetingCommand.ExecuteAsync(meeting));
-            return row;
-        }));
-        _meetings.Changed += (_, _) => RefreshMeetingGroups();
-        AddFull(meetingsBody, _meetings.Stack);
+        _upcomingMeetingsSection = Section(Translator.PersonHub_MeetingsUpcoming, null, out var upcomingBody);
+        AddFull(upcomingBody, MeetingList(_viewModel.UpcomingMeetings).Stack);
+        _pastMeetingsSection = Section(Translator.PersonHub_MeetingsPast, null, out var pastBody);
+        AddFull(pastBody, MeetingList(_viewModel.PastMeetings).Stack);
 
-        return Page(_contactSection, actions, recentMessagesSection, recentFilesSection, _meetingsSection);
+        return Page(_contactLines.Stack, recentMessagesSection, recentFilesSection, _upcomingMeetingsSection, _pastMeetingsSection);
     }
-
-    private PersonHubRowList<PersonHubContactLineViewModel> _contactLines = null!;
 
     private NSScrollView BuildMessages()
     {
-        _messages = MessageList(_viewModel.Messages);
+        _messages = MessageList(_viewModel.Messages, false);
         _messagesEmpty = EmptyLabel();
         _recentMessages.Changed += (_, _) => ApplyMessagesState();
         _messages.Changed += (_, _) => ApplyMessagesState();
@@ -212,19 +206,43 @@ public sealed class PersonHubViewController : NSViewController
 
     private NSView _lookInOlderMailRow = null!;
 
-    private PersonHubRowList<PersonHubMessageRowViewModel> MessageList(System.Collections.ObjectModel.ObservableCollection<PersonHubMessageRowViewModel> items)
+    private PersonHubRowList<PersonHubMessageRowViewModel> MessageList(System.Collections.ObjectModel.ObservableCollection<PersonHubMessageRowViewModel> items, bool showSender)
         => Track(new PersonHubRowList<PersonHubMessageRowViewModel>(items, message =>
         {
-            var row = new PersonHubMessageRow(message, _viewModel.ShowAccountNames);
+            var row = new PersonHubMessageRow(message, showSender);
             row.Invoked = () => Run(_viewModel.OpenMailCommand.ExecuteAsync(message));
             return row;
         }));
 
     private PersonHubRowList<PersonHubFileRowViewModel> FileList(System.Collections.ObjectModel.ObservableCollection<PersonHubFileRowViewModel> items)
-        => Track(new PersonHubRowList<PersonHubFileRowViewModel>(items, file => new PersonHubFileRow(file, _viewModel.ShowAccountNames,
+        => Track(new PersonHubRowList<PersonHubFileRowViewModel>(items, file => new PersonHubFileRow(file,
             row => Run(_viewModel.OpenFileCommand.ExecuteAsync(row)),
             row => Run(_viewModel.SaveFileCommand.ExecuteAsync(row)),
             row => Run(_viewModel.OpenFileMailCommand.ExecuteAsync(row)))));
+
+    private PersonHubRowList<PersonHubMeetingRowViewModel> MeetingList(System.Collections.ObjectModel.ObservableCollection<PersonHubMeetingRowViewModel> items)
+        => Track(new PersonHubRowList<PersonHubMeetingRowViewModel>(items, meeting =>
+        {
+            var row = new PersonHubMeetingRow(meeting);
+            row.Invoked = () => Run(_viewModel.OpenMeetingCommand.ExecuteAsync(meeting));
+            return row;
+        }));
+
+    private static NSButton HeaderButton(WinoIconGlyph glyph, string label, Action action)
+    {
+        var button = new NSButton
+        {
+            Bordered = false,
+            Image = WinoIcons.Image(glyph, 16, null, label),
+            ImagePosition = NSCellImagePosition.ImageOnly,
+            ToolTip = label,
+            TranslatesAutoresizingMaskIntoConstraints = false
+        };
+        WinoAccessibility.Label(button, label);
+        WinoLayout.Size(button, 28, 28);
+        button.Activated += (_, _) => action();
+        return button;
+    }
 
     private T Track<T>(T list) where T : IDisposable
     {
@@ -320,10 +338,8 @@ public sealed class PersonHubViewController : NSViewController
     public void RefreshAccent()
     {
         if (!ViewLoaded || _disposed) return;
-        _sendMail.BezelColor = WinoStyle.Accent;
         _seeAllMessages.AttributedTitle = LinkTitle(Translator.PersonHub_SeeAllMessages);
         _seeAllFiles.AttributedTitle = LinkTitle(Translator.PersonHub_SeeAllFiles);
-        foreach (var row in _recentMessages.Rows.Concat(_messages.Rows).OfType<PersonHubMessageRow>()) row.RefreshAccent();
     }
 
     private void ViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -364,9 +380,6 @@ public sealed class PersonHubViewController : NSViewController
                 ApplyFilesState();
                 ApplyActions();
                 break;
-            case nameof(PersonHubViewModel.ShowAccountNames):
-                ApplyAccountNames();
-                break;
             case nameof(PersonHubViewModel.HasMessages):
             case nameof(PersonHubViewModel.MessagesEmptyText):
                 ApplyMessagesState();
@@ -375,11 +388,12 @@ public sealed class PersonHubViewController : NSViewController
             case nameof(PersonHubViewModel.FilesEmptyText):
                 ApplyFilesState();
                 break;
-            case nameof(PersonHubViewModel.HasMeetings):
-                _meetingsSection.Hidden = !_viewModel.HasMeetings;
+            case nameof(PersonHubViewModel.HasUpcomingMeetings):
+            case nameof(PersonHubViewModel.HasPastMeetings):
+                ApplyMeetings();
                 break;
             case nameof(PersonHubViewModel.HasContactLines):
-                _contactSection.Hidden = !_viewModel.HasContactLines;
+                _contactLines.Stack.Hidden = !_viewModel.HasContactLines;
                 break;
             case nameof(PersonHubViewModel.PendingCount):
             case nameof(PersonHubViewModel.ProcessedCount):
@@ -399,10 +413,8 @@ public sealed class PersonHubViewController : NSViewController
         ApplyActions();
         ApplyMessagesState();
         ApplyFilesState();
-        ApplyAccountNames();
-        _contactSection.Hidden = !_viewModel.HasContactLines;
-        _meetingsSection.Hidden = !_viewModel.HasMeetings;
-        RefreshMeetingGroups();
+        _contactLines.Stack.Hidden = !_viewModel.HasContactLines;
+        ApplyMeetings();
     }
 
     private void ApplyIdentity()
@@ -412,7 +424,10 @@ public sealed class PersonHubViewController : NSViewController
         _secondary.StringValue = _viewModel.SecondaryLine ?? string.Empty;
         _secondary.Hidden = string.IsNullOrWhiteSpace(_viewModel.SecondaryLine);
         _address.StringValue = _viewModel.PrimaryAddress ?? string.Empty;
-        _address.Hidden = string.IsNullOrWhiteSpace(_viewModel.PrimaryAddress) || string.Equals(name, _viewModel.PrimaryAddress, StringComparison.OrdinalIgnoreCase);
+        _addressRow.Hidden = string.IsNullOrWhiteSpace(_viewModel.PrimaryAddress);
+        var copyText = string.Format(Translator.PersonHub_CopyValue, _viewModel.PrimaryAddress);
+        _copyAddress.ToolTip = copyText;
+        WinoAccessibility.Label(_copyAddress, copyText);
         WinoAccessibility.Label(View, name);
         RefreshPicture();
     }
@@ -478,21 +493,10 @@ public sealed class PersonHubViewController : NSViewController
         _lookInOlderMail.Enabled = _viewModel.LookInOlderMailCommand.CanExecute(null);
     }
 
-    private void ApplyAccountNames()
+    private void ApplyMeetings()
     {
-        bool show = _viewModel.ShowAccountNames;
-        foreach (var row in _recentMessages.Rows.Concat(_messages.Rows).OfType<PersonHubMessageRow>()) row.SetShowAccount(show);
-        foreach (var row in _recentFiles.Rows.Concat(_files.Rows).OfType<PersonHubFileRow>()) row.SetShowAccount(show);
-    }
-
-    private void RefreshMeetingGroups()
-    {
-        string? previous = null;
-        foreach (var row in _meetings.Rows.OfType<PersonHubMeetingRow>())
-        {
-            row.ShowsGroup = !string.Equals(previous, row.Meeting.GroupTitle, StringComparison.Ordinal);
-            previous = row.Meeting.GroupTitle;
-        }
+        _upcomingMeetingsSection.Hidden = !_viewModel.HasUpcomingMeetings;
+        _pastMeetingsSection.Hidden = !_viewModel.HasPastMeetings;
     }
 
     private void CopyValue(string value) => Run(_viewModel.CopyAddressCommand.ExecuteAsync(value));
