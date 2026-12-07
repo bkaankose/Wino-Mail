@@ -147,7 +147,7 @@ public sealed class PersonHubStore : BaseDatabaseService, IPersonHubStore
             .ToList();
     }
 
-    public async Task<List<PersonHubIndexCandidate>> GetUnindexedMailsAsync(IReadOnlyCollection<string> addresses, int parserVersion, int limit, CancellationToken cancellationToken = default)
+    public async Task<List<PersonHubIndexCandidate>> GetUnindexedMailsAsync(IReadOnlyCollection<string> addresses, int parserVersion, bool withAttachmentsOnly, int limit, CancellationToken cancellationToken = default)
     {
         var normalized = NormalizeAddresses(addresses);
 
@@ -169,7 +169,7 @@ public sealed class PersonHubStore : BaseDatabaseService, IPersonHubStore
             parameters.Add(parserVersion);
             parameters.Add(limit);
 
-            // No HasAttachments filter: a cached message is parsed locally even when the server's flag missed it.
+            // Without withAttachmentsOnly a cached message is parsed locally even when the server's flag missed it.
             rows.AddRange(await Connection.QueryAsync<CandidateRow>(
                 $"""
                  SELECT MAX(m.UniqueId) AS MailUniqueId, f.MailAccountId AS AccountId, m.FileId,
@@ -179,7 +179,7 @@ public sealed class PersonHubStore : BaseDatabaseService, IPersonHubStore
                  LEFT JOIN MailAttachmentIndexState s ON s.FileId = m.FileId
                  WHERE m.IsDraft = 0 AND f.SpecialFolderType NOT IN (?, ?)
                    AND m.FromAddress COLLATE NOCASE IN ({Placeholders(chunk.Length)})
-                   AND (s.FileId IS NULL OR s.ParserVersion NOT IN (?, 0))
+                   AND (s.FileId IS NULL OR s.ParserVersion NOT IN (?, 0)){(withAttachmentsOnly ? " AND m.HasAttachments = 1" : string.Empty)}
                  GROUP BY f.MailAccountId, m.FileId ORDER BY CreationDate DESC LIMIT ?;
                  """,
                 parameters.ToArray()).ConfigureAwait(false));

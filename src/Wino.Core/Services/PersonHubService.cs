@@ -122,7 +122,9 @@ public sealed class PersonHubService : IPersonHubService, IAsyncDisposable
             entry.PrimaryAddress = person.PrimaryAddress;
             entry.Addresses = person.Addresses;
 
-            StartOrJoinLocked(entry, isNew ? RunSteps.All : RunSteps.Overview | RunSteps.Files | RunSteps.LocalIndex);
+            // Opening again while a run is going joins it; queueing more steps would repeat the run when it ends.
+            if (!entry.IsRunning)
+                StartOrJoinLocked(entry, isNew ? RunSteps.All : RunSteps.Overview | RunSteps.Files | RunSteps.LocalIndex);
 
             return StoreSnapshotLocked(entry);
         }
@@ -238,7 +240,9 @@ public sealed class PersonHubService : IPersonHubService, IAsyncDisposable
         }
 
         entry.IsRunning = true;
-        entry.State = entry.State with { IsGathering = true };
+
+        // The download counts belong to the previous run; a run without downloads would show them as progress.
+        entry.State = entry.State with { IsGathering = true, PendingCount = 0, ProcessedCount = 0, FailedCount = 0 };
 
         var token = _lifecycle.Token;
         entry.Run = Task.Run(() => RunLoopAsync(entry, steps, token), CancellationToken.None);
@@ -319,17 +323,14 @@ public sealed class PersonHubService : IPersonHubService, IAsyncDisposable
         if (!steps.HasFlag(RunSteps.LocalIndex))
             return;
 
-        var (missingMime, isPageFull) = await IndexStoredMimeAsync(entry, addresses, accountNames, cancellationToken).ConfigureAwait(false);
+        await IndexStoredMimeAsync(entry, addresses, accountNames, cancellationToken).ConfigureAwait(false);
 
         var reachableAccounts = accounts
             .Where(account => !account.IsNetworkAccessBlocked())
             .Select(account => account.Id)
             .ToHashSet();
 
-        var downloadable = missingMime
-            .Where(candidate => candidate.HasAttachments && reachableAccounts.Contains(candidate.AccountId))
-            .OrderByDescending(candidate => candidate.CreationDateUtc)
-            .ToList();
+        var (downloadable, isPageFull) = await GetDownloadCandidatesAsync(entry, addresses, reachableAccounts, cancellationToken).ConfigureAwait(false);
 
         if (steps.HasFlag(RunSteps.Downloads))
         {
@@ -430,7 +431,37 @@ public sealed class PersonHubService : IPersonHubService, IAsyncDisposable
         Send(snapshot);
     }
 
-    private async Task<(List<PersonHubIndexCandidate> MissingMime, bool IsPageFull)> IndexStoredMimeAsync(
+    // Only messages the server flags with attachments are worth a download; a separate query keeps the many messages
+    // without attachments from filling the page and stalling "Look in older mail".
+    private async Task<(List<PersonHubIndexCandidate> Downloadable, bool IsPageFull)> GetDownloadCandidatesAsync(
+        Entry entry, string[] addresses, HashSet<Guid> reachableAccounts, CancellationToken cancellationToken)
+    {
+        HashSet<Guid> skipped;
+
+        lock (_gate)
+        {
+            skipped = [.. entry.SkippedFileIds];
+        }
+
+        var limit = DownloadCapPerRun + skipped.Count + 1;
+        var candidates = await _store.GetUnindexedMailsAsync(addresses, MailAttachmentParts.ParserVersion, withAttachmentsOnly: true, limit, cancellationToken).ConfigureAwait(false);
+        var downloadable = new List<PersonHubIndexCandidate>();
+
+        foreach (var candidate in candidates)
+        {
+            if (skipped.Contains(candidate.FileId) || !reachableAccounts.Contains(candidate.AccountId))
+                continue;
+
+            if (await _mimeFiles.IsMimeExistAsync(candidate.AccountId, candidate.FileId).ConfigureAwait(false))
+                continue;
+
+            downloadable.Add(candidate);
+        }
+
+        return (downloadable, candidates.Count >= limit);
+    }
+
+    private async Task IndexStoredMimeAsync(
         Entry entry, string[] addresses, Dictionary<Guid, string> accountNames, CancellationToken cancellationToken)
     {
         HashSet<Guid> skipped;
@@ -441,9 +472,7 @@ public sealed class PersonHubService : IPersonHubService, IAsyncDisposable
         }
 
         var limit = CandidatePageSize + skipped.Count;
-        var candidates = await _store.GetUnindexedMailsAsync(addresses, MailAttachmentParts.ParserVersion, limit, cancellationToken).ConfigureAwait(false);
-        var isPageFull = candidates.Count >= limit;
-        var missingMime = new List<PersonHubIndexCandidate>();
+        var candidates = await _store.GetUnindexedMailsAsync(addresses, MailAttachmentParts.ParserVersion, withAttachmentsOnly: false, limit, cancellationToken).ConfigureAwait(false);
         var indexed = 0;
 
         foreach (var candidate in candidates)
@@ -454,10 +483,7 @@ public sealed class PersonHubService : IPersonHubService, IAsyncDisposable
                 continue;
 
             if (!await _mimeFiles.IsMimeExistAsync(candidate.AccountId, candidate.FileId).ConfigureAwait(false))
-            {
-                missingMime.Add(candidate);
                 continue;
-            }
 
             try
             {
@@ -489,8 +515,6 @@ public sealed class PersonHubService : IPersonHubService, IAsyncDisposable
 
         if (indexed % LocalIndexPublishInterval != 0)
             await RefreshFilesAsync(entry, addresses, accountNames, cancellationToken).ConfigureAwait(false);
-
-        return (missingMime, isPageFull);
     }
 
     private async Task DownloadAsync(Entry entry, string[] addresses, Dictionary<Guid, string> accountNames,

@@ -11,6 +11,6 @@ public interface IPersonHubStore
 {
     Task<List<PersonHubMessage>> GetMessagesAsync(IReadOnlyCollection<string> addresses, int limit, CancellationToken cancellationToken = default);
     Task<List<PersonHubFile>> GetIndexedFilesAsync(IReadOnlyCollection<string> addresses, int limit, CancellationToken cancellationToken = default);
-    Task<List<PersonHubIndexCandidate>> GetUnindexedMailsAsync(IReadOnlyCollection<string> addresses, int parserVersion, int limit, CancellationToken cancellationToken = default);
+    Task<List<PersonHubIndexCandidate>> GetUnindexedMailsAsync(IReadOnlyCollection<string> addresses, int parserVersion, bool withAttachmentsOnly, int limit, CancellationToken cancellationToken = default);
     Task<List<PersonHubMeeting>> GetMeetingsAsync(IReadOnlyCollection<string> addresses, DateTime fromUtc, DateTime toUtc, int limit, CancellationToken cancellationToken = default);
 }
