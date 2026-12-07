@@ -3825,6 +3825,13 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
             if (isTargetFolderActive)
             {
+                // A search that does not list the target would leave the selection pointing at nothing.
+                await ExecuteUIThreadAsync(async () =>
+                {
+                    if (IsInSearchMode && !MailCollection.ContainsMailUniqueId(message.UniqueMailId))
+                        await ClearSearchAsync();
+                }).ConfigureAwait(false);
+
                 if (!await SelectFocusedPivotForMailAsync(mailCopy.IsFocused).ConfigureAwait(false) ||
                     requestVersion != Volatile.Read(ref mailNavigationRequestVersion))
                 {

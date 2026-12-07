@@ -413,7 +413,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Person hub
 - **What:** Everything with one person, gathered when you open it, never while a message is shown. Three tabs:
-  - "Overview": the person's addresses (and phones and postal addresses of a saved contact), each with copy, the latest messages and files, and "Meetings" ("Upcoming" and "Recent", with an "Organizer" badge). Actions: "Send mail", "Open in People" for a saved contact or "Add to contacts".
+  - "Overview": the person's addresses (and phones and postal addresses of a saved contact), each with copy, the latest messages and files, and "Meetings" ("Upcoming" and "Recent", with an "Organizer" badge). Actions: "Send mail", "Open in People" for a saved contact or "Add to People".
   - "Messages": the last 20 messages from the person, and the other messages in conversations they wrote in, from all accounts (the account shows when there are several).
   - "Files": the files the person sent, with "Open", "Save" and "Open message". Messages whose content is not on the device yet are downloaded, newest first, up to 30 at a time ("Checking mail for files (n of m)…"); "Look in older mail" continues. Closing the hub does not stop the search, and opening it again shows where it is.
 - **Where:**
