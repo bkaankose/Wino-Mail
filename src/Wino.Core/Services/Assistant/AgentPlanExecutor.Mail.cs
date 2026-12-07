@@ -707,7 +707,8 @@ public sealed partial class AgentPlanExecutor
     {
         if (step.Args is not StepArgs.DraftArgs draft)
             return Failed(step, Translator.VoiceIssue_MissingDetails);
-        if (Host is not { } host)
+        var host = draft.OpenInComposer ? Host : null;
+        if (draft.OpenInComposer && host is null)
             return Failed(step, Translator.VoiceResult_LaunchUnavailable);
 
         var accounts = await AccountsAsync(run).ConfigureAwait(false);
@@ -760,7 +761,9 @@ public sealed partial class AgentPlanExecutor
     /// <summary>A reply, reply-all or forward of the first target mail, opened in the composer. Never sent.</summary>
     private async Task<StepOutcome> CreateReplyDraftAsync(ResolvedStep step, PlanRun run, CancellationToken ct)
     {
-        if (Host is not { } host)
+        var opens = step.Args is not StepArgs.DraftArgs { OpenInComposer: false };
+        var host = opens ? Host : null;
+        if (opens && host is null)
             return Failed(step, Translator.VoiceResult_LaunchUnavailable);
 
         var mails = await ResolveMailsAsync(step, run, ct).ConfigureAwait(false);
@@ -814,7 +817,7 @@ public sealed partial class AgentPlanExecutor
     /// open it. <paramref name="referenceMail"/> is the mail a reply answers; <paramref name="adjust"/> changes the new
     /// draft's message before it is saved and queued. Returns the draft's stored copy.
     /// </summary>
-    private async Task<MailCopy> CreateAndOpenDraftAsync(IAgentPlanHost host, MailAccount account, DraftCreationOptions options, MailCopy? referenceMail, Action<MimeMessage>? adjust = null)
+    private async Task<MailCopy> CreateAndOpenDraftAsync(IAgentPlanHost? host, MailAccount account, DraftCreationOptions options, MailCopy? referenceMail, Action<MimeMessage>? adjust = null)
     {
         if (await folderService.GetSpecialFolderByAccountIdAsync(account.Id, SpecialFolderType.Draft).ConfigureAwait(false) is null)
             throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, Translator.VoiceIssue_NoSpecialFolder, AccountTitle(account), Translator.VoiceStep_Folder_Drafts));
@@ -834,7 +837,8 @@ public sealed partial class AgentPlanExecutor
         await requestDelegator.ExecuteAsync(preparation).ConfigureAwait(false);
 
         draftMailCopy.AssignedAccount ??= account;
-        await host.OpenDraftAsync(account, draftMailCopy).ConfigureAwait(false);
+        if (host is not null)
+            await host.OpenDraftAsync(account, draftMailCopy).ConfigureAwait(false);
         return draftMailCopy;
     }
 

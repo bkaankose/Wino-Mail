@@ -124,6 +124,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<KeyboardShortcutsPageViewModel>();
         services.AddTransient<BackupRestorePageViewModel>();
         services.AddTransient<CompanionSettingsPageViewModel>();
+        services.AddTransient<AgentServerSettingsPageViewModel>();
         services.AddTransient<StoragePageViewModel>();
         services.AddTransient<AccountManagementViewModel>();
         services.AddTransient<AccountDetailsPageViewModel>();

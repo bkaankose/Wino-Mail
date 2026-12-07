@@ -33,6 +33,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   | Backup and restore | yes | yes | no | no | yes |
   | Signature and Encryption (S/MIME) | yes | yes | no | no | yes |
   | Wino Assistant | yes | yes | no | no | yes |
+  | MCP / CLI | yes | no | no | no | no |
 
 - Capability flags per platform are set in:
   - Windows: `src/Wino.Mail.WinUI/CoreUWPContainerSetup.cs`
@@ -967,6 +968,17 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** Windows, macOS and Linux: Settings > Wino Intelligence > Wino Assistant > "What Wino remembers".
 - **Needs:** Wino Intelligence.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceBrainPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceBrainPage.cs`
+
+### MCP server for AI agents
+- **What:** Lets AI apps on the same computer, such as Claude Code or Cursor, read and act on your accounts through Wino with the Model Context Protocol. Off by default; it runs only while Wino is open or in the system tray and stops completely when switched off. Settings:
+  - "MCP server" (on or off, with "Running" or "Off").
+  - "What agents can do": "Read only" (mail, calendars, To Do and contacts) or "Read and organize" (also mark, flag, move, archive and delete mail, and save drafts). Large or permanent deletions are refused.
+  - "Allow agents to send mail" (needs "Read and organize").
+  - "Connect an agent": the address, "Port", "Copy Claude Code command", "Copy JSON configuration", "Copy token" and "Create new token".
+  - "Recent activity": the last calls, by app and tool.
+- **Where:** Windows: Settings > General > "MCP / CLI". Not on macOS, iPhone, iPad, Android or Linux yet.
+- **Needs:** Nothing yet (experimental branch; planned for a paid tier).
+- **Code:** `src/Wino.Core/Services/Agents/`, `src/Wino.Mail.WinUI/Views/Settings/AgentServerSettingsPage.xaml`
 
 ---
 

@@ -35,4 +35,5 @@ public sealed record PlatformCapabilities(
     bool FlaggedMailTaskView = false,
     bool MailTriage = false,
     bool MailFollowUp = false,
-    bool SharedMailboxSettings = false) : IPlatformCapabilities;
+    bool SharedMailboxSettings = false,
+    bool AgentServer = false) : IPlatformCapabilities;

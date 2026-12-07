@@ -25,7 +25,8 @@ public sealed class ApplicationRuntimeInitialization(
     Func<IEnumerable<IStartupInitializer>>? startupInitializers = null,
     Func<ICredentialStoreMigrationService?>? credentialMigration = null,
     Func<ScheduledSendDispatcher>? scheduledSends = null,
-    Func<IMailFollowUpService>? followUps = null)
+    Func<IMailFollowUpService>? followUps = null,
+    Func<IAgentServerController>? agentServer = null)
 {
     private int _completedStep;
     private bool _startupInitializersCompleted;
@@ -86,7 +87,23 @@ public sealed class ApplicationRuntimeInitialization(
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.WhenAll(_entitlementRefresh, pictures().BackfillAsync(), StartPushRelayAsync(cancellationToken), StartScheduledSendsAsync(),
-            StartFollowUpsAsync());
+            StartFollowUpsAsync(), StartAgentServerAsync());
+    }
+
+    /// <summary>Starts the MCP server only when the user turned it on; otherwise it only watches the setting.</summary>
+    private async Task StartAgentServerAsync()
+    {
+        if (agentServer is null)
+            return;
+
+        try
+        {
+            await agentServer().ApplyAsync();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "The MCP server could not start.");
+        }
     }
 
     private async Task StartScheduledSendsAsync()

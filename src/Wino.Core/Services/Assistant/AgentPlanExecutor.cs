@@ -338,6 +338,13 @@ public sealed partial class AgentPlanExecutor : IAgentPlanExecutor
             ? outcome.Touched.Where(item => item.Kind == kind || (kind == ItemKind.Mail && item.Kind == ItemKind.Draft)).ToList()
             : [];
 
+    /// <summary>The mails a query matches, found the way a SearchMail step finds them, for callers that read them instead of opening them.</summary>
+    public Task<List<MailCopy>> FindMailsAsync(Guid? accountId, MailQuery query, CancellationToken ct)
+        => FetchMailsAsync(accountId, query, AgentAction.SearchMail, new PlanRun(new ResolvedPlan(Guid.Empty, [], null, 1, false)), ct);
+
+    /// <summary>The stored MIME of a mail, downloaded first when only its headers are on the device; null when it cannot be read.</summary>
+    public Task<MimeMessage?> ReadMessageAsync(MailCopy mail, CancellationToken ct) => ReadMimeAsync(mail, ct);
+
     // ---- MIME ----------------------------------------------------------------------------------------------------
 
     private async Task<MimeMessage?> ReadMimeAsync(MailCopy mail, CancellationToken ct)

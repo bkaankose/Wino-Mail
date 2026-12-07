@@ -72,7 +72,8 @@ public static class CoreContainerSetup
             () => provider.GetServices<IStartupInitializer>(),
             () => provider.GetService<ICredentialStoreMigrationService>(),
             () => provider.GetRequiredService<ScheduledSendDispatcher>(),
-            () => provider.GetRequiredService<IMailFollowUpService>()));
+            () => provider.GetRequiredService<IMailFollowUpService>(),
+            () => provider.GetRequiredService<IAgentServerController>()));
         services.AddSingleton<IApplicationRuntime>(provider => new ApplicationRuntime(
             provider.GetRequiredService<ISynchronizationManager>(),
             provider.GetRequiredService<IAccountService>(),
@@ -91,6 +92,8 @@ public static class CoreContainerSetup
         // One executor per app: the platform sets its window host on it (AgentPlanExecutor.Host) when the shell is up.
         services.AddSingleton<Services.Assistant.AgentPlanExecutor>();
         services.AddSingleton<Wino.Agent.Runtime.Ports.IAgentPlanExecutor>(provider => provider.GetRequiredService<Services.Assistant.AgentPlanExecutor>());
+        services.AddSingleton<IAgentServerSettings, Services.Agents.AgentServerSettings>();
+        services.AddSingleton<IAgentServerController, Services.Agents.AgentServerController>();
         services.AddTransient<IMailFilterExecutor, MailFilterExecutor>();
         services.AddSingleton<ISenderBlockService, SenderBlockService>();
         services.AddTransient<IMailFilterProviderService, MailFilterProviderService>();

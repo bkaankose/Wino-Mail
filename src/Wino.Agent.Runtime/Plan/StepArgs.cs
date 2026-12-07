@@ -20,7 +20,8 @@ public abstract record StepArgs
     /// <summary>
     /// A new draft, reply or forward. <see cref="Send"/> is false for every CreateDraft / CreateReplyDraft: a draft
     /// opens in the composer and is never sent by the runtime. <see cref="Body"/> is composed text when the user
-    /// described it and dictated text when they said it.
+    /// described it and dictated text when they said it. <see cref="OpenInComposer"/> false saves and queues the draft
+    /// without a window: MCP clients create drafts that the user finds in the Drafts folder.
     /// </summary>
     public sealed record DraftArgs(
         Guid? AccountId,
@@ -32,7 +33,8 @@ public abstract record StepArgs
         ReplyKind? Kind,
         string? Language,
         string? Tone,
-        bool Send = false) : StepArgs;
+        bool Send = false,
+        bool OpenInComposer = true) : StepArgs;
 
     public sealed record EventArgs(
         Guid? CalendarId,

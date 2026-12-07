@@ -1,0 +1,172 @@
+﻿<viewsAbstract:AgentServerSettingsPageAbstract
+    x:Class="Wino.Mail.WinUI.Views.Settings.AgentServerSettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="using:Wino.Mail.ViewModels.Common"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
+    mc:Ignorable="d">
+
+    <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AgentServerEnableCard"
+            Description="{x:Bind domain:Translator.AgentServerSettings_EnableDescription, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AgentServerSettings_EnableHeader, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Link" />
+            </controls:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="AgentServerStatusText"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" />
+                <ToggleSwitch
+                    AutomationProperties.AutomationId="AgentServerEnableToggle"
+                    AutomationProperties.Name="{x:Bind domain:Translator.AgentServerSettings_EnableHeader, Mode=OneTime}"
+                    IsOn="{x:Bind ViewModel.IsEnabled, Mode=TwoWay}"
+                    OffContent=""
+                    OnContent="" />
+            </StackPanel>
+        </controls:SettingsCard>
+
+        <InfoBar
+            AutomationProperties.AutomationId="AgentServerErrorInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+            Message="{x:Bind ViewModel.ErrorText, Mode=OneWay}"
+            Severity="Error" />
+
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="AgentServerAccessExpander"
+            Description="{x:Bind domain:Translator.AgentServerSettings_AccessDescription, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AgentServerSettings_AccessHeader, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}"
+            IsExpanded="True">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Shield" />
+            </controls:SettingsExpander.HeaderIcon>
+            <controls:SettingsExpander.Items>
+                <controls:SettingsCard HorizontalContentAlignment="Left" ContentAlignment="Left">
+                    <RadioButtons
+                        AutomationProperties.AutomationId="AgentServerAccessRadioButtons"
+                        AutomationProperties.Name="{x:Bind domain:Translator.AgentServerSettings_AccessHeader, Mode=OneTime}"
+                        SelectedIndex="{x:Bind ViewModel.AccessIndex, Mode=TwoWay}">
+                        <RadioButton AutomationProperties.AutomationId="AgentServerAccessReadOnly" Content="{x:Bind domain:Translator.AgentServerSettings_AccessReadOnly, Mode=OneTime}" />
+                        <RadioButton AutomationProperties.AutomationId="AgentServerAccessOrganize" Content="{x:Bind domain:Translator.AgentServerSettings_AccessOrganize, Mode=OneTime}" />
+                    </RadioButtons>
+                </controls:SettingsCard>
+                <controls:SettingsCard
+                    AutomationProperties.AutomationId="AgentServerSendingCard"
+                    Description="{x:Bind domain:Translator.AgentServerSettings_SendingDescription, Mode=OneTime}"
+                    Header="{x:Bind domain:Translator.AgentServerSettings_SendingHeader, Mode=OneTime}"
+                    IsEnabled="{x:Bind ViewModel.CanAllowSending, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <coreControls:WinoFontIcon Icon="Send" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch
+                        AutomationProperties.AutomationId="AgentServerSendingToggle"
+                        AutomationProperties.Name="{x:Bind domain:Translator.AgentServerSettings_SendingHeader, Mode=OneTime}"
+                        IsOn="{x:Bind ViewModel.IsSendingAllowed, Mode=TwoWay}" />
+                </controls:SettingsCard>
+            </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="AgentServerConnectionExpander"
+            Description="{x:Bind domain:Translator.AgentServerSettings_ConnectionDescription, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AgentServerSettings_ConnectionHeader, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}"
+            IsExpanded="True">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Key" />
+            </controls:SettingsExpander.HeaderIcon>
+            <controls:SettingsExpander.Items>
+                <controls:SettingsCard Header="{x:Bind domain:Translator.AgentServerSettings_Address, Mode=OneTime}">
+                    <TextBlock
+                        AutomationProperties.AutomationId="AgentServerAddressText"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind ViewModel.Address, Mode=OneWay}" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Description="{x:Bind domain:Translator.AgentServerSettings_PortDescription, Mode=OneTime}" Header="{x:Bind domain:Translator.AgentServerSettings_PortHeader, Mode=OneTime}">
+                    <NumberBox
+                        MinWidth="140"
+                        AutomationProperties.AutomationId="AgentServerPortNumberBox"
+                        AutomationProperties.Name="{x:Bind domain:Translator.AgentServerSettings_PortHeader, Mode=OneTime}"
+                        Maximum="65535"
+                        Minimum="1024"
+                        SpinButtonPlacementMode="Hidden"
+                        Value="{x:Bind ViewModel.Port, Mode=TwoWay}" />
+                </controls:SettingsCard>
+                <controls:SettingsCard HorizontalContentAlignment="Left" ContentAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            AutomationProperties.AutomationId="AgentServerCopyClaudeCodeButton"
+                            Command="{x:Bind ViewModel.CopyClaudeCodeCommandCommand}"
+                            Content="{x:Bind domain:Translator.AgentServerSettings_CopyClaudeCode, Mode=OneTime}"
+                            Style="{ThemeResource AccentButtonStyle}" />
+                        <Button
+                            AutomationProperties.AutomationId="AgentServerCopyJsonButton"
+                            Command="{x:Bind ViewModel.CopyJsonConfigurationCommand}"
+                            Content="{x:Bind domain:Translator.AgentServerSettings_CopyJson, Mode=OneTime}" />
+                        <Button
+                            AutomationProperties.AutomationId="AgentServerCopyTokenButton"
+                            Command="{x:Bind ViewModel.CopyTokenCommand}"
+                            Content="{x:Bind domain:Translator.AgentServerSettings_CopyToken, Mode=OneTime}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+                <controls:SettingsCard Description="{x:Bind domain:Translator.AgentServerSettings_RegenerateTokenDescription, Mode=OneTime}" Header="{x:Bind domain:Translator.AgentServerSettings_RegenerateToken, Mode=OneTime}">
+                    <Button
+                        AutomationProperties.AutomationId="AgentServerRegenerateTokenButton"
+                        Command="{x:Bind ViewModel.RegenerateTokenCommand}"
+                        Content="{x:Bind domain:Translator.AgentServerSettings_RegenerateToken, Mode=OneTime}" />
+                </controls:SettingsCard>
+            </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="AgentServerActivityExpander"
+            Header="{x:Bind domain:Translator.AgentServerSettings_ActivityHeader, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="History" />
+            </controls:SettingsExpander.HeaderIcon>
+            <controls:SettingsExpander.Items>
+                <controls:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Left">
+                    <StackPanel Spacing="6">
+                        <TextBlock
+                            AutomationProperties.AutomationId="AgentServerActivityEmptyText"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind domain:Translator.AgentServerSettings_ActivityEmpty, Mode=OneTime}"
+                            Visibility="{x:Bind ViewModel.HasNoActivity, Mode=OneWay}" />
+                        <ItemsRepeater AutomationProperties.AutomationId="AgentServerActivityList" ItemsSource="{x:Bind ViewModel.Activity, Mode=OneWay}">
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="common:AgentActivityRow">
+                                    <Grid Padding="0,4" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Time}" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{x:Bind Line}" />
+                                            <TextBlock
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                                Text="{x:Bind Summary}"
+                                                TextWrapping="WrapWholeWords" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+                </controls:SettingsCard>
+            </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+    </StackPanel>
+</viewsAbstract:AgentServerSettingsPageAbstract>

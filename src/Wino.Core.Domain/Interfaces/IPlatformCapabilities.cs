@@ -79,6 +79,9 @@ public interface IPlatformCapabilities
     /// <summary>The platform has secure storage and a lock prompt, so the app lock can be turned on (the App lock settings page).</summary>
     bool AppLock { get; }
 
+    /// <summary>The app can host the local MCP server for AI agents (the MCP / CLI settings page).</summary>
+    bool AgentServer { get; }
+
     /// <summary>The To Do page shows the Flagged mail view. A head turns it on once it renders that view.</summary>
     bool FlaggedMailTaskView => false;
 
