@@ -2532,6 +2532,7 @@
   "VoiceResult_ReminderSet": "Set a reminder {1} before **{0}**",
   "VoiceResult_Joined": "Opened the meeting link of **{0}**",
   "VoiceResult_LaunchUnavailable": "the meeting link couldn't be opened",
+  "VoiceResult_ComposerUnavailable": "Wino has no window open to show the draft in",
   "VoiceResult_TasksFound": "Found **{0}**: {1}",
   "VoiceResult_AndMore": " and {0} more",
   "VoiceResult_TaskCompleted": "Completed **{0}**",

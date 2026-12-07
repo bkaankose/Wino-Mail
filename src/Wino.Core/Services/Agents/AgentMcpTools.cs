@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -165,17 +166,19 @@ internal sealed partial class AgentMcpTools
     private static McpToolResult Json(Action<Utf8JsonWriter> write)
     {
         using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = false }))
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = false, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
             write(writer);
         return new McpToolResult(Encoding.UTF8.GetString(stream.ToArray()), false);
     }
 
     private static void WriteDate(Utf8JsonWriter writer, string name, DateTime? value)
     {
-        if (value is DateTime date)
-            writer.WriteString(name, date.ToString(date.Kind == DateTimeKind.Utc ? "yyyy-MM-ddTHH:mm:ssZ" : "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture));
-        else
+        if (value is not DateTime date)
             writer.WriteNull(name);
+        else if (date.Kind == DateTimeKind.Utc)
+            writer.WriteString(name, date.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
+        else
+            writer.WriteString(name, new DateTimeOffset(DateTime.SpecifyKind(date, DateTimeKind.Unspecified), TimeZoneInfo.Local.GetUtcOffset(date)).ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture));
     }
 }
 

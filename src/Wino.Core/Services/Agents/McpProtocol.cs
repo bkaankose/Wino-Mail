@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,7 +29,9 @@ internal sealed class McpProtocol(AgentMcpTools tools, string serverVersion)
     private const int InternalError = -32603;
     private static readonly ILogger Logger = Log.ForContext<McpProtocol>();
 
+    private const int MaxRememberedSessions = 64;
     private readonly ConcurrentDictionary<string, string> _clients = new();
+    private readonly ConcurrentQueue<string> _sessionOrder = new();
 
     public static bool IsSupportedVersion(string version) => Array.IndexOf(SupportedVersions, version) >= 0;
 
@@ -101,6 +104,9 @@ internal sealed class McpProtocol(AgentMcpTools tools, string serverVersion)
 
         var session = Guid.NewGuid().ToString("N");
         _clients[session] = string.IsNullOrWhiteSpace(clientName) ? "MCP client" : clientName!.Trim();
+        _sessionOrder.Enqueue(session);
+        while (_sessionOrder.Count > MaxRememberedSessions && _sessionOrder.TryDequeue(out var oldest))
+            _clients.TryRemove(oldest, out _);
 
         var body = Result(id, writer =>
         {
@@ -168,7 +174,7 @@ internal sealed class McpProtocol(AgentMcpTools tools, string serverVersion)
     private static byte[] Envelope(JsonElement? id, Action<Utf8JsonWriter> writeBody)
     {
         using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
         {
             writer.WriteStartObject();
             writer.WriteString("jsonrpc", "2.0");

@@ -30,6 +30,10 @@ internal sealed partial class AgentMcpTools
         ["mark_not_junk"] = AgentAction.MarkNotJunk,
     };
 
+    private static readonly HashSet<string> MovingChanges = new(StringComparer.Ordinal) { "archive", "unarchive", "delete", "mark_junk", "mark_not_junk" };
+
+    private const string MovedNote = "Mails that changed folder get new ids. Use search_mail before acting on them again.";
+
     private IEnumerable<McpTool> MailTools() =>
     [
         new("update_mail", "Change mail",
@@ -83,7 +87,7 @@ internal sealed partial class AgentMcpTools
 
         new("send_draft", "Send draft",
             "Sends one draft that is already saved on the mail server. A draft created a moment ago is saved after Wino synchronizes it; retry after a few seconds if it is not ready.",
-            """{"type":"object","properties":{"draft_id":{"type":"string","description":"The id create_draft or create_reply_draft returned, or a draft from search_mail."}},"required":["draft_id"],"additionalProperties":false}""",
+            """{"type":"object","properties":{"draft_id":{"type":"string","description":"The id create_draft or create_reply_draft returned, or a draft from search_mail with drafts_only."}},"required":["draft_id"],"additionalProperties":false}""",
             McpToolLevel.Send, true, SendDraftAsync),
     ];
 
@@ -94,15 +98,23 @@ internal sealed partial class AgentMcpTools
             throw new McpToolArgumentException($"'{change}' is not a change Wino knows.");
 
         var items = await MailRefsAsync(args.Ids("mail_ids")).ConfigureAwait(false);
-        return await RunStepAsync(action, new StepTarget.MailItems(items), StepArgs.NoArgs.Instance, items.Count, change.Replace('_', ' '), false, ct).ConfigureAwait(false);
+        return await RunStepAsync(action, new StepTarget.MailItems(items), StepArgs.NoArgs.Instance, items.Count, change.Replace('_', ' '), false, ct,
+            note: MovingChanges.Contains(change) ? MovedNote : null).ConfigureAwait(false);
     }
 
     private async Task<McpToolResult> MoveMailAsync(ToolArgs args, CancellationToken ct)
     {
         var items = await MailRefsAsync(args.Ids("mail_ids")).ConfigureAwait(false);
         var folderId = args.RequiredId("folder_id");
+        foreach (var accountId in items.Select(static i => i.AccountId).OfType<Guid>().Distinct())
+        {
+            var folders = await _queries.GetFoldersAsync(accountId, ct).ConfigureAwait(false);
+            if (!folders.Any(f => f.Id == folderId))
+                throw new McpToolArgumentException("'folder_id' is not a folder of the account these mails are in. Use list_folders.");
+        }
+
         return await RunStepAsync(AgentAction.MoveToFolder, new StepTarget.MailItems(items), new StepArgs.MailChangeArgs(DestinationFolderId: folderId),
-            items.Count, "move", false, ct).ConfigureAwait(false);
+            items.Count, "move", false, ct, note: MovedNote).ConfigureAwait(false);
     }
 
     private async Task<McpToolResult> CreateDraftAsync(ToolArgs args, CancellationToken ct)
@@ -202,7 +214,7 @@ internal sealed partial class AgentMcpTools
     /// Runs one change as a one-step plan: the assistant's policy decides the risk, and a step it would ask the user
     /// about is refused, because an MCP client cannot show the user Wino's confirmation.
     /// </summary>
-    private async Task<McpToolResult> RunStepAsync(AgentAction action, StepTarget target, StepArgs stepArgs, int? count, string gloss, bool approvedBySetting, CancellationToken ct, string? doneDetail = null)
+    private async Task<McpToolResult> RunStepAsync(AgentAction action, StepTarget target, StepArgs stepArgs, int? count, string gloss, bool approvedBySetting, CancellationToken ct, string? doneDetail = null, string? note = null)
     {
         var index = await DomainIndex.LoadAsync(_queries, ct).ConfigureAwait(false);
         var assessment = PlanPolicy.Assess(action, target, stepArgs, count, index);
@@ -224,6 +236,8 @@ internal sealed partial class AgentMcpTools
             writer.WriteStartObject();
             writer.WriteString("status", "done");
             writer.WriteString("detail", doneDetail ?? detail);
+            if (note is not null)
+                writer.WriteString("note", note);
             writer.WriteStartArray("items");
             foreach (var item in outcome.Touched)
             {

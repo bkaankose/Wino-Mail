@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MimeKit;
 using Wino.Agent.Runtime.Plan;
+using Wino.Agent.Runtime.Ports;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 
@@ -32,7 +33,7 @@ internal sealed partial class AgentMcpTools
             McpToolLevel.Read, false, ListFoldersAsync),
 
         new("search_mail", "Search mail",
-            "Finds mails stored on this device, newest first. Without folder_id it searches every folder except drafts, deleted items and junk. Returns ids, senders, subjects, dates, state and a short preview.",
+            "Finds mails stored on this device, newest first. Without folder_id it searches every folder except drafts, deleted items and junk. Drafts come back with drafts_only or the Drafts folder's id. Returns ids, senders, subjects, dates, state and a short preview.",
             """
             {"type":"object","properties":{
               "account_id":{"type":"string","description":"Limit to one account; all accounts when left out."},
@@ -42,6 +43,7 @@ internal sealed partial class AgentMcpTools
               "unread_only":{"type":"boolean"},
               "flagged_only":{"type":"boolean"},
               "with_attachments_only":{"type":"boolean"},
+              "drafts_only":{"type":"boolean","description":"Only drafts, from the Drafts folders."},
               "since":{"type":"string","description":"ISO 8601 date or date and time."},
               "until":{"type":"string","description":"ISO 8601 date or date and time."},
               "limit":{"type":"integer","minimum":1,"maximum":100,"default":20}},
@@ -117,6 +119,17 @@ internal sealed partial class AgentMcpTools
         });
     }
 
+    private async Task<bool> IsDraftsFolderAsync(Guid folderId, CancellationToken ct)
+    {
+        foreach (var account in await _queries.GetAccountsAsync(ct).ConfigureAwait(false))
+        {
+            if ((await _queries.GetFoldersAsync(account.Id, ct).ConfigureAwait(false)).FirstOrDefault(f => f.Id == folderId) is { } folder)
+                return folder.SpecialFolderType == SpecialFolderType.Draft;
+        }
+
+        return false;
+    }
+
     private async Task<McpToolResult> SearchMailAsync(ToolArgs args, CancellationToken ct)
     {
         var accountId = args.Id("account_id");
@@ -129,6 +142,8 @@ internal sealed partial class AgentMcpTools
         if (args.Bool("unread_only")) flags |= MailStateFlags.Unread;
         if (args.Bool("flagged_only")) flags |= MailStateFlags.Flagged;
         if (args.Bool("with_attachments_only")) flags |= MailStateFlags.HasAttachments;
+        if (args.Bool("drafts_only") || (folderId is Guid wanted && await IsDraftsFolderAsync(wanted, ct).ConfigureAwait(false)))
+            flags |= MailStateFlags.Draft;
 
         var query = MailQuery.Empty with
         {
@@ -235,15 +250,29 @@ internal sealed partial class AgentMcpTools
         return Json(writer =>
         {
             writer.WriteStartArray();
-            foreach (var interval in busy)
+            foreach (var (start, end) in Merge(busy))
             {
                 writer.WriteStartObject();
-                WriteDate(writer, "start", interval.Start);
-                WriteDate(writer, "end", interval.End);
+                WriteDate(writer, "start", start);
+                WriteDate(writer, "end", end);
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();
         });
+    }
+
+    private static List<(DateTime Start, DateTime End)> Merge(IReadOnlyList<AgentBusyInterval> busy)
+    {
+        var merged = new List<(DateTime Start, DateTime End)>();
+        foreach (var interval in busy.OrderBy(static b => b.Start))
+        {
+            if (merged.Count > 0 && interval.Start <= merged[^1].End)
+                merged[^1] = (merged[^1].Start, interval.End > merged[^1].End ? interval.End : merged[^1].End);
+            else
+                merged.Add((interval.Start, interval.End));
+        }
+
+        return merged;
     }
 
     private async Task<McpToolResult> ListTasksAsync(ToolArgs args, CancellationToken ct)

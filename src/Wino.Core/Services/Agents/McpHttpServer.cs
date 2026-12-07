@@ -3,6 +3,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -26,6 +27,8 @@ internal sealed class McpHttpServer : IAsyncDisposable
     private const int MaxBodyBytes = 4 * 1024 * 1024;
     private const int MaxConnections = 16;
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan FirstRequestTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan SlotWait = TimeSpan.FromSeconds(30);
     private static readonly ILogger Logger = Log.ForContext<McpHttpServer>();
 
     private readonly int _port;
@@ -34,7 +37,8 @@ internal sealed class McpHttpServer : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly List<TcpListener> _listeners = [];
     private readonly List<Task> _acceptLoops = [];
-    private readonly ConcurrentDictionary<TcpClient, Task> _connections = new();
+    private readonly ConcurrentDictionary<TcpClient, Connection> _connections = new();
+    private readonly SemaphoreSlim _slots = new(MaxConnections, MaxConnections);
 
     public McpHttpServer(int port, Func<string> token, McpProtocol protocol)
     {
@@ -81,7 +85,7 @@ internal sealed class McpHttpServer : IAsyncDisposable
 
         try
         {
-            await Task.WhenAll([.. _acceptLoops, .. _connections.Values]).ConfigureAwait(false);
+            await Task.WhenAll([.. _acceptLoops, .. _connections.Values.Select(c => c.Task)]).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException or IOException)
         {
@@ -104,46 +108,77 @@ internal sealed class McpHttpServer : IAsyncDisposable
                 return;
             }
 
-            if (_connections.Count >= MaxConnections)
+            // A full server waits for a slot instead of refusing: keep-alive connections that sit between requests
+            // are closed to make room, and a client that never sends a request loses its slot after FirstRequestTimeout.
+            if (!await TakeSlotAsync().ConfigureAwait(false))
             {
                 client.Dispose();
                 continue;
             }
 
-            _connections[client] = Task.Run(async () =>
+            var connection = new Connection();
+            _connections[client] = connection;
+            connection.Task = Task.Run(async () =>
             {
                 try
                 {
-                    await ServeConnectionAsync(client).ConfigureAwait(false);
+                    await ServeConnectionAsync(client, connection).ConfigureAwait(false);
                 }
                 finally
                 {
                     _connections.TryRemove(client, out _);
                     client.Dispose();
+                    _slots.Release();
                 }
             });
         }
     }
 
-    private async Task ServeConnectionAsync(TcpClient client)
+    private async Task<bool> TakeSlotAsync()
+    {
+        if (_slots.Wait(0))
+            return true;
+
+        foreach (var (idleClient, state) in _connections)
+        {
+            if (state.BetweenRequests)
+                idleClient.Dispose();
+        }
+
+        try
+        {
+            return await _slots.WaitAsync(SlotWait, _stop.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private async Task ServeConnectionAsync(TcpClient client, Connection connection)
     {
         client.NoDelay = true;
         var stream = client.GetStream();
         var reader = new HttpRequestReader(stream);
+        var first = true;
 
         while (!_stop.IsCancellationRequested)
         {
             HttpRequest? request;
             using (var idle = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
             {
-                idle.CancelAfter(IdleTimeout);
+                idle.CancelAfter(first ? FirstRequestTimeout : IdleTimeout);
+                connection.BetweenRequests = !first && !reader.HasBufferedData;
                 try
                 {
                     request = await reader.ReadAsync(MaxHeaderBytes, MaxBodyBytes, idle.Token).ConfigureAwait(false);
                 }
-                catch (HttpRequestTooLargeException)
+                catch (HttpRequestTooLargeException ex)
                 {
-                    await WriteAsync(stream, 413, "Payload Too Large", null, null, close: true).ConfigureAwait(false);
+                    if (ex.InHeaders)
+                        await WriteAsync(stream, 431, "Request Header Fields Too Large", null, null, close: true).ConfigureAwait(false);
+                    else
+                        await WriteAsync(stream, 413, "Payload Too Large", null, null, close: true).ConfigureAwait(false);
                     return;
                 }
                 catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException or SocketException or FormatException)
@@ -152,6 +187,8 @@ internal sealed class McpHttpServer : IAsyncDisposable
                 }
             }
 
+            connection.BetweenRequests = false;
+            first = false;
             if (request is null)
                 return;
 
@@ -257,7 +294,17 @@ internal sealed class McpHttpServer : IAsyncDisposable
     }
 }
 
-internal sealed class HttpRequestTooLargeException : Exception;
+internal sealed class HttpRequestTooLargeException(bool inHeaders = false) : Exception
+{
+    public bool InHeaders { get; } = inHeaders;
+}
+
+internal sealed class Connection
+{
+    public Task Task { get; set; } = Task.CompletedTask;
+
+    public volatile bool BetweenRequests;
+}
 
 internal sealed record HttpRequest(string Method, string Path, IReadOnlyDictionary<string, string> Headers, byte[] Body)
 {
@@ -272,6 +319,8 @@ internal sealed class HttpRequestReader(Stream stream)
     private readonly byte[] _buffer = new byte[8192];
     private int _start;
     private int _end;
+
+    public bool HasBufferedData => _start < _end;
 
     /// <summary>The next request, or null when the client closed the connection between requests.</summary>
     public async Task<HttpRequest?> ReadAsync(int maxHeaderBytes, int maxBodyBytes, CancellationToken ct)
@@ -339,7 +388,7 @@ internal sealed class HttpRequestReader(Stream stream)
                 return Encoding.ASCII.GetString(head.GetBuffer(), 0, (int)head.Length - 4);
 
             if (head.Length > maxHeaderBytes)
-                throw new HttpRequestTooLargeException();
+                throw new HttpRequestTooLargeException(inHeaders: true);
         }
     }
 

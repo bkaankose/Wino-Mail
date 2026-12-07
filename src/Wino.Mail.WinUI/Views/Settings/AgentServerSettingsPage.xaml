@@ -7,6 +7,7 @@
     xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
+    xmlns:helpers="using:Wino.Mail.WinUI.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
     mc:Ignorable="d">
@@ -158,7 +159,8 @@
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Style="{ThemeResource CaptionTextBlockStyle}"
                                                 Text="{x:Bind Summary}"
-                                                TextWrapping="WrapWholeWords" />
+                                                TextWrapping="WrapWholeWords"
+                                                Visibility="{x:Bind helpers:XamlHelpers.TextToVisibility(Summary)}" />
                                         </StackPanel>
                                     </Grid>
                                 </DataTemplate>

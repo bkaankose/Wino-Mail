@@ -210,7 +210,7 @@ public sealed class AgentDomainQueries(
                     continue;
                 }
 
-                foreach (var item in items.Where(static i => !i.IsHidden && i.Status != CalendarItemStatus.Cancelled).OrderBy(static i => i.StartDate))
+                foreach (var item in items.Where(static i => !i.IsHidden && i.Status != CalendarItemStatus.Cancelled).OrderBy(static i => i.LocalStartDate))
                 {
                     if (!string.IsNullOrWhiteSpace(query.TitleWords) && !ContainsFolded(query.TitleWords, item.Title, item.Location, item.Description)) continue;
                     var isOrganizer = string.IsNullOrWhiteSpace(item.OrganizerEmail) || own.Contains(item.OrganizerEmail.Trim());
@@ -224,7 +224,7 @@ public sealed class AgentDomainQueries(
                         if (!matches) continue;
                     }
 
-                    result.Add(new AgentEventSummary(item.Id, account.Id, calendar.Id, item.Title ?? string.Empty, item.StartDate, item.EndDate, item.IsAllDayEvent, isOrganizer, attendeeCount, item.IsRecurringEvent));
+                    result.Add(new AgentEventSummary(item.Id, account.Id, calendar.Id, item.Title ?? string.Empty, item.LocalStartDate, item.LocalEndDate, item.IsAllDayEvent, isOrganizer, attendeeCount, item.IsRecurringEvent));
                     if (limit > 0 && result.Count >= limit) return result;
                 }
             }
@@ -282,7 +282,7 @@ public sealed class AgentDomainQueries(
 
                 result.AddRange(items
                     .Where(static i => !i.IsHidden && i.Status != CalendarItemStatus.Cancelled && i.ShowAs != CalendarItemShowAs.Free)
-                    .Select(static i => new AgentBusyInterval(i.StartDate, i.EndDate)));
+                    .Select(static i => new AgentBusyInterval(i.LocalStartDate, i.LocalEndDate)));
             }
         }
 

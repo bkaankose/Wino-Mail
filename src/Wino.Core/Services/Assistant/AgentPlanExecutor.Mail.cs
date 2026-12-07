@@ -709,7 +709,7 @@ public sealed partial class AgentPlanExecutor
             return Failed(step, Translator.VoiceIssue_MissingDetails);
         var host = draft.OpenInComposer ? Host : null;
         if (draft.OpenInComposer && host is null)
-            return Failed(step, Translator.VoiceResult_LaunchUnavailable);
+            return Failed(step, Translator.VoiceResult_ComposerUnavailable);
 
         var accounts = await AccountsAsync(run).ConfigureAwait(false);
         var account = await AccountAsync(run, draft.AccountId).ConfigureAwait(false) ?? (accounts.Count == 1 ? accounts[0] : null);
@@ -743,11 +743,11 @@ public sealed partial class AgentPlanExecutor
             // The display names of resolved recipients are not part of a mailto; they are written into the message itself.
             foreach (var (list, people) in new[] { (message.To, to), (message.Cc, draft.Cc.ToList()), (message.Bcc, draft.Bcc.ToList()) })
             {
-                foreach (var person in people.Where(static person => !string.IsNullOrWhiteSpace(person.Name)))
+                foreach (var person in people)
                 {
                     var index = list.Mailboxes.ToList().FindIndex(mailbox => SameAddress(mailbox.Address, person.Address));
                     if (index >= 0)
-                        list[index] = new MailboxAddress(person.Name, person.Address);
+                        list[index] = new MailboxAddress(person.Name ?? string.Empty, person.Address);
                 }
             }
         }).ConfigureAwait(false);
@@ -764,7 +764,7 @@ public sealed partial class AgentPlanExecutor
         var opens = step.Args is not StepArgs.DraftArgs { OpenInComposer: false };
         var host = opens ? Host : null;
         if (opens && host is null)
-            return Failed(step, Translator.VoiceResult_LaunchUnavailable);
+            return Failed(step, Translator.VoiceResult_ComposerUnavailable);
 
         var mails = await ResolveMailsAsync(step, run, ct).ConfigureAwait(false);
         if (mails.FirstOrDefault() is not { AssignedAccount: { } account } mail)
@@ -796,8 +796,8 @@ public sealed partial class AgentPlanExecutor
             var cc = draft?.Cc ?? [];
             var forwarded = await CreateAndOpenDraftAsync(host, account, options, mail, message =>
             {
-                message.To.AddRange(to.Select(static person => new MailboxAddress(person.Name ?? person.Address, person.Address)));
-                message.Cc.AddRange(cc.Select(static person => new MailboxAddress(person.Name ?? person.Address, person.Address)));
+                message.To.AddRange(to.Select(static person => new MailboxAddress(person.Name ?? string.Empty, person.Address)));
+                message.Cc.AddRange(cc.Select(static person => new MailboxAddress(person.Name ?? string.Empty, person.Address)));
             }).ConfigureAwait(false);
 
             run.Mails[step.N] = [forwarded];
