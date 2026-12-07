@@ -25,7 +25,7 @@ namespace Wino.Mail.MacOS.Views.Calendar;
 /// description and attachments. Driven by the shared EventDetailsPageViewModel.
 /// </summary>
 public sealed class EventDetailsPageViewController(EventDetailsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
-    Wino.Mail.Rendering.MailEngineHost engineHost)
+    Wino.Mail.Rendering.MailEngineHost engineHost, Views.Contacts.PersonHubPresenter personHub)
     : WinoViewController<EventDetailsPageViewModel>(viewModel, dispatcher, logger)
 {
     private static readonly NSColor CardFill = WinoStyle.Dynamic(WinoStyle.Hex(0xF7F7F8), WinoStyle.Hex(0xFFFFFF, 0.06));
@@ -584,15 +584,17 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         _peopleCard.Hidden = !any;
         if (!any) return;
         _peopleTitle.StringValue = $"{Translator.CalendarEventDetails_People} · {attendees!.Count}";
+        var accountId = ViewModel.CurrentEvent?.AssignedCalendar?.AccountId;
         foreach (var attendee in attendees)
         {
-            var row = AttendeeRow(attendee);
+            var row = AttendeeRow(attendee, accountId);
             _peopleList.AddArrangedSubview(row);
             row.WidthAnchor.ConstraintEqualTo(_peopleList.WidthAnchor).Active = true;
         }
     }
 
-    private static NSView AttendeeRow(CalendarEventAttendee attendee)
+    /// <summary>An attendee or the organizer; clicking it opens the person hub.</summary>
+    private NSView AttendeeRow(CalendarEventAttendee attendee, Guid? accountId)
     {
         var picture = new WinoContactPicture(24);
         picture.SetIdentity(string.IsNullOrWhiteSpace(attendee.Name) ? attendee.Email : attendee.Name, attendee.Email);
@@ -610,8 +612,16 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         var (glyph, tint) = CalendarTileMapper.AttendeeStatusGlyph(attendee.AttendenceStatus);
         var status = new WinoIconView(glyph, 14, tint) { ToolTip = CalendarTileMapper.AttendeeStatusText(attendee.AttendenceStatus) };
         children.Add(status);
-        var row = WinoLayout.HStack(8, children.ToArray());
+        var stack = WinoLayout.HStack(8, children.ToArray());
+        var row = new Views.Contacts.PersonHubRowView(interactive: !string.IsNullOrWhiteSpace(attendee.Email));
+        WinoLayout.Fill(stack, row, 0, 4, 0, 4);
         WinoLayout.Size(row, -1, 30);
+        WinoAccessibility.Label(row, string.IsNullOrWhiteSpace(attendee.Name) ? attendee.Email : $"{attendee.Name}, {attendee.Email}");
+        var hub = personHub;
+        var email = attendee.Email;
+        var displayName = attendee.Name;
+        var weakRow = new WeakReference<NSView>(row);
+        row.Invoked = () => { if (weakRow.TryGetTarget(out var anchor)) hub.Show(anchor, email, displayName, null, accountId, edge: NSRectEdge.MinXEdge); };
         return row;
     }
 

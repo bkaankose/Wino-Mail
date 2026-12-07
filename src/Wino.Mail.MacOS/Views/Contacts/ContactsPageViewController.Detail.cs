@@ -27,6 +27,8 @@ public sealed partial class ContactsPageViewController
     private NSButton _editButton = null!;
     private NSButton _removeFromListButton = null!;
     private NSButton _deleteButton = null!;
+    private NSButton _showPersonButton = null!;
+    private readonly PersonHubPresenter _personHub;
     private NSStackView _detailCards = null!;
     private AccountContactViewModel? _detailContact;
 
@@ -81,7 +83,14 @@ public sealed partial class ContactsPageViewController
         _editButton = IconCommandButton(WinoIconGlyph.Edit, Translator.ContactAction_Edit, ViewModel.EditContactCommand);
         _removeFromListButton = IconCommandButton(WinoIconGlyph.List, Translator.ContactAction_RemoveFromList, ViewModel.RemoveFromCurrentListCommand);
         _deleteButton = IconCommandButton(WinoIconGlyph.Delete, Translator.ContactAction_Delete, ViewModel.DeleteContactCommand);
-        var actions = WinoLayout.HStack(6, _sendMailButton, _editButton, _removeFromListButton, _deleteButton);
+        // The hub's messages, files and meetings open in a popover from here, like everywhere else on the Mac;
+        // the pane keeps the contact's own fields.
+        _showPersonButton = new NSButton { BezelStyle = NSBezelStyle.Rounded, Image = WinoIcons.Image(WinoIconGlyph.People, 14), ImagePosition = NSCellImagePosition.ImageOnly, TranslatesAutoresizingMaskIntoConstraints = false };
+        _showPersonButton.ToolTip = Translator.PersonHub_ShowPerson;
+        WinoAccessibility.Label(_showPersonButton, Translator.PersonHub_ShowPerson);
+        WinoLayout.Size(_showPersonButton, 36);
+        _showPersonButton.Activated += (_, _) => ShowPerson();
+        var actions = WinoLayout.HStack(6, _sendMailButton, _showPersonButton, _editButton, _removeFromListButton, _deleteButton);
         var actionsRow = WinoLayout.HStack(0, WinoLayout.Spacer(), actions, WinoLayout.Spacer());
 
         _detailCards = WinoLayout.VStack(14);
@@ -121,6 +130,13 @@ public sealed partial class ContactsPageViewController
         return button;
     }
 
+    private void ShowPerson()
+    {
+        if (_detailContact is not { } contact) return;
+        var address = string.IsNullOrWhiteSpace(contact.Address) ? contact.SourceContact.PrimaryEmailAddress : contact.Address;
+        _personHub.Show(_showPersonButton, address, contact.Name, contact.SourceContact);
+    }
+
     private void BindDetail()
     {
         Bind(nameof(ViewModel.SelectedContact), vm => vm.SelectedContact, ShowDetail);
@@ -130,6 +146,7 @@ public sealed partial class ContactsPageViewController
         {
             WinoStyle.AccentChanged -= DetailAccentChanged;
             ObserveDetailContact(null);
+            _personHub.CloseIfAnchoredIn(_showPersonButton);
         }));
     }
 
@@ -180,6 +197,7 @@ public sealed partial class ContactsPageViewController
         _editButton.Enabled = contact.IsEditable && ViewModel.EditContactCommand.CanExecute(contact);
         _deleteButton.Enabled = contact.IsEditable && ViewModel.DeleteContactCommand.CanExecute(contact);
         _sendMailButton.Enabled = ViewModel.ComposeToContactCommand.CanExecute(contact);
+        _showPersonButton.Enabled = !string.IsNullOrWhiteSpace(contact.Address) || !string.IsNullOrWhiteSpace(contact.SourceContact.PrimaryEmailAddress);
 
         foreach (var view in _detailCards.ArrangedSubviews) view.RemoveFromSuperview();
         var email = new WinoContactFieldCard(Translator.ContactDetail_Email);

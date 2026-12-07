@@ -245,6 +245,24 @@ public sealed partial class MailListPageViewController
         menu.AddItem(pin);
         AddCategoryMenu(menu, targets);
 
+        // Head-side "Show person" (Windows MailListPage): the clicked message's sender in the person hub.
+        var fromAddress = item.MailCopy.FromAddress;
+        if (!string.IsNullOrWhiteSpace(fromAddress))
+        {
+            var fromName = item.MailCopy.FromName;
+            var accountId = item.MailCopy.AssignedAccount?.Id;
+            var rowAnchor = anchor is null ? null : new WeakReference<NSView>(anchor);
+            menu.AddItem(NSMenuItem.SeparatorItem);
+            menu.AddItem(new NSMenuItem(Translator.PersonHub_ShowPerson, (_, _) =>
+            {
+                NSView target = rowAnchor is not null && rowAnchor.TryGetTarget(out var live) && live.Window is not null ? live : _table;
+                _personHub.Show(target, fromAddress, fromName, null, accountId, edge: NSRectEdge.MaxXEdge);
+            })
+            {
+                Image = WinoIcons.Image(WinoIconGlyph.People, 16)
+            });
+        }
+
         if (row.IsThreadHead && row.Thread is { Count: > 1 })
         {
             menu.AddItem(NSMenuItem.SeparatorItem);

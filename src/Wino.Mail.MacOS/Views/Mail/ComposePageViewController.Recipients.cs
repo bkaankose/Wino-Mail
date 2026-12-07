@@ -4,6 +4,7 @@ using AppKit;
 using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.MacOS.Views.Mail.Compose;
@@ -27,6 +28,7 @@ public sealed partial class ComposePageViewController
     private const ushort DownKeyCode = 125;
     private const ushort UpKeyCode = 126;
     private readonly Dictionary<string, string> _recipientNames = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Contacts.PersonHubPresenter _personHub;
     private RecipientDelegate? _recipientDelegate;
     private ComposeRecipientSuggestionPopup? _suggestionPopup;
     private CancellationTokenSource? _suggestionDebounce;
@@ -453,6 +455,12 @@ public sealed partial class ComposePageViewController
         catch (Exception exception) { Logger.CaptureException(exception, "ComposePage.SuppressSuggestion"); }
     }
 
+    private void ShowPerson(NSTokenField anchor, string address)
+    {
+        _recipientNames.TryGetValue(address, out var name);
+        _personHub.Show(anchor, address, name, null, ViewModel.ComposingAccount?.Id);
+    }
+
     private static void CopyAddress(string address)
     {
         var pasteboard = NSPasteboard.GeneralPasteboard;
@@ -490,12 +498,20 @@ public sealed partial class ComposePageViewController
 
         public override bool HasMenu(NSTokenField tokenField, NSObject representedObject) => !string.IsNullOrWhiteSpace(representedObject?.ToString());
 
-        /// <summary>Windows ContactTokenContextRequested: Copy the address.</summary>
+        /// <summary>Windows ContactTokenContextRequested: Copy the address, and Show person for a valid address.</summary>
         public override NSMenu GetMenu(NSTokenField tokenField, NSObject representedObject)
         {
             var address = representedObject?.ToString() ?? string.Empty;
             var menu = new NSMenu { AutoEnablesItems = false };
             menu.AddItem(new NSMenuItem(Translator.Buttons_Copy, (_, _) => CopyAddress(address)));
+            if (ComposeRecipientRules.TryParseTyped(address, out var parsed, out _))
+            {
+                var field = new WeakReference<NSTokenField>(tokenField);
+                menu.AddItem(new NSMenuItem(Translator.PersonHub_ShowPerson, (_, _) =>
+                {
+                    if (field.TryGetTarget(out var anchor)) owner.ShowPerson(anchor, parsed);
+                }) { Image = WinoIcons.Image(WinoIconGlyph.People, 16) });
+            }
             return menu;
         }
 

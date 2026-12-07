@@ -5,27 +5,25 @@ using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.MailList;
 using Wino.Mail.MacOS.Infrastructure;
+using Wino.Mail.MacOS.Views.Contacts;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Mail;
 
 /// <summary>
-/// The reader's To, Cc and Bcc rows and the contact card (Windows MailRenderingPage
-/// InternetAddressTemplate): every recipient is a link that opens a card with the contact picture,
-/// name and address; the address copies through <c>CopyClipboardCommand</c>. The sender opens the same card.
+/// The reader's To, Cc and Bcc rows (Windows MailRenderingPage InternetAddressTemplate): every recipient
+/// is a link that opens the person hub (<see cref="PersonHubPresenter"/>); its menu copies the address
+/// through <c>CopyClipboardCommand</c>. The sender opens the same hub.
 /// </summary>
 public sealed partial class MailRenderingPageViewController
 {
     private MailRecipientRows _recipientRows = null!;
-    private NSPopover? _contactCard;
-    private NSView? _contactCardContent;
-    private Foundation.NSObject? _contactCardObserver;
 
     private NSView BuildRecipientRows()
     {
         _recipientRows = new MailRecipientRows();
-        _recipientRows.ContactInvoked += (_, args) => ShowContactCard(args.Name, args.Address, args.Anchor);
+        _recipientRows.ContactInvoked += (_, args) => ShowContactCard(args.Name, args.Address, args.Anchor, args.Contact);
         _recipientRows.CopyRequested += (_, address) => CopyAddress(address);
         return _recipientRows;
     }
@@ -85,87 +83,15 @@ public sealed partial class MailRenderingPageViewController
         Observe(ViewModel.CopyClipboardCommand.ExecuteAsync(address));
     }
 
-    private void ShowContactCard(string? name, string? address, NSView anchor)
+    /// <summary>Opens the person hub for the sender or a recipient (Windows InternetAddressTemplate flyout).</summary>
+    private void ShowContactCard(string? name, string? address, NSView anchor, AccountContactViewModel? contact = null)
     {
         if (string.IsNullOrWhiteSpace(address) || anchor.Window is null) return;
-        CloseContactCard();
-
-        var picture = new WinoContactPicture(36);
-        var display = string.IsNullOrWhiteSpace(name) ? address : name;
-        picture.SetIdentity(display, address);
-        picture.Image = _pictures.Get(address);
-        var nameLabel = WinoStyle.Label(display, WinoStyle.BodyStrong);
-        nameLabel.Selectable = true;
-        var addressLink = new MailLinkButton(address, NSFont.SystemFontOfSize(12))
-        {
-            Image = WinoIcons.Image(WinoIconGlyph.Copy, 12, WinoStyle.Accent, Translator.MacOS_Reader_CopyAddress),
-            ImagePosition = NSCellImagePosition.ImageTrailing,
-            ToolTip = Translator.MacOS_Reader_CopyAddress
-        };
-        // Links give way to their row by default; the card sizes itself to the full address instead.
-        addressLink.SetContentCompressionResistancePriority(750, NSLayoutConstraintOrientation.Horizontal);
-        WinoAccessibility.Label(addressLink, $"{Translator.MacOS_Reader_CopyAddress} {address}");
-        addressLink.Activated += (_, _) =>
-        {
-            CopyAddress(address);
-            CloseContactCard();
-        };
-        var text = WinoLayout.VStack(2, nameLabel, addressLink);
-        text.WidthAnchor.ConstraintLessThanOrEqualTo(320).Active = true;
-        var stack = WinoLayout.HStack(10, picture, text);
-        // A plain container carries the padding: the popover sizes itself from its content view's
-        // fitting size, which ignores a stack view's own edge insets.
-        var content = new NSView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(stack, content, 12, 14, 12, 16);
-
-        var card = new NSPopover
-        {
-            Behavior = NSPopoverBehavior.Transient,
-            Animates = true,
-            ContentViewController = new NSViewController { View = content }
-        };
-        card.ContentSize = content.FittingSize;
-        // A transient dismissal releases the card too, outside the popover's own close callback.
-        _contactCardObserver = Foundation.NSNotificationCenter.DefaultCenter.AddObserver(NSPopover.DidCloseNotification,
-            _ => NSApplication.SharedApplication.BeginInvokeOnMainThread(() =>
-            {
-                if (ReferenceEquals(_contactCard, card)) CloseContactCard();
-            }), card);
-        _contactCard = card;
-        _contactCardContent = content;
-        card.Show(anchor.Bounds, anchor, NSRectEdge.MaxYEdge);
+        _personHub.Show(anchor, address, name, contact?.SourceContact, ViewModel.CurrentMailAccountId);
     }
 
-    /// <summary>Closes the card and disposes its views (the address link and its closure over this page).</summary>
-    private void CloseContactCard()
-    {
-        var card = _contactCard;
-        var content = _contactCardContent;
-        var observer = _contactCardObserver;
-        _contactCard = null;
-        _contactCardContent = null;
-        _contactCardObserver = null;
-        if (observer is not null) Foundation.NSNotificationCenter.DefaultCenter.RemoveObserver(observer);
-        if (card is not null)
-        {
-            card.Close();
-            card.Dispose();
-        }
-        if (content is null) return;
-        foreach (var view in Descendants(content)) view.Dispose();
-    }
-
-    private static List<NSView> Descendants(NSView root)
-    {
-        var views = new List<NSView>();
-        void Walk(NSView view)
-        {
-            foreach (var child in view.Subviews) Walk(child);
-            views.Add(view);
-        }
-        Walk(root);
-        return views;
-    }
+    /// <summary>Closes the hub when this reader opened it.</summary>
+    private void CloseContactCard() => _personHub.CloseIfAnchoredIn(View);
 }
 
 /// <summary>
@@ -190,7 +116,7 @@ internal sealed class MailRecipientRows : NSView
         public bool Expanded { get; set; }
     }
 
-    public sealed record ContactInvokedArgs(string Name, string Address, NSView Anchor);
+    public sealed record ContactInvokedArgs(string Name, string Address, NSView Anchor, AccountContactViewModel Contact);
 
     public MailRecipientRows()
     {
@@ -282,7 +208,7 @@ internal sealed class MailRecipientRows : NSView
         WinoAccessibility.Label(token, contact.DisplayName);
         var name = contact.Name ?? string.Empty;
         var address = contact.Address ?? string.Empty;
-        token.Activated += (_, _) => ContactInvoked?.Invoke(this, new ContactInvokedArgs(name, address, token));
+        token.Activated += (_, _) => ContactInvoked?.Invoke(this, new ContactInvokedArgs(name, address, token, contact));
         token.Menu = new NSMenu { AutoEnablesItems = false };
         token.Menu.AddItem(new NSMenuItem(Translator.MacOS_Reader_CopyAddress, (_, _) => CopyRequested?.Invoke(this, address))
         {

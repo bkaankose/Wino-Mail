@@ -43,6 +43,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
 {
     private readonly IServiceProvider _services = services;
     private readonly MacSenderPictureProvider _pictures = services.GetRequiredService<MacSenderPictureProvider>();
+    private readonly Views.Contacts.PersonHubPresenter _personHub = services.GetRequiredService<Views.Contacts.PersonHubPresenter>();
     private MailReaderCommandBar _commandBar = null!;
     private NSTextField _subject = null!;
     private WinoContactPicture _avatar = null!;
@@ -673,7 +674,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         {
             // "reader-recipients card" opens the sender's contact card.
             if (args.Length > 0 && args[0] == "card" && _senderLink is not null) ShowContactCard(ViewModel.FromName, ViewModel.FromAddress, _senderLink);
-            return _recipientRows.Dump() + $" card={_contactCard?.Shown == true}";
+            return _recipientRows.Dump() + $" card={_personHub.IsShown}";
         }));
         // "reader-frames": frames drawn so far and whether the view counts as visible (animations run only then).
         MacDebugBridge.Register("reader-menu", _ => ReaderDebugAsync(() => LastReaderMenu));

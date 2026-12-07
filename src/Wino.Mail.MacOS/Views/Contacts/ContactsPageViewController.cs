@@ -40,9 +40,10 @@ public sealed partial class ContactsPageViewController : WinoViewController<Cont
     internal static Guid? PendingSelection { get; set; }
 
     public ContactsPageViewController(ContactsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
-        AppKitNavigationService navigation, IPictureStorageService pictures, INotificationBuilder notifications)
+        AppKitNavigationService navigation, IPictureStorageService pictures, INotificationBuilder notifications, PersonHubPresenter personHub)
         : base(viewModel, dispatcher, logger)
     {
+        _personHub = personHub;
         _navigation = navigation;
         _pictures = pictures;
 #if DEBUG

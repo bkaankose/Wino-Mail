@@ -13,6 +13,8 @@ public static partial class MacViewModelRegistration
         // The reader ViewModel needs the appearance; Windows registers this in its platform container.
         services.TryAddSingleton<IUnderlyingThemeService, MacUnderlyingThemeService>();
         services.TryAddSingleton<MacSenderPictureProvider>();
+        // One person hub for every surface: a Mac shows one transient popover at a time.
+        services.TryAddSingleton<Views.Contacts.PersonHubPresenter>();
 
         services.AddTransient<MailListPageViewController>();
         services.AddTransient<MailRenderingPageViewController>();

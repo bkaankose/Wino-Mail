@@ -69,9 +69,10 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
 
     public ComposePageViewController(ComposePageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IExternalLauncher launcher, AppKitNavigationService navigation,
         ITranslationService translations, IKeyboardShortcutService shortcuts, IPictureStorageService pictures, MailEngineHost engineHost,
-        IMailDialogService dialogs)
+        IMailDialogService dialogs, Contacts.PersonHubPresenter personHub)
         : base(viewModel, dispatcher, logger)
     {
+        _personHub = personHub;
         _engineHost = engineHost;
         _dialogs = dialogs;
         _launcher = launcher;

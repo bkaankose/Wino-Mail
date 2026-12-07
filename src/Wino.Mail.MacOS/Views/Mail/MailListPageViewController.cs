@@ -43,12 +43,15 @@ public sealed partial class MailListPageViewController : WinoViewController<Mail
     private bool _registered;
     private bool _released;
 
+    private readonly Contacts.PersonHubPresenter _personHub;
+
     public MailListPageViewController(MailListPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
         AppKitNavigationService navigation, IFolderService folderService,
         IWinoAccountIntelligenceSnapshotService entitlementService, IKeyboardShortcutService shortcuts,
-        MacSenderPictureProvider pictures)
+        MacSenderPictureProvider pictures, Contacts.PersonHubPresenter personHub)
         : base(viewModel, dispatcher, logger)
     {
+        _personHub = personHub;
         _navigation = navigation;
         _folderService = folderService;
         _entitlementService = entitlementService;
