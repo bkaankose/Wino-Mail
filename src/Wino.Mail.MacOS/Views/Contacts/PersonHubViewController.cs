@@ -105,7 +105,8 @@ public sealed class PersonHubViewController : NSViewController
         _openInContacts = HeaderButton(WinoIconGlyph.ContactCard, Translator.PersonHub_OpenInContacts, () => Run(_viewModel.OpenInContactsCommand.ExecuteAsync(null)));
         _addToContacts = HeaderButton(WinoIconGlyph.PersonAdd, Translator.PersonHub_AddToContacts, () => Run(_viewModel.AddToContactsCommand.ExecuteAsync(null)));
         var actions = WinoLayout.HStack(2, _loading, _sendMail, _openInContacts, _addToContacts);
-        var header = WinoLayout.HStack(12, _picture, identity, actions);
+        actions.SetHuggingPriority(750, NSLayoutConstraintOrientation.Horizontal);
+        var header = WinoLayout.HStack(12, _picture, identity, WinoLayout.Spacer(), actions);
         header.Alignment = NSLayoutAttribute.Top;
 
         _tabs = new NSSegmentedControl
