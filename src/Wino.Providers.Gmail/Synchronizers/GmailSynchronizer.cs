@@ -4053,7 +4053,7 @@ IGmailChangeProcessor gmailChangeProcessor,
         if (string.IsNullOrEmpty(copy.References) && mime.References?.Count > 0)
             copy.References = MailHeaderExtensions.JoinStoredReferences(mime.References);
 
-        if (!copy.HasAttachments && mime.Attachments.Any())
+        if (!copy.HasAttachments && mime.GetMailAttachments().Any())
             copy.HasAttachments = true;
 
         if (copy.Importance == MailImportance.Normal)
