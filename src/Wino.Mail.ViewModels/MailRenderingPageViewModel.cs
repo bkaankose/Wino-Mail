@@ -29,6 +29,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Printing;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Services;
+using Wino.Mail.ViewModels.Common.Attachments;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Models;
 using IMailService = Wino.Services.Interfaces.IMailService;
@@ -284,6 +285,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     }
 
     private readonly ISynchronizationManager _synchronizationManager;
+    private readonly IMailAttachmentIndexService _attachmentIndex;
+    private readonly MailAttachmentActions _attachmentActions;
 
     public MailRenderingPageViewModel(IMessenger messenger, ISynchronizationManager synchronizationManager, IMailDialogService dialogService,
         IExternalLauncher externalLauncher,
@@ -315,8 +318,12 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IKeyboardShortcutService keyboardShortcutService = null,
         IReadReceiptResponseService readReceiptResponseService = null,
         IMailProviderRegistry providerRegistry = null,
-        IContextMenuItemService contextMenuItemService = null) : base(messenger)
+        IContextMenuItemService contextMenuItemService = null,
+        IMailAttachmentIndexService attachmentIndex = null,
+        MailAttachmentActions attachmentActions = null) : base(messenger)
     {
+        _attachmentIndex = attachmentIndex;
+        _attachmentActions = attachmentActions;
         _connectedItems = connectedItems;
         _keyboardShortcutService = keyboardShortcutService;
         _synchronizationManager = synchronizationManager;
@@ -932,9 +939,14 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         var messageReader = MessageReader;
         var cancellationToken = renderCancellationTokenSource.Token;
         var messageRenderVersion = Interlocked.Increment(ref _messageRenderVersion);
+        var (readerParts, isIndexed) = await GetReaderAttachmentPartsAsync(mailCopy, message, cancellationToken);
+        var indexedMailItem = initializedMailItemViewModel;
 
         await ExecuteUIThread(() =>
         {
+            if (isIndexed)
+                indexedMailItem?.ApplyIndexedAttachmentCount(readerParts.Parts.Count(static part => !part.IsInline));
+
             // A message reader returns the attachments later, and ApplyRenderModel swaps them in with the
             // body, so the previous message's stay on screen until then instead of blinking out.
             if (messageReader == null)
@@ -967,7 +979,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             if (messageReader != null)
                 return;
 
-            ApplyRenderModel(_mimeFileService.GetMailRenderModel(message, messagePath, renderingOptions), decision, isJunk, transientMode.HasValue);
+            ApplyRenderModel(_mimeFileService.GetMailRenderModel(message, messagePath, renderingOptions), readerParts, decision, isJunk, transientMode.HasValue);
         });
 
         if (messageReader != null)
@@ -989,7 +1001,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
                 if (cancellationToken.IsCancellationRequested || messageRenderVersion != _messageRenderVersion)
                     return;
 
-                ApplyRenderModel(readerModel, decision, isJunk, transientMode.HasValue);
+                ApplyRenderModel(readerModel, readerParts, decision, isJunk, transientMode.HasValue);
             }).ConfigureAwait(false);
 
             return;
@@ -1002,7 +1014,34 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         }
     }
 
-    private void ApplyRenderModel(MailRenderModel renderModel, RemoteContentDecision decision, bool isJunk, bool isTransient)
+    /// <summary>
+    /// The attachments the reader lists. Reading a stored message also indexes it, so the person hub and the mail
+    /// list agree with what the reader shows.
+    /// </summary>
+    private async Task<(MailAttachmentPartList Parts, bool IsIndexed)> GetReaderAttachmentPartsAsync(MailCopy mailCopy, MimeMessage message, CancellationToken cancellationToken)
+    {
+        var owner = mailCopy?.AssignedAccount;
+
+        if (owner != null && mailCopy.FileId != Guid.Empty && _attachmentIndex != null)
+        {
+            try
+            {
+                return (await _attachmentIndex.EnsureIndexedAsync(owner.Id, mailCopy.FileId, message, cancellationToken), true);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Could not index the attachments of the message being read.");
+            }
+        }
+
+        return (MailAttachmentParts.Enumerate(message, _mimeFileService.SecureMimeContextFactory), false);
+    }
+
+    private void ApplyRenderModel(MailRenderModel renderModel, MailAttachmentPartList readerParts, RemoteContentDecision decision, bool isJunk, bool isTransient)
     {
         ResetPrivacyState();
 
@@ -1014,9 +1053,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Attachments.Clear();
         DisplayedAttachments.Clear();
 
-        foreach (var attachment in renderModel.Attachments)
+        foreach (var attachment in readerParts.Parts.Where(static part => !part.IsInline))
         {
-            var attachmentViewModel = new MailAttachmentViewModel(attachment);
+            var attachmentViewModel = new MailAttachmentViewModel(attachment.Part);
             Attachments.Add(attachmentViewModel);
             BeginAttachmentInspection(attachmentViewModel, renderCancellationTokenSource.Token);
         }
@@ -1213,93 +1252,19 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     [RelayCommand]
     private async Task OpenAttachmentAsync(MailAttachmentViewModel attachmentViewModel)
     {
-        if (attachmentViewModel == null || initializedMimeMessageInformation == null)
+        if (attachmentViewModel == null || initializedMimeMessageInformation == null || _attachmentActions == null)
             return;
 
-        try
-        {
-            if (!await ConfirmExecutableAttachmentAsync(PreferencesService, _dialogService, attachmentViewModel.FileName))
-                return;
-
-            attachmentViewModel.IsBusy = true;
-            var detection = await attachmentViewModel.GetInspectionAsync();
-            var source = attachmentViewModel.CreateFileSource(AttachmentFileOrigin.Received);
-            var result = await _attachmentFileService.OpenAsync(
-                source,
-                initializedMimeMessageInformation.Path,
-                detection,
-                mismatchApproved: false);
-
-            if (result.Status == AttachmentFileOperationStatus.ConfirmationRequired)
-            {
-                var approved = await _dialogService.ShowWinoCustomMessageDialogAsync(
-                    Translator.Attachment_ContentTypeMismatchTitle,
-                    string.Format(
-                        Translator.Attachment_ContentTypeMismatchMessage,
-                        attachmentViewModel.FileName,
-                        detection.Description ?? detection.Label ?? Translator.Attachment_UnknownContentType),
-                    Translator.Attachment_OpenAnyway,
-                    WinoCustomMessageDialogIcon.Warning,
-                    Translator.Buttons_Cancel);
-
-                if (approved)
-                {
-                    result = await _attachmentFileService.OpenAsync(
-                        source,
-                        initializedMimeMessageInformation.Path,
-                        detection,
-                        mismatchApproved: true);
-                }
-            }
-
-            if (result.Status is AttachmentFileOperationStatus.Failed or AttachmentFileOperationStatus.PolicyBlocked or AttachmentFileOperationStatus.Unavailable)
-                throw new IOException(result.ErrorMessage);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Failed to open attachment.");
-
-            _dialogService.InfoBarMessage(Translator.Info_AttachmentOpenFailedTitle, Translator.Info_AttachmentOpenFailedMessage, InfoBarMessageType.Error);
-        }
-        finally
-        {
-            attachmentViewModel.IsBusy = false;
-        }
+        await _attachmentActions.OpenAsync(attachmentViewModel, initializedMimeMessageInformation.Path);
     }
 
     [RelayCommand]
     private async Task SaveAttachmentAsync(MailAttachmentViewModel attachmentViewModel)
     {
-        if (attachmentViewModel == null)
+        if (attachmentViewModel == null || _attachmentActions == null)
             return;
 
-        try
-        {
-            attachmentViewModel.IsBusy = true;
-
-            var pickedPath = await _dialogService.PickFolderAsync();
-
-            if (string.IsNullOrEmpty(pickedPath)) return;
-
-            var result = await _attachmentFileService.SaveAsync(
-                attachmentViewModel.CreateFileSource(AttachmentFileOrigin.Received),
-                pickedPath);
-
-            if (!result.IsSuccess)
-                throw new IOException(result.ErrorMessage);
-
-            _dialogService.InfoBarMessage(Translator.Info_AttachmentSaveSuccessTitle, Translator.Info_AttachmentSaveSuccessMessage, InfoBarMessageType.Success);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Failed to save attachment.");
-
-            _dialogService.InfoBarMessage(Translator.Info_AttachmentSaveFailedTitle, Translator.Info_AttachmentSaveFailedMessage, InfoBarMessageType.Error);
-        }
-        finally
-        {
-            attachmentViewModel.IsBusy = false;
-        }
+        await _attachmentActions.SaveAsync(attachmentViewModel);
     }
 
     [RelayCommand]

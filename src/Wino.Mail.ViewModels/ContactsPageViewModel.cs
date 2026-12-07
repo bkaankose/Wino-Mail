@@ -22,6 +22,7 @@ using Wino.Core.Domain.Models.Synchronization;
 using Wino.Core.Requests;
 using Wino.Core.Requests.Contact;
 using Wino.Mail.ViewModels.Data;
+using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Mail.ViewModels.Common.Data;
@@ -39,6 +40,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     IRecipient<AccountUpdatedMessage>,
     IRecipient<AccountLayoutChanged>,
     IRecipient<PreferenceChangedMessage>,
+    IRecipient<ContactShowRequested>,
     IBackNavigationAware,
     IShellMenuOwner,
     IShellMenuProvider
@@ -220,6 +222,10 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
             await RefreshAddressBookCreationAvailabilityAsync();
             await BuildFiltersAsync();
             await ReconcileContactsAsync();
+
+            if (parameters is ContactShowNavigationParameter backShowParameter)
+                await ShowContactAsync(backShowParameter.ContactId);
+
             return;
         }
 
@@ -234,6 +240,9 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         await BuildFiltersAsync();
         await ReloadContactsAsync();
         _isInitialized = true;
+
+        if (parameters is ContactShowNavigationParameter showParameter)
+            await ShowContactAsync(showParameter.ContactId);
 
         if (parameters is ContactEditNavigationParameter { ImportDraft: not null } importParameter)
         {
@@ -825,6 +834,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         Messenger.Register<AccountUpdatedMessage>(this);
         Messenger.Register<AccountLayoutChanged>(this);
         Messenger.Register<PreferenceChangedMessage>(this);
+        Messenger.Register<ContactShowRequested>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -839,6 +849,30 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         Messenger.Unregister<AccountUpdatedMessage>(this);
         Messenger.Unregister<AccountLayoutChanged>(this);
         Messenger.Unregister<PreferenceChangedMessage>(this);
+        Messenger.Unregister<ContactShowRequested>(this);
+    }
+
+    void IRecipient<ContactShowRequested>.Receive(ContactShowRequested message)
+        => _ = ShowContactAsync(message.ContactId);
+
+    /// <summary>Shows a contact opened from elsewhere, for example the person hub: all contacts, with it selected.</summary>
+    public async Task ShowContactAsync(Guid contactId)
+    {
+        var all = _primaryFilterGroup.FirstOrDefault(filter => filter.Kind == ContactFilterKind.All);
+
+        if (all != null && !ReferenceEquals(SelectedFilter, all))
+        {
+            await ExecuteUIThread(() =>
+            {
+                Interlocked.Increment(ref _suppressSelectedFilterReloadDepth);
+                try { SelectedFilter = all; SelectedContact = null; }
+                finally { Interlocked.Decrement(ref _suppressSelectedFilterReloadDepth); }
+            });
+
+            await ReloadContactsAsync();
+        }
+
+        await ExecuteUIThreadAsync(() => LoadAndSelectContactAsync(contactId));
     }
 
     void IRecipient<ContactSynchronizationCompleted>.Receive(ContactSynchronizationCompleted message)

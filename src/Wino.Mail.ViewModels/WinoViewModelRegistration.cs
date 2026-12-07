@@ -97,6 +97,8 @@ public static class WinoViewModelRegistration
 
         // Extras.
         services.AddTransient<DailyBriefingPanelViewModel>();
+        services.AddTransient<Common.Attachments.MailAttachmentActions>();
+        services.AddTransient<PersonHubViewModel>();
         services.AddTransient<AgendaPaneViewModel>();
         services.AddTransient<WhatsNewPageViewModel>();
 

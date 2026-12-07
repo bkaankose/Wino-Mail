@@ -16,6 +16,7 @@ using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Services.Extensions;
 using Wino.Services.Interfaces;
+using Wino.Services.Logging;
 using Wino.Services.Models.MailItem;
 using Wino.Services.Models.Reader;
 
@@ -29,11 +30,14 @@ public class MimeFileService : IMimeFileService
 
     private readonly DraftUpdateRegistry _draftUpdates;
     private readonly IMailUnsubscribeReader _unsubscribeReader;
+    private readonly IMailAttachmentIndexService _attachmentIndex;
+    private readonly ThrottledLog _indexFailureLog = new(TimeSpan.FromMinutes(5));
     private readonly ConcurrentDictionary<(Guid, Guid), SemaphoreSlim> _writeLocks = new();
 
     public MimeFileService(IApplicationConfiguration applicationConfiguration, ISmimeCertificateService smimeCertificateService, DraftUpdateRegistry draftUpdates = null,
-        IMailUnsubscribeReader unsubscribeReader = null)
+        IMailUnsubscribeReader unsubscribeReader = null, IMailAttachmentIndexService attachmentIndex = null)
     {
+        _attachmentIndex = attachmentIndex;
         _applicationConfiguration = applicationConfiguration;
         _smimeCertificateService = smimeCertificateService ?? throw new ArgumentNullException(nameof(smimeCertificateService));
         _draftUpdates = draftUpdates;
@@ -90,6 +94,7 @@ public class MimeFileService : IMimeFileService
             if (!localSave && (_draftUpdates?.IsFileProtected(accountId, fileId) == true ||
                 _draftUpdates?.IsStaleRemote(accountId, remoteId) == true || version != _draftUpdates?.FileVersion(accountId, fileId))) return true;
             File.Move(temporaryPath, completeFilePath, overwrite: true);
+            await IndexSavedMimeAsync(accountId, fileId, mimeMessage).ConfigureAwait(false);
             return true;
         }
         catch (Exception)
@@ -108,11 +113,31 @@ public class MimeFileService : IMimeFileService
         }
     }
 
+    // An index failure never fails the save; the person hub parses the message again later.
+    private async Task IndexSavedMimeAsync(Guid accountId, Guid fileId, MimeMessage mimeMessage)
+    {
+        if (_attachmentIndex == null)
+            return;
+
+        try
+        {
+            await _attachmentIndex.IndexAsync(accountId, fileId, mimeMessage, allowDecryption: false).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            if (_indexFailureLog.ShouldWrite("save-index", out var suppressed))
+                _logger.Warning(ex, "Could not index the attachments of file {FileId} ({Suppressed} more failures in the last 5 minutes).", fileId, suppressed);
+        }
+    }
+
     private static string GetEMLPath(string resourcePath) => Path.Combine(resourcePath, "mail.eml");
+
+    private string GetMimeDirectoryPath(Guid accountId, Guid fileId)
+        => Path.Combine(_applicationConfiguration.MimeStorageFolderPath, accountId.ToString(), fileId.ToString());
 
     public Task<string> GetMimeResourcePathAsync(Guid accountId, Guid fileId)
     {
-        var mimeDirectory = Path.Combine(_applicationConfiguration.MimeStorageFolderPath, accountId.ToString(), fileId.ToString());
+        var mimeDirectory = GetMimeDirectoryPath(accountId, fileId);
 
         if (!Directory.Exists(mimeDirectory))
             Directory.CreateDirectory(mimeDirectory);
@@ -120,13 +145,8 @@ public class MimeFileService : IMimeFileService
         return Task.FromResult(mimeDirectory);
     }
 
-    public async Task<bool> IsMimeExistAsync(Guid accountId, Guid fileId)
-    {
-        var resourcePath = await GetMimeResourcePathAsync(accountId, fileId);
-        var completeFilePath = GetEMLPath(resourcePath);
-
-        return File.Exists(completeFilePath);
-    }
+    public Task<bool> IsMimeExistAsync(Guid accountId, Guid fileId)
+        => Task.FromResult(File.Exists(GetEMLPath(GetMimeDirectoryPath(accountId, fileId))));
 
     public Func<SecureMimeContext> SecureMimeContextFactory => () => _smimeCertificateService.CreateContext();
 
@@ -270,10 +290,9 @@ public class MimeFileService : IMimeFileService
         renderingModel.IsSmimeEncrypted = message.Body is ApplicationPkcs7Mime encrypted &&
             encrypted.SecureMimeType == SecureMimeType.EnvelopedData;
 
-        // Create attachments.
-        foreach (var attachment in visitor.Attachments.OfType<MimePart>().Where(MailAttachmentExtensions.IsMailAttachment))
+        foreach (var attachment in MailAttachmentParts.Enumerate(message, SecureMimeContextFactory).Parts.Where(static part => !part.IsInline))
         {
-            renderingModel.Attachments.Add(attachment);
+            renderingModel.Attachments.Add(attachment.Part);
         }
 
         renderingModel.UnsubscribeInfo = _unsubscribeReader.Read(message);

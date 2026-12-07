@@ -53,6 +53,7 @@ public partial class MailService : BaseDatabaseService, IMailService
     private readonly IWinoAccountProfileService _winoAccountProfileService;
     private readonly IMailIntelligenceStore _localIntelligenceStore;
     private readonly IRecipientHistoryService _recipientHistoryService;
+    private readonly IMailAttachmentIndexService _attachmentIndex;
 
     private readonly ILogger _logger = Log.ForContext<MailService>();
 
@@ -72,8 +73,10 @@ public partial class MailService : BaseDatabaseService, IMailService
                        IRecipientHistoryService recipientHistoryService = null,
                        IMailSnoozeService mailSnoozeService = null,
                        IScheduledSendService scheduledSends = null,
-                       IMailFollowUpService followUps = null) : base(databaseService, messenger)
+                       IMailFollowUpService followUps = null,
+                       IMailAttachmentIndexService attachmentIndex = null) : base(databaseService, messenger)
     {
+        _attachmentIndex = attachmentIndex;
         _followUps = followUps;
         _scheduledSends = scheduledSends;
         _mailSnoozeService = mailSnoozeService;
@@ -1121,10 +1124,26 @@ public partial class MailService : BaseDatabaseService, IMailService
         var contactCache = await BuildAccountContactCacheAsync(mails, folderCache).ConfigureAwait(false);
 
         AssignPropertiesFromCaches(mails, folderCache, accountCache, contactCache);
+        await AssignIndexedAttachmentCountsAsync(mails).ConfigureAwait(false);
         await _sentMailReceiptService.PopulateReceiptStatesAsync(mails).ConfigureAwait(false);
         await HydrateIntelligenceMetadataAsync(mails).ConfigureAwait(false);
 
         return mails;
+    }
+
+    private async Task AssignIndexedAttachmentCountsAsync(List<MailCopy> mails)
+    {
+        if (_attachmentIndex == null)
+            return;
+
+        var fileIds = mails.Select(mail => mail.FileId).Where(fileId => fileId != Guid.Empty).Distinct().ToList();
+        if (fileIds.Count == 0)
+            return;
+
+        var counts = await _attachmentIndex.GetAttachmentCountsAsync(fileIds).ConfigureAwait(false);
+
+        foreach (var mail in mails)
+            mail.IndexedAttachmentCount = counts.TryGetValue(mail.FileId, out var count) ? count : null;
     }
 
     public async Task HydrateIntelligenceMetadataAsync(
@@ -1521,6 +1540,9 @@ public partial class MailService : BaseDatabaseService, IMailService
             {
                 await Connection.DeleteAsync<MailCopy>(duplicate.UniqueId).ConfigureAwait(false);
                 await Connection.ExecuteAsync("DELETE FROM MailCategoryAssignment WHERE MailCopyUniqueId = ?", duplicate.UniqueId).ConfigureAwait(false);
+
+                if (_attachmentIndex != null)
+                    await _attachmentIndex.DeleteIfUnreferencedAsync(duplicate.FileId).ConfigureAwait(false);
             }
             if (duplicates.Count > 0) ReportRemovedMails(await HydrateMailCopiesAsync(duplicates).ConfigureAwait(false));
             identity.Apply(current);
@@ -1633,6 +1655,10 @@ public partial class MailService : BaseDatabaseService, IMailService
         {
             await _mimeFileService.DeleteMimeMessageAsync(mailCopy.AssignedAccount.Id, mailCopy.FileId).ConfigureAwait(false);
         }
+
+        // A move deletes the old copy with the MIME preserved and keeps the index for the new one.
+        if (!preserveMimeFile && _attachmentIndex != null)
+            await _attachmentIndex.DeleteIfUnreferencedAsync(mailCopy.FileId).ConfigureAwait(false);
 
         if (reportUiChange)
             ReportRemovedMails([mailCopy]);

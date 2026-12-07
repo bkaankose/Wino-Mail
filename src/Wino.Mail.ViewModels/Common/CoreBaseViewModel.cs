@@ -139,7 +139,7 @@ public partial class CoreBaseViewModel : ObservableRecipient, INavigationAware
     /// Asks before an attachment that can run programs is opened, when the privacy setting asks for it.
     /// </summary>
     /// <returns>False when the user cancels.</returns>
-    protected static async Task<bool> ConfirmExecutableAttachmentAsync(IPreferencesService preferencesService,
+    protected internal static async Task<bool> ConfirmExecutableAttachmentAsync(IPreferencesService preferencesService,
                                                                        IDialogServiceBase dialogService,
                                                                        string? fileName)
     {

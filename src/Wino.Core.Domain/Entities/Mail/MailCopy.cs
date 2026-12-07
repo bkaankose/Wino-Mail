@@ -218,6 +218,13 @@ public class MailCopy
     public List<MailCategory> Categories { get; set; } = [];
 
     /// <summary>
+    /// Non-inline attachments found when the stored MIME was indexed; null when it was not. It wins over
+    /// <see cref="HasAttachments"/>, which is the server's guess and is not rewritten.
+    /// </summary>
+    [Ignore]
+    public int? IndexedAttachmentCount { get; set; }
+
+    /// <summary>
     /// Passive intelligence artifacts loaded from the separate local intelligence store.
     /// </summary>
     [Ignore]

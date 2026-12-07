@@ -353,6 +353,8 @@ public class AccountService : BaseDatabaseService, IAccountService
         await Connection.ExecuteAsync(
             "DELETE FROM MailCopy WHERE Id IN (SELECT Id FROM MailCopy WHERE FolderId IN (SELECT Id FROM MailItemFolder WHERE MailAccountId = ?))",
             accountId);
+        await Connection.ExecuteAsync(MailAttachmentIndexService.DeleteAccountAttachmentsSql, accountId).ConfigureAwait(false);
+        await Connection.ExecuteAsync(MailAttachmentIndexService.DeleteAccountStatesSql, accountId).ConfigureAwait(false);
 
         Messenger.Send(new AccountCacheResetMessage(accountId, accountCacheResetReason));
     }

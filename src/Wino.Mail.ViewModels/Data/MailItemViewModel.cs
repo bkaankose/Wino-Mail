@@ -460,10 +460,27 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
         set => SetProperty(MailCopy.FromAddress, value, MailCopy, (u, n) => u.FromAddress = n);
     }
 
+    /// <summary>The attachment index wins over the server's flag once the message was parsed.</summary>
     public bool HasAttachments
     {
-        get => MailCopy.HasAttachments;
-        set => SetProperty(MailCopy.HasAttachments, value, MailCopy, (u, n) => u.HasAttachments = n);
+        get => MailCopy.IndexedAttachmentCount is int count ? count > 0 : MailCopy.HasAttachments;
+        set
+        {
+            // An explicit value replaces an index result that disagrees with it.
+            if (MailCopy.IndexedAttachmentCount is int count && count > 0 != value)
+                MailCopy.IndexedAttachmentCount = null;
+
+            SetProperty(MailCopy.HasAttachments, value, MailCopy, (u, n) => u.HasAttachments = n);
+        }
+    }
+
+    public void ApplyIndexedAttachmentCount(int count)
+    {
+        if (MailCopy.IndexedAttachmentCount == count)
+            return;
+
+        MailCopy.IndexedAttachmentCount = count;
+        OnPropertyChanged(nameof(HasAttachments));
     }
 
     public bool IsCalendarEvent => MailCopy.ItemType == MailItemType.CalendarInvitation;
@@ -620,6 +637,10 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
             changedFlags |= SetIfChanged(MailCopy.FromName, source.FromName, value => MailCopy.FromName = value, MailCopyChangeFlags.FromName);
             changedFlags |= SetIfChanged(MailCopy.FromAddress, source.FromAddress, value => MailCopy.FromAddress = value, MailCopyChangeFlags.FromAddress);
             changedFlags |= SetIfChanged(MailCopy.HasAttachments, source.HasAttachments, value => MailCopy.HasAttachments = value, MailCopyChangeFlags.HasAttachments);
+
+            // A copy that was not hydrated carries no index result; keep the one already known.
+            if (source.IndexedAttachmentCount is int indexedCount)
+                changedFlags |= SetIfChanged(MailCopy.IndexedAttachmentCount, indexedCount, value => MailCopy.IndexedAttachmentCount = value, MailCopyChangeFlags.HasAttachments);
             changedFlags |= SetIfChanged(MailCopy.Importance, source.Importance, value => MailCopy.Importance = value, MailCopyChangeFlags.Importance);
             changedFlags |= SetIfChanged(MailCopy.IsRead, source.IsRead, value => MailCopy.IsRead = value, MailCopyChangeFlags.IsRead);
             changedFlags |= SetIfChanged(MailCopy.IsFlagged, source.IsFlagged, value => MailCopy.IsFlagged = value, MailCopyChangeFlags.IsFlagged);

@@ -1255,6 +1255,8 @@ public class FolderService : BaseDatabaseService, IFolderService
 
         // Delete all existing mails from this folder.
         await Connection.ExecuteAsync("DELETE FROM MailCopy WHERE FolderId = ?", folder.Id);
+        await Connection.ExecuteAsync(MailAttachmentIndexService.DeleteOrphanAttachmentsSql, folder.MailAccountId).ConfigureAwait(false);
+        await Connection.ExecuteAsync(MailAttachmentIndexService.DeleteOrphanStatesSql, folder.MailAccountId).ConfigureAwait(false);
 
         // TODO: Delete MIME messages from the disk.
     }

@@ -48,7 +48,9 @@ public static class ServicesContainerSetup
         services.AddSingleton<IActivationStateService, ActivationStateService>();
         // The Windows head replaces it with the mail engine's reader.
         services.AddSingleton<IMailUnsubscribeReader, HeaderUnsubscribeReader>();
+        services.AddSingleton<IMailAttachmentIndexService, MailAttachmentIndexService>();
         services.AddSingleton<IMimeFileService, MimeFileService>();
+        services.AddTransient<IPersonHubStore, PersonHubStore>();
         services.AddSingleton<IContentTypeClassificationModel, MagikaContentTypeClassificationModel>();
         services.AddSingleton<IContentTypeDetectionService, ContentTypeDetectionService>();
         services.AddSingleton<IAttachmentFileService, AttachmentFileService>();
