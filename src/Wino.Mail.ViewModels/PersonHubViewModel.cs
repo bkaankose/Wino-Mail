@@ -121,10 +121,6 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
     [NotifyCanExecuteChangedFor(nameof(LookInOlderMailCommand))]
     public partial bool HasMoreToSearch { get; set; }
 
-    /// <summary>True when the rows come from more than one account, so each row names its account.</summary>
-    [ObservableProperty]
-    public partial bool ShowAccountNames { get; set; }
-
     [ObservableProperty]
     public partial bool HasMessages { get; set; }
 
@@ -132,7 +128,10 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
     public partial bool HasFiles { get; set; }
 
     [ObservableProperty]
-    public partial bool HasMeetings { get; set; }
+    public partial bool HasUpcomingMeetings { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasPastMeetings { get; set; }
 
     [ObservableProperty]
     public partial bool HasContactLines { get; set; }
@@ -143,7 +142,7 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
     [ObservableProperty]
     public partial string FilesEmptyText { get; set; } = Translator.PersonHub_NoFiles;
 
-    /// <summary>Email addresses, then phone numbers, then postal addresses. Phones and postal addresses only for a saved contact.</summary>
+    /// <summary>Other email addresses, then phone numbers, then postal addresses; never <see cref="PrimaryAddress"/>, which the header shows. Phones and postal addresses only for a saved contact.</summary>
     public ObservableCollection<PersonHubContactLineViewModel> ContactLines { get; } = [];
 
     /// <summary>The first messages of <see cref="Messages"/>; the same instances.</summary>
@@ -156,8 +155,11 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
 
     public ObservableCollection<PersonHubFileRowViewModel> Files { get; } = [];
 
-    /// <summary>Upcoming meetings first, then recent ones.</summary>
-    public ObservableCollection<PersonHubMeetingRowViewModel> Meetings { get; } = [];
+    /// <summary>Soonest first.</summary>
+    public ObservableCollection<PersonHubMeetingRowViewModel> UpcomingMeetings { get; } = [];
+
+    /// <summary>Most recent first.</summary>
+    public ObservableCollection<PersonHubMeetingRowViewModel> PastMeetings { get; } = [];
 
     /// <summary>Shows a person. Call when the surface opens; a newer call supersedes an earlier one.</summary>
     public async Task LoadAsync(string? address, string? displayName, AccountContact? contact = null, Guid? accountId = null)
@@ -467,19 +469,13 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
         Reconcile(Files, files);
         Reconcile(RecentFiles, files.Take(RecentCount).ToList());
 
-        var existingMeetings = Meetings.ToDictionary(row => row.Id);
+        var existingMeetings = UpcomingMeetings.Concat(PastMeetings).ToDictionary(row => row.Id);
         var meetings = snapshot.Meetings
             .Select(meeting => existingMeetings.TryGetValue(meeting.CalendarItemId, out var row) && row.Source == meeting ? row : new PersonHubMeetingRowViewModel(meeting))
             .ToList();
 
-        Reconcile(Meetings, meetings);
-
-        ShowAccountNames = snapshot.Messages.Select(message => message.AccountId)
-            .Concat(snapshot.Files.Select(file => file.AccountId))
-            .Concat(snapshot.Meetings.Select(meeting => meeting.AccountId))
-            .Distinct()
-            .Skip(1)
-            .Any();
+        Reconcile(UpcomingMeetings, meetings.Where(meeting => meeting.IsUpcoming).ToList());
+        Reconcile(PastMeetings, meetings.Where(meeting => !meeting.IsUpcoming).ToList());
 
         UpdateCounts();
         IsLoading = false;
@@ -495,14 +491,14 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
         ProcessedCount = 0;
         HasMoreToSearch = false;
         GatherStatusText = string.Empty;
-        ShowAccountNames = false;
 
         Reconcile(ContactLines, new List<PersonHubContactLineViewModel>());
         Reconcile(RecentMessages, new List<PersonHubMessageRowViewModel>());
         Reconcile(Messages, new List<PersonHubMessageRowViewModel>());
         Reconcile(RecentFiles, new List<PersonHubFileRowViewModel>());
         Reconcile(Files, new List<PersonHubFileRowViewModel>());
-        Reconcile(Meetings, new List<PersonHubMeetingRowViewModel>());
+        Reconcile(UpcomingMeetings, new List<PersonHubMeetingRowViewModel>());
+        Reconcile(PastMeetings, new List<PersonHubMeetingRowViewModel>());
 
         UpdateCounts();
     }
@@ -512,7 +508,8 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
         HasContactLines = ContactLines.Count > 0;
         HasMessages = Messages.Count > 0;
         HasFiles = Files.Count > 0;
-        HasMeetings = Meetings.Count > 0;
+        HasUpcomingMeetings = UpcomingMeetings.Count > 0;
+        HasPastMeetings = PastMeetings.Count > 0;
         MessagesEmptyText = Translator.PersonHub_NoMessages;
         FilesEmptyText = IsGathering ? Translator.PersonHub_NoFilesStillLooking : Translator.PersonHub_NoFiles;
     }
@@ -521,6 +518,10 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
     {
         var desired = new List<PersonHubContactLineViewModel>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrWhiteSpace(snapshot.PrimaryAddress))
+            seen.Add(new PersonHubContactLineViewModel(PersonHubContactLineKind.Email, string.Empty, snapshot.PrimaryAddress.Trim()).Id);
+
         var existing = ContactLines.ToDictionary(line => line.Id, StringComparer.Ordinal);
 
         void Add(PersonHubContactLineKind kind, string? label, string? value)
@@ -558,9 +559,6 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
 
         foreach (var address in snapshot.Addresses)
             Add(PersonHubContactLineKind.Email, string.Empty, address);
-
-        if (desired.Count == 0)
-            Add(PersonHubContactLineKind.Email, string.Empty, snapshot.PrimaryAddress);
 
         return desired;
     }

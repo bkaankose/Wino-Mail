@@ -26,6 +26,18 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
 
+        <!--  No item transitions: rows that arrive after the flyout opens would otherwise slide in a second later.  -->
+        <Style
+            x:Key="PersonHubListViewStyle"
+            BasedOn="{StaticResource DefaultListViewStyle}"
+            TargetType="ListView">
+            <Setter Property="ItemContainerTransitions">
+                <Setter.Value>
+                    <TransitionCollection />
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="PersonHubSectionTitleStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             <Setter Property="FontSize" Value="12" />
@@ -42,6 +54,15 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style
+            x:Key="PersonHubHeaderButtonStyle"
+            BasedOn="{StaticResource DefaultButtonStyle}"
+            TargetType="Button">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
         </Style>
 
         <!--  A contact line: the value with its label under it, and a copy button.  -->
@@ -111,11 +132,8 @@
             </Grid>
         </DataTemplate>
 
-        <!--  A message in the Messages tab.  -->
-        <DataTemplate
-            x:Key="MessageTemplate"
-            x:Name="MessageTemplate"
-            x:DataType="data:PersonHubMessageRowViewModel">
+        <!--  A message in the Messages tab: subject and date, then one line of preview.  -->
+        <DataTemplate x:Key="MessageTemplate" x:DataType="data:PersonHubMessageRowViewModel">
             <Grid
                 Padding="0,8"
                 ColumnSpacing="8"
@@ -127,16 +145,15 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock
                     FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightByReadState(IsRead), Mode=OneWay}"
-                    Text="{x:Bind SenderName}"
+                    Text="{x:Bind Subject}"
                     TextTrimming="CharacterEllipsis" />
                 <StackPanel
                     Grid.Column="1"
+                    VerticalAlignment="Center"
                     Orientation="Horizontal"
                     Spacing="6">
                     <local:WinoFontIcon
@@ -153,81 +170,13 @@
                 <TextBlock
                     Grid.Row="1"
                     Grid.ColumnSpan="2"
-                    FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightByReadState(IsRead), Mode=OneWay}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind Subject}"
-                    TextTrimming="CharacterEllipsis" />
-                <TextBlock
-                    Grid.Row="2"
-                    Grid.ColumnSpan="2"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    MaxLines="1"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="{x:Bind PreviewText}"
                     TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
                     Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(PreviewText)}" />
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate
-            x:Key="MessageWithAccountTemplate"
-            x:Name="MessageWithAccountTemplate"
-            x:DataType="data:PersonHubMessageRowViewModel">
-            <Grid
-                Padding="0,8"
-                ColumnSpacing="8"
-                RowSpacing="1">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <TextBlock
-                    FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightByReadState(IsRead), Mode=OneWay}"
-                    Text="{x:Bind SenderName}"
-                    TextTrimming="CharacterEllipsis" />
-                <StackPanel
-                    Grid.Column="1"
-                    Orientation="Horizontal"
-                    Spacing="6">
-                    <local:WinoFontIcon
-                        FontFamily="{ThemeResource WinoIconFontFamily}"
-                        FontSize="12"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Icon="Attachment"
-                        Visibility="{x:Bind HasAttachments}" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind DateText}" />
-                </StackPanel>
-                <TextBlock
-                    Grid.Row="1"
-                    Grid.ColumnSpan="2"
-                    FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightByReadState(IsRead), Mode=OneWay}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind Subject}"
-                    TextTrimming="CharacterEllipsis" />
-                <TextBlock
-                    Grid.Row="2"
-                    Grid.ColumnSpan="2"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind PreviewText}"
-                    TextTrimming="CharacterEllipsis"
-                    Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(PreviewText)}" />
-                <TextBlock
-                    Grid.Row="3"
-                    Grid.ColumnSpan="2"
-                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind AccountName}"
-                    TextTrimming="CharacterEllipsis" />
             </Grid>
         </DataTemplate>
 
@@ -264,10 +213,7 @@
         </DataTemplate>
 
         <!--  A file in the Files tab: the reader's attachment look, the source message and the actions.  -->
-        <DataTemplate
-            x:Key="FileTemplate"
-            x:Name="FileTemplate"
-            x:DataType="data:PersonHubFileRowViewModel">
+        <DataTemplate x:Key="FileTemplate" x:DataType="data:PersonHubFileRowViewModel">
             <Grid Padding="0,8" ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="32" />
@@ -302,102 +248,6 @@
                         Text="{x:Bind local:PersonHubPanel.FormatSourceMail(MailSubject)}"
                         TextTrimming="CharacterEllipsis"
                         Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(MailSubject)}" />
-                </StackPanel>
-
-                <Grid Grid.Column="2" VerticalAlignment="Center">
-                    <ProgressRing
-                        Width="20"
-                        Height="20"
-                        IsActive="{x:Bind IsBusy, Mode=OneWay}"
-                        Visibility="{x:Bind IsBusy, Mode=OneWay}" />
-                    <StackPanel
-                        Orientation="Horizontal"
-                        Spacing="2"
-                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(IsBusy), Mode=OneWay}">
-                        <Button
-                            AutomationProperties.AutomationId="PersonHubOpenFile"
-                            AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Open}"
-                            Click="OpenFileClicked"
-                            Style="{StaticResource PersonHubRowButtonStyle}"
-                            Tag="{x:Bind}"
-                            ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Open}">
-                            <local:WinoFontIcon
-                                FontFamily="{ThemeResource WinoIconFontFamily}"
-                                FontSize="14"
-                                Icon="Open" />
-                        </Button>
-                        <Button
-                            AutomationProperties.AutomationId="PersonHubSaveFile"
-                            AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Save}"
-                            Click="SaveFileClicked"
-                            Style="{StaticResource PersonHubRowButtonStyle}"
-                            Tag="{x:Bind}"
-                            ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Save}">
-                            <local:WinoFontIcon
-                                FontFamily="{ThemeResource WinoIconFontFamily}"
-                                FontSize="14"
-                                Icon="ArrowDownload" />
-                        </Button>
-                        <Button
-                            AutomationProperties.AutomationId="PersonHubOpenFileMessage"
-                            AutomationProperties.Name="{x:Bind domain:Translator.PersonHub_OpenSourceMail}"
-                            Click="OpenFileMailClicked"
-                            Style="{StaticResource PersonHubRowButtonStyle}"
-                            Tag="{x:Bind}"
-                            ToolTipService.ToolTip="{x:Bind domain:Translator.PersonHub_OpenSourceMail}">
-                            <local:WinoFontIcon
-                                FontFamily="{ThemeResource WinoIconFontFamily}"
-                                FontSize="14"
-                                Icon="Mail" />
-                        </Button>
-                    </StackPanel>
-                </Grid>
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate
-            x:Key="FileWithAccountTemplate"
-            x:Name="FileWithAccountTemplate"
-            x:DataType="data:PersonHubFileRowViewModel">
-            <Grid Padding="0,8" ColumnSpacing="10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="32" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <ContentControl
-                    Width="32"
-                    Height="32"
-                    VerticalAlignment="Center"
-                    Content="{x:Bind AttachmentType}"
-                    ContentTemplateSelector="{StaticResource FileTypeIconSelector}"
-                    IsTabStop="False" />
-
-                <StackPanel
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    Spacing="1">
-                    <TextBlock
-                        MaxLines="2"
-                        Text="{x:Bind FileName}"
-                        TextTrimming="CharacterEllipsis"
-                        TextWrapping="Wrap" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind local:PersonHubPanel.JoinDetails(ReadableSize, DateText)}" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind local:PersonHubPanel.FormatSourceMail(MailSubject)}"
-                        TextTrimming="CharacterEllipsis"
-                        Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(MailSubject)}" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind AccountName}"
-                        TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
                 <Grid Grid.Column="2" VerticalAlignment="Center">
@@ -463,7 +313,7 @@
                     <TextBlock
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind local:PersonHubPanel.JoinDetails(GroupTitle, WhenText)}"
+                        Text="{x:Bind WhenText}"
                         TextTrimming="CharacterEllipsis" />
                     <TextBlock
                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
@@ -497,16 +347,18 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  Header  -->
+        <!--  Header: picture, name, address with copy, and the actions  -->
         <Grid ColumnSpacing="12" Visibility="{x:Bind ShowIdentity, Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <mailControls:WinoContactPicture
                 Width="48"
                 Height="48"
+                VerticalAlignment="Center"
                 ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(ViewModel.Contact, ViewModel.DisplayName, ViewModel.PrimaryAddress), Mode=OneWay}"
                 IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
                 IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
@@ -519,12 +371,75 @@
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="{x:Bind ViewModel.DisplayName, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis" />
+                <Grid ColumnSpacing="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="PersonHubPrimaryAddress"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        IsTextSelectionEnabled="True"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.PrimaryAddress, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                    <Button
+                        Grid.Column="1"
+                        Width="24"
+                        Height="24"
+                        AutomationProperties.AutomationId="PersonHubCopyAddress"
+                        AutomationProperties.Name="{x:Bind local:PersonHubPanel.CopyText(ViewModel.PrimaryAddress), Mode=OneWay}"
+                        Command="{x:Bind ViewModel.CopyAddressCommand}"
+                        Style="{StaticResource PersonHubRowButtonStyle}"
+                        ToolTipService.ToolTip="{x:Bind local:PersonHubPanel.CopyText(ViewModel.PrimaryAddress), Mode=OneWay}"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(ViewModel.PrimaryAddress), Mode=OneWay}">
+                        <local:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="12"
+                            Icon="Copy" />
+                    </Button>
+                </Grid>
                 <TextBlock
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="{x:Bind ViewModel.SecondaryLine, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis"
                     Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(ViewModel.SecondaryLine), Mode=OneWay}" />
+            </StackPanel>
+
+            <StackPanel
+                Grid.Column="2"
+                VerticalAlignment="Top"
+                Orientation="Horizontal"
+                Spacing="4">
+                <Button
+                    AutomationProperties.AutomationId="PersonHubSendMail"
+                    AutomationProperties.Name="{x:Bind domain:Translator.ContactAction_SendMail, Mode=OneTime}"
+                    Command="{x:Bind ViewModel.SendMailCommand}"
+                    Style="{StaticResource PersonHubHeaderButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.ContactAction_SendMail, Mode=OneTime}">
+                    <local:WinoFontIcon FontSize="14" Icon="NewMail" />
+                </Button>
+                <Button
+                    AutomationProperties.AutomationId="PersonHubOpenInContacts"
+                    AutomationProperties.Name="{x:Bind domain:Translator.PersonHub_OpenInContacts, Mode=OneTime}"
+                    Command="{x:Bind ViewModel.OpenInContactsCommand}"
+                    Style="{StaticResource PersonHubHeaderButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.PersonHub_OpenInContacts, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.IsSavedContact, Mode=OneWay}">
+                    <local:WinoFontIcon FontSize="14" Icon="ContactCard" />
+                </Button>
+                <Button
+                    AutomationProperties.AutomationId="PersonHubAddToContacts"
+                    AutomationProperties.Name="{x:Bind domain:Translator.PersonHub_AddToContacts, Mode=OneTime}"
+                    Command="{x:Bind ViewModel.AddToContactsCommand}"
+                    Style="{StaticResource PersonHubHeaderButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.PersonHub_AddToContacts, Mode=OneTime}"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsSavedContact), Mode=OneWay}">
+                    <local:WinoFontIcon FontSize="14" Icon="PersonAdd" />
+                </Button>
             </StackPanel>
         </Grid>
 
@@ -547,48 +462,11 @@
                 Visibility="{x:Bind ViewModel.IsOverviewSelected, Mode=OneWay}">
                 <StackPanel Spacing="14">
 
-                    <!--  Contact  -->
-                    <StackPanel Spacing="4" Visibility="{x:Bind local:PersonHubPanel.IdentityVisibility(ShowIdentity, ViewModel.HasContactLines), Mode=OneWay}">
-                        <TextBlock
-                            AutomationProperties.HeadingLevel="Level2"
-                            Style="{StaticResource PersonHubSectionTitleStyle}"
-                            Text="{x:Bind domain:Translator.PersonHub_ContactSection, Mode=OneTime}" />
-                        <ItemsControl ItemTemplate="{StaticResource ContactLineTemplate}" ItemsSource="{x:Bind ViewModel.ContactLines, Mode=OneTime}" />
-                    </StackPanel>
-
-                    <!--  Actions  -->
-                    <StackPanel
-                        Orientation="Horizontal"
-                        Spacing="8"
-                        Visibility="{x:Bind ShowIdentity, Mode=OneWay}">
-                        <Button
-                            AutomationProperties.AutomationId="PersonHubSendMail"
-                            Command="{x:Bind ViewModel.SendMailCommand}"
-                            Style="{StaticResource AccentButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <local:WinoFontIcon FontSize="14" Icon="NewMail" />
-                                <TextBlock Text="{x:Bind domain:Translator.ContactAction_SendMail, Mode=OneTime}" />
-                            </StackPanel>
-                        </Button>
-                        <Button
-                            AutomationProperties.AutomationId="PersonHubOpenInContacts"
-                            Command="{x:Bind ViewModel.OpenInContactsCommand}"
-                            Visibility="{x:Bind ViewModel.IsSavedContact, Mode=OneWay}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <local:WinoFontIcon FontSize="14" Icon="ContactCard" />
-                                <TextBlock Text="{x:Bind domain:Translator.PersonHub_OpenInContacts, Mode=OneTime}" />
-                            </StackPanel>
-                        </Button>
-                        <Button
-                            AutomationProperties.AutomationId="PersonHubAddToContacts"
-                            Command="{x:Bind ViewModel.AddToContactsCommand}"
-                            Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsSavedContact), Mode=OneWay}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <local:WinoFontIcon FontSize="14" Icon="PersonAdd" />
-                                <TextBlock Text="{x:Bind domain:Translator.PersonHub_AddToContacts, Mode=OneTime}" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
+                    <!--  A saved contact's other addresses, phone numbers and postal addresses  -->
+                    <ItemsControl
+                        ItemTemplate="{StaticResource ContactLineTemplate}"
+                        ItemsSource="{x:Bind ViewModel.ContactLines, Mode=OneTime}"
+                        Visibility="{x:Bind local:PersonHubPanel.IdentityVisibility(ShowIdentity, ViewModel.HasContactLines), Mode=OneWay}" />
 
                     <!--  Loading placeholder for a person whose rows are not known yet  -->
                     <ProgressRing
@@ -625,6 +503,7 @@
                             ItemsSource="{x:Bind ViewModel.RecentMessages, Mode=OneTime}"
                             ScrollViewer.VerticalScrollMode="Disabled"
                             SelectionMode="None"
+                            Style="{StaticResource PersonHubListViewStyle}"
                             Visibility="{x:Bind ViewModel.HasMessages, Mode=OneWay}" />
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
@@ -659,25 +538,45 @@
                             ItemTemplate="{StaticResource RecentFileTemplate}"
                             ItemsSource="{x:Bind ViewModel.RecentFiles, Mode=OneTime}"
                             ScrollViewer.VerticalScrollMode="Disabled"
-                            SelectionMode="None" />
+                            SelectionMode="None"
+                            Style="{StaticResource PersonHubListViewStyle}" />
                     </StackPanel>
 
-                    <!--  Meetings  -->
-                    <StackPanel Spacing="2" Visibility="{x:Bind ViewModel.HasMeetings, Mode=OneWay}">
+                    <!--  Meetings, upcoming first  -->
+                    <StackPanel Spacing="2" Visibility="{x:Bind ViewModel.HasUpcomingMeetings, Mode=OneWay}">
                         <TextBlock
                             AutomationProperties.HeadingLevel="Level2"
                             Style="{StaticResource PersonHubSectionTitleStyle}"
-                            Text="{x:Bind domain:Translator.PersonHub_Meetings, Mode=OneTime}" />
+                            Text="{x:Bind domain:Translator.PersonHub_MeetingsUpcoming, Mode=OneTime}" />
                         <ListView
-                            AutomationProperties.AutomationId="PersonHubMeetings"
-                            AutomationProperties.Name="{x:Bind domain:Translator.PersonHub_Meetings, Mode=OneTime}"
+                            AutomationProperties.AutomationId="PersonHubUpcomingMeetings"
+                            AutomationProperties.Name="{x:Bind domain:Translator.PersonHub_MeetingsUpcoming, Mode=OneTime}"
                             IsItemClickEnabled="True"
                             ItemClick="MeetingClicked"
                             ItemContainerStyle="{StaticResource PersonHubListItemStyle}"
                             ItemTemplate="{StaticResource MeetingTemplate}"
-                            ItemsSource="{x:Bind ViewModel.Meetings, Mode=OneTime}"
+                            ItemsSource="{x:Bind ViewModel.UpcomingMeetings, Mode=OneTime}"
                             ScrollViewer.VerticalScrollMode="Disabled"
-                            SelectionMode="None" />
+                            SelectionMode="None"
+                            Style="{StaticResource PersonHubListViewStyle}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2" Visibility="{x:Bind ViewModel.HasPastMeetings, Mode=OneWay}">
+                        <TextBlock
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource PersonHubSectionTitleStyle}"
+                            Text="{x:Bind domain:Translator.PersonHub_MeetingsPast, Mode=OneTime}" />
+                        <ListView
+                            AutomationProperties.AutomationId="PersonHubPastMeetings"
+                            AutomationProperties.Name="{x:Bind domain:Translator.PersonHub_MeetingsPast, Mode=OneTime}"
+                            IsItemClickEnabled="True"
+                            ItemClick="MeetingClicked"
+                            ItemContainerStyle="{StaticResource PersonHubListItemStyle}"
+                            ItemTemplate="{StaticResource MeetingTemplate}"
+                            ItemsSource="{x:Bind ViewModel.PastMeetings, Mode=OneTime}"
+                            ScrollViewer.VerticalScrollMode="Disabled"
+                            SelectionMode="None"
+                            Style="{StaticResource PersonHubListViewStyle}" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
@@ -690,9 +589,10 @@
                     IsItemClickEnabled="True"
                     ItemClick="MessageClicked"
                     ItemContainerStyle="{StaticResource PersonHubListItemStyle}"
-                    ItemTemplate="{x:Bind local:PersonHubPanel.PickTemplate(ViewModel.ShowAccountNames, MessageTemplate, MessageWithAccountTemplate), Mode=OneWay}"
+                    ItemTemplate="{StaticResource MessageTemplate}"
                     ItemsSource="{x:Bind ViewModel.Messages, Mode=OneTime}"
-                    SelectionMode="None" />
+                    SelectionMode="None"
+                    Style="{StaticResource PersonHubListViewStyle}" />
                 <ProgressRing
                     Margin="0,24"
                     HorizontalAlignment="Center"
@@ -736,9 +636,10 @@
                     IsItemClickEnabled="True"
                     ItemClick="FileClicked"
                     ItemContainerStyle="{StaticResource PersonHubListItemStyle}"
-                    ItemTemplate="{x:Bind local:PersonHubPanel.PickTemplate(ViewModel.ShowAccountNames, FileTemplate, FileWithAccountTemplate), Mode=OneWay}"
+                    ItemTemplate="{StaticResource FileTemplate}"
                     ItemsSource="{x:Bind ViewModel.Files, Mode=OneTime}"
-                    SelectionMode="None" />
+                    SelectionMode="None"
+                    Style="{StaticResource PersonHubListViewStyle}" />
                 <ProgressRing
                     Grid.Row="1"
                     Margin="0,24"

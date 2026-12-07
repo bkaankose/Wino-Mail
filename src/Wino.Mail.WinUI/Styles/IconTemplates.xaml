@@ -45,17 +45,102 @@
         <Image Source="ms-appx:///Assets/FileTypes/type_other.png" />
     </DataTemplate>
 
+    <DataTemplate x:Key="DocumentFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_document.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="SpreadsheetFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_spreadsheet.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="PresentationFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_presentation.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="TextFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_text.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="CsvFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_csv.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="CodeFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_code.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="DataFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_data.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="MarkdownFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_markdown.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="CalendarFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_calendar.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="ContactFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_contact.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="EmailFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_email.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="FontFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_font.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="DatabaseFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_database.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="BookFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_book.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="CertificateFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_certificate.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="DesignFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_design.png" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="DiskImageFileTemplate">
+        <Image Source="ms-appx:///Assets/FileTypes/type_diskimage.png" />
+    </DataTemplate>
+
     <selectors:FileAttachmentTypeSelector
         x:Key="FileTypeIconSelector"
         Archive="{StaticResource ArchiveTemplate}"
         Audio="{StaticResource AudioTemplate}"
+        Book="{StaticResource BookFileTemplate}"
+        Calendar="{StaticResource CalendarFileTemplate}"
+        Certificate="{StaticResource CertificateFileTemplate}"
+        Code="{StaticResource CodeFileTemplate}"
+        Contact="{StaticResource ContactFileTemplate}"
+        Csv="{StaticResource CsvFileTemplate}"
+        Data="{StaticResource DataFileTemplate}"
+        Database="{StaticResource DatabaseFileTemplate}"
+        Design="{StaticResource DesignFileTemplate}"
+        DiskImage="{StaticResource DiskImageFileTemplate}"
+        Document="{StaticResource DocumentFileTemplate}"
+        Email="{StaticResource EmailFileTemplate}"
         Executable="{StaticResource ExecutableTemplate}"
+        Font="{StaticResource FontFileTemplate}"
         HTML="{StaticResource HTMLTemplate}"
         Image="{StaticResource ImageTemplate}"
+        Markdown="{StaticResource MarkdownFileTemplate}"
         None="{StaticResource NoneTemplate}"
         Other="{StaticResource OtherTemplate}"
         PDF="{StaticResource PDFTemplate}"
+        Presentation="{StaticResource PresentationFileTemplate}"
         RarArchive="{StaticResource RarTemplate}"
+        Spreadsheet="{StaticResource SpreadsheetFileTemplate}"
+        Text="{StaticResource TextFileTemplate}"
         Video="{StaticResource VideoTemplate}" />
 
 </ResourceDictionary>

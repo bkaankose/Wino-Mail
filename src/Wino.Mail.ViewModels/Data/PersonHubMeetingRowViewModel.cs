@@ -1,7 +1,6 @@
 #nullable enable
 using System;
 using System.Globalization;
-using Wino.Core.Domain;
 using Wino.Core.Domain.Models.PersonHub;
 
 namespace Wino.Mail.ViewModels.Data;
@@ -22,7 +21,6 @@ public sealed class PersonHubMeetingRowViewModel
         IsAllDay = meeting.IsAllDay;
         IsUpcoming = meeting.IsUpcoming;
         IsPersonOrganizer = meeting.IsPersonOrganizer;
-        GroupTitle = IsUpcoming ? Translator.PersonHub_MeetingsUpcoming : Translator.PersonHub_MeetingsRecent;
         WhenText = FormatWhen(LocalStart, LocalEnd, IsAllDay);
     }
 
@@ -47,9 +45,6 @@ public sealed class PersonHubMeetingRowViewModel
     public string WhenText { get; }
 
     public bool IsUpcoming { get; }
-
-    /// <summary><see cref="Translator.PersonHub_MeetingsUpcoming"/> or <see cref="Translator.PersonHub_MeetingsRecent"/>.</summary>
-    public string GroupTitle { get; }
 
     public bool IsPersonOrganizer { get; }
 

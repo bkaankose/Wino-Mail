@@ -45,9 +45,7 @@ public sealed partial class PersonHubPanel : UserControl
     public static string FormatSourceMail(string? subject)
         => string.IsNullOrWhiteSpace(subject) ? string.Empty : string.Format(Translator.PersonHub_FileFromMail, subject);
 
-    // The row templates cannot reach the view model, so the account line lives in a second template.
-    public static DataTemplate PickTemplate(bool showAccountNames, DataTemplate withoutAccount, DataTemplate withAccount)
-        => showAccountNames ? withAccount : withoutAccount;
+    public static string CopyText(string? value) => string.Format(Translator.PersonHub_CopyValue, value);
 
     public static Visibility IdentityVisibility(bool showIdentity, bool hasContent)
         => showIdentity && hasContent ? Visibility.Visible : Visibility.Collapsed;

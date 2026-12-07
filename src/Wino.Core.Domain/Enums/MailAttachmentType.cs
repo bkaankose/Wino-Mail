@@ -11,5 +11,22 @@ public enum MailAttachmentType
     HTML,
     RarArchive,
     Archive,
-    Other
+    Other,
+    Document,
+    Spreadsheet,
+    Presentation,
+    Text,
+    Csv,
+    Code,
+    Data,
+    Markdown,
+    Calendar,
+    Contact,
+    Email,
+    Font,
+    Database,
+    Book,
+    Certificate,
+    Design,
+    DiskImage
 }
