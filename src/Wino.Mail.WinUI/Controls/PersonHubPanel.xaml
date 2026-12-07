@@ -27,10 +27,7 @@
         </Style>
 
         <!--  No item transitions: rows that arrive after the flyout opens would otherwise slide in a second later.  -->
-        <Style
-            x:Key="PersonHubListViewStyle"
-            BasedOn="{StaticResource DefaultListViewStyle}"
-            TargetType="ListView">
+        <Style x:Key="PersonHubListViewStyle" TargetType="ListView">
             <Setter Property="ItemContainerTransitions">
                 <Setter.Value>
                     <TransitionCollection />
@@ -420,7 +417,7 @@
                     Command="{x:Bind ViewModel.SendMailCommand}"
                     Style="{StaticResource PersonHubHeaderButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.ContactAction_SendMail, Mode=OneTime}">
-                    <local:WinoFontIcon FontSize="14" Icon="NewMail" />
+                    <local:WinoFontIcon FontSize="14" Icon="Mail" />
                 </Button>
                 <Button
                     AutomationProperties.AutomationId="PersonHubOpenInContacts"
