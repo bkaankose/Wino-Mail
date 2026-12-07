@@ -42,6 +42,7 @@ public static partial class MacViewModelRegistration
         services.AddTransient<ToDoPreferenceSettingsPageViewController>();
         services.AddTransient<StoragePageViewController>();
         services.AddTransient<KeyboardShortcutsPageViewController>();
+        services.AddTransient<AgentServerSettingsPageViewController>();
         services.AddTransient<CalendarPreferenceSettingsPageViewController>();
         services.AddTransient<CalendarRenderingSettingsPageViewController>();
         services.AddTransient<AliasManagementPageViewController>();
@@ -53,6 +54,7 @@ public static partial class MacViewModelRegistration
 #if DEBUG
         WinoIntelligenceDebug.Register();
         SharedMailboxesDebug.Register();
+        AgentServerDebug.Register();
         Views.Account.WinoAccountSheetsDebug.Register();
 #endif
     }

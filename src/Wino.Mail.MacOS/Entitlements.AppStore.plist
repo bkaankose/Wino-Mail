@@ -4,7 +4,8 @@
 <plist version="1.0"><dict>
   <key>com.apple.security.app-sandbox</key><true/>
   <key>com.apple.security.network.client</key><true/>
-  <!-- Loopback listeners are required for the system-browser OAuth callbacks. -->
+  <!-- The MCP server (Settings, MCP / CLI) listens on loopback while the user has it turned on. -->
+  <key>com.apple.security.network.server</key><true/>
   <key>com.apple.security.files.user-selected.read-write</key><true/>
   <key>com.apple.security.print</key><true/>
   <key>com.apple.security.cs.allow-jit</key><true/>

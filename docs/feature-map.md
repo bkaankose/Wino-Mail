@@ -33,7 +33,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   | Backup and restore | yes | yes | no | no | yes |
   | Signature and Encryption (S/MIME) | yes | yes | no | no | yes |
   | Wino Assistant | yes | yes | no | no | yes |
-  | MCP / CLI | yes | no | no | no | no |
+  | MCP / CLI | yes | yes | no | no | yes |
 
 - Capability flags per platform are set in:
   - Windows: `src/Wino.Mail.WinUI/CoreUWPContainerSetup.cs`
@@ -976,9 +976,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Allow agents to send mail" (needs "Read and organize").
   - "Connect an agent": the address, "Port", "Copy Claude Code command", "Copy JSON configuration", "Copy token" and "Create new token".
   - "Recent activity": the last calls, by app and tool.
-- **Where:** Windows: Settings > General > "MCP / CLI". Not on macOS, iPhone, iPad, Android or Linux yet.
+- **Where:** Windows, macOS and Linux: Settings > General > "MCP / CLI". Not on iPhone, iPad or Android.
 - **Needs:** Nothing yet (experimental branch; planned for a paid tier).
-- **Code:** `src/Wino.Core/Services/Agents/`, `src/Wino.Mail.WinUI/Views/Settings/AgentServerSettingsPage.xaml`
+- **Code:** `src/Wino.Core/Services/Agents/`, `src/Wino.Mail.WinUI/Views/Settings/AgentServerSettingsPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AgentServerSettingsPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/AgentServerSettingsPage.cs`
 
 ---
 

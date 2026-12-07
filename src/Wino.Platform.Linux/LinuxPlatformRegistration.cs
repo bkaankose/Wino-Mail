@@ -128,6 +128,7 @@ public static class LinuxPlatformRegistration
         services.AddSingleton<IPlatformCapabilities>(new PlatformCapabilities(
             AdditionalWindows: true,
             AddressFirstAccountSetup: true,
+            AgentServer: true,
             AppLock: true,
             ConfigurableSyncIntervals: true,
             FileBackup: true,
