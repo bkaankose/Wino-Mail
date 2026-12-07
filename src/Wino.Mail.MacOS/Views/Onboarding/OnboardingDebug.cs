@@ -55,6 +55,10 @@ internal static class OnboardingDebug
             context.SelectedProvider = provider;
             context.AccountName = args.Length > 1 ? args[1] : context.AccountName ?? "IMAP";
             context.IsMailAccessEnabled = true;
+            // "onboarding-imap imap NAME dav" also turns on calendar, contacts and To Do from DAV, as the Features step does.
+            var dav = args.Length > 2 && args[2].Equals("dav", StringComparison.OrdinalIgnoreCase);
+            context.IsCalendarAccessEnabled = context.IsTaskAccessEnabled = dav;
+            if (dav) context.CalendarIntegrationSource = context.ContactIntegrationSource = context.TaskIntegrationSource = AccountIntegrationSource.Dav;
             return Task.FromResult(Navigate(WinoPage.ImapCalDavSettingsPage,
                 ImapCalDavSettingsNavigationContext.CreateForWizardMode(context.BuildAccountCreationDialogResult())));
         });
@@ -71,6 +75,15 @@ internal static class OnboardingDebug
             var account = accounts.FirstOrDefault(item => item.ProviderType is MailProviderType.IMAP4 or MailProviderType.POP3);
             if (account is null) return "no IMAP account";
             return Navigate(WinoPage.ImapCalDavSettingsPage, ImapCalDavSettingsNavigationContext.CreateForEditMode(account.Id));
+        });
+        // "account-details EMAIL" opens the account page of the account with that address (its Delete account button included).
+        MacDebugBridge.Register("account-details", async args =>
+        {
+            if (args.Length == 0) return "usage: account-details EMAIL";
+            var account = (await Services.GetRequiredService<IAccountService>().GetAccountsAsync())
+                .FirstOrDefault(item => string.Equals(item.Address, args[0], StringComparison.OrdinalIgnoreCase));
+            if (account is null) return "no account " + args[0];
+            return Navigate(WinoPage.AccountDetailsPage, account.Id) + $" account='{account.Name}'";
         });
         // "imap-edit N" opens the server page of the Nth IMAP / POP3 account in edit mode (capability cards).
         MacDebugBridge.Register("imap-edit", async args =>

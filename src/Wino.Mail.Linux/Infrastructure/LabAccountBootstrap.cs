@@ -11,6 +11,7 @@ using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Synchronization;
+using Wino.Platform.Linux.Security;
 using Wino.Services.Interfaces;
 
 namespace Wino.Mail.Linux.Infrastructure;
@@ -31,6 +32,10 @@ internal static class LabAccountBootstrap
             Serilog.Log.Information("The lab account {Address} exists already; the lease adds nothing.", lease.Address);
             return;
         }
+
+        // A new installation creates its protection key only when setup starts; the wizard is skipped here.
+        if (!await services.GetRequiredService<LinuxProtectionKeySetup>().EnsureKeyAsync())
+            throw new InvalidOperationException("The keyring did not store the protection key.");
 
         var plan = BuildPlan(lease);
         var runner = services.GetRequiredService<IAccountSetupRunner>();
