@@ -44,7 +44,15 @@ public sealed partial class ComposePageViewController
                 CollectionFor(current).Remove(contact);
                 ScheduleAutosave();
             };
+            current.ShowPersonRequested += (_, target) => ShowPerson(target.Contact, target.Anchor);
         }
+    }
+
+    /// <summary>Opens the person hub for a recipient token (Show person in its menu).</summary>
+    private void ShowPerson(AccountContact contact, UIView anchor)
+    {
+        if (string.IsNullOrWhiteSpace(contact.Address)) return;
+        _personHub?.Show(this, anchor, contact.Address, contact.Name, contact);
     }
 
     private ObservableCollection<AccountContact> CollectionFor(ComposeRecipientField field)

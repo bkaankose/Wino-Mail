@@ -13,7 +13,7 @@ namespace Wino.Mail.UIKit.Views.Mail.Compose;
 /// One To / Cc / Bcc row (the Mac NSTokenField): the caption, the recipients as <see cref="WinoChipView"/> tokens in
 /// a <see cref="WinoFlowView"/> followed by an inline text field, and an optional trailing view (the Cc/Bcc reveal).
 /// Typing a comma or semicolon, or Return, asks the page to commit the typed text. Backspace in the empty field selects
-/// the last token, a second Backspace removes it (Apple Mail). A token's context menu copies its address or removes it.
+/// the last token, a second Backspace removes it (Apple Mail). A token's context menu opens the person hub, copies its address or removes it.
 /// The field shows what the page sets with <see cref="SetContacts"/>; the ViewModel collections stay the source of truth.
 /// </summary>
 internal sealed class ComposeRecipientField : UIView
@@ -106,6 +106,11 @@ internal sealed class ComposeRecipientField : UIView
     /// <summary>A token's Remove (context menu, VoiceOver action or a second Backspace).</summary>
     public event EventHandler<AccountContact>? RemoveRequested;
 
+    /// <summary>A token's Show person: the recipient and the token that anchors the person hub.</summary>
+    public event EventHandler<ShowPersonArgs>? ShowPersonRequested;
+
+    public sealed record ShowPersonArgs(AccountContact Contact, UIView Anchor);
+
     public void ClearTypedText()
     {
         TextField.Text = string.Empty;
@@ -155,7 +160,7 @@ internal sealed class ComposeRecipientField : UIView
             new UIAccessibilityCustomAction(Translator.Buttons_Remove, (Func<UIAccessibilityCustomAction, bool>)(_ => { RemoveRequested?.Invoke(this, contact); return true; })),
             new UIAccessibilityCustomAction(Translator.Buttons_Copy, (Func<UIAccessibilityCustomAction, bool>)(_ => { UIPasteboard.General.String = contact.Address; return true; }))
         ];
-        chip.AddInteraction(new UIContextMenuInteraction(new TokenMenu(this, contact)));
+        chip.AddInteraction(new UIContextMenuInteraction(new TokenMenu(this, contact, chip)));
         return chip;
     }
 
@@ -204,6 +209,7 @@ internal sealed class ComposeRecipientField : UIView
             EditingBegan = null;
             EditingEnded = null;
             RemoveRequested = null;
+            ShowPersonRequested = null;
         }
         base.Dispose(disposing);
     }
@@ -254,12 +260,13 @@ internal sealed class ComposeRecipientField : UIView
         }
     }
 
-    /// <summary>The token context menu: Copy (Windows ContactTokenContextRequested) and Remove.</summary>
-    private sealed class TokenMenu(ComposeRecipientField owner, AccountContact contact) : UIContextMenuInteractionDelegate
+    /// <summary>The token context menu: Show person, Copy (Windows ContactTokenContextRequested) and Remove.</summary>
+    private sealed class TokenMenu(ComposeRecipientField owner, AccountContact contact, UIView chip) : UIContextMenuInteractionDelegate
     {
         public override UIContextMenuConfiguration? GetConfigurationForMenu(UIContextMenuInteraction interaction, CGPoint location)
             => UIContextMenuConfiguration.Create(null, null, _ => UIMenu.Create(contact.Address ?? string.Empty,
             [
+                UIAction.Create(Translator.PersonHub_ShowPerson, WinoIcons.Image(WinoIconGlyph.Person, 16), null, _ => owner.ShowPersonRequested?.Invoke(owner, new ShowPersonArgs(contact, chip))),
                 UIAction.Create(Translator.Buttons_Copy, WinoIcons.Image(WinoIconGlyph.Copy, 16), null, _ => UIPasteboard.General.String = contact.Address ?? string.Empty),
                 DestructiveRemove()
             ]));

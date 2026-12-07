@@ -1,5 +1,6 @@
-using CoreGraphics;
+using Microsoft.Extensions.DependencyInjection;
 using UIKit;
+using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.UIKit.Common;
@@ -10,21 +11,21 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Views.Mail;
 
 /// <summary>
-/// The reader's To, Cc and Bcc rows and the contact card (Mac MailRenderingPageViewController.Recipients, Windows
-/// InternetAddressTemplate): every recipient is a link that opens a card with the contact picture, name and address;
-/// the address copies through <c>CopyClipboardCommand</c>. The sender opens the same card. The card is a popover on
-/// iPad and stays a popover on iPhone (no adaptive sheet). A long press on a link offers Copy address.
+/// The reader's To, Cc and Bcc rows and the person hub (Mac MailRenderingPageViewController.Recipients, Windows
+/// InternetAddressTemplate): every recipient is a link that opens the person hub (<see cref="PersonHubPresenter"/>), a
+/// popover on iPad and a sheet with medium and large detents on iPhone. The sender opens the same hub. A long press on
+/// a link offers Copy address through <c>CopyClipboardCommand</c>.
 /// </summary>
 public sealed partial class MailRenderingPageViewController
 {
     private MailRecipientRows _recipientRows = new();
-    private UIViewController? _contactCard;
+    private bool _contactCardShown;
     private UIButton? _senderLink;
 
     private UIView BuildRecipientRows()
     {
         _recipientRows.IsOwnAddress = IsOwnAccountAddress;
-        _recipientRows.ContactInvoked += (_, args) => ShowContactCard(args.Name, args.Address, args.Anchor);
+        _recipientRows.ContactInvoked += (_, args) => ShowContactCard(args.Name, args.Address, args.Anchor, args.Contact);
         _recipientRows.CopyRequested += (_, address) => CopyAddress(address);
         return _recipientRows;
     }
@@ -70,63 +71,20 @@ public sealed partial class MailRenderingPageViewController
         Observe(ViewModel.CopyClipboardCommand.ExecuteAsync(address));
     }
 
-    private void ShowContactCard(string? name, string? address, UIView anchor)
+    /// <summary>Opens the person hub for the sender or a recipient, anchored to the tapped name.</summary>
+    private void ShowContactCard(string? name, string? address, UIView anchor, AccountContact? contact = null)
     {
         if (string.IsNullOrWhiteSpace(address) || anchor.Window is null) return;
-        CloseContactCard();
-
-        var picture = new WinoContactPicture(40);
-        var display = string.IsNullOrWhiteSpace(name) ? address : name;
-        picture.SetIdentity(display, address);
-        picture.Image = _pictures.Get(address);
-        var nameLabel = WinoStyle.Label(display, WinoStyle.BodyStrong, WinoStyle.PrimaryText, 2);
-        var addressLink = new MailLinkButton(address, WinoStyle.Description);
-        if (addressLink.Configuration is { } configuration)
-        {
-            configuration.Image = WinoIcons.Image(WinoIconGlyph.Copy, 14, WinoStyle.Accent, Translator.MacOS_Reader_CopyAddress);
-            configuration.ImagePlacement = NSDirectionalRectEdge.Trailing;
-            configuration.ImagePadding = 6;
-            addressLink.Configuration = configuration;
-        }
-        WinoAccessibility.Label(addressLink, $"{Translator.MacOS_Reader_CopyAddress} {address}");
-        addressLink.PrimaryActionTriggered += (_, _) =>
-        {
-            CopyAddress(address);
-            CloseContactCard();
-        };
-        var text = WinoLayout.VStack(2, nameLabel, addressLink);
-        var content = WinoLayout.Insets(WinoLayout.HStack(12, picture, text), 14, 14, 14, 16);
-        var card = new UIViewController { ModalPresentationStyle = UIModalPresentationStyle.Popover };
-        card.View = new UIView();
-        WinoLayout.Fill(content, card.View);
-        var size = content.SystemLayoutSizeFittingSize(new CGSize(340, 0), 1000, 50);
-        card.PreferredContentSize = new CGSize(Math.Min(340, Math.Max(220, (double)size.Width)), size.Height);
-        if (card.PopoverPresentationController is { } popover)
-        {
-            popover.SourceView = anchor;
-            popover.SourceRect = anchor.Bounds;
-            popover.PermittedArrowDirections = UIPopoverArrowDirection.Up | UIPopoverArrowDirection.Down;
-            popover.Delegate = KeepPopover.Instance;
-        }
-        _contactCard = card;
-        PresentViewController(card, true, null);
+        _services.GetRequiredService<PersonHubPresenter>().Show(this, anchor, address, name, contact, _currentItem?.MailCopy?.AssignedAccount?.Id);
+        _contactCardShown = true;
     }
 
-    /// <summary>Closes the card if it is still on screen.</summary>
+    /// <summary>Closes the hub if this reader opened it and it is still on screen.</summary>
     private void CloseContactCard()
     {
-        var card = _contactCard;
-        _contactCard = null;
-        if (card?.PresentingViewController is not null) card.DismissViewController(true, null);
-    }
-
-    /// <summary>Keeps the contact card a popover on iPhone instead of the adaptive sheet.</summary>
-    private sealed class KeepPopover : UIPopoverPresentationControllerDelegate
-    {
-        public static readonly KeepPopover Instance = new();
-
-        public override UIModalPresentationStyle GetAdaptivePresentationStyle(UIPresentationController controller, UITraitCollection traitCollection)
-            => UIModalPresentationStyle.None;
+        if (!_contactCardShown) return;
+        _contactCardShown = false;
+        _services.GetRequiredService<PersonHubPresenter>().Close(this);
     }
 }
 
@@ -153,7 +111,7 @@ internal sealed class MailRecipientRows : UIView
         public bool Expanded { get; set; }
     }
 
-    public sealed record ContactInvokedArgs(string Name, string Address, UIView Anchor);
+    public sealed record ContactInvokedArgs(string Name, string Address, UIView Anchor, AccountContact? Contact);
 
     public Func<string?, bool> IsOwnAddress { get; set; } = static _ => false;
 
@@ -254,7 +212,7 @@ internal sealed class MailRecipientRows : UIView
         WinoAccessibility.Label(token, contact.DisplayName);
         var displayName = contact.Name ?? string.Empty;
         var address = contact.Address ?? string.Empty;
-        token.PrimaryActionTriggered += (_, _) => ContactInvoked?.Invoke(this, new ContactInvokedArgs(displayName, address, token));
+        token.PrimaryActionTriggered += (_, _) => ContactInvoked?.Invoke(this, new ContactInvokedArgs(displayName, address, token, contact.SourceContact));
         if (address.Length > 0)
         {
             token.AddInteraction(new UIContextMenuInteraction(new MenuInteraction(() => UIMenu.Create(

@@ -21,7 +21,8 @@ namespace Wino.Mail.UIKit.Views.Contacts;
 /// The contact card (Windows ContactsPage detail pane, Mac ContactsPageViewController.Detail) over the shared
 /// <see cref="ContactsPageViewModel.SelectedContact"/>: the favourite star, the 88pt picture, name, job, source and
 /// category chips, the action row (Send mail, Call and FaceTime through <see cref="IExternalLauncher"/>, Edit) and the
-/// read-only field cards (Email, Phone, Address, Personal), with Remove from this list and Delete at the foot. The iPhone
+/// read-only field cards (Email, Phone, Address, Personal), with Show person (the person hub), Remove from this list and
+/// Delete at the foot. The iPhone
 /// pushes it; the iPad hosts it in the reader column, where it shows an empty state while nothing is selected.
 /// </summary>
 public sealed class ContactCardViewController : UIViewController
@@ -32,6 +33,7 @@ public sealed class ContactCardViewController : UIViewController
     private readonly Func<AccountContactViewModel, UIImage?> _picture;
     private readonly Action<Exception> _error;
     private readonly bool _showsEmptyState;
+    private readonly Action<UIViewController, AccountContactViewModel, UIView>? _showPerson;
     private readonly BindingScope _bindings = new();
     private readonly UIScrollView _scroll = new() { TranslatesAutoresizingMaskIntoConstraints = false, AlwaysBounceVertical = true };
     private readonly UIStackView _stack = WinoLayout.VStack(16);
@@ -49,8 +51,10 @@ public sealed class ContactCardViewController : UIViewController
     private bool _released;
 
     internal ContactCardViewController(ContactsPageViewModel viewModel, IDispatcher dispatcher, IExternalLauncher launcher,
-        Func<AccountContactViewModel, UIImage?> picture, Action<Exception> error, bool showsEmptyState)
+        Func<AccountContactViewModel, UIImage?> picture, Action<Exception> error, bool showsEmptyState,
+        Action<UIViewController, AccountContactViewModel, UIView>? showPerson = null)
     {
+        _showPerson = showPerson;
         _viewModel = viewModel;
         _dispatcher = dispatcher;
         _launcher = launcher;
@@ -256,10 +260,22 @@ public sealed class ContactCardViewController : UIViewController
     }
 
 
-    /// <summary>Remove from this list (list filters only) and Delete, as plain destructive rows.</summary>
+    /// <summary>
+    /// Show person (the person hub with the messages, files and meetings shared with the contact), then Remove from this
+    /// list (list filters only) and Delete, as plain rows.
+    /// </summary>
     private void ApplyFooter(AccountContactViewModel contact)
     {
         foreach (var view in _footer.ArrangedSubviews) { _footer.RemoveArrangedSubview(view); view.RemoveFromSuperview(); }
+        if (_showPerson is { } showPerson && !string.IsNullOrWhiteSpace(contact.SourceContact.PrimaryEmailAddress))
+        {
+            UIButton? person = null;
+            person = FooterButton(WinoIconGlyph.People, Translator.PersonHub_ShowPerson, WinoStyle.Accent, true, () =>
+            {
+                if (person is not null) showPerson(this, contact, person);
+            });
+            _footer.AddArrangedSubview(person);
+        }
         if (_viewModel.SelectedFilter?.IsList == true)
             _footer.AddArrangedSubview(FooterButton(WinoIconGlyph.List, Translator.ContactAction_RemoveFromList, WinoStyle.Accent, true,
                 () => Observe(_viewModel.RemoveFromCurrentListCommand.ExecuteAsync(contact))));

@@ -264,6 +264,8 @@ public sealed partial class MailListPageViewController
             bool allPinned = items.All(static item => item.MailCopy.IsPinned);
             sheet.AddAction(UIAlertAction.Create(allPinned ? Translator.FolderOperation_Unpin : Translator.FolderOperation_Pin, UIAlertActionStyle.Default,
                 _ => Observe(ViewModel.ChangePinnedStatusAsync(items, !allPinned))));
+            if (PersonTarget(items) is { } person)
+                sheet.AddAction(UIAlertAction.Create(Translator.PersonHub_ShowPerson, UIAlertActionStyle.Default, _ => ShowPerson(person, row)));
             sheet.AddAction(UIAlertAction.Create(Translator.Buttons_Cancel, UIAlertActionStyle.Cancel, null));
             if (sheet.PopoverPresentationController is { } popover && IndexPathOf(row) is { } indexPath && _table.CellAt(indexPath) is { } cell)
             {
@@ -355,7 +357,21 @@ public sealed partial class MailListPageViewController
         var pin = PhoneBarItems.Action(allPinned ? Translator.FolderOperation_Unpin : Translator.FolderOperation_Pin, allPinned ? WinoIconGlyph.UnPin : WinoIconGlyph.Pin,
             () => Observe(ViewModel.ChangePinnedStatusAsync(targets, !allPinned)));
         elements.Add(PhoneBarItems.Inline(pin, CategoryMenu(targets)));
+        if (PersonTarget(targets) is { } person)
+            elements.Add(PhoneBarItems.Inline(PhoneBarItems.Action(Translator.PersonHub_ShowPerson, WinoIconGlyph.Person, () => ShowPerson(person, null))));
         return elements.ToArray();
+    }
+
+    /// <summary>The one mail whose sender "Show person" opens; null for several mails or a mail without a sender address.</summary>
+    private static MailItemViewModel? PersonTarget(IReadOnlyList<MailItemViewModel> targets)
+        => targets.Count == 1 && !string.IsNullOrWhiteSpace(targets[0].MailCopy.FromAddress) ? targets[0] : null;
+
+    /// <summary>Opens the person hub for the sender of <paramref name="item"/>, anchored to its row when there is one.</summary>
+    private void ShowPerson(MailItemViewModel item, MailListRow? row)
+    {
+        UIView? anchor = row is not null && IndexPathOf(row) is { } indexPath ? _table.CellAt(indexPath) : null;
+        var name = string.IsNullOrWhiteSpace(item.MailCopy.FromName) ? null : item.MailCopy.FromName;
+        _personHub.Show(this, anchor, item.MailCopy.FromAddress, name, null, item.MailCopy.AssignedAccount?.Id);
     }
 
     private static bool AsksForMore(MailOperation operation) => operation is MailOperation.Move or MailOperation.Snooze or MailOperation.FollowUp or MailOperation.BlockSender;

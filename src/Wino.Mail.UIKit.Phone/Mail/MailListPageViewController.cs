@@ -36,6 +36,7 @@ public sealed partial class MailListPageViewController : WinoViewController<Mail
     private readonly IPreferencesService _preferences;
     private readonly IWinoAccountIntelligenceSnapshotService _entitlementService;
     private readonly UIKitSenderPictureProvider _pictures;
+    private readonly Wino.Mail.UIKit.Views.Mail.PersonHubPresenter _personHub;
     private readonly PhoneShellHost _host;
     private readonly IMailShellClient? _mailClient;
     private readonly MailListPage _page = new();
@@ -45,13 +46,14 @@ public sealed partial class MailListPageViewController : WinoViewController<Mail
 
     public MailListPageViewController(MailListPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
         IFolderService folderService, IWinoAccountIntelligenceSnapshotService entitlementService,
-        UIKitSenderPictureProvider pictures, PhoneShellHost host, IMailShellClient mailClient)
+        UIKitSenderPictureProvider pictures, PhoneShellHost host, IMailShellClient mailClient, Wino.Mail.UIKit.Views.Mail.PersonHubPresenter personHub)
         : base(viewModel, dispatcher, logger)
     {
         _mailClient = mailClient;
         _folderService = folderService;
         _entitlementService = entitlementService;
         _pictures = pictures;
+        _personHub = personHub;
         _host = host;
         _preferences = viewModel.PreferencesService;
         NavigationItem.LargeTitleDisplayMode = UINavigationItemLargeTitleDisplayMode.Never;

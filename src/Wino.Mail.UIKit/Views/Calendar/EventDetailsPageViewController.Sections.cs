@@ -75,7 +75,15 @@ public sealed partial class EventDetailsPageViewController
         foreach (var attendee in attendees.ToArray()) _peopleList.AddArrangedSubview(AttendeeRow(attendee));
     }
 
-    private static UIView AttendeeRow(CalendarEventAttendee attendee)
+    /// <summary>Opens the person hub for an attendee or the organizer, anchored to the row.</summary>
+    private void ShowPerson(CalendarEventAttendee attendee, UIView anchor)
+    {
+        if (string.IsNullOrWhiteSpace(attendee.Email)) return;
+        var contact = attendee.ResolvedContact is { IsAutoCollected: false } saved ? saved : null;
+        personHub.Show(this, anchor, attendee.Email, attendee.Name, contact, ViewModel.CurrentEvent?.AssignedCalendar?.AccountId);
+    }
+
+    private UIView AttendeeRow(CalendarEventAttendee attendee)
     {
         string email = attendee.Email ?? string.Empty;
         string display = string.IsNullOrWhiteSpace(attendee.Name) ? email : attendee.Name;
@@ -104,7 +112,19 @@ public sealed partial class EventDetailsPageViewController
         if (attendee.IsOrganizer) parts.Add(Translator.CalendarEventDetails_Organizer);
         var statusText = CalendarTileMapper.AttendeeStatusText(attendee.AttendenceStatus);
         if (!string.IsNullOrEmpty(statusText)) parts.Add(statusText);
-        WinoAccessibility.Element(row, UIAccessibilityTrait.None, string.Join(", ", parts));
+        if (email.Length == 0)
+        {
+            WinoAccessibility.Element(row, UIAccessibilityTrait.None, string.Join(", ", parts));
+            return row;
+        }
+        WinoAccessibility.Element(row, UIAccessibilityTrait.Button, string.Join(", ", parts));
+        row.AccessibilityHint = Translator.PersonHub_ShowPerson;
+        row.AddGestureRecognizer(new UITapGestureRecognizer(() => ShowPerson(attendee, row)));
+        row.AddInteraction(new UIContextMenuInteraction(new AttachmentMenuInteraction(() => UIMenu.Create(
+        [
+            UIAction.Create(Translator.PersonHub_ShowPerson, WinoIcons.Image(WinoIconGlyph.Person, 18), null, _ => ShowPerson(attendee, row)),
+            UIAction.Create(Translator.MacOS_Reader_CopyAddress, WinoIcons.Image(WinoIconGlyph.Copy, 18), null, _ => UIPasteboard.General.String = email)
+        ]))));
         return row;
     }
 

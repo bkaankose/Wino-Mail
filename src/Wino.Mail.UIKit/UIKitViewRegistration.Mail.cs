@@ -22,6 +22,7 @@ public static partial class UIKitViewRegistration
         services.AddTransient<IdlePageViewController>();
         services.AddTransient<WhatsNewPageViewController>();
 
+        services.AddSingleton<PersonHubPresenter>();
         services.AddSingleton<DailyBriefingPresenter>();
         services.AddSingleton<IUIKitDailyBriefingPresenter>(provider => provider.GetRequiredService<DailyBriefingPresenter>());
         services.AddSingleton<WhatsNewPresenter>();

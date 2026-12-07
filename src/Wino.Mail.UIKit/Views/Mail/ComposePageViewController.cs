@@ -35,6 +35,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
     private readonly UIKitNavigationService? _navigation = services.GetService<UIKitNavigationService>();
     private readonly ITranslationService? _translations = services.GetService<ITranslationService>();
     private readonly IPictureStorageService? _pictures = services.GetService<IPictureStorageService>();
+    private readonly PersonHubPresenter? _personHub = services.GetService<PersonHubPresenter>();
     private readonly IMailDialogService? _dialogs = services.GetService<IMailDialogService>();
     private readonly IUIKitShellHost? _shellHost = services.GetService<IUIKitShellHost>();
 

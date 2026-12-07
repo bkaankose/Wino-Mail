@@ -26,7 +26,7 @@ namespace Wino.Mail.UIKit.Views.Calendar;
 /// helper views), .Print (Cmd+P), .Debug (debug bridge hooks).
 /// </summary>
 public sealed partial class EventDetailsPageViewController(EventDetailsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
-    Wino.Mail.Rendering.MailEngineHost engineHost)
+    Wino.Mail.Rendering.MailEngineHost engineHost, Wino.Mail.UIKit.Views.Mail.PersonHubPresenter personHub)
     : WinoViewController<EventDetailsPageViewModel>(viewModel, dispatcher, logger)
 {
     private static readonly UIColor CardFill = WinoStyle.Dynamic(WinoStyle.Hex(0xF7F7F8), WinoStyle.Hex(0xFFFFFF, 0.06));

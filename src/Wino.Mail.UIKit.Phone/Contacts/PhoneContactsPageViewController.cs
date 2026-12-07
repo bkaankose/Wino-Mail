@@ -3,6 +3,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.UIKit.Phone.Mail;
 using Wino.Mail.UIKit.Phone.Shell;
+using Wino.Mail.UIKit.Views.Mail;
 using Wino.Mail.UIKit.Views.Contacts;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
@@ -14,8 +15,8 @@ namespace Wino.Mail.UIKit.Phone.Contacts;
 /// in the shell drawer; a tap pushes the contact card. New and edit open the editor as a full-screen sheet (PhonePageRegistry).
 /// </summary>
 public sealed class PhoneContactsPageViewController(ContactsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
-    UIKitNavigationService navigation, IPictureStorageService pictures, IExternalLauncher launcher)
-    : ContactsPageViewController(viewModel, dispatcher, logger, navigation, pictures, launcher), IPhoneFloatingActionPage
+    UIKitNavigationService navigation, IPictureStorageService pictures, IExternalLauncher launcher, PersonHubPresenter personHub)
+    : ContactsPageViewController(viewModel, dispatcher, logger, navigation, pictures, launcher, personHub), IPhoneFloatingActionPage
 {
     private WeakReference<ContactCardViewController>? _card;
 

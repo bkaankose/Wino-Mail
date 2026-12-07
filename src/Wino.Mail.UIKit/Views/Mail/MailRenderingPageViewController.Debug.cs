@@ -50,7 +50,7 @@ public sealed partial class MailRenderingPageViewController
         UIKitDebugBridge.Register("reader-recipients", args => ReaderDebugAsync(() =>
         {
             if (args.Length > 0 && args[0] == "card" && _senderLink is not null) ShowContactCard(ViewModel.FromName, ViewModel.FromAddress, _senderLink);
-            return _recipientRows.Dump() + $" card={_contactCard is not null} subject='{_subject.Text}' sender='{_senderName.Text}' date='{_date.Text}' " +
+            return _recipientRows.Dump() + $" card={_contactCardShown} subject='{_subject.Text}' sender='{_senderName.Text}' date='{_date.Text}' " +
                 $"attachments={_attachmentTiles.ArrangedSubviews.Length} body={_webHeight?.Constant}";
         }));
         UIKitDebugBridge.Register("reader-source", _ => ReaderDebugAsync(() =>

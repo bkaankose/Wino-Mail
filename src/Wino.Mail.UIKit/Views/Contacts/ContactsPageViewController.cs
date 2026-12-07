@@ -6,6 +6,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.UIKit.Extras;
 using Wino.Mail.UIKit.Infrastructure;
+using Wino.Mail.UIKit.Views.Mail;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.UIKit;
@@ -25,15 +26,17 @@ public abstract partial class ContactsPageViewController : WinoViewController<Co
     private readonly UIView _content = new() { TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly WinoStateView _blocked = new(WinoIconGlyph.People, string.Empty, string.Empty) { Hidden = true };
     private readonly UIButton _blockedAction = new(UIButtonType.System);
+    private readonly PersonHubPresenter _personHub;
     private bool _released;
 
     protected ContactsPageViewController(ContactsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
-        UIKitNavigationService navigation, IPictureStorageService pictures, IExternalLauncher launcher)
+        UIKitNavigationService navigation, IPictureStorageService pictures, IExternalLauncher launcher, PersonHubPresenter personHub)
         : base(viewModel, dispatcher, logger)
     {
         Navigation = navigation;
         _pictures = pictures;
         Launcher = launcher;
+        _personHub = personHub;
         Title = Translator.ContactsPage_Title;
     }
 
@@ -167,7 +170,11 @@ public abstract partial class ContactsPageViewController : WinoViewController<Co
 
     /// <summary>A card over this page's ViewModel (the idiom hosts it).</summary>
     protected ContactCardViewController CreateCard(bool showsEmptyState)
-        => new(ViewModel, Dispatcher, Launcher, LoadPicture, ReportError, showsEmptyState);
+        => new(ViewModel, Dispatcher, Launcher, LoadPicture, ReportError, showsEmptyState, ShowPerson);
+
+    /// <summary>Opens the person hub (messages, files and meetings) for the contact on a card.</summary>
+    private void ShowPerson(UIViewController card, AccountContactViewModel contact, UIView anchor)
+        => _personHub.Show(card, anchor, contact.SourceContact.PrimaryEmailAddress, contact.Name, contact.SourceContact);
 
     protected void OnUI(Action action)
     {
