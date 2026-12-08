@@ -20,9 +20,18 @@ public sealed record MailFilterEditorNavigationParameter(
     Guid? DuplicateFilterId = null);
 
 public sealed record MailFilterManagementOption(MailFilterManagementType Value, string DisplayName);
-public sealed record MailFilterMatchOption(MailFilterMatchMode Value, string DisplayName);
-public sealed record MailFilterConditionFieldOption(MailFilterConditionField Value, string DisplayName);
-public sealed record MailFilterConditionOperatorOption(MailFilterConditionOperator Value, string DisplayName);
+public sealed record MailFilterMatchOption(MailFilterMatchMode Value, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+public sealed record MailFilterConditionFieldOption(MailFilterConditionField Value, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+public sealed record MailFilterConditionOperatorOption(MailFilterConditionOperator Value, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
 public sealed record MailFilterActionOption(MailFilterActionType Value, string DisplayName);
 
 public sealed record MailFilterFolderOption(
@@ -33,7 +42,10 @@ public sealed record MailFilterFolderOption(
     public override string ToString() => DisplayName;
 }
 
-public sealed record MailFilterValueChoiceOption(string Value, string DisplayName);
+public sealed record MailFilterValueChoiceOption(string Value, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
 
 public partial class MailFilterConditionEditorItem : ObservableObject
 {
@@ -96,9 +108,12 @@ public partial class MailFilterConditionEditorItem : ObservableObject
         _ => []
     };
 
+    private MailFilterConditionOperatorOption[]? _choiceOperators;
+
+    // One array per item, so re-reading the list after a field change does not reset the operator ComboBox.
     public MailFilterConditionOperatorOption[] AvailableOperators
         => IsChoiceField
-            ? OperatorOptions?.Where(option => option.Value is MailFilterConditionOperator.Equals
+            ? _choiceOperators ??= OperatorOptions?.Where(option => option.Value is MailFilterConditionOperator.Equals
                 or MailFilterConditionOperator.NotEquals).ToArray() ?? []
             : OperatorOptions ?? [];
 
@@ -119,6 +134,12 @@ public partial class MailFilterConditionEditorItem : ObservableObject
         // Only reset dependent selections on user-driven field changes, not during initial hydration.
         if (oldValue == null)
             return;
+
+        // A ComboBox clears its selection when its items change, so the new lists go out before the selections.
+        OnPropertyChanged(nameof(AvailableOperators));
+        OnPropertyChanged(nameof(ChoiceOptions));
+        OnPropertyChanged(nameof(IsChoiceField));
+        OnPropertyChanged(nameof(IsTextField));
 
         if (IsChoiceField)
         {
