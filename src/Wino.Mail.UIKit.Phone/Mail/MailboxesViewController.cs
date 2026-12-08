@@ -294,6 +294,38 @@ public sealed class MailboxesViewController : UIViewController
         return BuildMenu(row.Item) is { } menu ? DescribeMenu(menu) : "no menu";
     }
 
+    private UIButton? _debugMenuButton;
+
+    /// <summary>Shows the named row's long-press menu on screen (a menu button over the row; a screenshot cannot long-press).</summary>
+    internal string DebugShowMenu(string name)
+    {
+        // An empty name closes the menu shown last.
+        if (string.IsNullOrEmpty(name))
+        {
+            _debugMenuButton?.ContextMenuInteraction?.DismissMenu();
+            _debugMenuButton?.RemoveFromSuperview();
+            _debugMenuButton = null;
+            return "closed";
+        }
+        int index = _rows.Rows.ToList().FindIndex(entry => entry.Item is IBaseFolderMenuItem folder && string.Equals(folder.FolderName, name, StringComparison.OrdinalIgnoreCase));
+        if (index < 0) return "no folder " + name;
+        if (BuildMenu(_rows.Rows[index].Item) is not { } menu) return "no menu";
+        if (!OperatingSystem.IsIOSVersionAtLeast(17, 4)) return "needs iOS 17.4";
+        var indexPath = NSIndexPath.FromRowSection(index, 0);
+        _table.ScrollToRow(indexPath, UITableViewScrollPosition.None, false);
+        _table.LayoutIfNeeded();
+        _debugMenuButton?.RemoveFromSuperview();
+        _debugMenuButton = new UIButton(UIButtonType.Custom)
+        {
+            Frame = _table.ConvertRectToView(_table.RectForRowAtIndexPath(indexPath), View),
+            Menu = menu,
+            ShowsMenuAsPrimaryAction = true
+        };
+        View!.AddSubview(_debugMenuButton);
+        _debugMenuButton.PerformPrimaryAction();
+        return "shown " + DescribeMenu(menu);
+    }
+
     private static string DescribeMenu(UIMenuElement element) => element switch
     {
         UIMenu menu => "[" + string.Join(", ", menu.Children.Select(DescribeMenu)) + "]",

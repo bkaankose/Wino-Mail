@@ -655,6 +655,7 @@ public sealed class PhoneShellViewController : UIKitShellViewController
 
     internal string DebugTapMailboxRow(int row) => _mailboxes.DebugTapRow(row);
     internal string DebugFolderMenu(string name) => _mailboxes.DebugMenu(name);
+    internal string DebugFolderMenuShow(string name) => _mailboxes.DebugShowMenu(name);
     internal string DebugFolderMenuRun(string name, string operation) => _mailboxes.DebugMenuRun(name, operation);
 
     /// <summary>Debug: "drawer open|close" or the drawer state.</summary>

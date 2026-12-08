@@ -59,7 +59,7 @@ public sealed partial class MailListPageViewController
         UIKitDebugBridge.Register("mail-sync", _ =>
         {
             if (ViewModel.SyncFolderCommand.CanExecute(null)) ViewModel.SyncFolderCommand.Execute(null);
-            return Task.FromResult($"virtual={ViewModel.IsVirtualFolderView} subtitle='{ViewModel.VirtualFolderSubtitle}' missing={ViewModel.IsVirtualFolderSourceMissing}");
+            return Task.FromResult($"virtual={ViewModel.IsVirtualFolderView} missing={ViewModel.IsVirtualFolderSourceMissing}");
         });
         UIKitDebugBridge.Register("mail-rows", _ => Task.FromResult(string.Join(" | ", ViewModel.MailCollection.Items.OfType<Wino.Mail.ViewModels.Data.MailItemViewModel>().Take(12).Select(item =>
             $"'{item.MailCopy.Subject}' read={item.MailCopy.IsRead} account={item.MailCopy.AssignedAccount?.Name} folder={item.MailCopy.AssignedFolder?.FolderName}"))));

@@ -190,7 +190,7 @@ public sealed partial class MailListPageViewController
         _loadingState.Title.Hidden = true;
 
         BuildVirtualFolderViews();
-        foreach (var view in new UIView[] { _virtualHeaderRow, _missingSourceRow, _headerRow, _automaticRepliesRow, _syncBarRow, _otherInboxRow, ScopeBarRow, listHost, _onlineSearchRow })
+        foreach (var view in new UIView[] { _missingSourceRow, _headerRow, _automaticRepliesRow, _syncBarRow, _otherInboxRow, ScopeBarRow, listHost, _onlineSearchRow })
             page.Column.AddArrangedSubview(view);
 
         // The undo bar stacks above the status bar; both float over the bottom of the list.

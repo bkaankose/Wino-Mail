@@ -27,6 +27,8 @@ internal sealed class PhoneMailDebugHook(IServiceProvider services) : IApplicati
         UIKitDebugBridge.Register("openfolder", args => Task.FromResult(OpenFolder(string.Join(' ', args))));
         // foldermenu NAME: the long-press menu of a Mailboxes row; foldermenu-run OPERATION NAME runs one of its actions.
         UIKitDebugBridge.Register("foldermenu", args => Task.FromResult(Shell?.DebugFolderMenu(string.Join(' ', args)) ?? "no shell"));
+        // foldermenu-show NAME: shows that menu on screen (for a screenshot); foldermenu-show with no name closes it.
+        UIKitDebugBridge.Register("foldermenu-show", args => Task.FromResult(Shell?.DebugFolderMenuShow(string.Join(' ', args)) ?? "no shell"));
         UIKitDebugBridge.Register("foldermenu-run", args => Task.FromResult(args.Length < 2 ? "usage: foldermenu-run OPERATION NAME"
             : Shell?.DebugFolderMenuRun(string.Join(' ', args[1..]), args[0]) ?? "no shell"));
         UIKitDebugBridge.Register("drawer", args => Task.FromResult(Shell?.DebugDrawer(args.Length > 0 ? args[0] : null) ?? "no shell"));
