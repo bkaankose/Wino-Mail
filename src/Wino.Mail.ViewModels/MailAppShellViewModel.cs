@@ -405,8 +405,14 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         }
         else if (isModeReactivation)
         {
+            // Folder navigation is changed in Settings, where this ViewModel does not listen, so the rebuild for a
+            // new style happens here and keeps the selected folder like a live switch does.
+            var (selectedFolderId, selectedVirtualFolderId) = _isTreeMenu != IsTreeNavigation
+                ? await GetSelectedFolderIdsAsync()
+                : (null, null);
+
             await RecreateMenuItemsAsync();
-            await RestoreSelectedAccountAfterMenuRefreshAsync(true);
+            await RestoreSelectedAccountAfterMenuRefreshAsync(true, selectedFolderId, selectedVirtualFolderId);
         }
 
         var shouldProcessDefaultLaunch = !isModeReactivation || !hasExistingAccountMenuItems;
@@ -2341,13 +2347,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         if (MenuItems == null)
             return;
 
-        Guid? selectedFolderId = null;
-        Guid? selectedVirtualFolderId = null;
-        await ExecuteUIThread(() =>
-        {
-            selectedFolderId = (SelectedMenuItem as IBaseFolderMenuItem)?.HandlingFolders?.FirstOrDefault()?.Id;
-            selectedVirtualFolderId = (SelectedMenuItem as VirtualFolderMenuItem)?.VirtualFolderId;
-        });
+        var (selectedFolderId, selectedVirtualFolderId) = await GetSelectedFolderIdsAsync();
 
         await RecreateMenuItemsAsync();
         await RestoreSelectedAccountAfterMenuRefreshAsync(false, selectedFolderId, selectedVirtualFolderId);
@@ -2439,16 +2439,24 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         if (message.PropertyName != nameof(IPreferencesService.MailFolderNavigationStyle) || MenuItems == null)
             return;
 
+        var (selectedFolderId, selectedVirtualFolderId) = await GetSelectedFolderIdsAsync();
+
+        await RecreateMenuItemsAsync();
+        await RestoreSelectedAccountAfterMenuRefreshAsync(false, selectedFolderId, selectedVirtualFolderId);
+    }
+
+    private async Task<(Guid? FolderId, Guid? VirtualFolderId)> GetSelectedFolderIdsAsync()
+    {
         Guid? selectedFolderId = null;
         Guid? selectedVirtualFolderId = null;
         await ExecuteUIThread(() =>
         {
-            selectedFolderId = (SelectedMenuItem as IBaseFolderMenuItem)?.HandlingFolders?.FirstOrDefault()?.Id;
             selectedVirtualFolderId = (SelectedMenuItem as VirtualFolderMenuItem)?.VirtualFolderId;
+            if (selectedVirtualFolderId == null)
+                selectedFolderId = (SelectedMenuItem as IBaseFolderMenuItem)?.HandlingFolders?.FirstOrDefault()?.Id;
         });
 
-        await RecreateMenuItemsAsync();
-        await RestoreSelectedAccountAfterMenuRefreshAsync(false, selectedFolderId, selectedVirtualFolderId);
+        return (selectedFolderId, selectedVirtualFolderId);
     }
 
     public async void Receive(NavigateAppPreferencesRequested message)
