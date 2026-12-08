@@ -88,7 +88,10 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
 
     private readonly HashSet<IMenuItem> _separatorAbove = [];
 
-    /// <summary>True when a thin separator sits above the row (the folder tree: virtual folders, then the accounts).</summary>
+    /// <summary>
+    /// True when a thin separator sits above the row: in the folder tree between the virtual folders and the accounts, and
+    /// in one account at a time above the block of virtual folders over More (design board 1).
+    /// </summary>
     public bool HasSeparatorAbove(int position) => position > 0 && position < _rows.Count && _separatorAbove.Contains(_rows[position].Item);
 
     /// <summary>
@@ -109,6 +112,25 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
         }
     }
 
+    /// <summary>The first row of an account's block of virtual folders (not one moved into its folder list) gets the separator.</summary>
+    private void MarkVirtualFolderBlock()
+    {
+        IMenuItem? previous = null;
+        foreach (var (item, _) in _rows)
+        {
+            if (!ShellMenuItemRules.IsShown(item)) continue;
+            if (item is VirtualFolderMenuItem virtualFolder
+                && IsInBlock(virtualFolder)
+                && previous is (IBaseFolderMenuItem or MailCategoryMenuItem) and not VirtualFolderMenuItem)
+                _separatorAbove.Add(item);
+            previous = item;
+        }
+    }
+
+    private static bool IsInBlock(VirtualFolderMenuItem item)
+        => item.ParentMenuItem is not AccountMenuItem account
+           || item.Definition.GetAccountState(account.AccountId) is not { IsInFolderList: true, IsHidden: false };
+
     private void Rebuild()
     {
         Unobserve();
@@ -119,6 +141,7 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
             Observe(menu.Items);
             _rows.AddRange(WithoutGroupIndent(ShellMenuRowPresentation.Flatten(menu.Items)));
             MarkSeparators(menu.Items);
+            MarkVirtualFolderBlock();
             if (menu.FooterItems is { } footer)
             {
                 Observe(footer);
