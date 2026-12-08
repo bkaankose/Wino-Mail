@@ -222,7 +222,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountHubPage.xaml`
 
 ### Account groups
-- **What:** Group several accounts under one name, icon and color. With "Combine folders" on, the group becomes one inbox whose Inbox, Sent, Drafts and other common folders are merged (this used to be called linked inboxes).
+- **What:** Group several accounts under one name, icon and color. With "Combine folders" on, the group becomes one inbox whose Inbox, Sent, Drafts and other common folders are merged (this used to be called linked inboxes). Icons include Billing, Bank, Shipping, Newsletter, Code, Flag, Attachment, Calendar, Chat and Alerts besides the earlier ones.
 - **Where:** All platforms: Settings > Manage Accounts > "Create account group", or select a group > "Edit account group". Android picks the icon on its own page, colors are discs, and it reorders group members with Move up and Move down.
 - **Needs:** At least 2 accounts.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountGroupDetailsPage.xaml`, `src/Wino.Mail.ViewModels/MenuItems/AccountGroupMenuItem.cs`

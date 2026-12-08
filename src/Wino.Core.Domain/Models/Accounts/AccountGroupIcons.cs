@@ -24,6 +24,16 @@ public static class AccountGroupIcons
         AccountGroupIcon.Folder => WinoIconGlyph.Folder,
         AccountGroupIcon.Mail => WinoIconGlyph.Mail,
         AccountGroupIcon.Lightbulb => WinoIconGlyph.Lightbulb,
+        AccountGroupIcon.Receipt => WinoIconGlyph.Receipt,
+        AccountGroupIcon.Bank => WinoIconGlyph.Bank,
+        AccountGroupIcon.Package => WinoIconGlyph.Package,
+        AccountGroupIcon.Newsletter => WinoIconGlyph.News,
+        AccountGroupIcon.Code => WinoIconGlyph.Code,
+        AccountGroupIcon.Flag => WinoIconGlyph.Flag,
+        AccountGroupIcon.Attachment => WinoIconGlyph.Attachment,
+        AccountGroupIcon.Calendar => WinoIconGlyph.Calendar,
+        AccountGroupIcon.Chat => WinoIconGlyph.Chat,
+        AccountGroupIcon.Bell => WinoIconGlyph.Alert,
         _ => WinoIconGlyph.PeopleLink
     };
 
@@ -49,6 +59,16 @@ public static class AccountGroupIcons
         AccountGroupIcon.Folder => Translator.AccountGroupIcon_Folder,
         AccountGroupIcon.Mail => Translator.AccountGroupIcon_Mail,
         AccountGroupIcon.Lightbulb => Translator.AccountGroupIcon_Ideas,
+        AccountGroupIcon.Receipt => Translator.AccountGroupIcon_Billing,
+        AccountGroupIcon.Bank => Translator.AccountGroupIcon_Bank,
+        AccountGroupIcon.Package => Translator.AccountGroupIcon_Shipping,
+        AccountGroupIcon.Newsletter => Translator.AccountGroupIcon_Newsletter,
+        AccountGroupIcon.Code => Translator.AccountGroupIcon_Code,
+        AccountGroupIcon.Flag => Translator.AccountGroupIcon_Flag,
+        AccountGroupIcon.Attachment => Translator.AccountGroupIcon_Attachment,
+        AccountGroupIcon.Calendar => Translator.AccountGroupIcon_Calendar,
+        AccountGroupIcon.Chat => Translator.AccountGroupIcon_Chat,
+        AccountGroupIcon.Bell => Translator.AccountGroupIcon_Alerts,
         _ => Translator.AccountGroupIcon_LinkedPeople
     };
 }
