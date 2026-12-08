@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -126,6 +126,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             CreationDate = DateTime.UtcNow,
             FromAddress = selectedAlias?.AliasAddress ?? primaryAlias?.AliasAddress ?? composerAccount.Address,
             FromName = string.IsNullOrWhiteSpace(selectedAlias?.AliasSenderName) ? composerAccount.SenderName : selectedAlias.AliasSenderName,
+            Recipients = MailRecipientsText.Build(createdDraftMimeMessage.To.Mailboxes.Concat(createdDraftMimeMessage.Cc.Mailboxes).Select(mailbox => mailbox.Address)),
             HasAttachments = false,
             Importance = MailImportance.Normal,
             Subject = createdDraftMimeMessage.Subject,
@@ -1512,6 +1513,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(snapshot.PreviewText);
             current.FromAddress = snapshot.FromAddress;
             current.FromName = snapshot.FromName;
+            current.Recipients = snapshot.Recipients;
             current.HasAttachments = snapshot.HasAttachments;
             current.Importance = snapshot.Importance;
             await Connection.UpdateAsync(current, typeof(MailCopy)).ConfigureAwait(false);
@@ -2112,6 +2114,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             InReplyTo = source.InReplyTo,
             FromName = source.FromName,
             FromAddress = source.FromAddress,
+            Recipients = source.Recipients,
             Subject = source.Subject,
             PreviewText = source.PreviewText,
             CreationDate = source.CreationDate,
@@ -3014,6 +3017,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(remoteCopy.PreviewText);
             current.FromName = remoteCopy.FromName;
             current.FromAddress = remoteCopy.FromAddress;
+            current.Recipients = remoteCopy.Recipients ?? current.Recipients;
             current.HasAttachments = remoteCopy.HasAttachments;
             current.Importance = remoteCopy.Importance;
             current.MessageId = remoteCopy.MessageId;

@@ -1,6 +1,8 @@
+﻿using System.Linq;
 using System.Threading.Tasks;
 using Serilog;
 using Wino.Core.Domain.Entities.Mail;
+using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Services.Interfaces;
@@ -16,6 +18,7 @@ public sealed class DraftSaveService(IMimeFileService mimeFiles, IMailService ma
         var wasProtected = registry.IsProtected(snapshot.AccountId, metadata.UniqueId);
         registry.Protect(snapshot.AccountId, metadata, snapshot.Revision);
         using var mime = snapshot.OpenMime();
+        metadata.Recipients = MailRecipientsText.Build(mime.To.Mailboxes.Concat(mime.Cc.Mailboxes).Select(mailbox => mailbox.Address));
         if (!await mimeFiles.SaveDraftMimeMessageAsync(metadata.FileId, mime, snapshot.AccountId).ConfigureAwait(false))
         {
             if (!wasProtected) registry.Complete(snapshot.AccountId, metadata.UniqueId, snapshot.Revision);

@@ -145,6 +145,11 @@ public static class MailkitClientExtensions
         var threadId = ResolveThreadId(messageSummary, messageId, references, inReplyTo);
         var hasAttachments = messageSummary.HasMailAttachments(mime);
         var itemType = mime != null ? MailInvitationReader.GetItemType(mime) : MailInvitationReader.GetItemType(messageSummary.Body);
+        var recipients = mime != null
+            ? MailRecipientsText.Build(mime.To.Mailboxes.Concat(mime.Cc.Mailboxes).Select(mailbox => mailbox.Address))
+            : MailRecipientsText.Build(messageSummary.GetDisplayAddresses(HeaderId.To, headers).Mailboxes
+                .Concat(messageSummary.GetDisplayAddresses(HeaderId.Cc, headers).Mailboxes)
+                .Select(mailbox => mailbox.Address));
 
         var copy = new MailCopy()
         {
@@ -163,6 +168,7 @@ public static class MailkitClientExtensions
             PreviewText = previewText,
             FromAddress = fromAddress,
             FromName = fromName,
+            Recipients = recipients,
             IsFocused = false,
             Importance = mime != null ? mime.GetImportance() : MailImportance.Normal,
             References = references,

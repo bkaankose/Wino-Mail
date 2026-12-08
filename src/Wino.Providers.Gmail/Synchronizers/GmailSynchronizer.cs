@@ -3988,6 +3988,7 @@ IGmailChangeProcessor gmailChangeProcessor,
             Subject = HttpUtility.HtmlDecode(gmailMessage.Payload?.Headers?.FirstOrDefault(h => h.Name.Equals("Subject", StringComparison.OrdinalIgnoreCase))?.Value ?? ""),
             FromName = HttpUtility.HtmlDecode(fromName),
             FromAddress = fromAddress,
+            Recipients = GetHeaderRecipients(gmailMessage.Payload?.Headers),
             PreviewText = HttpUtility.HtmlDecode(gmailMessage.Snippet ?? "").Trim(),
             ThreadId = gmailMessage.ThreadId,
             Importance = MailImportance.Normal, // Default importance without MIME parsing
@@ -4020,9 +4021,30 @@ IGmailChangeProcessor gmailChangeProcessor,
     /// because the Gmail API does not populate Payload.Headers in Raw format.
     /// Fields already populated (non-null/non-empty) are NOT overwritten.
     /// </summary>
+    private static string GetHeaderRecipients(IList<MessagePartHeader> headers)
+    {
+        if (headers == null)
+            return null;
+
+        var addresses = new List<string>();
+
+        foreach (var header in headers.Where(h => h?.Name != null
+                                                  && (h.Name.Equals("To", StringComparison.OrdinalIgnoreCase)
+                                                      || h.Name.Equals("Cc", StringComparison.OrdinalIgnoreCase))))
+        {
+            if (!string.IsNullOrWhiteSpace(header.Value) && InternetAddressList.TryParse(header.Value, out var list))
+                addresses.AddRange(list.Mailboxes.Select(mailbox => mailbox.Address));
+        }
+
+        return MailRecipientsText.Build(addresses);
+    }
+
     private static void EnrichMailCopyFromMime(MailCopy copy, MimeMessage mime)
     {
         if (copy == null || mime == null) return;
+
+        if (string.IsNullOrEmpty(copy.Recipients))
+            copy.Recipients = MailRecipientsText.Build(mime.To.Mailboxes.Concat(mime.Cc.Mailboxes).Select(mailbox => mailbox.Address));
 
         if (string.IsNullOrEmpty(copy.Subject))
             copy.Subject = mime.Subject ?? string.Empty;

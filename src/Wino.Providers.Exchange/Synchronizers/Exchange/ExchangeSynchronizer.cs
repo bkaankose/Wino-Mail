@@ -12,6 +12,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Authentication;
 using Wino.Core.Domain.Models.MailItem;
@@ -568,6 +569,9 @@ IExchangeAuthenticator exchangeAuthenticator,
             PreviewText = SafeGet(() => item.Preview),
             FromName = SafeGet(() => email?.From?.Name),
             FromAddress = SafeGet(() => email?.From?.Address),
+            Recipients = MailRecipientsText.Build(
+                (SafeGet(() => email?.ToRecipients?.Select(recipient => recipient.Address).ToList()) ?? [])
+                .Concat(SafeGet(() => email?.CcRecipients?.Select(recipient => recipient.Address).ToList()) ?? [])),
             CreationDate = SafeGet(() => item.DateTimeReceived.ToUniversalTime()),
             IsRead = SafeGet(() => email?.IsRead) ?? true,
             IsFlagged = SafeGet(() => item.Flag?.FlagStatus) == ItemFlagStatus.Flagged,
