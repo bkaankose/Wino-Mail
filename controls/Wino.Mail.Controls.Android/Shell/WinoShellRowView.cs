@@ -142,6 +142,20 @@ public class WinoShellRowView : FrameLayout
     }
 
     /// <summary>
+    /// The chevron of an account in the folder tree (Folder navigation "All accounts as a tree"). Tapping the row
+    /// expands or collapses the account, so the row announces the state. Call after <see cref="ConfigureAccount"/>.
+    /// </summary>
+    public void SetAccountExpansion(bool isExpanded)
+    {
+        var p = P;
+        p.Disclosure.Visibility = ViewStates.Visible;
+        p.Disclosure.Icon = isExpanded ? WinoIconGlyph.ChevronDown : WinoIconGlyph.ChevronRight;
+        p.Disclosure.ImportantForAccessibility = ImportantForAccessibility.No;
+        AndroidX.Core.View.ViewCompat.SetStateDescription(this, isExpanded
+            ? Wino.Core.Domain.Translator.Accessibility_MailThreadExpanded : Wino.Core.Domain.Translator.Accessibility_MailThreadCollapsed);
+    }
+
+    /// <summary>
     /// An account group or a combined group (Windows AccountGroupTemplate): the group glyph and a semibold name, both in
     /// <paramref name="tint"/> when the group has a colour, and the chevron. Tapping the row expands or collapses it, so the
     /// row itself announces the state.

@@ -1104,7 +1104,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Icon style" (colorful or monochrome).
   - "App switcher style".
   - "Window Backdrop" (Windows).
-  - "Folder navigation": "One account at a time" (the default) or "All accounts as a tree". Windows, macOS and Linux (two choice cards above "Compact account menu"); iPhone, iPad and Android follow.
+  - "Folder navigation": "One account at a time" (the default) or "All accounts as a tree". Windows, macOS, Linux (two choice cards above "Compact account menu") and Android (a choice row above it); iPhone and iPad follow.
   - "Compact account menu" (always on for the tree, shown disabled).
   - "Hide Wino account button in title bar" (Windows).
 - **Where:** All platforms: Settings > General > Personalization. Backdrop and the title bar button are Windows only.

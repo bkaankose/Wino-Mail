@@ -129,6 +129,12 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
     /// <summary>Account groups and combined groups: a tap expands or collapses them, never selects.</summary>
     public static bool IsGroup(IMenuItem item) => item is AccountGroupMenuItem or MergedAccountMenuItem;
 
+    /// <summary>An account of the folder tree: a tap expands or collapses its folders, never selects.</summary>
+    public static bool IsTreeAccount(IMenuItem item) => item is AccountMenuItem { IsTreeNode: true };
+
+    /// <summary>Account rows without the address line (the compact account menu; always in the folder tree).</summary>
+    public bool CompactAccounts { get; set; }
+
     private void Observe(IEnumerable<IMenuItem> collection)
     {
         if (collection is not INotifyCollectionChanged notifying) return;
@@ -179,7 +185,7 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
         {
             if (view.Item is not IMenuItem item) return;
             // A group's chevron does what tapping the row does.
-            if (IsGroup(item)) Invoked?.Invoke(this, item);
+            if (IsGroup(item) || IsTreeAccount(item)) Invoked?.Invoke(this, item);
             else if (ShellMenuRowPresentation.HasChildren(item) && item is not IAccountMenuItem) item.IsExpanded = !item.IsExpanded;
         };
         return holder;
@@ -220,7 +226,11 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
                 view.SetSync(row.ShowsSync, row.IsSyncIndeterminate, row.SyncValue);
                 break;
             case ShellMenuRowKind.Account when row.AccountIcon is { } icon:
-                view.ConfigureAccount(icon, row.Title, row.Subtitle, row.UnreadCount);
+                bool treeAccount = IsTreeAccount(item);
+                // An expanded tree account shows its counts on its folders.
+                view.ConfigureAccount(icon, row.Title, treeAccount || CompactAccounts ? null : row.Subtitle,
+                    treeAccount && row.IsExpanded == true ? 0 : row.UnreadCount);
+                if (treeAccount) view.SetAccountExpansion(row.IsExpanded == true);
                 view.SetSync(row.ShowsSync, row.IsSyncIndeterminate, row.SyncValue);
                 break;
             case ShellMenuRowKind.Folder when item is FixAccountIssuesMenuItem && row.Title.IndexOf('\n') is int split and > 0:

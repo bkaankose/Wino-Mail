@@ -6,6 +6,7 @@ using Android.Widget;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Personalization;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Presentation.Android;
@@ -96,10 +97,38 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
                 Bind.PopUp(p, vm.ModeSwitcherStyles.Select(style => style.Title).ToList(), nameof(p.ModeSwitcherStyle),
                     s => vm.ModeSwitcherStyles.FindIndex(style => style.Style == s.ModeSwitcherStyle),
                     (s, v) => { if (v >= 0 && v < vm.ModeSwitcherStyles.Count) s.ModeSwitcherStyle = vm.ModeSwitcherStyles[v].Style; })),
-            Card(Translator.SettingsCompactAccountMenuItem_Title, null, WinoIconGlyph.List,
-                Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => s.IsCompactAccountMenuItemEnabled, (s, v) => s.IsCompactAccountMenuItemEnabled = v, Translator.SettingsCompactAccountMenuItem_Title)),
+            FolderNavigationCard(p),
+            CompactAccountMenuCard(p),
             Card(Translator.Mobile_Personalization_HideWinoAccount, null, WinoIconGlyph.Person,
                 Bind.Switch(p, nameof(p.IsWinoAccountButtonHidden), s => s.IsWinoAccountButtonHidden, (s, v) => s.IsWinoAccountButtonHidden = v, Translator.Mobile_Personalization_HideWinoAccount)));
+    }
+
+    /// <summary>
+    /// Folder navigation (issue #1300): one account at a time, or every account as a tree. The choice is the row's value.
+    /// </summary>
+    private View FolderNavigationCard(IPreferencesService p)
+    {
+        string[] styles = [Translator.SettingsFolderNavigation_OneAccount, Translator.SettingsFolderNavigation_Tree];
+        return Card(Translator.SettingsFolderNavigation_Title, null, WinoIconGlyph.Folder,
+            Bind.PopUp(p, styles, nameof(p.MailFolderNavigationStyle),
+                s => s.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree ? 1 : 0,
+                (s, v) => s.MailFolderNavigationStyle = v == 1 ? MailFolderNavigationStyle.Tree : MailFolderNavigationStyle.OneAccount));
+    }
+
+    /// <summary>The compact account menu switch: on and disabled while the folder tree is chosen, which always uses compact rows.</summary>
+    private View CompactAccountMenuCard(IPreferencesService p)
+    {
+        static bool IsTree(IPreferencesService s) => s.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree;
+        var toggle = Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => IsTree(s) || s.IsCompactAccountMenuItemEnabled,
+            (s, v) => { if (!IsTree(s)) s.IsCompactAccountMenuItemEnabled = v; }, Translator.SettingsCompactAccountMenuItem_Title);
+        var card = Card(Translator.SettingsCompactAccountMenuItem_Title, null, WinoIconGlyph.List, toggle);
+        Bind.Bind(p, nameof(p.MailFolderNavigationStyle), IsTree, tree =>
+        {
+            if (toggle.Checked != (tree || p.IsCompactAccountMenuItemEnabled)) toggle.Checked = tree || p.IsCompactAccountMenuItemEnabled;
+            card.IsEnabled = !tree;
+            card.Value = tree ? Translator.SettingsCompactAccountMenuItem_TreeReason : null;
+        });
+        return card;
     }
 
     /// <summary>
