@@ -109,10 +109,13 @@ public partial class MailListPageViewModel
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .ToList();
 
-        VirtualFolderSubtitle = string.Format(
-            folderCount == 1 ? Translator.VirtualFolderList_SubtitleOneFolder : Translator.VirtualFolderList_Subtitle,
-            folderCount,
-            VirtualFolderConditions.GetAccountsText(virtualFolder.Definition.Folder.IsAllAccounts, names));
+        var accountsText = VirtualFolderConditions.GetAccountsText(virtualFolder.Definition.Folder.IsAllAccounts, names);
+        VirtualFolderSubtitle = folderCount switch
+        {
+            0 => string.Format(Translator.VirtualFolderList_SubtitleNoFolders, accountsText),
+            1 => string.Format(Translator.VirtualFolderList_SubtitleOneFolder, folderCount, accountsText),
+            _ => string.Format(Translator.VirtualFolderList_Subtitle, folderCount, accountsText)
+        };
         VirtualFolderDescription = VirtualFolderConditions.GetEmptyStateText(virtualFolder.Definition, names);
 
         var missing = virtualFolder.MissingSources.FirstOrDefault();
