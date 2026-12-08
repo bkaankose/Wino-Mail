@@ -1218,10 +1218,6 @@
     "Code": {
       "material": "code",
       "framework7": "chevron_left_slash_chevron_right"
-    },
-    "Chat": {
-      "material": "chat_bubble",
-      "framework7": "bubble_left"
     }
   }
 }

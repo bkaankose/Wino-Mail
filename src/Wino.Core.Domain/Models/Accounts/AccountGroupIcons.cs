@@ -32,7 +32,6 @@ public static class AccountGroupIcons
         AccountGroupIcon.Flag => WinoIconGlyph.Flag,
         AccountGroupIcon.Attachment => WinoIconGlyph.Attachment,
         AccountGroupIcon.Calendar => WinoIconGlyph.Calendar,
-        AccountGroupIcon.Chat => WinoIconGlyph.Chat,
         AccountGroupIcon.Bell => WinoIconGlyph.Alert,
         _ => WinoIconGlyph.PeopleLink
     };
@@ -67,7 +66,6 @@ public static class AccountGroupIcons
         AccountGroupIcon.Flag => Translator.AccountGroupIcon_Flag,
         AccountGroupIcon.Attachment => Translator.AccountGroupIcon_Attachment,
         AccountGroupIcon.Calendar => Translator.AccountGroupIcon_Calendar,
-        AccountGroupIcon.Chat => Translator.AccountGroupIcon_Chat,
         AccountGroupIcon.Bell => Translator.AccountGroupIcon_Alerts,
         _ => Translator.AccountGroupIcon_LinkedPeople
     };

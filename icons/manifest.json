@@ -2523,12 +2523,6 @@
       "codepoint": "E0DD",
       "svg": "Code.svg",
       "source": "fluent:code"
-    },
-    {
-      "name": "Chat",
-      "codepoint": "E0DE",
-      "svg": "Chat.svg",
-      "source": "fluent:chat"
     }
   ]
 }

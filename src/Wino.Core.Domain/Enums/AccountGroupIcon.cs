@@ -28,6 +28,5 @@ public enum AccountGroupIcon
     Flag = 20,
     Attachment = 21,
     Calendar = 22,
-    Chat = 23,
     Bell = 24
 }
