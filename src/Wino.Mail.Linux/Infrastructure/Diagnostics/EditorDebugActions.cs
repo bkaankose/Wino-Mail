@@ -2,17 +2,19 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
-using Wino.Editor.WebKitGtk;
+using Wino.Mail.Linux.Rendering;
 using Wino.Presentation.Bindings;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 
 /// <summary>
-/// <c>debug-editor</c> <c>as</c> drives a bare editor session in a window "Editor session": <c>['open']</c>,
+/// <c>debug-editor</c> <c>as</c> drives a bare engine editor in a window "Editor session": <c>['open']</c>,
 /// <c>['set', html]</c>, <c>['get']</c> (logs the body), <c>['exec', bold|italic|underline|ul|ol|emoji]</c>,
 /// <c>['exec', 'link', url]</c>, <c>['exec', 'table', '3x2']</c>, <c>['table', addRow|…]</c>, <c>['select-all']</c>,
-/// <c>['paste-image', png]</c>, <c>['theme', light|dark]</c>, <c>['kill-web-process']</c>, <c>['close']</c>.
+/// <c>['type', text]</c> (the input method's commit path at the caret), <c>['paste-image', png]</c> (the clipboard and
+/// the engine's paste), <c>['menu', x, y]</c> (a secondary click at that point), <c>['theme', light|dark]</c>,
+/// <c>['policy', allow|block]</c>, <c>['close']</c>. On the active composer instead of the window: <c>['compose-type', text]</c>.
 /// Session events are logged as <c>editor-debug: …</c>.
 /// </summary>
 internal static class EditorDebugActions
@@ -39,9 +41,17 @@ internal static class EditorDebugActions
             {
                 if (_current is not null) throw new InvalidOperationException("The editor window is already open.");
                 var provider = services() ?? throw new InvalidOperationException("The services are not ready.");
-                _current = new EditorDebugWindow(application, provider.GetRequiredService<IDispatcher>(), provider.GetRequiredService<IExternalLauncher>());
+                _current = new EditorDebugWindow(application, provider.GetRequiredService<LinuxEngineEditorFactory>(), provider.GetRequiredService<IExternalLauncher>());
                 await _current.OpenAsync();
                 Log("ready");
+                return;
+            }
+            if (command == "compose-type")
+            {
+                var composer = (ComposeDebugActions.Current ?? throw new InvalidOperationException("No composer is shown.")).Editor
+                    ?? throw new InvalidOperationException("No editor.");
+                await composer.FocusEditorAsync(true);
+                Log($"compose-type inserted={composer.DebugType(Argument(arguments, 1))}");
                 return;
             }
             var window = _current ?? throw new InvalidOperationException("No editor window is open.");
@@ -54,17 +64,26 @@ internal static class EditorDebugActions
                 case "table": Log($"table {Argument(arguments, 1)}={await session.TableCommandAsync(Argument(arguments, 1))}"); break;
                 case "select-all":
                     await session.FocusEditorAsync(true);
-                    session.View.ExecuteEditingCommand("SelectAll");
+                    session.DebugSelectAll();
+                    break;
+                case "type":
+                    await session.FocusEditorAsync(true);
+                    Log($"type inserted={session.DebugType(Argument(arguments, 1))}");
                     break;
                 case "paste-image":
                     using (var texture = Gdk.Texture.NewFromFilename(Argument(arguments, 1)))
-                        session.View.GetClipboard().SetTexture(texture);
-                    Log($"paste-image inserted={await session.PasteClipboardImageAsync()}");
+                        session.FocusWidget.GetClipboard().SetTexture(texture);
+                    await session.FocusEditorAsync(true);
+                    session.View.Paste();
+                    await Task.Delay(300);
+                    break;
+                case "menu":
+                    session.DebugSecondaryClick(double.Parse(Argument(arguments, 1), System.Globalization.CultureInfo.InvariantCulture),
+                        double.Parse(Argument(arguments, 2), System.Globalization.CultureInfo.InvariantCulture));
+                    Log("menu " + (ContextMenu.Current?.Describe() ?? "none"));
                     break;
                 case "theme": await session.SetThemeAsync(Argument(arguments, 1) == "dark"); break;
-                case "transparent": session.View.SetBackgroundColor(new Gdk.RGBA { Alpha = 0 }); break;
                 case "policy": await session.SetRemoteContentPolicyAsync(Argument(arguments, 1) == "allow" ? RemoteContentPolicy.ImagesAndFontsAllowed : RemoteContentPolicy.Blocked); break;
-                case "kill-web-process": session.View.TerminateWebProcess(); break;
                 case "close":
                     _current = null;
                     await window.CloseAsync();
@@ -101,20 +120,18 @@ internal static class EditorDebugActions
         private readonly Gtk.Label _status = Gtk.Label.New(string.Empty);
         private readonly BindingScope _scope = new();
 
-        public EditorDebugWindow(Adw.Application application, IDispatcher dispatcher, IExternalLauncher launcher)
+        public EditorDebugWindow(Adw.Application application, LinuxEngineEditorFactory editors, IExternalLauncher launcher)
         {
             WinoLiveObjects.Track(this);
-            Session = new WebKitGtkHtmlMailEditorSession(dispatcher);
+            Session = editors.Create("Editor session");
             Session.Configure(launcher);
-            Session.View.SetVexpand(true);
             Session.StateChanged += (_, state) => Log($"StateChanged bold={state.IsBold} italic={state.IsItalic} ul={state.IsUnorderedList} inTable={Session.IsInTable} selection={state.HasSelection}");
             Session.ContentChanged += (_, _) => Log("ContentChanged");
             Session.ApplicationShortcutRequested += (_, gesture) => Log($"ApplicationShortcutRequested {gesture}");
             Session.OperationFailed += (_, error) => Log("OperationFailed " + error.Message);
-            Session.Restarted += (_, _) => Log($"Restarted IsContentLost={Session.IsContentLost}");
             var box = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
             box.Append(Adw.HeaderBar.New());
-            box.Append(Session.View);
+            box.Append(Session.Widget);
             box.Append(_status);
             _window = Adw.Window.New();
             _window.SetTitle("Editor session");
@@ -129,7 +146,7 @@ internal static class EditorDebugActions
             }, false));
         }
 
-        public WebKitGtkHtmlMailEditorSession Session { get; }
+        public LinuxEngineEditor Session { get; }
 
         public async Task OpenAsync()
         {
@@ -137,6 +154,7 @@ internal static class EditorDebugActions
             var started = DateTime.UtcNow;
             await Session.InitializeAsync();
             await Session.SetThemeAsync(Adw.StyleManager.GetDefault().Dark);
+            await Session.RenderHtmlAsync(string.Empty);
             _status.SetText($"ready in {(DateTime.UtcNow - started).TotalMilliseconds:0} ms");
             Log(_status.GetText());
         }
@@ -145,8 +163,8 @@ internal static class EditorDebugActions
         {
             if (_scope.IsDisposed) return;
             _scope.Dispose();
-            await Session.DisposeAsync();
             _window.SetContent(null);
+            await Session.DisposeAsync();
             _window.Destroy();
             Log("closed");
         }

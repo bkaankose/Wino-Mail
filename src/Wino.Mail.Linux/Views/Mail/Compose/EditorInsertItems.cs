@@ -68,7 +68,6 @@ internal sealed class EditorInsertItems : IDisposable
 
         toolbar.AddInsertItems([.. items]);
         toolbar.ShortcutRequested += ShortcutRequested;
-        toolbar.ImageInsertionRequested += ImageInsertionRequested;
         toolbar.StateApplied += StateApplied;
         StateApplied(toolbar.CurrentState);
     }
@@ -101,7 +100,7 @@ internal sealed class EditorInsertItems : IDisposable
         await InsertImagesAsync(session, images);
     }
 
-    public async Task InsertImagesAsync(Wino.Editor.WebKitGtk.WebKitGtkHtmlMailEditorSession session, EditorImageInfo[] images)
+    public async Task InsertImagesAsync(Wino.Mail.Linux.Rendering.LinuxEngineEditor session, EditorImageInfo[] images)
     {
         if (images.Length == 0 || _disposed || !ReferenceEquals(_toolbar.Session, session)) return;
         await session.InsertImagesAsync(images);
@@ -141,8 +140,6 @@ internal sealed class EditorInsertItems : IDisposable
     {
         if (kind == EditorShortcutKind.OpenLinkDialog) Observe(OpenLinkDialogAsync());
     }
-
-    private void ImageInsertionRequested() => Observe(InsertPicturesAsync());
 
     private EditorToolbarItem Button(WinoIconGlyph glyph, string label, Action action, string tooltip, string? accelerator = null)
     {
@@ -187,7 +184,6 @@ internal sealed class EditorInsertItems : IDisposable
         if (_disposed) return;
         _disposed = true;
         _toolbar.ShortcutRequested -= ShortcutRequested;
-        _toolbar.ImageInsertionRequested -= ImageInsertionRequested;
         _toolbar.StateApplied -= StateApplied;
         _emoji?.Popdown();
         foreach (var subscription in _subscriptions) subscription.Dispose();

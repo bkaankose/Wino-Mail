@@ -1,7 +1,7 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
-using Wino.Editor.WebKitGtk;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Rendering;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Mail.Compose;
@@ -89,7 +89,7 @@ internal sealed partial class ComposeView : IFindInPageTarget
         Observe(CloseFindAsync(editor));
     }
 
-    private static async Task CloseFindAsync(WebKitGtkHtmlMailEditorSession editor)
+    private static async Task CloseFindAsync(LinuxEngineEditor editor)
     {
         await editor.ClearFindAsync();
         await editor.FocusEditorAsync(true);

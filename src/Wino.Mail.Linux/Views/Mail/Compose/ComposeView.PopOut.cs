@@ -11,7 +11,7 @@ namespace Wino.Mail.Linux.Views.Mail.Compose;
 
 /// <summary>
 /// Pop out (Mac <c>TogglePopOut</c>, Windows <c>HostedContentPopoutCoordinator</c>): the live composer — view, ViewModel and
-/// editor web view — moves from the reading pane into its own window and back. Closing the window keeps the draft
+/// editor view — moves from the reading pane into its own window and back. Closing the window keeps the draft
 /// (releasing saves it). A composer started from a popped-out reader opens popped out.
 /// </summary>
 internal sealed partial class ComposeView

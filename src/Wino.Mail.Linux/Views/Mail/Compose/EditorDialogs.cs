@@ -74,7 +74,7 @@ internal static class EditorDialogs
 
     internal static int ClampTable(int value) => Math.Clamp(value, TableMinimum, TableMaximum);
 
-    /// <summary>Picks pictures and reads them as inline data URIs. HEIC is left out: WebKitGTK cannot show it.</summary>
+    /// <summary>Picks pictures and reads them as inline data URIs. HEIC is left out: the renderer cannot decode it.</summary>
     public static async Task<EditorImageInfo[]> PickImagesAsync(Gtk.Window owner)
     {
         var paths = await FilePickers.OpenAsync(owner, true, ImageExtensions);

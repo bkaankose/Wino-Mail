@@ -9,7 +9,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// openLinkDialog shortcut path), <c>['props']</c>, <c>['table-dialog']</c> (open the forms; fill them over AT-SPI),
 /// <c>['confirm']</c> (the last form's primary button), <c>['picture', path]</c> (the next picker returns path, then the
 /// Picture command runs), <c>['table', rows, columns]</c> (no form), <c>['table-op', addRow|removeRow|addColumn|removeColumn|deleteTable]</c>,
-/// <c>['emoji', text]</c> (the chooser's emoji-picked handler), <c>['image-props', alt, url]</c> (no form), <c>['emoji-open']</c>, <c>['click-image']</c> (clicks the first image in the body), <c>['caret-cell']</c> (caret into the first table cell), <c>['type', text]</c> (WebKit's typing path at the end of the body).
+/// <c>['emoji', text]</c> (the chooser's emoji-picked handler), <c>['image-props', alt, url]</c> (no form), <c>['emoji-open']</c>, <c>['click', x, y]</c> (a primary click in the body: the caret into a table cell, or a picture selected), <c>['type', text]</c> (the input method's commit path at the caret).
 /// </summary>
 internal static class InsertDebugActions
 {
@@ -44,17 +44,13 @@ internal static class InsertDebugActions
                     await toolbar.RunAsync(editor, EditorCommand.InsertTable(new EditorTableCommandArgs(int.Parse(Argument(arguments, 1)), int.Parse(Argument(arguments, 2)))));
                     break;
                 case "table-op": Log($"table-op {arguments[1]}={await editor.TableCommandAsync(Argument(arguments, 1))} inTable={editor.IsInTable}"); break;
-                case "click-image":
-                    Log("click-image " + await editor.DebugEvaluateAsync("(()=>{const i=document.querySelector('#wino-editor img');if(!i)return 'none';i.dispatchEvent(new MouseEvent('click',{bubbles:true}));return 'ok';})()"));
+                case "click":
+                    editor.DebugPrimaryClick(Coordinate(arguments, 1), Coordinate(arguments, 2));
                     await Task.Delay(300);
                     break;
                 case "type":
                     await editor.FocusEditorAsync(true);
-                    Log("type " + await editor.DebugEvaluateAsync("(()=>{const e=document.getElementById('wino-editor');const r=document.createRange();r.selectNodeContents(e);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r);return document.execCommand('insertText',false," + System.Text.Json.JsonSerializer.Serialize(Argument(arguments, 1), Wino.Editor.EditorJsonContext.Default.String) + ");})()"));
-                    await Task.Delay(300);
-                    break;
-                case "caret-cell":
-                    Log("caret-cell " + await editor.DebugEvaluateAsync("(()=>{const c=document.querySelector('#wino-editor td');if(!c)return 'none';const r=document.createRange();r.selectNodeContents(c);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);document.dispatchEvent(new Event('selectionchange'));return 'ok';})()"));
+                    Log($"type inserted={editor.DebugType(Argument(arguments, 1))}");
                     await Task.Delay(300);
                     break;
                 case "emoji": items.InsertEmoji(Argument(arguments, 1)); break;
@@ -71,6 +67,9 @@ internal static class InsertDebugActions
     }
 
     private static void Log(string line) => Serilog.Log.Information("insert-debug: {Line}", line);
+
+    private static double Coordinate(string[] arguments, int index)
+        => double.Parse(Argument(arguments, index), System.Globalization.CultureInfo.InvariantCulture);
 
     private static string Argument(string[] arguments, int index)
         => index < arguments.Length ? arguments[index] : throw new ArgumentException($"Argument {index} is missing.");

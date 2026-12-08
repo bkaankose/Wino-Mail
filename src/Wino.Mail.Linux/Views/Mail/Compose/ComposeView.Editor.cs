@@ -8,9 +8,7 @@ namespace Wino.Mail.Linux.Views.Mail.Compose;
 
 internal sealed partial class ComposeView
 {
-    private static readonly TimeSpan RenderEchoWindow = TimeSpan.FromMilliseconds(600);
     private bool _dark;
-    private long _renderedAt;
     private int _executingEditorShortcut;
 
     internal bool IsEditorDark => _dark;
@@ -45,33 +43,17 @@ internal sealed partial class ComposeView
         try { return await editor.GetHtmlBodyAsync() ?? string.Empty; }
         catch (ObjectDisposedException) { return ViewModel.CurrentMimeMessage?.HtmlBody ?? string.Empty; }
         catch (OperationCanceledException) { return ViewModel.CurrentMimeMessage?.HtmlBody ?? string.Empty; }
-        catch (InvalidOperationException) when (editor.IsContentLost) { return ViewModel.CurrentMimeMessage?.HtmlBody ?? string.Empty; }
     }
 
-    private async void EditorRestarted(object? sender, EventArgs e)
-    {
-        try { await RenderBodyAsync(ViewModel.CurrentMimeMessage?.HtmlBody ?? string.Empty); }
-        catch (Exception exception) { if (!IsReleased) ReportError(exception); }
-    }
-
+    // The engine raises ContentChanged for edits only, never for loading a body, so it needs no render-echo filter.
     private async Task RenderBodyAsync(string html)
     {
         if (Editor is not { } editor || _editorDisposed) return;
         var preferences = ViewModel.PreferencesService;
         await editor.SetRemoteContentPolicyAsync(ViewModel.ShouldBlockRemoteContent ? RemoteContentPolicy.Blocked : RemoteContentPolicy.ImagesAndFontsAllowed);
         await editor.SetDefaultTypographyAsync(preferences.ComposerFont, preferences.ComposerFontSize);
-        await editor.SetSpellCheckAsync(preferences.IsComposerSpellCheckEnabled, preferences.ComposerSpellCheckLanguageCode);
-        await editor.ExecuteCommandAsync(EditorCommand.ToggleAutoCorrect(preferences.IsComposerAutoCorrectEnabled));
+        await editor.ApplyComposerPreferencesAsync(preferences);
         await editor.RenderHtmlAsync(html ?? string.Empty);
-        _renderedAt = Environment.TickCount64;
-    }
-
-    // setContent posts contentChanged after its debounce; that echo of a render is not an edit and must not re-save
-    // (and re-upload) a draft that was only opened.
-    private void EditorContentChanged()
-    {
-        if (Environment.TickCount64 - _renderedAt < (long)RenderEchoWindow.TotalMilliseconds) return;
-        ScheduleAutosave();
     }
 
     private bool ShouldFocusEditor()
@@ -96,7 +78,7 @@ internal sealed partial class ComposeView
         if (focusEditor) await editor.FocusEditorAsync(true);
     }
 
-    // The configured Send shortcut reaches the page from inside the web view through the editor bridge (Windows).
+    // The engine view holds the keyboard, so the configured Send shortcut reaches the page through the editor session (Windows).
     private async Task ApplySendShortcutAsync()
     {
         if (Editor is not { } editor || _editorDisposed) return;

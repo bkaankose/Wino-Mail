@@ -27,13 +27,6 @@ internal sealed partial class ComposeView
         overlay.StateChanged += SyncDropState;
         overlay.FilesDropped += paths => Observe(AttachPathsAsync(paths));
         overlay.ImagesDropped += paths => Observe(InsertImagePathsAsync(paths));
-
-        var keys = Gtk.EventControllerKey.New();
-        keys.SetPropagationPhase(Gtk.PropagationPhase.Capture);
-        Bindings.Own(GtkSignals.ConnectReturning<Gtk.EventControllerKey, Gtk.EventControllerKey.KeyPressedSignalArgs, bool>(
-            h => keys.OnKeyPressed += h, h => keys.OnKeyPressed -= h, (_, args) => HandlePasteKey(args.Keyval, args.State), false));
-        EditorHost.AddController(keys);
-        Bindings.Own(new ActionDisposable(() => EditorHost.RemoveController(keys)));
     }
 
     partial void DeactivateAttachments()
@@ -93,21 +86,6 @@ internal sealed partial class ComposeView
         }
         if (images.Count == 0 || IsReleased || Editor is not { } editor || _editorDisposed) return;
         await editor.InsertImagesAsync(images);
-    }
-
-    /// <summary>Ctrl+V with only an image on the clipboard: WebKitGTK cannot paste it, so the editor session reads it.</summary>
-    private bool HandlePasteKey(uint keyval, Gdk.ModifierType state)
-    {
-        var modifiers = state & (Gdk.ModifierType.ControlMask | Gdk.ModifierType.ShiftMask | Gdk.ModifierType.AltMask | Gdk.ModifierType.SuperMask);
-        if (modifiers != Gdk.ModifierType.ControlMask || (keyval != Gdk.Constants.KEY_v && keyval != Gdk.Constants.KEY_V)) return false;
-        return PasteImageIfOnly();
-    }
-
-    internal bool PasteImageIfOnly()
-    {
-        if (Editor is not { } editor || _editorDisposed || !editor.ClipboardOffersImageOnly) return false;
-        Observe(editor.PasteClipboardImageAsync());
-        return true;
     }
 
 #if DEBUG

@@ -4,9 +4,9 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.Client.Mails;
 using Wino.Core.Domain.Models.Navigation;
-using Wino.Editor.WebKitGtk;
 using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Linux;
 
@@ -14,7 +14,7 @@ namespace Wino.Mail.Linux.Views.Mail.Compose;
 
 /// <summary>
 /// The composer in the reading pane (Mac <c>ComposePageViewController</c>): draft-upload failure bar, command row,
-/// From, To/Cc/Bcc, Subject with importance and read receipt, the HTML editor and the attachment slot. Later packages
+/// From, To/Cc/Bcc, Subject with importance and read receipt, the engine editor and the attachment slot. Later packages
 /// hook in through the partial-method pairs below and the slots; each pair has one implementation.
 /// </summary>
 internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
@@ -25,6 +25,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     private readonly ITranslationService _translations;
     private readonly ISettingsWindowPresenter _settings;
     private readonly IServiceProvider _provider;
+    private readonly LinuxEngineEditorFactory _editors;
     private readonly Gtk.Overlay _overlay = Gtk.Overlay.New();
     private readonly Gtk.Box _page = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
     private readonly Adw.Bin _editorHost = Adw.Bin.New();
@@ -38,9 +39,10 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
 
     public ComposeView(ComposePageViewModel viewModel, WinoViewServices services, IExternalLauncher launcher, IKeyboardShortcutService shortcuts,
         LinuxSenderPictureProvider pictures, ITranslationService translations, ISettingsWindowPresenter settings,
-        IServiceProvider provider) : base(viewModel, services)
+        IServiceProvider provider, LinuxEngineEditorFactory editors) : base(viewModel, services)
     {
         _provider = provider;
+        _editors = editors;
         _settings = settings;
         _translations = translations;
         _launcher = launcher;
@@ -113,7 +115,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     }
 
     public override Gtk.Widget Root => _overlay;
-    internal WebKitGtkHtmlMailEditorSession? Editor { get; private set; }
+    internal LinuxEngineEditor? Editor { get; private set; }
     internal Gtk.Box CommandSlot { get; } = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
     internal Gtk.Box SendGroup { get; } = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
     internal Gtk.Box PopOutSlot { get; } = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
@@ -147,20 +149,21 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     partial void DeactivateSendLater();
     partial void InitializeFollowUp();
     partial void DeactivateFollowUp();
+    partial void InitializeMentions();
+    partial void DeactivateMentions();
     partial void ClosePopOutWindow();
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
     {
-        var editor = Editor = new WebKitGtkHtmlMailEditorSession(Dispatcher);
+        var editor = Editor = _editors.Create(Translator.Reader_MessageBodyAutomationName);
         editor.Configure(_launcher);
         editor.OperationFailed += (_, exception) => ReportError(exception);
-        editor.ContentChanged += (_, _) => EditorContentChanged();
-        editor.Restarted += EditorRestarted;
+        editor.ContentChanged += (_, _) => ScheduleAutosave();
         editor.ApplicationShortcutRequested += EditorApplicationShortcutRequested;
-        editor.View.SetVexpand(true);
-        editor.View.SetHexpand(true);
-        editor.View.SetBackgroundColor(new Gdk.RGBA { Red = 0, Green = 0, Blue = 0, Alpha = 0 });
-        _editorHost.SetChild(editor.View);
+        editor.FilesReceived += (_, files) => Observe(AttachPathsAsync([.. files]));
+        _editorHost.SetChild(editor.Widget);
+        ViewModel.BodyWriter = editor.Engine;
+        ViewModel.DraftChecks = editor.Engine;
         var focusOnOpen = ConsumeInitialFocusRequest(parameter as Wino.Mail.ViewModels.Data.MailItemViewModel);
 
         ViewModel.GetHTMLBodyFunction = GetHtmlBodyAsync;
@@ -184,8 +187,8 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         InitializeSecurity();
         InitializeSendLater();
         InitializeFollowUp();
+        InitializeMentions();
 
-        await editor.SetLinkLabelsAsync(Translator.Composer_OpenLink, Translator.Composer_RemoveLink);
         await editor.InitializeAsync();
         if (IsReleased) return;
         await editor.SetThemeAsync(_dark);
@@ -198,6 +201,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
 
     protected override async Task DeactivateAsync()
     {
+        DeactivateMentions();
         DeactivateFollowUp();
         DeactivateSendLater();
         DeactivateSecurity();
@@ -223,6 +227,8 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         finally
         {
             ViewModel.GetHTMLBodyFunction = null;
+            ViewModel.BodyWriter = null;
+            ViewModel.DraftChecks = null;
             await DisposeEditorAsync();
             ViewModel.OnNavigatedFrom(NavigationMode.New, null);
         }
@@ -232,9 +238,9 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     {
         if (Editor is not { } editor || _editorDisposed) return;
         _editorDisposed = true;
+        await Dispatcher.ExecuteOnUIThread(() => _editorHost.SetChild(null));
         try { await editor.DisposeAsync(); }
         catch (Exception exception) { ReportError(exception); }
-        await Dispatcher.ExecuteOnUIThread(() => _editorHost.SetChild(null));
         Editor = null;
     }
 

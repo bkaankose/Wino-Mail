@@ -3,7 +3,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
-using Wino.Editor.WebKitGtk;
+using Wino.Mail.Linux.Rendering;
 using Wino.Presentation.Linux;
 using Wino.Presentation.Linux.Style;
 
@@ -206,20 +206,18 @@ internal sealed class EditorFormatToolbar : IDisposable
     }
 
     public Gtk.Widget Root => _root;
-    public WebKitGtkHtmlMailEditorSession? Session { get; private set; }
+    public LinuxEngineEditor? Session { get; private set; }
     public EditorState CurrentState => _state;
 
     public event Action<EditorShortcutKind>? ShortcutRequested;
-    public event Action? ImageInsertionRequested;
     public event Action<EditorState>? StateApplied;
 
-    public void Attach(WebKitGtkHtmlMailEditorSession session)
+    public void Attach(LinuxEngineEditor session)
     {
         Detach();
         Session = session;
         session.StateChanged += SessionStateChanged;
         session.ShortcutRequested += SessionShortcutRequested;
-        session.ImageInsertionRequested += SessionImageInsertionRequested;
         ApplyState(session.CurrentState);
     }
 
@@ -228,7 +226,6 @@ internal sealed class EditorFormatToolbar : IDisposable
         if (Session is not { } session) return;
         session.StateChanged -= SessionStateChanged;
         session.ShortcutRequested -= SessionShortcutRequested;
-        session.ImageInsertionRequested -= SessionImageInsertionRequested;
         Session = null;
     }
 
@@ -238,7 +235,7 @@ internal sealed class EditorFormatToolbar : IDisposable
         Observe(RunAsync(session, command));
     }
 
-    public async Task RunAsync(WebKitGtkHtmlMailEditorSession session, EditorCommand command)
+    public async Task RunAsync(LinuxEngineEditor session, EditorCommand command)
     {
         await session.ExecuteCommandAsync(command);
         if (!_disposed && ReferenceEquals(Session, session)) await session.FocusEditorAsync(true);
@@ -282,8 +279,6 @@ internal sealed class EditorFormatToolbar : IDisposable
     private void SessionStateChanged(object? sender, EditorState state) => ApplyState(state);
 
     private void SessionShortcutRequested(object? sender, EditorShortcutKind kind) => ShortcutRequested?.Invoke(kind);
-
-    private void SessionImageInsertionRequested(object? sender, EventArgs args) => ImageInsertionRequested?.Invoke();
 
     private void Rebuild()
     {
@@ -656,7 +651,6 @@ internal sealed class EditorFormatToolbar : IDisposable
         _popovers.Clear();
         foreach (var row in _rows) row.Dispose();
         ShortcutRequested = null;
-        ImageInsertionRequested = null;
         StateApplied = null;
     }
 }
