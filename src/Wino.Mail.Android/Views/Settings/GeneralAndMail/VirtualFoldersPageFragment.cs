@@ -15,14 +15,19 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 /// <summary>
 /// Settings › Mail › Virtual folders (Windows VirtualFoldersPage, design board "Settings list"): the page sentence, then
 /// every virtual folder in the one order the Mail pane shows them in. Each card has the icon and the name in the folder's
-/// colors, the summary line, and Move up, Move down, Edit and Delete; a tap on the card edits it. New virtual folder is
-/// the page's bar action; with no virtual folders the empty illustration offers it.
+/// colors, the summary line, and Move up, Move down, Edit and Delete; a tap on the card edits it. The handle at the end of
+/// a card drags it up or down (the other cards make room) and the drop stores the new order, as on the other heads.
+/// New virtual folder is the page's bar action; with no virtual folders the empty illustration offers it.
 /// </summary>
 public sealed class VirtualFoldersPageFragment : SettingsPageFragment<VirtualFoldersPageViewModel>, ISettingsPageTitleSource, ISettingsPageBarSource
 {
     private WinoSettingsGroup? _group;
     private BindingScope? _rowScope;
     private bool _rebuildQueued;
+    private readonly List<(VirtualFolderListItemViewModel Item, View Card)> _cards = [];
+    private int _dragFrom = -1;
+    private int _dragTarget = -1;
+    private float _dragStartY;
 
     public string? PageTitle => Translator.VirtualFolders_Title;
 
@@ -89,7 +94,98 @@ public sealed class VirtualFoldersPageFragment : SettingsPageFragment<VirtualFol
         _rowScope = new BindingScope();
         var rows = Bind.Child(_rowScope);
         _group.Clear();
-        foreach (var item in VM.Folders.ToList()) _group.Add(FolderCard(rows, item));
+        _cards.Clear();
+        _dragFrom = -1;
+        foreach (var item in VM.Folders.ToList())
+        {
+            var card = FolderCard(rows, item);
+            _group.Add(card);
+            _cards.Add((item, card));
+        }
+    }
+
+    /// <summary>The row of the group that hosts <paramref name="card"/> (the group wraps every card in its own row).</summary>
+    private View RowOf(View card)
+    {
+        View view = card;
+        while (view.Parent is View parent && parent != _group?.Surface) view = parent;
+        return view;
+    }
+
+    /// <summary>
+    /// Drag from a card's handle: the card follows the finger, the cards it passes slide by one place, and the drop moves
+    /// the folder in the list and stores the order (Windows ListView drag reorder, Mac/iOS SettingsDragList).
+    /// </summary>
+    private void OnHandleTouch(View card, View.TouchEventArgs args)
+    {
+        var e = args.Event;
+        if (e is null) return;
+        args.Handled = true;
+        switch (e.ActionMasked)
+        {
+            case MotionEventActions.Down:
+                _dragFrom = _cards.FindIndex(entry => entry.Card == card);
+                if (_dragFrom < 0 || _cards.Count < 2) { _dragFrom = -1; args.Handled = false; return; }
+                _dragTarget = _dragFrom;
+                _dragStartY = e.RawY;
+                card.Parent?.RequestDisallowInterceptTouchEvent(true);
+                var row = RowOf(card);
+                row.Elevation = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_s);
+                row.PerformHapticFeedback(FeedbackConstants.LongPress);
+                break;
+            case MotionEventActions.Move when _dragFrom >= 0:
+                DragTo(e.RawY - _dragStartY);
+                break;
+            case MotionEventActions.Up or MotionEventActions.Cancel when _dragFrom >= 0:
+                var from = _dragFrom;
+                var target = e.ActionMasked == MotionEventActions.Up ? _dragTarget : from;
+                _dragFrom = -1;
+                foreach (var entry in _cards)
+                {
+                    var host = RowOf(entry.Card);
+                    host.TranslationY = 0;
+                    host.Elevation = 0;
+                }
+                if (target != from && target >= 0 && target < VM.Folders.Count)
+                {
+                    var item = _cards[from].Item;
+                    VM.Folders.Move(from, target);
+                    AccountSettingsParts.Run(VM.PersistOrderAsync(), ReportError);
+                    Page.AnnounceForAccessibility(target < from ? item.MoveUpAutomationName : item.MoveDownAutomationName);
+                }
+                break;
+        }
+    }
+
+    private void DragTo(float offset)
+    {
+        var dragged = RowOf(_cards[_dragFrom].Card);
+        var rows = _cards.Select(entry => RowOf(entry.Card)).ToList();
+        var minimum = rows[0].Top - dragged.Top;
+        var maximum = rows[^1].Bottom - dragged.Bottom;
+        offset = Math.Clamp(offset, minimum, maximum);
+        dragged.TranslationY = offset;
+
+        var center = dragged.Top + offset + dragged.Height / 2f;
+        var target = _dragFrom;
+        for (int index = 0; index < rows.Count; index++)
+        {
+            if (index == _dragFrom) continue;
+            var middle = rows[index].Top + rows[index].Height / 2f;
+            if (index < _dragFrom && center <= middle) target = Math.Min(target, index);
+            if (index > _dragFrom && center >= middle) target = Math.Max(target, index);
+        }
+        _dragTarget = target;
+
+        var shift = dragged.Height + (rows.Count > 1 ? Math.Abs(rows[1].Top - rows[0].Bottom) : 0);
+        for (int index = 0; index < rows.Count; index++)
+        {
+            if (index == _dragFrom) continue;
+            float translation = 0;
+            if (_dragFrom < target && index > _dragFrom && index <= target) translation = -shift;
+            if (_dragFrom > target && index < _dragFrom && index >= target) translation = shift;
+            rows[index].TranslationY = translation;
+        }
     }
 
     /// <summary>One virtual folder: icon, name in its colors and the summary, then Move up, Move down, Edit and Delete.</summary>
@@ -115,6 +211,18 @@ public sealed class VirtualFoldersPageFragment : SettingsPageFragment<VirtualFol
         var edit = IconButton(rows, WinoIconGlyph.Edit, item.EditAutomationName, () => VM.Edit(item));
         var delete = IconButton(rows, WinoIconGlyph.Delete, item.DeleteAutomationName, () => AccountSettingsParts.Run(VM.DeleteAsync(item), ReportError));
 
+        var handle = new WinoIconView(Ctx)
+        {
+            Icon = WinoIconGlyph.ReOrderDotsVertical,
+            Colorful = false,
+            GlyphSize = WinoTokens.Dp(Ctx, Resource.Dimension.wino_glyph_m),
+            Gravity = GravityFlags.Center,
+            ImportantForAccessibility = ImportantForAccessibility.No
+        };
+        handle.SetTextColor(WinoColors.SecondaryText(Ctx));
+        var handleSize = WinoTokens.Px(Ctx, Resource.Dimension.wino_size_touch_large);
+        top.AddView(handle, new LinearLayout.LayoutParams(handleSize, handleSize));
+
         var buttons = AccountSettingsParts.HRow(Ctx);
         buttons.SetGravity(GravityFlags.End | GravityFlags.CenterVertical);
         foreach (var button in new View[] { up, down, edit, delete }) buttons.AddView(button, AccountSettingsParts.RowItem(Ctx, marginStart: Resource.Dimension.wino_space_3xs));
@@ -127,6 +235,7 @@ public sealed class VirtualFoldersPageFragment : SettingsPageFragment<VirtualFol
         card.Focusable = true;
         card.ContentDescription = $"{item.Name}. {item.Summary}";
         rows.Views.Click(card, () => VM.Edit(item));
+        handle.Touch += (_, args) => OnHandleTouch(card, args);
         return card;
     }
 
