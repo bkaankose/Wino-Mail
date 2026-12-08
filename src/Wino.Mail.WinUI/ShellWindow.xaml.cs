@@ -776,7 +776,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             return;
         }
         ClearPageSearchBindings();
+        if (_activeTitleBarSearchHost is IMailTitleBarSearchHost previousMailHost)
+            previousMailHost.SearchTextReplaced -= OnTitleBarSearchTextReplaced;
         _activeTitleBarSearchHost = ResolveActiveTitleBarSearchHost();
+        if (_activeTitleBarSearchHost is IMailTitleBarSearchHost mailSearchHost)
+            mailSearchHost.SearchTextReplaced += OnTitleBarSearchTextReplaced;
         if (_activeTitleBarSearchHost is BasePage page)
         {
             TitleBarSearchBox.SetBinding(Wino.Mail.Controls.SearchBar.WinoSearchBar.HeaderFlyoutProperty,
@@ -861,6 +865,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         return MainShellFrame.Content as ITitleBarSearchHost;
     }
+
+    private void OnTitleBarSearchTextReplaced(object? sender, EventArgs e)
+        => DispatcherQueue.TryEnqueue(() => SynchronizeTitleBarSearchBox());
 
     private void SynchronizeTitleBarSearchBox(bool resetReach = false)
     {

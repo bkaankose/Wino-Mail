@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:advanced="using:Wino.Mail.WinUI.Controls.Advanced"
+    xmlns:advancedSearch="using:Wino.Core.Domain.Models.AdvancedSearch"
     xmlns:animatedvisuals="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals"
     xmlns:animations="using:CommunityToolkit.WinUI.Animations"
     xmlns:contextFlyout="using:Wino.Mail.Controls.ContextFlyout"
@@ -18,6 +19,7 @@
     xmlns:mail="using:Wino.Core.Domain.Entities.Mail"
     xmlns:mailControls="using:Wino.Mail.Controls.ContactPicture"
     xmlns:mailListCore="using:Wino.Mail.Controls.Core"
+    xmlns:mailViews="using:Wino.Mail.WinUI.Views.Mail"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:primitives="using:Wino.Mail.Controls.Primitives"
@@ -778,6 +780,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <!--  Select All Checkbox  -->
@@ -1010,6 +1013,62 @@
                             Content="{x:Bind domain:Translator.SearchBar_ClearAllFilters, Mode=OneTime}"
                             FontSize="12" />
                     </Grid>
+
+                    <!--  What Advanced Search understood in the query. Removing a chip searches again without that part.  -->
+                    <ItemsControl
+                        x:Name="AdvancedSearchChipsList"
+                        Grid.Row="4"
+                        Grid.ColumnSpan="3"
+                        Margin="4,6,4,0"
+                        x:Load="{x:Bind ViewModel.HasAdvancedSearchChips, Mode=OneWay}"
+                        AutomationProperties.AutomationId="AdvancedSearchChips"
+                        AutomationProperties.Name="{x:Bind domain:Translator.AdvancedSearch_Title, Mode=OneTime}"
+                        IsTabStop="False"
+                        ItemsSource="{x:Bind ViewModel.AdvancedSearchChips, Mode=OneTime}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <primitives:WinoWrapPanel HorizontalSpacing="6" VerticalSpacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="advancedSearch:AdvancedSearchChip">
+                                <Border
+                                    Height="26"
+                                    Padding="10,0,2,0"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="13">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock
+                                            MaxWidth="220"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Text="{x:Bind Label}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <Button
+                                            Width="22"
+                                            Height="22"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AutomationId="AdvancedSearchChipRemove"
+                                            AutomationProperties.Name="{x:Bind mailViews:MailListPage.GetAdvancedSearchChipRemoveText(Label)}"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Click="AdvancedSearchChipRemoveClicked"
+                                            CornerRadius="11"
+                                            Tag="{x:Bind}"
+                                            ToolTipService.ToolTip="{x:Bind mailViews:MailListPage.GetAdvancedSearchChipRemoveText(Label)}">
+                                            <coreControls:WinoFontIcon
+                                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                FontSize="9"
+                                                Icon="Dismiss" />
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </Grid>
 
                 <!--  No items createria  -->

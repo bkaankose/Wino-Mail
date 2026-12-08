@@ -96,4 +96,7 @@ public interface IPlatformCapabilities
 
     /// <summary>The head has the Shared mailboxes page of an account's mail settings. A head turns it on once it has the page.</summary>
     bool SharedMailboxSettings => false;
+
+    /// <summary>The head offers the experimental local Advanced Search index (its settings page and the search box integration).</summary>
+    bool AdvancedSearch => false;
 }

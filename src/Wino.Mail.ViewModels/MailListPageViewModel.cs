@@ -409,8 +409,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IIgnoredThreadService ignoredThreads = null,
                                  ISenderBlockService senderBlocks = null,
                                  IScheduledSendService scheduledSends = null,
-                                 IMailFollowUpService followUps = null) : base(messenger)
+                                 IMailFollowUpService followUps = null,
+                                 IAdvancedSearchService advancedSearch = null) : base(messenger)
     {
+        _advancedSearch = advancedSearch;
         _followUps = followUps;
         _ = _followUps?.InitializeAsync();
         _scheduledSends = scheduledSends;
@@ -1730,6 +1732,22 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     private void RefreshMailListOptions()
     {
         var sortByName = SelectedSortingOption?.Type == SortingOptionType.Sender;
+        if (IsRankedSearch)
+        {
+            // Advanced Search results arrive best first; the list keeps that order and shows no date or pin groups.
+            MailListOptions = new MailListProjectionOptions
+            {
+                SortMode = MailListSortMode.None,
+                GroupMode = MailListGroupMode.None,
+                IsThreadingEnabled = PreferencesService.IsThreadingEnabled,
+                ThreadMessageOrder = PreferencesService.IsNewestThreadMailFirst
+                    ? ThreadMessageOrder.NewestFirst
+                    : ThreadMessageOrder.OldestFirst,
+                IsPinnedFirst = false,
+            };
+            return;
+        }
+
         MailListOptions = new MailListProjectionOptions
         {
             SortMode = sortByName ? MailListSortMode.Name : MailListSortMode.Date,
@@ -3521,18 +3539,31 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 }
             }
 
-            var options = CreateInitializationOptions(
-                context,
-                isDoingOnlineSearch ? string.Empty : context.Query,
-                new ConcurrentDictionary<Guid, bool>(),
-                onlineSearchItems,
-                isDoingOnlineSearch,
-                false);
+            var rankedMails = isDoingSearch && !isDoingOnlineSearch
+                ? await RunAdvancedSearchAsync(context).ConfigureAwait(false)
+                : null;
+            var isRankedSearch = rankedMails is { Count: > 0 };
 
             context.Trace?.Mark(MailListLoadStage.QueryStarted);
-            var page = await _mailService
-                .FetchMailPageAsync(options, cancellationToken: context.CancellationToken)
-                .ConfigureAwait(false);
+            MailFetchPage page;
+            if (isRankedSearch)
+            {
+                page = await FetchRankedSearchPageAsync(context, rankedMails).ConfigureAwait(false);
+            }
+            else
+            {
+                var options = CreateInitializationOptions(
+                    context,
+                    isDoingOnlineSearch ? string.Empty : context.Query,
+                    new ConcurrentDictionary<Guid, bool>(),
+                    onlineSearchItems,
+                    isDoingOnlineSearch,
+                    false);
+
+                page = await _mailService
+                    .FetchMailPageAsync(options, cancellationToken: context.CancellationToken)
+                    .ConfigureAwait(false);
+            }
             context.Trace?.Mark(MailListLoadStage.QueryCompleted);
 
             var viewModels = await PrepareMailViewModelsAsync(
@@ -3556,7 +3587,16 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             // Selection belongs to the outgoing page, so it is cleared together with the swap
             // rather than ahead of the query. The awaits above leave the UI thread, and the
             // recipient drives the native list, so the request is sent from the UI thread.
-            await ExecuteUIThread(() => Messenger.Send(new ClearMailSelectionsRequested()));
+            await ExecuteUIThread(() =>
+            {
+                Messenger.Send(new ClearMailSelectionsRequested());
+                if (rankedMails == null)
+                {
+                    ClearAdvancedSearchChips();
+                }
+
+                IsRankedSearch = isRankedSearch;
+            });
 
             context.Trace?.Mark(MailListLoadStage.StorePublishStarted);
             await MailCollection.ResetAsync(

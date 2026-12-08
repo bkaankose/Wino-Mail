@@ -312,6 +312,8 @@
 	<ProjectReference Include="..\..\controls\Wino.Mail.Controls.WinUI\Wino.Mail.Controls.WinUI.csproj" />
 	<ProjectReference Include="..\..\controls\Wino.Mail.Controls.Core\Wino.Mail.Controls.Core.csproj" />
 	<ProjectReference Include="..\Wino.Services\Wino.Services.csproj" />
+	<!-- Advanced Search is a Debug-only experiment; Release builds neither compile nor ship it. -->
+	<ProjectReference Include="..\Wino.Search\Wino.Search.csproj" Condition="'$(Configuration)' == 'Debug'" />
 	<ProjectReference Include="..\Wino.PushRelay.Socket\Wino.PushRelay.Socket.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -32,6 +32,7 @@ public static class SettingsPageAvailability
         WinoPage.BackupRestorePage => capabilities.FileBackup,
         WinoPage.AppLockPage => capabilities.AppLock,
         WinoPage.SharedMailboxesPage => capabilities.SharedMailboxSettings,
+        WinoPage.AdvancedSearchPage => capabilities.AdvancedSearch,
         _ => IsAvailable(page, capabilities.Smime)
     };
 }
