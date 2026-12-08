@@ -885,51 +885,6 @@
                     </StackPanel>
 
                     <StackPanel Grid.Row="0" Grid.ColumnSpan="3">
-                        <!--  A virtual folder: what it searches, and a way back to its editor.  -->
-                        <Grid
-                            x:Name="VirtualFolderHeader"
-                            Margin="8,0,4,4"
-                            x:Load="{x:Bind ViewModel.IsVirtualFolderView, Mode=OneWay}"
-                            ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border
-                                Padding="6,1"
-                                VerticalAlignment="Center"
-                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                BorderThickness="1"
-                                CornerRadius="4">
-                                <TextBlock
-                                    FontSize="11"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="{x:Bind domain:Translator.VirtualFolderList_Tag}" />
-                            </Border>
-                            <TextBlock
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                AutomationProperties.AutomationId="VirtualFolderSubtitle"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind ViewModel.VirtualFolderSubtitle, Mode=OneWay}"
-                                TextTrimming="CharacterEllipsis" />
-                            <Button
-                                Grid.Column="2"
-                                Width="32"
-                                Height="32"
-                                Padding="0"
-                                AutomationProperties.AutomationId="VirtualFolderEditButton"
-                                AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderList_EditButton}"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Command="{x:Bind ViewModel.EditVirtualFolderCommand}"
-                                ToolTipService.ToolTip="{x:Bind domain:Translator.VirtualFolderList_EditButton}">
-                                <coreControls:WinoFontIcon FontSize="16" Icon="Edit" />
-                            </Button>
-                        </Grid>
-
                         <coreControls:QuietInfoBar
                             x:Name="VirtualFolderMissingSourceInfoBar"
                             Title="{x:Bind domain:Translator.VirtualFolderList_MissingSourceTitle}"
