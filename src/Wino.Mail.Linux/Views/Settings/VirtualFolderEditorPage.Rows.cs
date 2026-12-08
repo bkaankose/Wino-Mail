@@ -8,36 +8,31 @@ using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Settings;
 
-// The Sources and Conditions cards. Accounts, picked folders and conditions are rows rebuilt once per main-loop turn
-// when their collections change, like the mail filter editor's WHEN block.
+// The Sources and Conditions cards. Picked folders and conditions are rows rebuilt once per main-loop turn when their
+// collections change, like the mail filter editor's WHEN block; the accounts are tiles (VirtualFolderEditorPage.Accounts.cs).
 internal sealed partial class VirtualFolderEditorPage
 {
     private WinoSettingsGroup? _sources;
     private WinoSettingsGroup? _conditions;
-    private Adw.PreferencesRow? _accountsAnchor;
     private Adw.PreferencesRow? _pickedAnchor;
     private Adw.ButtonRow? _addCondition;
     private Adw.PreferencesRow? _noConditions;
-    private SettingsBinder? _accountRows;
     private SettingsBinder? _pickedRows;
     private SettingsBinder? _conditionRows;
-    private readonly List<Gtk.Widget> _accountWidgets = [];
     private readonly List<Gtk.Widget> _pickedWidgets = [];
     private readonly List<Gtk.Widget> _conditionWidgets = [];
     private readonly List<(Gtk.DropDown Field, Gtk.Entry Value, Gtk.DropDown Choice)> _conditionControls = [];
     private Gtk.Label? _hintText;
+    private Gtk.CheckButton? _junkCheck;
     private bool _focusNewCondition;
 
     private void BuildSources()
     {
         var vm = ViewModel;
-        var sources = _sources = Page.AddGroup(Translator.VirtualFolderEditor_Sources, Translator.VirtualFolderEditor_SourcesDescription);
+        BuildAccountTiles();
+        // A preferences group puts its rows above other children, so the folder rows follow in a group of their own.
+        var sources = _sources = Page.AddGroup(null);
         sources.HidesWhenEmpty = false;
-
-        var all = Settings.Switch(vm, Translator.VirtualFolderEditor_AllAccounts, null, WinoIconGlyph.PersonAccounts,
-            nameof(vm.IsAllAccounts), static s => s.IsAllAccounts, static (s, v) => s.IsAllAccounts = v);
-        sources.Add(all);
-        _accountsAnchor = all;
 
         var folders = Settings.Choice<VirtualFolderEditorPageViewModel, VirtualFolderSourceKindOption>(vm, Translator.VirtualFolderEditor_Folders, null, WinoIconGlyph.Folder,
             static s => s.SourceKindOptions, static option => option.DisplayName,
@@ -76,10 +71,25 @@ internal sealed partial class VirtualFolderEditorPage
         Settings.Visible(note, vm, nameof(vm.IsAllFoldersNoteVisible), static s => s.IsAllFoldersNoteVisible);
         sources.Add(note);
 
-        sources.Add(Settings.Switch(vm, Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts, null, WinoIconGlyph.SpecialFolderJunk,
-            nameof(vm.IncludeJunkDeletedDrafts), static s => s.IncludeJunkDeletedDrafts, static (s, v) => s.IncludeJunkDeletedDrafts = v));
+        // A single line with a check button (Windows: a check box), not a switch row.
+        var junk = WinoSettingsRows.Action(Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts, null);
+        var junkCheck = _junkCheck = Gtk.CheckButton.New();
+        junkCheck.SetValign(Gtk.Align.Center);
+        WinoA11y.Label(junkCheck, Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts);
+        junk.AddPrefix(junkCheck);
+        junk.SetActivatableWidget(junkCheck);
+        Settings.Own(GtkSignals.OnToggled(junkCheck, () =>
+        {
+            if (ViewModel.IncludeJunkDeletedDrafts != junkCheck.GetActive()) ViewModel.IncludeJunkDeletedDrafts = junkCheck.GetActive();
+        }));
+        Settings.Bind(vm, nameof(vm.IncludeJunkDeletedDrafts), static s => s.IncludeJunkDeletedDrafts, value =>
+        {
+            if (junkCheck.GetActive() != value) junkCheck.SetActive(value);
+        });
+        sources.Add(junk);
 
         Settings.Collection(vm.Accounts, RebuildAccounts);
+        Settings.Bind(vm, nameof(vm.IsAllAccounts), static s => s.IsAllAccounts, _ => ApplyAccountSelection());
         Settings.Collection(vm.PickedFolders, RebuildPicked);
         Settings.Bind(vm, nameof(vm.IsPickedFolders), static s => s.IsPickedFolders, _ => RebuildPicked());
     }
@@ -123,40 +133,6 @@ internal sealed partial class VirtualFolderEditorPage
                 : string.IsNullOrWhiteSpace(ViewModel.FolderNameMatch) ? string.Empty : Translator.VirtualFolderEditor_NamedFoldersNoneFound;
             _hintText.SetText(found.Length > 0 ? found + "\n\n" + Translator.VirtualFolderEditor_NamedFoldersRule : Translator.VirtualFolderEditor_NamedFoldersRule);
         });
-    }
-
-    private void RebuildAccounts()
-    {
-        if (_sources is null || _accountsAnchor is null || IsReleased) return;
-        _accountRows?.Scope.Dispose();
-        foreach (var widget in _accountWidgets) _sources.Remove(widget);
-        _accountWidgets.Clear();
-        var rows = _accountRows = Settings.Child();
-        var after = _accountsAnchor;
-        var all = _sources.Root;
-        foreach (var option in ViewModel.Accounts.ToList())
-        {
-            var row = WinoSettingsRows.Action(option.Name, string.Equals(option.Name, option.Address, StringComparison.OrdinalIgnoreCase) ? null : option.Address);
-            row.SetTitleLines(1);
-            row.SetSubtitleLines(1);
-            var check = Gtk.CheckButton.New();
-            check.SetValign(Gtk.Align.Center);
-            check.SetActive(option.IsChecked);
-            WinoA11y.Label(check, option.Name);
-            row.AddPrefix(check);
-            row.SetActivatableWidget(check);
-            rows.Own(GtkSignals.OnToggled(check, () =>
-            {
-                if (option.IsChecked != check.GetActive()) option.IsChecked = check.GetActive();
-            }));
-            rows.Bind(option, nameof(option.IsChecked), static s => s.IsChecked, value =>
-            {
-                if (check.GetActive() != value) check.SetActive(value);
-            });
-            rows.Enabled(row, ViewModel, nameof(ViewModel.IsAllAccounts), static s => !s.IsAllAccounts);
-            InsertAfter(_sources, row, after, _accountWidgets);
-            after = row;
-        }
     }
 
     private void RebuildPicked()
@@ -335,6 +311,14 @@ internal sealed partial class VirtualFolderEditorPage
         if (ViewModel.Accounts.FirstOrDefault(option => string.Equals(option.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } option) return false;
         option.IsChecked = isChecked;
         return true;
+    }
+
+    /// <summary>Toggles the "Include Junk, Deleted and Drafts" check button itself: a check button has no AT-SPI action.</summary>
+    internal bool DebugJunk(bool active)
+    {
+        if (_junkCheck is null) return false;
+        _junkCheck.SetActive(active);
+        return ViewModel.IncludeJunkDeletedDrafts == active;
     }
 
     internal void DebugAddCondition()

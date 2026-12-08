@@ -12,7 +12,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <summary>
 /// <c>debug-virtual-folders</c> <c>as</c>: <c>['open-list']</c>, <c>['open-editor', name|'new']</c>,
 /// <c>['list-state', path]</c>, <c>['list-move', name, offset]</c>, <c>['editor-state', path]</c>,
-/// <c>['editor-preset', key]</c>, <c>['editor-account', name, 'on'|'off']</c> (a check button has no AT-SPI action), <c>['editor-add-condition']</c> (nor has a button row), <c>['appearance', 'icon'|'text'|'background', value|'-']</c>,
+/// <c>['editor-preset', key]</c>, <c>['editor-tiles', path]</c> (which account tiles show selected), <c>['editor-junk', 'on'|'off']</c> (toggles the check button, which has no AT-SPI action), <c>['editor-account', name, 'on'|'off']</c> (sets the option, not a tile), <c>['editor-add-condition']</c> (nor has a button row), <c>['appearance', 'icon'|'text'|'background', value|'-']</c>,
 /// <c>['appearance', 'save'|'cancel']</c>, <c>['appearance-state', path]</c>, <c>['mail-state', path]</c>,
 /// <c>['folders-state', path]</c> (the open folder configuration page), <c>['folders-move', name, offset]</c>,
 /// <c>['scroll', label, fraction]</c> (scrolls the scrolled window around the labelled widget).
@@ -58,6 +58,12 @@ internal static class VirtualFolderDebugActions
                     break;
                 case ["editor-state", var path]:
                     DebugActions.WriteText(path, (VirtualFolderEditorPage.DebugCurrent ?? throw new InvalidOperationException("No editor is open.")).DebugDescribe());
+                    break;
+                case ["editor-tiles", var path]:
+                    DebugActions.WriteText(path, (VirtualFolderEditorPage.DebugCurrent ?? throw new InvalidOperationException("No editor is open.")).DebugAccountTiles());
+                    break;
+                case ["editor-junk", var state]:
+                    Serilog.Log.Information("Debug action: editor junk {Result}.", (VirtualFolderEditorPage.DebugCurrent ?? throw new InvalidOperationException("No editor is open.")).DebugJunk(state == "on"));
                     break;
                 case ["editor-account", var account, var state]:
                     Serilog.Log.Information("Debug action: editor account {Result}.", (VirtualFolderEditorPage.DebugCurrent ?? throw new InvalidOperationException("No editor is open.")).DebugAccount(account, state == "on"));

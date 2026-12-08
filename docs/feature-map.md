@@ -285,7 +285,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Virtual folders
 - **What:** A virtual folder shows mail from the folders you choose that matches your conditions. Nothing is moved or copied, and nothing changes on the server. Every platform.
-  - Sources: "All accounts" or chosen accounts (on Windows a row of account tiles with avatar, name and address), and the Inbox, Sent, Archive, "All folders", "Folders named…" (exact name, upper and lower case ignored, optionally with subfolders; a "?" button lists the folders found) or "Pick folders…". "Include Junk, Deleted and Drafts" is off by default.
+  - Sources: "All accounts" or chosen accounts (on Windows and Linux a wrapping grid of account tiles with avatar, name and address), and the Inbox, Sent, Archive, "All folders", "Folders named…" (exact name, upper and lower case ignored, optionally with subfolders; a "?" button lists the folders found) or "Pick folders…". "Include Junk, Deleted and Drafts" is off by default.
   - Conditions: "Match" "All conditions" or "Any condition", with the mail filter fields plus unread, flagged, received (Today, Last 7, 30 or 90 days, This year) and recipients. No conditions shows all mail in the sources.
   - "Start from" offers All inboxes, All unread, Flagged everywhere, From a person, Combine folders by name and Recent attachments.
   - "Icon and colors" picks one of the account group icons and an optional text and background color, each with its own "Reset".

@@ -1,5 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
@@ -14,9 +15,10 @@ namespace Wino.Mail.Linux.Views.Settings;
 /// folder, its name, icon and colors, the Sources and Conditions cards, the summary sentence and Delete, Cancel and
 /// Save in a bottom bar. Validation and errors are the ViewModel's info bars.
 /// </summary>
-internal sealed partial class VirtualFolderEditorPage(VirtualFolderEditorPageViewModel viewModel, WinoViewServices services)
+internal sealed partial class VirtualFolderEditorPage(VirtualFolderEditorPageViewModel viewModel, WinoViewServices services, IPictureStorageService pictures)
     : SettingsPageView<VirtualFolderEditorPageViewModel>(viewModel, services), ISettingsPageTitleSource
 {
+    private readonly IPictureStorageService _pictures = pictures;
     private readonly List<IDisposable> _presetSignals = [];
     private WinoIcon? _nameIcon;
     private WinoIcon? _previewIcon;
@@ -128,7 +130,8 @@ internal sealed partial class VirtualFolderEditorPage(VirtualFolderEditorPageVie
 #endif
         foreach (var signal in _presetSignals) signal.Dispose();
         _presetSignals.Clear();
-        _accountRows?.Scope.Dispose();
+        _accountTileScope?.Scope.Dispose();
+        _tiles.Clear();
         _pickedRows?.Scope.Dispose();
         _conditionRows?.Scope.Dispose();
         return base.DeactivateAsync();
@@ -150,19 +153,28 @@ internal sealed partial class VirtualFolderEditorPage(VirtualFolderEditorPageVie
         return bar;
     }
 
-    /// <summary>"Start from": one card per preset, shown for a new folder only. A card fills the form, which stays editable.</summary>
+    /// <summary>
+    /// "Start from": one card per preset in three equal columns (two rows), fewer when the page is narrow; shown for a new
+    /// folder only. A card fills the form, which stays editable.
+    /// </summary>
     private void BuildPresets()
     {
         var vm = ViewModel;
-        var wrap = Adw.WrapBox.New();
-        wrap.SetChildSpacing(8);
-        wrap.SetLineSpacing(8);
+        var wrap = Gtk.FlowBox.New();
+        wrap.SetSelectionMode(Gtk.SelectionMode.None);
+        wrap.SetHomogeneous(true);
+        wrap.SetMinChildrenPerLine(1);
+        wrap.SetMaxChildrenPerLine(3);
+        wrap.SetColumnSpacing(8);
+        wrap.SetRowSpacing(8);
+        WinoA11y.Label(wrap, Translator.VirtualFolderEditor_StartFrom);
         foreach (var preset in vm.Presets)
         {
             var button = Gtk.Button.New();
             button.AddCssClass("card");
             button.AddCssClass("wino-virtual-preset");
             button.SetSizeRequest(150, -1);
+            button.SetHexpand(true);
             var content = Gtk.Box.New(Gtk.Orientation.Vertical, 4);
             content.SetMarginTop(8);
             content.SetMarginBottom(8);
@@ -175,13 +187,15 @@ internal sealed partial class VirtualFolderEditorPage(VirtualFolderEditorPageVie
             title.AddCssClass("heading");
             title.SetXalign(0);
             title.SetWrap(true);
-            title.SetMaxWidthChars(16);
+            title.SetMaxWidthChars(1);
+            title.SetHexpand(true);
             var description = Gtk.Label.New(preset.Description);
             description.AddCssClass("caption");
             description.AddCssClass("dim-label");
             description.SetXalign(0);
             description.SetWrap(true);
-            description.SetMaxWidthChars(18);
+            description.SetMaxWidthChars(1);
+            description.SetHexpand(true);
             content.Append(glyph);
             content.Append(title);
             content.Append(description);
@@ -191,6 +205,7 @@ internal sealed partial class VirtualFolderEditorPage(VirtualFolderEditorPageVie
             var chosen = preset;
             _presetSignals.Add(GtkSignals.OnClicked(button, () => ViewModel.ApplyPreset(chosen)));
             wrap.Append(button);
+            if (button.GetParent() is Gtk.FlowBoxChild child) child.SetFocusable(false);
         }
         var group = Page.AddGroup(Translator.VirtualFolderEditor_StartFrom);
         group.HidesWhenEmpty = false;
