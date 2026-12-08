@@ -1106,8 +1106,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Icon style" (colorful or monochrome).
   - "App switcher style".
   - "Window Backdrop" (Windows).
-  - "Folder navigation": "One account at a time" (the default) or "All accounts as a tree". Windows (an expandable card holding the two choices and "Compact account menu"), macOS, Linux (two choice cards above "Compact account menu"), Android and iPhone and iPad (a choice row above it).
-  - "Compact account menu": account rows show only the name, in both folder navigation layouts. On Windows it is inside the "Folder navigation" card.
+  - "Folder navigation": "One account at a time" (the default) or "All accounts as a tree". Windows and macOS (an expandable card holding the choice and "Compact account menu"), Linux (two choice cards above "Compact account menu"), Android (a "Folder navigation" row opening the two choices and "Compact account menu"), iPhone and iPad (a choice row directly above it).
+  - "Compact account menu": account rows show only the name, in both folder navigation layouts. It sits with the Folder navigation choice on every platform.
   - "Hide Wino account button in title bar" (Windows).
 - **Where:** All platforms: Settings > General > Personalization. Backdrop and the title bar button are Windows only.
 - **Needs:** Nothing.
