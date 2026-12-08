@@ -61,6 +61,7 @@ Each platform has a project file in the guidance map and a development guide. Re
 ## Scope and completion
 
 - Start with the requested behavior and named files. Preserve unrelated worktree changes.
+- Read [docs/decisions.md](docs/decisions.md) before you plan. It holds the owner's product rules and ways of working; do not re-propose an option it rules out.
 - Complete implementation and the applicable verification in the current task.
 - If the user requests review only or prohibits launch, obey that boundary and report the remaining verification.
 - After a passing check, repeat it only for changed inputs, new failures, or unresolved concerns.
@@ -84,7 +85,12 @@ The maintainer commits straight to `main`, and release notes are drafted from th
 
 ## User docs
 
-[docs/feature-map.md](docs/feature-map.md) lists every user-visible feature, where it is on each platform, and what it needs. The website docs (`content/docs` in the Wino-Account-Web repository) are written from it; the two repositories share no code. A change that adds, moves, renames or removes a user-visible feature, or changes where it is on a platform, updates the feature map in the same commit. The website is brought up to date periodically from `git diff <last synced commit>..main -- docs/feature-map.md`.
+Two documents describe the user-visible features:
+
+- [docs/feature-map.md](docs/feature-map.md) is the feature matrix: one short line per feature and whether each platform has it. A change that adds, removes or renames a feature, or changes which platforms have it, updates the matrix in the same commit.
+- [docs/feature-guide.md](docs/feature-guide.md) is the detailed guide: where each feature is on every platform, its UI labels, what it needs and its code. A change that moves a feature or changes its labels or requirements updates the guide in the same commit.
+
+The website docs (`content/docs` in the Wino-Account-Web repository) are written from both; the two repositories share no code. The website is brought up to date periodically from `git diff <last synced commit>..main -- docs/feature-map.md docs/feature-guide.md`.
 
 ## Shared coding rules
 
@@ -146,7 +152,7 @@ Read only references that apply to the task:
 | Linux port status, skipped features, open handoffs and packages | [Linux port plan](docs/linux-port-plan.md) |
 | Release packaging | [release guide](docs/releases.md); Android in the [Android release guide](docs/releases-android.md); Linux in the [Linux release guide](docs/releases-linux.md) |
 | Release notes, GitHub releases, or marking issues for a release (maintainer only) | [release guide](docs/releases.md) and [release notes format](release-notes/README.md); the maintainer's personal `release` and `whatsnew` skills live outside the repository |
-| Lab accounts, endpoints, or the lab password | [mail lab](tools/lab/README.md) |
+| Lab accounts, endpoints, or the lab password (organization members only) | [mail lab](tools/lab/README.md) |
 | Scripts | [script index](scripts/README.md) |
 
 Repository commands and package rules take precedence over stale personal skill instructions.
@@ -165,7 +171,7 @@ Mac F5 prepares the debugger, then runs a plain `dotnet build`. The iOS workspac
 | Documentation or tooling | Valid links, command configuration, and affected script checks |
 | Domain or service logic | Affected project build and manual checks in the running app when the behavior is user-visible |
 | ViewModel behavior | Affected project build and manual checks for UI behavior on each affected platform |
-| Windows XAML, navigation, activation, windows, or controls | Windows Debug build and manual checks in the lab |
+| Windows XAML, navigation, activation, windows, or controls | Windows Debug build and manual checks in the lab (outside contributors: their own accounts) |
 | AppKit views, navigation, activation, or controls | Native Debug arm64 and x64 builds and manual checks on the Mac |
 | UIKit views, navigation, activation, or controls | iOS Debug Simulator build and manual checks on iPhone and iPad simulators |
 | Android views, navigation, activation, or controls | Android Debug build and manual checks on the phone and tablet emulators |
@@ -179,7 +185,7 @@ Mac F5 prepares the debugger, then runs a plain `dotnet build`. The iOS workspac
 | Shared production code, dependencies, or build configuration | Windows Debug x64 build and Release x64 gate, the Android Debug build, and the macOS and iOS builds as a handoff when no Mac is available |
 
 Windows production changes always need the Release gate, run without launching or deploying. Its command, XAML formatting and the UI check commands are in [src/Wino.Mail.WinUI/AGENTS.md](src/Wino.Mail.WinUI/AGENTS.md).
-Backend code is checked by running it from a scratchpad script; see "Running backend code without an app" above. The remote [mail lab](tools/lab/README.md) is the application testing environment; `scripts/lab/windows/lab.ps1 install-app` leases its accounts and puts them into the Windows Debug app. Agents lease accounts (`lab.ps1 lease` or `install-app`) instead of using the shared baseline accounts, and `lab.ps1 release` the lease when done. Before any lab test, check that the lab manifest `~/.wino-lab/fixtures.json` exists (on Windows `%USERPROFILE%\.wino-lab\fixtures.json`). If it does not exist, refuse the lab test: do not run it, do not fetch or create the manifest, and do not look for the lab password anywhere else; report that the lab is not set up on this machine and that the owner sets it up with `lab.ps1 manifest`. When the manifest exists, take the lab accounts, endpoints, password and control token from it or from a lease file, and never write the password or the token into the repository, a commit, a log, or a reply. On Windows, agents verify UI behavior themselves in the running Debug app with `winapp ui` (inspect, invoke, send-keys, screenshot, record) against the lab accounts; see the Windows guide. Do not add UI test projects or scripts to the repository; each check is run ad hoc and reported with its screenshots.
+Backend code is checked by running it from a scratchpad script; see "Running backend code without an app" above. The remote [mail lab](tools/lab/README.md) is the application testing environment for Wino organization members only. Outside contributors have no lab access: they test with their own accounts or local servers, never with lab credentials, and the pull request says what they tested, on which provider and platform, and what they could not test. For organization members, `scripts/lab/windows/lab.ps1 install-app` leases its accounts and puts them into the Windows Debug app. Agents lease accounts (`lab.ps1 lease` or `install-app`) instead of using the shared baseline accounts, and `lab.ps1 release` the lease when done. Before any lab test, check that the lab manifest `~/.wino-lab/fixtures.json` exists (on Windows `%USERPROFILE%\.wino-lab\fixtures.json`). If it does not exist, refuse the lab test: do not run it, do not fetch or create the manifest, and do not look for the lab password anywhere else; report that the lab is not set up on this machine and that the owner sets it up with `lab.ps1 manifest`. When the manifest exists, take the lab accounts, endpoints, password and control token from it or from a lease file, and never write the password or the token into the repository, a commit, a log, or a reply. On Windows, agents verify UI behavior themselves in the running Debug app with `winapp ui` (inspect, invoke, send-keys, screenshot, record) against the lab accounts (outside contributors use their own); see the Windows guide. Do not add UI test projects or scripts to the repository; each check is run ad hoc and reported with its screenshots.
 A passing build does not prove UI behavior. Report a UI check as done only when it was performed, by an agent through `winapp ui` or by a person, and say which.
 
 ## Accounts, OAuth clients and signing (hard rules)
@@ -190,7 +196,11 @@ Binding for every agent. Backend counterpart: `AGENTS.md` and `docs/social-sign-
   `WinoAuthenticationClientIds` (`Wino.Core.Domain/Models/Authentication`); the iOS notification extension links that
   file, so it stays dependency-free. OAuth registrations for IMAP providers are in
   `src/Wino.Services/Configuration/known-imap-providers.json`. Android's Firebase setup reads `google-services.json`.
-  Do not add client ids anywhere else.
+  Do not add client ids anywhere else. `.claude/settings.json` denies agent edits to `WinoAuthenticationClientIds.cs`,
+  `ExchangeOAuthDefaults.cs`, `google-services.json` and every non-English translation folder; a change there is made by a person.
+  `known-imap-providers.json` and the iOS `Info.plist` hold client ids next to other settings, so agents may edit them. Any
+  change to either file is reported to the user in the session and listed in the pull request description, saying
+  whether a client id or URL scheme changed.
 
 - **Never touch the Google UWP OAuth client `973025879644-s7b4ur9p3rlgop6a22u7iuptdc0brnrn`.** It is the Windows
   app's Gmail mailbox client. Do not change, rotate, replace or repurpose it, and never use it for Wino Accounts

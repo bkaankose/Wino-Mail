@@ -439,6 +439,8 @@ docs/design-prototypes/*
 !/docs/push-relay/
 !/docs/calendar-rail-navigation.md
 !/docs/feature-map.md
+!/docs/feature-guide.md
+!/docs/decisions.md
 
 # Release tooling is source, not a build output directory.
 !/scripts/release/

@@ -1,5 +1,39 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Edit(/src/Wino.Core.Domain/Models/Authentication/WinoAuthenticationClientIds.cs)",
+      "Edit(/src/Wino.Core.Domain/Models/Accounts/ExchangeOAuthDefaults.cs)",
+      "Edit(/src/Wino.Mail.Android/google-services.json)",
+      "Edit(/src/Wino.Core.Domain/Translations/bg_BG/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/ca_ES/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/cs_CZ/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/da_DK/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/de_DE/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/el_GR/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/es_ES/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/fi_FI/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/fr_FR/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/gl_ES/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/he_IL/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/id_ID/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/it_IT/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/ja_JP/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/ko_KR/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/lt_LT/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/nl_NL/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/pl_PL/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/pt_BR/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/ro_RO/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/ru_RU/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/sk_SK/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/tr_TR/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/uk_UA/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/vi_VN/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/zh_CN/**)",
+      "Edit(/src/Wino.Core.Domain/Translations/zh_TW/**)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {
