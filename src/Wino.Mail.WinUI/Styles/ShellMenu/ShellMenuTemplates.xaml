@@ -491,7 +491,8 @@
                     FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightBySyncState(IsSelected), Mode=OneWay}"
                     Style="{StaticResource BodyTextBlockStyle}"
                     Text="{x:Bind FolderName, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis" />
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
             </muxc:NavigationViewItem.Content>
         </coreControls:WinoNavigationViewItem>
     </DataTemplate>
