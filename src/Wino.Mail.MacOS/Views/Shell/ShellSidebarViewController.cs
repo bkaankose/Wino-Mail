@@ -217,8 +217,8 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             return;
         }
         _selectionHandledRow = -1;
-        // The mail mode owns a merged account's expansion on click; its model change moves the outline.
-        if (_rows.HasChildren(item) && item is not IMergedAccountMenuItem)
+        // The mail mode owns the expansion of a merged account and of a tree account on click; its model change moves the outline.
+        if (_rows.HasChildren(item) && item is not (IMergedAccountMenuItem or AccountMenuItem { IsTreeNode: true }))
         {
             if (_outline.IsItemExpanded(node)) _outline.CollapseItem(node);
             else _outline.ExpandItem(node);
@@ -392,12 +392,19 @@ internal sealed partial class ShellSidebarViewController : NSViewController
                 if (_outline.ItemAtRow(row) is not Node node) continue;
                 var item = node.Item;
                 var rect = _outline.Window?.ConvertRectToScreen(_outline.ConvertRectToView(_outline.RectForRow(row), null)) ?? CGRect.Empty;
-                var title = item switch { AccountGroupMenuItem group => group.Name, MergedAccountMenuItem merged => merged.MergedAccountName, IAccountNavigationMenuItem account => account.AccountName, IBaseFolderMenuItem folder => folder.FolderName, _ => string.Empty };
+                var title = item switch { VirtualFolderMenuItem virtualFolder => virtualFolder.FolderName, AccountGroupMenuItem group => group.Name, MergedAccountMenuItem merged => merged.MergedAccountName, IAccountNavigationMenuItem account => account.AccountName, IBaseFolderMenuItem folder => folder.FolderName, _ => string.Empty };
                 lines.Add($"{row}:{item.GetType().Name} '{title}' enabled={ShellMenuItemRules.IsEnabled(item)} selectable={IsSelectable(item)} " +
                     $"selected={(item as IAccountMenuItem)?.IsSelected} expanded={_outline.IsItemExpanded(node)} model={item.IsExpanded} at {rect.GetMidX():0},{(screen?.Frame.Height ?? 0) - rect.GetMidY():0}" +
                     (_outline.GetView(0, row, false) is NSTableCellView { TextField: { } field } ? $" font={field.Font?.FontName} accent={field.TextColor?.Equals(WinoStyle.Accent)}" : string.Empty));
             }
             return Task.FromResult(string.Join(" | ", lines));
+        });
+        // "sidebar-geom" prints the pane's view geometry, for rows that do not show.
+        Infrastructure.MacDebugBridge.Register("sidebar-geom", _ =>
+        {
+            var scroll = _outline.EnclosingScrollView;
+            var rows = string.Join(" ", Enumerable.Range(0, (int)Math.Min(_outline.RowCount, 4)).Select(index => _outline.RectForRow(index).ToString()));
+            return Task.FromResult($"view={View.Frame} hidden={View.Hidden} window={View.Window?.Title} scroll={scroll?.Frame} clip={scroll?.ContentView.Bounds} outline={_outline.Frame} rows={_outline.RowCount} {rows}");
         });
         Infrastructure.MacDebugBridge.Register("sidebar-popup", args =>
         {
@@ -551,7 +558,7 @@ internal sealed partial class ShellSidebarViewController : NSViewController
                 if (!ShellMenuItemRules.IsShown(item) || !_nodes.TryGetValue(item, out var node)) continue;
                 // Accounts start expanded like the Windows pane; account groups (combined or not) and folders
                 // follow their model state. Expanding a collapsed group here would also save it as expanded.
-                if (item.IsExpanded || item is IAccountMenuItem and not IMergedAccountMenuItem) owner._outline.ExpandItem(node);
+                if (item.IsExpanded || item is IAccountMenuItem and not (IMergedAccountMenuItem or AccountMenuItem { IsTreeNode: true })) owner._outline.ExpandItem(node);
                 else owner._outline.CollapseItem(node);
                 ExpandFromModel(PaneChildren(item));
             }

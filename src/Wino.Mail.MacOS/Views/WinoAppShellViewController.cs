@@ -103,7 +103,8 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
                 ? MailAccountIconInfoFactory.CreateProviderFallback(account.ProviderType, account.SpecialImapProvider)
                 : MailAccountIconInfoFactory.Create(account, pictures),
             () => ViewModel.PreferencesService.FirstDayOfWeek,
-            () => ViewModel.PreferencesService.IsCompactAccountMenuItemEnabled);
+            () => ViewModel.PreferencesService.IsCompactAccountMenuItemEnabled
+                  || ViewModel.PreferencesService.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree);
         var menus = new ShellSidebarMenuContext(MailClient, Navigation, Dispatcher, ReportError, FixAccountAsync);
         _sidebar = new ShellSidebarViewController(Dispatcher, ReportError, Select, SwitchMode, FixAccount, context, menus);
         _sidebarItem = NSSplitViewItem.FromViewController(_sidebar);
@@ -216,6 +217,20 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             if (match is null) return Task.FromResult("not found");
             Select(match);
             return Task.FromResult("ok");
+        });
+        // "menu-items" lists the current pane menu's top-level items with their types and child counts.
+        Infrastructure.MacDebugBridge.Register("menu-items", _ =>
+        {
+            var items = ViewModel.CurrentMenu?.Items;
+            if (items is null)
+            {
+                string mail;
+                try { mail = _services.GetService<Wino.Mail.ViewModels.MailAppShellViewModel>() is { } shell ? $"mail shell menu={shell.ShellMenu is not null}" : "mail shell not registered"; }
+                catch (Exception exception) { mail = "mail shell failed: " + exception; }
+                return Task.FromResult($"no menu; provider={ViewModel.CurrentProvider?.GetType().Name}; {mail}");
+            }
+            return Task.FromResult($"{items.Count}: " + string.Join(" | ", items.Select(item =>
+                $"{item.GetType().Name}{(item is Wino.Mail.ViewModels.MenuItems.AccountMenuItem account ? $" tree={account.IsTreeNode} expanded={account.IsExpanded} children={account.TreeItems.Count}" : string.Empty)}")));
         });
         Infrastructure.MacDebugBridge.Register("folder", args =>
         {
@@ -401,6 +416,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     {
         if (name == nameof(IPreferencesService.IsWinoAccountButtonHidden))
             NSApplication.SharedApplication.BeginInvokeOnMainThread(() => _toolbar?.SetAccountHidden(ViewModel.PreferencesService.IsWinoAccountButtonHidden));
+        // The folder navigation style rebuilds the menu, which re-measures its new rows; a reload here would race that rebuild.
         else if (name == nameof(IPreferencesService.IsCompactAccountMenuItemEnabled))
             NSApplication.SharedApplication.BeginInvokeOnMainThread(() => _sidebar?.ReloadRows());
         else if (name == nameof(IPreferencesService.ReaderCommandLayout))
