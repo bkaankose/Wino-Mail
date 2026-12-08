@@ -47,7 +47,7 @@ public sealed class MailboxesViewController : UIViewController
     {
         _shell = shell;
         _services = services;
-        _rows = new MailboxesRows(services.GetService<IPictureStorageService>());
+        _rows = new MailboxesRows(services.GetService<IPictureStorageService>(), services.GetService<IPreferencesService>());
         Title = Translator.IOS_MailboxesTitle;
         NavigationItem.LargeTitleDisplayMode = UINavigationItemLargeTitleDisplayMode.Never;
     }

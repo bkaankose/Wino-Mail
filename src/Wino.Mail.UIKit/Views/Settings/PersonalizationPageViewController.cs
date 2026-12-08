@@ -56,8 +56,6 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
         foreach (var option in vm.AppModeOptions)
             Bind.Bind(option, nameof(option.IsShown), s => s.IsShown, _ => modes.Value = AppModesCount());
         modes.Value = AppModesCount();
-        // The page skips the ViewModel's initialization (class remarks), so the compact switch follows the preference here.
-        Bind.Bind(p, nameof(p.MailFolderNavigationStyle), s => (int)s.MailFolderNavigationStyle, index => vm.SelectedFolderNavigationStyleIndex = index);
         var folderNavigation = Bind.ChoiceRow(p, Translator.SettingsFolderNavigation_Title,
             new[] { Translator.SettingsFolderNavigation_OneAccount, Translator.SettingsFolderNavigation_Tree },
             nameof(p.MailFolderNavigationStyle), s => (int)s.MailFolderNavigationStyle,
@@ -66,6 +64,7 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
                 if (!Enum.IsDefined(typeof(MailFolderNavigationStyle), v)) return;
                 s.MailFolderNavigationStyle = (MailFolderNavigationStyle)v;
             });
+        // "Compact account menu" sits right under the Folder navigation choice: it applies to both layouts.
         var compact = Bind.SwitchRow(vm, Translator.SettingsCompactAccountMenuItem_Title, nameof(vm.IsCompactAccountMenuOn),
             s => s.IsCompactAccountMenuOn, (s, v) => s.IsCompactAccountMenuOn = v);
         AddSection(Translator.Mobile_Personalization_Navigation, Translator.SettingsFolderNavigation_Description,

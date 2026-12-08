@@ -27,6 +27,7 @@ namespace Wino.Mail.UIKit.Phone.Mail;
 internal sealed class MailboxesRows : UITableViewSource
 {
     private readonly IPictureStorageService? _pictures;
+    private readonly IPreferencesService? _preferences;
     private readonly List<(IMenuItem Item, int Depth)> _rows = [];
     private readonly List<INotifyPropertyChanged> _observedItems = [];
     private readonly List<INotifyCollectionChanged> _observedCollections = [];
@@ -36,9 +37,19 @@ internal sealed class MailboxesRows : UITableViewSource
     private bool _disposed;
     private bool _isTree;
 
-    public MailboxesRows(IPictureStorageService? pictures)
+    public MailboxesRows(IPictureStorageService? pictures, IPreferencesService? preferences)
     {
         _pictures = pictures;
+        _preferences = preferences;
+        if (_preferences is not null) _preferences.PreferenceChanged += PreferenceChanged;
+    }
+
+    /// <summary>"Compact account menu": account rows show only the name, in one account at a time and in the tree alike.</summary>
+    private bool CompactAccounts => _preferences?.IsCompactAccountMenuItemEnabled == true;
+
+    private void PreferenceChanged(object? sender, string name)
+    {
+        if (name == nameof(IPreferencesService.IsCompactAccountMenuItemEnabled)) ScheduleRebuild();
     }
 
     /// <summary>Raised on the main thread after the rows were rebuilt.</summary>
@@ -197,9 +208,14 @@ internal sealed class MailboxesRows : UITableViewSource
     public override nint RowsInSection(UITableView tableview, nint section) => _rows.Count;
 
     public override nfloat GetHeightForRow(UITableView tableView, NSIndexPath indexPath)
-        => ItemAt(indexPath) is SeperatorItem
-            ? SeparatorHeight
-            : (nfloat)WinoShellRowCell.HeightFor(ItemAt(indexPath) is { } item ? Kind(item) ?? WinoShellRowKind.Folder : WinoShellRowKind.Folder);
+        => ItemAt(indexPath) switch
+        {
+            SeperatorItem => SeparatorHeight,
+            // A compact account row has one line, so it takes the folder row height.
+            AccountMenuItem when CompactAccounts => (nfloat)WinoShellRowCell.FolderHeight,
+            { } item => (nfloat)WinoShellRowCell.HeightFor(Kind(item) ?? WinoShellRowKind.Folder),
+            _ => (nfloat)WinoShellRowCell.FolderHeight
+        };
 
     private const float SeparatorHeight = 13;
 
@@ -229,7 +245,10 @@ internal sealed class MailboxesRows : UITableViewSource
                 var icon = _pictures is null
                     ? MailAccountIconInfoFactory.CreateProviderFallback(account.Account.ProviderType, account.Account.SpecialImapProvider)
                     : MailAccountIconInfoFactory.Create(account.Account, _pictures);
-                cell.ConfigureAccount(icon, account.AccountName, account.AccountAddress, account.UnreadItemCount);
+                bool compact = CompactAccounts;
+                cell.ConfigureAccount(icon, account.AccountName, compact ? null : account.AccountAddress, account.UnreadItemCount);
+                // VoiceOver still reads the address when the row hides it.
+                if (compact && !string.IsNullOrEmpty(account.AccountAddress)) cell.AccessibilityLabel = $"{account.AccountName}, {account.AccountAddress}";
                 cell.SetSync(account.IsSynchronizationInProgress, account.IsProgressIndeterminate, account.SynchronizationProgressValue);
                 if (account.IsTreeNode) cell.SetDisclosure(account.TreeItems.Any(ShellMenuItemRules.IsShown) ? account.IsExpanded : null);
                 break;
@@ -282,6 +301,7 @@ internal sealed class MailboxesRows : UITableViewSource
         if (disposing)
         {
             _disposed = true;
+            if (_preferences is not null) _preferences.PreferenceChanged -= PreferenceChanged;
             Unobserve();
             Changed = null;
             Invoked = null;
