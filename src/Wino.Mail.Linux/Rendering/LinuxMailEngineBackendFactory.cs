@@ -5,9 +5,16 @@ using Wino.Tuval.Platform.Linux;
 
 namespace Wino.Mail.Linux.Rendering;
 
-public sealed class LinuxMailEngineBackendFactory : IMailEngineBackendFactory
+internal sealed class LinuxMailEngineBackendFactory : IMailEngineBackendFactory
 {
-    public IPlatformBackend Create() => GtkBackend.Create();
+    private readonly LinuxEngineSystemSettings _settings;
+
+    public LinuxMailEngineBackendFactory(LinuxEngineSystemSettings settings)
+    {
+        _settings = settings;
+    }
+
+    public IPlatformBackend Create() => GtkBackend.Create(settings: _settings.Settings);
 
     public string Describe(IPlatformBackend backend) => LinuxBackend.Describe(backend);
 }

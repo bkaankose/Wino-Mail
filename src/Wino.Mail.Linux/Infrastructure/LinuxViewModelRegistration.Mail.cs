@@ -9,6 +9,7 @@ internal static partial class LinuxViewModelRegistration
     static partial void RegisterMail(IServiceCollection services)
     {
         services.AddSingleton<LinuxSenderPictureProvider>();
+        services.AddSingleton<LinuxEngineSystemSettings>();
         services.AddSingleton<IMailEngineBackendFactory, LinuxMailEngineBackendFactory>();
         services.AddMailRendering();
     }

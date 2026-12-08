@@ -7,21 +7,21 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Presentation;
 using Wino.Editor;
-using Wino.Editor.WebKitGtk;
 using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Rendering;
+using Wino.Mail.Rendering;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.Calendar.Data;
 using Wino.Presentation.Bindings;
 using Wino.Presentation.Linux;
+using MailView = Wino.Tuval.Gtk.MailView;
 
 namespace Wino.Mail.Linux.Views.Calendar;
 
-/// <summary>The detail rows, the people card, the notes (rendered by a reader web session, Windows) and the attachments.</summary>
+/// <summary>The detail rows, the people card, the notes (the native mail renderer, as tall as they are) and the attachments.</summary>
 internal sealed partial class EventDetailsView
 {
-    private const int NotesHeight = 240;
-
     private readonly DetailRow _when = new(WinoIconGlyph.Clock);
     private readonly DetailRow _location = new(WinoIconGlyph.Location);
     private readonly DetailRow _online = new(WinoIconGlyph.EventJoinOnline);
@@ -37,7 +37,9 @@ internal sealed partial class EventDetailsView
     private BindingScope? _attachmentScope;
     private BindingScope? _attendeeScope;
     private PersonHub.PersonHubPopover? _personHub;
-    private WebKitGtkHtmlMailReaderSession? _notes;
+    private readonly EngineReaderPresentation _notesPresentation = new();
+    private MailView? _notesView;
+    private EngineHtmlReaderSession? _notes;
     private int _notesVersion;
     private string? _renderedNotes;
 
@@ -51,7 +53,6 @@ internal sealed partial class EventDetailsView
         Card(_peopleCard, _peopleTitle, _peopleList);
         _column.Append(_peopleCard);
 
-        _notesHost.SetSizeRequest(-1, NotesHeight);
         _notesHost.AddCssClass("card");
         _notesHost.SetOverflow(Gtk.Overflow.Hidden);
         _notesHost.SetVisible(false);
@@ -198,10 +199,21 @@ internal sealed partial class EventDetailsView
 
     private void InitializeNotes()
     {
-        Bindings.Own(GtkSignals.OnNotify(Adw.StyleManager.GetDefault(), "dark", () =>
-        {
-            if (_notes is { } session) Observe(session.SetThemeAsync(Adw.StyleManager.GetDefault().GetDark()));
-        }));
+        Bindings.Own(GtkSignals.OnNotify(Adw.StyleManager.GetDefault(), "dark", ApplyNotesPresentation));
+        var systemSettings = _services.GetRequiredService<LinuxEngineSystemSettings>();
+        EventHandler changed = (_, _) => ApplyNotesPresentation();
+        systemSettings.Changed += changed;
+        Bindings.Own(new ActionDisposable(() => systemSettings.Changed -= changed));
+    }
+
+    private void ApplyNotesPresentation()
+    {
+        if (IsReleased) return;
+        var preferences = ViewModel.PreferencesService;
+        _notesPresentation.IsDark = Adw.StyleManager.GetDefault().GetDark();
+        _notesPresentation.IsHighContrast = _services.GetRequiredService<LinuxEngineSystemSettings>().IsHighContrast;
+        _notesPresentation.SetTypography(preferences.ReaderFont, preferences.ReaderFontSize);
+        if (_notesView is { } view) _notesPresentation.ApplyTo(view);
     }
 
     private void ApplyNotes(string? description)
@@ -215,38 +227,52 @@ internal sealed partial class EventDetailsView
         }
         if (string.Equals(description, _renderedNotes, StringComparison.Ordinal) && _notes is not null) return;
         _renderedNotes = description;
-        _notesHost.SetVisible(true);
         Observe(RenderNotesAsync(description, ++_notesVersion));
     }
 
     private async Task RenderNotesAsync(string description, int version)
     {
         var session = _notes;
-        if (session is null)
+        if (session is null || _notesView is null)
         {
-            session = _notes = new WebKitGtkHtmlMailReaderSession(Dispatcher);
-            session.Configure(ViewModel.ExternalLauncher);
-            session.LinkOpener = (uri, _) => ViewModel.OpenLinkAsync(uri);
-            session.OperationFailed += (_, exception) => ReportError(exception);
-            session.View.SetVexpand(true);
-            WinoA11y.Label(session.View, Translator.CalendarEventCompose_Notes);
-            _notesHost.SetChild(session.View);
+            var view = _notesView = new MailView { SizesToContent = true };
+            session = _notes = new EngineHtmlReaderSession(view, _services.GetRequiredService<MailEngineHost>(), _notesPresentation);
+            session.NavigationRequested += OnNotesLinkActivated;
+            _notesPresentation.Viewport = _notesPresentation.Viewport with { FitToWidth = true };
+            EngineViewClasses.Mark(view.FocusWidget, readOnly: true);
+            _notesHost.SetChild(view.Widget);
             await session.InitializeAsync();
+            await session.SetAccessibilityContextAsync(new ReaderAccessibilityContext(ViewModel.CurrentEvent?.Title ?? string.Empty, string.Empty, string.Empty,
+                Translator.CalendarEventCompose_Notes, null, string.Empty));
         }
-        var preferences = ViewModel.PreferencesService;
-        await session.SetThemeAsync(Adw.StyleManager.GetDefault().GetDark());
-        await session.SetReaderTypographyAsync(preferences.ReaderFont, preferences.ReaderFontSize);
+        ApplyNotesPresentation();
         if (version != _notesVersion || IsReleased) return;
         var html = CalendarDescriptionHtml.ToHtml(description);
         await session.RenderAsync(new HtmlMailReaderRequest(html, RemoteContentPolicy.ImagesAndFontsAllowed));
+        if (version != _notesVersion || IsReleased) return;
+        // Exchange sends an empty HTML document for an event without notes; nothing is shown then.
+        var empty = _notesView?.Reader is { } shown && string.IsNullOrWhiteSpace(shown.GetPlainText())
+            && !html.Contains("<img", StringComparison.OrdinalIgnoreCase);
+        _notesHost.SetVisible(!empty);
+    }
+
+    private async void OnNotesLinkActivated(object? sender, RendererNavigationRequestedEventArgs args)
+    {
+        try { (await ViewModel.OpenLinkAsync(args.Uri)).ThrowIfNotSucceeded(); }
+        catch (Exception exception) { ReportError(exception); }
     }
 
     private async Task DisposeNotesAsync()
     {
         if (_notes is not { } session) return;
+        var view = _notesView;
         _notes = null;
+        _notesView = null;
+        session.NavigationRequested -= OnNotesLinkActivated;
         await Dispatcher.ExecuteOnUIThread(() => _notesHost.SetChild(null));
+        await session.EnterIdleAsync();
         await session.DisposeAsync();
+        if (view is not null) await Dispatcher.ExecuteOnUIThread(view.Dispose);
     }
 
     // ------------------------------------------------------------ attachments
