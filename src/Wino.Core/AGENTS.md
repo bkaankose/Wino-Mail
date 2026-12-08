@@ -77,7 +77,7 @@ Console.WriteLine("carddav: " + await discovery.DiscoverCardDavServiceUriAsync(a
 
 How to run a script, and the rules for it, are under "Running backend code without an app" in the [root guidance](../../AGENTS.md).
 
-A synchronizer or a request runs from a script through the host: [Wino.Hosting](../Wino.Hosting/AGENTS.md) adds a leased lab account with the app's own setup path and synchronizes it against the real server. Use that for every change to a synchronizer, a request or the runtime, then check user-visible behavior in the Windows Debug app as the root guidance describes.
+A synchronizer or a request runs from a script through the host: [Wino.Hosting](../Wino.Hosting/AGENTS.md) adds a leased lab account with the app's own setup path and synchronizes it against the real server. Use that for every change to a synchronizer, a request or the runtime, then check user-visible behavior in the Windows Debug app as the root guidance describes. Outside contributors have no lab access: they run the same script with their own account or a local server, never with lab credentials.
 
 ## Performance
 

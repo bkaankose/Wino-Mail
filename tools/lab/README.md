@@ -1,5 +1,7 @@
 # Wino mail lab
 
+The lab is for members of the Wino organization only. Outside contributors have no access to it; they test with their own accounts or local servers, as [CONTRIBUTING](../../CONTRIBUTING.md) describes.
+
 The lab is a set of mail servers with different IMAP capability sets, most with CalDAV and CardDAV, seeded with generated mail, calendars and contacts, plus a POP3 server, fault injection, certificate test endpoints and a control API. It runs permanently on a remote Linux host. Its source and server internals live in the private lab repository (`bkaankose/wino-mail-lab`); its `docs/contract.md` is the binding contract between the lab and the clients here. This folder and `scripts/lab/windows/lab.ps1` hold only the client side.
 
 ## What a machine needs

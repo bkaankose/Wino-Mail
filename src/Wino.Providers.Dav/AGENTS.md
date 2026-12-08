@@ -19,7 +19,7 @@ Calendars, tasks and contacts over CalDAV and CardDAV: the three synchronization
 
 ## Running a change
 
-Run every change against the mail lab from a script through [Wino.Hosting](../Wino.Hosting/AGENTS.md): add a leased lab account whose server offers CalDAV or CardDAV, synchronize, then create, change and delete an item and read it back from the server. [tools/lab/README.md](../../tools/lab/README.md) says which lab server covers which behavior.
+Run every change against the mail lab from a script through [Wino.Hosting](../Wino.Hosting/AGENTS.md): add a leased lab account whose server offers CalDAV or CardDAV, synchronize, then create, change and delete an item and read it back from the server. [tools/lab/README.md](../../tools/lab/README.md) says which lab server covers which behavior. Outside contributors have no lab access: they run the same script against their own CalDAV or CardDAV account or a local server and say in the pull request what they could not test.
 
 ## Performance
 

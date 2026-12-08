@@ -19,7 +19,7 @@ IMAP and POP3 mailboxes over MailKit: both synchronizers, the IMAP connection po
 
 ## Running a change
 
-Run every change against the mail lab from a script: [Wino.Hosting](../Wino.Hosting/AGENTS.md) adds a leased lab account through the app's setup path and synchronizes it. The lab has several IMAP servers with different behavior and a POP3 server; [tools/lab/README.md](../../tools/lab/README.md) says which server covers what. Read the result back from the database and, for a change that writes to the server, from the server through a second connection.
+Run every change against the mail lab from a script: [Wino.Hosting](../Wino.Hosting/AGENTS.md) adds a leased lab account through the app's setup path and synchronizes it. The lab has several IMAP servers with different behavior and a POP3 server; [tools/lab/README.md](../../tools/lab/README.md) says which server covers what. Read the result back from the database and, for a change that writes to the server, from the server through a second connection. Outside contributors have no lab access: they run the same script against their own account or a local server and say in the pull request what they could not test.
 
 ## Performance
 

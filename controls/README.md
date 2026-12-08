@@ -13,4 +13,4 @@ Reusable presentation lives here. Windows uses WinUI 3, macOS uses AppKit, iOS a
 - `Wino.Presentation.Android` and `Wino.Mail.Controls.Android` are the Android Views twins of the UIKit libraries, with tokens in Android resources and an `ILLink.Descriptors.xml` for views that only XML layouts name.
 - `Wino.Mail.Controls.Playground.WinUI` demonstrates every public Windows control. Native Mac scenarios belong in `src/Wino.Mail.MacOS`, iOS scenarios in `src/Wino.Mail.iOS` and its UIKit projects, and Android scenarios in `src/Wino.Mail.Android` (its Debug `ControlsGallery` activity shows the Android controls).
 
-See [agent guidance](AGENTS.md) for build, resource ownership, and verification rules. Build evidence does not replace manual lab checks.
+See [agent guidance](AGENTS.md) for build, resource ownership, and verification rules. Build evidence does not replace manual checks in the running app.

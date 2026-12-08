@@ -84,7 +84,7 @@ scripts/lab/linux/lab.sh list                        # the local lease files
 
 Keep one development profile (one `XDG_*` folder set, as in the private session above) and one lease per working copy, and reuse both across runs: pass `--lab-lease` only on the first start, when the profile has no account yet, then start without it so the app opens the existing database and synchronizes incrementally. `LabAccountBootstrap` skips an address that is already added. Renew the lease instead of leasing again, and release it only when the profile is deleted. A first-start check uses a throwaway profile that is deleted afterwards.
 
-The lab rules are in the [root guidance](../../AGENTS.md); the manifest `~/.wino-lab/fixtures.json` must exist. A Release build ignores `--lab-lease`, but it opens data that a Debug build created in the same folders.
+The lab rules are in the [root guidance](../../AGENTS.md); the manifest `~/.wino-lab/fixtures.json` must exist. Outside contributors have no lab access: they add their own account or a local server through the setup wizard and say in the pull request what they tested. A Release build ignores `--lab-lease`, but it opens data that a Debug build created in the same folders.
 
 ### Debug actions
 
@@ -254,7 +254,7 @@ Never overlap a publish with another Release build or publish on the same machin
 | Change | Required evidence |
 | --- | --- |
 | Any Linux project | Debug build and Release build with 0 warnings |
-| Views, navigation, the reader or editor session | Checks in a GNOME Wayland session with the leased lab account of a persistent profile: the changed page in light and dark, at a wide and a narrow width, `debug-live-objects` back at its baseline after leaving the page, and the AT-SPI names of new widgets |
+| Views, navigation, the reader or editor session | Checks in a GNOME Wayland session with the leased lab account (outside contributors: their own account) of a persistent profile: the changed page in light and dark, at a wide and a narrow width, `debug-live-objects` back at its baseline after leaving the page, and the AT-SPI names of new widgets |
 | Secret Service, paths | A first start in an empty data folder, and a second start that reads the same data |
 | Desktop entry, activation, notifications | `desktop-file-validate`, `gio open wino://…` against a running instance, and a delivered lab message (`deliver` action of the control API) |
 | Project files, `build/Wino.Linux.targets`, publish settings | Both publishes above, and a run of each published app |

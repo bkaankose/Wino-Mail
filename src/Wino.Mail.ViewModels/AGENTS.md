@@ -41,6 +41,6 @@ Build the project. It has one portable target on every operating system:
 dotnet build src/Wino.Mail.ViewModels/Wino.Mail.ViewModels.csproj
 ```
 
-A ViewModel runs from a script through the host: [Wino.Hosting](../Wino.Hosting/AGENTS.md) resolves it with the real services and drives it on a real dispatcher thread, the way a page does. Use that on any machine to check state and commands. What only a screen shows (layout, bindings, input) is checked in a running app; on Windows that is the Debug app with `winapp ui` against leased lab accounts.
+A ViewModel runs from a script through the host: [Wino.Hosting](../Wino.Hosting/AGENTS.md) resolves it with the real services and drives it on a real dispatcher thread, the way a page does. Use that on any machine to check state and commands. What only a screen shows (layout, bindings, input) is checked in a running app; on Windows that is the Debug app with `winapp ui` against leased lab accounts (outside contributors: their own accounts).
 
 Logic that needs no ViewModel instance, such as a static helper or a model, runs from a single-file script; see "Running backend code without an app" in the [root guidance](../../AGENTS.md).

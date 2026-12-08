@@ -266,8 +266,9 @@ The editor extension is a convenience. The pinned command-line result is the for
 
 The repository has no automated test projects. Verify behavior with builds and manual checks in the running application.
 
-The remote [mail lab](../../tools/lab/README.md) is the application testing environment: IMAP/SMTP/DAV servers (QRESYNC, CONDSTORE-only, UID-only and Cyrus variants), a POP3 server, a fault-injection host and certificate test hosts, with generated mail, calendars and contacts, on public names with TLS, and a control API that changes and inspects mailboxes.
+The remote [mail lab](../../tools/lab/README.md) is the application testing environment for Wino organization members: IMAP/SMTP/DAV servers (QRESYNC, CONDSTORE-only, UID-only and Cyrus variants), a POP3 server, a fault-injection host and certificate test hosts, with generated mail, calendars and contacts, on public names with TLS, and a control API that changes and inspects mailboxes.
 Its client script is `scripts/lab/windows/lab.ps1`; everything it needs is the manifest `~/.wino-lab/fixtures.json`.
+Outside contributors have no lab access. They run the same checks with their own accounts or local servers, never with lab credentials, and say in the pull request what they tested, on which provider, and what they could not test.
 
 1. `lab.ps1 status` checks the endpoints, the manifest schema and the control API.
 2. `lab.ps1 install-app` leases pool accounts for this worktree (holder `<computer>/<worktree folder>`; a still-valid lease of the same holder is reused), generates the account data, installs it into the registered Debug package and launches Wino. Close Wino first. `-Servers dovecot,stalwart` limits the servers, `-Pop3` adds a POP3 account, `-Shared` installs the shared baseline accounts instead.
@@ -278,7 +279,7 @@ Report UI checks separately from compilation results.
 
 ## Agent UI checks
 
-Agents check user-visible behavior themselves with WinApp CLI's UI Automation commands against the lab accounts, on the interactive, unlocked desktop. Typical sequence:
+Agents check user-visible behavior themselves with WinApp CLI's UI Automation commands against the lab accounts (outside contributors: their own accounts), on the interactive, unlocked desktop. Typical sequence:
 
 ```powershell
 winapp ui status -a Wino.Mail.WinUI

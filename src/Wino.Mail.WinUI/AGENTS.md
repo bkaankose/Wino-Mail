@@ -89,7 +89,7 @@ public abstract class AccountUnreadBadgePageAbstract : SettingsPageBase<AccountU
 
 - **On a Windows machine:**
   1. Debug build, x64.
-  2. Behavior in the running Debug app with `winapp ui` (status, search, invoke, wait-for, screenshot, record) against leased lab accounts. The commands are under "Agent UI checks" in the Windows guide.
+  2. Behavior in the running Debug app with `winapp ui` (status, search, invoke, wait-for, screenshot, record) against leased lab accounts (outside contributors: their own accounts). The commands are under "Agent UI checks" in the Windows guide.
   3. The Release gate, without launching or deploying:
 
      ```powershell

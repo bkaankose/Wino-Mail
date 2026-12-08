@@ -46,7 +46,8 @@ On a Mac, open the repository folder in VS Code and follow the [macOS developmen
 
 ## Testing and maintenance
 
-Manual application testing uses the remote [mail lab](tools/lab/README.md). Its servers are reachable from any device; fetching the account manifest needs SSH access to the lab host.
+The remote [mail lab](tools/lab/README.md) is available only to members of the Wino organization, who run their manual application tests against it.
+Outside contributors have no lab access. Test with your own accounts or with mail servers you run locally, and never use lab credentials. In the pull request, say what you tested, on which provider (Outlook, Gmail, IMAP, POP3, Exchange, CalDAV or CardDAV) and platform, and what you could not test.
 The repository has no automated test projects. Verify backend changes by running the real code from a single-file script through [`Wino.Hosting`](src/Wino.Hosting/AGENTS.md), and UI changes with manual checks in the running application.
 Agent-driven UI suites and automation scripts are retired.
 
