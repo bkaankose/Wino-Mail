@@ -32,6 +32,7 @@ public partial class CalendarAppShellViewModel
 
     private bool _isAccountCalendarSubscriptionAttached;
     private bool _isAccountCalendarInitializationInProgress;
+    private int _accountCalendarInitializationVersion;
     private bool _hasCompletedAccountCalendarInitialization;
     private bool _isPaneCompact;
     private Guid? _selectedCalendarAccountId;

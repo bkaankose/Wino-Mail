@@ -409,6 +409,12 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
 
     private async Task InitializeAccountCalendarsAsync()
     {
+        // Runs overlap (activation into a new shell window while an account message is handled, for
+        // example). Each run clears and refills the shared list, so an older run that kept adding
+        // after a newer one cleared it added every account twice and crashed the menu build (#1303).
+        var version = Interlocked.Increment(ref _accountCalendarInitializationVersion);
+        bool IsCurrent() => Volatile.Read(ref _accountCalendarInitializationVersion) == version;
+
         _isAccountCalendarInitializationInProgress = true;
         try
         {
@@ -420,6 +426,9 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
 
             foreach (var account in accounts)
             {
+                if (!IsCurrent())
+                    return;
+
                 if (!GroupedAccountCalendarViewModel.SupportsCalendar(account))
                     continue;
 
@@ -432,6 +441,9 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
 
                 await Dispatcher.ExecuteOnUIThread(() =>
                 {
+                    if (!IsCurrent())
+                        return;
+
                     AccountCalendarStateService.AddGroupedAccountCalendar(groupedAccountCalendarViewModel);
 
                     // The title bar button is bound before this runs, so it has to be told that
@@ -442,8 +454,11 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         }
         finally
         {
-            _isAccountCalendarInitializationInProgress = false;
-            await ExecuteUIThread(CompleteAccountCalendarInitialization);
+            if (IsCurrent())
+            {
+                _isAccountCalendarInitializationInProgress = false;
+                await ExecuteUIThread(CompleteAccountCalendarInitialization);
+            }
         }
     }
 
