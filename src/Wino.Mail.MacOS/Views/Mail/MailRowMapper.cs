@@ -54,9 +54,13 @@ internal static class MailRowMapper
             Subject = content.Subject,
             Preview = content.Preview,
             DateText = content.DateText,
-            ConversationFolderText = showFolderLabel && content.ConversationFolderText.Length == 0 && row.Kind != MailListRowKind.ThreadHead
-                ? lead?.OutsideViewedFolderName ?? string.Empty
-                : content.ConversationFolderText,
+            // In a virtual folder over several folders the account chip names each row's real folder ("Account · Folder"),
+            // so the folder is not repeated beside the date.
+            ConversationFolderText = lead is { VirtualFolderLabel.Length: > 0 }
+                ? string.Empty
+                : showFolderLabel && content.ConversationFolderText.Length == 0 && row.Kind != MailListRowKind.ThreadHead
+                    ? lead?.OutsideViewedFolderName ?? string.Empty
+                    : content.ConversationFolderText,
             AccessibleDateText = content.AccessibleDateText,
             IsUnread = content.IsUnread,
             IsFlagged = content.IsFlagged,

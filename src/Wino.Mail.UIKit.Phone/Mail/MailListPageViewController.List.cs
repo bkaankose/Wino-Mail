@@ -836,11 +836,10 @@ public sealed partial class MailListPageViewController
     private WinoMailRowModel? MapRow(MailListRow row)
     {
         if (MailRowMapper.TryMap(row, _preferences, ViewModel.IsMergedAccountView, RowDensity) is not { } model) return null;
-        // A virtual folder over several folders names each mail's folder (the shared row label covers thread children only).
-        if (string.IsNullOrEmpty(model.ConversationFolderText)
-            && ViewModel.ActiveFolder is Wino.Mail.ViewModels.MenuItems.VirtualFolderMenuItem { SpansSeveralFolders: true }
-            && row.SourceItem is Wino.Mail.ViewModels.Data.MailItemViewModel { OutsideViewedFolderName: { Length: > 0 } folderName })
-            model = model with { ConversationFolderText = folderName };
+        // In a virtual folder over several folders the account chip names each mail's real folder ("Account · Folder"),
+        // so the folder is not repeated beside the date.
+        if (Wino.Mail.ViewModels.Collections.MailRowPresentation.Leaves(row).FirstOrDefault() is { VirtualFolderLabel.Length: > 0 } && model.ConversationFolderText.Length > 0)
+            model = model with { ConversationFolderText = string.Empty };
         return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress) } : model;
     }
 

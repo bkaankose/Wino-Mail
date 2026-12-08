@@ -30,9 +30,10 @@ public static class MailRowMapper
             Subject = content.Subject,
             Preview = content.Preview,
             DateText = content.DateText,
-            // A virtual folder over several folders names each standalone row's real folder too (the list sets it only there).
-            ConversationFolderText = string.IsNullOrEmpty(content.ConversationFolderText) && row.SourceItem is MailItemViewModel { OutsideViewedFolderName.Length: > 0 } standalone
-                ? standalone.OutsideViewedFolderName
+            // In a virtual folder over several folders the account chip names each row's real folder ("Account · Folder"),
+            // so the folder is not repeated beside the date.
+            ConversationFolderText = MailRowPresentation.Leaves(row).FirstOrDefault() is { VirtualFolderLabel.Length: > 0 }
+                ? string.Empty
                 : content.ConversationFolderText,
             AccessibleDateText = content.AccessibleDateText,
             IsUnread = content.IsUnread,
