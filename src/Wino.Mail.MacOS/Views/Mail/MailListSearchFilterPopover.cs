@@ -38,7 +38,8 @@ internal sealed class MailListSearchFilterPopover : NSObject
     private NSObject? _closeObserver;
 
     /// <param name="search">Runs when the user presses Search; the editor holds the edited values.</param>
-    public MailListSearchFilterPopover(MailSearchFilterEditor editor, Action search)
+    /// <param name="showsScope">False in a virtual folder, which searches only its own results (no "Search in").</param>
+    public MailListSearchFilterPopover(MailSearchFilterEditor editor, Action search, bool showsScope = true)
     {
         _editor = editor;
         _search = search;
@@ -78,6 +79,7 @@ internal sealed class MailListSearchFilterPopover : NSObject
             [RowLabel(Translator.SearchBar_OnlyShow), onlyShow]
         });
         grid.ColumnSpacing = 12;
+        grid.GetRow(0).Hidden = !showsScope;
         grid.RowSpacing = 8;
         grid.RowAlignment = NSGridRowAlignment.FirstBaseline;
         grid.GetColumn(0).X = NSGridCellPlacement.Trailing;

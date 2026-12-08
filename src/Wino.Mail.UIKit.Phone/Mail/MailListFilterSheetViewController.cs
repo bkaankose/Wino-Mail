@@ -29,11 +29,14 @@ public sealed class MailListFilterSheetViewController : UIViewController
     private readonly UISwitch _attachments = new() { TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly UISwitch _flagged = new() { TranslatesAutoresizingMaskIntoConstraints = false };
     private bool _updating;
+    private readonly bool _showsScope;
 
     /// <param name="search">Runs on Search; the editor holds the edited values.</param>
-    public MailListFilterSheetViewController(MailSearchFilterEditor editor, Action search, Action cancel)
+    /// <param name="showsScope">False in a virtual folder, which searches only its own results (no "Search in").</param>
+    public MailListFilterSheetViewController(MailSearchFilterEditor editor, Action search, Action cancel, bool showsScope = true)
     {
         _editor = editor;
+        _showsScope = showsScope;
         _search = search;
         _cancel = cancel;
         Title = Translator.SearchBar_Filters;
@@ -61,8 +64,10 @@ public sealed class MailListFilterSheetViewController : UIViewController
             Load();
         };
 
+        var scopeGroup = Group(Row(Translator.SearchBar_SearchIn, _scope));
+        scopeGroup.Hidden = !_showsScope;
         var content = WinoLayout.VStack(16,
-            Group(Row(Translator.SearchBar_SearchIn, _scope)),
+            scopeGroup,
             Group(Row(Translator.SearchBar_From, _sender), Row(Translator.SearchBar_Subject, _subject), Stacked(Translator.SearchBar_Keywords, _keywords, _keywordsHint)),
             Group(Row(Translator.SearchBar_Date, _dateRange), _customRange, Row(Translator.SearchBar_ReadStatus, _readStatus)),
             Group(Row(Translator.SearchBar_HasAttachments, _attachments), Row(Translator.SearchBar_Flagged, _flagged)),

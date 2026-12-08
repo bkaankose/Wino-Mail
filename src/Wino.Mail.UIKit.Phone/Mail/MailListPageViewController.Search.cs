@@ -321,7 +321,7 @@ public sealed partial class MailListPageViewController
         {
             DismissFilterSheet();
             Observe(ApplySearchFiltersAsync());
-        }, DismissFilterSheet);
+        }, DismissFilterSheet, ViewModel.IsSearchScopeSelectable);
         _filterSheet = _host.PresentSheet(editor, PhoneSheetSize.Large, () => _filterSheet = null);
     }
 
