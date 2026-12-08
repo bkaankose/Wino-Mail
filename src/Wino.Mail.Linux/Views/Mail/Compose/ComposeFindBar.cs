@@ -1,6 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
-using Wino.Editor.WebKitGtk;
+using Wino.Mail.Linux.Rendering;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Mail.Compose;

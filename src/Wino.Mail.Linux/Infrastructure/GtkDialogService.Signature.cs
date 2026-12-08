@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Linux.Rendering;
 using Wino.Mail.Linux.Views.Dialogs;
 
 namespace Wino.Mail.Linux.Infrastructure;
@@ -17,8 +18,9 @@ internal sealed partial class GtkDialogService
         var launcher = services.GetService<IExternalLauncher>();
         var preferences = services.GetService<IPreferencesService>();
         var translations = services.GetService<ITranslationService>();
+        var editors = services.GetRequiredService<LinuxEngineEditorFactory>();
         var result = await PresentAsync<(string Name, string HtmlBody)?>(owner =>
-            new SignatureEditorDialog(accountLine, signatureModel?.Name, signatureModel?.HtmlBody, dispatcher, launcher, preferences, translations,
+            new SignatureEditorDialog(accountLine, signatureModel?.Name, signatureModel?.HtmlBody, editors, launcher, preferences, translations,
                 exception => Serilog.Log.Error(exception, "Signature editor failed.")).PresentAsync(owner), null);
         if (result is not { } saved) return null;
 

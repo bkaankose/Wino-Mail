@@ -9,7 +9,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// (the Attach command with the next picker answering path), <c>['drop', files|images|none, path…]</c> (shows the zones, then
 /// runs the drop handler with a real GdkFileList at the zone's centre; the signal itself needs a real drag),
 /// <c>['overlay', off|on|files|images]</c>, <c>['paste-image', png]</c> (puts the PNG on the clipboard as a texture and runs the
-/// Ctrl+V path), <c>['paste-text', text]</c> (text on the clipboard; the Ctrl+V path must not take it), <c>['dump', path]</c>,
+/// engine's paste), <c>['paste-text', text]</c> (text on the clipboard and the engine's paste), <c>['dump', path]</c>,
 /// <c>['remove', index]</c>, <c>['remove-all']</c>.
 /// </summary>
 internal static class AttachmentDebugActions
@@ -58,18 +58,21 @@ internal static class AttachmentDebugActions
                 {
                     var editor = view.Editor ?? throw new InvalidOperationException("No editor.");
                     var texture = Textures.FromFile(Argument(arguments, 1)) ?? throw new InvalidOperationException("The PNG could not be read.");
-                    editor.View.GetClipboard().SetTexture(texture);
+                    editor.FocusWidget.GetClipboard().SetTexture(texture);
                     await Task.Delay(200);
-                    Log($"paste-image consumed={view.PasteImageIfOnly()} imageOnly={editor.ClipboardOffersImageOnly}");
+                    await editor.FocusEditorAsync(true);
+                    editor.View.Paste();
                     await Task.Delay(800);
                     break;
                 }
                 case "paste-text":
                 {
                     var editor = view.Editor ?? throw new InvalidOperationException("No editor.");
-                    editor.View.GetClipboard().SetText(Argument(arguments, 1));
+                    editor.FocusWidget.GetClipboard().SetText(Argument(arguments, 1));
                     await Task.Delay(200);
-                    Log($"paste-text consumed={view.PasteImageIfOnly()} imageOnly={editor.ClipboardOffersImageOnly}");
+                    await editor.FocusEditorAsync(true);
+                    editor.View.Paste();
+                    await Task.Delay(300);
                     break;
                 }
                 case "dump": DebugActions.WriteText(Argument(arguments, 1), (view.AttachmentTray?.Describe() ?? "no tray") + $"\noverlay active={overlay.IsActive} zone={overlay.HoveredZone} vm={vm.IsDraggingOverComposerGrid}/{vm.IsDraggingOverFilesDropZone}/{vm.IsDraggingOverImagesDropZone}\n"); break;

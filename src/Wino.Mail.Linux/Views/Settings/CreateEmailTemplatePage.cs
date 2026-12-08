@@ -4,6 +4,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Rendering;
 using Wino.Mail.Linux.Views.Dialogs;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Linux;
@@ -16,7 +17,7 @@ namespace Wino.Mail.Linux.Views.Settings;
 /// bar. The ViewModel validates the name, saves or deletes, and goes back.
 /// </summary>
 internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel viewModel, WinoViewServices services, IExternalLauncher launcher,
-    IPreferencesService preferences, ITranslationService translations)
+    IPreferencesService preferences, ITranslationService translations, LinuxEngineEditorFactory editors)
     : SettingsPageView<CreateEmailTemplatePageViewModel>(viewModel, services), ISettingsPageTitleSource
 {
     private const int MinimumEditorHeight = 270;
@@ -55,7 +56,7 @@ internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel v
             Translator.SettingsEmailTemplates_SubjectPlaceholder, nameof(vm.TemplateSubject), static s => s.TemplateSubject, static (s, v) => s.TemplateSubject = v);
 
         var editor = _editor = new WinoRichTextEditorView(new WinoRichTextEditorOptions(Fused: true, Highlight: true, Table: true, Emoji: true, ClearFormatting: false),
-            Translator.SettingsEmailTemplates_ContentTitle, Dispatcher, launcher, preferences, translations, ReportError);
+            Translator.SettingsEmailTemplates_ContentTitle, editors, launcher, preferences, translations, ReportError);
         editor.Root.SetSizeRequest(-1, MinimumEditorHeight + 60);
         EventHandler ready = (_, _) => Refresh();
         editor.ReadyChanged += ready;

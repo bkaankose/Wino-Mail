@@ -1,5 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Linux.Rendering;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Dialogs;
@@ -14,19 +15,19 @@ internal sealed class SignatureEditorDialog
     private readonly string? _accountLine;
     private readonly string? _name;
     private readonly string? _html;
-    private readonly IDispatcher _dispatcher;
+    private readonly LinuxEngineEditorFactory _editors;
     private readonly IExternalLauncher? _launcher;
     private readonly IPreferencesService? _preferences;
     private readonly ITranslationService? _translations;
     private readonly Action<Exception> _error;
 
-    public SignatureEditorDialog(string? accountLine, string? name, string? html, IDispatcher dispatcher, IExternalLauncher? launcher,
+    public SignatureEditorDialog(string? accountLine, string? name, string? html, LinuxEngineEditorFactory editors, IExternalLauncher? launcher,
         IPreferencesService? preferences, ITranslationService? translations, Action<Exception> error)
     {
         _accountLine = accountLine;
         _name = name;
         _html = html;
-        _dispatcher = dispatcher;
+        _editors = editors;
         _launcher = launcher;
         _preferences = preferences;
         _translations = translations;
@@ -61,7 +62,7 @@ internal sealed class SignatureEditorDialog
         public Session(SignatureEditorDialog owner)
         {
             WinoLiveObjects.Track(this);
-            _editor = new WinoRichTextEditorView(new WinoRichTextEditorOptions(), Translator.SignatureEditorDialog_Title, owner._dispatcher,
+            _editor = new WinoRichTextEditorView(new WinoRichTextEditorOptions(), Translator.SignatureEditorDialog_Title, owner._editors,
                 owner._launcher, owner._preferences, owner._translations, owner._error);
 
             _dialog.SetTitle(Translator.SignatureEditorDialog_Title);

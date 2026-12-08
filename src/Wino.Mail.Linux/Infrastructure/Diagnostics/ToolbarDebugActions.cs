@@ -7,7 +7,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <c>debug-toolbar</c> <c>as</c> on the active composer's format toolbar: <c>['dump', path]</c> (rows, overflow, toggles, state),
 /// <c>['press', label, png?]</c> (activates the item whose tooltip is the label, as a click does; a menu button's popover is captured to png), <c>['select', font|size|paragraph, index]</c>,
 /// <c>['tab', index]</c>, <c>['width', px]</c> (pretends the toolbar has that width; 0 = real width), <c>['more', png]</c> (opens the
-/// shown row's More menu and captures it), <c>['menu-click', text]</c> (an item of the last line-spacing menu), <c>['more-click', text]</c> (opens More and activates a top-level item), <c>['select-all']</c> (WebKit's SelectAll editing command in the body).
+/// shown row's More menu and captures it), <c>['menu-click', text]</c> (an item of the last line-spacing menu), <c>['more-click', text]</c> (opens More and activates a top-level item), <c>['select-all']</c> (the engine's Select All in the body).
 /// </summary>
 internal static class ToolbarDebugActions
 {
@@ -58,7 +58,7 @@ internal static class ToolbarDebugActions
                 case "more-click":
                     PopoverDebug.Click(toolbar.VisibleRow.OpenOverflowMenu() ?? throw new InvalidOperationException("The shown row does not overflow."), Argument(arguments, 1));
                     break;
-                case "select-all": (view.Editor ?? throw new InvalidOperationException("No editor.")).View.ExecuteEditingCommand("SelectAll"); break;
+                case "select-all": (view.Editor ?? throw new InvalidOperationException("No editor.")).DebugSelectAll(); break;
                 default: throw new ArgumentException($"'{command}' is not a debug-toolbar command.");
             }
             Serilog.Log.Information("toolbar-debug: done {Command}", command);

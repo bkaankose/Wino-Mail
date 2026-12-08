@@ -14,8 +14,9 @@ internal enum ComposeDropZone
 
 /// <summary>
 /// The composer's drop zones (Mac <c>ComposeDropOverlay</c>): while files are dragged over the page two cards show, Attach
-/// and Insert inline. The target sits on the page in the capture phase, so the drag never reaches the web view. GTK does
-/// not show the dragged files before the drop, so the Images card takes any drop and non-images become attachments.
+/// and Insert inline. The target sits on the page in the capture phase and takes only file lists, so text and HTML drags
+/// still reach the engine editor. GTK does not show the dragged files before the drop, so the Images card takes any drop
+/// and non-images become attachments.
 /// </summary>
 internal sealed class ComposeDropOverlay : IDisposable
 {

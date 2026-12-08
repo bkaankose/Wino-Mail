@@ -90,6 +90,14 @@ public sealed class WinoRecipientSuggestionPopup : IDisposable
         _popover.Popup();
     }
 
+    /// <summary>Shows the list pointing at <paramref name="pointingTo"/>, a rectangle in <paramref name="anchor"/>'s coordinates (an "@" in the message body).</summary>
+    public void Show(Gtk.Widget anchor, RecipientSuggestionItem[] items, Gdk.Rectangle pointingTo)
+    {
+        if (_disposed) return;
+        _popover.SetPointingTo(pointingTo);
+        Show(anchor, items);
+    }
+
     public void Close()
     {
         if (_anchor is not null && _popover.GetVisible()) _popover.Popdown();
@@ -115,10 +123,11 @@ public sealed class WinoRecipientSuggestionPopup : IDisposable
         if (index >= 0 && index < _items.Length) RemoveRequested?.Invoke(_items[index]);
     }
 
-    private void Select(int index)
+    /// <summary>Highlights the row at <paramref name="index"/>; an index outside the list clears the highlight.</summary>
+    public void Select(int index)
     {
-        SelectedIndex = index;
-        if (index >= 0 && index < _rows.Count) _list.SelectRow(_rows[index].Root);
+        SelectedIndex = index >= 0 && index < _items.Length ? index : -1;
+        if (SelectedIndex >= 0) _list.SelectRow(_rows[SelectedIndex].Root);
         else _list.UnselectAll();
     }
 

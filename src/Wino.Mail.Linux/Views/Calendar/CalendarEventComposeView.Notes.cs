@@ -43,7 +43,7 @@ internal sealed partial class CalendarEventComposeView
     private void StartNotes()
     {
         var editor = _notesEditor = new WinoRichTextEditorView(new WinoRichTextEditorOptions(Highlight: true, Table: true, Emoji: true),
-            Translator.CalendarEventCompose_Notes, Dispatcher, _launcher, _preferences, _translations, ReportError);
+            Translator.CalendarEventCompose_Notes, _editors, _launcher, _preferences, _translations, ReportError);
         editor.ContentChanged += NotesContentChanged;
         _notesOverlay.SetChild(editor.Root);
         Observe(LoadNotesAsync(editor));

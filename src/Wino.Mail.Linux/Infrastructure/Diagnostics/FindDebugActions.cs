@@ -1,5 +1,5 @@
 #if DEBUG
-using Wino.Editor.WebKitGtk;
+using Wino.Mail.Linux.Rendering;
 
 namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 
@@ -7,8 +7,8 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// On the active composer. <c>debug-find</c> <c>as</c>: <c>['open'(, 'replace')]</c>, <c>['ctrl-f']</c> (the app.search path),
 /// <c>['query', text]</c> (types into the entry), <c>['next']</c>, <c>['prev']</c>, <c>['options', ignoreCase, wholeWords]</c>,
 /// <c>['replace', text]</c>, <c>['replace-all', text]</c>, <c>['close']</c>, <c>['state', path]</c>.
-/// <c>debug-spell</c> <c>as</c>: <c>['on'|'off']</c>, <c>['lang', code]</c>, <c>['state', path]</c>, <c>['menu'(, image)]</c> (the
-/// editor's context-menu policy over WebKit's full stock menu; image puts a PNG on the clipboard first).
+/// <c>debug-spell</c> <c>as</c>: <c>['on'|'off']</c>, <c>['lang', code]</c>, <c>['state', path]</c>, <c>['menu'(, image(, x, y))]</c> (a
+/// secondary click in the body at x,y, 40,20 by default, and the menu it shows; image puts a PNG on the clipboard first).
 /// <c>debug-editor-theme</c> <c>s</c>: <c>light</c>, <c>dark</c>, <c>toggle</c> (the Options button).
 /// </summary>
 internal static class FindDebugActions
@@ -95,19 +95,15 @@ internal static class FindDebugActions
                 case "lang": view.SetSpellCheck(true, Argument(arguments, 1)); break;
                 case "state":
                     await Task.Delay(300);
-                    var js = await editor.DebugEvaluateAsync("(()=>{const e=document.getElementById('wino-editor');return e.spellcheck+'|'+(e.getAttribute('lang')||document.documentElement.lang||'');})()");
-                    DebugActions.WriteText(Argument(arguments, 1), $"enabled={WebKitGtkSpellCheck.IsEnabled} languages={string.Join(",", WebKitGtkSpellCheck.EffectiveLanguages())} js={js} pref={preferences.IsComposerSpellCheckEnabled}/{preferences.ComposerSpellCheckLanguageCode}\n");
+                    DebugActions.WriteText(Argument(arguments, 1), $"pref={preferences.IsComposerSpellCheckEnabled}/{preferences.ComposerSpellCheckLanguageCode} autoCorrect={preferences.IsComposerAutoCorrectEnabled}\n");
                     break;
                 case "menu":
-                    if (arguments.Length > 1 && Wino.Presentation.Linux.Textures.FromFile(arguments[1]) is { } texture) editor.View.GetClipboard().SetTexture(texture);
+                    if (arguments.Length > 1 && Wino.Presentation.Linux.Textures.FromFile(arguments[1]) is { } texture) editor.FocusWidget.GetClipboard().SetTexture(texture);
                     await Task.Delay(200);
-                    Log("menu " + editor.DebugContextMenu(
-                        WebKit.ContextMenuAction.SpellingGuess, WebKit.ContextMenuAction.SpellingGuess, WebKit.ContextMenuAction.IgnoreSpelling,
-                        WebKit.ContextMenuAction.LearnSpelling, WebKit.ContextMenuAction.OpenLink, WebKit.ContextMenuAction.OpenLinkInNewWindow,
-                        WebKit.ContextMenuAction.DownloadLinkToDisk, WebKit.ContextMenuAction.GoBack, WebKit.ContextMenuAction.Reload,
-                        WebKit.ContextMenuAction.InspectElement, WebKit.ContextMenuAction.Cut, WebKit.ContextMenuAction.Copy, WebKit.ContextMenuAction.Paste,
-                        WebKit.ContextMenuAction.PasteAsPlainText, WebKit.ContextMenuAction.CopyImageUrlToClipboard, WebKit.ContextMenuAction.SelectAll,
-                        WebKit.ContextMenuAction.InsertEmoji, WebKit.ContextMenuAction.InputMethods));
+                    var x = arguments.Length > 3 ? double.Parse(arguments[2], System.Globalization.CultureInfo.InvariantCulture) : 40;
+                    var y = arguments.Length > 3 ? double.Parse(arguments[3], System.Globalization.CultureInfo.InvariantCulture) : 20;
+                    editor.DebugSecondaryClick(x, y);
+                    Log("menu " + (Wino.Presentation.Linux.ContextMenu.Current?.Describe() ?? "none"));
                     break;
                 default: throw new ArgumentException($"'{command}' is not a debug-spell command.");
             }
