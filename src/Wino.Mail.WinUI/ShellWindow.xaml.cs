@@ -785,6 +785,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
                 new Binding { Source = page, Path = new PropertyPath(nameof(BasePage.FilterFlyout)), Mode = BindingMode.OneWay });
             TitleBarSearchBox.SetBinding(Wino.Mail.Controls.SearchBar.WinoSearchBar.SelectedHeaderButtonTitleProperty,
                 new Binding { Source = page, Path = new PropertyPath(nameof(BasePage.SelectedHeaderButtonTitle)), Mode = BindingMode.OneWay });
+            TitleBarSearchBox.SetBinding(Wino.Mail.Controls.SearchBar.WinoSearchBar.ShowsScopeAndReachProperty,
+                new Binding { Source = page, Path = new PropertyPath(nameof(BasePage.ShowsSearchScopeAndReach)), Mode = BindingMode.OneWay });
         }
         SynchronizeTitleBarSearchBox(resetReach: true);
     }
@@ -796,6 +798,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.HeaderFlyoutProperty);
         TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.FilterFlyoutProperty);
         TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.SelectedHeaderButtonTitleProperty);
+        TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.ShowsScopeAndReachProperty);
     }
 
     private void StatePersistenceServiceChanged(object? sender, string propertyName)

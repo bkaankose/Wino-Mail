@@ -26,6 +26,9 @@ public partial class BasePage : Page, IRecipient<LanguageChanged>
 
     [GeneratedDependencyProperty(DefaultValue = "")]
     public partial string SelectedHeaderButtonTitle { get; set; }
+
+    [GeneratedDependencyProperty(DefaultValue = true)]
+    public partial bool ShowsSearchScopeAndReach { get; set; }
     private bool _isPreparedForClose;
 
     // The frame whose page held keyboard focus when it navigated away; the page that replaces it takes the focus.

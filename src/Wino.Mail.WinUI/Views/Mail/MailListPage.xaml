@@ -36,6 +36,7 @@
     Loaded="MailListPageLoaded"
     ProcessKeyboardAccelerators="WinoListViewProcessKeyboardAccelerators"
     SelectedHeaderButtonTitle="{x:Bind ViewModel.SelectedHeaderButtonTitle, Mode=OneWay}"
+    ShowsSearchScopeAndReach="{x:Bind ViewModel.IsSearchScopeSelectable, Mode=OneWay}"
     SizeChanged="PageSizeChanged"
     mc:Ignorable="d">
 
