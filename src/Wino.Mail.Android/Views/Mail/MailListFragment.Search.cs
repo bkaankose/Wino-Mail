@@ -120,15 +120,25 @@ public sealed partial class MailListFragment
             var filters = viewModel.SearchFilters ?? MailSearchFilters.Empty;
 
             // Canvas Material pass Search: the folder scope dropdown leads the row; the chips carry text only.
-            var scopes = MailListPageViewModel.SearchScopes;
-            int scopeIndex = Math.Max(0, scopes.IndexOf(viewModel.SearchScope));
-            var scope = WinoChips.Assist(context, ScopeTitle(scopes[scopeIndex]));
-            scope.ContentDescription = Translator.SearchBar_SearchIn;
-            scope.Click += (_, _) => ShowScopeMenu(scope);
-            _searchChips.AddView(scope);
+            // A virtual folder searches only its own results on this device: no folder scope, no Local/Online (as on the Mac).
+            if (viewModel.IsSearchScopeSelectable)
+            {
+                var scopes = MailListPageViewModel.SearchScopes;
+                int scopeIndex = Math.Max(0, scopes.IndexOf(viewModel.SearchScope));
+                var scope = WinoChips.Assist(context, ScopeTitle(scopes[scopeIndex]));
+                scope.ContentDescription = Translator.SearchBar_SearchIn;
+                scope.Click += (_, _) => ShowScopeMenu(scope);
+                _searchChips.AddView(scope);
 
-            _localChip = Choice(context, Translator.SettingsAppPreferences_SearchMode_Local, !_online, () => SetOnline(false));
-            _onlineChip = Choice(context, Translator.SettingsAppPreferences_SearchMode_Online, _online, () => SetOnline(true));
+                _localChip = Choice(context, Translator.SettingsAppPreferences_SearchMode_Local, !_online, () => SetOnline(false));
+                _onlineChip = Choice(context, Translator.SettingsAppPreferences_SearchMode_Online, _online, () => SetOnline(true));
+            }
+            else
+            {
+                _online = false;
+                _localChip = null;
+                _onlineChip = null;
+            }
 
             Toggle(context, Translator.SearchBar_HasAttachments, filters.HasAttachments, on => filters with { HasAttachments = on });
             Toggle(context, Translator.SearchBar_Unread, filters.ReadStatus == MailReadStatusFilter.Unread,
@@ -273,7 +283,7 @@ public sealed partial class MailListFragment
 
     private async Task RunMailSearchAsync(MailListPageViewModel viewModel, string query)
     {
-        await viewModel.SearchAsync(query, _online, _searchCancellation.Token);
+        await viewModel.SearchAsync(query, _online && viewModel.IsSearchScopeSelectable, _searchCancellation.Token);
         if (Entry?.Dispatcher is { } dispatcher) await dispatcher.ExecuteOnUIThread(UpdateSearchStatus);
     }
 }
