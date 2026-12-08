@@ -369,9 +369,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
     public bool IsMergedAccountView => ActiveFolder is IMergedAccountFolderMenuItem or IMergedMailCategoryMenuItem or VirtualFolderMenuItem { SpansSeveralAccounts: true };
 
-    // A virtual folder over several accounts always names each row's account, even when the preference hides it elsewhere.
+    // A virtual folder over several folders always shows the account chip, which carries each row's real folder, even when the preference hides it elsewhere.
     private AccountNicknamePosition CurrentAccountNicknamePosition
-        => ActiveFolder is VirtualFolderMenuItem { SpansSeveralAccounts: true }
+        => ActiveFolder is VirtualFolderMenuItem { SpansSeveralFolders: true }
             ? GetVirtualFolderNicknamePosition()
             : IsMergedAccountView ? PreferencesService.AccountNicknamePosition : AccountNicknamePosition.None;
 
