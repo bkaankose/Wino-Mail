@@ -19,10 +19,12 @@ namespace Wino.Mail.MacOS.Views.Settings;
 public sealed class VirtualFoldersPageViewController(VirtualFoldersPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<VirtualFoldersPageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
 {
-    private readonly WinoSettingsGroup _group = new(string.Empty);
+    private const double RowHeight = 64;
+    private readonly SettingsDragGroup _dragGroup = new();
+    private SettingsDragList<VirtualFolderListItemViewModel>? _list;
     private NSView? _footer;
     private BindingScope? _rowScope;
-    private bool _rebuildQueued;
+    private SettingsBinder? _rows;
 
     public string? PageTitle => Translator.VirtualFolders_Title;
     public string? PageDescription => Translator.VirtualFolders_PageDescription;
@@ -38,14 +40,23 @@ public sealed class VirtualFoldersPageViewController(VirtualFoldersPageViewModel
         Add(header);
 
         Add(EmptyState());
-        Add(_group);
+        // Rows reorder by drag (Windows CanReorderItems) or with Move up and Move down.
+        _dragGroup.Dropped = (_, from, _, to) =>
+        {
+            if (from < 0 || from >= vm.Folders.Count) return;
+            vm.Folders.Move(from, Math.Clamp(to, 0, vm.Folders.Count - 1));
+            Run(vm.PersistOrderAsync());
+        };
+        _list = new SettingsDragList<VirtualFolderListItemViewModel>("virtual-folders", vm.Folders, _dragGroup, (item, _) => FolderCard(Rows(), item), RowHeight, 8);
+        Add(_list);
+        Bindings.Own(_list.Observe(vm.Folders, Dispatcher, Refresh));
 
         var footer = WinoStyle.Label(Translator.VirtualFolders_OrderHint, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
         var footerHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false };
         WinoLayout.Fill(footer, footerHost, 8, 1, 0, 0);
         _footer = Add(footerHost);
 
-        Bind.Collection(vm.Folders, QueueRebuild);
+        Refresh();
     }
 
     private NSView EmptyState()
@@ -83,27 +94,25 @@ public sealed class VirtualFoldersPageViewController(VirtualFoldersPageViewModel
         return surface;
     }
 
-    private void QueueRebuild()
+    /// <summary>The binder for the rows of the current list; the list replaces it whenever the collection changes.</summary>
+    private SettingsBinder Rows()
     {
-        if (_rebuildQueued) return;
-        _rebuildQueued = true;
-        BeginInvokeOnMainThread(() =>
+        if (_rows is null)
         {
-            _rebuildQueued = false;
-            Rebuild();
-        });
+            _rowScope = Bindings.Own(new BindingScope());
+            _rows = Bind.Child(_rowScope);
+        }
+        return _rows;
     }
 
-    private void Rebuild()
+    private void Refresh()
     {
         if (Bindings.IsDisposed) return;
         _rowScope?.Dispose();
-        _rowScope = Bindings.Own(new BindingScope());
-        var rows = Bind.Child(_rowScope);
-        _group.Clear();
-        foreach (var item in ViewModel.Folders.ToList())
-            _group.Add(FolderCard(rows, item));
-        _group.Hidden = ViewModel.Folders.Count == 0;
+        _rowScope = null;
+        _rows = null;
+        _list?.Reload();
+        if (_list is not null) _list.Hidden = ViewModel.Folders.Count == 0;
         if (_footer is not null) _footer.Hidden = ViewModel.Folders.Count < 2;
     }
 
