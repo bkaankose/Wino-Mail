@@ -19,7 +19,7 @@ The maintainer's personal `release` Claude Code skill (not part of the repositor
 4. Add the What's New notes for the Highlights with the maintainer's personal `whatsnew` skill.
    The skill writes `src/Wino.Mail.WinUI/Assets/WhatsNew/<major.minor.build>.json` and its PNG illustrations, plus an optional animated GIF per feature that only Windows plays. The Mac app bundles the same JSON and PNG files. A release without Highlights has no What's New notes.
 5. Run `pwsh -NoProfile -File ./scripts/release/whats-new/validate.ps1`.
-6. Render the Store text: `pwsh scripts/release/release.ps1 publish 2.2.6 -DryRun`. Paste `release-notes/.out/2.2.6/store.txt` into Partner Center's "What's new in this version" when you submit.
+6. Render the Store text: `pwsh scripts/release/release.ps1 publish 2.2.6 -DryRun`. `release-notes/.out/2.2.6/store.txt` becomes "What's new in this version" in Microsoft Store and "What's New" in the Mac App Store; `submit-store.ps1` ([Windows](releases-windows.md#submit-to-microsoft-store)) and `submit-macos-appstore.sh` ([macOS](releases-macos.md#submit-for-review)) read it.
 
 ## After the Store build is live
 

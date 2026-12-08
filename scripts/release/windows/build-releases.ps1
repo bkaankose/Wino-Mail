@@ -23,11 +23,12 @@ param(
     [ValidateSet('x86', 'x64', 'ARM64')][string[]]$Architectures = @('x64'),
     [string]$BetaAssetsPath,
     [string]$StoreTestCertificateThumbprint,
-    [string]$OutputRoot = $(if ($env:WINO_RELEASES_ROOT) { $env:WINO_RELEASES_ROOT } else { 'D:\Wino Releases' })
+    [string]$OutputRoot = $env:WINO_RELEASES_ROOT
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($OutputRoot)) { throw 'Set the WINO_RELEASES_ROOT environment variable to the release folder (for example D:\Wino Releases), or pass -OutputRoot.' }
 . (Join-Path $PSScriptRoot 'WinoPackageProfile.ps1')
 $script:ReleaseRepositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $script:SideloadIdentityName = 'WinoMail.Sideload'

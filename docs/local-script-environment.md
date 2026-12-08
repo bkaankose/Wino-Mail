@@ -5,7 +5,7 @@ Configure only the variables required for the task and platform. Store packaging
 
 | Platform | Sections | Where to set variables |
 | --- | --- | --- |
-| Windows | Windows Store local-update signing, Windows sideload signing, Windows release output, Windows publication | Windows **Environment Variables**, under the developer's user account or system settings |
+| Windows | Windows Store local-update signing, Windows sideload signing, Windows release output, Microsoft Store submission, Windows publication | Windows **Environment Variables**, under the developer's user account or system settings |
 | macOS | macOS notarization and App Store Connect | The shell profile, such as `~/.zprofile`, with `export KEY=value` |
 | Linux | Publication to download.winomail.app | The shell profile (`~/.profile`), or on the Windows PC the Windows variables passed into WSL2 through `WSLENV` |
 | Both | Translations | Either of the above, on the host that runs the script |
@@ -61,7 +61,20 @@ Only selected channels require valid feed settings. Beta and stable sideload mus
 
 | Optional key | Default | Purpose |
 | --- | --- | --- |
-| `WINO_RELEASES_ROOT` | `D:\Wino Releases` | Where `build-releases.ps1` writes packages and `publish-releases.ps1` looks for them. The `-OutputRoot` and `-ReleasesRoot` parameters override it for one run. On a Mac the default is `~/Wino Releases`. |
+| `WINO_RELEASES_ROOT` | Required on Windows, for example `D:\Wino Releases` | Where `build-releases.ps1` writes packages and `publish-releases.ps1` and `submit-store.ps1` look for them. The Windows scripts stop when it is unset; the `-OutputRoot` and `-ReleasesRoot` parameters override it for one run. On a Mac and in WSL the default is `~/Wino Releases`. |
+
+## Microsoft Store submission
+
+`submit-store.ps1` submits the Store `.msixupload` through the Partner Center submission API. It reads its credentials
+only from these variables and never prints the secret. Store packaging needs none of them.
+
+| Key | Value | Purpose and source |
+| --- | --- | --- |
+| `WINO_STORE_SUBMISSION_TENANT_ID` | Directory GUID | Tenant of the Microsoft Entra application associated with the Partner Center account. Partner Center → Account settings → User management → Microsoft Entra applications. Not a secret. |
+| `WINO_STORE_SUBMISSION_CLIENT_ID` | Application GUID | The same page → Client ID of that application. Not a secret. |
+| `WINO_STORE_SUBMISSION_CLIENT_SECRET` | Client secret value | The same page → the application → Add new key, or the app registration's Certificates & secrets in Entra ID. Use the value, not the secret ID. |
+
+The application needs the **Manager** or **Developer** role in Partner Center.
 
 ## macOS notarization and App Store Connect
 
@@ -76,7 +89,9 @@ Set these variables in the shell profile, such as `~/.zprofile`, with `export KE
 | `WINO_SPARKLE_KEY_FILE` | Full path to the exported Sparkle private key | Optional. `generate_keys --account com.winomail.macos -x <file>`, run once in Terminal; keep the file outside the repository with mode 600. Without it the DMG script reads the key from the keychain, which Sparkle's tools refuse over SSH. |
 
 The key needs the **Developer** role or higher. The script passes the key to `notarytool` and never prints or copies it.
-`build-macos-appstore.sh` uses the same variables to validate and upload the Mac App Store package with `xcrun altool`.
+`build-macos-appstore.sh` uses the same variables to validate and upload the Mac App Store package with `xcrun altool`,
+and `submit-macos-appstore.sh` uses them to sign App Store Connect API requests that submit the uploaded build for review.
+That needs the **App Manager** role or higher.
 `WINO_RELEASES_ROOT` also applies on the Mac. Its default there is `~/Wino Releases`.
 
 ## Publication to download.winomail.app (Windows Beta and sideload, macOS DMG, Linux beta)

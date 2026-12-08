@@ -11,6 +11,7 @@ See the [Windows](../docs/harness/development-windows.md), [macOS](../docs/harne
 | Development | `development/linux/install-desktop-entry.sh` | Linux | Bash | Install or remove the user-level `.desktop` file of a built Linux app with its desktop actions, icon and AppStream metainfo, register the `wino://` scheme (`--default-mail` also `mailto:`) and list `.eml`, `.ics` and `.vcf` files |
 | Release | `release/windows/build-releases.ps1` | Windows | PowerShell 7 | Optionally translate resources, then build and package Store, Beta, and sideload releases |
 | Release | `release/windows/publish-releases.ps1` | Windows | PowerShell 7 | Publish Beta and sideload releases to download.winomail.app |
+| Release | `release/windows/submit-store.ps1` | Windows | PowerShell 7 | Submit the Store `.msixupload` and its "What's new" text to Microsoft Store through the Partner Center API, then follow the submission into certification; `-DryRun` and `-Status` change nothing |
 | Release | `release/windows/upload-sentry-symbols.ps1` | Windows | PowerShell 7 | Upload symbols for a selected release |
 | Release | `release/macos/build-macos-release.sh` | macOS | Bash | Optionally translate resources, then build the signed, notarized macOS DMG |
 | Release | `release/macos/publish-macos-release.sh` | macOS | Bash | Publish a built DMG and its Sparkle appcast to download.winomail.app |
@@ -21,6 +22,7 @@ See the [Windows](../docs/harness/development-windows.md), [macOS](../docs/harne
 | Release | `release/linux/publish-linux-release.sh` | Linux or WSL2 | Bash | Publish the built packages and their update feed to download.winomail.app, then update the AUR files |
 | Release | `release/linux/update-aur.sh` | Linux or WSL2 with `makepkg` | Bash | Point the AUR package `wino-mail-bin` (`release/linux/aur/wino-mail-bin`) at a published Arch package and regenerate its `.SRCINFO` |
 | Release | `release/macos/build-macos-appstore.sh` | macOS | Bash | Optionally translate resources, then build, validate, and optionally upload the Mac App Store package |
+| Release | `release/macos/submit-macos-appstore.sh` | macOS (any host with `python3` and `openssl`) | Bash | Find or create the App Store version, attach the uploaded build once it has processed, set "What's New" and submit it for Mac App Review; `--dry-run` changes nothing |
 | Release | `release/release.ps1` | Both | PowerShell 7 | Bump the version, draft release notes with Claude Code, mark issues, and publish the GitHub release |
 | Release | `release/whats-new/validate.ps1` | Both | PowerShell 7 | Validate What's New notes and illustration references |
 | Lab | `lab/windows/lab.ps1` (helpers in `lab/windows/LabClient.psm1`) | Windows; macOS for the control API commands | PowerShell 7.2+ | Check the remote mail lab, lease and release its accounts, install them into the Debug app, change, inspect and trace mailboxes and inject faults through its control API, fetch the manifest, and open a tunnel to its loopback ports |
@@ -48,6 +50,7 @@ Native-only scripts check the host first and stop on the wrong platform.
 
 ```powershell
 pwsh -File scripts/release/windows/build-releases.ps1
+pwsh -File scripts/release/windows/submit-store.ps1 -DryRun
 pwsh -File scripts/lab/windows/lab.ps1 help
 pwsh -File scripts/maintenance/windows/format-xaml.ps1 -Changed -Check
 python scripts/localization/translate_resources.py --help
@@ -56,6 +59,7 @@ python scripts/localization/translate_resources.py --help
 ```sh
 bash scripts/release/macos/build-macos-release.sh --help
 bash scripts/release/macos/publish-macos-release.sh --help
+bash scripts/release/macos/submit-macos-appstore.sh --help
 bash scripts/release/linux/build-linux-release.sh --help
 bash scripts/release/linux/publish-linux-release.sh --help
 bash scripts/maintenance/macos/setup-macos-debugger.sh

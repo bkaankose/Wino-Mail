@@ -14,7 +14,7 @@ limit of the Cloudflare API and wrangler. See docs/releases.md.
 #>
 [CmdletBinding()]
 param(
-    [string]$ReleasesRoot = $(if ($env:WINO_RELEASES_ROOT) { $env:WINO_RELEASES_ROOT } else { 'D:\Wino Releases' }),
+    [string]$ReleasesRoot = $env:WINO_RELEASES_ROOT,
     [string]$Version,
     [ValidateSet('Beta', 'Sideload')][string[]]$Channels,
     [switch]$NonInteractive
@@ -22,6 +22,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($ReleasesRoot)) { throw 'Set the WINO_RELEASES_ROOT environment variable to the release folder (for example D:\Wino Releases), or pass -ReleasesRoot.' }
 
 $script:PublicBaseUri = 'https://download.winomail.app/'
 $script:Bucket = 'wino-downloads'

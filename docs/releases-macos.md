@@ -157,6 +157,30 @@ It wraps the app in a package signed with the installer certificate and validate
 `--upload` uploads after validation. The build appears in App Store Connect after Apple processes it.
 `--skip-validation` builds without contacting App Store Connect.
 
+### Submit for review
+
+`scripts/release/macos/submit-macos-appstore.sh` submits the uploaded build for Mac App Review through the App Store
+Connect API, with the same key as the upload. It needs `python3` and `openssl` and runs on the Mac or any host that
+has the key file. iOS is not submitted.
+
+```bash
+bash scripts/release/macos/submit-macos-appstore.sh --dry-run
+bash scripts/release/macos/submit-macos-appstore.sh
+bash scripts/release/macos/submit-macos-appstore.sh --version 2.2.19 --notes-file release-notes/.out/2.2.19/store.txt --non-interactive
+```
+
+The version defaults to the manifest version, and "What's New" to `release-notes/.out/<x.y.z>/store.txt` from
+`release.ps1 publish <x.y.z> -DryRun` (at most 4,000 characters). The script:
+
+1. Uses the macOS App Store version with that version string. Without one, it renames the version that is still being
+   prepared, or creates a new version with manual release.
+2. Waits until the newest upload of the version, or `--build <n>`, has processed (`--wait-minutes`, default 90), answers
+   export compliance with no non-exempt encryption when it is unanswered, and attaches the build.
+3. Sets "What's New" in every localization of the version and submits it for review.
+
+It stops when a Mac review submission is already waiting or in review. After approval, press **Release** in App Store
+Connect. `--dry-run` reads the app, its versions, builds and review submissions and prints the plan without changes.
+
 Outputs appear beside the DMG:
 
 ```text

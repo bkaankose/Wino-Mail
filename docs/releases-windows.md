@@ -158,7 +158,7 @@ The Azure [signing integration documentation](https://learn.microsoft.com/en-us/
 
 ## Outputs
 
-Packages appear under `D:\Wino Releases`, one folder per manifest version. Set `WINO_RELEASES_ROOT` or pass `-OutputRoot` to use another location.
+Packages appear under `WINO_RELEASES_ROOT` (for example `D:\Wino Releases`), one folder per manifest version. The variable is required; `-OutputRoot` overrides it for one run.
 
 ```text
 2.0.55.0/
@@ -188,7 +188,7 @@ Declining does not delete the symbols. Upload them later with:
 ```powershell
 pwsh -NoProfile -File .\scripts\release\windows\upload-sentry-symbols.ps1 `
   -Version 2.1.1.0 `
-  -SymbolsPath 'D:\Wino Releases\2.1.1.0\Symbols'
+  -SymbolsPath "$env:WINO_RELEASES_ROOT\2.1.1.0\Symbols"
 ```
 
 The upload script uses the `SENTRY_AUTH_TOKEN` environment variable and the
@@ -203,8 +203,38 @@ The separate Store `.msixbundle` retains the Store identity and has a local test
 The `.cer` file contains the public test certificate.
 The script verifies package identities, architectures, binary hashes, and sideload resource candidates before it completes.
 
-To publish a Store release, upload the `.msixupload` file to the Wino listing in Partner Center with an authorized account.
+To publish a Store release, submit the `.msixupload` file with `submit-store.ps1` (see [Submit to Microsoft Store](#submit-to-microsoft-store)).
 The script creates App Installer update feeds for the selected sideload channels. It does not upload any files; `publish-releases.ps1` does.
+
+## Submit to Microsoft Store
+
+`scripts/release/windows/submit-store.ps1` submits the Store package through the Partner Center submission API.
+It needs the three `WINO_STORE_SUBMISSION_` variables in the [environment guide](local-script-environment.md#microsoft-store-submission).
+Render the Store text first with `release.ps1 publish <x.y.z> -DryRun` (see the [release guide](releases.md#before-any-release)).
+
+```powershell
+pwsh -NoProfile -File .\scripts\release\windows\submit-store.ps1 -DryRun
+pwsh -NoProfile -File .\scripts\release\windows\submit-store.ps1
+pwsh -NoProfile -File .\scripts\release\windows\submit-store.ps1 -Status -Wait
+```
+
+By default it submits `WinoMail_Store_<version>.msixupload` of the manifest version from the release folder, and reads
+`release-notes/.out/<x.y.z>/store.txt`. `-Version`, `-PackagePath` and `-NotesPath` choose others. The notes file is
+either plain text, used for every listing language, or a JSON object of language codes, where languages it does not
+name get its `en-us` text. Each text may have at most 1,500 characters.
+
+The script refuses to run while another submission is pending in Partner Center, or when the published submission
+already has the same or a newer package version. Otherwise it:
+
+1. Creates a submission from the published one and sets "What's new in this version" in every listing language.
+2. Marks the published packages for deletion, adds the new `.msixupload`, and keeps the publish mode **Manual**.
+3. Uploads the package and commits the submission.
+4. Follows the submission until certification starts, then prints its status, errors and warnings.
+
+After certification, press **Publish** in Partner Center. Then run `release.ps1 publish` once the build is live.
+`-DryRun` signs in, reads the app and its published submission, checks the package and notes, and prints the plan
+without changing anything. `-Status` prints the status of `-SubmissionId`, the pending submission or the last published one; `-Wait`
+follows it while the commit is in progress. `-NonInteractive` submits without asking.
 
 ## Install the local Store update
 
@@ -242,7 +272,7 @@ The package base URL must end with a slash. Distribution URLs support HTTP and H
 pwsh -File .\scripts\release\windows\publish-releases.ps1
 ```
 
-The script lists the versions under `D:\Wino Releases`, the channels each contains, and the version each channel
+The script lists the versions under `WINO_RELEASES_ROOT`, the channels each contains, and the version each channel
 currently serves. Pick a version and the channels to publish; you can update one channel, such as Beta, on its own.
 Store builds are listed but never uploaded. Use `-Version` and `-Channels Beta,Sideload` with `-NonInteractive` to skip the prompts.
 The script needs the R2 credentials described in the [environment guide](local-script-environment.md).
@@ -287,7 +317,7 @@ If a selected destination exists, the script stops before compilation. It never 
 Move the existing directory or update the source manifest version before another run.
 
 A release lock in the release output folder prevents concurrent runs. The lock closes when the script exits.
-Failed work remains under `D:\Wino Releases\.staging\<run-id>` with logs and command records.
+Failed work remains under `<WINO_RELEASES_ROOT>\.staging\<run-id>` with logs and command records.
 The error identifies the failed stage. No channel becomes a completed output until all selected channels pass verification.
 Successful runs permanently delete their staging directory after the release outputs are finalized.
 The script also removes the `.staging` parent when empty. Diagnostics from earlier failed runs remain available.
