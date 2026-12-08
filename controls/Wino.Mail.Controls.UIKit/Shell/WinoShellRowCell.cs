@@ -57,6 +57,7 @@ public sealed class WinoShellRowCell : UITableViewCell
     private readonly WinoUnreadPill _pill;
     private readonly WinoIconView _disclosure;
     private readonly WinoSyncBar _syncBar;
+    private readonly UIView _rule;
     private readonly UIStackView _row;
     private readonly NSLayoutConstraint _rowLeading;
     private readonly NSLayoutConstraint _pipeHeight;
@@ -123,6 +124,16 @@ public sealed class WinoShellRowCell : UITableViewCell
             _row.CenterYAnchor.ConstraintEqualTo(ContentView.CenterYAnchor),
             _row.TopAnchor.ConstraintGreaterThanOrEqualTo(ContentView.TopAnchor, 4),
             _row.BottomAnchor.ConstraintLessThanOrEqualTo(ContentView.BottomAnchor, -4)
+        ]);
+
+        _rule = new UIView { TranslatesAutoresizingMaskIntoConstraints = false, BackgroundColor = UIColor.Separator, Hidden = true, UserInteractionEnabled = false };
+        ContentView.AddSubview(_rule);
+        NSLayoutConstraint.ActivateConstraints(
+        [
+            _rule.LeadingAnchor.ConstraintEqualTo(ContentView.LeadingAnchor, 18),
+            _rule.TrailingAnchor.ConstraintEqualTo(ContentView.TrailingAnchor, -16),
+            _rule.CenterYAnchor.ConstraintEqualTo(ContentView.CenterYAnchor),
+            _rule.HeightAnchor.ConstraintEqualTo(1 / UIScreen.MainScreen.Scale)
         ]);
 
         IsAccessibilityElement = true;
@@ -232,6 +243,31 @@ public sealed class WinoShellRowCell : UITableViewCell
         AccessibilityTraits = UIAccessibilityTrait.Header;
     }
 
+    /// <summary>A hairline between blocks of rows (the Windows pane separator); not an accessibility element.</summary>
+    public void ConfigureSeparator()
+    {
+        Reset(WinoShellRowKind.Header);
+        _glyph.Hidden = true;
+        _title.Text = string.Empty;
+        _rule.Hidden = false;
+        Highlightable = false;
+        IsAccessibilityElement = false;
+        AccessibilityLabel = null;
+    }
+
+    /// <summary>
+    /// The expansion chevron of a row configured by another Configure* call (an account that expands to its folders in
+    /// the folder tree); null hides it.
+    /// </summary>
+    public void SetDisclosure(bool? isExpanded)
+    {
+        _disclosure.Hidden = isExpanded is null;
+        if (isExpanded is not { } expanded) return;
+        _disclosure.Icon = expanded ? WinoIconGlyph.ChevronDown : WinoIconGlyph.ChevronRight;
+        var state = expanded ? Wino.Core.Domain.Translator.Accessibility_MailThreadExpanded : Wino.Core.Domain.Translator.Accessibility_MailThreadCollapsed;
+        AccessibilityValue = string.Join(", ", new[] { state, AccessibilityValue }.Where(static part => !string.IsNullOrEmpty(part)));
+    }
+
     /// <summary>The account or group sync bar; hidden unless it synchronizes. <paramref name="value"/> is 0 to 100.</summary>
     public void SetSync(bool visible, bool indeterminate = true, double value = 0)
     {
@@ -247,13 +283,15 @@ public sealed class WinoShellRowCell : UITableViewCell
     {
         _titleChip.Fill = fill;
         _titleChip.Hidden = fill is null;
-        _title.TextColor = fill is not null && text is not null ? text : WinoStyle.PrimaryText;
+        _title.TextColor = text ?? WinoStyle.PrimaryText;
         SetNeedsLayout();
     }
 
     private void Reset(WinoShellRowKind kind)
     {
         _titleChip.Hidden = true;
+        _rule.Hidden = true;
+        IsAccessibilityElement = true;
         _kind = kind;
         _isGroup = false;
         _newItemSurface.Hidden = true;

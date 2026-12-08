@@ -262,7 +262,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - Windows, macOS, Linux: right-click a folder in the navigation pane.
   - Windows: Shift+F10 or the Menu key on the focused folder. The menu lists only the operations available for that folder.
-  - iPhone, iPad: the folder menu in the drawer.
+  - iPhone, iPad: the folder menu in the drawer (Mailboxes). In the tree a tap on an account expands or collapses it.
   - Android: long-press in the drawer (unverified which items show).
 - **Needs:** Renaming and deleting work only on folders that are not system folders.
 - **Code:** `src/Wino.Services/ContextMenuItemService.cs`, `src/Wino.Mail.ViewModels/MenuItems/FolderMenuItem.cs`
@@ -1106,7 +1106,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Icon style" (colorful or monochrome).
   - "App switcher style".
   - "Window Backdrop" (Windows).
-  - "Folder navigation": "One account at a time" (the default) or "All accounts as a tree". Windows, macOS, Linux (two choice cards above "Compact account menu") and Android (a choice row above it); iPhone and iPad follow.
+  - "Folder navigation": "One account at a time" (the default) or "All accounts as a tree". Windows, macOS, Linux (two choice cards above "Compact account menu"), Android and iPhone and iPad (a choice row above it).
   - "Compact account menu" (always on for the tree, shown disabled).
   - "Hide Wino account button in title bar" (Windows).
 - **Where:** All platforms: Settings > General > Personalization. Backdrop and the title bar button are Windows only.

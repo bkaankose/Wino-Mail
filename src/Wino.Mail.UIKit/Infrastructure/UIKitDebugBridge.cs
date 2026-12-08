@@ -74,6 +74,35 @@ public static class UIKitDebugBridge
     private static void RegisterBuiltIns(IServiceProvider services)
     {
         (services.GetService(typeof(Wino.Core.Domain.Interfaces.IEmbeddedBrowserAuthBroker)) as UIKitEmbeddedBrowserAuthBroker)?.RegisterDebugCommands();
+        // "alert N": answers the last alert with its button N (-1 is Cancel), as a tap would.
+        Register("alert", args =>
+        {
+            if (UIKitDialogService.DebugPendingAlert is not { } pending) return Task.FromResult("no alert");
+            var index = args.Length > 0 && int.TryParse(args[0], out var parsed) ? parsed : 0;
+            global::UIKit.UIApplication.SharedApplication.InvokeOnMainThread(() => pending.Answer(index));
+            return Task.FromResult($"answered '{pending.Alert.Title}' with {index}");
+        });
+        // "barbutton left|right [N]": presses a bar button of the topmost presented page, as a tap would.
+        Register("barbutton", args =>
+        {
+            var result = "no button";
+            global::UIKit.UIApplication.SharedApplication.InvokeOnMainThread(() =>
+            {
+                var top = global::UIKit.UIApplication.SharedApplication.ConnectedScenes.ToArray().OfType<global::UIKit.UIWindowScene>()
+                    .SelectMany(scene => scene.Windows).FirstOrDefault(window => window.IsKeyWindow)?.RootViewController;
+                while (top?.PresentedViewController is { } presented) top = presented;
+                if (top is global::UIKit.UINavigationController navigation) top = navigation.TopViewController;
+                if (top is null) return;
+                var left = args.Length > 0 && args[0] == "left";
+                var items = (left ? top.NavigationItem.LeftBarButtonItems : top.NavigationItem.RightBarButtonItems) ?? [];
+                var index = args.Length > 1 && int.TryParse(args[1], out var parsed) ? parsed : 0;
+                if (index >= items.Length) { result = $"{top.GetType().Name}: {items.Length} buttons"; return; }
+                var item = items[index];
+                if (item.Action is { } action) global::UIKit.UIApplication.SharedApplication.SendAction(action, item.Target, null, null);
+                result = $"{top.GetType().Name}: pressed '{item.Title ?? item.AccessibilityLabel}'";
+            });
+            return Task.FromResult(result);
+        });
         Register("sleep", async args => { await Task.Delay(args.Length > 0 && int.TryParse(args[0], out var ms) ? ms : 500); return "ok"; });
         Register("snap", args => Task.FromResult(Snap(args.Length > 0 ? args[0] : "snap")));
         // "who TYPE": a field path from the page's ViewModel, the shell ViewModel or the singletons to a live TYPE instance.

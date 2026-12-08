@@ -136,6 +136,12 @@ public sealed class MailboxesViewController : UIViewController
     private void RowInvoked(IMenuItem item)
     {
         if (!ShellMenuItemRules.IsInteractive(item) || !ShellMenuItemRules.IsEnabled(item)) return;
+        // In the folder tree an account row only expands or collapses its folders (the shared shell does the same).
+        if (MailboxesRows.IsTreeAccount(item))
+        {
+            item.IsExpanded = !item.IsExpanded;
+            return;
+        }
         // The folder already listed (or the loaded account, whose Inbox is listed): close the drawer over the retained
         // list instead of reloading it, like Mail on iPhone. The shared shell would treat the tap as a no-op.
         if ((ReferenceEquals(item, _shell.SelectedMenuItem) || IsListedInbox(item)) && _shell.ShowRetainedMailContent()) return;
@@ -272,7 +278,9 @@ public sealed class MailboxesViewController : UIViewController
     internal string DebugDescribe()
         => string.Join(" | ", _rows.Rows.Select(row => new string('>', row.Depth) + row.Item switch
         {
+            AccountMenuItem { IsTreeNode: true } tree => $"[account] {tree.AccountName} unread={tree.UnreadItemCount}{(tree.IsExpanded ? " (-)" : " (+)")}{(tree.IsSelected ? " *" : string.Empty)}",
             IAccountMenuItem account => $"[account] {account.HoldingAccounts.FirstOrDefault()?.Name} unread={account.UnreadItemCount}",
+            SeperatorItem => "----",
             IBaseFolderMenuItem folder => $"{folder.FolderName} unread={folder.UnreadItemCount}{(MailboxesRows.HasChildren(folder) ? folder.IsExpanded ? " (-)" : " (+)" : string.Empty)}",
             _ => row.Item.GetType().Name
         }));
@@ -303,6 +311,15 @@ public sealed class MailboxesViewController : UIViewController
             string.Equals(entry.Operation.ToString(), title, StringComparison.OrdinalIgnoreCase));
         if (action is null) return "no action " + title;
         _ = RunAsync(() => mail.PerformFolderOperationAsync(action.Operation, target));
+        return "ok";
+    }
+
+    /// <summary>Taps the Mailboxes row at <paramref name="row"/> (0-based, as <c>mailboxes</c> lists them).</summary>
+    internal string DebugTapRow(int row)
+    {
+        if (row < 0 || row >= _rows.Rows.Count) return $"only {_rows.Rows.Count} rows";
+        if (!(_rows.WillSelectRow(_table, NSIndexPath.FromRowSection(row, 0)) is { })) return "row not selectable";
+        RowInvoked(_rows.Rows[row].Item);
         return "ok";
     }
 

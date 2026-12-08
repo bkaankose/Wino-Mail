@@ -34,6 +34,7 @@ internal sealed class MailboxesRows : UITableViewSource
     private object? _selected;
     private int _rebuildScheduled;
     private bool _disposed;
+    private bool _isTree;
 
     public MailboxesRows(IPictureStorageService? pictures)
     {
@@ -81,12 +82,18 @@ internal sealed class MailboxesRows : UITableViewSource
     /// <summary>True for rows whose children expand in place (groups, More, parent folders, linked-account folder groups).</summary>
     public static bool HasChildren(IMenuItem item) => !AlwaysShowsChildren(item) && ShellMenuItemRules.Children(item).Any(ShellMenuItemRules.IsShown);
 
-    /// <summary>Accounts always show their folders; a combined group only while it is expanded.</summary>
-    private static bool AlwaysShowsChildren(IMenuItem item) => item is IAccountMenuItem and not MergedAccountMenuItem;
+    /// <summary>
+    /// Accounts always show their folders; a combined group only while it is expanded. In the folder tree an account
+    /// shows its fix-issues entry always and its folders only while it is expanded.
+    /// </summary>
+    private static bool AlwaysShowsChildren(IMenuItem item) => item is IAccountMenuItem and not MergedAccountMenuItem and not AccountMenuItem { IsTreeNode: true };
+
+    /// <summary>An account of the folder tree: a tap expands or collapses it and never selects it.</summary>
+    public static bool IsTreeAccount(IMenuItem item) => item is AccountMenuItem { IsTreeNode: true };
 
     /// <summary>Rows that open a folder list (a tap navigates) rather than only toggling their children.</summary>
     public static bool Navigates(IMenuItem item)
-        => ShellMenuItemRules.IsInteractive(item) && ShellMenuItemRules.IsEnabled(item)
+        => ShellMenuItemRules.IsInteractive(item) && ShellMenuItemRules.IsEnabled(item) && !IsTreeAccount(item)
            && (item is IAccountMenuItem || ShellMenuItemRules.SelectsOnInvoked(item));
 
     private void ScheduleRebuild()
@@ -105,6 +112,7 @@ internal sealed class MailboxesRows : UITableViewSource
         _rows.Clear();
         if (_menu is { } menu)
         {
+            _isTree = ContainsTreeAccount(menu.Items);
             Observe(menu.Items);
             Add(menu.Items, 0);
             if (menu.FooterItems is { } footer)
@@ -112,6 +120,7 @@ internal sealed class MailboxesRows : UITableViewSource
                 Observe(footer);
                 Add(footer, 0);
             }
+            if (_rows.Count > 0 && _rows[^1].Item is SeperatorItem) _rows.RemoveAt(_rows.Count - 1);
         }
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -120,12 +129,27 @@ internal sealed class MailboxesRows : UITableViewSource
     {
         foreach (var item in items.ToArray())
         {
-            if (item is SeperatorItem or NewMailMenuItem || !ShellMenuItemRules.IsShown(item) || Kind(item) is null) continue;
+            if (item is SeperatorItem)
+            {
+                // The folder tree separates the virtual folders from the accounts; a separator never leads or doubles.
+                // One account at a time keeps the phone list without separators, as before the tree.
+                if (_isTree && _rows.Count > 0 && _rows[^1].Item is not SeperatorItem) _rows.Add((item, depth));
+                continue;
+            }
+            if (item is NewMailMenuItem || !ShellMenuItemRules.IsShown(item) || Kind(item) is null) continue;
             _rows.Add((item, depth));
             if (item is INotifyPropertyChanged notifying)
             {
                 notifying.PropertyChanged += ItemChanged;
                 _observedItems.Add(notifying);
+            }
+            if (item is AccountMenuItem { IsTreeNode: true } treeAccount)
+            {
+                Observe(treeAccount.SubMenuItems);
+                Observe(treeAccount.TreeItems);
+                Add(treeAccount.SubMenuItems, depth + 1);
+                if (treeAccount.IsExpanded) Add(treeAccount.TreeItems, depth + 1);
+                continue;
             }
             var children = ShellMenuItemRules.Children(item);
             Observe(children);
@@ -133,6 +157,14 @@ internal sealed class MailboxesRows : UITableViewSource
             if (AlwaysShowsChildren(item) || item.IsExpanded) Add(children, item is AccountGroupMenuItem ? depth : depth + 1);
         }
     }
+
+    private static bool ContainsTreeAccount(IEnumerable<IMenuItem> items) => items.ToArray().Any(item => item switch
+    {
+        AccountMenuItem account => account.IsTreeNode,
+        MergedAccountMenuItem merged => ContainsTreeAccount(merged.SubMenuItems),
+        AccountGroupMenuItem group => ContainsTreeAccount(group.SubMenuItems),
+        _ => false
+    });
 
     private void Observe(IEnumerable<IMenuItem> collection)
     {
@@ -155,7 +187,7 @@ internal sealed class MailboxesRows : UITableViewSource
 
     private static WinoShellRowKind? Kind(IMenuItem item) => item switch
     {
-        ShellSectionHeaderMenuItem => WinoShellRowKind.Header,
+        ShellSectionHeaderMenuItem or SeperatorItem => WinoShellRowKind.Header,
         AccountGroupMenuItem or MergedAccountMenuItem => WinoShellRowKind.Folder,
         IAccountMenuItem => WinoShellRowKind.Account,
         IBaseFolderMenuItem or MergedAccountMoreFolderMenuItem => WinoShellRowKind.Folder,
@@ -165,7 +197,11 @@ internal sealed class MailboxesRows : UITableViewSource
     public override nint RowsInSection(UITableView tableview, nint section) => _rows.Count;
 
     public override nfloat GetHeightForRow(UITableView tableView, NSIndexPath indexPath)
-        => (nfloat)WinoShellRowCell.HeightFor(ItemAt(indexPath) is { } item ? Kind(item) ?? WinoShellRowKind.Folder : WinoShellRowKind.Folder);
+        => ItemAt(indexPath) is SeperatorItem
+            ? SeparatorHeight
+            : (nfloat)WinoShellRowCell.HeightFor(ItemAt(indexPath) is { } item ? Kind(item) ?? WinoShellRowKind.Folder : WinoShellRowKind.Folder);
+
+    private const float SeparatorHeight = 13;
 
     public override UITableViewCell GetCell(UITableView tableView, NSIndexPath indexPath)
     {
@@ -176,6 +212,9 @@ internal sealed class MailboxesRows : UITableViewSource
         {
             case ShellSectionHeaderMenuItem header:
                 cell.ConfigureHeader(header.Title);
+                break;
+            case SeperatorItem:
+                cell.ConfigureSeparator();
                 break;
             case AccountGroupMenuItem accountGroup:
                 cell.ConfigureGroup(accountGroup.IconGlyph, accountGroup.Name, accountGroup.IsUnreadCountVisible ? accountGroup.UnreadItemCount : 0,
@@ -192,6 +231,7 @@ internal sealed class MailboxesRows : UITableViewSource
                     : MailAccountIconInfoFactory.Create(account.Account, _pictures);
                 cell.ConfigureAccount(icon, account.AccountName, account.AccountAddress, account.UnreadItemCount);
                 cell.SetSync(account.IsSynchronizationInProgress, account.IsProgressIndeterminate, account.SynchronizationProgressValue);
+                if (account.IsTreeNode) cell.SetDisclosure(account.TreeItems.Any(ShellMenuItemRules.IsShown) ? account.IsExpanded : null);
                 break;
             case MergedAccountMoreFolderMenuItem more:
                 // A linked account's More group expands in place like a single account's More folder.
@@ -209,9 +249,9 @@ internal sealed class MailboxesRows : UITableViewSource
                 break;
         }
         // After Configure*, which resets the row: interaction follows the shared rules.
-        cell.Highlightable = ShellMenuItemRules.IsHighlightable(item) && item is not ShellSectionHeaderMenuItem;
+        cell.Highlightable = ShellMenuItemRules.IsHighlightable(item) && item is not (ShellSectionHeaderMenuItem or SeperatorItem);
         cell.ShowsIndicator = ShellMenuItemRules.ShowsIndicator(item);
-        if (HasChildren(item) && item is not (AccountGroupMenuItem or MergedAccountMenuItem))
+        if (HasChildren(item) && item is not (AccountGroupMenuItem or MergedAccountMenuItem) && !IsTreeAccount(item))
             cell.AccessibilityValue = string.Join(", ", new[] { cell.AccessibilityValue, item.IsExpanded ? Translator.Accessibility_MailThreadExpanded : Translator.Accessibility_MailThreadCollapsed }
                 .Where(static part => !string.IsNullOrEmpty(part)));
         return cell;

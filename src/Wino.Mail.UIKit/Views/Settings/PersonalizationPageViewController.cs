@@ -56,10 +56,28 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
         foreach (var option in vm.AppModeOptions)
             Bind.Bind(option, nameof(option.IsShown), s => s.IsShown, _ => modes.Value = AppModesCount());
         modes.Value = AppModesCount();
-        AddSection(Translator.Mobile_Personalization_Navigation, null,
+        // The page skips the ViewModel's initialization (class remarks), so the compact switch follows the preference here.
+        Bind.Bind(p, nameof(p.MailFolderNavigationStyle), s => (int)s.MailFolderNavigationStyle, index => vm.SelectedFolderNavigationStyleIndex = index);
+        var folderNavigation = Bind.ChoiceRow(p, Translator.SettingsFolderNavigation_Title,
+            new[] { Translator.SettingsFolderNavigation_OneAccount, Translator.SettingsFolderNavigation_Tree },
+            nameof(p.MailFolderNavigationStyle), s => (int)s.MailFolderNavigationStyle,
+            (s, v) =>
+            {
+                if (!Enum.IsDefined(typeof(MailFolderNavigationStyle), v)) return;
+                s.MailFolderNavigationStyle = (MailFolderNavigationStyle)v;
+            });
+        // The tree always uses compact account rows: the switch shows on, disabled, with the reason as its second line.
+        var compact = Bind.SwitchRow(vm, Translator.SettingsCompactAccountMenuItem_Title, nameof(vm.IsCompactAccountMenuOn),
+            s => s.IsCompactAccountMenuOn, (s, v) => s.IsCompactAccountMenuOn = v);
+        Bind.Bind(vm, nameof(vm.IsCompactAccountMenuToggleEnabled), s => s.IsCompactAccountMenuToggleEnabled, enabled =>
+        {
+            compact.IsRowEnabled = enabled;
+            compact.Subtitle = enabled ? null : Translator.SettingsCompactAccountMenuItem_TreeReason;
+        });
+        AddSection(Translator.Mobile_Personalization_Navigation, Translator.SettingsFolderNavigation_Description,
             modes,
-            Bind.SwitchRow(p, Translator.SettingsCompactAccountMenuItem_Title, nameof(p.IsCompactAccountMenuItemEnabled),
-                s => s.IsCompactAccountMenuItemEnabled, (s, v) => s.IsCompactAccountMenuItemEnabled = v),
+            folderNavigation,
+            compact,
             Bind.SwitchRow(p, Translator.Mobile_Personalization_HideWinoAccount, nameof(p.IsWinoAccountButtonHidden),
                 s => s.IsWinoAccountButtonHidden, (s, v) => s.IsWinoAccountButtonHidden = v));
     }

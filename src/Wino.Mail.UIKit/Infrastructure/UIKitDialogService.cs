@@ -70,9 +70,22 @@ public sealed partial class UIKitDialogService(IDispatcher dispatcher, IUIKitShe
                 alert.AddAction(UIAlertAction.Create(cancel, UIAlertActionStyle.Cancel, _ => { completed?.Invoke(alert); completion.TrySetResult(-1); }));
             if (alert.Actions is { Length: > 0 } actions) alert.PreferredAction = actions[0];
             configure?.Invoke(alert);
+#if DEBUG
+            DebugPendingAlert = (alert, chosen =>
+            {
+                alert.DismissViewController(true, null);
+                completed?.Invoke(alert);
+                completion.TrySetResult(chosen);
+            });
+#endif
             presenter.PresentViewController(alert, true, null);
             return completion.Task;
         }, -1);
+
+#if DEBUG
+    /// <summary>The last alert and how to answer it (bridge command <c>alert N</c>, -1 for Cancel).</summary>
+    internal static (UIAlertController Alert, Action<int> Answer)? DebugPendingAlert { get; private set; }
+#endif
 
     #endregion
 
