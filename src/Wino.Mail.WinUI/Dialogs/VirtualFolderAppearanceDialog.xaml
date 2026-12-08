@@ -100,16 +100,14 @@
                         Click="ResetTextColorClicked"
                         Content="{x:Bind domain:Translator.Buttons_Reset, Mode=OneTime}" />
                 </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <GridView
-                        x:Name="TextColorGrid"
-                        AutomationProperties.AutomationId="VirtualFolderAppearanceTextColorGrid"
-                        AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderAppearance_TextColor, Mode=OneTime}"
-                        ItemTemplate="{StaticResource AppearanceSwatchTemplate}"
-                        ItemsSource="{x:Bind TextSwatches, Mode=OneTime}"
-                        SelectionChanged="TextColorSelectionChanged"
-                        SelectionMode="Single" />
-                </StackPanel>
+                <GridView
+                    x:Name="TextColorGrid"
+                    AutomationProperties.AutomationId="VirtualFolderAppearanceTextColorGrid"
+                    AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderAppearance_TextColor, Mode=OneTime}"
+                    ItemTemplate="{StaticResource AppearanceSwatchTemplate}"
+                    ItemsSource="{x:Bind TextSwatches, Mode=OneTime}"
+                    SelectionChanged="TextColorSelectionChanged"
+                    SelectionMode="Single" />
                 <Button
                     AutomationProperties.AutomationId="VirtualFolderAppearanceMoreTextColors"
                     AutomationProperties.Name="{x:Bind MoreTextColorsName, Mode=OneTime}"
