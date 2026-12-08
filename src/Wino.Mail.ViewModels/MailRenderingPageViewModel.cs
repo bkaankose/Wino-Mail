@@ -80,12 +80,11 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     private MimeMessageInformation initializedMimeMessageInformation = null;
 
     public IMailPrintPresenter PrintPresenter { get; set; }
-    public Func<string, Task> RenderHtmlAsyncFunc { get; set; }
     public Func<Task> ClearRenderedHtmlAsyncFunc { get; set; }
 
     /// <summary>
-    /// Set by a head whose reader renders MIME itself. While it is set, <see cref="RenderHtmlAsyncFunc"/> and
-    /// <see cref="ClearRenderedHtmlAsyncFunc"/> are not called and no HTML is prepared for the message.
+    /// The head's reader, which renders the message from its MIME. Every head sets it; without one nothing is rendered.
+    /// While it is set, <see cref="ClearRenderedHtmlAsyncFunc"/> is not called.
     /// </summary>
     public IMailMessageReader? MessageReader { get; set; }
 
@@ -975,11 +974,6 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
             // Use the received date from MailCopy if available, otherwise fall back to the sent date from MIME message
             CreationDate = initializedMailItemViewModel?.MailCopy.CreationDate ?? message.Date.UtcDateTime;
-
-            if (messageReader != null)
-                return;
-
-            ApplyRenderModel(_mimeFileService.GetMailRenderModel(message, messagePath, renderingOptions), readerParts, decision, isJunk, transientMode.HasValue);
         });
 
         if (messageReader != null)
@@ -1003,14 +997,6 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
                 ApplyRenderModel(readerModel, readerParts, decision, isJunk, transientMode.HasValue);
             }).ConfigureAwait(false);
-
-            return;
-        }
-
-        if (RenderHtmlAsyncFunc != null)
-        {
-            await ExecuteUIThreadAsync(() => RenderHtmlAsyncFunc(CurrentRenderModel.RenderHtml))
-                .ConfigureAwait(false);
         }
     }
 

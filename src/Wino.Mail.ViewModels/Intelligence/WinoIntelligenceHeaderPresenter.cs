@@ -58,6 +58,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     private MailContentProjection? _inferenceProjection;
     private IReadOnlyDictionary<string, string>? _translationMap;
     private string? _translationMapLanguagePair;
+    private string? _translationLanguage;
     private MailItemViewModel? _currentMailItem;
     private WinoIntelligenceContext? _intelligenceContext;
     private WinoIntelligenceSnapshot? _intelligenceSnapshot;
@@ -261,10 +262,10 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         _currentRenderedHtml = html ?? string.Empty;
         var canProject = MailContentProjectorExtensions.CanProjectRenderedHtml(_currentRenderedHtml);
         _translationProjection = canProject
-            ? _contentProjector.ProjectRenderedHtml(_currentRenderedHtml, MailContentProjectionProfile.Translation)
+            ? _contentProjector.Project(_currentRenderedHtml, MailContentProjectionProfile.Translation)
             : null;
         _inferenceProjection = canProject
-            ? _contentProjector.ProjectRenderedHtml(_currentRenderedHtml, MailContentProjectionProfile.Inference).Projection
+            ? _contentProjector.Project(_currentRenderedHtml, MailContentProjectionProfile.Inference).Projection
             : null;
         _translationMap = null;
         IsShowingTranslation = false;
@@ -298,7 +299,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     /// <summary>Returns the translated body while a translation is shown, otherwise <paramref name="html"/>.</summary>
     public string ResolveActiveHtml(string html)
         => IsShowingTranslation && _translationProjection is not null && _translationMap is not null
-            ? _translationProjection.ApplyTranslations(_translationMap)
+            ? _translationProjection.ApplyTranslations(_translationMap, _translationLanguage)
             : html;
 
     /// <summary>Loads the coordinator snapshot of the current context again.</summary>
@@ -657,6 +658,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
             throw new InvalidOperationException("Translation response was empty.");
         _translationMap = result.Value.Translations.ToDictionary(x => x.Id, x => x.Text, StringComparer.Ordinal);
         _translationMapLanguagePair = languagePair;
+        _translationLanguage = targetLanguage;
         IsShowingTranslation = true;
         HasTranslationResult = true;
         IsTranslationApplied = true;

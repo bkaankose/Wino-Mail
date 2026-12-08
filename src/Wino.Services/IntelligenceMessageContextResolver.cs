@@ -8,6 +8,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.SemanticIndexing;
+using Wino.Services.Extensions;
 using Wino.Services.Interfaces;
 using MailBodyLocator = Wino.Core.Domain.Models.Intelligence.MailBodyLocator;
 using Wino.Mail.Contracts.Content;
@@ -356,8 +357,7 @@ public sealed class IntelligenceMessageContextResolver(
             message.From.Mailboxes.Select(x => new MailAddress(x.Address, x.Name)).ToArray(),
             message.To.Mailboxes.Select(x => x.Address).Where(x => !string.IsNullOrWhiteSpace(x)).ToArray(),
             message.Cc.Mailboxes.Select(x => x.Address).Where(x => !string.IsNullOrWhiteSpace(x)).ToArray(),
-            message.BodyParts.OfType<MimeKit.MimePart>()
-                .Where(static part => part.IsAttachment)
+            message.GetMailAttachments()
                 .Select(static part => new SemanticMailAttachment(
                     part.FileName ?? string.Empty,
                     part.ContentType.MimeType ?? string.Empty))

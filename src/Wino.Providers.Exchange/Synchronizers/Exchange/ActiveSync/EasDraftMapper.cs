@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Linq;
 using MimeKit;
+using Wino.Tuval.Mime.Structure;
 
 namespace Wino.Providers.Exchange.Synchronizers.Exchange.ActiveSync;
 
@@ -135,23 +136,19 @@ internal static class EasDraftMapper
     internal static List<EasDraftAttachment> Attachments(MimeMessage message)
     {
         var result = new List<EasDraftAttachment>();
-        foreach (var entity in message.BodyParts)
+        foreach (var attachment in MimeAttachments.Enumerate(message).Parts)
         {
-            if (IsBodyText(entity))
-                continue;
-
             using var content = new MemoryStream();
-            if (entity is MessagePart attachedMessage)
+            if (attachment.Entity is MessagePart attachedMessage)
             {
                 attachedMessage.Message?.WriteTo(content);
-                var name = entity.ContentDisposition?.FileName ?? (attachedMessage.Message?.Subject is { Length: > 0 } subject ? subject + ".eml" : "message.eml");
-                result.Add(new EasDraftAttachment(content.ToArray(), name, "message/rfc822", entity.ContentId, !entity.IsAttachment, isMessage: true));
+                result.Add(new EasDraftAttachment(content.ToArray(), attachment.FileName, "message/rfc822", attachedMessage.ContentId, attachment.IsInline, isMessage: true));
             }
-            else if (entity is MimePart part)
+            else if (attachment.Entity is MimePart part)
             {
                 part.Content?.DecodeTo(content);
-                result.Add(new EasDraftAttachment(content.ToArray(), part.FileName ?? part.ContentId ?? "attachment", part.ContentType.MimeType, entity.ContentId,
-                    !entity.IsAttachment, isMessage: false));
+                result.Add(new EasDraftAttachment(content.ToArray(), part.FileName ?? part.ContentId ?? "attachment", part.ContentType.MimeType, part.ContentId,
+                    attachment.IsInline, isMessage: false));
             }
         }
         return result;
@@ -159,9 +156,6 @@ internal static class EasDraftMapper
 
     /// <summary>A ClientId for the attachment at <paramref name="index"/> of one Change.</summary>
     internal static string AttachmentClientId(int index) => index.ToString(CultureInfo.InvariantCulture);
-
-    private static bool IsBodyText(MimeEntity entity)
-        => entity is TextPart text && !text.IsAttachment && string.IsNullOrEmpty(text.FileName) && (text.IsHtml || text.IsPlain);
 
     // Exchange rejects attachment content sent as an inline string (status 102); it must be opaque data.
     internal static XElement Opaque(XName name, byte[] bytes) => new(name, new XAttribute(EasWbxml.Opaque, "base64"), Convert.ToBase64String(bytes));

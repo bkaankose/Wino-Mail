@@ -1,18 +1,15 @@
 using System.Linq;
 using MimeKit;
+using Wino.Services.Interfaces;
 using Wino.Tuval.Extraction;
 using Wino.Tuval.Mime;
-using Wino.Services.Interfaces;
 using DomainUnsubscribeInfo = Wino.Core.Domain.Models.Reader.UnsubscribeInfo;
 using DomainUnsubscribeMethod = Wino.Core.Domain.Enums.UnsubscribeMethod;
 using DomainUnsubscribeOption = Wino.Core.Domain.Models.Reader.UnsubscribeOption;
 
-namespace Wino.Mail.Rendering;
+namespace Wino.Services;
 
-/// <summary>
-/// Unsubscribe information from the mail engine, for code that has a message but no reader (the assistant).
-/// </summary>
-public sealed class EngineUnsubscribeReader : IMailUnsubscribeReader
+public sealed class MailUnsubscribeReader : IMailUnsubscribeReader
 {
     public DomainUnsubscribeInfo? Read(MimeMessage message)
     {

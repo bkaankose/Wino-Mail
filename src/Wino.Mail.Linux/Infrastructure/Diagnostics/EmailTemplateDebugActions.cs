@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Linux.Views.Settings;
+using Wino.Services.Extensions;
 
 namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 
@@ -37,7 +38,7 @@ internal static class EmailTemplateDebugActions
                 {
                     var text = new StringBuilder();
                     foreach (var template in await provider.GetRequiredService<IEmailTemplateService>().GetEmailTemplatesAsync())
-                        text.AppendLine($"{template.Id} | {template.Name} | {template.Subject} | {template.HtmlContent?.Length ?? 0} | {HtmlPreviewText.From(template.HtmlContent)}");
+                        text.AppendLine($"{template.Id} | {template.Name} | {template.Subject} | {template.HtmlContent?.Length ?? 0} | {MailHtmlText.ToPreviewText(template.HtmlContent)}");
                     DebugActions.WriteText(Argument(arguments, 1), text.ToString());
                     break;
                 }

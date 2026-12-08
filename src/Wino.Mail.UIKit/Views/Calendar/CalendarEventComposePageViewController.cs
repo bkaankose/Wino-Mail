@@ -21,6 +21,7 @@ using Wino.Presentation.Bindings;
 using Wino.Presentation.UIKit;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.Calendar.Data;
+using Wino.Services.Extensions;
 
 namespace Wino.Mail.UIKit.Views.Calendar;
 
@@ -714,7 +715,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
             Font = WinoStyle.Body,
             AdjustsFontForContentSizeCategory = true,
             BackgroundColor = UIColor.Clear,
-            Text = StripHtml(_originalNotesHtml),
+            Text = MailHtmlText.ToReadableText(_originalNotesHtml),
             TranslatesAutoresizingMaskIntoConstraints = false
         };
         WinoLayout.Fill(text, _notesHost, 0, 12, 8, 12);
@@ -756,13 +757,6 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         _darkEditor = dark;
         UpdateThemeButton();
         Observe(editor.SetThemeAsync(dark));
-    }
-
-    private static string StripHtml(string html)
-    {
-        var text = System.Text.RegularExpressions.Regex.Replace(html, "<br\\s*/?>|</p>|</div>", "\n", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        text = System.Text.RegularExpressions.Regex.Replace(text, "<[^>]+>", string.Empty);
-        return System.Net.WebUtility.HtmlDecode(text).Trim();
     }
 
     // ---- Calendar, time zone and option menus ----

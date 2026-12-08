@@ -56,15 +56,8 @@ public interface IMimeFileService
     Task<bool> IsMimeExistAsync(Guid accountId, Guid fileId);
 
     /// <summary>
-    /// Creates HtmlPreviewVisitor for the given MimeMessage.
-    /// </summary>
-    /// <param name="message">Mime</param>
-    /// <param name="mimeLocalPath">File path that mime is located to load resources.</param>
-    HtmlPreviewVisitor CreateHTMLPreviewVisitor(MimeMessage message, string mimeLocalPath);
-
-    /// <summary>
-    /// Creates the S/MIME context that <see cref="CreateHTMLPreviewVisitor"/> decrypts and verifies with, for a
-    /// reader that parses the message itself. The caller disposes each context it creates.
+    /// Creates the S/MIME context the readers, reply quotes and forwarded attachments decrypt and verify with. The
+    /// caller disposes each context it creates.
     /// </summary>
     Func<SecureMimeContext> SecureMimeContextFactory { get; }
 
@@ -86,14 +79,6 @@ public interface IMimeFileService
     /// Saves summary text for the given mime resource.
     /// </summary>
     Task SaveSummaryTextAsync(Guid accountId, Guid fileId, string cacheKey, string summary, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Prepares the final model containing rendering details.
-    /// </summary>
-    /// <param name="message">Message to render.</param>
-    /// <param name="mimeLocalPath">File path that physical MimeMessage is located.</param>
-    /// <param name="options">Rendering options</param>
-    MailRenderModel GetMailRenderModel(MimeMessage message, string mimeLocalPath, MailRenderingOptions options = null);
 
     /// <summary>
     /// Deletes every file in the mime cache for the given account.

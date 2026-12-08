@@ -16,7 +16,6 @@
 	<ItemGroup>
 		<PackageReference Include="CommunityToolkit.Diagnostics" />
 		<PackageReference Include="CommunityToolkit.Mvvm" />
-		<PackageReference Include="HtmlAgilityPack" />
 		<PackageReference Include="Konscious.Security.Cryptography.Argon2" />
 		<PackageReference Include="MailKit" />
 		<PackageReference Include="MimeKit" />
@@ -42,5 +41,5 @@
 		<EmbeddedResource Include="Security\Keys\intelligence-public.pem" />
 		<EmbeddedResource Include="Configuration\known-imap-providers.json" />
 	</ItemGroup>
-	<Import Project="..\..\build\Wino.Tuval.Mime.props" />
+	<Import Project="..\..\build\Wino.Tuval.Content.props" />
 </Project>

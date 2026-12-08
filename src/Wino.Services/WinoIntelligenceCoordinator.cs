@@ -131,7 +131,7 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
 
             var language = ResolveSummaryLanguage();
             var inference = context.InferenceProjection ??
-                            _contentProjector.ProjectRenderedHtml(context.Html, MailContentProjectionProfile.Inference).Projection;
+                            _contentProjector.Project(context.Html, MailContentProjectionProfile.Inference).Projection;
             var cachedSummary = access.HasIntelligenceConsent
                 ? await _mimeFileService.GetSummaryTextAsync(
                     context.LocalAccountId,
@@ -197,7 +197,7 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
                 throw new InvalidOperationException(WinoAccountApiErrorTranslator.IntelligenceConsentRequiredCode);
             var language = ResolveSummaryLanguage();
             var projection = context.InferenceProjection ??
-                             _contentProjector.ProjectRenderedHtml(context.Html, MailContentProjectionProfile.Inference).Projection;
+                             _contentProjector.Project(context.Html, MailContentProjectionProfile.Inference).Projection;
             var cacheKey = CreateSummaryCacheKey(projection, language);
             var cached = await _mimeFileService.GetSummaryTextAsync(context.LocalAccountId, context.FileId, cacheKey, token).ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(cached))
@@ -223,7 +223,7 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
             if (!snapshot.IsTranslateAvailable)
                 throw new InvalidOperationException(WinoAccountApiErrorTranslator.IntelligenceConsentRequiredCode);
             var projection = context.TranslationProjection ??
-                             _contentProjector.ProjectRenderedHtml(context.Html, MailContentProjectionProfile.Translation).Projection;
+                             _contentProjector.Project(context.Html, MailContentProjectionProfile.Translation).Projection;
             var cacheKey = CreateTranslationCacheKey(projection, sourceLanguage, targetLanguage);
             var cached = await _mimeFileService.GetTranslationMapJsonAsync(context.LocalAccountId, context.FileId, cacheKey, token).ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(cached))
@@ -405,9 +405,6 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
             linked.Dispose();
         }
     }
-
-    private static MailContentProcessor CreateProcessor()
-        => new(new HtmlContentSanitizer());
 
     private static string RequireSummary(ApiEnvelope<AiSummaryResultDto> response, string fallback)
         => response.IsSuccess && response.Result is not null && !string.IsNullOrWhiteSpace(response.Result.Text)

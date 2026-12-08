@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Wino.Editor;
 using Wino.Tuval.Editing;
+using Wino.Tuval.Mime;
 using Wino.Tuval.Platform;
 
 namespace Wino.Mail.Rendering;
@@ -18,7 +19,7 @@ internal static class EngineEditorImages
     /// </summary>
     public static ImageArgs? Create(EditorImageInfo image, IImageCodec codec)
     {
-        if (EngineEditorHtml.TryReadDataImage(image.Data, out _, out var bytes))
+        if (OutgoingHtml.TryReadDataImage(image.Data, out _, out var bytes))
             return Create(bytes, image.Name, codec);
 
         try

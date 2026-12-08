@@ -27,9 +27,6 @@ public static partial class VerificationCodeExtractor
         RegexOptions.CultureInvariant)]
     private static partial Regex CandidateRegex();
 
-    [GeneratedRegex(@"<[^>]+>", RegexOptions.CultureInvariant)]
-    private static partial Regex HtmlTagRegex();
-
     /// <summary>The code, or null when the body does not state one near a code keyword.</summary>
     public static string? TryExtract(string? body)
     {
@@ -59,10 +56,6 @@ public static partial class VerificationCodeExtractor
 
         return null;
     }
-
-    /// <summary>Plain text for a body that may only exist as HTML.</summary>
-    public static string ToPlainText(string? html)
-        => string.IsNullOrWhiteSpace(html) ? string.Empty : HtmlTagRegex().Replace(html, " ");
 
     private static string Window(string body, int start, int length)
         => length <= 0 ? string.Empty : body.Substring(start, length);

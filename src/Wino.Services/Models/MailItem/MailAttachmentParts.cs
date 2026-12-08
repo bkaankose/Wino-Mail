@@ -19,7 +19,9 @@ public sealed record MailAttachmentPartList(List<MailAttachmentPart> Parts, bool
 /// </summary>
 public static class MailAttachmentParts
 {
-    public const int ParserVersion = MimeAttachments.RulesVersion;
+    // Pinned on purpose instead of following MimeAttachments.RulesVersion: a new version makes the person hub index every
+    // stored message again, and rule changes apply to new or opened mail only (no backfill, see docs/decisions.md).
+    public const int ParserVersion = 1;
     public const int IncompleteParserVersion = 0;
 
     private const string FallbackFileName = "attachment.bin";

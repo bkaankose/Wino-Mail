@@ -21,6 +21,7 @@ using Wino.Mail.ViewModels.Activation;
 using Wino.Mail.ViewModels.Data;
 using Wino.Core.Domain.Messaging.Client.Mails;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Services.Extensions;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
 
@@ -485,7 +486,7 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
         }
 
         return VerificationCodeExtractor.TryExtract(message.TextBody)
-            ?? VerificationCodeExtractor.TryExtract(VerificationCodeExtractor.ToPlainText(message.HtmlBody))
+            ?? VerificationCodeExtractor.TryExtract(MailHtmlText.ToReadableText(message.HtmlBody))
             ?? VerificationCodeExtractor.TryExtract(message.Subject);
     }
 

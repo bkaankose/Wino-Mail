@@ -35,6 +35,7 @@ using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Extensions;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
+using Wino.Tuval.Mime;
 
 namespace Wino.Mail.ViewModels;
 
@@ -744,7 +745,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         CurrentMailDraftItem.FromName = CurrentMimeMessage.From.Mailboxes.FirstOrDefault()?.Name
             ?? SelectedAlias.AliasSenderName
             ?? ComposingAccount?.SenderName;
-        CurrentMailDraftItem.HasAttachments = CurrentMimeMessage.Attachments.Any();
+        CurrentMailDraftItem.HasAttachments = CurrentMimeMessage.HasMailAttachments();
     }
 
     private async Task SaveAttachmentsAsync()
@@ -783,9 +784,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             bodyBuilder.LinkedResources.Clear();
             await bodyWriter.ApplyAsync(bodyBuilder, CancellationToken.None);
         }
-        else if (GetHTMLBodyFunction != null)
+        else if (GetHTMLBodyFunction != null && await GetHTMLBodyFunction() is { Length: > 0 } html)
         {
-            bodyBuilder.SetHtmlBody(await GetHTMLBodyFunction());
+            OutgoingMimeBuilder.ApplyHtml(bodyBuilder, html);
         }
 
         CurrentMimeMessage.Body = bodyBuilder.ToMessageBody();
@@ -1201,7 +1202,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         var mimeFilePath = mimeMessageInformation.Path;
 
         var renderDraftAsync = RenderDraftAsyncFunc;
-        var renderModel = renderDraftAsync == null ? _mimeFileService.GetMailRenderModel(replyingMime, mimeFilePath) : null;
+        var draftHtml = renderDraftAsync == null
+            ? MimeBodyHtml.Read(replyingMime, new MimeBodyHtmlOptions { SecureMimeContextFactory = _mimeFileService.SecureMimeContextFactory, SelfContained = true }).Html
+            : null;
         var shouldBlockRemoteContent = await ShouldBlockRemoteContentAsync(replyingMime).ConfigureAwait(false);
         var toItems = await ResolveAddressInfoAsync(replyingMime.To).ConfigureAwait(false);
         var ccItems = await ResolveAddressInfoAsync(replyingMime.Cc).ConfigureAwait(false);
@@ -1242,9 +1245,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             await ExecuteUIThreadAsync(() => renderDraftAsync(request))
                 .ConfigureAwait(false);
         }
-        else if (renderModel != null && RenderHtmlBodyAsyncFunc != null)
+        else if (draftHtml != null && RenderHtmlBodyAsyncFunc != null)
         {
-            await ExecuteUIThreadAsync(() => RenderHtmlBodyAsyncFunc(renderModel.RenderHtml))
+            await ExecuteUIThreadAsync(() => RenderHtmlBodyAsyncFunc(draftHtml))
                 .ConfigureAwait(false);
         }
     }
@@ -1275,14 +1278,11 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
         IncludedAttachments.Clear();
 
-        foreach (var attachment in CurrentMimeMessage.Attachments)
+        foreach (var attachmentPart in CurrentMimeMessage.GetMailAttachments(_mimeFileService.SecureMimeContextFactory))
         {
-            if (attachment.IsAttachment && attachment is MimePart attachmentPart)
-            {
-                var attachmentViewModel = new MailAttachmentViewModel(attachmentPart);
-                IncludedAttachments.Add(attachmentViewModel);
-                BeginAttachmentInspection(attachmentViewModel, AttachmentFileOrigin.Local);
-            }
+            var attachmentViewModel = new MailAttachmentViewModel(attachmentPart);
+            IncludedAttachments.Add(attachmentViewModel);
+            BeginAttachmentInspection(attachmentViewModel, AttachmentFileOrigin.Local);
         }
     }
 

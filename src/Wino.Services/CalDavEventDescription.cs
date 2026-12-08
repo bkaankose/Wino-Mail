@@ -30,7 +30,7 @@ public static partial class CalDavEventDescription
         if (!HtmlTagRegex().IsMatch(description))
             return (description.Trim(), null);
 
-        var text = HtmlAgilityPackExtensions.GetAccessibleText(description);
+        var text = MailHtmlText.ToReadableText(description);
         return string.IsNullOrWhiteSpace(text) ? (null, null) : (text, description.Trim());
     }
 

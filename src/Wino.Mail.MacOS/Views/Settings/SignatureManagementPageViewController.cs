@@ -1,5 +1,3 @@
-using System.Net;
-using System.Text.RegularExpressions;
 using AppKit;
 using CoreGraphics;
 using Wino.Core.Domain;
@@ -12,6 +10,7 @@ using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.AppKit;
 using Wino.Presentation.Bindings;
+using Wino.Services.Extensions;
 
 namespace Wino.Mail.MacOS.Views.Settings;
 
@@ -249,31 +248,8 @@ public sealed partial class SignatureManagementPageViewController(SignatureManag
         return card;
     }
 
-    /// <summary>The signature's text on one line: block breaks become " · ", markup and entities are removed.</summary>
     internal static string Preview(string? html)
-    {
-        if (string.IsNullOrWhiteSpace(html)) return string.Empty;
-        var text = HiddenBlocks().Replace(html, string.Empty);
-        text = BlockBreaks().Replace(text, "\n");
-        text = Tags().Replace(text, string.Empty);
-        text = WebUtility.HtmlDecode(text).Replace(' ', ' ');
-        var lines = text.Split('\n')
-            .Select(line => Whitespace().Replace(line, " ").Trim())
-            .Where(line => line.Length > 0);
-        return string.Join(" · ", lines);
-    }
-
-    [GeneratedRegex(@"<(style|script|head)[^>]*>.*?</\1\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
-    private static partial Regex HiddenBlocks();
-
-    [GeneratedRegex(@"<br\s*/?>|</(p|div|li|tr|h[1-6]|blockquote|table)\s*>", RegexOptions.IgnoreCase)]
-    private static partial Regex BlockBreaks();
-
-    [GeneratedRegex(@"<[^>]+>")]
-    private static partial Regex Tags();
-
-    [GeneratedRegex(@"\s+")]
-    private static partial Regex Whitespace();
+        => string.Join(" · ", MailHtmlText.ToReadableText(html).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
     /// <summary>A card-fill rounded rectangle with a dashed hairline border (the empty state).</summary>
     private sealed class DashedCardView : NSView

@@ -1,10 +1,10 @@
 #nullable enable
-using System;
 using Wino.Mail.Contracts.Content;
 
 namespace Wino.Services.ContentProcessing;
 
 public interface IMailContentProjector
 {
-    MailContentProjectionResult Project(string html, MailContentProjectionProfile profile, int maxInputCharacters = 1000000);
+    /// <summary>Throws <see cref="System.ArgumentOutOfRangeException"/> when the HTML is too large to project.</summary>
+    MailContentProjectionResult Project(string html, MailContentProjectionProfile profile);
 }

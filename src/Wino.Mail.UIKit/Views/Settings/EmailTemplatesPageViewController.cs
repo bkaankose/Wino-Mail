@@ -1,5 +1,3 @@
-using System.Net;
-using System.Text.RegularExpressions;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
@@ -80,30 +78,4 @@ public sealed partial class EmailTemplatesPageViewController(
         _templates.Hidden = templates.Count == 0;
         if (_emptyIntro is not null) _emptyIntro.Hidden = !_loaded || templates.Count > 0;
     }
-
-    /// <summary>The template's text on one line: block breaks become spaces, markup and entities are removed.</summary>
-    internal static string Preview(string? html)
-    {
-        if (string.IsNullOrWhiteSpace(html)) return string.Empty;
-        var text = HiddenBlocks().Replace(html, string.Empty);
-        text = BlockBreaks().Replace(text, "\n");
-        text = Tags().Replace(text, string.Empty);
-        text = WebUtility.HtmlDecode(text).Replace(' ', ' ');
-        var lines = text.Split('\n')
-            .Select(line => Whitespace().Replace(line, " ").Trim())
-            .Where(line => line.Length > 0);
-        return string.Join(" ", lines);
-    }
-
-    [GeneratedRegex(@"<(style|script|head)[^>]*>.*?</\1\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
-    private static partial Regex HiddenBlocks();
-
-    [GeneratedRegex(@"<br\s*/?>|</(p|div|li|tr|h[1-6]|blockquote|table)\s*>", RegexOptions.IgnoreCase)]
-    private static partial Regex BlockBreaks();
-
-    [GeneratedRegex(@"<[^>]+>")]
-    private static partial Regex Tags();
-
-    [GeneratedRegex(@"\s+")]
-    private static partial Regex Whitespace();
 }

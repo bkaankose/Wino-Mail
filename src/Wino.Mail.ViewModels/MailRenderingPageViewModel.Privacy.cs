@@ -19,6 +19,7 @@ using Wino.Mail.ViewModels.Data;
 using Wino.Services;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Models.Reader;
+using TrackerRules = Wino.Tuval.Policy.TrackerRules;
 
 namespace Wino.Mail.ViewModels;
 
@@ -362,7 +363,7 @@ public partial class MailRenderingPageViewModel
     private static bool IsTracker(BlockedRemoteResource resource)
         => resource.IsTracker ||
            resource.Reason != BlockedResourceReason.RemoteContent ||
-           (!string.IsNullOrEmpty(resource.Host) && TrackerDetector.IsKnownTrackerHost(resource.Host));
+           (!string.IsNullOrEmpty(resource.Host) && TrackerRules.Default.IsKnownTrackerHost(resource.Host));
 
     private static List<PrivacyBlockedHost> GroupBlockedHosts(List<BlockedRemoteResource> trackers)
     {

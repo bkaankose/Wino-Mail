@@ -732,7 +732,6 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ViewModel.CloseRequested -= CloseRequested;
         CloseContactCard();
         ViewModel.MessageReader = null;
-        ViewModel.RenderHtmlAsyncFunc = static _ => Task.CompletedTask;
         ViewModel.ClearRenderedHtmlAsyncFunc = static () => Task.CompletedTask;
         await base.DeactivateAsync();
         FindDispose();

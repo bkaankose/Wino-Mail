@@ -12,6 +12,7 @@ using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.AutomaticReplies;
 using Wino.Mail.ViewModels.Common;
+using Wino.Services.Extensions;
 
 namespace Wino.Mail.ViewModels;
 
@@ -276,10 +277,10 @@ public partial class AutomaticRepliesPageViewModel : CoreBaseViewModel
             IsScheduled = settings.Status == AutomaticReplyStatus.Scheduled;
             SetPeriod(settings.ScheduledStartUtc, settings.ScheduledEndUtc);
 
-            InternalMessage = AutomaticReplyMessageText.ToPlainText(settings.InternalMessageHtml, out var internalFormatted);
-            ExternalMessage = AutomaticReplyMessageText.ToPlainText(settings.ExternalMessageHtml, out var externalFormatted);
-            InternalMessageHadFormatting = internalFormatted;
-            ExternalMessageHadFormatting = externalFormatted;
+            InternalMessage = ToEditorText(settings.InternalMessageHtml);
+            ExternalMessage = ToEditorText(settings.ExternalMessageHtml);
+            InternalMessageHadFormatting = MailHtmlText.HasFormatting(settings.InternalMessageHtml);
+            ExternalMessageHadFormatting = MailHtmlText.HasFormatting(settings.ExternalMessageHtml);
             ExternalAudienceIndex = (int)settings.ExternalAudience;
 
             _loadedForm = CaptureForm();
@@ -370,6 +371,14 @@ public partial class AutomaticRepliesPageViewModel : CoreBaseViewModel
             return Translator.AutomaticReplies_EndBeforeStart;
 
         return end <= DateTimeOffset.Now ? Translator.AutomaticReplies_EndInPast : string.Empty;
+    }
+
+    private static string ToEditorText(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+            return string.Empty;
+
+        return html.Contains('<') ? MailHtmlText.ToPlainText(html).Trim() : html.ReplaceLineEndings("\n").Trim();
     }
 
     private static DateTimeOffset? GetLocalMoment(DateTimeOffset? date, TimeSpan time)

@@ -390,9 +390,9 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
             Signatures = new Dictionary<IDigitalSignature, bool>(analysis.Signatures)
         };
 
-        model.Attachments.AddRange(analysis.Attachments.OfType<MimePart>().Where(MailAttachmentExtensions.IsMailAttachment));
+        model.Attachments.AddRange(analysis.Attachments.OfType<MimePart>());
 
-        model.UnsubscribeInfo = EngineUnsubscribeReader.ToDomain(analysis.Unsubscribe);
+        model.UnsubscribeInfo = Wino.Services.MailUnsubscribeReader.ToDomain(analysis.Unsubscribe);
 
         foreach (var blocked in result.BlockedResources)
         {

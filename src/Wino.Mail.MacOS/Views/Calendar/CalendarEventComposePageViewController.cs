@@ -13,6 +13,7 @@ using Wino.Presentation.AppKit;
 using Wino.Presentation.Bindings;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.Calendar.Data;
+using Wino.Services.Extensions;
 
 namespace Wino.Mail.MacOS.Views.Calendar;
 
@@ -377,7 +378,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         _notesSpinner.StopAnimation(null);
         _notesSpinner.Hidden = true;
         _notesEditor.Hidden = true;
-        var text = new NSTextView { Editable = false, Selectable = true, DrawsBackground = false, Font = NSFont.SystemFontOfSize(13), Value = StripHtml(_originalNotesHtml) };
+        var text = new NSTextView { Editable = false, Selectable = true, DrawsBackground = false, Font = NSFont.SystemFontOfSize(13), Value = MailHtmlText.ToReadableText(_originalNotesHtml) };
         text.TextContainerInset = new CGSize(6, 8);
         text.AutoresizingMask = NSViewResizingMask.WidthSizable;
         text.TextContainer!.WidthTracksTextView = true;
@@ -586,13 +587,6 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
     private static void Clear(NSStackView stack)
     {
         foreach (var view in stack.ArrangedSubviews.ToArray()) { stack.RemoveArrangedSubview(view); view.RemoveFromSuperview(); }
-    }
-
-    private static string StripHtml(string html)
-    {
-        var text = System.Text.RegularExpressions.Regex.Replace(html, "<br\\s*/?>|</p>|</div>", "\n", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        text = System.Text.RegularExpressions.Regex.Replace(text, "<[^>]+>", string.Empty);
-        return System.Net.WebUtility.HtmlDecode(text).Trim();
     }
 
     /// <summary>Pull-down: the first item shows the chosen reminders; each option toggles its checkmark.</summary>

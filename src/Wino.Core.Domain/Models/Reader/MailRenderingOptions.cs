@@ -27,8 +27,6 @@ public class MailRenderingOptions
     // Read-only bridge for the platform readers until they map RemoteContent themselves; remove it then.
     public bool LoadImages => RemoteContent != RemoteContentMode.BlockAll;
 
-    // HtmlDocument.Load call is redundant if all the settings are in default values.
-    // Therefore we will purify the HTML only if needed.
 
     public bool IsPurifyingNeeded() => RemoteContent != RemoteContentMode.LoadEverything;
 }

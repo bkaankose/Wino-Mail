@@ -1,6 +1,7 @@
 using Wino.Core.Domain;
 using Wino.Mail.Linux.Views.Dialogs;
 using Wino.Mail.ViewModels.Calendar;
+using Wino.Services.Extensions;
 
 namespace Wino.Mail.Linux.Views.Calendar;
 
@@ -108,25 +109,12 @@ internal sealed partial class CalendarEventComposeView
         var text = Gtk.TextView.New();
         text.SetEditable(false);
         text.SetWrapMode(Gtk.WrapMode.WordChar);
-        text.GetBuffer().SetText(StripHtml(_originalNotesHtml), -1);
+        text.GetBuffer().SetText(MailHtmlText.ToReadableText(_originalNotesHtml), -1);
         var scroller = Gtk.ScrolledWindow.New();
         scroller.AddCssClass("card");
         scroller.SetChild(text);
         _notesOverlay.SetChild(scroller);
     }
-
-    private static string StripHtml(string html)
-    {
-        var text = HtmlBreaks().Replace(html, "\n");
-        text = HtmlTags().Replace(text, string.Empty);
-        return System.Net.WebUtility.HtmlDecode(text).Trim();
-    }
-
-    [System.Text.RegularExpressions.GeneratedRegex("<br\\s*/?>|</p>|</div>", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
-    private static partial System.Text.RegularExpressions.Regex HtmlBreaks();
-
-    [System.Text.RegularExpressions.GeneratedRegex("<[^>]+>")]
-    private static partial System.Text.RegularExpressions.Regex HtmlTags();
 
     private async Task DisposeNotesAsync()
     {

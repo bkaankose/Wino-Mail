@@ -7,6 +7,7 @@ using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Linux;
+using Wino.Services.Extensions;
 
 namespace Wino.Mail.Linux.Views.Settings;
 
@@ -137,7 +138,7 @@ internal sealed class SignatureManagementPage(SignatureManagementPageViewModel v
         {
             var name = signature.Name ?? string.Empty;
             var isDefault = defaultId == signature.Id;
-            var row = WinoSettingsRows.Action(name, HtmlPreviewText.From(signature.HtmlBody), WinoIconGlyph.Signature);
+            var row = WinoSettingsRows.Action(name, MailHtmlText.ToPreviewText(signature.HtmlBody), WinoIconGlyph.Signature);
             row.SetSubtitleLines(1);
             if (isDefault)
             {

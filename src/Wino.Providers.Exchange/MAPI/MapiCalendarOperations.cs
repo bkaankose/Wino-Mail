@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Net;
 using System.Text;
-using System.Text.RegularExpressions;
+using Wino.Services.Extensions;
 using Wino.Providers.Exchange.MAPI.Calendar;
 using Wino.Providers.Exchange.MAPI.Rops;
 using Wino.Providers.Exchange.MAPI.Rules;
@@ -1037,9 +1037,7 @@ public static class MapiCalendarOperations
         if (!body.Contains('<'))
             return (body, null);
 
-        var stripped = Regex.Replace(body, "<[^>]*>", " ");
-        stripped = WebUtility.HtmlDecode(stripped).Replace('\u00A0', ' ');
-        stripped = Regex.Replace(stripped, @"\s+", " ").Trim();
+        var stripped = MailHtmlText.ToPlainText(body).Trim();
         return stripped.Length == 0 ? (null, null) : (stripped, body);
     }
 

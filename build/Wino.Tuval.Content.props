@@ -1,0 +1,11 @@
+<Project>
+  <!-- The renderer's content layer without the engine: MIME walk, attachments, body HTML, outgoing MIME, sanitizing and text extraction. What Wino.Services references. Import it once. -->
+  <Import Project="Wino.Tuval.Root.props" Condition="'$(WinoRendererRootImported)' != 'true'" />
+  <ItemGroup Condition="'$(WinoRendererSource)' == 'Package'">
+    <PackageReference Include="Wino.Tuval.Extraction" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WinoRendererDirectory)' != ''">
+    <ProjectReference Include="$(WinoRendererDirectory)src\Wino.Tuval.Mime\Wino.Tuval.Mime.csproj" />
+    <ProjectReference Include="$(WinoRendererDirectory)src\Wino.Tuval.Extraction.Mime\Wino.Tuval.Extraction.Mime.csproj" />
+  </ItemGroup>
+</Project>

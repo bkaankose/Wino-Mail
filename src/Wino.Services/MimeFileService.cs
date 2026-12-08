@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using HtmlAgilityPack;
 using MimeKit;
 using MimeKit.Cryptography;
 using Serilog;
@@ -29,19 +28,17 @@ public class MimeFileService : IMimeFileService
     private ILogger _logger = Log.ForContext<MimeFileService>();
 
     private readonly DraftUpdateRegistry _draftUpdates;
-    private readonly IMailUnsubscribeReader _unsubscribeReader;
     private readonly IMailAttachmentIndexService _attachmentIndex;
     private readonly ThrottledLog _indexFailureLog = new(TimeSpan.FromMinutes(5));
     private readonly ConcurrentDictionary<(Guid, Guid), SemaphoreSlim> _writeLocks = new();
 
     public MimeFileService(IApplicationConfiguration applicationConfiguration, ISmimeCertificateService smimeCertificateService, DraftUpdateRegistry draftUpdates = null,
-        IMailUnsubscribeReader unsubscribeReader = null, IMailAttachmentIndexService attachmentIndex = null)
+        IMailAttachmentIndexService attachmentIndex = null)
     {
         _attachmentIndex = attachmentIndex;
         _applicationConfiguration = applicationConfiguration;
         _smimeCertificateService = smimeCertificateService ?? throw new ArgumentNullException(nameof(smimeCertificateService));
         _draftUpdates = draftUpdates;
-        _unsubscribeReader = unsubscribeReader ?? new HeaderUnsubscribeReader();
     }
 
     public async Task<MimeMessageInformation> GetMimeMessageInformationAsync(Guid fileId, Guid accountId, CancellationToken cancellationToken = default)
@@ -150,18 +147,6 @@ public class MimeFileService : IMimeFileService
 
     public Func<SecureMimeContext> SecureMimeContextFactory => () => _smimeCertificateService.CreateContext();
 
-    public HtmlPreviewVisitor CreateHTMLPreviewVisitor(MimeMessage message, string _)
-    {
-        var visitor = new HtmlPreviewVisitor(SecureMimeContextFactory);
-
-        message.Accept(visitor);
-
-        foreach (var error in visitor.CryptographyErrors)
-            _logger.Warning(error, "An S/MIME operation failed while preparing a mail preview");
-
-        return visitor;
-    }
-
     public async Task<bool> DeleteMimeMessageAsync(Guid accountId, Guid fileId)
     {
         var resourcePath = await GetMimeResourcePathAsync(accountId, fileId);
@@ -246,60 +231,6 @@ public class MimeFileService : IMimeFileService
         }
     }
 
-    public MailRenderModel GetMailRenderModel(MimeMessage message, string mimeLocalPath, MailRenderingOptions options = null)
-    {
-        var visitor = CreateHTMLPreviewVisitor(message, mimeLocalPath);
-
-        string finalRenderHtml = visitor.HtmlBody;
-        var blockedResources = new List<BlockedRemoteResource>();
-        var remoteImageCount = 0;
-
-        // Check whether we need to purify the generated HTML from visitor.
-        // No need to create HtmlDocument if not required.
-
-        if (options != null && options.IsPurifyingNeeded())
-        {
-            var document = new HtmlAgilityPack.HtmlDocument();
-            document.LoadHtml(visitor.HtmlBody);
-
-            remoteImageCount = document.CountRemoteImages();
-
-            if (options.RemoteContent == RemoteContentMode.BlockAll)
-                document.ClearRemoteContent((_, _) => BlockedResourceReason.RemoteContent, blockedResources);
-            else if (options.RemoteContent == RemoteContentMode.BlockTrackers)
-                document.ClearRemoteContent(TrackerDetector.Inspect, blockedResources);
-
-            // Update final HTML.
-            finalRenderHtml = document.DocumentNode.OuterHtml;
-        }
-
-        var accessibleText = !string.IsNullOrWhiteSpace(message.TextBody)
-            ? message.TextBody.Trim()
-            : HtmlAgilityPackExtensions.GetAccessibleText(finalRenderHtml);
-
-        var renderingModel = new MailRenderModel(finalRenderHtml, options, accessibleText)
-        {
-            RemoteImageCount = remoteImageCount
-        };
-
-        renderingModel.BlockedResources.AddRange(blockedResources);
-
-        renderingModel.Signatures = visitor.Signatures;
-
-        // S/MIME encryption detection: if the body is ApplicationPkcs7Mime and SecureMimeType is EnvelopedData
-        renderingModel.IsSmimeEncrypted = message.Body is ApplicationPkcs7Mime encrypted &&
-            encrypted.SecureMimeType == SecureMimeType.EnvelopedData;
-
-        foreach (var attachment in MailAttachmentParts.Enumerate(message, SecureMimeContextFactory).Parts.Where(static part => !part.IsInline))
-        {
-            renderingModel.Attachments.Add(attachment.Part);
-        }
-
-        renderingModel.UnsubscribeInfo = _unsubscribeReader.Read(message);
-
-        return renderingModel;
-    }
-
     public Task DeleteUserMimeCacheAsync(Guid accountId)
     {
         var mimeDirectory = Path.Combine(_applicationConfiguration.MimeStorageFolderPath, accountId.ToString());
@@ -354,26 +285,7 @@ public class MimeFileService : IMimeFileService
             return summary.Trim();
         }
 
-        var document = new HtmlDocument();
-        document.LoadHtml(summary);
-
-        var lineBreakNodes = document.DocumentNode.SelectNodes("//br|//p|//div|//li");
-        if (lineBreakNodes != null)
-        {
-            foreach (var node in lineBreakNodes)
-            {
-                if (node.Name.Equals("li", StringComparison.OrdinalIgnoreCase))
-                {
-                    node.ParentNode?.InsertBefore(document.CreateTextNode(Environment.NewLine + "- "), node);
-                }
-                else
-                {
-                    node.ParentNode?.InsertBefore(document.CreateTextNode(Environment.NewLine), node);
-                }
-            }
-        }
-
-        var plainText = HtmlEntity.DeEntitize(document.DocumentNode.InnerText ?? string.Empty);
+        var plainText = MailHtmlText.ToReadableText(summary);
         return string.Join(
             Environment.NewLine,
             plainText

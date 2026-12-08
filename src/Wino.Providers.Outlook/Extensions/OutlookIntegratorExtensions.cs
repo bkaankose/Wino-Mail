@@ -13,6 +13,7 @@ using Wino.Core.Domain.Extensions;
 using Wino.Core.Misc;
 using Wino.Core.Extensions;
 using Wino.Services.Extensions;
+using Wino.Services.Models.MailItem;
 
 namespace Wino.Providers.Outlook.Extensions;
 
@@ -446,26 +447,18 @@ public static class OutlookIntegratorExtensions
         var attachments = new List<FileAttachment>();
         int generatedNameCount = 0;
 
-        foreach (var part in mime.BodyParts)
+        foreach (var attachment in MailAttachmentParts.Enumerate(mime, null).Parts)
         {
-            bool isInline = string.Equals(part.ContentDisposition?.Disposition, "inline", StringComparison.OrdinalIgnoreCase)
-                || (!part.IsAttachment
-                    && !string.IsNullOrWhiteSpace(part.ContentId)
-                    && !part.ContentType.IsMimeType("text", "*"));
+            var part = attachment.Part;
+            var isInline = attachment.IsInline;
 
-            if (!part.IsAttachment && !isInline)
-                continue;
-
-            if (part is not MimePart mimePart || mimePart.Content == null)
+            if (part.Content == null)
                 continue;
 
             using var memory = new MemoryStream();
-            mimePart.Content.DecodeTo(memory);
+            part.Content.DecodeTo(memory);
 
-            var name = part.ContentDisposition?.FileName;
-
-            if (string.IsNullOrWhiteSpace(name))
-                name = part.ContentType.Name;
+            var name = part.FileName;
 
             if (string.IsNullOrWhiteSpace(name))
             {

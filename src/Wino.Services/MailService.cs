@@ -31,6 +31,7 @@ using Wino.Services.Extensions;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
+using Wino.Tuval.Mime;
 
 namespace Wino.Services;
 
@@ -2714,9 +2715,6 @@ public partial class MailService : BaseDatabaseService, IMailService
             _ => CreateReferencedDraft(builder, message, draftCreationOptions, signature, ownAddresses),
         };
 
-        // TODO: Migration
-        // builder.SetHtmlBody(builder.HtmlBody);
-
         message.Body = builder.ToMessageBody();
 
         return message;
@@ -3040,10 +3038,14 @@ public partial class MailService : BaseDatabaseService, IMailService
             message.Subject = referenceSubject;
 
         // Only include attachments if forwarding.
-        if (reason == DraftCreationReason.Forward && (referenceMessage?.Attachments?.Any() ?? false))
+        if (reason == DraftCreationReason.Forward)
         {
-            foreach (var attachment in referenceMessage.Attachments)
+            // AttachForwardedInvitation forwards an invitation that is not an attachment as invite.ics.
+            foreach (var attachment in referenceMessage.GetMailAttachments(_mimeFileService.SecureMimeContextFactory))
             {
+                if (attachment.ContentType.IsMimeType("text", "calendar") && !attachment.IsAttachment)
+                    continue;
+
                 builder.Attachments.Add(attachment);
             }
         }
@@ -3060,8 +3062,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             // Separation Line
             htmlMimeInfo += "<hr style='display:inline-block;width:100%' tabindex='-1'>";
 
-            var visitor = _mimeFileService.CreateHTMLPreviewVisitor(referenceMessage, string.Empty);
-            visitor.Visit(referenceMessage);
+            var quotedHtml = ReadQuotedHtml(referenceMessage);
 
             htmlMimeInfo += $"""
                 <div id="divRplyFwdMsg" dir="ltr">
@@ -3073,7 +3074,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                     <b>Subject:</b> {System.Net.WebUtility.HtmlEncode(referenceMessage.Subject ?? string.Empty)}
                   </font>
                   <div>&nbsp;</div>
-                  {visitor.HtmlBody}
+                  {quotedHtml}
                 </div>
                 """;
 
@@ -3085,8 +3086,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         // composer treat the wrapper as plain content.
         string CreateAttributionQuote(MimeMessage referenceMessage)
         {
-            var visitor = _mimeFileService.CreateHTMLPreviewVisitor(referenceMessage, string.Empty);
-            visitor.Visit(referenceMessage);
+            var quotedHtml = ReadQuotedHtml(referenceMessage);
 
             var culture = CultureInfo.CurrentCulture;
             var sentAt = referenceMessage.Date.ToLocalTime().DateTime;
@@ -3105,11 +3105,20 @@ public partial class MailService : BaseDatabaseService, IMailService
                 <div id="divRplyFwdMsg">
                   <div dir="ltr">{attribution}</div>
                   <blockquote type="cite" style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">
-                  {visitor.HtmlBody}
+                  {quotedHtml}
                   </blockquote>
                 </div>
                 """;
         }
+
+        // Self-contained: the quote carries its images as data: URIs, which the composer turns into linked resources
+        // when it saves the draft.
+        string ReadQuotedHtml(MimeMessage referenceMessage)
+            => MimeBodyHtml.Read(referenceMessage, new MimeBodyHtmlOptions
+            {
+                SecureMimeContextFactory = _mimeFileService.SecureMimeContextFactory,
+                SelfContained = true
+            }).Html;
 
         static string ParticipantsToHtml(InternetAddressList internetAddresses) =>
             string.Join("; ", internetAddresses.Mailboxes.Select(ParticipantToHtml));

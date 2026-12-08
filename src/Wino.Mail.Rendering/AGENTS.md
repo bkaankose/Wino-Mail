@@ -12,7 +12,7 @@ The glue between the native mail renderer (`Wino.Tuval`, a separate repository) 
 | `EngineMailEditorSession` | `IHtmlMailEditorSession` and `IComposeBodyWriter`: composer, signature, template and event notes. Also `IComposeMentions`: the engine's "@" query, the person written into the message and the user's mention settings, which `ComposePageViewModel.Mentions` drives for every head |
 | `EngineReaderPresentation` | Theme, typography, viewport and high contrast of one reader view |
 | `EnginePrintDocuments` | The print options every head lays a message out with |
-| `EngineUnsubscribeReader`, `EngineSpellCheckLanguages` | Unsubscribe information and the spell-check languages from the engine |
+| `EngineSpellCheckLanguages` | The spell-check languages from the engine. Unsubscribe information comes from `MailUnsubscribeReader` in Wino.Services, which every host registers |
 | `MailRenderingRegistration.AddMailRendering` | Registers the host and the services above; the head registers its backend factory |
 
 ## Hard stops

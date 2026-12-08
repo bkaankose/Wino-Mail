@@ -12,7 +12,6 @@ public static class MailRenderingRegistration
     public static IServiceCollection AddMailRendering(this IServiceCollection services)
     {
         services.AddSingleton<MailEngineHost>();
-        services.AddSingleton<IMailUnsubscribeReader, EngineUnsubscribeReader>();
         services.AddSingleton<ISpellCheckLanguageSource, EngineSpellCheckLanguageSource>();
         services.AddSingleton<IMailFontSource, EngineMailFontSource>();
         return services;

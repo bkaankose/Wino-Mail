@@ -123,7 +123,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         => RunAsync<string?>(async () =>
         {
             var composer = await GetLoadedComposerAsync(cancellationToken);
-            return composer.IsEmpty ? string.Empty : EngineEditorHtml.ToSelfContainedBody(composer.GetContent());
+            return composer.IsEmpty ? string.Empty : Wino.Tuval.Mime.OutgoingHtml.ToSelfContainedBody(composer.GetContent());
         });
 
     /// <exception cref="InvalidOperationException">Nothing was loaded; writing would replace the draft's body with an empty one.</exception>
@@ -131,7 +131,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         => RunAsync(async () =>
         {
             var composer = await GetLoadedComposerAsync(cancellationToken);
-            OutgoingMimeBuilder.Apply(builder, EngineEditorHtml.ToLinkedResources(composer.GetContent()));
+            OutgoingMimeBuilder.Apply(builder, Wino.Tuval.Mime.OutgoingHtml.ToLinkedResources(composer.GetContent()));
         });
 
     public Task SetThemeAsync(bool isDarkMode, CancellationToken cancellationToken = default)

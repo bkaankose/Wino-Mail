@@ -107,12 +107,12 @@ public static class MailkitClientExtensions
         return string.Empty;
     }
 
-    private static string GetPreviewText(this MimeMessage message)
+    public static string GetPreviewText(this MimeMessage message)
     {
         if (string.IsNullOrEmpty(message.HtmlBody))
             return message.TextBody;
         else
-            return HtmlAgilityPackExtensions.GetPreviewText(message.HtmlBody);
+            return MailHtmlText.ToPreviewText(message.HtmlBody);
     }
 
     /// <param name="rawHeaders">

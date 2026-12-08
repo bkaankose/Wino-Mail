@@ -584,7 +584,7 @@ public sealed partial class AgentPlanExecutor
                 continue;
 
             var code = VerificationCodeExtractor.TryExtract(message.TextBody)
-                ?? VerificationCodeExtractor.TryExtract(VerificationCodeExtractor.ToPlainText(message.HtmlBody))
+                ?? VerificationCodeExtractor.TryExtract(MailHtmlText.ToReadableText(message.HtmlBody))
                 ?? VerificationCodeExtractor.TryExtract(message.Subject);
             if (code is null)
                 continue;

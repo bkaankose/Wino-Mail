@@ -1211,9 +1211,7 @@ IAuthenticator authenticator,
         if (body?.ContentType != BodyType.Html || string.IsNullOrWhiteSpace(content))
             return content;
 
-        content = Regex.Replace(content, "<br\\s*/?>", Environment.NewLine, RegexOptions.IgnoreCase);
-        content = Regex.Replace(content, "<[^>]+>", string.Empty, RegexOptions.Singleline);
-        return WebUtility.HtmlDecode(content).Trim();
+        return MailHtmlText.ToPlainText(content).Trim();
     }
 
     private static string GetRemoteVersion(Microsoft.Graph.Models.Entity entity)

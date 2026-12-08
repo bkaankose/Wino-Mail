@@ -792,13 +792,7 @@ public sealed class MailIntelligenceCoordinator(
             ? content.From
             : [new MailAddress(candidate.Sender, candidate.SenderName)];
 
-        // Bound the upload content before deriving its identity. Inline image data carries no
-        // text and would only push large bodies past the sanitizer's input limit.
-        var body = content.Body.Format == MailBodyFormat.Html
-            ? content.Body with { Content = MailContentProjectorExtensions.RemoveEmbeddedImageData(content.Body.Content) }
-            : content.Body;
-        var processed = new MailContentProcessor(new HtmlContentSanitizer())
-            .Prepare(from, candidate.Subject, body, ContentProfile);
+        var processed = _contentProcessor.Prepare(from, candidate.Subject, content.Body, ContentProfile);
 
         var envelope = new MailIntelligenceUploadEnvelopeDto
         {
@@ -835,6 +829,8 @@ public sealed class MailIntelligenceCoordinator(
     }
 
     private static readonly MailContentProfile ContentProfile = MailContentProfile.Default;
+
+    private readonly MailContentProcessor _contentProcessor = new();
 
     internal static ClassificationArtifact MapClassification(MailClassificationArtifactDto item) => new(
         new MailArtifactKey(item.Identity.RemoteMessageId, item.Identity.ContentHash),

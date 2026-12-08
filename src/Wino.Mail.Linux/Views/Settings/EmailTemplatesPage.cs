@@ -7,6 +7,7 @@ using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Linux;
+using Wino.Services.Extensions;
 
 namespace Wino.Mail.Linux.Views.Settings;
 
@@ -94,7 +95,7 @@ internal sealed class EmailTemplatesPage(EmailTemplatesPageViewModel viewModel, 
     private Adw.ActionRow Row(SettingsBinder rows, EmailTemplate template)
     {
         var name = string.IsNullOrWhiteSpace(template.Name) ? Translator.SettingsEmailTemplates_EditPageTitle : template.Name;
-        var preview = HtmlPreviewText.From(template.HtmlContent ?? string.Empty);
+        var preview = MailHtmlText.ToPreviewText(template.HtmlContent ?? string.Empty);
         var subtitle = string.IsNullOrWhiteSpace(template.Description) ? preview
             : string.IsNullOrEmpty(preview) ? template.Description : $"{template.Description}\n{preview}";
         var row = WinoSettingsRows.Action(name, subtitle, WinoIconGlyph.Edit);

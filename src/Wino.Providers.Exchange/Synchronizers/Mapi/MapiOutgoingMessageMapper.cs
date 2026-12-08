@@ -5,6 +5,7 @@ using System.Linq;
 using MimeKit;
 using Wino.Providers.Exchange.MAPI;
 using Wino.Providers.Exchange.MAPI.Rops;
+using Wino.Services.Models.MailItem;
 
 namespace Wino.Providers.Exchange.Synchronizers.Mapi;
 
@@ -39,19 +40,15 @@ public static class MapiOutgoingMessageMapper
         AddRecipients(message, mime.Bcc, RopMessageWrite.RecipientType.Bcc);
 
         // Linked resources (cid: images) are inline and hidden; everything else is a file attachment.
-        foreach (var part in mime.BodyParts.OfType<MimePart>())
+        foreach (var attachment in MailAttachmentParts.Enumerate(mime, null).Parts)
         {
-            var isLinked = !string.IsNullOrEmpty(part.ContentId) && (message.HtmlBody?.Contains("cid:" + part.ContentId, StringComparison.OrdinalIgnoreCase) ?? false);
-            var isAttachment = part.IsAttachment;
-            if (!isLinked && !isAttachment)
-                continue;
-
+            var part = attachment.Part;
             message.Attachments.Add(new MapiOutgoingAttachment(
-                part.FileName ?? (isLinked ? part.ContentId : null) ?? "attachment",
+                part.FileName ?? (attachment.IsInline ? part.ContentId : null) ?? "attachment",
                 part.ContentType.MimeType,
                 ReadContent(part),
-                isLinked ? part.ContentId : null,
-                isLinked));
+                attachment.IsInline ? part.ContentId : null,
+                attachment.IsInline));
         }
 
         return message;
