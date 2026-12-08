@@ -231,7 +231,7 @@ internal sealed partial class MailReaderView
     {
         if (IsReleased) return;
         ViewModel.IsReaderViewEnabled = !ViewModel.IsReaderViewEnabled;
-        if (_currentHtml.Length > 0) Observe(RenderActiveContentAsync());
+        ApplyReaderView();
     }
 
     private static string? Accelerator(IKeyboardShortcutService? shortcuts, MailOperation operation)

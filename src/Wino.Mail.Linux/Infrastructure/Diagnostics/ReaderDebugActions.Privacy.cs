@@ -6,7 +6,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <summary>
 /// <c>debug-reader-hover</c> <c>s</c> url (empty clears; <c>safe:</c> prefix = a Safe Links target),
 /// <c>debug-reader-privacy</c> (opens the popover), <c>debug-reader-load-once</c>, <c>debug-reader-context-menu</c>
-/// (GTK's keyboard context-menu action on the web view).
+/// (the engine menu for the middle of the body).
 /// </summary>
 internal static partial class ReaderDebugActions
 {
@@ -22,12 +22,7 @@ internal static partial class ReaderDebugActions
         });
         Add(application, "debug-reader-privacy", null, _ => Current().DebugShowPrivacy());
         Add(application, "debug-reader-load-once", null, _ => Current().DebugLoadOnce());
-        Add(application, "debug-reader-context-menu", null, _ =>
-        {
-            var view = Current().DebugWebView ?? throw new InvalidOperationException("The reader has no web view.");
-            view.GrabFocus();
-            Serilog.Log.Information("Debug action: menu.popup returned {Result}", view.ActivateAction("menu.popup", null));
-        });
+        Add(application, "debug-reader-context-menu", null, _ => Current().DebugShowContextMenu());
     }
 }
 #endif

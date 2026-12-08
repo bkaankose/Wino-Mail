@@ -1,7 +1,7 @@
 using System.Globalization;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
-using Wino.Editor;
+using Wino.Mail.Linux.Rendering;
 using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Linux;
@@ -82,26 +82,13 @@ internal sealed partial class MailReaderView
         if (_privacyPopover is { } popover)
             popover.ItemInvoked += item => { if (!IsReleased) Observe(ViewModel.InvokePrivacyMenuItemCommand.ExecuteAsync(item)); };
 
-        if (_reader is { } reader)
-        {
-            var linkTarget = _linkTarget;
-            EventHandler<RendererLinkHoverEventArgs> hovered = (_, args) => RunOnUI(() => linkTarget?.Show(args));
-            EventHandler<RendererNavigationRequestedEventArgs> navigated = (_, _) => RunOnUI(() => linkTarget?.Clear());
-            reader.LinkHovered += hovered;
-            reader.NavigationRequested += navigated;
-            Bindings.Own(new ActionDisposable(() =>
-            {
-                reader.LinkHovered -= hovered;
-                reader.NavigationRequested -= navigated;
-            }));
-        }
         WhenRendering(() => _linkTarget?.Clear());
         WhenRenavigating(() => _privacyPopover?.Close());
         UpdatePrivacy();
 #if DEBUG
         WhenDescribing(() => $"privacy button={_privacyButton?.GetVisible() == true} state={ViewModel.PrivacyState} count={ViewModel.BlockedTrackerCount} " +
             $"withheld={ViewModel.IsRemoteContentWithheld} junk={ViewModel.IsJunkBlocked} rule={ViewModel.IsSenderBlockedByRule} popover={_privacyPopover?.IsShown == true} " +
-            $"link=\"{_linkTarget?.Text}\" contextMenu=\"{_reader?.LastContextMenu}\"");
+            $"link=\"{_linkTarget?.Text}\" contextMenu=\"{EngineContextMenu.LastMenu}\"");
 #endif
     }
 

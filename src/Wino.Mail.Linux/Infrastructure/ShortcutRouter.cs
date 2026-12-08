@@ -1,6 +1,7 @@
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
+using Wino.Mail.Linux.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Common;
 using Wino.Platform.Linux.Services;
@@ -35,9 +36,6 @@ internal enum ShortcutRouteResult { NoMatch, Blocked, Dispatched }
 /// </summary>
 internal sealed class ShortcutRouter : IDisposable
 {
-    /// <summary>A web view with this class only shows text (the reader): it is text input for copy gestures only.</summary>
-    public const string ReadOnlyWebClass = "wino-readonly-web";
-
     private readonly Gtk.Window _window;
     private readonly IKeyboardShortcutService _shortcuts;
     private readonly LinuxShortcutPlatformService _platform;
@@ -368,16 +366,16 @@ internal sealed class ShortcutRouter : IDisposable
         return false;
     }
 
-    /// <summary>Entries, text views, drop-downs and the editor's web view (compared by name: this file must not load WebKit).</summary>
+    /// <summary>Entries, text views, drop-downs and the editable mail views (<see cref="EngineViewClasses.MailBody"/>).</summary>
     internal static bool IsTextInput(Gtk.Widget? focus) => IsTextInput(focus, 0, 0);
 
-    /// <summary>As <see cref="IsTextInput(Gtk.Widget?)"/>, except that the reader's web view (<see cref="ReadOnlyWebClass"/>) is text input only for Ctrl+A, Ctrl+C and Ctrl+Insert.</summary>
+    /// <summary>As <see cref="IsTextInput(Gtk.Widget?)"/>, except that a read-only mail view (<see cref="EngineViewClasses.ReadOnly"/>) is text input only for Ctrl+A, Ctrl+C and Ctrl+Insert.</summary>
     internal static bool IsTextInput(Gtk.Widget? focus, uint keyval, Gdk.ModifierType state)
     {
         for (var widget = focus; widget is not null; widget = widget.GetParent())
         {
             if (widget is Gtk.Editable or Gtk.TextView or Gtk.DropDown or Adw.ComboRow) return true;
-            if (widget.GetType().FullName == "WebKit.WebView") return !widget.HasCssClass(ReadOnlyWebClass) || IsCopyGesture(keyval, state);
+            if (widget.HasCssClass(EngineViewClasses.MailBody)) return !widget.HasCssClass(EngineViewClasses.ReadOnly) || IsCopyGesture(keyval, state);
         }
         return false;
     }

@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Platform;
@@ -93,14 +92,13 @@ public sealed class LinuxShortcutPlatformService : IShortcutPlatformService
     public void SetShift(bool pressed) => _shift = pressed;
 }
 
-/// <summary>The reader needs WebKitGTK 6.0, which distributions package separately from GTK.</summary>
+/// <summary>The reader is the native mail renderer, which ships with the app: it is always available.</summary>
 public sealed class LinuxReaderRuntimeService : IReaderRuntimeService
 {
     public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
     {
-        var available = NativeLibrary.TryLoad("libwebkitgtk-6.0.so.4", out var handle);
-        if (available) NativeLibrary.Free(handle);
-        return Task.FromResult(available);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(true);
     }
 }
 

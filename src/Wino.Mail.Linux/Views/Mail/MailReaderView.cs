@@ -3,10 +3,9 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
-using Wino.Editor;
-using Wino.Editor.WebKitGtk;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.Linux.Views.PersonHub;
+using Wino.Mail.Rendering;
 #if DEBUG
 using Wino.Mail.Linux.Infrastructure.Diagnostics;
 #endif
@@ -15,6 +14,7 @@ using Wino.Mail.ViewModels.Collections;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Linux;
 using Wino.Presentation.Linux.Style;
+using MailView = Wino.Tuval.Gtk.MailView;
 
 namespace Wino.Mail.Linux.Views.Mail;
 
@@ -24,7 +24,7 @@ internal enum ReaderWidthState { Wide, Narrow, Compact }
 
 /// <summary>
 /// The reading pane (macOS layout of the Windows <c>MailRenderingPage</c>): the subject row with the commands at its end,
-/// the sender block, the slots of the later reader packages, the body in one WebKitGTK session reused for every message,
+/// the sender block, the slots of the later reader packages, the body in one native mail view reused for every message,
 /// and the attachment slot. Each feature lives in a <c>MailReaderView.&lt;Part&gt;.cs</c> and joins through the
 /// <c>partial void Build…/Initialize…</c> hooks below; this file owns layout, render, theme, width and lifetime.
 /// </summary>
@@ -60,16 +60,16 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private readonly List<Action> _cleared = [];
     private readonly List<Action> _contentShown = [];
     private readonly List<Action<int, ReaderWidthState>> _widthChanged = [];
-    private WebKitGtkHtmlMailReaderSession? _reader;
+    private readonly MailView _mailView = new();
+    private readonly EngineReaderPresentation _presentation = new();
+    private EngineMailMessageReader? _reader;
     private MailItemViewModel? _currentItem;
     private string _currentHtml = string.Empty;
     private int _probedWidth;
     private int _paneWidth;
     private ReaderWidthState _widthState;
     private bool _widthKnown;
-    private int _crashRenders;
     private Func<string, Task<string>>? ResolveActiveHtml { get; set; }
-    private EventHandler? _terminated;
     private EventHandler? _closeRequested;
 
     public MailReaderView(MailRenderingPageViewModel viewModel, WinoViewServices services, LinuxSenderPictureProvider pictures, IServiceProvider provider)
@@ -104,6 +104,9 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         _bodyFrame.AddCssClass(WinoCssClass.ReaderBody);
         _bodyFrame.SetOverflow(Gtk.Overflow.Hidden);
         _bodyFrame.SetVexpand(true);
+        _mailView.Widget.SetVexpand(true);
+        _bodyFrame.SetChild(_mailView.Widget);
+        Bindings.Own(_mailView);
         _bodyOverlay.SetChild(_bodyFrame);
         _bodyOverlay.SetVexpand(true);
 
@@ -169,7 +172,6 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         UpdateChips();
         _card.Close();
         _header.Recipients.ResetExpansion();
-        _crashRenders = 0;
         await ViewModel.InitializeNavigationAsync(NavigationMode.New, parameter);
     }
 
@@ -181,20 +183,8 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
 #endif
         _currentItem = parameter as MailItemViewModel;
         var viewModel = ViewModel;
-        var reader = _reader = new WebKitGtkHtmlMailReaderSession(Dispatcher);
-        reader.Configure(viewModel.ExternalLauncher);
-        reader.OperationFailed += (_, exception) => ReportError(exception);
-        // Links go through the ViewModel: tracking parameters are stripped and the link is confirmed when asked.
-        reader.LinkOpener = (uri, text) => viewModel.OpenLinkAsync(uri, text);
-        _terminated = (_, _) => OnWebProcessEnded();
-        reader.ContentProcessTerminated += _terminated;
-        reader.View.SetVexpand(true);
-        _bodyFrame.SetChild(reader.View);
-        WinoA11y.Label(reader.View, Translator.Reader_MessageBodyAutomationName);
-        WinoA11y.Description(reader.View, Translator.Reader_MessageBodyAutomationHelpText);
+        InitializeEngine();
 
-        viewModel.RenderHtmlAsyncFunc = RenderAsync;
-        viewModel.ClearRenderedHtmlAsyncFunc = ClearAsync;
         _closeRequested = (_, _) => OnCloseRequested();
         viewModel.CloseRequested += _closeRequested;
         Bindings.Own(new ActionDisposable(() =>
@@ -233,7 +223,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         Bind.BindCollection(viewModel.ToItems, UpdateRecipients);
         Bind.BindCollection(viewModel.CcItems, UpdateRecipients);
         Bind.BindCollection(viewModel.BccItems, UpdateRecipients);
-        Bind.BindAny(static vm => (vm.IsDarkWebviewRenderer, vm.ReaderDarkModeMethod), value => ApplyReaderTheme(value.IsDarkWebviewRenderer));
+        Bind.BindAny(static vm => (vm.IsDarkWebviewRenderer, vm.ReaderDarkModeMethod), _ => ApplyReaderPresentation());
         // The reader theme comes from the ViewModel (it remembers a per-reader choice); the style manager only reports the app theme.
         Bindings.Own(GtkSignals.OnNotify(Adw.StyleManager.GetDefault(), "dark", () =>
         {
@@ -264,10 +254,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         InitializeKeyboard();
         InitializeFind();
 
-        await reader.InitializeAsync();
-        if (IsReleased) return;
-        await ApplyThemeAsync(reader, ViewModel.IsDarkWebviewRenderer);
-        if (IsReleased) return;
+        ApplyReaderPresentation();
 #if DEBUG
         ReaderRenderTiming.Navigated(this);
 #endif
@@ -276,15 +263,9 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
 
     protected override async Task DeactivateAsync()
     {
-        ViewModel.RenderHtmlAsyncFunc = null;
-        ViewModel.ClearRenderedHtmlAsyncFunc = null;
         _card.Close();
         ViewModel.OnNavigatedFrom(NavigationMode.Back, null);
-        if (_reader is { } reader)
-        {
-            if (_terminated is { } terminated) reader.ContentProcessTerminated -= terminated;
-            await reader.DisposeAsync();
-        }
+        await ReleaseEngineAsync();
     }
 
     private void WhenRenavigating(Action reset) => _renavigating.Add(reset);
@@ -296,74 +277,13 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
 
     private void WhenCleared(Action cleared) => _cleared.Add(cleared);
 
-    /// <summary>Runs after the body was drawn again: a new message, the reader view, a translation or a crashed web process.</summary>
+    /// <summary>Runs after the body was drawn again: a new message, the reader view or a translation.</summary>
     private void WhenContentShown(Action shown) => _contentShown.Add(shown);
 
     private void WhenWidthChanged(Action<int, ReaderWidthState> apply)
     {
         _widthChanged.Add(apply);
         if (_widthKnown) apply(_paneWidth, _widthState);
-    }
-
-    private async Task RenderAsync(string html)
-    {
-        if (_reader is not { } reader || IsReleased) return;
-#if DEBUG
-        ReaderRenderTiming.RenderCalled();
-#endif
-        foreach (var reset in _rendering) reset();
-        _currentHtml = html ?? string.Empty;
-        var viewModel = ViewModel;
-        var preferences = viewModel.PreferencesService;
-        await reader.SetThemeAsync(viewModel.IsDarkWebviewRenderer);
-        await reader.SetReaderTypographyAsync($"{preferences.ReaderFont}, sans-serif", preferences.ReaderFontSize);
-        var rendered = _rendered.Count == 0 ? Task.CompletedTask : Task.WhenAll(_rendered.Select(apply => apply(_currentHtml)));
-        await RenderActiveContentAsync();
-#if DEBUG
-        Observe(ReaderRenderTiming.WatchPaintAsync(reader.View));
-#endif
-        await reader.SetAccessibilityContextAsync(new ReaderAccessibilityContext(
-            string.IsNullOrWhiteSpace(viewModel.Subject) ? Translator.MailItemNoSubject : viewModel.Subject,
-            string.IsNullOrWhiteSpace(viewModel.FromName) ? viewModel.FromAddress : $"{viewModel.FromName} <{viewModel.FromAddress}>",
-            MailRowPresentation.FormatReaderDate(viewModel.CreationDate, preferences.MailTimeFormatPreference),
-            Translator.Reader_MessageBodyAutomationName,
-            Translator.Reader_PlainTextFallbackAutomationName,
-            viewModel.CurrentRenderModel?.AccessibleText ?? string.Empty));
-        await rendered;
-    }
-
-    private async Task RenderActiveContentAsync()
-    {
-        if (_reader is not { } reader || IsReleased) return;
-        var html = ResolveActiveHtml is { } resolve ? await resolve(_currentHtml) : _currentHtml;
-        if (IsReleased) return;
-        var viewModel = ViewModel;
-        var options = viewModel.CurrentRenderModel?.MailRenderingOptions;
-        var policy = options?.RemoteContent == RemoteContentMode.BlockAll ? RemoteContentPolicy.Blocked : RemoteContentPolicy.ImagesAndFontsAllowed;
-        await reader.RenderAsync(new HtmlMailReaderRequest(string.IsNullOrEmpty(html) ? " " : html, policy,
-            viewModel.IsReaderViewEnabled ? HtmlMailRenderMode.Readability : HtmlMailRenderMode.Original, options?.RenderPlaintextLinks ?? true));
-        if (IsReleased) return;
-        foreach (var shown in _contentShown) shown();
-    }
-
-    private Task ClearAsync()
-    {
-        foreach (var reset in _rendering) reset();
-        foreach (var cleared in _cleared) cleared();
-        _currentHtml = string.Empty;
-        return _reader is { } session && !IsReleased ? session.ClearAsync() : Task.CompletedTask;
-    }
-
-    private void OnWebProcessEnded()
-    {
-        if (IsReleased || _currentHtml.Length == 0) return;
-        Serilog.Log.Warning("The reader's web process ended; rendering the message again.");
-        if (++_crashRenders > 2)
-        {
-            ReportError(new InvalidOperationException("The web process ended repeatedly for this message."));
-            return;
-        }
-        Observe(RenderActiveContentAsync());
     }
 
     private void OnCloseRequested()
@@ -375,27 +295,9 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
             _provider.GetRequiredService<INavigationService>().Navigate(WinoPage.IdlePage, null, NavigationReferenceFrame.RenderingFrame);
     }
 
-    // Typography restyles the loaded message; RenderPlaintextLinks is baked into the rendered HTML and
-    // the ViewModel has no public re-render, so it applies to the next opened message as on Windows and macOS.
     private void ApplyPreference(string name)
     {
-        if (_reader is not { } reader) return;
-        if (name is not (nameof(IPreferencesService.ReaderFont) or nameof(IPreferencesService.ReaderFontSize))) return;
-        var preferences = ViewModel.PreferencesService;
-        Observe(reader.SetReaderTypographyAsync($"{preferences.ReaderFont}, sans-serif", preferences.ReaderFontSize));
-    }
-
-    private void ApplyReaderTheme(bool dark)
-    {
-        if (_reader is not { } reader || IsReleased) return;
-        Observe(ApplyThemeAsync(reader, dark));
-    }
-
-    private async Task ApplyThemeAsync(WebKitGtkHtmlMailReaderSession reader, bool dark)
-    {
-        var method = ViewModel.ReaderDarkModeMethod == MailDarkModeMethod.Inverted ? HtmlMailDarkModeMethod.Inverted : HtmlMailDarkModeMethod.Adaptive;
-        await ((IHtmlMailReaderSession)reader).SetDarkModeMethodAsync(method);
-        await reader.SetThemeAsync(dark);
+        if (name is nameof(IPreferencesService.ReaderFont) or nameof(IPreferencesService.ReaderFontSize)) ApplyReaderPresentation();
     }
 
     private void UpdateSender()
@@ -487,7 +389,8 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
 
     private void WhenDescribing(Func<string> describe) => _describing.Add(describe);
 
-    internal WebKit.WebView? DebugWebView => _reader?.View;
+    internal MailView DebugMailView => _mailView;
+    internal EngineMailMessageReader? DebugReader => _reader;
     internal MailReaderHeader DebugHeader => _header;
     internal PersonHubPopover DebugCard => _card;
     internal int DebugSampleWidth => _paneWidth;
@@ -499,13 +402,30 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         _root.Measure(Gtk.Orientation.Horizontal, -1, out var minimum, out _, out _, out _);
         var text = new System.Text.StringBuilder();
         text.Append($"host={HostKind} ready={ViewModel.IsMailContentReady} subject=\"{_subject.GetText()}\" width={_paneWidth} state={_widthState} minWidth={minimum} ")
-            .Append($"dark={ViewModel.IsDarkWebviewRenderer} readerView={ViewModel.IsReaderViewEnabled} html={_currentHtml.Length} session={_reader?.IsReady == true} loading={_loading.IsActive}")
+            .Append($"dark={ViewModel.IsDarkWebviewRenderer} readerView={ViewModel.IsReaderViewEnabled} html={_currentHtml.Length} message={_reader?.HasMessage == true} loading={_loading.IsActive}")
             .AppendLine();
+        text.AppendLine(DescribeEngine());
         text.AppendLine(_header.Describe());
         text.AppendLine(_header.Recipients.Describe());
         text.AppendLine($"card={_card.Describe()}");
         foreach (var describe in _describing) text.AppendLine(describe());
         return text.ToString();
     }
+
+    private string DescribeEngine()
+    {
+        var controller = _mailView.Controller;
+        var session = _mailView.Reader;
+        var load = session?.Current;
+        return $"engine attached={_mailView.IsAttached} engineSet={_mailView.Engine is not null} message={_reader?.HasMessage == true} session={session is not null} " +
+            $"body={load?.BodyKind.ToString() ?? "-"} remote={load?.RemoteResourceCount ?? 0} blocked={load?.BlockedResources.Count ?? 0} " +
+            $"mode={session?.Mode.ToString() ?? "-"} dark={_presentation.IsDark} method={_presentation.Method} highContrast={_presentation.IsHighContrast} " +
+            $"font=\"{_presentation.FontFamily}\" size={_presentation.FontSizePx} pageZoom={_mailView.PageZoom:0.0#} " +
+            $"content={controller.ContentSize.Width:0}x{controller.ContentSize.Height:0} frames={controller.FrameCount} lastFrameMs={controller.LastFrameMs:F1} visible={controller.IsVisible} " +
+            $"text={session?.Accessibility.TextLength ?? 0}";
+    }
+
+    internal string DebugFlatText()
+        => _mailView.Reader is { } session ? session.Accessibility.GetText(0, session.Accessibility.TextLength) : string.Empty;
 #endif
 }

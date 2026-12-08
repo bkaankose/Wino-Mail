@@ -21,14 +21,11 @@ internal static class ReaderDiagnostics
 
 /// <summary>
 /// Reader render time: selection (<c>ActiveMailItemChangedEvent</c>) -> navigation -> render call -> render returned ->
-/// first paint, one animation frame after <c>reader.js</c> made <c>#wino-reader</c> visible.
+/// the mail view's next drawn frame.
 /// </summary>
 internal static class ReaderRenderTiming
 {
-    private const string Probe =
-        "(() => { const r = document.getElementById('wino-reader'); if (!r || r.style.visibility !== 'visible') return '';" +
-        " if (!window.__winoPaint) { window.__winoPaint = 'pending'; requestAnimationFrame(() => { window.__winoPaint = 'done'; }); }" +
-        " return window.__winoPaint === 'done' ? '1' : ''; })()";
+    private static readonly TimeSpan PaintTimeout = TimeSpan.FromSeconds(2);
 
     private sealed class Sample
     {
@@ -70,37 +67,43 @@ internal static class ReaderRenderTiming
         }
     }
 
-    public static async Task WatchPaintAsync(WebKit.WebView view)
+    /// <summary>Watches <paramref name="view"/> while <paramref name="render"/> runs: the reader may draw the new mail before the render returns.</summary>
+    public static async Task WatchPaintAsync(Wino.Tuval.Gtk.MailView view, Task render)
     {
-        Sample? sample;
         lock (Gate)
         {
-            sample = _current;
-            if (sample is null || sample.RenderCalled == 0 || sample.Rendered != 0) return;
-            sample.Rendered = Stopwatch.GetTimestamp();
+            if (_current is not { RenderCalled: not 0, Rendered: 0 }) return;
         }
+        long firstFrame = 0;
+        var painted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        EventHandler frame = (_, _) =>
+        {
+            Interlocked.CompareExchange(ref firstFrame, Stopwatch.GetTimestamp(), 0);
+            painted.TrySetResult();
+        };
+        view.FrameRendered += frame;
         try
         {
-            for (var attempt = 0; attempt < 400; attempt++)
+            try { await render; }
+            catch (Exception) { return; }
+            Sample? sample;
+            lock (Gate)
             {
-                await Task.Delay(5);
-                lock (Gate) if (!ReferenceEquals(_current, sample)) return;
-                using var result = await view.EvaluateJavascriptAsync(Probe);
-                if (result.ToString() != "1") continue;
-                lock (Gate)
-                {
-                    if (!ReferenceEquals(_current, sample)) return;
-                    sample.Painted = Stopwatch.GetTimestamp();
-                    Samples.Add(sample);
-                    if (Samples.Count > 50) Samples.RemoveAt(0);
-                    _current = null;
-                }
-                return;
+                sample = _current;
+                if (sample is null || sample.Rendered != 0) return;
+                sample.Rendered = Stopwatch.GetTimestamp();
+            }
+            if (await Task.WhenAny(painted.Task, Task.Delay(PaintTimeout)) != painted.Task) return;
+            lock (Gate)
+            {
+                if (!ReferenceEquals(_current, sample)) return;
+                sample.Painted = Interlocked.Read(ref firstFrame);
+                Samples.Add(sample);
+                if (Samples.Count > 50) Samples.RemoveAt(0);
+                _current = null;
             }
         }
-        catch (Exception)
-        {
-        }
+        finally { view.FrameRendered -= frame; }
     }
 
     public static void Reset()
@@ -136,8 +139,9 @@ internal static class ReaderRenderTiming
 }
 
 /// <summary>
-/// Reader checks: <c>debug-reader-state</c> <c>s</c> path, <c>debug-reader-timing</c> <c>s</c> path,
-/// <c>debug-reader-timing-reset</c>, <c>debug-reader-crash</c>, <c>debug-reader-card</c>, <c>debug-reader-expand</c>
+/// Reader checks: <c>debug-reader-state</c> <c>s</c> path (the view and its engine session), <c>debug-reader-text</c>
+/// <c>s</c> path (the reader's flat text), <c>debug-reader-timing</c> <c>s</c> path,
+/// <c>debug-reader-timing-reset</c>, <c>debug-reader-card</c>, <c>debug-reader-expand</c>
 /// <c>i</c> row, <c>debug-reader-cover</c> <c>s</c> text (empty removes it), <c>debug-clipboard-text</c> <c>s</c> path,
 /// <c>debug-reader-select</c> <c>i</c> list position (selects it and starts a timing sample at the selection).
 /// </summary>
@@ -155,7 +159,7 @@ internal static partial class ReaderDebugActions
         Add(application, "debug-reader-state", "s", value => Write(value, Current().Describe()));
         Add(application, "debug-reader-timing", "s", value => Write(value, ReaderRenderTiming.Report()));
         Add(application, "debug-reader-timing-reset", null, _ => ReaderRenderTiming.Reset());
-        Add(application, "debug-reader-crash", null, _ => (Current().DebugWebView ?? throw new InvalidOperationException("The reader has no web view.")).TerminateWebProcess());
+        Add(application, "debug-reader-text", "s", value => Write(value, Current().DebugFlatText()));
         Add(application, "debug-reader-card", null, _ => Current().DebugShowSenderCard());
         Add(application, "debug-reader-expand", "i", value => Current().DebugHeader.Recipients.Expand(int.Parse(value, System.Globalization.CultureInfo.InvariantCulture)));
         Add(application, "debug-reader-cover", "s", value =>

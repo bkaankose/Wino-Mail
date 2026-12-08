@@ -15,7 +15,7 @@ namespace Wino.Mail.Linux.Infrastructure;
 /// </summary>
 internal sealed class LinuxHtmlPrintPresenter(IDispatcher dispatcher) : IHtmlPrintPresenter
 {
-    private const double MarginPoints = LinuxMailPrintPresenter.PdfMarginPoints;
+    private const double MarginPoints = 36;
     private const string ContentSecurityPolicy =
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\">";
     private static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(30);

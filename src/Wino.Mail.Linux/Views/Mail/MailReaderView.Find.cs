@@ -9,19 +9,12 @@ namespace Wino.Mail.Linux.Views.Mail;
 /// Find in the open message (Windows <c>MailRenderingPage</c> Find): the Find command and Ctrl+F (through
 /// <see cref="FindInPageTargets"/>, since Ctrl+F is the application's search accelerator, and only while the focus is in
 /// this reader and no Mail shortcut took the key) open the box over the body. Enter is Next, Shift+Enter Previous, Escape
-/// closes it and returns to the message. The shared ViewModel owns the state; WebKit's counts arrive later and are
-/// written into it here.
+/// closes it and returns to the message. The shared ViewModel owns the state; the engine's reader counts the matches at
+/// once.
 /// </summary>
 internal sealed partial class MailReaderView : IFindInPageTarget
 {
-    // reader.js keeps #wino-reader hidden until its styles settle after a render, and WebKit finds no hidden text.
-    private const string BodyVisibleProbe = "(() => { const r = document.getElementById('wino-reader'); return r !== null && r.style.visibility === 'visible'; })()";
-    private const int VisibleProbeAttempts = 40;
-    private const int VisibleProbeInterval = 25;
-
     private ReaderFindBar? _findBar;
-    private ReaderMessageFinder? _finder;
-    private int _findRefreshVersion;
 
     partial void BuildFind()
     {
@@ -32,11 +25,8 @@ internal sealed partial class MailReaderView : IFindInPageTarget
 
     partial void InitializeFind()
     {
-        if (_reader is not { } reader || _findBar is not { } bar) return;
+        if (_reader is not { } finder || _findBar is not { } bar) return;
         var viewModel = ViewModel;
-        var finder = _finder = new ReaderMessageFinder(reader.View);
-        Bindings.Own(finder);
-        finder.ResultChanged += ApplyCountedResult;
         viewModel.MessageFinder = finder;
         Bindings.Own(new ActionDisposable(() =>
         {
@@ -75,9 +65,9 @@ internal sealed partial class MailReaderView : IFindInPageTarget
             (_, args) => args.Keyval == Gdk.Constants.KEY_Escape && (args.State & Gtk.Functions.AcceleratorGetDefaultModMask()) == 0 && TryCloseFindFromMessage(), false));
         _root.AddController(keys);
         Bindings.Own(new ActionDisposable(() => _root.RemoveController(keys)));
-        WhenContentShown(RefreshFindWhenShown);
+        WhenContentShown(ViewModel.RefreshFind);
 #if DEBUG
-        WhenDescribing(() => $"find open={bar.IsOpen} query=\"{bar.Query}\" status=\"{bar.StatusText}\" none={bar.ShowsNoMatches} canMove={bar.CanMove} counting={finder.IsCounting}");
+        WhenDescribing(() => $"find open={bar.IsOpen} query=\"{bar.Query}\" status=\"{bar.StatusText}\" none={bar.ShowsNoMatches} canMove={bar.CanMove}");
 #endif
     }
 
@@ -99,8 +89,6 @@ internal sealed partial class MailReaderView : IFindInPageTarget
     internal void CloseFindAndFocusMessage()
     {
         if (IsReleased) return;
-        // The body takes the focus before WebKit finishes the search: finished while the close button held the focus,
-        // the match stayed painted in the body.
         FocusPrimary();
         ViewModel.CloseFindCommand.Execute(null);
         _findBar?.SetOpen(false);
@@ -126,49 +114,7 @@ internal sealed partial class MailReaderView : IFindInPageTarget
         bar.FocusQuery();
     }
 
-    private void ShowFindStatus(string text, bool noMatches)
-    {
-        if (_findBar is not { } bar) return;
-        // A new query has no count until WebKit answers; showing "Not found" meanwhile would flash on every keystroke.
-        var counting = _finder?.IsCounting == true;
-        bar.SetStatus(counting ? string.Empty : text, !counting && noMatches);
-    }
-
-    private void ApplyCountedResult(string query, MailFindResult result)
-    {
-        var viewModel = ViewModel;
-        if (IsReleased || !viewModel.IsFindVisible || !string.Equals(viewModel.FindQuery, query, StringComparison.Ordinal)) return;
-        viewModel.FindMatchCount = result.Count;
-        viewModel.HasNoFindMatches = result.Count == 0;
-        viewModel.FindStatusText = result.Count == 0
-            ? Translator.Composer_FindNoMatches
-            : string.Format(Translator.Composer_FindMatchCount, Math.Max(result.CurrentIndex, 0) + 1, result.Count);
-        // The same values raise no change, so the status the counting hid is shown here.
-        ShowFindStatus(viewModel.FindStatusText, viewModel.HasNoFindMatches);
-        _findBar?.SetCanMove(result.Count > 0);
-    }
-
-    private void RefreshFindWhenShown()
-    {
-        if (!ViewModel.IsFindVisible || ViewModel.FindQuery.Length == 0) return;
-        Observe(RefreshFindAsync(++_findRefreshVersion));
-    }
-
-    private async Task RefreshFindAsync(int version)
-    {
-        if (_reader is not { } reader) return;
-        for (var attempt = 0; attempt < VisibleProbeAttempts; attempt++)
-        {
-            using (var visible = await reader.View.EvaluateJavascriptAsync(BodyVisibleProbe))
-            {
-                if (IsReleased || version != _findRefreshVersion) return;
-                if (visible.ToString() == "true") break;
-            }
-            await Task.Delay(VisibleProbeInterval);
-            if (IsReleased || version != _findRefreshVersion) return;
-        }
-        ViewModel.RefreshFind();
-    }
+    private void ShowFindStatus(string text, bool noMatches) => _findBar?.SetStatus(text, noMatches);
 
 #if DEBUG
     internal ReaderFindBar? DebugFindBar => _findBar;

@@ -125,7 +125,7 @@ internal sealed partial class MailReaderView
     // A new window focuses its first focusable widget, the selectable subject, which then shows fully selected.
     internal void FocusBody()
     {
-        if (_window is { } window && _reader is { } reader) window.Window.SetFocus(reader.View);
+        if (_window is { } window && _reader is not null) window.Window.SetFocus(_mailView.FocusWidget);
         _subject.SelectRegion(0, 0);
     }
 
