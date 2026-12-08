@@ -487,6 +487,7 @@
             </Grid.ColumnDefinitions>
             <Button
                 AutomationProperties.AutomationId="VirtualFolderDeleteButton"
+                AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_Delete, Mode=OneTime}"
                 Click="DeleteClicked"
                 Visibility="{x:Bind ViewModel.IsExisting, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8">

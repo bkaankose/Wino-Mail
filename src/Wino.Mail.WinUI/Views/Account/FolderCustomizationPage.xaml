@@ -488,6 +488,7 @@
                         Grid.Column="1"
                         VerticalAlignment="Center"
                         AutomationProperties.AutomationId="FolderCustomizationNewVirtualFolderButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolders_New}"
                         Click="NewVirtualFolder_Click">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <coreControls:WinoFontIcon FontSize="12" Icon="Add" />
