@@ -119,9 +119,15 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
         foreach (var (item, _) in _rows)
         {
             if (!ShellMenuItemRules.IsShown(item)) continue;
+            // A folder moved into the account's list counts as one of its folders: the block still starts after it.
             if (item is VirtualFolderMenuItem virtualFolder
                 && IsInBlock(virtualFolder)
-                && previous is (IBaseFolderMenuItem or MailCategoryMenuItem) and not VirtualFolderMenuItem)
+                && previous switch
+                {
+                    VirtualFolderMenuItem previousFolder => !IsInBlock(previousFolder),
+                    IBaseFolderMenuItem or MailCategoryMenuItem => true,
+                    _ => false
+                })
                 _separatorAbove.Add(item);
             previous = item;
         }
