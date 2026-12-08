@@ -21,14 +21,17 @@ namespace Wino.Mail.MacOS.Views.Settings;
 /// the mail filter editor), the summary sentence, then Delete, Cancel and Save. Navigation parameter:
 /// <see cref="VirtualFolderEditorNavigationParameter"/>.
 /// </summary>
-public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
+public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPageViewModel viewModel, IPictureStorageService pictures, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<VirtualFolderEditorPageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
 {
     private const double FieldWidth = 160;
     private const double OperatorWidth = 140;
 
     private readonly NSStackView _conditionRows = Rows();
-    private readonly NSStackView _accountRows = Rows();
+    private readonly WrappingTileGrid _accountTiles = new();
+    private readonly List<(VirtualFolderAccountTile Tile, VirtualFolderAccountOption? Option)> _accountChoices = [];
+    // Turning "All accounts" or an account on changes the other choices; their change notifications are ignored meanwhile.
+    private bool _isApplyingAccountSelection;
     private readonly NSStackView _pickedRows = Rows();
     private BindingScope? _conditionScope;
     private BindingScope? _accountScope;
@@ -200,6 +203,8 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
                 tile.Activated += apply;
                 Bindings.Own(new ActionDisposable(() => tile.Activated -= apply));
                 row.AddArrangedSubview(tile);
+                // The tiles of a row share its height, so a two-line title does not make one tile taller.
+                tile.HeightAnchor.ConstraintEqualTo(row.HeightAnchor).Active = true;
             }
             FullWidth(grid, row);
         }
@@ -235,13 +240,12 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
         var description = WinoStyle.Label(Translator.VirtualFolderEditor_SourcesDescription, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
         FullWidth(body, description);
 
-        // Accounts: "All accounts", then every account, dimmed while all accounts are searched.
-        var all = Bind.Checkbox(vm, Translator.VirtualFolderEditor_AllAccounts, nameof(vm.IsAllAccounts), s => s.IsAllAccounts, (s, v) => s.IsAllAccounts = v);
-        var accounts = WinoLayout.VStack(4, all, _accountRows);
-        accounts.Alignment = NSLayoutAttribute.Leading;
-        _accountRows.EdgeInsets = new NSEdgeInsets(0, 20, 0, 0);
-        Bind.Bind(vm, nameof(vm.IsAllAccounts), s => s.IsAllAccounts, _ => QueueAccounts());
-        FullWidth(body, LabeledRow(Translator.VirtualFolderEditor_Accounts, accounts));
+        // Accounts (Windows VirtualFolderEditorPage): a wrapping set of toggle tiles, "All accounts" first, then every account.
+        Bind.Bind(vm, nameof(vm.IsAllAccounts), s => s.IsAllAccounts, _ => ApplyAccountSelection());
+        WinoAccessibility.Label(_accountTiles, Translator.VirtualFolderEditor_Accounts);
+        var accountsTitle = WinoStyle.Label(Translator.VirtualFolderEditor_Accounts, WinoSettingsStyle.CardTitle, WinoStyle.PrimaryText);
+        FullWidth(body, accountsTitle);
+        FullWidth(body, _accountTiles);
 
         // Folders: the source kind, and for "Folders named…" the name, Include subfolders and the "?" hint.
         var kind = MailFilterEditorPageViewController.GlyphPopUp(Bind, vm, s => s.SourceKindOptions, null, option => option.DisplayName, _ => WinoIconGlyph.None,
@@ -272,25 +276,21 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
         folders.Alignment = NSLayoutAttribute.Leading;
         FullWidth(body, LabeledRow(Translator.VirtualFolderEditor_Folders, folders));
 
-        var junk = Bind.Switch(vm, nameof(vm.IncludeJunkDeletedDrafts), s => s.IncludeJunkDeletedDrafts, (s, v) => s.IncludeJunkDeletedDrafts = v, Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts);
-        var junkLabel = WinoStyle.Label(Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts, WinoSettingsStyle.CardTitle, WinoStyle.PrimaryText);
-        var junkRow = WinoLayout.HStack(WinoStyle.Space2, junkLabel, WinoLayout.Spacer(), junk);
-        junkRow.Alignment = NSLayoutAttribute.CenterY;
-        FullWidth(body, junkRow);
+        // A single-line check box, like Include subfolders.
+        body.AddArrangedSubview(Bind.Checkbox(vm, Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts, nameof(vm.IncludeJunkDeletedDrafts),
+            s => s.IncludeJunkDeletedDrafts, (s, v) => s.IncludeJunkDeletedDrafts = v));
 
         var card = Surface();
         WinoLayout.Fill(body, card, WinoSettingsStyle.CardVerticalPadding + 4, WinoSettingsStyle.CardPadding, WinoSettingsStyle.CardVerticalPadding + 4, WinoSettingsStyle.CardPadding);
         return card;
     }
 
-    /// <summary>A 110pt leading caption beside the row's controls.</summary>
+    /// <summary>A caption above the row's controls, like the account tiles' caption.</summary>
     private static NSView LabeledRow(string caption, NSView content)
     {
         var label = WinoStyle.Label(caption, WinoSettingsStyle.CardTitle, WinoStyle.PrimaryText);
-        WinoLayout.Size(label, 110, -1);
-        content.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
-        var row = WinoLayout.HStack(WinoStyle.Space3, label, content);
-        row.Alignment = NSLayoutAttribute.Top;
+        var row = WinoLayout.VStack(WinoStyle.Space1, label, content);
+        row.Alignment = NSLayoutAttribute.Leading;
         return row;
     }
 
@@ -305,15 +305,68 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
             _accountScope?.Dispose();
             _accountScope = Bindings.Own(new BindingScope());
             var rows = Bind.Child(_accountScope);
-            Clear(_accountRows);
+            _accountTiles.Clear();
+            _accountChoices.Clear();
+            AddAccountChoice(new VirtualFolderAccountTile(Translator.VirtualFolderEditor_AllAccounts, null, null), null);
             foreach (var option in ViewModel.Accounts.ToList())
             {
-                var check = rows.Checkbox(option, option.Name, nameof(option.IsChecked), s => s.IsChecked, (s, v) => s.IsChecked = v);
-                check.Enabled = !ViewModel.IsAllAccounts;
-                check.ToolTip = option.Address;
-                _accountRows.AddArrangedSubview(check);
+                AddAccountChoice(new VirtualFolderAccountTile(option.Name, option.Address, MailAccountIconInfoFactory.Create(option.Account, pictures)), option);
+                rows.Bind(option, nameof(option.IsChecked), s => s.IsChecked, _ => ApplyAccountSelection());
             }
+            ApplyAccountSelection();
         });
+    }
+
+    private void AddAccountChoice(VirtualFolderAccountTile tile, VirtualFolderAccountOption? option)
+    {
+        EventHandler toggled = (_, _) => AccountTileToggled(tile);
+        tile.Activated += toggled;
+        _accountScope?.Own(new ActionDisposable(() => tile.Activated -= toggled));
+        _accountChoices.Add((tile, option));
+        _accountTiles.Add(tile);
+    }
+
+    /// <summary>Shows the ViewModel's account choice: "All accounts" alone, or the checked accounts.</summary>
+    private void ApplyAccountSelection()
+    {
+        if (_isApplyingAccountSelection) return;
+        foreach (var (tile, option) in _accountChoices)
+            tile.IsSelected = option is null ? ViewModel.IsAllAccounts : !ViewModel.IsAllAccounts && option.IsChecked;
+    }
+
+    /// <summary>
+    /// Windows AccountsSelectionChanged: picking "All accounts" clears the single accounts; picking an account while
+    /// "All accounts" is on turns it off. Turning the last choice off leaves nothing picked, which Save refuses.
+    /// </summary>
+    private void AccountTileToggled(VirtualFolderAccountTile toggled)
+    {
+        if (_isApplyingAccountSelection || _accountChoices.Count == 0) return;
+        bool Selected((VirtualFolderAccountTile Tile, VirtualFolderAccountOption? Option) choice)
+            => choice.Tile == toggled ? !choice.Tile.IsSelected : choice.Tile.IsSelected;
+
+        var allSelected = Selected(_accountChoices[0]);
+        var anyAccountSelected = _accountChoices.Skip(1).Any(Selected);
+        var vm = ViewModel;
+        _isApplyingAccountSelection = true;
+        try
+        {
+            if (allSelected && (!vm.IsAllAccounts || !anyAccountSelected))
+            {
+                vm.IsAllAccounts = true;
+                foreach (var option in vm.Accounts) option.IsChecked = false;
+            }
+            else
+            {
+                vm.IsAllAccounts = false;
+                foreach (var (tile, option) in _accountChoices.Skip(1))
+                    if (option is not null) option.IsChecked = Selected((tile, option));
+            }
+        }
+        finally
+        {
+            _isApplyingAccountSelection = false;
+        }
+        ApplyAccountSelection();
     }
 
     private void QueuePicked()
