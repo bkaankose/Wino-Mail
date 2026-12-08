@@ -96,6 +96,13 @@ public sealed class WinoSearchScopeBar : WinoSurfaceView
         set { _updating = true; _reach.SelectedSegment = value ? 1 : 0; _updating = false; }
     }
 
+    /// <summary>False hides the Local/Online switch and the scope pop-up (a virtual folder searches only its own results on this device).</summary>
+    public bool ShowsReachAndScope
+    {
+        get => !_reach.Hidden;
+        set { _reach.Hidden = !value; _scope.Hidden = !value; }
+    }
+
     public void SetScopes(IReadOnlyList<string> titles, int selectedIndex)
     {
         _updating = true;
