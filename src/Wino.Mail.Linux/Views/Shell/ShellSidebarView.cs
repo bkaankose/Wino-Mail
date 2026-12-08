@@ -421,12 +421,25 @@ internal sealed partial class ShellSidebarView : IDisposable
     }
 
     /// <summary>
-    /// Root rows that follow a separator of the shared menu. Only the folder tree draws them (its line between the virtual
-    /// folders and the accounts); the other layouts keep their look.
+    /// Rows drawn with a line above them in Mail: the first virtual folder of the block above More, and in the folder tree
+    /// the root rows that follow a separator of the shared menu (the line between the virtual folders and the accounts).
     /// </summary>
     private HashSet<IMenuItem> SeparatedRows()
     {
         var separated = new HashSet<IMenuItem>(ReferenceEqualityComparer.Instance);
+        if (_mode != WinoApplicationMode.Mail) return separated;
+
+        // The block of virtual folders above More (one account at a time) starts with a line, as in the design; a
+        // virtual folder placed in the account's own list sits among its folders without one.
+        IMenuItem? previous = null;
+        foreach (var row in _rows)
+        {
+            if (row is VirtualFolderMenuItem block && IsInSharedBlock(block) && !(previous is VirtualFolderMenuItem before && IsInSharedBlock(before))
+                && previous is not null && ShellMenuRowPresentation.KindOf(previous) != ShellMenuRowKind.NewItem)
+                separated.Add(row);
+            previous = row;
+        }
+
         if (!IsTreeNavigation || _menu?.Items is not { } items) return separated;
         var afterSeparator = false;
         var seen = false;
@@ -443,6 +456,15 @@ internal sealed partial class ShellSidebarView : IDisposable
             seen = true;
         }
         return separated;
+    }
+
+    private static bool IsInSharedBlock(VirtualFolderMenuItem item)
+    {
+        for (var parent = item.ParentMenuItem; parent is not null; parent = parent.ParentMenuItem)
+        {
+            if (parent is AccountMenuItem account) return item.Definition.GetAccountState(account.AccountId) is not { IsInFolderList: true };
+        }
+        return true;
     }
 
     private void WatchCollection(INotifyCollectionChanged collection)
@@ -744,6 +766,15 @@ internal sealed partial class ShellSidebarView : IDisposable
                 break;
             case MergedMailCategoryMenuItem mergedCategory:
                 extras = extras with { GlyphTintHex = mergedCategory.TextColorHex, TitleColorHex = mergedCategory.TextColorHex };
+                break;
+            case VirtualFolderMenuItem virtualFolder:
+                extras = extras with
+                {
+                    TitleColorHex = virtualFolder.TextColorHex,
+                    TitleChipHex = virtualFolder.BackgroundColorHex,
+                    GlyphTintHex = virtualFolder.TextColorHex,
+                    Tooltip = virtualFolder.FolderName
+                };
                 break;
             case FolderMenuItem { HasTextColor: true } coloured:
                 extras = extras with { TitleColorHex = coloured.Parameter?.TextColorHex, TitleChipHex = coloured.Parameter?.BackgroundColorHex };

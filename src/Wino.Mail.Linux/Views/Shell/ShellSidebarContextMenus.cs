@@ -65,6 +65,8 @@ internal static class ShellSidebarContextMenus
     {
         switch (item)
         {
+            case VirtualFolderMenuItem virtualFolder:
+                return FolderEntries(virtualFolder, context);
             case FolderMenuItem or MergedAccountFolderMenuItem when item is IBaseFolderMenuItem { IsSelectable: true } folder:
                 return FolderEntries(folder, context);
             case FolderMenuItem sharedMailbox when SharedMailboxContainer(sharedMailbox) is not null:

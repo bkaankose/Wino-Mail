@@ -103,6 +103,13 @@ public sealed class WinoSearchScopeBar : IDisposable
     /// <summary>Hidden by the owner while no search is active.</summary>
     public Gtk.Widget Root => _root;
 
+    /// <summary>Off where search runs on this device only and over one fixed set of folders (a virtual folder).</summary>
+    public void SetReachAndScopeVisible(bool visible)
+    {
+        _reach.SetVisible(visible);
+        _scope.SetVisible(visible);
+    }
+
     public event Action? ReachChanged;
 
     /// <summary>An index into the titles of <see cref="SetScopes"/>.</summary>

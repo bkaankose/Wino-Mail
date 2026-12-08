@@ -4,15 +4,19 @@ using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Mail;
 
-internal enum MailListEmptyState { FolderEmpty, NoSearchResult, NoOnlineSearchResult, SnoozedEmpty }
+internal enum MailListEmptyState { FolderEmpty, NoSearchResult, NoOnlineSearchResult, SnoozedEmpty, VirtualFolderEmpty }
 
 /// <summary>The empty list: a glyph from the icon font, one line of text and an optional description (Adw.StatusPage takes icon names only).</summary>
-internal sealed class MailListStates
+internal sealed class MailListStates : IDisposable
 {
     private readonly Gtk.Box _root;
     private readonly WinoIcon _icon;
     private readonly Gtk.Label _text;
     private readonly Gtk.Label _description;
+    private readonly Gtk.Box _virtualActions;
+    private readonly Gtk.Label _localOnly;
+    private readonly IDisposable[] _signals;
+    private string _virtualDescription = string.Empty;
     private MailListEmptyState? _shown;
 
     public MailListStates()
@@ -41,6 +45,46 @@ internal sealed class MailListStates
         _root.Append(_icon.Root);
         _root.Append(_text);
         _root.Append(_description);
+
+        _virtualActions = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+        _virtualActions.SetHalign(Gtk.Align.Center);
+        _virtualActions.SetMarginTop(6);
+        var edit = Gtk.Button.NewWithLabel(Translator.VirtualFolderList_EditButton);
+        edit.AddCssClass("suggested-action");
+        edit.AddCssClass("pill");
+        var sync = Gtk.Button.NewWithLabel(Translator.VirtualFolderList_Synchronize);
+        sync.AddCssClass("pill");
+        _virtualActions.Append(edit);
+        _virtualActions.Append(sync);
+        _virtualActions.SetVisible(false);
+        _signals = [GtkSignals.OnClicked(edit, () => EditRequested?.Invoke()), GtkSignals.OnClicked(sync, () => SynchronizeRequested?.Invoke())];
+        _localOnly = Gtk.Label.New(Translator.VirtualFolderList_LocalOnly);
+        _localOnly.AddCssClass("caption");
+        _localOnly.AddCssClass("dim-label");
+        _localOnly.SetWrap(true);
+        _localOnly.SetJustify(Gtk.Justification.Center);
+        _localOnly.SetMaxWidthChars(36);
+        _localOnly.SetVisible(false);
+        _root.Append(_virtualActions);
+        _root.Append(_localOnly);
+    }
+
+    public void Dispose()
+    {
+        foreach (var signal in _signals) signal.Dispose();
+        EditRequested = null;
+        SynchronizeRequested = null;
+    }
+
+    public event Action? EditRequested;
+
+    public event Action? SynchronizeRequested;
+
+    /// <summary>What the open virtual folder searches, shown in its empty state.</summary>
+    public void SetVirtualDescription(string? text)
+    {
+        _virtualDescription = text ?? string.Empty;
+        if (_shown == MailListEmptyState.VirtualFolderEmpty) Show(MailListEmptyState.VirtualFolderEmpty, force: true);
     }
 
     public Gtk.Widget Root => _root;
@@ -54,13 +98,22 @@ internal sealed class MailListStates
             MailListEmptyState.NoSearchResult => (WinoIconGlyph.Find, Translator.NoMessageCrieteria),
             MailListEmptyState.NoOnlineSearchResult => (WinoIconGlyph.GlobeSearch, Translator.NoMessageCrieteria),
             MailListEmptyState.SnoozedEmpty => (WinoIconGlyph.Clock, Translator.MailSnooze_EmptyTitle),
+            MailListEmptyState.VirtualFolderEmpty => (WinoIconGlyph.Find, Translator.VirtualFolderList_EmptyTitle),
             _ => (WinoIconGlyph.Inbox, Translator.NoMessageEmptyFolder),
         };
         _icon.SetIcon(glyph);
         _text.SetText(text);
-        var description = state == MailListEmptyState.SnoozedEmpty ? Translator.MailSnooze_EmptyDescription : string.Empty;
+        var description = state switch
+        {
+            MailListEmptyState.SnoozedEmpty => Translator.MailSnooze_EmptyDescription,
+            MailListEmptyState.VirtualFolderEmpty => _virtualDescription,
+            _ => string.Empty,
+        };
         _description.SetText(description);
         _description.SetVisible(description.Length > 0);
+        var isVirtual = state == MailListEmptyState.VirtualFolderEmpty;
+        _virtualActions.SetVisible(isVirtual);
+        _localOnly.SetVisible(isVirtual);
         WinoA11y.Label(_root, description.Length > 0 ? $"{text}, {description}" : text);
     }
 
