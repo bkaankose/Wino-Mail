@@ -27,6 +27,7 @@ public static class ShellMenuItemRules
         CalendarDatePickerMenuItem or AccountCalendarGroupMenuItem or UngroupedCalendarMenuItem => false,
         ContactCategoriesExpanderMenuItem or AccountTaskListGroupMenuItem or RateMenuItem or SettingsItem => false,
         MergedAccountMenuItem or AccountGroupMenuItem => false,
+        AccountMenuItem { IsTreeNode: true } => false,
         IAccountNavigationMenuItem account => account.SelectsOnInvoked,
         FolderMenuItem folder => folder.IsSelectable,
         _ => true
@@ -61,6 +62,8 @@ public static class ShellMenuItemRules
     /// <summary>Whether the model item carries the accent indicator while it is not the pane selection.</summary>
     public static bool ShowsIndicator(IMenuItem item) => item switch
     {
+        // In the folder tree the selected folder carries the selection; its account row marks it only while collapsed.
+        AccountMenuItem { IsTreeNode: true, IsSelected: true } treeAccount => !treeAccount.IsExpanded,
         IAccountNavigationMenuItem { IsSelected: true } account => IsAccountRow(account),
         IAccountMenuItem { IsSelected: true } => true,
         _ => false
