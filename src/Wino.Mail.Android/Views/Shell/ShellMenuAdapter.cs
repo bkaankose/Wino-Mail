@@ -287,7 +287,7 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
                 break;
             case ShellMenuRowKind.Account when row.AccountIcon is { } icon:
                 bool treeAccount = IsTreeAccount(item);
-                // An expanded tree account shows its counts on its folders.
+                // An expanded tree account shows its counts on its folders. Both layouts follow "Compact account menu": name only, or name and address.
                 view.ConfigureAccount(icon, row.Title, CompactAccounts ? null : row.Subtitle,
                     treeAccount && row.IsExpanded == true ? 0 : row.UnreadCount);
                 if (treeAccount) view.SetAccountExpansion(row.IsExpanded == true);
@@ -306,8 +306,9 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
                     ApplyVirtualFolderColors(view, virtualFolder);
                 break;
         }
-        // Mail folders are denser than the other drawer items.
-        view.IsCompact = item is IBaseFolderMenuItem or MergedAccountMoreFolderMenuItem;
+        // Mail folders are denser than the other drawer items; so are account rows of both layouts with "Compact account menu" on.
+        view.IsCompact = item is IBaseFolderMenuItem or MergedAccountMoreFolderMenuItem
+            || (CompactAccounts && row.Kind == ShellMenuRowKind.Account && row.AccountIcon is not null && item is not MergedAccountMenuItem);
         view.IsRowSelected = row.IsHighlightable && ReferenceEquals(item, _selected);
         // The active-account bar marks the account of the selected folder; a selection outside that account (All contacts)
         // keeps it off, so one item reads as selected.

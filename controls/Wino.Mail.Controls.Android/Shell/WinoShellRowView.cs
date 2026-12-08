@@ -224,7 +224,10 @@ public class WinoShellRowView : FrameLayout
         set { _isRowSelected = value; Apply(); }
     }
 
-    /// <summary>Compact: the denser mail folder rows (48 dp, a 44 dp indicator) instead of the 62 dp drawer rows.</summary>
+    /// <summary>
+    /// Compact: the denser mail folder rows and name-only account rows ("Compact account menu"): 48 dp, a 44 dp indicator,
+    /// instead of the 62 dp drawer rows.
+    /// </summary>
     public bool IsCompact
     {
         get => _isCompact;
@@ -335,7 +338,7 @@ public class WinoShellRowView : FrameLayout
     {
         var p = P;
         var context = this.RequireContext();
-        bool compact = _isCompact && _kind == WinoShellRowKind.Folder;
+        bool compact = _isCompact && _kind is WinoShellRowKind.Folder or WinoShellRowKind.Account;
         SetMinimumHeight(WinoTokens.Px(context, compact ? Resource.Dimension.wino_m3_drawer_compact_item_height : HeightResource(_kind)));
         if (_appliedCompact != compact) ApplySpacing(context, compact);
         bool newItem = _kind == WinoShellRowKind.NewItem;

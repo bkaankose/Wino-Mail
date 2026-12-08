@@ -97,28 +97,31 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
                 Bind.PopUp(p, vm.ModeSwitcherStyles.Select(style => style.Title).ToList(), nameof(p.ModeSwitcherStyle),
                     s => vm.ModeSwitcherStyles.FindIndex(style => style.Style == s.ModeSwitcherStyle),
                     (s, v) => { if (v >= 0 && v < vm.ModeSwitcherStyles.Count) s.ModeSwitcherStyle = vm.ModeSwitcherStyles[v].Style; })),
-            FolderNavigationCard(p),
-            CompactAccountMenuCard(p),
+            FolderNavigationExpander(p),
             Card(Translator.Mobile_Personalization_HideWinoAccount, null, WinoIconGlyph.Person,
                 Bind.Switch(p, nameof(p.IsWinoAccountButtonHidden), s => s.IsWinoAccountButtonHidden, (s, v) => s.IsWinoAccountButtonHidden = v, Translator.Mobile_Personalization_HideWinoAccount)));
     }
 
     /// <summary>
-    /// Folder navigation (issue #1300): one account at a time, or every account as a tree. The choice is the row's value.
+    /// Folder navigation (issue #1300; Windows: the Folder navigation expander): one account at a time, or every account as
+    /// a tree, with "Compact account menu" under it, because the account rows of both layouts follow it. Like the other
+    /// expanders here it opens its page: the choice as a radio section, then the switch. The row shows the choice.
     /// </summary>
-    private View FolderNavigationCard(IPreferencesService p)
+    private View FolderNavigationExpander(IPreferencesService p)
     {
         string[] styles = [Translator.SettingsFolderNavigation_OneAccount, Translator.SettingsFolderNavigation_Tree];
-        return Card(Translator.SettingsFolderNavigation_Title, null, WinoIconGlyph.Folder,
-            Bind.PopUp(p, styles, nameof(p.MailFolderNavigationStyle),
-                s => s.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree ? 1 : 0,
-                (s, v) => s.MailFolderNavigationStyle = v == 1 ? MailFolderNavigationStyle.Tree : MailFolderNavigationStyle.OneAccount));
-    }
-
-    private View CompactAccountMenuCard(IPreferencesService p)
-        => Card(Translator.SettingsCompactAccountMenuItem_Title, null, WinoIconGlyph.List,
+        static int Index(IPreferencesService s) => s.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree ? 1 : 0;
+        var choice = Bind.PopUp(p, styles, nameof(p.MailFolderNavigationStyle), Index,
+            (s, v) => s.MailFolderNavigationStyle = v == 1 ? MailFolderNavigationStyle.Tree : MailFolderNavigationStyle.OneAccount);
+        var compact = Card(Translator.SettingsCompactAccountMenuItem_Title, Translator.SettingsCompactAccountMenuItem_Description, WinoIconGlyph.List,
             Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => s.IsCompactAccountMenuItemEnabled,
                 (s, v) => s.IsCompactAccountMenuItemEnabled = v, Translator.SettingsCompactAccountMenuItem_Title));
+        var expander = Expander(Translator.SettingsFolderNavigation_Title, null, WinoIconGlyph.Folder, choice, compact);
+        expander.OpensPage = true;
+        expander.Footer = Translator.SettingsFolderNavigation_Description;
+        Bind.Bind(p, nameof(p.MailFolderNavigationStyle), Index, index => expander.HeaderCard.Description = styles[index]);
+        return expander;
+    }
 
     /// <summary>
     /// A wrapping row of round accent swatches (canvas ThemeGallery "Accent"; iOS WinoColorSwatchPicker): 40 dp circles
