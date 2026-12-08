@@ -13,7 +13,8 @@ namespace Wino.Mail.Linux.Views.Dialogs;
 /// <summary>
 /// Icon and colors of a virtual folder (design board 6, Windows VirtualFolderAppearanceDialog): the shared account group
 /// icon set, independent text and background colors from the folder palette, each with Reset and a color well for any
-/// other color, and a light and dark preview with the contrast caution. Save returns the appearance; Cancel null.
+/// other color, and a light and dark preview with the contrast caution. Only the choices scroll; the preview stays in view
+/// below them. Save returns the appearance; Cancel null.
 /// </summary>
 internal static class VirtualFolderAppearanceDialog
 {
@@ -35,14 +36,17 @@ internal static class VirtualFolderAppearanceDialog
         var name = string.IsNullOrWhiteSpace(previewName) ? Translator.VirtualFolderEditor_FolderName : previewName.Trim();
         var palette = FolderColorOption.CreateAll();
 
-        var form = new FormDialog(Translator.VirtualFolderAppearance_Title, null, Translator.Buttons_Save) { ContentWidth = 520 };
+        // Wide enough for the 24 icons in two rows of twelve 40 px tiles. A dialog that follows its content takes the
+        // content's minimum width here (the wrapping grids), so this one has a fixed width; a narrower window shrinks it.
+        var form = new FormDialog(Translator.VirtualFolderAppearance_Title, null, Translator.Buttons_Save);
+        form.Dialog.SetFollowsContentSize(false);
+        form.ContentWidth = 580;
         var body = Gtk.Box.New(Gtk.Orientation.Vertical, 12);
         var scroll = Gtk.ScrolledWindow.New();
         scroll.SetPolicy(Gtk.PolicyType.Never, Gtk.PolicyType.Automatic);
         scroll.SetPropagateNaturalHeight(true);
         scroll.SetPropagateNaturalWidth(true);
-        scroll.SetMinContentWidth(440);
-        scroll.SetMaxContentHeight(560);
+        scroll.SetMaxContentHeight(400);
         scroll.SetChild(body);
         form.Add(scroll);
 
@@ -86,7 +90,9 @@ internal static class VirtualFolderAppearanceDialog
         preview.Append(previews);
         preview.Append(note);
         preview.Append(contrast);
-        body.Append(Section(Translator.VirtualFolderAppearance_Preview, null, null, preview));
+        var previewSection = Section(Translator.VirtualFolderAppearance_Preview, null, null, preview);
+        form.Add(Gtk.Separator.New(Gtk.Orientation.Horizontal));
+        form.Add(previewSection);
 
         void Refresh()
         {
