@@ -1,0 +1,11 @@
+<Project>
+  <!-- The Linux app: the engine, the Pango and Cairo backend and the GTK view. -->
+  <Import Project="Wino.Tuval.Engine.props" Condition="'$(WinoRendererEngineImported)' != 'true'" />
+  <ItemGroup Condition="'$(WinoRendererSource)' == 'Package'">
+    <PackageReference Include="Wino.Tuval.Linux" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WinoRendererDirectory)' != ''">
+    <ProjectReference Include="$(WinoRendererDirectory)platforms\Wino.Tuval.Platform.Linux\Wino.Tuval.Platform.Linux.csproj" />
+    <ProjectReference Include="$(WinoRendererDirectory)platforms\Wino.Tuval.Gtk\Wino.Tuval.Gtk.csproj" />
+  </ItemGroup>
+</Project>

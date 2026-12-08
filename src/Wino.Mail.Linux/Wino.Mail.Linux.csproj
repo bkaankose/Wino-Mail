@@ -48,6 +48,7 @@
     <ProjectReference Include="..\Wino.Providers.Exchange\Wino.Providers.Exchange.csproj" />
     <ProjectReference Include="..\Wino.Providers.Dav\Wino.Providers.Dav.csproj" />
     <ProjectReference Include="..\Wino.Mail.ViewModels\Wino.Mail.ViewModels.csproj" />
+    <ProjectReference Include="..\Wino.Mail.Rendering\Wino.Mail.Rendering.csproj" />
     <ProjectReference Include="..\Wino.Platform.Linux\Wino.Platform.Linux.csproj" />
     <ProjectReference Include="..\..\controls\Wino.Presentation.Core\Wino.Presentation.Core.csproj" />
     <ProjectReference Include="..\..\controls\Wino.Mail.Controls.Core\Wino.Mail.Controls.Core.csproj" />
@@ -82,4 +83,6 @@
   <ItemGroup>
     <None Include="..\Wino.Mail.WinUI\BackgroundImages\*.jpg" Exclude="..\Wino.Mail.WinUI\BackgroundImages\Acrylic.jpg;..\Wino.Mail.WinUI\BackgroundImages\Mica.jpg" Link="Themes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The native mail renderer reads, writes and prints mail (build/Wino.Tuval.Linux.props; WINO_RENDERER_ROOT names the checkout). -->
+  <Import Project="../../build/Wino.Tuval.Linux.props" />
 </Project>

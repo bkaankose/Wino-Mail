@@ -15,6 +15,7 @@
     <PackageVersion Include="Wino.Tuval.Android" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.iOS" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.macOS" Version="$(WinoRendererVersion)" />
+    <PackageVersion Include="Wino.Tuval.Linux" Version="$(WinoRendererVersion)" />
   </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="ColorHashSharp" Version="1.1.0" />
