@@ -41,9 +41,6 @@ public partial class MailListPageViewModel
     public bool IsVirtualFolderEmptyDescriptionVisible => IsVirtualFolderView && IsFolderEmpty;
 
     [ObservableProperty]
-    public partial string VirtualFolderSubtitle { get; set; } = string.Empty;
-
-    [ObservableProperty]
     public partial string VirtualFolderDescription { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -74,12 +71,11 @@ public partial class MailListPageViewModel
         }
     }
 
-    /// <summary>Header texts and the missing-source bar of the open virtual folder. Runs on the UI thread.</summary>
+    /// <summary>The empty state text and the missing-source bar of the open virtual folder. Runs on the UI thread.</summary>
     private async Task UpdateVirtualFolderPresentationAsync()
     {
         if (ActiveFolder is not VirtualFolderMenuItem virtualFolder)
         {
-            VirtualFolderSubtitle = string.Empty;
             VirtualFolderDescription = string.Empty;
             IsVirtualFolderSourceMissing = false;
             VirtualFolderMissingSourceMessage = string.Empty;
@@ -103,19 +99,11 @@ public partial class MailListPageViewModel
         if (!ReferenceEquals(ActiveFolder, virtualFolder))
             return;
 
-        var folderCount = virtualFolder.HandlingFolders.Count();
         var names = virtualFolder.AccountIds
             .Select(accountId => accountNames.GetValueOrDefault(accountId))
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .ToList();
 
-        var accountsText = VirtualFolderConditions.GetAccountsText(virtualFolder.Definition.Folder.IsAllAccounts, names);
-        VirtualFolderSubtitle = folderCount switch
-        {
-            0 => string.Format(Translator.VirtualFolderList_SubtitleNoFolders, accountsText),
-            1 => string.Format(Translator.VirtualFolderList_SubtitleOneFolder, folderCount, accountsText),
-            _ => string.Format(Translator.VirtualFolderList_Subtitle, folderCount, accountsText)
-        };
         VirtualFolderDescription = VirtualFolderConditions.GetEmptyStateText(virtualFolder.Definition, names);
 
         var missing = virtualFolder.MissingSources.FirstOrDefault();
