@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -556,7 +556,6 @@ IPop3ClientFactory clientFactory,
             Subject = message.Subject ?? string.Empty,
             PreviewText = message.GetPreviewText() ?? message.Subject ?? string.Empty,
             FromAddress = mailbox?.Address ?? string.Empty,
-            Recipients = MailRecipientsText.Build(message.To.Mailboxes.Concat(message.Cc.Mailboxes).Select(recipient => recipient.Address)),
             FromName = string.IsNullOrWhiteSpace(mailbox?.Name) ? mailbox?.Address ?? string.Empty : mailbox.Name,
             IsRead = false,
             IsFlagged = false,

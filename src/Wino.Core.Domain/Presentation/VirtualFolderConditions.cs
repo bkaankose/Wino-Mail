@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
-using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Models.Folders;
 
 namespace Wino.Core.Domain.Presentation;
@@ -28,7 +27,6 @@ public static class VirtualFolderConditions
     [
         MailFilterConditionField.FromAddress,
         MailFilterConditionField.FromName,
-        MailFilterConditionField.Recipient,
         MailFilterConditionField.Subject,
         MailFilterConditionField.PreviewText,
         MailFilterConditionField.IsUnread,
@@ -75,8 +73,6 @@ public static class VirtualFolderConditions
                 return (mail.Importance == ParseImportance(condition.Value)) != negate;
             case MailFilterConditionField.Received:
                 return (mail.CreationDate >= GetReceivedCutoffUtc(condition.Value, nowLocal)) != negate;
-            case MailFilterConditionField.Recipient:
-                return MatchesRecipients(condition, mail.Recipients);
         }
 
         var actual = condition.Field switch
@@ -97,24 +93,6 @@ public static class VirtualFolderConditions
             MailFilterConditionOperator.NotContains => !actual.Contains(expected, StringComparison.OrdinalIgnoreCase),
             MailFilterConditionOperator.StartsWith => actual.StartsWith(expected, StringComparison.OrdinalIgnoreCase),
             MailFilterConditionOperator.EndsWith => actual.EndsWith(expected, StringComparison.OrdinalIgnoreCase),
-            _ => false
-        };
-    }
-
-    /// <summary>Equals and NotEquals compare whole addresses; the other operators look at each address.</summary>
-    private static bool MatchesRecipients(VirtualFolderCondition condition, string? recipients)
-    {
-        var expected = MailRecipientsText.Normalize(condition.Value);
-        var addresses = MailRecipientsText.Split(recipients).ToList();
-
-        return condition.Operator switch
-        {
-            MailFilterConditionOperator.Equals => addresses.Contains(expected, StringComparer.OrdinalIgnoreCase),
-            MailFilterConditionOperator.NotEquals => !addresses.Contains(expected, StringComparer.OrdinalIgnoreCase),
-            MailFilterConditionOperator.Contains => addresses.Any(address => address.Contains(expected, StringComparison.OrdinalIgnoreCase)),
-            MailFilterConditionOperator.NotContains => !addresses.Any(address => address.Contains(expected, StringComparison.OrdinalIgnoreCase)),
-            MailFilterConditionOperator.StartsWith => addresses.Any(address => address.StartsWith(expected, StringComparison.OrdinalIgnoreCase)),
-            MailFilterConditionOperator.EndsWith => addresses.Any(address => address.EndsWith(expected, StringComparison.OrdinalIgnoreCase)),
             _ => false
         };
     }

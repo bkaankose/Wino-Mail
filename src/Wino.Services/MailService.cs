@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -129,7 +129,6 @@ public partial class MailService : BaseDatabaseService, IMailService
             CreationDate = DateTime.UtcNow,
             FromAddress = selectedAlias?.AliasAddress ?? primaryAlias?.AliasAddress ?? composerAccount.Address,
             FromName = string.IsNullOrWhiteSpace(selectedAlias?.AliasSenderName) ? composerAccount.SenderName : selectedAlias.AliasSenderName,
-            Recipients = MailRecipientsText.Build(createdDraftMimeMessage.To.Mailboxes.Concat(createdDraftMimeMessage.Cc.Mailboxes).Select(mailbox => mailbox.Address)),
             HasAttachments = false,
             Importance = MailImportance.Normal,
             Subject = createdDraftMimeMessage.Subject,
@@ -671,9 +670,6 @@ public partial class MailService : BaseDatabaseService, IMailService
                     clauses.Add($"MailCopy.{nameof(MailCopy.CreationDate)} {(negate ? "<" : ">=")} ?");
                     parameters.Add(VirtualFolderConditions.GetReceivedCutoffUtc(condition.Value, nowLocal));
                     continue;
-                case MailFilterConditionField.Recipient:
-                    clauses.Add(BuildRecipientClause(condition, parameters));
-                    continue;
             }
 
             var column = condition.Field switch
@@ -728,30 +724,6 @@ public partial class MailService : BaseDatabaseService, IMailService
 
         var joiner = query.MatchMode == MailFilterMatchMode.Any ? " OR " : " AND ";
         whereClauses.Add($"({string.Join(joiner, clauses)})");
-    }
-
-    /// <summary>The recipients column holds ";a@x.com;b@y.com;", so the ';' delimiters anchor whole addresses.</summary>
-    private static string BuildRecipientClause(VirtualFolderCondition condition, List<object> parameters)
-    {
-        const string column = $"MailCopy.{nameof(MailCopy.Recipients)}";
-        var escaped = EscapeLike(MailRecipientsText.Normalize(condition.Value));
-        var delimiter = MailRecipientsText.Delimiter;
-
-        var (pattern, negate) = condition.Operator switch
-        {
-            MailFilterConditionOperator.Equals => ($"%{delimiter}{escaped}{delimiter}%", false),
-            MailFilterConditionOperator.NotEquals => ($"%{delimiter}{escaped}{delimiter}%", true),
-            MailFilterConditionOperator.NotContains => ($"%{escaped}%", true),
-            MailFilterConditionOperator.StartsWith => ($"%{delimiter}{escaped}%", false),
-            MailFilterConditionOperator.EndsWith => ($"%{escaped}{delimiter}%", false),
-            _ => ($"%{escaped}%", false)
-        };
-
-        parameters.Add(pattern);
-
-        return negate
-            ? $"({column} IS NULL OR {column} NOT LIKE ? ESCAPE '\\')"
-            : $"{column} LIKE ? ESCAPE '\\'";
     }
 
     private static string EscapeLike(string value)
@@ -1683,7 +1655,6 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(snapshot.PreviewText);
             current.FromAddress = snapshot.FromAddress;
             current.FromName = snapshot.FromName;
-            current.Recipients = snapshot.Recipients;
             current.HasAttachments = snapshot.HasAttachments;
             current.Importance = snapshot.Importance;
             await Connection.UpdateAsync(current, typeof(MailCopy)).ConfigureAwait(false);
@@ -2284,7 +2255,6 @@ public partial class MailService : BaseDatabaseService, IMailService
             InReplyTo = source.InReplyTo,
             FromName = source.FromName,
             FromAddress = source.FromAddress,
-            Recipients = source.Recipients,
             Subject = source.Subject,
             PreviewText = source.PreviewText,
             CreationDate = source.CreationDate,
@@ -3195,7 +3165,6 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(remoteCopy.PreviewText);
             current.FromName = remoteCopy.FromName;
             current.FromAddress = remoteCopy.FromAddress;
-            current.Recipients = remoteCopy.Recipients ?? current.Recipients;
             current.HasAttachments = remoteCopy.HasAttachments;
             current.Importance = remoteCopy.Importance;
             current.MessageId = remoteCopy.MessageId;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -444,7 +444,6 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
         var package = EasDataMapper.Mail(folder, destinationId, new XElement(EasDataMapper.Sync + "ApplicationData")) with { CategoryNames = categories };
         var copy = package.Copy;
         copy.Subject = existing.Subject; copy.FromName = existing.FromName; copy.FromAddress = existing.FromAddress;
-        copy.Recipients = existing.Recipients;
         copy.CreationDate = existing.CreationDate; copy.PreviewText = existing.PreviewText; copy.IsRead = existing.IsRead;
         copy.IsFlagged = existing.IsFlagged; copy.IsPinned = existing.IsPinned; copy.Importance = existing.Importance;
         copy.HasAttachments = existing.HasAttachments; copy.ItemType = existing.ItemType; copy.ThreadId = existing.ThreadId;

@@ -71,9 +71,6 @@ public static class OutlookIntegratorExtensions
             ThreadId = outlookMessage.ConversationId,
             FromName = outlookMessage.From?.EmailAddress?.Name,
             FromAddress = outlookMessage.From?.EmailAddress?.Address,
-            Recipients = MailRecipientsText.Build((outlookMessage.ToRecipients ?? [])
-                .Concat(outlookMessage.CcRecipients ?? [])
-                .Select(recipient => recipient?.EmailAddress?.Address)),
             Subject = outlookMessage.Subject,
             FileId = Guid.NewGuid(),
             ItemType = MailItemType.Mail // ItemType will be set by caller if calendar access is granted

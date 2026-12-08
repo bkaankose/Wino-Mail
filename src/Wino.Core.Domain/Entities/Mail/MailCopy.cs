@@ -79,12 +79,6 @@ public class MailCopy
     public string FromAddress { get; set; }
 
     /// <summary>
-    /// Lower-case To and Cc addresses built by <see cref="MailRecipientsText.Build"/>. Null for mail stored
-    /// before the column existed until it synchronizes again.
-    /// </summary>
-    public string Recipients { get; set; }
-
-    /// <summary>
     /// Subject of the mail.
     /// </summary>
     public string Subject { get; set; }
