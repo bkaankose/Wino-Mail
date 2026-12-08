@@ -1,0 +1,24 @@
+{
+  "version": "2.2.19",
+  "isStarred": false,
+  "features": [
+    {
+      "image": "everything-with-one-person.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Everything with one person",
+      "description": "See your whole history with someone in one place. Click a sender or recipient in an open message, or choose Show person in the message list menu, to find their latest messages, the files they sent you and your meetings together."
+    },
+    {
+      "image": "virtual-folders.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Virtual folders",
+      "description": "Gather the mail you care about in one folder, from any folders and accounts, picked by your own conditions. Nothing moves on the server. Start from ideas like All unread or Flagged everywhere in Settings > Mail > Virtual folders."
+    },
+    {
+      "image": "all-accounts-in-one-folder-tree.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "All accounts in one folder tree",
+      "description": "See every account and its folders in one scrollable list. Choose All accounts as a tree in Settings > Personalization > Folder navigation, then click an account to expand or collapse it."
+    }
+  ]
+}
