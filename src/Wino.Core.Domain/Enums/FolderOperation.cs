@@ -21,11 +21,9 @@ public enum FolderOperation
     Seperator,
     ManageSharedMailbox,
     EditVirtualFolder,
-    ChangeVirtualFolderColor,
     MoveVirtualFolderUp,
     MoveVirtualFolderDown,
     ShowVirtualFolderInAccountList,
     MoveVirtualFolderBack,
-    HideVirtualFolderInAccount,
-    DeleteVirtualFolder
+    HideVirtualFolderInAccount
 }

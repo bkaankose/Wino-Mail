@@ -76,8 +76,7 @@ public class ContextMenuItemService(
     {
         var editGroup = new List<FolderOperationMenuItem>
         {
-            FolderOperationMenuItem.Create(FolderOperation.EditVirtualFolder),
-            FolderOperationMenuItem.Create(FolderOperation.ChangeVirtualFolderColor)
+            FolderOperationMenuItem.Create(FolderOperation.EditVirtualFolder)
         };
 
         var orderGroup = new List<FolderOperationMenuItem>
@@ -94,12 +93,7 @@ public class ContextMenuItemService(
             accountGroup.Add(FolderOperationMenuItem.Create(FolderOperation.HideVirtualFolderInAccount));
         }
 
-        var removeGroup = new List<FolderOperationMenuItem>
-        {
-            FolderOperationMenuItem.Create(FolderOperation.DeleteVirtualFolder)
-        };
-
-        return JoinGroups(editGroup, orderGroup, accountGroup, removeGroup);
+        return JoinGroups(editGroup, orderGroup, accountGroup);
     }
 
     /// <summary>The groups in order with one separator between non-empty groups, never at either end.</summary>

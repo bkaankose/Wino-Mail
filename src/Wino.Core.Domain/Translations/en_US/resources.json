@@ -6858,7 +6858,6 @@
   "VirtualFolderEditor_SourceNamedFolders": "Folders named…",
   "VirtualFolderEditor_SourcePickedFolders": "Pick folders…",
   "FolderOperation_EditVirtualFolder": "Edit",
-  "FolderOperation_ChangeVirtualFolderColor": "Change color",
   "FolderOperation_MoveVirtualFolderUp": "Move up",
   "FolderOperation_MoveVirtualFolderDown": "Move down",
   "FolderOperation_ShowVirtualFolderInAccountList": "Show in this account's folder list",

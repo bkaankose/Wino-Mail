@@ -91,9 +91,6 @@ public partial class MailAppShellViewModel
                 case FolderOperation.EditVirtualFolder:
                     VirtualFolderNavigation.OpenEditor(NavigationService, virtualFolderMenuItem.FolderName, virtualFolderId, GetVirtualFolderAccountId(virtualFolderMenuItem));
                     break;
-                case FolderOperation.ChangeVirtualFolderColor:
-                    await ChangeVirtualFolderAppearanceAsync(virtualFolderId).ConfigureAwait(false);
-                    break;
                 case FolderOperation.MoveVirtualFolderUp:
                 case FolderOperation.MoveVirtualFolderDown:
                     await MoveVirtualFolderAsync(virtualFolderId, operation == FolderOperation.MoveVirtualFolderUp ? -1 : 1).ConfigureAwait(false);
@@ -112,15 +109,6 @@ public partial class MailAppShellViewModel
                 case FolderOperation.HideVirtualFolderInAccount:
                     if (GetVirtualFolderAccountId(virtualFolderMenuItem) is Guid hideAccountId)
                         await _virtualFolderService.SetAccountStateAsync(virtualFolderId, hideAccountId, isHidden: true, isInFolderList: false, 0).ConfigureAwait(false);
-                    break;
-                case FolderOperation.DeleteVirtualFolder:
-                    var confirmed = await _dialogService.ShowConfirmationDialogAsync(
-                        string.Format(Translator.VirtualFolders_DeleteMessage, virtualFolderMenuItem.FolderName),
-                        Translator.VirtualFolders_DeleteTitle,
-                        Translator.Buttons_Delete).ConfigureAwait(false);
-
-                    if (confirmed)
-                        await _virtualFolderService.DeleteAsync(virtualFolderId).ConfigureAwait(false);
                     break;
             }
         }
@@ -158,29 +146,6 @@ public partial class MailAppShellViewModel
 
         return folderList.Count(item => item is FolderMenuItem { Parameter.Id: var id } && id != Guid.Empty ||
                                         item is VirtualFolderMenuItem placed && placed.Definition.GetAccountState(accountId) is { IsInFolderList: true });
-    }
-
-    private async Task ChangeVirtualFolderAppearanceAsync(Guid virtualFolderId)
-    {
-        // The dialog is created on the calling UI thread, so this read keeps its context.
-        var definition = await _virtualFolderService.GetAsync(virtualFolderId);
-
-        if (definition == null)
-            return;
-
-        var folder = definition.Folder;
-        var appearance = await _dialogService
-            .ShowVirtualFolderAppearanceDialogAsync(new VirtualFolderAppearance(folder.Icon, folder.TextColorHex, folder.BackgroundColorHex), folder.Name)
-            .ConfigureAwait(false);
-
-        if (appearance == null)
-            return;
-
-        folder.Icon = appearance.Icon;
-        folder.TextColorHex = appearance.TextColorHex;
-        folder.BackgroundColorHex = appearance.BackgroundColorHex;
-
-        await _virtualFolderService.SaveAsync(definition).ConfigureAwait(false);
     }
 
     private async Task MoveVirtualFolderAsync(Guid virtualFolderId, int offset)

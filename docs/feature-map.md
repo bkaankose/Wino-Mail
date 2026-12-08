@@ -289,7 +289,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Conditions: "Match" "All conditions" or "Any condition", with the mail filter fields plus unread, flagged, received (Today, Last 7, 30 or 90 days, This year) and recipients. No conditions shows all mail in the sources.
   - "Start from" offers All inboxes, All unread, Flagged everywhere, From a person, Combine folders by name and Recent attachments.
   - "Icon and colors" picks one of the account group icons and an optional text and background color, each with its own "Reset".
-  - In the folder list virtual folders sit above More (one account at a time) or above the accounts (tree), in one shared order. Right-click one for Edit, Change color, Move up, Move down, "Show in this account's folder list", "Move back", "Hide in this account" and "Delete virtual folder". Mail cannot be dropped on a virtual folder.
+  - In the folder list virtual folders sit above More (one account at a time) or above the accounts (tree), in one shared order. Right-click one for Edit, Move up, Move down, "Show in this account's folder list", "Move back" and "Hide in this account". Mail cannot be dropped on a virtual folder.
   - Opening one shows a "Virtual" tag, the folders and accounts it searches, and "Edit virtual folder". Rows carry their account and real folder. Synchronize syncs the source folders. Search looks only in its results on this device. A message that stops matching stays until you leave the folder. A deleted or renamed picked folder shows "A source folder is missing.".
   - The unread count on a virtual folder never counts toward the taskbar badge, tiles or notifications.
 - **Where:**
