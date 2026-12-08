@@ -571,7 +571,13 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             {
                 if (!_nodes.ContainsKey(item)) _nodes.Add(item, new Node(item));
                 if (item is INotifyPropertyChanged property) { _properties.Add(property); property.PropertyChanged += PropertyChanged; }
-                Observe(PaneChildren(item));
+                // A tree account's children are a concatenation, which raises nothing; its two lists do.
+                if (item is AccountMenuItem { IsTreeNode: true } treeAccount)
+                {
+                    Observe(treeAccount.SubMenuItems);
+                    Observe(treeAccount.TreeItems);
+                }
+                else Observe(PaneChildren(item));
             }
         }
 

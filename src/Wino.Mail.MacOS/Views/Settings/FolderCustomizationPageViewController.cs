@@ -28,6 +28,7 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
     private const string PinnedKey = "pinned";
     private const string CategoriesKey = "categories";
     private const string MoreKey = "more";
+    private const string VirtualKey = "virtual";
     private const double RowHeight = 38;
 
     private readonly SettingsDragGroup _group = new();
@@ -60,9 +61,13 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
             || (source.Key is PinnedKey or MoreKey && target.Key is PinnedKey or MoreKey);
         _group.Dropped = OnDropped;
 
-        Add(Section(PinnedKey, vm.PinnedFolders, Translator.FolderCustomization_SectionPinned, Translator.FolderCustomization_SectionPinnedDescription, WinoIconGlyph.Pin));
+        Add(Section(PinnedKey, vm.PinnedFolders, Translator.FolderCustomization_SectionPinned, Translator.FolderCustomization_SectionPinnedMoveDescription, WinoIconGlyph.Pin));
         var categories = Add(Section(CategoriesKey, vm.CategoryFolders, Translator.FolderCustomization_SectionCategories, Translator.FolderCustomization_SectionCategoriesDescription, WinoIconGlyph.Tag));
         Bind.Visible(categories, vm, nameof(vm.IsGmailAccount), s => s.IsGmailAccount);
+        var newVirtual = SettingsBinder.CreateButton(Translator.VirtualFolders_New, icon: WinoIconGlyph.Add);
+        newVirtual.ControlSize = NSControlSize.Small;
+        newVirtual.Activated += (_, _) => vm.NewVirtualFolder();
+        Add(Section(VirtualKey, vm.VirtualFolders, Translator.FolderCustomization_SectionVirtual, Translator.FolderCustomization_SectionVirtualDescription, WinoIconGlyph.Folder, newVirtual));
         Add(Section(MoreKey, vm.MoreFolders, Translator.FolderCustomization_SectionMore, Translator.FolderCustomization_SectionMoreDescription, WinoIconGlyph.More));
 
         var footer = WinoStyle.Label(Translator.FolderCustomization_Footer, WinoStyle.Caption, WinoStyle.SecondaryText, 0);
@@ -90,10 +95,17 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
         return ViewModel.InitializeAsync(mode, parameter);
     }
 
-    private WinoSettingsExpander Section(string key, ObservableCollection<FolderCustomizationItemViewModel> items, string title, string description, WinoIconGlyph icon)
+    private WinoSettingsExpander Section(string key, ObservableCollection<FolderCustomizationItemViewModel> items, string title, string description, WinoIconGlyph icon, NSView? action = null)
     {
         var count = Caption(string.Empty);
-        var expander = new WinoSettingsExpander(title, description, icon, count, isExpanded: true);
+        NSView trailing = count;
+        if (action is not null)
+        {
+            var stack = WinoLayout.HStack(WinoStyle.Space2, count, action);
+            stack.Alignment = NSLayoutAttribute.CenterY;
+            trailing = stack;
+        }
+        var expander = new WinoSettingsExpander(title, description, icon, trailing, isExpanded: true);
         var list = new SettingsDragList<FolderCustomizationItemViewModel>(key, items, _group, (item, _) => FolderRow(key, item), RowHeight);
         list.SetEmptyView(EmptyZone(), 48);
         expander.Add(list, 0, 0, 0, 0);
@@ -112,6 +124,8 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
         PropertyChangedEventHandler nameChanged = (sender, args) =>
         {
             if (args.PropertyName is nameof(FolderCustomizationItemViewModel.FolderName) or nameof(FolderCustomizationItemViewModel.BackgroundColorHex)
+                    or nameof(FolderCustomizationItemViewModel.CanMoveUp) or nameof(FolderCustomizationItemViewModel.CanMoveDown)
+                    or nameof(FolderCustomizationItemViewModel.IsHidden)
                 && sender is FolderCustomizationItemViewModel item)
                 _ = Dispatcher.ExecuteOnUIThread(() => _sections[key].List.ReloadRow(item));
         };
@@ -176,10 +190,41 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
         name.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
         name.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
 
-        var content = WinoLayout.HStack(WinoStyle.Space3, handle, icon, item.HasColor ? ColoredName(item, name) : name);
+        if (item.IsVirtual) icon.Tint = WinoStyle.FromHexString(item.TextColorHex) ?? WinoStyle.Accent;
+        NSView title = item.HasColor ? ColoredName(item, name) : name;
+        if (item.IsVirtual && item.Summary.Length > 0)
+        {
+            var summary = WinoStyle.Label(item.Summary, WinoStyle.Caption, WinoStyle.SecondaryText);
+            summary.LineBreakMode = NSLineBreakMode.TruncatingTail;
+            summary.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
+            var lines = WinoLayout.VStack(0, title, summary);
+            lines.Alignment = NSLayoutAttribute.Leading;
+            lines.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
+            lines.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
+            title = lines;
+        }
+        var content = WinoLayout.HStack(WinoStyle.Space3, handle, icon, title);
         content.Alignment = NSLayoutAttribute.CenterY;
+        if (title is not NSTextField) content.AddArrangedSubview(WinoLayout.Spacer());
         if (item.IsSystemFolder) content.AddArrangedSubview(SettingsRowParts.Tag(Translator.FolderCustomization_SystemTag));
+        if (item.IsVirtual) content.AddArrangedSubview(SettingsRowParts.Tag(item.HasStateTag ? item.StateTag : Translator.VirtualFolderList_Tag));
         if (item.IsHidden) content.AddArrangedSubview(SettingsRowParts.Tag(Translator.FolderCustomization_HiddenTag));
+
+        // Move up / Move down on every row (Alt+Up and Alt+Down on Windows).
+        var up = new SettingsGlyphButton(WinoIconGlyph.ChevronUp, Translator.MailFilters_MoveUp) { Enabled = item.CanMoveUp };
+        WinoAccessibility.Label(up, item.MoveUpAutomationName);
+        up.Activated += (_, _) => Run(MoveAsync(item, -1));
+        var down = new SettingsGlyphButton(WinoIconGlyph.ChevronDown, Translator.MailFilters_MoveDown) { Enabled = item.CanMoveDown };
+        WinoAccessibility.Label(down, item.MoveDownAutomationName);
+        down.Activated += (_, _) => Run(MoveAsync(item, 1));
+        content.AddArrangedSubview(up);
+        content.AddArrangedSubview(down);
+
+        if (key == VirtualKey)
+        {
+            VirtualRowActions(content, item);
+            return FinishRow(row, separator, content, item);
+        }
 
         // A level of a shared tree can only be hidden; empty slots keep the buttons in their columns.
         if (item.CanChangeColor)
@@ -212,7 +257,13 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
         hide.Activated += (_, _) => ToggleHidden(key, item);
         content.AddArrangedSubview(hide);
 
-        if (key == CategoriesKey || !item.CanPin)
+        if (item.IsPlacedRow)
+        {
+            var back = new SettingsGlyphButton(WinoIconGlyph.UnPin, FolderOperationPresentation.MenuTitle(FolderOperation.MoveVirtualFolderBack));
+            back.Activated += (_, _) => Run(ViewModel.MoveBackAsync(item));
+            content.AddArrangedSubview(back);
+        }
+        else if (key == CategoriesKey || !item.CanPin)
         {
             content.AddArrangedSubview(SettingsRowParts.Slot());
         }
@@ -225,6 +276,35 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
             content.AddArrangedSubview(pin);
         }
 
+        return FinishRow(row, separator, content, item);
+    }
+
+    /// <summary>The Virtual folders section's actions: Edit, Hide in this account and "Show in this account's folder list".</summary>
+    private void VirtualRowActions(NSStackView content, FolderCustomizationItemViewModel item)
+    {
+        var edit = new SettingsGlyphButton(WinoIconGlyph.Edit, Translator.VirtualFolderList_EditButton) { Enabled = item.CanEditVirtualFolder };
+        WinoAccessibility.Label(edit, item.EditAutomationName);
+        edit.Activated += (_, _) => ViewModel.EditVirtualFolder(item);
+        content.AddArrangedSubview(edit);
+
+        var hide = new SettingsGlyphButton(WinoIconGlyph.EyeOff, FolderOperationPresentation.MenuTitle(FolderOperation.HideVirtualFolderInAccount))
+        {
+            IsToggled = item.IsHidden,
+            Enabled = item.HasVirtualBlockActions || item.IsHidden
+        };
+        hide.Activated += (_, _) => ToggleHidden(VirtualKey, item);
+        content.AddArrangedSubview(hide);
+
+        var show = new SettingsGlyphButton(WinoIconGlyph.Pin, FolderOperationPresentation.MenuTitle(FolderOperation.ShowVirtualFolderInAccountList))
+        {
+            Enabled = item.HasVirtualBlockActions && !item.IsHidden
+        };
+        show.Activated += (_, _) => Run(ViewModel.ShowInAccountListAsync(item));
+        content.AddArrangedSubview(show);
+    }
+
+    private NSView FinishRow(NSView row, NSView separator, NSStackView content, FolderCustomizationItemViewModel item)
+    {
         row.AddSubview(content);
         content.TranslatesAutoresizingMaskIntoConstraints = false;
         NSLayoutConstraint.ActivateConstraints(
@@ -236,7 +316,7 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
             content.TrailingAnchor.ConstraintEqualTo(row.TrailingAnchor, -12),
             content.CenterYAnchor.ConstraintEqualTo(row.CenterYAnchor, 0.5f)
         ]);
-        content.AlphaValue = item.IsHidden ? 0.55f : 1;
+        content.AlphaValue = item.IsHidden || item.IsDimmed ? 0.55f : 1;
         WinoAccessibility.Label(row, item.IsHidden ? $"{item.FolderName}, {Translator.FolderCustomization_HiddenTag}" : item.FolderName);
         return row;
     }
@@ -267,11 +347,22 @@ public sealed class FolderCustomizationPageViewController(FolderCustomizationPag
         Run(operation);
     }
 
+    /// <summary>Moves a row one place and announces its new position to VoiceOver.</summary>
+    private async Task MoveAsync(FolderCustomizationItemViewModel item, int offset)
+    {
+        var announcement = await ViewModel.MoveItemAsync(item, offset);
+        if (announcement is null) return;
+        await Dispatcher.ExecuteOnUIThread(() => NSAccessibility.PostNotification(View.Window ?? (Foundation.NSObject)View, new Foundation.NSString("AXAnnouncementRequested"),
+            Foundation.NSDictionary.FromObjectAndKey(new Foundation.NSString(announcement), NSAccessibilityNotificationUserInfoKeys.AnnouncementKey)));
+    }
+
     private void OnDropped(ISettingsDragList source, int from, ISettingsDragList target, int to)
     {
         var sourceItems = _sections[source.Key].Items;
         var targetItems = _sections[target.Key].Items;
         if (from < 0 || from >= sourceItems.Count) return;
+        // A virtual folder placed in the account's list stays among the pinned folders; Move back returns it.
+        if (sourceItems[from].IsVirtual && !ReferenceEquals(sourceItems, targetItems)) return;
 
         if (ReferenceEquals(sourceItems, targetItems))
         {

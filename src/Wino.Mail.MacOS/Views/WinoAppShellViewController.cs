@@ -239,8 +239,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             string? accountFilter = null;
             if (name.IndexOf(':') is var colon and > 0) { accountFilter = name[..colon]; name = name[(colon + 1)..]; }
             static IEnumerable<IMenuItem> Walk(IEnumerable<IMenuItem> items) => items.SelectMany(item =>
-                new[] { item }.Concat(item.GetType().GetProperties().FirstOrDefault(p => p.Name == "SubMenuItems")?.GetValue(item) is System.Collections.IEnumerable children
-                    ? Walk(children.OfType<IMenuItem>()) : []));
+                new[] { item }.Concat(Walk(ShellMenuItemRules.Children(item))));
             var match = ViewModel.CurrentMenu is { } menu
                 ? Walk(menu.Items).OfType<IBaseFolderMenuItem>().FirstOrDefault(f => string.Equals(f.FolderName, name, StringComparison.OrdinalIgnoreCase)
                     && (accountFilter is null || f is IFolderMenuItem { ParentAccount: { } account }

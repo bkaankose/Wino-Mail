@@ -254,6 +254,13 @@ internal sealed class ShellPaneCell : NSTableCellView
                 GlyphRow(WinoIconGlyph.SpecialFolderMore, 16, null);
                 SetTitle(Translator.More, WinoStyle.Body);
                 break;
+            case VirtualFolderMenuItem virtualFolder:
+                GlyphRow(virtualFolder.IconGlyph, 16, WinoStyle.FromHexString(virtualFolder.TextColorHex));
+                SetTitle(virtualFolder.FolderName, WinoStyle.Body, WinoStyle.FromHexString(virtualFolder.TextColorHex),
+                    WinoStyle.FromHexString(virtualFolder.BackgroundColorHex));
+                ToolTip = virtualFolder.FolderName;
+                _pill.Count = virtualFolder.UnreadItemCount;
+                break;
             case FolderMenuItem { HasTextColor: true } coloured:
                 GlyphRow(coloured.Parameter is { } colouredFolder
                     ? SpecialFolderGlyphs.GetGlyph(colouredFolder)

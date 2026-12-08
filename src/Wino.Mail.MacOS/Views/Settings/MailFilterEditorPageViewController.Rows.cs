@@ -203,7 +203,7 @@ public sealed partial class MailFilterEditorPageViewController
     /// The pop-up's usual width. Both it and the title's width rank under the window's stay-put priority (500), so in a
     /// narrow window the pop-up truncates (down to its minimum) instead of widening the Settings window.
     /// </summary>
-    private static void PreferWidth(NSView popup, double width)
+    internal static void PreferWidth(NSView popup, double width)
     {
         var preferred = popup.WidthAnchor.ConstraintEqualTo((nfloat)width);
         preferred.Priority = 490;
@@ -222,7 +222,7 @@ public sealed partial class MailFilterEditorPageViewController
     /// An NSPopUpButton whose items carry a Wino glyph (the Windows ComboBox item templates), bound to a
     /// selected-item property. With <paramref name="collection"/> the menu follows that collection.
     /// </summary>
-    private static NSPopUpButton GlyphPopUp<T, TItem>(SettingsBinder binder, T source, Func<T, IReadOnlyList<TItem>?> items, INotifyCollectionChanged? collection,
+    internal static NSPopUpButton GlyphPopUp<T, TItem>(SettingsBinder binder, T source, Func<T, IReadOnlyList<TItem>?> items, INotifyCollectionChanged? collection,
         Func<TItem, string> text, Func<TItem, WinoIconGlyph> glyph, string property, Func<T, TItem?> read, Action<T, TItem> write, double width)
         where T : INotifyPropertyChanged where TItem : class
     {

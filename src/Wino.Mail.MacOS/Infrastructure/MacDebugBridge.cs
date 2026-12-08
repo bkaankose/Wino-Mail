@@ -99,7 +99,9 @@ public static class MacDebugBridge
         {
             var navigation = Get<AppKitNavigationService>();
             if (args.Length == 0) return Task.FromResult(navigation.ChangeApplicationMode(WinoApplicationMode.Settings) ? "ok" : "refused");
-            return Task.FromResult(navigation.Navigate(Enum.Parse<WinoPage>(args[0], true)) ? "ok" : "refused");
+            // "settings PAGE GUID" passes an account id (Customize folder list, Mail filters).
+            object? parameter = args.Length > 1 && Guid.TryParse(args[1], out var id) ? id : null;
+            return Task.FromResult(navigation.Navigate(Enum.Parse<WinoPage>(args[0], true), parameter) ? "ok" : "refused");
         });
         Register("page", args => Task.FromResult(Get<AppKitNavigationService>().Navigate(Enum.Parse<WinoPage>(args[0], true)) ? "ok" : "refused"));
         Register("theme", async args =>

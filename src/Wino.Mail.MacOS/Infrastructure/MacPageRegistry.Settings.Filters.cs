@@ -12,5 +12,8 @@ public sealed partial class MacPageRegistry
         Register<MailFiltersPageViewController>(WinoPage.MailFiltersPage, MacPageHost.SettingsWindow);
         Register<MailFilterEditorPageViewController>(WinoPage.MailFilterEditorPage, MacPageHost.SettingsWindow);
         Register<AutomaticRepliesPageViewController>(WinoPage.AutomaticRepliesPage, MacPageHost.SettingsWindow);
+        // Virtual folders: the list, then the editor with a VirtualFolderEditorNavigationParameter.
+        Register<VirtualFoldersPageViewController>(WinoPage.VirtualFoldersPage, MacPageHost.SettingsWindow);
+        Register<VirtualFolderEditorPageViewController>(WinoPage.VirtualFolderEditorPage, MacPageHost.SettingsWindow);
     }
 }
