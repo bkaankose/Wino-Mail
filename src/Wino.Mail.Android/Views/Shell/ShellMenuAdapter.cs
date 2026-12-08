@@ -86,14 +86,68 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
         });
     }
 
+    private readonly HashSet<IMenuItem> _separatorAbove = [];
+
+    /// <summary>
+    /// True when a thin separator sits above the row: in the folder tree between the virtual folders and the accounts, and
+    /// in one account at a time above the block of virtual folders over More (design board 1).
+    /// </summary>
+    public bool HasSeparatorAbove(int position) => position > 0 && position < _rows.Count && _separatorAbove.Contains(_rows[position].Item);
+
+    /// <summary>
+    /// The pane's separator between the block of virtual folders and the accounts (Windows SeperatorItem); other
+    /// separators stay hidden on Android, as before.
+    /// </summary>
+    private void MarkSeparators(IEnumerable<IMenuItem> items)
+    {
+        IMenuItem? previous = null;
+        bool pending = false;
+        foreach (var item in items.ToArray())
+        {
+            if (item is SeperatorItem) { pending = previous is VirtualFolderMenuItem; continue; }
+            if (!ShellMenuItemRules.IsShown(item)) continue;
+            if (pending) _separatorAbove.Add(item);
+            pending = false;
+            previous = item;
+        }
+    }
+
+    /// <summary>The first row of an account's block of virtual folders (not one moved into its folder list) gets the separator.</summary>
+    private void MarkVirtualFolderBlock()
+    {
+        IMenuItem? previous = null;
+        foreach (var (item, _) in _rows)
+        {
+            if (!ShellMenuItemRules.IsShown(item)) continue;
+            // A folder moved into the account's list counts as one of its folders: the block still starts after it.
+            if (item is VirtualFolderMenuItem virtualFolder
+                && IsInBlock(virtualFolder)
+                && previous switch
+                {
+                    VirtualFolderMenuItem previousFolder => !IsInBlock(previousFolder),
+                    IBaseFolderMenuItem or MailCategoryMenuItem => true,
+                    _ => false
+                })
+                _separatorAbove.Add(item);
+            previous = item;
+        }
+    }
+
+    private static bool IsInBlock(VirtualFolderMenuItem item)
+        => item.ParentMenuItem is not AccountMenuItem account
+           || item.Definition.GetAccountState(account.AccountId) is not { IsInFolderList: true, IsHidden: false };
+
     private void Rebuild()
     {
         Unobserve();
         _rows.Clear();
+        _separatorAbove.Clear();
         if (_menu is { } menu)
         {
             Observe(menu.Items);
             _rows.AddRange(WithoutGroupIndent(ShellMenuRowPresentation.Flatten(menu.Items)));
+            MarkSeparators(menu.Items);
+            MarkVirtualFolderBlock();
             if (menu.FooterItems is { } footer)
             {
                 Observe(footer);
@@ -106,7 +160,13 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
                     notifying.PropertyChanged += ItemChanged;
                     _observedItems.Add(notifying);
                 }
-                Observe(ShellMenuItemRules.Children(item));
+                // A tree account's children are two collections joined (no change events of their own): follow both.
+                if (item is AccountMenuItem { IsTreeNode: true } treeAccount)
+                {
+                    Observe(treeAccount.SubMenuItems);
+                    Observe(treeAccount.TreeItems);
+                }
+                else Observe(ShellMenuItemRules.Children(item));
             }
         }
         NotifyDataSetChanged();
@@ -128,6 +188,12 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
 
     /// <summary>Account groups and combined groups: a tap expands or collapses them, never selects.</summary>
     public static bool IsGroup(IMenuItem item) => item is AccountGroupMenuItem or MergedAccountMenuItem;
+
+    /// <summary>An account of the folder tree: a tap expands or collapses its folders, never selects.</summary>
+    public static bool IsTreeAccount(IMenuItem item) => item is AccountMenuItem { IsTreeNode: true };
+
+    /// <summary>Account rows without the address line (the compact account menu; always in the folder tree).</summary>
+    public bool CompactAccounts { get; set; }
 
     private void Observe(IEnumerable<IMenuItem> collection)
     {
@@ -179,7 +245,7 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
         {
             if (view.Item is not IMenuItem item) return;
             // A group's chevron does what tapping the row does.
-            if (IsGroup(item)) Invoked?.Invoke(this, item);
+            if (IsGroup(item) || IsTreeAccount(item)) Invoked?.Invoke(this, item);
             else if (ShellMenuRowPresentation.HasChildren(item) && item is not IAccountMenuItem) item.IsExpanded = !item.IsExpanded;
         };
         return holder;
@@ -220,7 +286,11 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
                 view.SetSync(row.ShowsSync, row.IsSyncIndeterminate, row.SyncValue);
                 break;
             case ShellMenuRowKind.Account when row.AccountIcon is { } icon:
-                view.ConfigureAccount(icon, row.Title, row.Subtitle, row.UnreadCount);
+                bool treeAccount = IsTreeAccount(item);
+                // An expanded tree account shows its counts on its folders. Both layouts follow "Compact account menu": name only, or name and address.
+                view.ConfigureAccount(icon, row.Title, CompactAccounts ? null : row.Subtitle,
+                    treeAccount && row.IsExpanded == true ? 0 : row.UnreadCount);
+                if (treeAccount) view.SetAccountExpansion(row.IsExpanded == true);
                 view.SetSync(row.ShowsSync, row.IsSyncIndeterminate, row.SyncValue);
                 break;
             case ShellMenuRowKind.Folder when item is FixAccountIssuesMenuItem && row.Title.IndexOf('\n') is int split and > 0:
@@ -232,10 +302,13 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
                 view.ConfigureFolder(row.Glyph, row.Title, row.UnreadCount, row.Indent, row.IsExpanded);
                 if (item is FolderMenuItem { HasTextColor: true } colored)
                     view.SetTitleChip(WinoColors.FromHexString(colored.Parameter.BackgroundColorHex), WinoColors.FromHexString(colored.Parameter.TextColorHex));
+                else if (item is VirtualFolderMenuItem { HasColors: true } virtualFolder)
+                    ApplyVirtualFolderColors(view, virtualFolder);
                 break;
         }
-        // Mail folders are denser than the other drawer items.
-        view.IsCompact = item is IBaseFolderMenuItem or MergedAccountMoreFolderMenuItem;
+        // Mail folders are denser than the other drawer items; so are account rows of both layouts with "Compact account menu" on.
+        view.IsCompact = item is IBaseFolderMenuItem or MergedAccountMoreFolderMenuItem
+            || (CompactAccounts && row.Kind == ShellMenuRowKind.Account && row.AccountIcon is not null && item is not MergedAccountMenuItem);
         view.IsRowSelected = row.IsHighlightable && ReferenceEquals(item, _selected);
         // The active-account bar marks the account of the selected folder; a selection outside that account (All contacts)
         // keeps it off, so one item reads as selected.
@@ -245,11 +318,57 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
         view.Alpha = row.IsEnabled ? 1f : 0.45f;
     }
 
+    /// <summary>
+    /// A virtual folder's colors (Windows VirtualFolderMenuTemplate): the name on its background chip, in its text color or,
+    /// without one, in black or white for contrast with the background; a text color alone colors the plain name.
+    /// </summary>
+    private static void ApplyVirtualFolderColors(WinoShellRowView view, VirtualFolderMenuItem item)
+    {
+        var fill = WinoColors.FromHexString(item.BackgroundColorHex);
+        var text = WinoColors.FromHexString(item.TextColorHex) ?? (fill is { } background ? WinoColors.ReadableText(background) : null);
+        view.SetTitleChip(fill, text);
+        if (item.HasTextColor) view.SetGlyphTint(text);
+    }
+
     private static bool IsWithin(IMenuItem selected, IMenuItem ancestor)
     {
         for (var current = selected; current is not null; current = current.ParentMenuItem)
             if (ReferenceEquals(current, ancestor)) return true;
         return false;
+    }
+
+    /// <summary>Draws the thin separator above rows that <see cref="HasSeparatorAbove"/> marks.</summary>
+    public sealed class SeparatorDecoration : RecyclerView.ItemDecoration
+    {
+        private readonly ShellMenuAdapter _adapter;
+        private readonly global::Android.Graphics.Paint _paint = new();
+        private readonly int _gap;
+        private readonly int _inset;
+
+        public SeparatorDecoration(ShellMenuAdapter adapter, global::Android.Content.Context context)
+        {
+            _adapter = adapter;
+            _paint.Color = WinoColors.CardStroke(context);
+            _paint.StrokeWidth = Math.Max(1, WinoUnits.Dp(context, 1));
+            _gap = WinoUnits.Dp(context, 9);
+            _inset = WinoUnits.Dp(context, 28);
+        }
+
+        public override void GetItemOffsets(global::Android.Graphics.Rect outRect, View view, RecyclerView parent, RecyclerView.State state)
+        {
+            base.GetItemOffsets(outRect, view, parent, state);
+            if (_adapter.HasSeparatorAbove(parent.GetChildAdapterPosition(view))) outRect.Top = _gap;
+        }
+
+        public override void OnDraw(global::Android.Graphics.Canvas c, RecyclerView parent, RecyclerView.State state)
+        {
+            for (int index = 0; index < parent.ChildCount; index++)
+            {
+                if (parent.GetChildAt(index) is not { } child || !_adapter.HasSeparatorAbove(parent.GetChildAdapterPosition(child))) continue;
+                float y = child.Top - _gap / 2f;
+                c.DrawLine(parent.PaddingLeft + _inset, y, parent.Width - parent.PaddingRight - _inset, y, _paint);
+            }
+        }
     }
 
     private sealed class PaneHolder(View view) : RecyclerView.ViewHolder(view)

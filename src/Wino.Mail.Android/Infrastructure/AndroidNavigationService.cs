@@ -201,7 +201,35 @@ public sealed class AndroidNavigationService : INavigationService, INavigationHo
     public Task ShowShellAsync() => _coordinator.ShowShellAsync();
     public Task<bool> EnsureShellAsync(WinoApplicationMode mode, object? parameter = null) => _coordinator.EnsureShellAsync(mode, parameter);
     public bool ChangeApplicationMode(WinoApplicationMode mode) => _coordinator.ChangeApplicationMode(mode);
-    public bool ChangeApplicationMode(WinoApplicationMode mode, ShellModeActivationContext activationContext) => _coordinator.ChangeApplicationMode(mode, activationContext);
+    public bool ChangeApplicationMode(WinoApplicationMode mode, ShellModeActivationContext activationContext)
+    {
+        // Settings with a target page (Edit virtual folder, Shared mailbox settings): the Windows breadcrumb route becomes
+        // the Settings stack, one page per step, over the root list.
+        if (mode == WinoApplicationMode.Settings && activationContext?.Parameter is SettingsPageActivationContext settings
+            && _registry.TryGet(settings.TargetPage, out _))
+        {
+            _ = ShowSettingsRouteAsync(settings);
+            return true;
+        }
+        return _coordinator.ChangeApplicationMode(mode, activationContext);
+    }
+
+    private async Task ShowSettingsRouteAsync(SettingsPageActivationContext settings)
+    {
+        try
+        {
+            if (settings.PageParameter is SettingsNavigationRoute { Steps.Count: > 0 } route)
+            {
+                foreach (var step in route.Steps)
+                    if (_registry.TryGet(step.PageType, out _)) await ShowSettingsPageAsync(step.PageType, step.Parameter);
+            }
+            else
+            {
+                await ShowSettingsPageAsync(settings.TargetPage, settings.PageParameter);
+            }
+        }
+        catch (Exception exception) { Serilog.Log.Error(exception, "Could not open {Page} in Settings.", settings.TargetPage); }
+    }
     public bool IsModeAvailable(WinoApplicationMode mode) => _coordinator.IsModeAvailable(mode);
     public bool ParkShell() => _coordinator.ParkShell();
     public bool RestoreShell(WinoApplicationMode mode) => _coordinator.RestoreShell(mode);

@@ -1,9 +1,11 @@
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Controls.Core;
 using Wino.Mail.Controls.Core.MailRow;
 using Wino.Mail.Controls.Linux.MailList;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels.Collections;
+using Wino.Mail.ViewModels.Data;
 
 namespace Wino.Mail.Linux.Views.Mail;
 
@@ -27,7 +29,12 @@ internal static class MailRowMapper
             Subject = content.Subject,
             Preview = content.Preview,
             DateText = content.DateText,
-            ConversationFolderText = content.ConversationFolderText,
+            // In a virtual folder over several folders the account chip names each row's real folder ("Account · Folder"),
+            // so the folder is not repeated beside the date. Without a chip (one account) the folder stays beside the date.
+            ConversationFolderText = leaves.Length > 0 && leaves[0] is { VirtualFolderLabel.Length: > 0, AccountNicknamePosition: not AccountNicknamePosition.None }
+                ? string.Empty
+                : content.ConversationFolderText.Length > 0 ? content.ConversationFolderText
+                    : row.SourceItem is MailItemViewModel { OutsideViewedFolderName.Length: > 0 } outside ? outside.OutsideViewedFolderName : string.Empty,
             IsUnread = content.IsUnread,
             IsFlagged = content.IsFlagged,
             IsPinned = content.IsPinned,
@@ -45,7 +52,10 @@ internal static class MailRowMapper
             IsIgnored = leaves.Any(static leaf => leaf.IsIgnoredThread),
             AccountColorHex = showAccountColor ? content.AccountColorHex : null,
             AccountNickname = content.AccountNickname,
-            NicknamePosition = preferences.AccountNicknamePosition,
+            NicknameNamesFolder = leaves.Length > 0 && leaves[0].VirtualFolderLabel.Length > 0,
+            // The ViewModel decides per view: the merged inbox follows the preference, a virtual folder over several accounts
+            // shows the chip even when the preference is off, a single folder never.
+            NicknamePosition = leaves.Length > 0 ? leaves[0].AccountNicknamePosition : AccountNicknamePosition.None,
             Picture = preferences.IsShowSenderPicturesEnabled ? pictures?.Get(content.SenderAddress) : null,
             ShowPicture = preferences.IsShowSenderPicturesEnabled,
             ShowPreview = preferences.IsShowPreviewEnabled,

@@ -25,7 +25,9 @@ internal static class SettingsDebug
             if (args.Length == 0 || !Enum.TryParse<WinoPage>(args[0], true, out var page)) return Task.FromResult("usage: settingspage WinoPage");
             var navigation = services.GetRequiredService<UIKitNavigationService>();
             navigation.ChangeApplicationMode(WinoApplicationMode.Settings);
-            return Task.FromResult(navigation.Navigate(page) ? "ok" : "no route");
+            // An optional second argument is a Guid parameter (an account id for the account pages).
+            object? parameter = args.Length > 1 && Guid.TryParse(args[1], out var id) ? id : null;
+            return Task.FromResult(navigation.Navigate(page, parameter) ? "ok" : "no route");
         });
 
         // settingsaccount [General|Mail|Calendar|People|ToDo]: account details of the first account on a tab.

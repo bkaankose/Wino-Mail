@@ -50,6 +50,7 @@ internal sealed partial class LinuxPageRegistry
         RegisterSettingsIntelligencePages();
         RegisterSettingsAppLockPages();
         RegisterSettingsSmimePages();
+        RegisterSettingsVirtualFoldersPages();
     }
 
     // The static generic lambda keeps the view's constructor for the trimmer; a stored Type alone would not.
@@ -106,4 +107,5 @@ internal sealed partial class LinuxPageRegistry
     partial void RegisterSettingsIntelligencePages();
     partial void RegisterSettingsAppLockPages();
     partial void RegisterSettingsSmimePages();
+    partial void RegisterSettingsVirtualFoldersPages();
 }

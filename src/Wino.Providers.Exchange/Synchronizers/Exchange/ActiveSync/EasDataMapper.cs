@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -11,6 +11,7 @@ using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Tasks;
 using Wino.Services.Models.MailItem;
@@ -28,6 +29,11 @@ internal static partial class EasDataMapper
     internal static readonly XNamespace Email = "Email:";
     internal static readonly XNamespace Email2 = "Email2:";
     internal static string Value(XElement data, XNamespace ns, string name) => data.Element(ns + name)?.Value ?? string.Empty;
+
+    private static IEnumerable<string> ParseAddresses(string value)
+        => !string.IsNullOrWhiteSpace(value) && InternetAddressList.TryParse(value, out var list)
+            ? list.Mailboxes.Select(mailbox => mailbox.Address)
+            : [];
 
     // Contact text fields the server leaves out are stored as absent, as EWS and MAPI store them.
     private static string? Optional(XElement data, XNamespace ns, string name) => NullIfEmpty(Value(data, ns, name));
@@ -164,6 +170,8 @@ internal static partial class EasDataMapper
             copy.FromAddress = sender?.Address ?? from.Value;
             copy.FromName = string.IsNullOrWhiteSpace(sender?.Name) ? copy.FromAddress : sender.Name;
         }
+        if (data.Element(Email + "To") != null || data.Element(Email + "Cc") != null)
+            copy.Recipients = MailRecipientsText.Build(ParseAddresses(Value(data, Email, "To")).Concat(ParseAddresses(Value(data, Email, "Cc"))));
         if (Date(Value(data, Email, "DateReceived")) is { } received)
             copy.CreationDate = received;
         if (data.Element(Email + "Read") != null)

@@ -148,6 +148,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(ModeSwitcherStyle), value);
     }
 
+    public MailFolderNavigationStyle MailFolderNavigationStyle
+    {
+        get => GetDefinedEnum(nameof(MailFolderNavigationStyle), MailFolderNavigationStyle.OneAccount);
+        set => SetPropertyAndSave(nameof(MailFolderNavigationStyle), value);
+    }
+
     public MailListDisplayMode MailItemDisplayMode
     {
         get => _configurationService.Get(nameof(MailItemDisplayMode), MailListDisplayMode.Spacious);

@@ -22,6 +22,7 @@ using Wino.Mail.Android.Views.Dialogs;
 using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Android;
+using Wino.Mail.Controls.Android.Settings;
 using Wino.Core.Domain.Messaging.Server;
 using Wino.Core.Domain.Messaging.UI;
 
@@ -411,6 +412,245 @@ public sealed partial class AndroidDialogService
     {
         Serilog.Log.Information("Keyboard shortcuts are not offered on Android (no hardware shortcut handling).");
         return Task.FromResult(KeyboardShortcutDialogResult.Canceled());
+    }
+
+    /// <summary>
+    /// Windows VirtualFolderAppearanceDialog (design board 6): the icon grid, then Text color and Background color, each
+    /// with Reset (disabled at the theme default), a status line, the Theme default swatch, the twelve folder colors and
+    /// More… (a hex field in place: a second dialog cannot open over this one), then the light and dark preview with the
+    /// color note and the low-contrast caution. Saving stays allowed with low contrast. Null when cancelled.
+    /// </summary>
+    public Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
+        => FormAsync<VirtualFolderAppearance?>(activity => VirtualFolderAppearanceForm(activity, current, previewName), null);
+
+    private static AndroidFormDialog<VirtualFolderAppearance?> VirtualFolderAppearanceForm(Context context, VirtualFolderAppearance current, string? previewName)
+    {
+        static string? Normalize(string? hex) => string.IsNullOrWhiteSpace(hex) ? null : hex.Trim().ToUpperInvariant();
+        var icon = AccountGroupIcons.Normalize(current.Icon);
+        string? textHex = Normalize(current.TextColorHex);
+        string? backgroundHex = Normalize(current.BackgroundColorHex);
+        var name = string.IsNullOrWhiteSpace(previewName) ? Translator.VirtualFolderEditor_FolderName : previewName.Trim();
+        var palette = FolderColorOption.CreateAll();
+        int gap = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs);
+
+        var form = new AndroidFormDialog<VirtualFolderAppearance?>(context, Translator.VirtualFolderAppearance_Title, null, Translator.Buttons_Save);
+        Action refresh = () => { };
+
+        // Icon
+        form.Add(Heading(context, Translator.VirtualFolderAppearance_Icon));
+        // At most two lines of icons where each tile still gets its minimum size (tablets, landscape); more lines on a phone.
+        var icons = new Wino.Mail.Controls.Android.Common.WinoUniformGrid(context)
+        {
+            Spacing = gap,
+            IsSquare = true,
+            MinItemWidth = WinoTokens.Px(context, Resource.Dimension.wino_vf_icon_tile_min),
+            MaxItemWidth = WinoTokens.Px(context, Resource.Dimension.wino_vf_icon_tile_max),
+            MaxColumns = (AccountGroupIcons.All.Length + 1) / 2,
+            ContentDescription = Translator.VirtualFolderAppearance_Icon
+        };
+        var iconTiles = new List<(AccountGroupIcon Icon, FrameLayout Tile, GradientDrawable Background)>();
+        foreach (var option in AccountGroupIcons.All)
+        {
+            var tileFill = new GradientDrawable();
+            tileFill.SetCornerRadius(WinoTokens.PxF(context, Resource.Dimension.wino_radius_large));
+            var tile = new FrameLayout(context) { Background = tileFill, Clickable = true, Focusable = true, ContentDescription = AccountGroupIcons.GetDisplayName(option) };
+            var glyph = new WinoIconView(context) { Icon = AccountGroupIcons.GetGlyph(option), Colorful = false, GlyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_glyph_l), Gravity = GravityFlags.Center };
+            glyph.SetTextColor(WinoColors.PrimaryText(context));
+            glyph.ImportantForAccessibility = ImportantForAccessibility.No;
+            tile.AddView(glyph, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Center));
+            tile.Click += (_, _) => { icon = option; refresh(); };
+            icons.AddView(tile, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+            iconTiles.Add((option, tile, tileFill));
+        }
+        form.Add(icons, Resource.Dimension.wino_space_xs);
+
+        // Text color and Background color
+        var text = AppearanceColorSection(context, form, Translator.VirtualFolderAppearance_TextColor, Translator.VirtualFolderAppearance_ResetTextColor,
+            Translator.VirtualFolderAppearance_MoreTextColors, palette.Select(option => (option.TextColorHex, option.DisplayName)).ToList(),
+            hex => { textHex = hex; refresh(); });
+        var background = AppearanceColorSection(context, form, Translator.VirtualFolderAppearance_BackgroundColor, Translator.VirtualFolderAppearance_ResetBackgroundColor,
+            Translator.VirtualFolderAppearance_MoreBackgroundColors, palette.Select(option => (option.BackgroundColorHex, option.DisplayName)).ToList(),
+            hex => { backgroundHex = hex; refresh(); });
+
+        // Preview in light and dark: pinned under the choices, so it stays in view while they scroll.
+        form.AddFooter(Heading(context, Translator.VirtualFolderAppearance_Preview));
+        var previews = new LinearLayout(context) { Orientation = Orientation.Horizontal };
+        var light = AppearancePreview(context, Translator.VirtualFolderAppearance_Light, name, Color.ParseColor("#F3F3F3"), Color.ParseColor("#1A1A1A"));
+        var dark = AppearancePreview(context, Translator.VirtualFolderAppearance_Dark, name, Color.ParseColor("#202020"), Color.White);
+        previews.AddView(light.Box, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        previews.AddView(dark.Box, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1) { MarginStart = WinoTokens.Px(context, Resource.Dimension.wino_space_s) });
+        form.AddFooter(previews, Resource.Dimension.wino_space_xs);
+        var note = form.AddFooter(WinoTokens.Style(new TextView(context), WinoTextStyle.BodySecondary), Resource.Dimension.wino_space_xs);
+        var caution = form.AddFooter(WinoTokens.Style(new TextView(context) { Text = Translator.VirtualFolderAppearance_LowContrast }, WinoTextStyle.Body), Resource.Dimension.wino_space_xs);
+        caution.SetTextColor(WinoColors.Caution(context));
+        caution.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite;
+
+        refresh = () =>
+        {
+            foreach (var (option, tile, tileBackground) in iconTiles)
+            {
+                bool selected = option == icon;
+                tileBackground.SetColor(selected ? WinoColors.SelectedFill(context) : WinoColors.SubtleFill(context));
+                tileBackground.SetStroke(WinoTokens.Px(context, Resource.Dimension.wino_stroke_hairline) * (selected ? 2 : 1), selected ? WinoColors.Accent(context) : WinoColors.CardStroke(context));
+                tile.Selected = selected;
+            }
+            text.Update(textHex, textHex is null ? Translator.VirtualFolderAppearance_TextDefaultStatus : string.Format(Translator.VirtualFolderAppearance_CustomStatus, textHex));
+            background.Update(backgroundHex, backgroundHex is null ? Translator.VirtualFolderAppearance_BackgroundDefaultStatus : string.Format(Translator.VirtualFolderAppearance_CustomStatus, backgroundHex));
+            light.Update(icon, textHex, backgroundHex);
+            dark.Update(icon, textHex, backgroundHex);
+            bool anyColor = textHex is not null || backgroundHex is not null;
+            note.Text = backgroundHex is not null && textHex is null ? Translator.VirtualFolderAppearance_AutoTextNote : Translator.VirtualFolderAppearance_FixedColorsNote;
+            note.Visibility = anyColor ? ViewStates.Visible : ViewStates.Gone;
+            bool lowContrast = WinoColors.FromHexString(textHex) is { } textColor && WinoColors.FromHexString(backgroundHex) is { } fillColor
+                && Views.Settings.GeneralAndMail.VirtualFolderViews.ContrastRatio(textColor, fillColor) < 4.5;
+            caution.Visibility = lowContrast ? ViewStates.Visible : ViewStates.Gone;
+        };
+        refresh();
+
+        form.Primary = () =>
+        {
+            form.Finish(new VirtualFolderAppearance(icon, textHex, backgroundHex));
+            return Task.CompletedTask;
+        };
+        return form;
+    }
+
+    private static TextView Heading(Context context, string text)
+    {
+        var label = WinoTokens.Style(new TextView(context) { Text = text }, WinoTextStyle.BodyStrong);
+        AndroidX.Core.View.ViewCompat.SetAccessibilityHeading(label, true);
+        return label;
+    }
+
+    /// <summary>One color card of the icon and colors dialog: the header with Reset, the status line, the swatches and More….</summary>
+    private static AppearanceColorParts AppearanceColorSection(Context context, AndroidFormDialog<VirtualFolderAppearance?> form, string title, string resetLabel,
+        string moreLabel, IReadOnlyList<(string Hex, string Name)> colors, Action<string?> picked)
+    {
+        var header = new LinearLayout(context) { Orientation = Orientation.Horizontal };
+        header.SetGravity(GravityFlags.CenterVertical);
+        header.AddView(Heading(context, title), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        var reset = SettingsBinderButton(context, Translator.Buttons_Reset);
+        reset.ContentDescription = resetLabel;
+        reset.Click += (_, _) => picked(null);
+        header.AddView(reset);
+        form.Add(header);
+        var status = WinoTokens.Style(new TextView(context), WinoTextStyle.Description);
+        form.Add(status, Resource.Dimension.wino_space_3xs);
+
+        int gap = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs);
+        int size = WinoTokens.Px(context, Resource.Dimension.wino_size_swatch_large);
+        var swatches = new Wino.Mail.Controls.Android.Common.WinoFlowView(context) { Spacing = gap * 2, LineSpacing = gap * 2, ContentDescription = title };
+        var items = new List<(string? Hex, View View, GradientDrawable Ring)>();
+        void AddSwatch(string? hex, string label)
+        {
+            Drawable fill;
+            if (hex is null)
+            {
+                // Theme default: half light, half dark, as the theme decides.
+                var halfLight = new GradientDrawable(GradientDrawable.Orientation.TlBr!, [Color.White.ToArgb(), Color.White.ToArgb(), Color.ParseColor("#2B2B2B").ToArgb(), Color.ParseColor("#2B2B2B").ToArgb()]);
+                halfLight.SetShape(ShapeType.Oval);
+                halfLight.SetStroke(WinoTokens.Px(context, Resource.Dimension.wino_stroke_hairline), WinoColors.CardStroke(context));
+                fill = halfLight;
+            }
+            else
+            {
+                var color = new GradientDrawable();
+                color.SetShape(ShapeType.Oval);
+                color.SetColor(WinoColors.FromHexString(hex) ?? Color.Gray);
+                color.SetStroke(WinoTokens.Px(context, Resource.Dimension.wino_stroke_hairline), WinoColors.CardStroke(context));
+                fill = color;
+            }
+            var ring = new GradientDrawable();
+            ring.SetShape(ShapeType.Oval);
+            ring.SetColor(Color.Transparent);
+            var swatch = new View(context) { Background = fill, Foreground = ring, Clickable = true, Focusable = true, ContentDescription = label };
+            swatch.Click += (_, _) => picked(hex);
+            swatches.AddView(swatch, new ViewGroup.MarginLayoutParams(size, size));
+            items.Add((hex, swatch, ring));
+        }
+        AddSwatch(null, Translator.VirtualFolderAppearance_ThemeDefault);
+        foreach (var (hex, name) in colors) AddSwatch(hex.ToUpperInvariant(), name);
+        var more = SettingsBinderButton(context, Translator.VirtualFolderAppearance_More);
+        more.ContentDescription = moreLabel;
+        swatches.AddView(more, new ViewGroup.MarginLayoutParams(ViewGroup.LayoutParams.WrapContent, size));
+        form.Add(swatches, Resource.Dimension.wino_space_xs);
+
+        // More…: any color as #RRGGBB.
+        var custom = new LinearLayout(context) { Orientation = Orientation.Horizontal, Visibility = ViewStates.Gone };
+        custom.SetGravity(GravityFlags.CenterVertical);
+        var field = SettingsBinder.CreateTextField(context, "#RRGGBB");
+        field.ContentDescription = moreLabel;
+        custom.AddView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        var apply = SettingsBinderButton(context, Translator.Buttons_Apply);
+        custom.AddView(apply, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { MarginStart = WinoTokens.Px(context, Resource.Dimension.wino_space_s) });
+        form.Add(custom, Resource.Dimension.wino_space_xs);
+        string? currentHex = null;
+        more.Click += (_, _) =>
+        {
+            custom.Visibility = custom.Visibility == ViewStates.Visible ? ViewStates.Gone : ViewStates.Visible;
+            if (custom.Visibility == ViewStates.Visible && field.EditText is { } editor) { editor.Text = currentHex ?? "#"; editor.RequestFocus(); }
+        };
+        apply.Click += (_, _) =>
+        {
+            var value = (field.EditText?.Text ?? string.Empty).Trim();
+            if (!value.StartsWith('#')) value = "#" + value;
+            if (value.Length == 7 && WinoColors.FromHexString(value) is not null)
+            {
+                field.Error = null;
+                custom.Visibility = ViewStates.Gone;
+                picked(value.ToUpperInvariant());
+            }
+            else field.Error = "#RRGGBB";
+        };
+
+        return new AppearanceColorParts((hex, statusText) =>
+        {
+            currentHex = hex;
+            status.Text = statusText;
+            reset.Enabled = hex is not null;
+            foreach (var (itemHex, view, ring) in items)
+            {
+                bool selected = string.Equals(itemHex, hex, StringComparison.OrdinalIgnoreCase);
+                ring.SetStroke(selected ? WinoTokens.Px(context, Resource.Dimension.wino_stroke_selection) : 0, WinoColors.PrimaryText(context));
+                view.Selected = selected;
+            }
+        });
+    }
+
+    private static Google.Android.Material.Button.MaterialButton SettingsBinderButton(Context context, string title)
+        => SettingsBinder.CreateButton(context, title);
+
+    private sealed record AppearanceColorParts(Action<string?, string> Update);
+
+    /// <summary>A light or dark preview: the icon and the name as the folder list draws them on that theme.</summary>
+    private static (LinearLayout Box, Action<AccountGroupIcon, string?, string?> Update) AppearancePreview(Context context, string title, string name, Color surface, Color themeText)
+    {
+        var box = new LinearLayout(context) { Orientation = Orientation.Vertical };
+        var shape = new GradientDrawable();
+        shape.SetColor(surface);
+        shape.SetCornerRadius(WinoTokens.PxF(context, Resource.Dimension.wino_radius_medium));
+        shape.SetStroke(WinoTokens.Px(context, Resource.Dimension.wino_stroke_hairline), WinoColors.CardStroke(context));
+        box.Background = shape;
+        int pad = WinoTokens.Px(context, Resource.Dimension.wino_space_s);
+        box.SetPadding(pad, pad, pad, pad);
+        var caption = WinoTokens.Style(new TextView(context) { Text = title }, WinoTextStyle.Caption);
+        caption.SetTextColor(themeText);
+        box.AddView(caption);
+        var row = new LinearLayout(context) { Orientation = Orientation.Horizontal };
+        row.SetGravity(GravityFlags.CenterVertical);
+        var glyph = new WinoIconView(context) { Colorful = false, GlyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_glyph_m) };
+        var label = WinoTokens.Style(new TextView(context) { Text = name }, WinoTextStyle.Body);
+        label.SetSingleLine(true);
+        label.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
+        row.AddView(glyph);
+        row.AddView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { MarginStart = WinoTokens.Px(context, Resource.Dimension.wino_space_xs) });
+        box.AddView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs) });
+        box.ImportantForAccessibility = ImportantForAccessibility.NoHideDescendants;
+        return (box, (icon, textHex, backgroundHex) =>
+        {
+            glyph.Icon = AccountGroupIcons.GetGlyph(icon);
+            Views.Settings.GeneralAndMail.VirtualFolderViews.ApplyChip(context, label, glyph, textHex, backgroundHex, themeText);
+        });
     }
 
     /// <summary>The alias dialog contract; the alias stays null when cancelled.</summary>

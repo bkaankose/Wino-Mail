@@ -121,6 +121,12 @@ public static class FolderOperationDisplay
         FolderOperation.Move => Translator.FolderOperation_Move,
         FolderOperation.CreateSubFolder => Translator.FolderOperation_CreateSubFolder,
         FolderOperation.ManageSharedMailbox => Translator.SharedMailboxes_ContextMenuSettings,
+        FolderOperation.EditVirtualFolder => Translator.FolderOperation_EditVirtualFolder,
+        FolderOperation.MoveVirtualFolderUp => Translator.FolderOperation_MoveVirtualFolderUp,
+        FolderOperation.MoveVirtualFolderDown => Translator.FolderOperation_MoveVirtualFolderDown,
+        FolderOperation.ShowVirtualFolderInAccountList => Translator.FolderOperation_ShowVirtualFolderInAccountList,
+        FolderOperation.MoveVirtualFolderBack => Translator.FolderOperation_MoveVirtualFolderBack,
+        FolderOperation.HideVirtualFolderInAccount => Translator.FolderOperation_HideVirtualFolderInAccount,
         _ => string.Empty
     };
 
@@ -137,6 +143,12 @@ public static class FolderOperationDisplay
         FolderOperation.TurnOffNotifications => WinoIconGlyph.TurnOfNotifications,
         FolderOperation.CreateSubFolder => WinoIconGlyph.CreateFolder,
         FolderOperation.ManageSharedMailbox => WinoIconGlyph.Settings,
+        FolderOperation.EditVirtualFolder => WinoIconGlyph.Edit,
+        FolderOperation.MoveVirtualFolderUp => WinoIconGlyph.ChevronUp,
+        FolderOperation.MoveVirtualFolderDown => WinoIconGlyph.ChevronDown,
+        FolderOperation.ShowVirtualFolderInAccountList => WinoIconGlyph.Pin,
+        FolderOperation.MoveVirtualFolderBack => WinoIconGlyph.UnPin,
+        FolderOperation.HideVirtualFolderInAccount => WinoIconGlyph.EyeOff,
         _ => WinoIconGlyph.None
     };
 

@@ -17,14 +17,14 @@ internal static class OnboardingDiagnostics
 {
     public static void Register(IServiceProvider services)
     {
-        UIKitDebugBridge.Register("onboarding-imap", _ =>
+        UIKitDebugBridge.Register("onboarding-imap", args =>
         {
             var provider = services.GetRequiredService<IKnownImapProviderCatalog>().GetAvailableProviders()
                 .FirstOrDefault(item => item.Type == MailProviderType.IMAP4 && item.SpecialImapProvider == SpecialImapProvider.None);
             if (provider is null) return Task.FromResult("no custom provider");
             var context = services.GetRequiredService<WelcomeWizardContext>();
             context.SelectedProvider = provider;
-            context.AccountName ??= "IMAP";
+            context.AccountName = args.Length > 0 ? string.Join(' ', args) : context.AccountName ?? "IMAP";
             context.IsMailAccessEnabled = true;
             return Navigate(services, WinoPage.ImapCalDavSettingsPage, ImapCalDavSettingsNavigationContext.CreateForWizardMode(context.BuildAccountCreationDialogResult()));
         });

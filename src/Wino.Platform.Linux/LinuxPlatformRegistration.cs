@@ -147,6 +147,7 @@ public static class LinuxPlatformRegistration
             SharedMailboxSettings: true,
             Smime: true,
             StartupIntegration: true,
+            VirtualFolders: true,
             VoiceControl: true));
         return services;
     }

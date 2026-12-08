@@ -20,9 +20,18 @@ public sealed record MailFilterEditorNavigationParameter(
     Guid? DuplicateFilterId = null);
 
 public sealed record MailFilterManagementOption(MailFilterManagementType Value, string DisplayName);
-public sealed record MailFilterMatchOption(MailFilterMatchMode Value, string DisplayName);
-public sealed record MailFilterConditionFieldOption(MailFilterConditionField Value, string DisplayName);
-public sealed record MailFilterConditionOperatorOption(MailFilterConditionOperator Value, string DisplayName);
+public sealed record MailFilterMatchOption(MailFilterMatchMode Value, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+public sealed record MailFilterConditionFieldOption(MailFilterConditionField Value, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+public sealed record MailFilterConditionOperatorOption(MailFilterConditionOperator Value, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
 public sealed record MailFilterActionOption(MailFilterActionType Value, string DisplayName);
 
 public sealed record MailFilterFolderOption(
@@ -33,7 +42,10 @@ public sealed record MailFilterFolderOption(
     public override string ToString() => DisplayName;
 }
 
-public sealed record MailFilterValueChoiceOption(string Value, string DisplayName);
+public sealed record MailFilterValueChoiceOption(string Value, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
 
 public partial class MailFilterConditionEditorItem : ObservableObject
 {
@@ -49,6 +61,10 @@ public partial class MailFilterConditionEditorItem : ObservableObject
         new(nameof(MailImportance.Normal), Translator.MailFilterImportance_Normal),
         new(nameof(MailImportance.High), Translator.MailFilterImportance_High)
     ];
+
+    private static readonly MailFilterValueChoiceOption[] ReceivedChoices = VirtualFolderConditions.ReceivedPeriods
+        .Select(period => new MailFilterValueChoiceOption(period, VirtualFolderConditions.GetPeriodName(period)))
+        .ToArray();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsChoiceField))]
@@ -75,24 +91,43 @@ public partial class MailFilterConditionEditorItem : ObservableObject
     public MailFilterConditionFieldOption[] FieldOptions { get; init; }
     public MailFilterConditionOperatorOption[] OperatorOptions { get; init; }
 
+    /// <summary>
+    /// The virtual folder editor's field change: text fields go back to Contains, Importance starts at High and
+    /// Received at the last 7 days. The mail filter editor keeps its own behaviour.
+    /// </summary>
+    public bool UsesVirtualFolderDefaults { get; init; }
+
     public bool IsChoiceField => IsChoice(SelectedField?.Value);
     public bool IsTextField => !IsChoiceField;
 
     public MailFilterValueChoiceOption[] ChoiceOptions => SelectedField?.Value switch
     {
-        MailFilterConditionField.HasAttachments => BooleanChoices,
+        MailFilterConditionField.HasAttachments or MailFilterConditionField.IsUnread or MailFilterConditionField.IsFlagged => BooleanChoices,
         MailFilterConditionField.Importance => ImportanceChoices,
+        MailFilterConditionField.Received => ReceivedChoices,
         _ => []
     };
 
+    private MailFilterConditionOperatorOption[]? _choiceOperators;
+
+    // One array per item, so re-reading the list after a field change does not reset the operator ComboBox.
     public MailFilterConditionOperatorOption[] AvailableOperators
         => IsChoiceField
-            ? OperatorOptions?.Where(option => option.Value is MailFilterConditionOperator.Equals
+            ? _choiceOperators ??= OperatorOptions?.Where(option => option.Value is MailFilterConditionOperator.Equals
                 or MailFilterConditionOperator.NotEquals).ToArray() ?? []
             : OperatorOptions ?? [];
 
     private static bool IsChoice(MailFilterConditionField? field)
-        => field is MailFilterConditionField.HasAttachments or MailFilterConditionField.Importance;
+        => VirtualFolderConditions.IsChoiceField(field);
+
+    private string GetDefaultChoiceValue(MailFilterConditionField? field) => UsesVirtualFolderDefaults
+        ? field switch
+        {
+            MailFilterConditionField.Importance => nameof(MailImportance.High),
+            MailFilterConditionField.Received => VirtualFolderConditions.Last7Days,
+            _ => bool.TrueString
+        }
+        : Value;
 
     partial void OnSelectedFieldChanged(MailFilterConditionFieldOption oldValue, MailFilterConditionFieldOption newValue)
     {
@@ -100,16 +135,24 @@ public partial class MailFilterConditionEditorItem : ObservableObject
         if (oldValue == null)
             return;
 
+        // A ComboBox clears its selection when its items change, so the new lists go out before the selections.
+        OnPropertyChanged(nameof(AvailableOperators));
+        OnPropertyChanged(nameof(ChoiceOptions));
+        OnPropertyChanged(nameof(IsChoiceField));
+        OnPropertyChanged(nameof(IsTextField));
+
         if (IsChoiceField)
         {
-            if (SelectedOperator?.Value is not MailFilterConditionOperator.Equals
+            if (UsesVirtualFolderDefaults ||
+                SelectedOperator?.Value is not MailFilterConditionOperator.Equals
                 and not MailFilterConditionOperator.NotEquals)
             {
                 SelectedOperator = AvailableOperators.FirstOrDefault();
             }
 
+            var preferredValue = GetDefaultChoiceValue(newValue?.Value);
             var selectedChoice = ChoiceOptions.FirstOrDefault(choice =>
-                string.Equals(choice.Value, Value, StringComparison.OrdinalIgnoreCase))
+                string.Equals(choice.Value, preferredValue, StringComparison.OrdinalIgnoreCase))
                 ?? ChoiceOptions.FirstOrDefault();
 
             SelectedChoice = selectedChoice;
@@ -119,6 +162,9 @@ public partial class MailFilterConditionEditorItem : ObservableObject
         {
             SelectedChoice = null;
             Value = string.Empty;
+
+            if (UsesVirtualFolderDefaults)
+                SelectedOperator = OperatorOptions?.FirstOrDefault(option => option.Value == MailFilterConditionOperator.Contains) ?? SelectedOperator;
         }
     }
 

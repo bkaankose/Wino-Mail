@@ -217,6 +217,20 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             Select(match);
             return Task.FromResult("ok");
         });
+        // "menu-items" lists the current pane menu's top-level items with their types and child counts.
+        Infrastructure.MacDebugBridge.Register("menu-items", _ =>
+        {
+            var items = ViewModel.CurrentMenu?.Items;
+            if (items is null)
+            {
+                string mail;
+                try { mail = _services.GetService<Wino.Mail.ViewModels.MailAppShellViewModel>() is { } shell ? $"mail shell menu={shell.ShellMenu is not null}" : "mail shell not registered"; }
+                catch (Exception exception) { mail = "mail shell failed: " + exception; }
+                return Task.FromResult($"no menu; provider={ViewModel.CurrentProvider?.GetType().Name}; {mail}");
+            }
+            return Task.FromResult($"{items.Count}: " + string.Join(" | ", items.Select(item =>
+                $"{item.GetType().Name}{(item is Wino.Mail.ViewModels.MenuItems.AccountMenuItem account ? $" tree={account.IsTreeNode} expanded={account.IsExpanded} children={account.TreeItems.Count}" : string.Empty)}")));
+        });
         Infrastructure.MacDebugBridge.Register("folder", args =>
         {
             // "folder ACCOUNT:NAME" limits the match to the account whose name or address contains ACCOUNT.
@@ -224,8 +238,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             string? accountFilter = null;
             if (name.IndexOf(':') is var colon and > 0) { accountFilter = name[..colon]; name = name[(colon + 1)..]; }
             static IEnumerable<IMenuItem> Walk(IEnumerable<IMenuItem> items) => items.SelectMany(item =>
-                new[] { item }.Concat(item.GetType().GetProperties().FirstOrDefault(p => p.Name == "SubMenuItems")?.GetValue(item) is System.Collections.IEnumerable children
-                    ? Walk(children.OfType<IMenuItem>()) : []));
+                new[] { item }.Concat(Walk(ShellMenuItemRules.Children(item))));
             var match = ViewModel.CurrentMenu is { } menu
                 ? Walk(menu.Items).OfType<IBaseFolderMenuItem>().FirstOrDefault(f => string.Equals(f.FolderName, name, StringComparison.OrdinalIgnoreCase)
                     && (accountFilter is null || f is IFolderMenuItem { ParentAccount: { } account }
@@ -401,6 +414,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     {
         if (name == nameof(IPreferencesService.IsWinoAccountButtonHidden))
             NSApplication.SharedApplication.BeginInvokeOnMainThread(() => _toolbar?.SetAccountHidden(ViewModel.PreferencesService.IsWinoAccountButtonHidden));
+        // The folder navigation style rebuilds the menu, which re-measures its new rows; a reload here would race that rebuild.
         else if (name == nameof(IPreferencesService.IsCompactAccountMenuItemEnabled))
             NSApplication.SharedApplication.BeginInvokeOnMainThread(() => _sidebar?.ReloadRows());
         else if (name == nameof(IPreferencesService.ReaderCommandLayout))

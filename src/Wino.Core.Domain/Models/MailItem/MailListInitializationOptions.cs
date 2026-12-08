@@ -43,5 +43,8 @@ public record MailListInitializationOptions(IReadOnlyList<IMailItemFolder> Folde
     /// </summary>
     public DateTime? SnoozeNowUtc { get; init; }
 
+    /// <summary>The conditions of the virtual folder whose folders are <see cref="Folders"/>.</summary>
+    public VirtualFolderQuery VirtualFolder { get; init; }
+
     public bool IsSearch => !string.IsNullOrWhiteSpace(SearchQuery) || !string.IsNullOrWhiteSpace(Sender) || !string.IsNullOrWhiteSpace(Subject);
 }

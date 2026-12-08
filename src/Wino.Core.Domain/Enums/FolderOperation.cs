@@ -19,5 +19,11 @@ public enum FolderOperation
     TurnOffNotifications,
     CreateSubFolder,
     Seperator,
-    ManageSharedMailbox
+    ManageSharedMailbox,
+    EditVirtualFolder,
+    MoveVirtualFolderUp,
+    MoveVirtualFolderDown,
+    ShowVirtualFolderInAccountList,
+    MoveVirtualFolderBack,
+    HideVirtualFolderInAccount
 }

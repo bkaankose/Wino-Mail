@@ -113,6 +113,13 @@
           android:layout_height="wrap_content"
           android:visibility="gone" />
 
+      <com.winomail.controls.WinoInfoBar
+          android:id="@+id/mail_virtual_missing_bar"
+          style="@style/Widget.Wino.Mail.InfoBar"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:visibility="gone" />
+
       <TextView
           android:id="@+id/mail_other_inbox"
           style="@style/Widget.Wino.Mail.OtherInboxLink"
@@ -166,6 +173,39 @@
               android:gravity="center"
               android:textAppearance="@style/TextAppearance.WinoKit.Body"
               android:textColor="@color/wino_text_secondary"
+              android:visibility="gone" />
+
+          <!-- A virtual folder without matching mail: Edit and Synchronize, and the local-only note. -->
+          <LinearLayout
+              android:id="@+id/mail_empty_actions"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="@dimen/wino_space_m"
+              android:orientation="horizontal"
+              android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mail_empty_edit"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mail_empty_sync"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/wino_space_s" />
+          </LinearLayout>
+
+          <TextView
+              android:id="@+id/mail_empty_note"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="@dimen/wino_space_s"
+              android:gravity="center"
+              android:textAppearance="@style/TextAppearance.WinoKit.Body"
+              android:textColor="@color/wino_text_tertiary"
               android:visibility="gone" />
         </LinearLayout>
 

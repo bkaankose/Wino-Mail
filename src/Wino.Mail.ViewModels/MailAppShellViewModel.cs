@@ -57,7 +57,9 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
     IRecipient<AccountFolderConfigurationUpdated>,
     IRecipient<AccountRemovedMessage>,
     IRecipient<AccountUpdatedMessage>,
-    IRecipient<MailSnoozeChanged>
+    IRecipient<MailSnoozeChanged>,
+    IRecipient<PreferenceChangedMessage>,
+    IRecipient<VirtualFoldersChanged>
 {
     private const string MailEmptyStateNavigationParameter = IdlePageViewModel.MailEmptyStateParameter;
 
@@ -122,10 +124,17 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
     private readonly SemaphoreSlim accountInitFolderUpdateSlim = new SemaphoreSlim(1);
     private readonly AccountGroupPaneItems _accountGroupItems;
+    private readonly AccountTreeExpansionStore _accountTreeExpansion;
+
+    /// <summary>Whether the published menu shows every account as a tree. It follows the preference when the menu is rebuilt.</summary>
+    private bool _isTreeMenu;
+
+    private bool IsTreeNavigation => PreferencesService.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree;
 
     private readonly ISynchronizationManager _synchronizationManager;
     private readonly IMailTransferService _mailTransferService;
     private readonly ISharedMailboxService _sharedMailboxService;
+    private readonly IVirtualFolderService _virtualFolderService;
 
     public MailAppShellViewModel(IMessenger messenger, ISynchronizationManager synchronizationManager, IMailDialogService dialogService,
                              INavigationService navigationService,
@@ -137,6 +146,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
                              IMailCategoryService mailCategoryService,
                              IAccountService accountService,
                              AccountGroupExpansionStore accountGroupExpansion,
+                             AccountTreeExpansionStore accountTreeExpansion,
                              IContextMenuItemService contextMenuItemService,
                              IMicrosoftStoreService storeService,
                              IPreferencesService preferencesService,
@@ -151,9 +161,11 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
                              IAccountReauthenticationService accountReauthenticationService,
                              IMailTransferService mailTransferService,
                              ISharedMailboxService sharedMailboxService,
+                             IVirtualFolderService virtualFolderService,
                              IMailSnoozeService snoozeService = null) : base(messenger)
     {
         _sharedMailboxService = sharedMailboxService;
+        _virtualFolderService = virtualFolderService;
         _snoozeService = snoozeService;
         _synchronizationManager = synchronizationManager;
         _mailTransferService = mailTransferService;
@@ -181,6 +193,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         _requestCoordinator = requestCoordinator;
         _accountReauthenticationService = accountReauthenticationService;
         _accountGroupItems = new AccountGroupPaneItems(accountGroupExpansion, () => Dispatcher);
+        _accountTreeExpansion = accountTreeExpansion;
     }
 
     protected override void OnDispatcherAssigned()
@@ -200,6 +213,9 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
     public IEnumerable<FolderOperationMenuItem> GetFolderContextMenuActions(IBaseFolderMenuItem folder)
     {
+        if (folder is VirtualFolderMenuItem virtualFolderMenuItem)
+            return GetVirtualFolderContextMenuActions(virtualFolderMenuItem);
+
         if (folder == null || folder.SpecialFolderType == SpecialFolderType.Category || folder.SpecialFolderType == SpecialFolderType.More)
             return default;
 
@@ -261,10 +277,32 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         var accounts = await GetMailEnabledAccountsAsync().ConfigureAwait(false);
         var groups = await _accountService.GetAccountGroupsAsync().ConfigureAwait(false);
         var layout = AccountLayoutBuilder.Build(accounts, groups);
+        var isTree = IsTreeNavigation;
+
+        List<IMenuItem> entries = [];
+        await ExecuteUIThread(() => entries = _accountGroupItems.Build(layout, CreateAccountAreaMenuItem)).ConfigureAwait(false);
+
+        List<IMenuItem> treeVirtualFolders = [];
+
+        if (isTree)
+        {
+            var virtualFolders = await LoadVirtualFoldersAsync().ConfigureAwait(false);
+
+            await PopulateFolderTreeAsync(entries, virtualFolders).ConfigureAwait(false);
+            treeVirtualFolders = CreateTreeVirtualFolderBlock(virtualFolders);
+        }
 
         await ExecuteUIThread(() =>
         {
-            foreach (var entry in _accountGroupItems.Build(layout, CreateAccountAreaMenuItem))
+            _isTreeMenu = isTree;
+
+            if (treeVirtualFolders.Count > 0)
+            {
+                MenuItems.AddRange(treeVirtualFolders);
+                MenuItems.Add(new SeperatorItem());
+            }
+
+            foreach (var entry in entries)
             {
                 MenuItems.Add(entry);
             }
@@ -367,8 +405,14 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         }
         else if (isModeReactivation)
         {
+            // Folder navigation is changed in Settings, where this ViewModel does not listen, so the rebuild for a
+            // new style happens here and keeps the selected folder like a live switch does.
+            var (selectedFolderId, selectedVirtualFolderId) = _isTreeMenu != IsTreeNavigation
+                ? await GetSelectedFolderIdsAsync()
+                : (null, null);
+
             await RecreateMenuItemsAsync();
-            await RestoreSelectedAccountAfterMenuRefreshAsync(true);
+            await RestoreSelectedAccountAfterMenuRefreshAsync(true, selectedFolderId, selectedVirtualFolderId);
         }
 
         var shouldProcessDefaultLaunch = !isModeReactivation || !hasExistingAccountMenuItems;
@@ -714,6 +758,10 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
             await ExecuteUIThread(() =>
             {
                 accountMenuItem.Expand();
+
+                if (_isTreeMenu)
+                    RevealTreeAccount(accountMenuItem);
+
                 MenuItems.TryGetFolderMenuItem(targetFolderId.Value, out targetFolderMenuItem);
             });
 
@@ -740,6 +788,19 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
     {
         if (baseFolderMenuItem == null)
             return;
+
+        // In the tree any account's folder can be selected; new mail, synchronization and the selected accounts follow it.
+        if (_isTreeMenu)
+        {
+            await ExecuteUIThread(() =>
+            {
+                if (FindOwningAccountMenuItem(baseFolderMenuItem) is { } owningAccountMenuItem &&
+                    !ReferenceEquals(owningAccountMenuItem, latestSelectedAccountMenuItem))
+                {
+                    SetLoadedAccount(owningAccountMenuItem);
+                }
+            });
+        }
 
         Task<bool> existingNavigationTask = null;
         TaskCompletionSource<bool> supersededCompletion = null;
@@ -809,7 +870,9 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
     private void UpdateWindowTitleForFolder(IBaseFolderMenuItem folder)
     {
-        StatePersistenceService.CoreWindowTitle = $"{folder.AssignedAccountName} - {folder.FolderName}";
+        StatePersistenceService.CoreWindowTitle = string.IsNullOrEmpty(folder.AssignedAccountName)
+            ? folder.FolderName
+            : $"{folder.AssignedAccountName} - {folder.FolderName}";
     }
 
     private void UpdateWindowTitle(string title)
@@ -945,6 +1008,13 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
     {
         if (folderMenuItem == null)
             return;
+
+        // A virtual folder owns no folder: its actions change only the virtual folder and never reach the folder requests.
+        if (folderMenuItem is VirtualFolderMenuItem virtualFolderMenuItem)
+        {
+            await PerformVirtualFolderOperationAsync(operation, virtualFolderMenuItem);
+            return;
+        }
 
         // The node of a shared mailbox is the mailbox, not a folder: its actions never reach the generic folder requests.
         if (GetSharedMailboxContainer(folderMenuItem) is { } container)
@@ -1242,6 +1312,13 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
             await NavigateFolderAsync(baseFolderMenuItem);
         }
+        else if (_isTreeMenu && clickedMenuItem is MergedAccountMenuItem or AccountMenuItem { IsTreeNode: true })
+        {
+            // A tree node only expands or collapses, set before any await so the heads can neutralize their own
+            // click toggle. In the compact pane the click opens the node's flyout instead.
+            if (!_isPaneCompact && clickedMenuItem is MenuItemBase treeNode)
+                treeNode.IsExpanded = !treeNode.IsExpanded;
+        }
         else if (clickedMenuItem is MergedAccountMenuItem clickedMergedAccountMenuItem)
         {
             // The mode owns the group's expansion for this click, set before the first await so the
@@ -1279,40 +1356,40 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
     {
         if (clickedBaseAccountMenuItem == null) return;
 
+        // The tree already holds every account's folders: loading an account only reveals it.
+        if (_isTreeMenu)
+        {
+            await ExecuteUIThread(() =>
+            {
+                SetLoadedAccount(clickedBaseAccountMenuItem);
+                RevealTreeAccount(clickedBaseAccountMenuItem);
+            }).ConfigureAwait(false);
+
+            if (navigateInbox)
+                await NavigateInboxAsync(clickedBaseAccountMenuItem).ConfigureAwait(false);
+
+            return;
+        }
+
         // User clicked an account in Windows Mail style menu.
         // List folders for this account and select Inbox.
 
         await ExecuteUIThread(() => MenuItems.SetAccountMenuItemEnabledStatus(false)).ConfigureAwait(false);
 
         // Load account folder structure and replace the visible folders.
+        var virtualFolders = await LoadVirtualFoldersAsync().ConfigureAwait(false);
         var folders = await MailFolderMenuBuilder
-            .BuildAsync(_folderService, clickedBaseAccountMenuItem)
+            .BuildAsync(_folderService,
+                        clickedBaseAccountMenuItem,
+                        virtualFolders: virtualFolders,
+                        separateVirtualFolderBlock: PlatformCapabilities.VirtualFolderBlockSeparatorItem)
             .ConfigureAwait(false);
 
         await ExecuteUIThread(() =>
         {
             clickedBaseAccountMenuItem.IsEnabled = false;
 
-            if (latestSelectedAccountMenuItem != null)
-            {
-                latestSelectedAccountMenuItem.IsSelected = false;
-            }
-
-            if (latestSelectedAccountMenuItem?.ParentMenuItem is MergedAccountMenuItem previousParentMenuItem)
-            {
-                previousParentMenuItem.IsChildSelected = false;
-            }
-
-            clickedBaseAccountMenuItem.IsSelected = true;
-
-            if (clickedBaseAccountMenuItem.ParentMenuItem is MergedAccountMenuItem clickedParentMenuItem)
-            {
-                clickedParentMenuItem.IsChildSelected = true;
-            }
-
-            latestSelectedAccountMenuItem = clickedBaseAccountMenuItem;
-
-            RefreshShellSynchronizationState();
+            SetLoadedAccount(clickedBaseAccountMenuItem);
         }).ConfigureAwait(false);
 
         await ExecuteUIThread(() => MenuItems.ReplaceFolders(folders)).ConfigureAwait(false);
@@ -1325,6 +1402,218 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         {
             await NavigateInboxAsync(clickedBaseAccountMenuItem).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Makes <paramref name="accountMenuItem"/> the account the shell works on. Must run on the UI thread.</summary>
+    private void SetLoadedAccount(IAccountMenuItem accountMenuItem)
+    {
+        if (latestSelectedAccountMenuItem != null)
+        {
+            latestSelectedAccountMenuItem.IsSelected = false;
+        }
+
+        if (latestSelectedAccountMenuItem?.ParentMenuItem is MergedAccountMenuItem previousParentMenuItem)
+        {
+            previousParentMenuItem.IsChildSelected = false;
+        }
+
+        accountMenuItem.IsSelected = true;
+
+        if (accountMenuItem.ParentMenuItem is MergedAccountMenuItem parentMenuItem)
+        {
+            parentMenuItem.IsChildSelected = true;
+        }
+
+        latestSelectedAccountMenuItem = accountMenuItem;
+
+        RefreshShellSynchronizationState();
+    }
+
+    private static IAccountMenuItem FindOwningAccountMenuItem(IMenuItem menuItem)
+    {
+        for (var parent = menuItem?.ParentMenuItem; parent != null; parent = parent.ParentMenuItem)
+        {
+            if (parent is IAccountMenuItem accountMenuItem)
+                return accountMenuItem;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Expands a tree node and the combined group or account group holding it. Must run on the UI thread. The compact
+    /// pane shows nodes as flyouts, so nothing is expanded there.
+    /// </summary>
+    private void RevealTreeAccount(IAccountMenuItem accountMenuItem)
+    {
+        if (_isPaneCompact || accountMenuItem == null)
+            return;
+
+        if (accountMenuItem is MenuItemBase accountNode)
+            accountNode.IsExpanded = true;
+
+        if (accountMenuItem.ParentMenuItem is MergedAccountMenuItem mergedAccountMenuItem)
+            mergedAccountMenuItem.IsExpanded = true;
+
+        IMenuItem areaItem = accountMenuItem.ParentMenuItem as MergedAccountMenuItem ?? (IMenuItem)accountMenuItem;
+
+        foreach (var accountGroup in MenuItems.GetAccountGroupMenuItems())
+        {
+            if (accountGroup.SubMenuItems.Contains(areaItem))
+                accountGroup.IsExpanded = true;
+        }
+    }
+
+    /// <summary>
+    /// Fills the folders of every account and combined group in <paramref name="entries"/> before the entries are
+    /// published. A navigation view can fail on inserts into a nested source that is already shown.
+    /// </summary>
+    private async Task PopulateFolderTreeAsync(IReadOnlyList<IMenuItem> entries, IReadOnlyList<ResolvedVirtualFolder> virtualFolders)
+    {
+        var accountMenuItems = new List<AccountMenuItem>();
+        var mergedAccountMenuItems = new List<MergedAccountMenuItem>();
+
+        await ExecuteUIThread(() =>
+        {
+            foreach (var entry in entries.SelectMany(static entry => entry is AccountGroupMenuItem group ? group.SubMenuItems.ToArray() : [entry]))
+            {
+                if (entry is AccountMenuItem accountMenuItem)
+                {
+                    accountMenuItems.Add(accountMenuItem);
+                }
+                else if (entry is MergedAccountMenuItem mergedAccountMenuItem)
+                {
+                    mergedAccountMenuItems.Add(mergedAccountMenuItem);
+                    accountMenuItems.AddRange(mergedAccountMenuItem.SubMenuItems.OfType<AccountMenuItem>());
+                }
+            }
+        }).ConfigureAwait(false);
+
+        var accountFolders = new Dictionary<AccountMenuItem, List<IMenuItem>>();
+        var mergedFolders = new Dictionary<MergedAccountMenuItem, List<IMenuItem>>();
+
+        foreach (var accountMenuItem in accountMenuItems)
+        {
+            accountFolders[accountMenuItem] = await BuildTreeFoldersAsync(accountMenuItem, virtualFolders).ConfigureAwait(false);
+        }
+
+        foreach (var mergedAccountMenuItem in mergedAccountMenuItems)
+        {
+            mergedFolders[mergedAccountMenuItem] = await BuildTreeFoldersAsync(mergedAccountMenuItem, virtualFolders).ConfigureAwait(false);
+        }
+
+        await ExecuteUIThread(() =>
+        {
+            foreach (var (accountMenuItem, folders) in accountFolders)
+            {
+                accountMenuItem.IsTreeNode = true;
+                AccountGroupPaneItems.ApplyChildren(accountMenuItem.TreeItems, folders);
+                accountMenuItem.IsExpanded = _accountTreeExpansion.IsExpanded(accountMenuItem.AccountId);
+                accountMenuItem.PropertyChanged += TreeAccountPropertyChanged;
+            }
+
+            foreach (var (mergedAccountMenuItem, folders) in mergedFolders)
+            {
+                var members = mergedAccountMenuItem.SubMenuItems.OfType<AccountMenuItem>().ToList();
+                AccountGroupPaneItems.ApplyChildren(mergedAccountMenuItem.SubMenuItems, folders.Concat(members).ToList());
+            }
+        }).ConfigureAwait(false);
+    }
+
+    private async Task<List<IMenuItem>> BuildTreeFoldersAsync(IAccountMenuItem accountMenuItem, IReadOnlyList<ResolvedVirtualFolder> virtualFolders)
+    {
+        try
+        {
+            return await MailFolderMenuBuilder
+                .BuildAsync(_folderService, accountMenuItem, parentMergedFolders: true, virtualFolders, includeVirtualFolderBlock: false)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not load the folders of {AccountEntityId} for the folder tree.", accountMenuItem.EntityId);
+            return [];
+        }
+    }
+
+    private void TreeAccountPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MenuItemBase.IsExpanded) && sender is AccountMenuItem { IsTreeNode: true } accountMenuItem)
+            _accountTreeExpansion.SetExpanded(accountMenuItem.AccountId, accountMenuItem.IsExpanded);
+    }
+
+    /// <summary>
+    /// Rebuilds the folders of every tree node that shows <paramref name="accountId"/>: the account and its combined
+    /// group. Expanded folders stay expanded, and a selected folder of the account is selected again.
+    /// </summary>
+    private async Task RefreshTreeAccountFoldersAsync(Guid accountId)
+    {
+        AccountMenuItem accountMenuItem = null;
+        MergedAccountMenuItem mergedAccountMenuItem = null;
+        IAccountMenuItem selectedOwner = null;
+        Guid? selectedFolderId = null;
+        Guid? selectedVirtualFolderId = null;
+
+        await ExecuteUIThread(() =>
+        {
+            accountMenuItem = MenuItems.GetSpecificAccountMenuItem(accountId) is { IsTreeNode: true } treeAccount ? treeAccount : null;
+            mergedAccountMenuItem = accountMenuItem?.ParentMenuItem as MergedAccountMenuItem;
+
+            if (SelectedMenuItem is IBaseFolderMenuItem selectedFolder &&
+                FindOwningAccountMenuItem(selectedFolder) is { } owner &&
+                (ReferenceEquals(owner, accountMenuItem) || ReferenceEquals(owner, mergedAccountMenuItem)))
+            {
+                selectedOwner = owner;
+                selectedVirtualFolderId = (selectedFolder as VirtualFolderMenuItem)?.VirtualFolderId;
+                selectedFolderId = selectedFolder.HandlingFolders?.FirstOrDefault(folder => folder.MailAccountId == accountId)?.Id
+                                   ?? selectedFolder.HandlingFolders?.FirstOrDefault()?.Id;
+            }
+        }).ConfigureAwait(false);
+
+        if (accountMenuItem == null)
+            return;
+
+        var virtualFolders = await LoadVirtualFoldersAsync().ConfigureAwait(false);
+        var folders = await BuildTreeFoldersAsync(accountMenuItem, virtualFolders).ConfigureAwait(false);
+        var mergedFolders = mergedAccountMenuItem == null ? null : await BuildTreeFoldersAsync(mergedAccountMenuItem, virtualFolders).ConfigureAwait(false);
+
+        await ExecuteUIThread(() =>
+        {
+            MenuItemCollection.CopyFolderExpansion(accountMenuItem.TreeItems, folders);
+            AccountGroupPaneItems.ApplyChildren(accountMenuItem.TreeItems, folders);
+
+            if (mergedAccountMenuItem != null && mergedFolders != null)
+            {
+                MenuItemCollection.CopyFolderExpansion(mergedAccountMenuItem.SubMenuItems, mergedFolders);
+                var members = mergedAccountMenuItem.SubMenuItems.OfType<AccountMenuItem>().ToList();
+                AccountGroupPaneItems.ApplyChildren(mergedAccountMenuItem.SubMenuItems, mergedFolders.Concat(members).ToList());
+            }
+        }).ConfigureAwait(false);
+
+        await RefreshSnoozedMenuItemAsync().ConfigureAwait(false);
+        await UpdateUnreadItemCountAsync().ConfigureAwait(false);
+
+        if (selectedOwner == null)
+            return;
+
+        IBaseFolderMenuItem selectedFolderMenuItem = null;
+        await ExecuteUIThread(() =>
+        {
+            var ownerFolders = ReferenceEquals(selectedOwner, accountMenuItem) ? accountMenuItem.TreeItems : mergedAccountMenuItem?.SubMenuItems;
+
+            if (selectedVirtualFolderId is Guid virtualFolderId)
+            {
+                selectedFolderMenuItem = ownerFolders?.OfType<VirtualFolderMenuItem>().FirstOrDefault(item => item.VirtualFolderId == virtualFolderId);
+            }
+            else if (selectedFolderId is Guid folderId)
+            {
+                selectedFolderMenuItem = ownerFolders == null ? null : MenuItemCollection.FindFolderMenuItem(ownerFolders, folderId);
+            }
+        }).ConfigureAwait(false);
+
+        if (selectedFolderMenuItem != null)
+            await NavigateFolderAsync(selectedFolderMenuItem).ConfigureAwait(false);
+        else
+            await NavigateInboxAsync(selectedOwner).ConfigureAwait(false);
     }
 
     private async Task UpdateUnreadItemCountAsync()
@@ -1390,21 +1679,22 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
                 accountGroupMenuItem.RefreshUnreadItemCount();
             }
 
+            // In the tree a folder of a combined group's account is shown twice: in the combined folders and in its account.
             foreach (var unreadCount in unreadCountResult)
             {
-                if (!MenuItems.TryGetFolderMenuItem(unreadCount.FolderId, out IBaseFolderMenuItem folderMenuItem))
-                    continue;
-
-                if (folderMenuItem is IMergedAccountFolderMenuItem mergedAccountFolderMenuItem)
+                foreach (var folderMenuItem in MenuItems.GetAllFolderMenuItems(unreadCount.FolderId))
                 {
-                    folderMenuItem.UnreadItemCount = unreadCountResult
-                        .Where(a => a.SpecialFolderType == unreadCount.SpecialFolderType &&
-                                    mergedAccountFolderMenuItem.HandlingFolders.Select(b => b.Id).Contains(a.FolderId))
-                        .Sum(a => a.UnreadItemCount);
-                }
-                else
-                {
-                    folderMenuItem.UnreadItemCount = unreadCount.UnreadItemCount;
+                    if (folderMenuItem is IMergedAccountFolderMenuItem mergedAccountFolderMenuItem)
+                    {
+                        folderMenuItem.UnreadItemCount = unreadCountResult
+                            .Where(a => a.SpecialFolderType == unreadCount.SpecialFolderType &&
+                                        mergedAccountFolderMenuItem.HandlingFolders.Select(b => b.Id).Contains(a.FolderId))
+                            .Sum(a => a.UnreadItemCount);
+                    }
+                    else
+                    {
+                        folderMenuItem.UnreadItemCount = unreadCount.UnreadItemCount;
+                    }
                 }
             }
 
@@ -1428,6 +1718,8 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
         // Update unread badge after all unread counts are updated.
         await _notificationBuilder.UpdateTaskbarIconBadgeAsync().ConfigureAwait(false);
+
+        await UpdateVirtualFolderUnreadCountsAsync().ConfigureAwait(false);
     }
 
     private async Task NavigateInboxAsync(IAccountMenuItem clickedBaseAccountMenuItem)
@@ -1818,9 +2110,16 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         {
             _menuRefreshSemaphore.Release();
         }
+
+        // Loading an account fills these in the one-account layout; the tree has every folder from the start.
+        if (_isTreeMenu)
+        {
+            await RefreshSnoozedMenuItemAsync().ConfigureAwait(false);
+            await UpdateUnreadItemCountAsync().ConfigureAwait(false);
+        }
     }
 
-    private async Task RestoreSelectedAccountAfterMenuRefreshAsync(bool automaticallyNavigateFirstItem, Guid? preferredFolderId = null)
+    private async Task RestoreSelectedAccountAfterMenuRefreshAsync(bool automaticallyNavigateFirstItem, Guid? preferredFolderId = null, Guid? preferredVirtualFolderId = null)
     {
         IAccountMenuItem validSelectedMenuItem = null;
         var hasPreviousSelection = false;
@@ -1851,17 +2150,35 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
             }
         }).ConfigureAwait(false);
 
-        if (validSelectedMenuItem != null && hasPreviousSelection && preferredFolderId is Guid folderId)
+        if (validSelectedMenuItem != null && hasPreviousSelection && (preferredFolderId.HasValue || preferredVirtualFolderId.HasValue))
         {
             await ChangeLoadedAccountAsync(validSelectedMenuItem, navigateInbox: false).ConfigureAwait(false);
 
             IBaseFolderMenuItem preferredFolderMenuItem = null;
-            await ExecuteUIThread(() => MenuItems.TryGetFolderMenuItem(folderId, out preferredFolderMenuItem)).ConfigureAwait(false);
+            await ExecuteUIThread(() =>
+            {
+                if (preferredVirtualFolderId is Guid virtualFolderId)
+                {
+                    var candidates = MenuItems.GetVirtualFolderMenuItems().Where(item => item.VirtualFolderId == virtualFolderId).ToList();
+                    preferredFolderMenuItem = candidates.FirstOrDefault(item => ReferenceEquals(item.ParentMenuItem, latestSelectedAccountMenuItem)) ?? candidates.FirstOrDefault();
+                }
+                else if (preferredFolderId is Guid folderId)
+                {
+                    MenuItems.TryGetFolderMenuItem(folderId, out preferredFolderMenuItem);
+                }
+            }).ConfigureAwait(false);
 
             if (preferredFolderMenuItem != null)
+            {
+                if (_isTreeMenu)
+                    await ExecuteUIThread(preferredFolderMenuItem.Expand).ConfigureAwait(false);
+
                 await NavigateFolderAsync(preferredFolderMenuItem).ConfigureAwait(false);
+            }
             else
+            {
                 await NavigateInboxAsync(validSelectedMenuItem).ConfigureAwait(false);
+            }
         }
         else if (validSelectedMenuItem != null)
         {
@@ -1937,8 +2254,15 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
     private async Task RefreshLoadedAccountFolderStructureAsync(Guid accountId)
     {
+        if (_isTreeMenu)
+        {
+            await RefreshTreeAccountFoldersAsync(accountId).ConfigureAwait(false);
+            return;
+        }
+
         IAccountMenuItem loadedAccountMenuItem = null;
         Guid? selectedFolderId = null;
+        Guid? selectedVirtualFolderId = null;
 
         await ExecuteUIThread(() =>
         {
@@ -1946,6 +2270,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
                 return;
 
             loadedAccountMenuItem = latestSelectedAccountMenuItem;
+            selectedVirtualFolderId = (SelectedMenuItem as VirtualFolderMenuItem)?.VirtualFolderId;
             selectedFolderId = (SelectedMenuItem as IBaseFolderMenuItem)?.HandlingFolders
                 ?.FirstOrDefault(a => a.MailAccountId == accountId)?.Id;
         }).ConfigureAwait(false);
@@ -1953,8 +2278,9 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         if (loadedAccountMenuItem == null)
             return;
 
+        var virtualFolders = await LoadVirtualFoldersAsync().ConfigureAwait(false);
         var folders = await MailFolderMenuBuilder
-            .BuildAsync(_folderService, loadedAccountMenuItem)
+            .BuildAsync(_folderService, loadedAccountMenuItem, virtualFolders: virtualFolders)
             .ConfigureAwait(false);
 
         await ExecuteUIThread(() => MenuItems.ReplaceFolders(folders, keepExpansion: latestSelectedAccountMenuItem == loadedAccountMenuItem)).ConfigureAwait(false);
@@ -1964,7 +2290,11 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         IBaseFolderMenuItem selectedFolderMenuItem = null;
         await ExecuteUIThread(() =>
         {
-            if (selectedFolderId.HasValue)
+            if (selectedVirtualFolderId is Guid virtualFolderId)
+            {
+                selectedFolderMenuItem = MenuItems.GetVirtualFolderMenuItems().FirstOrDefault(item => item.VirtualFolderId == virtualFolderId);
+            }
+            else if (selectedFolderId.HasValue)
             {
                 MenuItems.TryGetFolderMenuItem(selectedFolderId.Value, out selectedFolderMenuItem);
             }
@@ -2020,12 +2350,10 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         if (MenuItems == null)
             return;
 
-        Guid? selectedFolderId = null;
-        await ExecuteUIThread(() =>
-            selectedFolderId = (SelectedMenuItem as IBaseFolderMenuItem)?.HandlingFolders?.FirstOrDefault()?.Id);
+        var (selectedFolderId, selectedVirtualFolderId) = await GetSelectedFolderIdsAsync();
 
         await RecreateMenuItemsAsync();
-        await RestoreSelectedAccountAfterMenuRefreshAsync(false, selectedFolderId);
+        await RestoreSelectedAccountAfterMenuRefreshAsync(false, selectedFolderId, selectedVirtualFolderId);
     }
 
     private async void UpdateFolderCollection(IMailItemFolder updatedMailItemFolder)
@@ -2050,12 +2378,18 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
     {
         base.OnFolderDeleted(folder);
 
+        if (_isTreeMenu)
+        {
+            await RefreshLoadedAccountFolderStructureAsync(folder.MailAccountId);
+            return;
+        }
+
         var wasSelected = false;
         IAccountMenuItem accountToNavigate = null;
 
         await ExecuteUIThread(() =>
         {
-            wasSelected = SelectedMenuItem is IBaseFolderMenuItem selectedFolder &&
+            wasSelected = SelectedMenuItem is IBaseFolderMenuItem selectedFolder and not VirtualFolderMenuItem &&
                 selectedFolder.HandlingFolders.Any(a => a.Id == folder.Id);
             accountToNavigate = latestSelectedAccountMenuItem;
             MenuItems.RemoveFolderMenuItem(folder.Id);
@@ -2103,6 +2437,31 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         });
     }
 
+    public async void Receive(PreferenceChangedMessage message)
+    {
+        if (message.PropertyName != nameof(IPreferencesService.MailFolderNavigationStyle) || MenuItems == null)
+            return;
+
+        var (selectedFolderId, selectedVirtualFolderId) = await GetSelectedFolderIdsAsync();
+
+        await RecreateMenuItemsAsync();
+        await RestoreSelectedAccountAfterMenuRefreshAsync(false, selectedFolderId, selectedVirtualFolderId);
+    }
+
+    private async Task<(Guid? FolderId, Guid? VirtualFolderId)> GetSelectedFolderIdsAsync()
+    {
+        Guid? selectedFolderId = null;
+        Guid? selectedVirtualFolderId = null;
+        await ExecuteUIThread(() =>
+        {
+            selectedVirtualFolderId = (SelectedMenuItem as VirtualFolderMenuItem)?.VirtualFolderId;
+            if (selectedVirtualFolderId == null)
+                selectedFolderId = (SelectedMenuItem as IBaseFolderMenuItem)?.HandlingFolders?.FirstOrDefault()?.Id;
+        });
+
+        return (selectedFolderId, selectedVirtualFolderId);
+    }
+
     public async void Receive(NavigateAppPreferencesRequested message)
     {
         await ExecuteUIThread(() =>
@@ -2128,6 +2487,8 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         Messenger.Register<NavigateAppPreferencesRequested>(this);
         Messenger.Register<AccountFolderConfigurationUpdated>(this);
         Messenger.Register<MailSnoozeChanged>(this);
+        Messenger.Register<PreferenceChangedMessage>(this);
+        Messenger.Register<VirtualFoldersChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -2149,6 +2510,8 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         Messenger.Unregister<NavigateAppPreferencesRequested>(this);
         Messenger.Unregister<AccountFolderConfigurationUpdated>(this);
         Messenger.Unregister<MailSnoozeChanged>(this);
+        Messenger.Unregister<PreferenceChangedMessage>(this);
+        Messenger.Unregister<VirtualFoldersChanged>(this);
     }
 
     public async void Receive(AccountRemovedMessage message)

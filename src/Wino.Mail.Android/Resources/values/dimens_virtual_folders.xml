@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Virtual folders: the editor's account tiles and "Start from" presets, and the icon grid of the icon and colors dialog. -->
+<resources>
+  <!-- Account tiles: every tile is at least as tall as one with an address line. -->
+  <dimen name="wino_vf_account_tile_min_height">56dp</dimen>
+  <dimen name="wino_vf_account_avatar">28dp</dimen>
+  <!-- Presets: three columns when each gets this width (tablets, landscape), else two. -->
+  <dimen name="wino_vf_preset_tile_min_width">150dp</dimen>
+  <!-- Icon tiles: at most two lines of icons when each still gets the minimum size; never larger than the maximum. -->
+  <dimen name="wino_vf_icon_tile_min">40dp</dimen>
+  <dimen name="wino_vf_icon_tile_max">48dp</dimen>
+  <!-- The tile's selected outline. -->
+  <dimen name="wino_vf_tile_selected_stroke">2dp</dimen>
+</resources>

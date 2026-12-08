@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -22,7 +22,9 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Misc;
+using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.Intelligence;
+using Wino.Core.Domain.Presentation;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Mail.Contracts.Intelligence;
 using Wino.Services.Extensions;
@@ -126,6 +128,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             CreationDate = DateTime.UtcNow,
             FromAddress = selectedAlias?.AliasAddress ?? primaryAlias?.AliasAddress ?? composerAccount.Address,
             FromName = string.IsNullOrWhiteSpace(selectedAlias?.AliasSenderName) ? composerAccount.SenderName : selectedAlias.AliasSenderName,
+            Recipients = MailRecipientsText.Build(createdDraftMimeMessage.To.Mailboxes.Concat(createdDraftMimeMessage.Cc.Mailboxes).Select(mailbox => mailbox.Address)),
             HasAttachments = false,
             Importance = MailImportance.Normal,
             Subject = createdDraftMimeMessage.Subject,
@@ -342,7 +345,7 @@ public partial class MailService : BaseDatabaseService, IMailService
     private async Task<List<MailCopy>> FetchDueFollowUpSentMailsAsync(MailListInitializationOptions options)
     {
         if (options.SnoozeNowUtc is not { } nowUtc || options.IsSnoozedView || options.IsSearch || options.IsCategoryView
-            || options.FilterType != FilterOptionType.All || options.SenderKind != MailSenderKind.Any)
+            || options.VirtualFolder != null || options.FilterType != FilterOptionType.All || options.SenderKind != MailSenderKind.Any)
         {
             return [];
         }
@@ -394,9 +397,12 @@ public partial class MailService : BaseDatabaseService, IMailService
         var parameters = new List<object>();
 
         // Folder filter
-        var folderPlaceholders = string.Join(",", options.Folders.Select(_ => "?"));
+        var (folderPlaceholders, folderParameters) = BuildFolderClause(options);
         whereClauses.Add($"MailCopy.FolderId IN ({folderPlaceholders})");
-        parameters.AddRange(options.Folders.Select(f => (object)f.Id));
+        parameters.AddRange(folderParameters);
+
+        if (options.VirtualFolder is { } virtualFolder)
+            AddVirtualFolderConditions(virtualFolder, whereClauses, parameters);
 
         if (options.IsCategoryView)
         {
@@ -518,7 +524,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                 "AND DuplicateFolder.MailAccountId = (SELECT OwnFolder.MailAccountId FROM MailItemFolder AS OwnFolder WHERE OwnFolder.Id = MailCopy.FolderId) " +
                 "AND (DuplicateCopy.CreationDate > MailCopy.CreationDate OR " +
                 "(DuplicateCopy.CreationDate = MailCopy.CreationDate AND DuplicateCopy.UniqueId < MailCopy.UniqueId))))");
-            parameters.AddRange(options.Folders.Select(f => (object)f.Id));
+            parameters.AddRange(folderParameters);
         }
 
         // Exclude existing items
@@ -591,6 +597,165 @@ public partial class MailService : BaseDatabaseService, IMailService
         return (sql.ToString(), parameters.ToArray());
     }
 
+    /// <summary>
+    /// The folder list of a query. "All folders" of a virtual folder selects the folders of its accounts in SQL, the same
+    /// rule as <see cref="MailItemFolder.IsSelectable"/> and the virtual folder service, so the list never grows with
+    /// the number of folders.
+    /// </summary>
+    private static (string Sql, List<object> Parameters) BuildFolderClause(MailListInitializationOptions options)
+    {
+        if (options.VirtualFolder?.AllFolderAccountIds is { Count: > 0 } accountIds)
+        {
+            var excludedTypes = new List<int> { (int)SpecialFolderType.More, (int)SpecialFolderType.Category };
+
+            if (!options.VirtualFolder.IncludeJunkDeletedDrafts)
+            {
+                excludedTypes.Add((int)SpecialFolderType.Junk);
+                excludedTypes.Add((int)SpecialFolderType.Deleted);
+                excludedTypes.Add((int)SpecialFolderType.Draft);
+            }
+
+            var cappedAccountIds = accountIds.Take(SqliteVariableLimit.MaxVariablesPerQuery).ToList();
+            var sql = $"SELECT {nameof(MailItemFolder.Id)} FROM {nameof(MailItemFolder)} " +
+                      $"WHERE {nameof(MailItemFolder.MailAccountId)} IN ({string.Join(",", cappedAccountIds.Select(_ => "?"))}) " +
+                      $"AND COALESCE({nameof(MailItemFolder.IsContainer)}, 0) = 0 " +
+                      $"AND COALESCE({nameof(MailItemFolder.SpecialFolderType)}, {(int)SpecialFolderType.Other}) NOT IN ({string.Join(",", excludedTypes)})";
+
+            return (sql, cappedAccountIds.Select(id => (object)id).ToList());
+        }
+
+        IEnumerable<IMailItemFolder> folders = options.Folders;
+
+        if (options.VirtualFolder != null && options.Folders.Count > SqliteVariableLimit.MaxVariablesPerQuery)
+        {
+            Log.Warning("A virtual folder searches {FolderCount} folders; only the first {Limit} are queried.", options.Folders.Count, SqliteVariableLimit.MaxVariablesPerQuery);
+            folders = options.Folders.Take(SqliteVariableLimit.MaxVariablesPerQuery);
+        }
+
+        var folderList = folders.ToList();
+        return (string.Join(",", folderList.Select(_ => "?")), folderList.Select(folder => (object)folder.Id).ToList());
+    }
+
+    /// <summary>
+    /// The conditions of a virtual folder as one group, the SQL form of <see cref="VirtualFolderConditions.Matches(VirtualFolderQuery, MailCopy, DateTime)"/>.
+    /// SQLite folds case for ASCII letters only, so non-ASCII text compares case-sensitively here.
+    /// </summary>
+    private static void AddVirtualFolderConditions(VirtualFolderQuery query, List<string> whereClauses, List<object> parameters)
+    {
+        if (query.Conditions == null || query.Conditions.Count == 0)
+            return;
+
+        var nowLocal = DateTime.Now;
+        var clauses = new List<string>();
+
+        foreach (var condition in query.Conditions.OrderBy(condition => condition.Order))
+        {
+            var negate = condition.Operator == MailFilterConditionOperator.NotEquals;
+
+            switch (condition.Field)
+            {
+                case MailFilterConditionField.HasAttachments:
+                    clauses.Add($"MailCopy.{nameof(MailCopy.HasAttachments)} = {(VirtualFolderConditions.ParseBoolean(condition.Value) != negate ? 1 : 0)}");
+                    continue;
+                case MailFilterConditionField.IsUnread:
+                    clauses.Add($"MailCopy.{nameof(MailCopy.IsRead)} = {(VirtualFolderConditions.ParseBoolean(condition.Value) != negate ? 0 : 1)}");
+                    continue;
+                case MailFilterConditionField.IsFlagged:
+                    clauses.Add($"MailCopy.{nameof(MailCopy.IsFlagged)} = {(VirtualFolderConditions.ParseBoolean(condition.Value) != negate ? 1 : 0)}");
+                    continue;
+                case MailFilterConditionField.Importance:
+                    clauses.Add($"MailCopy.{nameof(MailCopy.Importance)} {(negate ? "<>" : "=")} {(int)VirtualFolderConditions.ParseImportance(condition.Value)}");
+                    continue;
+                case MailFilterConditionField.Received:
+                    clauses.Add($"MailCopy.{nameof(MailCopy.CreationDate)} {(negate ? "<" : ">=")} ?");
+                    parameters.Add(VirtualFolderConditions.GetReceivedCutoffUtc(condition.Value, nowLocal));
+                    continue;
+                case MailFilterConditionField.Recipient:
+                    clauses.Add(BuildRecipientClause(condition, parameters));
+                    continue;
+            }
+
+            var column = condition.Field switch
+            {
+                MailFilterConditionField.FromAddress => $"MailCopy.{nameof(MailCopy.FromAddress)}",
+                MailFilterConditionField.FromName => $"MailCopy.{nameof(MailCopy.FromName)}",
+                MailFilterConditionField.Subject => $"MailCopy.{nameof(MailCopy.Subject)}",
+                MailFilterConditionField.PreviewText => $"MailCopy.{nameof(MailCopy.PreviewText)}",
+                _ => null
+            };
+
+            if (column == null)
+            {
+                clauses.Add("0");
+                continue;
+            }
+
+            var value = condition.Value ?? string.Empty;
+            var escaped = EscapeLike(value);
+
+            switch (condition.Operator)
+            {
+                case MailFilterConditionOperator.Equals:
+                    clauses.Add($"{column} = ? COLLATE NOCASE");
+                    parameters.Add(value);
+                    break;
+                case MailFilterConditionOperator.NotEquals:
+                    clauses.Add($"({column} IS NULL OR {column} <> ? COLLATE NOCASE)");
+                    parameters.Add(value);
+                    break;
+                case MailFilterConditionOperator.Contains:
+                    clauses.Add($"{column} LIKE ? ESCAPE '\\'");
+                    parameters.Add($"%{escaped}%");
+                    break;
+                case MailFilterConditionOperator.NotContains:
+                    clauses.Add($"({column} IS NULL OR {column} NOT LIKE ? ESCAPE '\\')");
+                    parameters.Add($"%{escaped}%");
+                    break;
+                case MailFilterConditionOperator.StartsWith:
+                    clauses.Add($"{column} LIKE ? ESCAPE '\\'");
+                    parameters.Add($"{escaped}%");
+                    break;
+                case MailFilterConditionOperator.EndsWith:
+                    clauses.Add($"{column} LIKE ? ESCAPE '\\'");
+                    parameters.Add($"%{escaped}");
+                    break;
+                default:
+                    clauses.Add("0");
+                    break;
+            }
+        }
+
+        var joiner = query.MatchMode == MailFilterMatchMode.Any ? " OR " : " AND ";
+        whereClauses.Add($"({string.Join(joiner, clauses)})");
+    }
+
+    /// <summary>The recipients column holds ";a@x.com;b@y.com;", so the ';' delimiters anchor whole addresses.</summary>
+    private static string BuildRecipientClause(VirtualFolderCondition condition, List<object> parameters)
+    {
+        const string column = $"MailCopy.{nameof(MailCopy.Recipients)}";
+        var escaped = EscapeLike(MailRecipientsText.Normalize(condition.Value));
+        var delimiter = MailRecipientsText.Delimiter;
+
+        var (pattern, negate) = condition.Operator switch
+        {
+            MailFilterConditionOperator.Equals => ($"%{delimiter}{escaped}{delimiter}%", false),
+            MailFilterConditionOperator.NotEquals => ($"%{delimiter}{escaped}{delimiter}%", true),
+            MailFilterConditionOperator.NotContains => ($"%{escaped}%", true),
+            MailFilterConditionOperator.StartsWith => ($"%{delimiter}{escaped}%", false),
+            MailFilterConditionOperator.EndsWith => ($"%{escaped}{delimiter}%", false),
+            _ => ($"%{escaped}%", false)
+        };
+
+        parameters.Add(pattern);
+
+        return negate
+            ? $"({column} IS NULL OR {column} NOT LIKE ? ESCAPE '\\')"
+            : $"{column} LIKE ? ESCAPE '\\'";
+    }
+
+    private static string EscapeLike(string value)
+        => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
     private static List<MailCopy> ApplyOptionsToPreFetchedMails(MailListInitializationOptions options, bool pinnedOnly = false)
     {
         var allowedFolderIds = options.Folders.Select(f => f.Id).ToHashSet();
@@ -642,6 +807,11 @@ public partial class MailService : BaseDatabaseService, IMailService
             options.RequireAttachments,
             options.RequireFlagged));
         if (options.ExcludeDrafts) query = query.Where(m => !m.IsDraft);
+        if (options.VirtualFolder is { } virtualFolder)
+        {
+            var nowLocal = DateTime.Now;
+            query = query.Where(m => VirtualFolderConditions.Matches(virtualFolder, m, nowLocal));
+        }
 
         if (options.ExistingUniqueIds?.Any() ?? false)
         {
@@ -1512,6 +1682,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(snapshot.PreviewText);
             current.FromAddress = snapshot.FromAddress;
             current.FromName = snapshot.FromName;
+            current.Recipients = snapshot.Recipients;
             current.HasAttachments = snapshot.HasAttachments;
             current.Importance = snapshot.Importance;
             await Connection.UpdateAsync(current, typeof(MailCopy)).ConfigureAwait(false);
@@ -2112,6 +2283,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             InReplyTo = source.InReplyTo,
             FromName = source.FromName,
             FromAddress = source.FromAddress,
+            Recipients = source.Recipients,
             Subject = source.Subject,
             PreviewText = source.PreviewText,
             CreationDate = source.CreationDate,
@@ -3014,6 +3186,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(remoteCopy.PreviewText);
             current.FromName = remoteCopy.FromName;
             current.FromAddress = remoteCopy.FromAddress;
+            current.Recipients = remoteCopy.Recipients ?? current.Recipients;
             current.HasAttachments = remoteCopy.HasAttachments;
             current.Importance = remoteCopy.Importance;
             current.MessageId = remoteCopy.MessageId;

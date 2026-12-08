@@ -42,6 +42,8 @@ public sealed record WinoMailRowModel
     /// <summary>Null outside a merged view.</summary>
     public string? AccountColorHex { get; init; }
     public string? AccountNickname { get; init; }
+    /// <summary>The chip reads "Account · Folder" (a virtual folder over several folders): it keeps the folder end visible.</summary>
+    public bool NicknameNamesFolder { get; init; }
     public AccountNicknamePosition NicknamePosition { get; init; } = AccountNicknamePosition.None;
     public Gdk.Texture? Picture { get; init; }
     public bool ShowPicture { get; init; } = true;

@@ -38,8 +38,10 @@ internal static class MailRowMapper
         return tiles;
     }
 
-    public static WinoMailRowModel Map(MailListRow row, IPreferencesService preferences, bool showAccountColor, WinoMailRowDensity? densityOverride = null)
+    /// <param name="showFolderLabel">True in a virtual folder over several folders: every row names its real folder.</param>
+    public static WinoMailRowModel Map(MailListRow row, IPreferencesService preferences, bool showAccountColor, WinoMailRowDensity? densityOverride = null, bool showFolderLabel = false)
     {
+        var lead = MailRowPresentation.Leaves(row).FirstOrDefault();
         var content = MailRowPresentation.Describe(row, preferences.MailTimeFormatPreference, preferences.AlwaysShowSenderAddress)
             ?? throw new InvalidOperationException("A mail list row must stand for a mail item.");
 
@@ -52,7 +54,13 @@ internal static class MailRowMapper
             Subject = content.Subject,
             Preview = content.Preview,
             DateText = content.DateText,
-            ConversationFolderText = content.ConversationFolderText,
+            // In a virtual folder over several folders the account chip names each row's real folder ("Account · Folder"),
+            // so the folder is not repeated beside the date.
+            ConversationFolderText = lead is { VirtualFolderLabel.Length: > 0 }
+                ? string.Empty
+                : showFolderLabel && content.ConversationFolderText.Length == 0 && row.Kind != MailListRowKind.ThreadHead
+                    ? lead?.OutsideViewedFolderName ?? string.Empty
+                    : content.ConversationFolderText,
             AccessibleDateText = content.AccessibleDateText,
             IsUnread = content.IsUnread,
             IsFlagged = content.IsFlagged,
@@ -73,7 +81,8 @@ internal static class MailRowMapper
             IsThreadExpanded = content.IsThreadExpanded,
             AccountColor = showAccountColor ? WinoStyle.FromHexString(content.AccountColorHex) : null,
             AccountNickname = content.AccountNickname,
-            NicknamePosition = preferences.AccountNicknamePosition,
+            // The list decides per view (a virtual folder over several accounts always names the account).
+            NicknamePosition = showAccountColor && lead is not null ? lead.AccountNicknamePosition : preferences.AccountNicknamePosition,
             ShowPicture = preferences.IsShowSenderPicturesEnabled,
             ShowPreview = preferences.IsShowPreviewEnabled,
             DraftLabel = Translator.Draft,

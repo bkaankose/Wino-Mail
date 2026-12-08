@@ -219,6 +219,8 @@ public static class XamlHelpers
 
     public static double GetHiddenItemOpacity(bool isVisible) => isVisible ? 1d : 0.5;
 
+    public static double GetDimmedOpacity(bool isDimmed) => isDimmed ? 0.6 : 1d;
+
     /// <summary>x:Bind cannot convert double to GridLength, so the drawer width comes through here.</summary>
     public static GridLength GetTaskDrawerWidth(bool isOpen, bool isCompactLayout)
         => isOpen
@@ -547,19 +549,45 @@ public static class XamlHelpers
                 : GetReadableTextColor(backgroundColorHex);
 
     public static SolidColorBrush GetCategoryChipBackgroundBrush(string? backgroundColorHex)
-        => Wino.Mail.WinUI.Helpers.ContrastThemeHelper.IsActive
+        => ContrastThemeHelper.IsActive
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.ButtonFace)
             : GetSolidColorBrushFromHex(backgroundColorHex);
 
     public static SolidColorBrush GetCategoryChipTextBrush(string? textColorHex, string? backgroundColorHex)
-        => Wino.Mail.WinUI.Helpers.ContrastThemeHelper.IsActive
+        => ContrastThemeHelper.IsActive
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.ButtonText)
             : GetCategoryTextBrush(textColorHex ?? string.Empty, backgroundColorHex ?? string.Empty);
 
     public static SolidColorBrush GetCustomTextBrush(string? textColorHex)
-        => Wino.Mail.WinUI.Helpers.ContrastThemeHelper.IsActive
+        => ContrastThemeHelper.IsActive
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.WindowText)
             : GetSolidColorBrushFromHex(textColorHex);
+
+    /// <summary>A virtual folder may set only a text color, so a missing background is transparent instead of the theme's text color.</summary>
+    public static SolidColorBrush GetVirtualFolderChipBackgroundBrush(string? backgroundColorHex)
+        => ContrastThemeHelper.IsActive
+            ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.ButtonFace)
+            : string.IsNullOrWhiteSpace(backgroundColorHex)
+                ? new SolidColorBrush(Colors.Transparent)
+                : GetSolidColorBrushFromHex(backgroundColorHex);
+
+    public static string GetVirtualFolderIconColorHex(string? textColorHex)
+        => ContrastThemeHelper.IsActive || string.IsNullOrWhiteSpace(textColorHex) ? string.Empty : textColorHex;
+
+    public static string GetVirtualFolderPreviewName(string? name)
+        => string.IsNullOrWhiteSpace(name) ? Translator.VirtualFolderEditor_FolderName : name.Trim();
+
+    public static string GetVirtualFolderRemovePickedFolderName(string folderText)
+        => string.Format(Translator.VirtualFolderEditor_RemovePickedFolder, folderText);
+
+    public static SolidColorBrush GetVirtualFolderChipTextBrush(string? textColorHex, string? backgroundColorHex)
+        => ContrastThemeHelper.IsActive
+            ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.ButtonText)
+            : !string.IsNullOrWhiteSpace(textColorHex)
+                ? GetSolidColorBrushFromHex(textColorHex)
+                : string.IsNullOrWhiteSpace(backgroundColorHex)
+                    ? GetDefaultBrushForUnderlyingTheme()
+                    : GetReadableTextColor(backgroundColorHex);
 
     private static SolidColorBrush GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType elementType)
         => new(Wino.Mail.WinUI.Helpers.ContrastThemeHelper.GetSystemColor(elementType));
@@ -581,6 +609,7 @@ public static class XamlHelpers
         => isVisible ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
     public static FontWeight GetFontWeightByChildSelectedState(bool isChildSelected) => isChildSelected ? FontWeights.SemiBold : FontWeights.Normal;
     public static bool IsMergedAccountIndicatorVisible(bool isSelected, bool isChildSelected, bool isExpanded) => isSelected || (isChildSelected && !isExpanded);
+    public static bool IsTreeAccountIndicatorVisible(bool isSelected, bool isExpanded) => isSelected && !isExpanded;
     public static FontWeight GetFontWeightByReadState(bool isChildSelected) => isChildSelected ? FontWeights.Normal : FontWeights.SemiBold;
     public static FontWeight GetMailItemSenderFontWeightByReadState(bool isRead) => isRead ? FontWeights.Normal : FontWeights.Bold;
     public static HoverActionKind GetHoverActionKind(MailOperation operation) => MailListActionResolver.ToHoverActionKind(operation);
@@ -649,8 +678,11 @@ public static class XamlHelpers
         }
     }
 
-    public static string GetConversationFolderText(MailListRowKind kind, string? outsideViewedFolderName)
-        => Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationFolderLabel(kind, outsideViewedFolderName);
+    // In a virtual folder over several folders the account chip already names the row's folder ("Account · Folder").
+    public static string GetConversationFolderText(MailListRowKind kind, string? outsideViewedFolderName, string? virtualFolderLabel)
+        => string.IsNullOrEmpty(virtualFolderLabel)
+            ? Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationFolderLabel(kind, outsideViewedFolderName)
+            : string.Empty;
 
     public static string GetConversationChildDateText(MailListRowKind kind, MailListThread? thread, IMailListSourceItem? sourceItem)
         => Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationChildDateText(

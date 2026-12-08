@@ -151,9 +151,12 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         }
     }
 
-    public async Task<IMailItemFolder?> ShowMoveMailFolderDialogAsync(List<IMailItemFolder> availableFolders)
+    public Task<IMailItemFolder?> ShowMoveMailFolderDialogAsync(List<IMailItemFolder> availableFolders)
+        => ShowFolderPickerDialogAsync(availableFolders, Translator.MoveMailDialog_Title);
+
+    private async Task<IMailItemFolder?> ShowFolderPickerDialogAsync(List<IMailItemFolder> availableFolders, string title)
     {
-        var moveDialog = new MoveMailDialog(availableFolders)
+        var moveDialog = new MoveMailDialog(availableFolders, title)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
@@ -168,6 +171,13 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         var visibleFolders = await folderService.GetFolderStructureForAccountAsync(accountId, false);
 
         return await ShowMoveMailFolderDialogAsync(visibleFolders.Folders);
+    }
+
+    public async Task<IMailItemFolder?> PickFolderAsync(Guid accountId, PickFolderReason reason, IFolderService folderService, string title)
+    {
+        var visibleFolders = await folderService.GetFolderStructureForAccountAsync(accountId, false);
+
+        return await ShowFolderPickerDialogAsync(visibleFolders.Folders, title);
     }
 
 
@@ -187,6 +197,18 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
     public async Task<ColorPickerResult> ShowColorPickerDialogAsync(string title, IReadOnlyList<ColorPickerOption> colors, string? selectedColorHex)
     {
         var dialog = new ColorPickerDialog(title, colors, selectedColorHex)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
+    }
+
+    public async Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
+    {
+        var dialog = new VirtualFolderAppearanceDialog(current, previewName)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };

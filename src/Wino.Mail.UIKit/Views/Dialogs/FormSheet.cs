@@ -126,6 +126,23 @@ public sealed class FormSheet
         _rows.AddArrangedSubview(row);
     }
 
+    /// <summary>
+    /// A view pinned under the scrolling form, always in view (a live preview): only the rows above it scroll. Set it
+    /// before <see cref="PresentAsync"/>; a null label shows the view alone.
+    /// </summary>
+    public void SetPinnedFooter(string? label, UIView view)
+    {
+        view.TranslatesAutoresizingMaskIntoConstraints = false;
+        UIView content = view;
+        if (label is not null)
+        {
+            var row = WinoLayout.VStack(WinoStyle.Space1, WinoStyle.Label(label, WinoStyle.Subheadline, WinoStyle.SecondaryText, 0), view);
+            row.Alignment = UIStackViewAlignment.Fill;
+            content = row;
+        }
+        _controller.Footer = content;
+    }
+
     /// <summary>A view under the rows that spans the sheet width (a hint, a preview, an editor).</summary>
     public void AddFullWidth(UIView view)
     {
@@ -241,6 +258,9 @@ public sealed class FormSheet
 
         public Action? Dismissed { get; set; }
 
+        /// <summary>The pinned view under the scrolling form (<see cref="FormSheet.SetPinnedFooter"/>).</summary>
+        public UIView? Footer { get; set; }
+
         public UIAdaptivePresentationControllerDelegate Dismissal { get; }
 
         public override void LoadView()
@@ -267,7 +287,44 @@ public sealed class FormSheet
                 _content.LeadingAnchor.ConstraintGreaterThanOrEqualTo(frame.LeadingAnchor, 20),
                 width
             ]);
-            View = scroll;
+            if (Footer is not { } footer)
+            {
+                View = scroll;
+                return;
+            }
+
+            // The footer bar: a hairline over the pinned view, on the sheet's background, above the home indicator.
+            var root = new UIView { BackgroundColor = UIColor.SystemGroupedBackground };
+            var bar = new UIView { TranslatesAutoresizingMaskIntoConstraints = false, BackgroundColor = UIColor.SystemGroupedBackground };
+            var hairline = new UIView { TranslatesAutoresizingMaskIntoConstraints = false, BackgroundColor = UIColor.Separator };
+            scroll.TranslatesAutoresizingMaskIntoConstraints = false;
+            root.AddSubview(scroll);
+            root.AddSubview(bar);
+            bar.AddSubview(hairline);
+            bar.AddSubview(footer);
+            var footerWidth = footer.WidthAnchor.ConstraintEqualTo(bar.WidthAnchor, 1, -40);
+            footerWidth.Priority = 750;
+            NSLayoutConstraint.ActivateConstraints(
+            [
+                scroll.TopAnchor.ConstraintEqualTo(root.TopAnchor),
+                scroll.LeadingAnchor.ConstraintEqualTo(root.LeadingAnchor),
+                scroll.TrailingAnchor.ConstraintEqualTo(root.TrailingAnchor),
+                scroll.BottomAnchor.ConstraintEqualTo(bar.TopAnchor),
+                bar.LeadingAnchor.ConstraintEqualTo(root.LeadingAnchor),
+                bar.TrailingAnchor.ConstraintEqualTo(root.TrailingAnchor),
+                bar.BottomAnchor.ConstraintEqualTo(root.BottomAnchor),
+                hairline.TopAnchor.ConstraintEqualTo(bar.TopAnchor),
+                hairline.LeadingAnchor.ConstraintEqualTo(bar.LeadingAnchor),
+                hairline.TrailingAnchor.ConstraintEqualTo(bar.TrailingAnchor),
+                hairline.HeightAnchor.ConstraintEqualTo(1 / UIScreen.MainScreen.Scale),
+                footer.TopAnchor.ConstraintEqualTo(bar.TopAnchor, 12),
+                footer.BottomAnchor.ConstraintEqualTo(root.SafeAreaLayoutGuide.BottomAnchor, -12),
+                footer.CenterXAnchor.ConstraintEqualTo(bar.CenterXAnchor),
+                footer.WidthAnchor.ConstraintLessThanOrEqualTo(560),
+                footer.LeadingAnchor.ConstraintGreaterThanOrEqualTo(bar.LeadingAnchor, 20),
+                footerWidth
+            ]);
+            View = root;
         }
 
         private sealed class DismissalDelegate(FormSheetController owner) : UIAdaptivePresentationControllerDelegate

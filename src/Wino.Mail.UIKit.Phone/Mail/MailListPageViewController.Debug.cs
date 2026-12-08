@@ -55,6 +55,14 @@ public sealed partial class MailListPageViewController
             $"rows={_rowsByKey.Count} sections={_sectionTitles.Count} selected={ViewModel.SelectedItemsCount} edit={_selectionMode} " +
             $"covered={IsCoveredByReader} folder='{ViewModel.ActiveFolder?.FolderName}' pivots={ViewModel.PivotFolders.Count} " +
             string.Join(" | ", ViewModel.SelectedItems.Take(3).Select(item => $"'{item.Subject}' read={item.IsRead} flagged={item.IsFlagged}"))));
+        // "mail-sync": the list's Synchronize (pull to refresh, the virtual folder empty state); "mail-rows": subjects and account chips.
+        UIKitDebugBridge.Register("mail-sync", _ =>
+        {
+            if (ViewModel.SyncFolderCommand.CanExecute(null)) ViewModel.SyncFolderCommand.Execute(null);
+            return Task.FromResult($"virtual={ViewModel.IsVirtualFolderView} missing={ViewModel.IsVirtualFolderSourceMissing}");
+        });
+        UIKitDebugBridge.Register("mail-rows", _ => Task.FromResult(string.Join(" | ", ViewModel.MailCollection.Items.OfType<Wino.Mail.ViewModels.Data.MailItemViewModel>().Take(12).Select(item =>
+            $"'{item.MailCopy.Subject}' read={item.MailCopy.IsRead} account={item.MailCopy.AssignedAccount?.Name} folder={item.MailCopy.AssignedFolder?.FolderName}"))));
         UIKitDebugBridge.Register("editmode", args =>
         {
             ViewModel.IsMultiSelectionModeEnabled = args.Length == 0 || args[0].StartsWith("on", StringComparison.OrdinalIgnoreCase);

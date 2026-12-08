@@ -169,7 +169,7 @@ public sealed partial class MailListPageViewController
         _emptyDescription.Alignment = NSTextAlignment.Center;
         _emptyDescription.Hidden = true;
         _emptyDescription.PreferredMaxLayoutWidth = 280;
-        _emptyState = WinoLayout.VStack(10, _emptyIcon, _emptyLabel, _emptyDescription);
+        _emptyState = WinoLayout.VStack(10, _emptyIcon, _emptyLabel, _emptyDescription, BuildVirtualEmptyButtons());
         _emptyState.Alignment = NSLayoutAttribute.CenterX;
         _emptyState.Hidden = true;
         _listProgress = new NSProgressIndicator { Style = NSProgressIndicatorStyle.Spinning, TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
@@ -206,7 +206,7 @@ public sealed partial class MailListPageViewController
             Distribution = NSStackViewDistribution.Fill,
             TranslatesAutoresizingMaskIntoConstraints = false
         };
-        foreach (var view in new NSView[] { BuildActionBar(), header, BuildAutomaticRepliesBar(), BuildSyncBar(), BuildOtherInboxLink(), BuildScopeBar(), listHost, _onlineSearchPanel })
+        foreach (var view in new NSView[] { BuildActionBar(), header, BuildMissingSourceBar(), BuildAutomaticRepliesBar(), BuildSyncBar(), BuildOtherInboxLink(), BuildScopeBar(), listHost, _onlineSearchPanel })
         {
             stack.AddArrangedSubview(view);
             view.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
@@ -457,7 +457,12 @@ public sealed partial class MailListPageViewController
         bool searching = ViewModel.IsInSearchMode;
         _emptyLabel.StringValue = searching ? Translator.NoMessageCrieteria : ViewModel.EmptyFolderText;
         _emptyIcon.Icon = searching ? WinoIconGlyph.Find : ViewModel.IsSnoozedView ? WinoIconGlyph.Clock : WinoIconGlyph.Inbox;
-        _emptyDescription.Hidden = searching || !ViewModel.IsSnoozedView;
+        bool virtualEmpty = !searching && ViewModel.IsVirtualFolderView;
+        _emptyDescription.StringValue = virtualEmpty
+            ? $"{ViewModel.VirtualFolderDescription}\n\n{Translator.VirtualFolderList_LocalOnly}"
+            : Translator.MailSnooze_EmptyDescription;
+        _emptyDescription.Hidden = searching || !(ViewModel.IsSnoozedView || virtualEmpty);
+        if (_virtualEmptyButtons is not null) _virtualEmptyButtons.Hidden = !virtualEmpty;
         _emptyState.Hidden = !(empty && !ViewModel.IsInitializingFolder);
     }
 
@@ -814,7 +819,7 @@ public sealed partial class MailListPageViewController
     /// <summary>The row snapshot with the sender's Gravatar or favicon when one is cached.</summary>
     private WinoMailRowModel MapRow(MailListRow row)
     {
-        var model = MailRowMapper.Map(row, _preferences, ViewModel.IsMergedAccountView, _densityOverride);
+        var model = MailRowMapper.Map(row, _preferences, ViewModel.IsMergedAccountView, _densityOverride, ViewModel.ActiveFolder is Wino.Mail.ViewModels.MenuItems.VirtualFolderMenuItem { SpansSeveralFolders: true });
         return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress) } : model;
     }
 

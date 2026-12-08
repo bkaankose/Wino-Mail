@@ -147,11 +147,13 @@ public sealed partial class MailListFragment
         bool snoozed = viewModel.IsSnoozedView && !viewModel.IsInSearchMode;
         if (_emptyTitle is not null) _emptyTitle.Text = viewModel.IsInSearchMode ? Translator.NoMessageCrieteria : viewModel.EmptyFolderText;
         if (_emptyGlyph is not null) _emptyGlyph.Icon = viewModel.IsInSearchMode ? WinoIconGlyph.Find : snoozed ? WinoIconGlyph.Clock : WinoIconGlyph.Mail;
+        bool virtualEmpty = viewModel.IsVirtualFolderView && !viewModel.IsInSearchMode;
         if (_emptyDescription is not null)
         {
-            _emptyDescription.Text = Translator.MailSnooze_EmptyDescription;
-            _emptyDescription.Visibility = snoozed ? ViewStates.Visible : ViewStates.Gone;
+            _emptyDescription.Text = virtualEmpty ? viewModel.VirtualFolderDescription : Translator.MailSnooze_EmptyDescription;
+            _emptyDescription.Visibility = snoozed || (virtualEmpty && !string.IsNullOrWhiteSpace(viewModel.VirtualFolderDescription)) ? ViewStates.Visible : ViewStates.Gone;
         }
+        UpdateVirtualFolderEmptyState(virtualEmpty);
         if (_empty is not null) _empty.Visibility = empty && !viewModel.IsInitializingFolder ? ViewStates.Visible : ViewStates.Gone;
     }
 
@@ -263,6 +265,7 @@ public sealed partial class MailListFragment
     {
         _syncBar = view.FindViewById<WinoInfoBar>(Resource.Id.mail_sync_bar);
         BuildAutomaticRepliesBar(view, viewModel, dispatcher);
+        BuildVirtualFolderViews(view, context, viewModel, dispatcher);
         _snackbarHost = view.FindViewById(Resource.Id.mail_snackbar_host);
         _otherInbox = view.FindViewById<TextView>(Resource.Id.mail_other_inbox);
         _onlineSearch = view.FindViewById<MaterialButton>(Resource.Id.mail_online_search);

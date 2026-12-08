@@ -387,7 +387,8 @@ internal sealed partial class MailListView
             return;
         }
         CancelLoadingState();
-        _states.Show(!ViewModel.IsInSearchMode ? ViewModel.IsSnoozedView ? MailListEmptyState.SnoozedEmpty : MailListEmptyState.FolderEmpty
+        _states.Show(!ViewModel.IsInSearchMode ? ViewModel.IsSnoozedView ? MailListEmptyState.SnoozedEmpty
+                : ViewModel.IsVirtualFolderView ? MailListEmptyState.VirtualFolderEmpty : MailListEmptyState.FolderEmpty
             : ViewModel.AreSearchResultsOnline && ViewModel.HasNoOnlineSearchResult ? MailListEmptyState.NoOnlineSearchResult
             : MailListEmptyState.NoSearchResult);
         ShowPage("state");

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.ViewModels.Calendar.Data;
 using Wino.Mail.ViewModels.MenuItems;
@@ -26,6 +27,7 @@ public static class ShellMenuItemRules
         CalendarDatePickerMenuItem or AccountCalendarGroupMenuItem or UngroupedCalendarMenuItem => false,
         ContactCategoriesExpanderMenuItem or AccountTaskListGroupMenuItem or RateMenuItem or SettingsItem => false,
         MergedAccountMenuItem or AccountGroupMenuItem => false,
+        AccountMenuItem { IsTreeNode: true } => false,
         IAccountNavigationMenuItem account => account.SelectsOnInvoked,
         FolderMenuItem folder => folder.IsSelectable,
         _ => true
@@ -60,6 +62,8 @@ public static class ShellMenuItemRules
     /// <summary>Whether the model item carries the accent indicator while it is not the pane selection.</summary>
     public static bool ShowsIndicator(IMenuItem item) => item switch
     {
+        // In the folder tree the selected folder carries the selection; its account row marks it only while collapsed.
+        AccountMenuItem { IsTreeNode: true, IsSelected: true } treeAccount => !treeAccount.IsExpanded,
         IAccountNavigationMenuItem { IsSelected: true } account => IsAccountRow(account),
         IAccountMenuItem { IsSelected: true } => true,
         _ => false
@@ -72,13 +76,20 @@ public static class ShellMenuItemRules
     public static int FolderIndent(IMenuItem item)
     {
         int indent = 0;
-        for (var parent = item.ParentMenuItem; parent is not null and not IAccountMenuItem; parent = parent.ParentMenuItem)
+        var parent = item.ParentMenuItem;
+        for (; parent is not null and not IAccountMenuItem; parent = parent.ParentMenuItem)
             indent++;
+
+        // In the folder tree the folders sit below their account row, and a combined group's member accounts below the group.
+        for (; parent is AccountMenuItem { IsTreeNode: true } or MergedAccountMenuItem; parent = parent.ParentMenuItem)
+            indent++;
+
         return indent;
     }
 
     public static IEnumerable<IMenuItem> Children(IMenuItem item) => item switch
     {
+        AccountMenuItem { IsTreeNode: true } treeAccount => treeAccount.SubMenuItems.Cast<IMenuItem>().Concat(treeAccount.TreeItems),
         AccountMenuItem account => account.SubMenuItems,
         MergedAccountMenuItem merged => merged.SubMenuItems,
         MergedAccountMoreFolderMenuItem more => more.SubMenuItems,

@@ -51,6 +51,10 @@ internal sealed class NotificationsLifecycleHook(IServiceProvider services, Appl
 
     private async Task RequestAuthorizationAsync()
     {
+#if DEBUG
+        // Headless Simulator runs cannot answer the system prompt; this marker file keeps it away.
+        if (File.Exists(Path.Combine(Path.GetTempPath(), "wino-debug", "no-notification-prompt"))) return;
+#endif
         try
         {
             if (services.GetRequiredService<INotificationBuilder>() is AppleNotificationBuilder builder)

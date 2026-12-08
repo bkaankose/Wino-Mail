@@ -48,6 +48,7 @@ internal sealed partial class ShellSidebarView : IDisposable
     private readonly Adw.Bin _footerHost = Adw.Bin.New();
     private readonly List<IMenuItem> _rows = [];
     private Dictionary<IMenuItem, int> _depths = new(ReferenceEqualityComparer.Instance);
+    private HashSet<IMenuItem> _separated = new(ReferenceEqualityComparer.Instance);
     private readonly List<IDisposable> _watches = [];
     private readonly List<IShellSidebarRowProvider> _providers = [];
     private readonly MainLoop.Coalescer _reflatten;
@@ -292,6 +293,12 @@ internal sealed partial class ShellSidebarView : IDisposable
                 item.IsExpanded = !item.IsExpanded;
                 return false;
             }
+            // A tree node only expands or collapses (the shell ViewModel toggles it); it never navigates or closes the overlay.
+            if (IsTreeNode(item))
+            {
+                await _viewModel.InvokeMenuItemAsync(item);
+                return false;
+            }
             // Folders select themselves when their navigation starts (MailAppShellViewModel.NavigateFolderAsync).
             if (_viewModel.HandlesSelection && ShellMenuItemRules.SelectsOnInvoked(item) && item is not IBaseFolderMenuItem)
                 _viewModel.SelectedMenuItem = item;
@@ -312,9 +319,19 @@ internal sealed partial class ShellSidebarView : IDisposable
 
     public void ToggleExpansion(IMenuItem item)
     {
-        if (!ShellMenuRowPresentation.HasChildren(item) || item is IAccountMenuItem) return;
+        if (!CanToggle(item)) return;
         item.IsExpanded = !item.IsExpanded;
     }
+
+    /// <summary>An account or a combined group in the folder tree: its row expands and collapses and never selects.</summary>
+    private bool IsTreeNode(IMenuItem item)
+        => item is AccountMenuItem { IsTreeNode: true } || item is MergedAccountMenuItem && IsTreeNavigation;
+
+    private bool IsTreeNavigation => _mode == WinoApplicationMode.Mail
+        && _viewModel.PreferencesService.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree;
+
+    private bool CanToggle(IMenuItem item)
+        => ShellMenuRowPresentation.HasChildren(item) && (item is not IAccountMenuItem || IsTreeNode(item));
 
     public void Dispose()
     {
@@ -364,6 +381,7 @@ internal sealed partial class ShellSidebarView : IDisposable
             _rows.Add(item);
         }
         _depths = depths;
+        _separated = SeparatedRows();
 
         if (_menu?.Items is INotifyCollectionChanged root) WatchCollection(root);
         foreach (var item in _rows)
@@ -400,6 +418,53 @@ internal sealed partial class ShellSidebarView : IDisposable
                 || ShellMenuRowPresentation.HasChildren(item) || item.ParentMenuItem is null) RefreshRow(item);
         }
         if (changed) RowsChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Rows drawn with a line above them in Mail: the first virtual folder of the block above More, and in the folder tree
+    /// the root rows that follow a separator of the shared menu (the line between the virtual folders and the accounts).
+    /// </summary>
+    private HashSet<IMenuItem> SeparatedRows()
+    {
+        var separated = new HashSet<IMenuItem>(ReferenceEqualityComparer.Instance);
+        if (_mode != WinoApplicationMode.Mail) return separated;
+
+        // The block of virtual folders above More (one account at a time) starts with a line, as in the design; a
+        // virtual folder placed in the account's own list sits among its folders without one.
+        IMenuItem? previous = null;
+        foreach (var row in _rows)
+        {
+            if (row is VirtualFolderMenuItem block && IsInSharedBlock(block) && !(previous is VirtualFolderMenuItem before && IsInSharedBlock(before))
+                && previous is not null && ShellMenuRowPresentation.KindOf(previous) != ShellMenuRowKind.NewItem)
+                separated.Add(row);
+            previous = row;
+        }
+
+        if (!IsTreeNavigation || _menu?.Items is not { } items) return separated;
+        var afterSeparator = false;
+        var seen = false;
+        foreach (var item in items.ToArray())
+        {
+            if (item is SeperatorItem)
+            {
+                afterSeparator = seen;
+                continue;
+            }
+            if (!_depths.ContainsKey(item) || ShellMenuRowPresentation.KindOf(item) == ShellMenuRowKind.NewItem) continue;
+            if (afterSeparator) separated.Add(item);
+            afterSeparator = false;
+            seen = true;
+        }
+        return separated;
+    }
+
+    private static bool IsInSharedBlock(VirtualFolderMenuItem item)
+    {
+        for (var parent = item.ParentMenuItem; parent is not null; parent = parent.ParentMenuItem)
+        {
+            if (parent is AccountMenuItem account) return item.Definition.GetAccountState(account.AccountId) is not { IsInFolderList: true };
+        }
+        return true;
     }
 
     private void WatchCollection(INotifyCollectionChanged collection)
@@ -455,7 +520,7 @@ internal sealed partial class ShellSidebarView : IDisposable
 
     private void OnPreferenceChanged(object? sender, string name)
     {
-        if (name != nameof(IPreferencesService.IsCompactAccountMenuItemEnabled)) return;
+        if (name is not (nameof(IPreferencesService.IsCompactAccountMenuItemEnabled) or nameof(IPreferencesService.MailFolderNavigationStyle))) return;
         MainLoop.Post(Reload);
     }
 
@@ -558,7 +623,7 @@ internal sealed partial class ShellSidebarView : IDisposable
 
     private bool ExpandFocused()
     {
-        if (FocusedItem() is not { } item || !ShellMenuRowPresentation.HasChildren(item) || item is IAccountMenuItem || item.IsExpanded) return false;
+        if (FocusedItem() is not { } item || !CanToggle(item) || item.IsExpanded) return false;
         item.IsExpanded = true;
         return true;
     }
@@ -566,7 +631,7 @@ internal sealed partial class ShellSidebarView : IDisposable
     private bool CollapseFocused()
     {
         if (FocusedItem() is not { } item) return false;
-        if (ShellMenuRowPresentation.HasChildren(item) && item is not IAccountMenuItem && item.IsExpanded)
+        if (CanToggle(item) && item.IsExpanded)
         {
             item.IsExpanded = false;
             return true;
@@ -676,11 +741,18 @@ internal sealed partial class ShellSidebarView : IDisposable
             case IAccountNavigationMenuItem account when ShellMenuItemRules.IsAccountRow(account):
                 extras = extras with
                 {
+                    // Account rows of both layouts follow "Compact account menu": name only, or name and address.
                     CompactAccount = _viewModel.PreferencesService.IsCompactAccountMenuItemEnabled,
                     UsesAccountIcon = true,
                     Tooltip = account.AccountAddress
                 };
-                if (selected || account.IsSelected)
+                if (item is AccountMenuItem { IsTreeNode: true })
+                {
+                    // An expanded tree account shows its selected folder; only a collapsed one that holds it carries the bar.
+                    weight = content.ShowsIndicator ? WinoShellRowTitleWeight.Semibold : WinoShellRowTitleWeight.Regular;
+                    accent = content.ShowsIndicator && _mode == WinoApplicationMode.Mail;
+                }
+                else if (selected || account.IsSelected)
                 {
                     accent = _mode == WinoApplicationMode.Mail;
                     weight = accent ? WinoShellRowTitleWeight.Semibold : WinoShellRowTitleWeight.Medium;
@@ -695,6 +767,15 @@ internal sealed partial class ShellSidebarView : IDisposable
             case MergedMailCategoryMenuItem mergedCategory:
                 extras = extras with { GlyphTintHex = mergedCategory.TextColorHex, TitleColorHex = mergedCategory.TextColorHex };
                 break;
+            case VirtualFolderMenuItem virtualFolder:
+                extras = extras with
+                {
+                    TitleColorHex = virtualFolder.TextColorHex,
+                    TitleChipHex = virtualFolder.BackgroundColorHex,
+                    GlyphTintHex = virtualFolder.TextColorHex,
+                    Tooltip = virtualFolder.FolderName
+                };
+                break;
             case FolderMenuItem { HasTextColor: true } coloured:
                 extras = extras with { TitleColorHex = coloured.Parameter?.TextColorHex, TitleChipHex = coloured.Parameter?.BackgroundColorHex };
                 break;
@@ -708,7 +789,7 @@ internal sealed partial class ShellSidebarView : IDisposable
                 extras = extras with { ShowsAction = true };
                 break;
         }
-        return new ShellSidebarRow(item, content, extras with { Weight = weight, AccentTitle = accent }, null, null);
+        return new ShellSidebarRow(item, content, extras with { Weight = weight, AccentTitle = accent }, null, null, _separated.Contains(item));
     }
 
     private sealed class InlineDispatcher : IDispatcher
@@ -722,7 +803,8 @@ internal sealed partial class ShellSidebarView : IDisposable
 }
 
 /// <summary>What one sidebar cell shows: a shared row, a provider's widget, or nothing (a zero-height row).</summary>
-internal sealed record ShellSidebarRow(IMenuItem Item, ShellMenuRowContent? Content, WinoShellRowExtras? Extras, Gtk.Widget? Custom, IShellSidebarRowProvider? Provider);
+internal sealed record ShellSidebarRow(IMenuItem Item, ShellMenuRowContent? Content, WinoShellRowExtras? Extras, Gtk.Widget? Custom,
+    IShellSidebarRowProvider? Provider, bool SeparatedAbove = false);
 
 internal sealed class ShellSidebarCell : IWinoCell<IMenuItem>, IDisposable
 {
@@ -811,6 +893,8 @@ internal sealed class ShellSidebarCell : IWinoCell<IMenuItem>, IDisposable
         {
             if (plain) parent.AddCssClass(WinoCssClass.RowPlain);
             else parent.RemoveCssClass(WinoCssClass.RowPlain);
+            if (shown.SeparatedAbove) parent.AddCssClass(WinoCssClass.RowSeparated);
+            else parent.RemoveCssClass(WinoCssClass.RowSeparated);
         }
     }
 

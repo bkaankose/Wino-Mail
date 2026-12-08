@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using Wino.Core.Domain.Collections;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
 
 namespace Wino.Mail.ViewModels.MenuItems;
@@ -44,12 +46,36 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
             .Where(a => a.HandlingFolders.Any(b => b.Id == folderId))
             .ToList();
 
-    /// <summary>Folder entries at any depth: the virtual More folder puts a nested folder two or more levels below the root.</summary>
+    /// <summary>
+    /// Folder entries at any depth: the virtual More folder puts a nested folder two or more levels below the root, and
+    /// in the folder tree every account, combined group and account group holds its folders.
+    /// </summary>
     private static IEnumerable<IBaseFolderMenuItem> EnumerateFolderMenuItems(IEnumerable<IMenuItem> items)
     {
-        foreach (var item in items.OfType<IBaseFolderMenuItem>())
+        foreach (var menuItem in items)
         {
-            if (item is IMailCategoryMenuItem || item is IMergedMailCategoryMenuItem || item is ISnoozedMenuItem)
+            var children = menuItem switch
+            {
+                AccountMenuItem { IsTreeNode: true } treeAccount => treeAccount.TreeItems.ToList(),
+                MergedAccountMenuItem mergedAccount => mergedAccount.SubMenuItems.ToList(),
+                AccountGroupMenuItem accountGroup => accountGroup.SubMenuItems.ToList(),
+                _ => null
+            };
+
+            if (children != null)
+            {
+                foreach (var child in EnumerateFolderMenuItems(children))
+                {
+                    yield return child;
+                }
+
+                continue;
+            }
+
+            if (menuItem is not IBaseFolderMenuItem item)
+                continue;
+
+            if (item is IMailCategoryMenuItem || item is IMergedMailCategoryMenuItem || item is ISnoozedMenuItem || item is VirtualFolderMenuItem)
                 continue;
 
             yield return item;
@@ -78,7 +104,9 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
     // Pattern: Look for special folder menu item inside the loaded folders for Windows Mail style menu items.
     public bool TryGetWindowsStyleRootSpecialFolderMenuItem(Guid accountId, SpecialFolderType specialFolderType, out FolderMenuItem value)
     {
-        var rootItems = this.ToList();
+        var rootItems = GetSpecificAccountMenuItem(accountId) is { IsTreeNode: true } treeAccount
+            ? treeAccount.TreeItems.ToList()
+            : this.ToList();
 
         value = rootItems.OfType<FolderMenuItem>()
                 .FirstOrDefault(a => a.HandlingFolders.Any(b => b.MailAccountId == accountId && b.SpecialFolderType == specialFolderType));
@@ -90,7 +118,10 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
     // This will not look for the folders inside individual account menu items inside merged account menu item.
     public bool TryGetMergedAccountSpecialFolderMenuItem(Guid mergedInboxId, SpecialFolderType specialFolderType, out IBaseFolderMenuItem value)
     {
-        var rootItems = this.ToList();
+        // In the folder tree the combined folders sit inside the group row.
+        var rootItems = FindAccountAreaItem(mergedInboxId) is MergedAccountMenuItem mergedAccount && mergedAccount.SubMenuItems.OfType<MergedAccountFolderMenuItem>().Any()
+            ? mergedAccount.SubMenuItems.ToList()
+            : this.ToList();
 
         value = rootItems.OfType<MergedAccountFolderMenuItem>()
                 .Where(a => a.MergedInbox.Id == mergedInboxId)
@@ -122,11 +153,45 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
 
     public void UpdateUnreadItemCountsToZero()
     {
-        // Handle the root folders.
-        foreach (var item in this.OfType<IBaseFolderMenuItem>().ToList())
+        // Virtual folders keep their count until their own count query replaces it, so the badge does not blink.
+        foreach (var item in this.OfType<IBaseFolderMenuItem>().Where(static item => item is not VirtualFolderMenuItem).ToList())
         {
             RecursivelyResetUnreadItemCount(item);
         }
+
+        foreach (var item in GetTreeFolderLists().SelectMany(static list => list.OfType<IBaseFolderMenuItem>()).Where(static item => item is not VirtualFolderMenuItem).ToList())
+        {
+            RecursivelyResetUnreadItemCount(item);
+        }
+    }
+
+    /// <summary>Every virtual folder entry of the pane: the root list and, in the tree, each account's folder list.</summary>
+    public List<VirtualFolderMenuItem> GetVirtualFolderMenuItems()
+        => this.OfType<VirtualFolderMenuItem>()
+               .Concat(GetTreeFolderLists().SelectMany(static list => list.OfType<VirtualFolderMenuItem>()))
+               .ToList();
+
+    /// <summary>The folder lists of the tree's accounts and combined groups; empty when the pane shows one account at a time.</summary>
+    public List<ObservableCollection<IMenuItem>> GetTreeFolderLists()
+    {
+        var lists = new List<ObservableCollection<IMenuItem>>();
+
+        foreach (var item in GetAccountAreaItems())
+        {
+            if (item is AccountMenuItem { IsTreeNode: true } treeAccount)
+            {
+                lists.Add(treeAccount.TreeItems);
+            }
+            else if (item is MergedAccountMenuItem mergedAccount)
+            {
+                if (mergedAccount.SubMenuItems.OfType<MergedAccountFolderMenuItem>().Any())
+                    lists.Add(mergedAccount.SubMenuItems);
+
+                lists.AddRange(mergedAccount.SubMenuItems.OfType<AccountMenuItem>().Where(static account => account.IsTreeNode).Select(static account => account.TreeItems));
+            }
+        }
+
+        return lists;
     }
 
     private void RecursivelyResetUnreadItemCount(IBaseFolderMenuItem baseFolderMenuItem)
@@ -143,7 +208,9 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
 
     public bool TryGetSpecialFolderMenuItem(Guid accountId, SpecialFolderType specialFolderType, out FolderMenuItem value)
     {
-        var rootItems = this.ToList();
+        var rootItems = GetSpecificAccountMenuItem(accountId) is { IsTreeNode: true } treeAccount
+            ? treeAccount.TreeItems.ToList()
+            : this.ToList();
 
         value = rootItems.OfType<FolderMenuItem>()
                 .FirstOrDefault(a => a.HandlingFolders.Any(b => b.MailAccountId == accountId && b.SpecialFolderType == specialFolderType));
@@ -192,6 +259,18 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
         Add(new SeperatorItem());
         AddRange(newFolders);
     }
+
+    /// <summary>Expands the folders of <paramref name="newFolders"/> that were expanded in <paramref name="oldFolders"/>, a rebuild of the same folders.</summary>
+    public static void CopyFolderExpansion(IEnumerable<IMenuItem> oldFolders, IEnumerable<IMenuItem> newFolders)
+    {
+        var expandedFolderKeys = new HashSet<FolderExpansionKey>();
+        CollectExpandedFolderKeys(oldFolders.ToList(), expandedFolderKeys);
+        RestoreFolderExpansion(newFolders, expandedFolderKeys);
+    }
+
+    /// <summary>The folder entry handling <paramref name="folderId"/> at any depth of <paramref name="items"/>.</summary>
+    public static IBaseFolderMenuItem FindFolderMenuItem(IEnumerable<IMenuItem> items, Guid folderId)
+        => EnumerateFolderMenuItems(items.ToList()).FirstOrDefault(item => item.HandlingFolders.Any(folder => folder.Id == folderId));
 
     /// <summary>
     /// The virtual More and Categories folders are recreated with an empty id on every rebuild, so they are matched by
@@ -269,9 +348,13 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
 
     public bool RemoveFolderMenuItem(Guid folderId)
     {
+        // The tree's folder lists are rebuilt as a whole: a navigation view can fail on removals in the middle of a nested source.
+        if (GetTreeFolderLists().Count > 0)
+            return false;
+
         // Check root-level items.
         var rootItem = this.OfType<IBaseFolderMenuItem>()
-            .Where(a => a is not IMailCategoryMenuItem && a is not IMergedMailCategoryMenuItem && a is not ISnoozedMenuItem)
+            .Where(a => a is not IMailCategoryMenuItem && a is not IMergedMailCategoryMenuItem && a is not ISnoozedMenuItem && a is not VirtualFolderMenuItem)
             .FirstOrDefault(a => a.HandlingFolders.Any(b => b.Id == folderId));
 
         if (rootItem != null)
@@ -301,8 +384,12 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
     /// Shows, updates or removes the Snoozed entry after the root folders. Returns the entry that was removed, if any.
     /// Must run on the UI thread.
     /// </summary>
-    public ISnoozedMenuItem UpdateSnoozedMenuItem(ISnoozedMenuItem replacement, int snoozedCount)
+    /// <param name="targetItems">A folder list of the tree (an account's or a combined group's); the root list when null.</param>
+    public ISnoozedMenuItem UpdateSnoozedMenuItem(ISnoozedMenuItem replacement, int snoozedCount, ObservableCollection<IMenuItem> targetItems = null)
     {
+        if (targetItems != null)
+            return UpdateNestedSnoozedMenuItem(targetItems, replacement, snoozedCount);
+
         var existing = this.OfType<ISnoozedMenuItem>().FirstOrDefault();
 
         if (snoozedCount <= 0)
@@ -327,6 +414,36 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
         var insertIndex = lastRootFolder == null ? Count : IndexOf(lastRootFolder) + 1;
         Insert(insertIndex, replacement);
         return null;
+    }
+
+    /// <summary>Replaces the tail of a nested list, because a navigation view can fail on inserts in the middle of a nested source.</summary>
+    private static ISnoozedMenuItem UpdateNestedSnoozedMenuItem(ObservableCollection<IMenuItem> items, ISnoozedMenuItem replacement, int snoozedCount)
+    {
+        var existing = items.OfType<ISnoozedMenuItem>().FirstOrDefault();
+
+        if (snoozedCount > 0 && existing != null)
+        {
+            existing.SnoozedCount = snoozedCount;
+            return null;
+        }
+
+        var desired = items.Where(item => !ReferenceEquals(item, existing)).ToList();
+
+        if (snoozedCount > 0)
+        {
+            if (replacement == null)
+                return null;
+
+            var lastRootFolder = desired.LastOrDefault(item => item is FolderMenuItem { Parameter.Id: var id } && id != Guid.Empty || item is MergedAccountFolderMenuItem);
+            desired.Insert(lastRootFolder == null ? 0 : desired.IndexOf(lastRootFolder) + 1, replacement);
+        }
+        else if (existing == null)
+        {
+            return null;
+        }
+
+        AccountGroupPaneItems.ApplyChildren(items, desired);
+        return existing;
     }
 
     private void ClearFolderAreaMenuItems()

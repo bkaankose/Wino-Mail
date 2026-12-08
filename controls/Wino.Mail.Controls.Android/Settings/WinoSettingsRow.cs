@@ -308,6 +308,8 @@ public sealed class WinoSettingsRow : LinearLayout
         {
             case WinoSettingsRowKind.Switch:
                 trailing = card.Content ?? card.BottomContent;
+                // A switch row shows its summary line when the page sets one (why the switch is fixed, for example).
+                value = card.Value;
                 var toggle = WinoSettingsControls.ToggleOf(trailing);
                 tap = toggle is null ? null : () => { if (toggle.Enabled) toggle.PerformClick(); };
                 break;

@@ -245,12 +245,26 @@ public sealed partial class NavigationCoordinator : INavigationService, IDisposa
         if (mode == WinoApplicationMode.Settings)
         {
             if (!_host.IsSettingsAvailable) return false;
-            _pending = ObserveAsync(_host.ShowSettingsAsync(null, null));
+            var (page, parameter) = SettingsTarget(activationContext);
+            _pending = ObserveAsync(_host.ShowSettingsAsync(page, parameter));
             return true;
         }
         _pending = ObserveAsync(ActivateModeAsync(mode, activationContext));
         return true;
     }
+
+    /// <summary>
+    /// The Settings page an activation asks for: the last step of a route (the virtual folder editor opened from the Mail
+    /// pane), the target page with its parameter, or the Settings root.
+    /// </summary>
+    private static (WinoPage? Page, object? Parameter) SettingsTarget(ShellModeActivationContext? activationContext)
+        => activationContext?.Parameter switch
+        {
+            SettingsPageActivationContext { PageParameter: SettingsNavigationRoute { Steps.Count: > 0 } route }
+                => (route.Steps[route.Steps.Count - 1].PageType, route.Steps[route.Steps.Count - 1].Parameter),
+            SettingsPageActivationContext target => (target.TargetPage, target.PageParameter),
+            _ => (null, null)
+        };
 
     /// <summary>Shows the shell if needed, then lets it activate the mode like the Windows WinoAppShell.</summary>
     private async Task ActivateModeAsync(WinoApplicationMode mode, ShellModeActivationContext? activationContext)

@@ -6,6 +6,7 @@ using Android.Widget;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Personalization;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Presentation.Android;
@@ -89,17 +90,41 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
             vm.AppModeOptions.Select(AppModeCard).ToArray());
         modes.OpensPage = true;
         modes.Footer = Translator.Mobile_AppModes_Footer;
-        modes.HeaderCard.Description = string.Format(System.Globalization.CultureInfo.CurrentCulture, Translator.Mobile_Personalization_ModesCount,
+        // The options load after the page is built (ActivateAppModeOptionsAsync): the count follows each option.
+        void RefreshModesCount() => modes.HeaderCard.Description = string.Format(System.Globalization.CultureInfo.CurrentCulture, Translator.Mobile_Personalization_ModesCount,
             vm.AppModeOptions.Count(option => option.IsShown), vm.AppModeOptions.Count);
+        foreach (var option in vm.AppModeOptions)
+            Bind.Bind(option, nameof(option.IsShown), s => s.IsShown, _ => RefreshModesCount());
+        RefreshModesCount();
         AddGroup(Translator.Mobile_Personalization_Navigation, modes,
             Card(Translator.SettingsModeSwitcherStyle_Title, null, WinoIconGlyph.ToggleLeft,
                 Bind.PopUp(p, vm.ModeSwitcherStyles.Select(style => style.Title).ToList(), nameof(p.ModeSwitcherStyle),
                     s => vm.ModeSwitcherStyles.FindIndex(style => style.Style == s.ModeSwitcherStyle),
                     (s, v) => { if (v >= 0 && v < vm.ModeSwitcherStyles.Count) s.ModeSwitcherStyle = vm.ModeSwitcherStyles[v].Style; })),
-            Card(Translator.SettingsCompactAccountMenuItem_Title, null, WinoIconGlyph.List,
-                Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => s.IsCompactAccountMenuItemEnabled, (s, v) => s.IsCompactAccountMenuItemEnabled = v, Translator.SettingsCompactAccountMenuItem_Title)),
+            FolderNavigationExpander(p),
             Card(Translator.Mobile_Personalization_HideWinoAccount, null, WinoIconGlyph.Person,
                 Bind.Switch(p, nameof(p.IsWinoAccountButtonHidden), s => s.IsWinoAccountButtonHidden, (s, v) => s.IsWinoAccountButtonHidden = v, Translator.Mobile_Personalization_HideWinoAccount)));
+    }
+
+    /// <summary>
+    /// Folder navigation (issue #1300; Windows: the Folder navigation expander): one account at a time, or every account as
+    /// a tree, with "Compact account menu" under it, because the account rows of both layouts follow it. Like the other
+    /// expanders here it opens its page: the choice as a radio section, then the switch. The row shows the choice.
+    /// </summary>
+    private View FolderNavigationExpander(IPreferencesService p)
+    {
+        string[] styles = [Translator.SettingsFolderNavigation_OneAccount, Translator.SettingsFolderNavigation_Tree];
+        static int Index(IPreferencesService s) => s.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree ? 1 : 0;
+        var choice = Bind.PopUp(p, styles, nameof(p.MailFolderNavigationStyle), Index,
+            (s, v) => s.MailFolderNavigationStyle = v == 1 ? MailFolderNavigationStyle.Tree : MailFolderNavigationStyle.OneAccount);
+        var compact = Card(Translator.SettingsCompactAccountMenuItem_Title, Translator.SettingsCompactAccountMenuItem_Description, WinoIconGlyph.List,
+            Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => s.IsCompactAccountMenuItemEnabled,
+                (s, v) => s.IsCompactAccountMenuItemEnabled = v, Translator.SettingsCompactAccountMenuItem_Title));
+        var expander = Expander(Translator.SettingsFolderNavigation_Title, null, WinoIconGlyph.Folder, choice, compact);
+        expander.OpensPage = true;
+        expander.Footer = Translator.SettingsFolderNavigation_Description;
+        Bind.Bind(p, nameof(p.MailFolderNavigationStyle), Index, index => expander.HeaderCard.Description = styles[index]);
+        return expander;
     }
 
     /// <summary>

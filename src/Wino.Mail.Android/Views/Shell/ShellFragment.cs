@@ -102,8 +102,8 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
         }
         ApplyInsets(view);
 
-        BuildPanel(view, context, services);
         _preferences = services.GetService<IPreferencesService>();
+        BuildPanel(view, context, services);
         BuildModeSwitchers(view, context);
         ApplyModeVisibility();
 
@@ -204,8 +204,25 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
         _menuAdapter = new ShellMenuAdapter(services.GetService<IPictureStorageService>());
         list.SetLayoutManager(new LinearLayoutManager(context));
         list.SetAdapter(_menuAdapter);
+        list.AddItemDecoration(new ShellMenuAdapter.SeparatorDecoration(_menuAdapter, context));
         _menuAdapter.Invoked += (_, item) => RowInvoked(item);
         _menuAdapter.LongPressed += (_, args) => ShellMenuActions.Show(context, args.Anchor, args.Item, services);
+        if (_preferences is { } preferences)
+        {
+            _menuAdapter.CompactAccounts = preferences.IsCompactAccountMenuItemEnabled;
+            EventHandler<string> compactChanged = (_, name) =>
+            {
+                if (name != nameof(IPreferencesService.IsCompactAccountMenuItemEnabled)) return;
+                View?.Post(() =>
+                {
+                    if (_menuAdapter is null) return;
+                    _menuAdapter.CompactAccounts = preferences.IsCompactAccountMenuItemEnabled;
+                    _menuAdapter.NotifyDataSetChanged();
+                });
+            };
+            preferences.PreferenceChanged += compactChanged;
+            Bindings.Own(new ActionDisposable(() => preferences.PreferenceChanged -= compactChanged));
+        }
     }
 
     private void RowInvoked(IMenuItem item)
@@ -218,6 +235,12 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
             bool wasExpanded = merged.IsExpanded;
             _shell.SelectMenuItem(merged);
             if (merged.IsExpanded == wasExpanded && ShellMenuRowPresentation.HasChildren(merged)) merged.IsExpanded = !wasExpanded;
+            return;
+        }
+        // A tree account expands or collapses in place; the Mail shell toggles it, so the drawer stays open.
+        if (ShellMenuAdapter.IsTreeAccount(item))
+        {
+            _shell.SelectMenuItem(item);
             return;
         }
         if (ShellMenuAdapter.IsGroup(item))

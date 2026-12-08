@@ -72,7 +72,10 @@
                 SharedCompactAccountMenuTemplate="{StaticResource SharedCompactAccountMenuTemplate}"
                 ShellSectionHeaderTemplate="{StaticResource ShellSectionHeaderTemplate}"
                 SnoozedMenuTemplate="{StaticResource SnoozedMenuTemplate}"
-                UngroupedCalendarTemplate="{StaticResource UngroupedCalendarTemplate}" />
+                TreeAccountMenuTemplate="{StaticResource TreeAccountMenuTemplate}"
+                TreeCompactAccountMenuTemplate="{StaticResource TreeCompactAccountMenuTemplate}"
+                UngroupedCalendarTemplate="{StaticResource UngroupedCalendarTemplate}"
+                VirtualFolderMenuTemplate="{StaticResource VirtualFolderMenuTemplate}" />
         </ResourceDictionary>
     </Page.Resources>
 

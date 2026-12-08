@@ -24,6 +24,7 @@ using Wino.Mail.WinUI.Services;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Mail.ViewModels.MenuItems;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
 using Wino.Mail.ViewModels.Shell;
 using Wino.Mail.ViewModels.Shell.Contracts;
@@ -262,9 +263,10 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         var invokeTask = ViewModel.InvokeMenuItemAsync(menuItem);
 
         // NavigationView toggles a group's expansion right after this handler returns. In the open pane
-        // the mail mode sets the expansion it wants for a merged account before its first await, so it is
-        // inverted here for that toggle to restore it. In the closed pane the toggle opens its flyout.
-        if (menuItem is IMergedAccountMenuItem && sender.IsPaneOpen && args.InvokedItemContainer is NavigationViewItem invokedContainer)
+        // the mail mode sets the expansion it wants for a merged account or a folder tree account before its
+        // first await, so it is inverted here for that toggle to restore it. In the closed pane the toggle
+        // opens its flyout.
+        if (menuItem is IMergedAccountMenuItem or AccountMenuItem { IsTreeNode: true } && sender.IsPaneOpen && args.InvokedItemContainer is NavigationViewItem invokedContainer)
         {
             invokedContainer.IsExpanded = !invokedContainer.IsExpanded;
         }
@@ -489,9 +491,9 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
             return;
         }
 
-        // Account items switch between the full and compact template, which the template
-        // selector only re-evaluates when the item source is rebound.
-        if (propertyName != nameof(IPreferencesService.IsCompactAccountMenuItemEnabled))
+        // Account items switch between the full, compact and folder tree templates, which the
+        // template selector only re-evaluates when the item source is rebound.
+        if (propertyName is not (nameof(IPreferencesService.IsCompactAccountMenuItemEnabled) or nameof(IPreferencesService.MailFolderNavigationStyle)))
             return;
 
         DispatcherQueue.TryEnqueue(() =>

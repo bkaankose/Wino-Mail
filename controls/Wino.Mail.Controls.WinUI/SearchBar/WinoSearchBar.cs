@@ -95,6 +95,10 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     [GeneratedDependencyProperty(DefaultValue = "")]
     public partial string SelectedHeaderButtonTitle { get; set; }
 
+    /// <summary>False hides the scope button and the Local/Online toggle, for a page that searches only one place.</summary>
+    [GeneratedDependencyProperty(DefaultValue = true)]
+    public partial bool ShowsScopeAndReach { get; set; }
+
     [GeneratedDependencyProperty(DefaultValue = "Local")]
     public partial string LocalText { get; set; }
 
@@ -240,6 +244,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     }
 
     partial void OnSearchReachChanged(SearchBarReach newValue) => RefreshVisuals();
+    partial void OnShowsScopeAndReachChanged(bool newValue) => RefreshVisuals();
     partial void OnIsCompactChanged(bool newValue) => RefreshLayout();
     partial void OnHeaderFlyoutPropertyChanged(DependencyPropertyChangedEventArgs e)
     {
@@ -331,7 +336,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         var online = isMail && SearchReach == SearchBarReach.IncludeServer;
         var reachText = online ? OnlineText : LocalText;
 
-        if (_headerHost is not null) _headerHost.Visibility = _hasFocus && HeaderFlyout is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (_headerHost is not null) _headerHost.Visibility = _hasFocus && ShowsScopeAndReach && HeaderFlyout is not null ? Visibility.Visible : Visibility.Collapsed;
         if (_headerButton is not null)
         {
             AutomationProperties.SetName(_headerButton, SelectedHeaderButtonTitle);
@@ -347,7 +352,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
 
         if (_reachButton is not null)
         {
-            _reachButton.Visibility = _hasFocus && isMail ? Visibility.Visible : Visibility.Collapsed;
+            _reachButton.Visibility = _hasFocus && isMail && ShowsScopeAndReach ? Visibility.Visible : Visibility.Collapsed;
             _reachButton.IsChecked = online;
             AutomationProperties.SetName(_reachButton, reachText);
             ToolTipService.SetToolTip(_reachButton, reachText);

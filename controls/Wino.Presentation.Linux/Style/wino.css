@@ -234,6 +234,8 @@
 .wino-sidebar-list > row { padding: 0; margin: 1px 6px; border-radius: var(--wino-control-radius); }
 .wino-sidebar-list > row:selected { background-color: alpha(currentColor, 0.10); }
 .wino-sidebar-list > row.wino-row-plain, .wino-sidebar-list > row.wino-row-plain:hover { background: none; }
+/* A separator in the shared menu (the folder tree's line between virtual folders and accounts): a 1 px line above the row. */
+.wino-sidebar-list > row.wino-row-separated { margin-top: 9px; box-shadow: 0 -5px 0 -4px alpha(currentColor, 0.18); }
 
 
 /* DL-01 / DL-02 */
@@ -580,6 +582,11 @@ button.wino-source-card { padding: 12px; border-radius: 12px; background: @card_
 button.wino-source-card:hover { background: mix(@card_bg_color, @card_fg_color, 0.04); }
 button.wino-source-card:checked { background: mix(@card_bg_color, @accent_bg_color, 0.08); color: @card_fg_color; box-shadow: inset 0 0 0 2px @accent_bg_color; }
 button.wino-source-card .wino-source-card-glyph { color: @accent_color; }
+/* Virtual folder editor: account tiles (toggle cards) and the three-column "Start from" presets */
+button.wino-source-card.wino-account-tile { padding: 8px 12px; }
+button.wino-account-tile .wino-account-tile-all { border-radius: 999px; background: alpha(@accent_bg_color, 0.15); color: @accent_color; }
+button.wino-account-tile .wino-account-tile-check { color: @accent_color; opacity: 0; }
+button.wino-account-tile:checked .wino-account-tile-check { opacity: 1; }
 
 /* Keyboard pane focus: while the window shows keyboard focus, the pane that holds it gets an inner accent line. */
 .wino-keyboard .wino-pane:focus-within { outline: 2px solid alpha(@accent_color, 0.55); outline-offset: -2px; }

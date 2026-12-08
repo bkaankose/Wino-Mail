@@ -49,6 +49,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Folders](feature-guide.md#folders) | Folder menu: pin, rename, delete, create, empty, mark read. | yes | yes | yes | yes | ? | yes |
 | [Pinned folders](feature-guide.md#pinned-folders) | Pin folders to the top of the account. | yes | yes | yes | yes | yes | yes |
 | [Customize folder list and system folders](feature-guide.md#customize-folder-list-and-system-folders) | Rename, hide, reorder and color folders; map system folders. | yes | yes | yes | yes | yes | yes |
+| [Virtual folders](feature-guide.md#virtual-folders) | Folders that show mail from several folders and accounts, picked by conditions. | yes | yes | yes | yes | yes | yes |
 | [Message list](feature-guide.md#message-list) | Conversation list with multi-select, filters, drag and undo. | yes | partial | partial | partial | partial | partial |
 | [Message list settings](feature-guide.md#message-list-settings) | Density, avatars, preview, grouping, threading and quick actions. | yes | yes | yes | yes | yes | yes |
 | [Mail actions (context menu)](feature-guide.md#mail-actions-context-menu) | Reply, archive, move, flag, snooze, junk, category and more. | yes | yes | yes | yes | ? | partial |

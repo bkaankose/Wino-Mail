@@ -72,6 +72,30 @@ public class ContextMenuItemService(
         return JoinGroups(pinGroup, editGroup, settingsGroup);
     }
 
+    public virtual IEnumerable<FolderOperationMenuItem> GetVirtualFolderContextMenuActions(bool hasAccount, bool isInAccountList, bool canMoveUp, bool canMoveDown)
+    {
+        var editGroup = new List<FolderOperationMenuItem>
+        {
+            FolderOperationMenuItem.Create(FolderOperation.EditVirtualFolder)
+        };
+
+        var orderGroup = new List<FolderOperationMenuItem>
+        {
+            FolderOperationMenuItem.Create(FolderOperation.MoveVirtualFolderUp, canMoveUp && !isInAccountList),
+            FolderOperationMenuItem.Create(FolderOperation.MoveVirtualFolderDown, canMoveDown && !isInAccountList)
+        };
+
+        var accountGroup = new List<FolderOperationMenuItem>();
+
+        if (hasAccount)
+        {
+            accountGroup.Add(FolderOperationMenuItem.Create(isInAccountList ? FolderOperation.MoveVirtualFolderBack : FolderOperation.ShowVirtualFolderInAccountList));
+            accountGroup.Add(FolderOperationMenuItem.Create(FolderOperation.HideVirtualFolderInAccount));
+        }
+
+        return JoinGroups(editGroup, orderGroup, accountGroup);
+    }
+
     /// <summary>The groups in order with one separator between non-empty groups, never at either end.</summary>
     private static List<FolderOperationMenuItem> JoinGroups(params List<FolderOperationMenuItem>[] groups)
     {

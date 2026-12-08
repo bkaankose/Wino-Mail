@@ -26,6 +26,9 @@ namespace Wino.Mail.MacOS.Views.Shell;
 /// </summary>
 internal sealed partial class ShellSidebarViewController : NSViewController
 {
+    /// <summary>Extra height above the first virtual folder of the block over More, holding its separator (the separator row's height).</summary>
+    private const double VirtualFolderSeparatorHeight = 9;
+
     private readonly IDispatcher _dispatcher;
     private readonly Action<Exception> _error;
     private readonly Action<IMenuItem> _invoke;
@@ -217,8 +220,8 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             return;
         }
         _selectionHandledRow = -1;
-        // The mail mode owns a merged account's expansion on click; its model change moves the outline.
-        if (_rows.HasChildren(item) && item is not IMergedAccountMenuItem)
+        // The mail mode owns the expansion of a merged account and of a tree account on click; its model change moves the outline.
+        if (_rows.HasChildren(item) && item is not (IMergedAccountMenuItem or AccountMenuItem { IsTreeNode: true }))
         {
             if (_outline.IsItemExpanded(node)) _outline.CollapseItem(node);
             else _outline.ExpandItem(node);
@@ -392,12 +395,19 @@ internal sealed partial class ShellSidebarViewController : NSViewController
                 if (_outline.ItemAtRow(row) is not Node node) continue;
                 var item = node.Item;
                 var rect = _outline.Window?.ConvertRectToScreen(_outline.ConvertRectToView(_outline.RectForRow(row), null)) ?? CGRect.Empty;
-                var title = item switch { AccountGroupMenuItem group => group.Name, MergedAccountMenuItem merged => merged.MergedAccountName, IAccountNavigationMenuItem account => account.AccountName, IBaseFolderMenuItem folder => folder.FolderName, _ => string.Empty };
+                var title = item switch { VirtualFolderMenuItem virtualFolder => virtualFolder.FolderName, AccountGroupMenuItem group => group.Name, MergedAccountMenuItem merged => merged.MergedAccountName, IAccountNavigationMenuItem account => account.AccountName, IBaseFolderMenuItem folder => folder.FolderName, _ => string.Empty };
                 lines.Add($"{row}:{item.GetType().Name} '{title}' enabled={ShellMenuItemRules.IsEnabled(item)} selectable={IsSelectable(item)} " +
                     $"selected={(item as IAccountMenuItem)?.IsSelected} expanded={_outline.IsItemExpanded(node)} model={item.IsExpanded} at {rect.GetMidX():0},{(screen?.Frame.Height ?? 0) - rect.GetMidY():0}" +
                     (_outline.GetView(0, row, false) is NSTableCellView { TextField: { } field } ? $" font={field.Font?.FontName} accent={field.TextColor?.Equals(WinoStyle.Accent)}" : string.Empty));
             }
             return Task.FromResult(string.Join(" | ", lines));
+        });
+        // "sidebar-geom" prints the pane's view geometry, for rows that do not show.
+        Infrastructure.MacDebugBridge.Register("sidebar-geom", _ =>
+        {
+            var scroll = _outline.EnclosingScrollView;
+            var rows = string.Join(" ", Enumerable.Range(0, (int)Math.Min(_outline.RowCount, 4)).Select(index => _outline.RectForRow(index).ToString()));
+            return Task.FromResult($"view={View.Frame} hidden={View.Hidden} window={View.Window?.Title} scroll={scroll?.Frame} clip={scroll?.ContentView.Bounds} outline={_outline.Frame} rows={_outline.RowCount} {rows}");
         });
         Infrastructure.MacDebugBridge.Register("sidebar-popup", args =>
         {
@@ -488,6 +498,34 @@ internal sealed partial class ShellSidebarViewController : NSViewController
 
         public bool HasChildren(IMenuItem item) => PaneChildren(item).Any(ShellMenuItemRules.IsShown);
 
+        /// <summary>
+        /// True for the first row of the block of virtual folders above More (one account at a time, design board 1):
+        /// a virtual folder right after a folder row of the same list. Folders moved into the account's folder list
+        /// sit among its folders and get no separator; the tree's top block follows nothing and keeps its own separator row.
+        /// </summary>
+        public bool StartsVirtualFolderBlock(IMenuItem item)
+        {
+            if (item is not VirtualFolderMenuItem virtualFolder || IsPlacedInFolderList(virtualFolder)) return false;
+            var siblings = Items(null);
+            var index = siblings.IndexOf(item);
+            if (index < 0 && virtualFolder.ParentMenuItem is { } parent && _nodes.TryGetValue(parent, out var parentNode))
+            {
+                siblings = Items(parentNode);
+                index = siblings.IndexOf(item);
+            }
+            // A folder moved into the list counts as one of its folders: the block still starts after it.
+            return index > 0 && siblings[index - 1] switch
+            {
+                VirtualFolderMenuItem previous => IsPlacedInFolderList(previous),
+                IBaseFolderMenuItem or MailCategoryMenuItem => true,
+                _ => false
+            };
+        }
+
+        private static bool IsPlacedInFolderList(VirtualFolderMenuItem item)
+            => item.ParentMenuItem is AccountMenuItem account
+               && item.Definition.GetAccountState(account.AccountId) is { IsInFolderList: true, IsHidden: false };
+
         /// <summary>True while an outline notification writes IsExpanded back to the model.</summary>
         public bool SuppressOutlineSync { get; set; }
 
@@ -532,6 +570,24 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             PruneNodes();
             ExpandFromModel(current.GetRange(prefix, added));
             owner.ApplySelection();
+            RefreshVirtualFolderSeparators();
+        }
+
+        /// <summary>
+        /// In-place root changes keep the rows that stay, so a virtual folder whose neighbour changed is
+        /// re-measured and redrawn when it gains or loses the block separator.
+        /// </summary>
+        private void RefreshVirtualFolderSeparators()
+        {
+            for (nint row = 0; row < owner._outline.RowCount; row++)
+            {
+                if (owner._outline.ItemAtRow(row) is not Node node) continue;
+                var height = StartsVirtualFolderBlock(node.Item) ? VirtualFolderSeparatorHeight : 0;
+                if (owner._outline.GetRowView(row, false) is not WinoShellRowView rowView || rowView.SeparatorHeight == height) continue;
+                rowView.SeparatorHeight = height;
+                owner._outline.NoteHeightOfRowsWithIndexesChanged(NSIndexSet.FromIndex(row));
+                owner._selection.Configure(owner._outline.GetView(0, row, false), node.Item, row);
+            }
         }
 
         private void PruneNodes()
@@ -551,7 +607,7 @@ internal sealed partial class ShellSidebarViewController : NSViewController
                 if (!ShellMenuItemRules.IsShown(item) || !_nodes.TryGetValue(item, out var node)) continue;
                 // Accounts start expanded like the Windows pane; account groups (combined or not) and folders
                 // follow their model state. Expanding a collapsed group here would also save it as expanded.
-                if (item.IsExpanded || item is IAccountMenuItem and not IMergedAccountMenuItem) owner._outline.ExpandItem(node);
+                if (item.IsExpanded || item is IAccountMenuItem and not (IMergedAccountMenuItem or AccountMenuItem { IsTreeNode: true })) owner._outline.ExpandItem(node);
                 else owner._outline.CollapseItem(node);
                 ExpandFromModel(PaneChildren(item));
             }
@@ -564,7 +620,13 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             {
                 if (!_nodes.ContainsKey(item)) _nodes.Add(item, new Node(item));
                 if (item is INotifyPropertyChanged property) { _properties.Add(property); property.PropertyChanged += PropertyChanged; }
-                Observe(PaneChildren(item));
+                // A tree account's children are a concatenation, which raises nothing; its two lists do.
+                if (item is AccountMenuItem { IsTreeNode: true } treeAccount)
+                {
+                    Observe(treeAccount.SubMenuItems);
+                    Observe(treeAccount.TreeItems);
+                }
+                else Observe(PaneChildren(item));
             }
         }
 
@@ -754,6 +816,7 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             switch (view)
             {
                 case ShellPaneCell cell:
+                    cell.TopInset = owner._rows.StartsVirtualFolderBlock(item) ? VirtualFolderSeparatorHeight : 0;
                     cell.Configure(item, owner._outline.SelectedRow == row && row >= 0, owner._rows.HasChildren(item), owner.AccountRowsScopeThePane);
                     break;
                 case ShellSectionHeaderCell header when item is ShellSectionHeaderMenuItem section:
@@ -778,10 +841,16 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             row.Highlightable = ShellMenuItemRules.IsHighlightable(menuItem);
             row.IsDropTarget = false;
             row.ShowsIndicator = ShellMenuItemRules.ShowsIndicator(menuItem);
+            row.SeparatorHeight = owner._rows.StartsVirtualFolderBlock(menuItem) ? VirtualFolderSeparatorHeight : 0;
             return row;
         }
 
-        public override nfloat GetRowHeight(NSOutlineView outlineView, NSObject item) => (nfloat)ShellPaneRows.Height(((Node)item).Item, owner._context.CompactAccounts());
+        public override nfloat GetRowHeight(NSOutlineView outlineView, NSObject item)
+        {
+            var menuItem = ((Node)item).Item;
+            return (nfloat)(ShellPaneRows.Height(menuItem, owner._context.CompactAccounts())
+                + (owner._rows.StartsVirtualFolderBlock(menuItem) ? VirtualFolderSeparatorHeight : 0));
+        }
 
         /// <summary>
         /// Stays true even though the pane never shows the disclosure triangle (the outline subclass

@@ -39,6 +39,8 @@ public sealed partial class ShellMenuTemplateSelector : DataTemplateSelector
     public DataTemplate? FlaggedMailTaskTemplate { get; set; }
     public DataTemplate? SharedAccountMenuTemplate { get; set; }
     public DataTemplate? SharedCompactAccountMenuTemplate { get; set; }
+    public DataTemplate? TreeAccountMenuTemplate { get; set; }
+    public DataTemplate? TreeCompactAccountMenuTemplate { get; set; }
     public DataTemplate? AccountTaskListGroupTemplate { get; set; }
     public DataTemplate? AccountGroupTemplate { get; set; }
     public DataTemplate? AccountTaskListTemplate { get; set; }
@@ -52,6 +54,7 @@ public sealed partial class ShellMenuTemplateSelector : DataTemplateSelector
     public DataTemplate? MailCategoryMenuTemplate { get; set; }
     public DataTemplate? MergedMailCategoryMenuTemplate { get; set; }
     public DataTemplate? SnoozedMenuTemplate { get; set; }
+    public DataTemplate? VirtualFolderMenuTemplate { get; set; }
     public DataTemplate? FolderMenuTemplate { get; set; }
     public DataTemplate? FixMissingFolderConfigTemplate { get; set; }
     public DataTemplate? FixRemovedByAdministratorTemplate { get; set; }
@@ -101,12 +104,14 @@ public sealed partial class ShellMenuTemplateSelector : DataTemplateSelector
         // Mail. NewCalendarEventMenuItem derives from NewMailMenuItem, so it must be
         // matched before this arm is reached.
         NewMailMenuItem => CreateNewMailTemplate,
+        AccountMenuItem { IsTreeNode: true } => IsCompactAccountMenuEnabled() ? TreeCompactAccountMenuTemplate : TreeAccountMenuTemplate,
         AccountMenuItem => GetAccountTemplate(),
         MergedAccountMenuItem => MergedAccountTemplate,
         MergedAccountMoreFolderMenuItem => MergedAccountMoreFolderItemTemplate,
         MergedAccountFolderMenuItem => MergedAccountFolderMenuItemTemplate,
         MailCategoryMenuItem => MailCategoryMenuTemplate,
         MergedMailCategoryMenuItem => MergedMailCategoryMenuTemplate,
+        VirtualFolderMenuItem => VirtualFolderMenuTemplate,
         SnoozedMenuItemBase => SnoozedMenuTemplate,
         FolderMenuItem => FolderMenuTemplate,
         FixAccountIssuesMenuItem fixAccountIssuesMenuItem => fixAccountIssuesMenuItem.Account.AttentionReason switch

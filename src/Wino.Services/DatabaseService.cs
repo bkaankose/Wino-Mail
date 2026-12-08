@@ -320,6 +320,10 @@ VALUES
             Connection.CreateTableAsync<AccountSignature>(),
             Connection.CreateTableAsync<EmailTemplate>(),
             Connection.CreateTableAsync<MergedInbox>(),
+            Connection.CreateTableAsync<VirtualFolder>(),
+            Connection.CreateTableAsync<VirtualFolderCondition>(),
+            Connection.CreateTableAsync<VirtualFolderSource>(),
+            Connection.CreateTableAsync<VirtualFolderAccountState>(),
             Connection.CreateTableAsync<MailAccountPreferences>(),
             Connection.CreateTableAsync<MailAccountAlias>(),
             Connection.CreateTableAsync<Thumbnail>(),
@@ -481,6 +485,13 @@ WHERE ImapUid > 0 AND COALESCE(ImapUidValidity, 0) = 0
         {
             await Connection
                 .ExecuteAsync($"ALTER TABLE {nameof(MailCopy)} ADD COLUMN {nameof(MailCopy.Pop3Uidl)} TEXT NULL")
+                .ConfigureAwait(false);
+        }
+
+        if (!mailCopyColumns.Any(c => c.Name == nameof(MailCopy.Recipients)))
+        {
+            await Connection
+                .ExecuteAsync($"ALTER TABLE {nameof(MailCopy)} ADD COLUMN {nameof(MailCopy.Recipients)} TEXT NULL")
                 .ConfigureAwait(false);
         }
 

@@ -278,7 +278,8 @@ public sealed class WinoMailRow : IDisposable
         }
 
         if (all || previous.ShowNickname != model.ShowNickname || previous.NicknamePosition != model.NicknamePosition
-            || previous.AccountNickname != model.AccountNickname || previous.AccountColorHex != model.AccountColorHex)
+            || previous.AccountNickname != model.AccountNickname || previous.NicknameNamesFolder != model.NicknameNamesFolder
+            || previous.AccountColorHex != model.AccountColorHex)
         {
             Nickname(_nicknameLeft, ref _leftTint, model, AccountNicknamePosition.Left);
             Nickname(_nicknameRight, ref _rightTint, model, AccountNicknamePosition.Right);
@@ -346,12 +347,18 @@ public sealed class WinoMailRow : IDisposable
         ThreadToggleRequested = null;
     }
 
+    private const int NicknameWithFolderChars = 20;
+
     private static void Nickname(Gtk.Label label, ref string? tint, WinoMailRowModel model, AccountNicknamePosition side)
     {
         var visible = model.ShowNickname && model.NicknamePosition == side;
         label.SetVisible(visible);
         if (!visible) return;
         label.SetText(model.AccountNickname ?? string.Empty);
+        // "Account · Folder" shortens in the middle so the folder stays readable; the tooltip has the whole text.
+        label.SetEllipsize(model.NicknameNamesFolder ? Pango.EllipsizeMode.Middle : Pango.EllipsizeMode.End);
+        label.SetMaxWidthChars(model.NicknameNamesFolder ? NicknameWithFolderChars : 8);
+        label.SetTooltipText(model.NicknameNamesFolder ? model.AccountNickname : null);
         WinoTint.Apply(label, ref tint, model.AccountColorHex);
     }
 

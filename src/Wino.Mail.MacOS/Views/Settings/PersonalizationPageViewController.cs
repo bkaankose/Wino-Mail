@@ -90,11 +90,26 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
             Bind.Segmented(_appearance, [Translator.MacOS_Personalization_WindowMaterialDefault, Translator.MacOS_Personalization_WindowMaterialTranslucent],
                 nameof(MacAppearanceModel.MaterialIndex), s => s.MaterialIndex, (s, v) => s.MaterialIndex = v));
 
+        // Folder navigation (issue #1300): one account at a time, or every account as a tree. Like the Windows card, it expands
+        // to the Compact account menu switch, which applies to single-account and tree account rows alike.
+        string[] navigationDescriptions = [Translator.SettingsFolderNavigation_OneAccountDescription, Translator.SettingsFolderNavigation_TreeDescription];
+        var compactSwitch = Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled),
+            s => s.IsCompactAccountMenuItemEnabled,
+            (s, v) => s.IsCompactAccountMenuItemEnabled = v,
+            Translator.SettingsCompactAccountMenuItem_Title);
+        var compactAccounts = Card(Translator.SettingsCompactAccountMenuItem_Title, Translator.SettingsCompactAccountMenuItem_Description, WinoIconGlyph.List, compactSwitch);
+        var folderNavigation = Expander(Translator.SettingsFolderNavigation_Title, Translator.SettingsFolderNavigation_Description, WinoIconGlyph.PanelLeft,
+            Bind.PopUp(p, [Translator.SettingsFolderNavigation_OneAccount, Translator.SettingsFolderNavigation_Tree], nameof(p.MailFolderNavigationStyle),
+                s => (int)s.MailFolderNavigationStyle,
+                (s, v) => { if (Enum.IsDefined(typeof(MailFolderNavigationStyle), v)) s.MailFolderNavigationStyle = (MailFolderNavigationStyle)v; }),
+            compactAccounts);
+        Bind.Bind(p, nameof(p.MailFolderNavigationStyle), s => s.MailFolderNavigationStyle, style =>
+            folderNavigation.HeaderCard.Description = $"{Translator.SettingsFolderNavigation_Description} {navigationDescriptions[style == MailFolderNavigationStyle.Tree ? 1 : 0]}");
+
         AddGroup(null,
             backdrop,
             material,
-            Card(Translator.SettingsCompactAccountMenuItem_Title, Translator.SettingsCompactAccountMenuItem_Description, WinoIconGlyph.List,
-                Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => s.IsCompactAccountMenuItemEnabled, (s, v) => s.IsCompactAccountMenuItemEnabled = v, Translator.SettingsCompactAccountMenuItem_Title)),
+            folderNavigation,
             Card(Translator.SettingsAppPreferences_HideWinoAccountButton_Title, Translator.SettingsAppPreferences_HideWinoAccountButton_Description, WinoIconGlyph.Person,
                 Bind.Switch(p, nameof(p.IsWinoAccountButtonHidden), s => s.IsWinoAccountButtonHidden, (s, v) => s.IsWinoAccountButtonHidden = v, Translator.SettingsAppPreferences_HideWinoAccountButton_Title)));
     }

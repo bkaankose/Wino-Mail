@@ -72,6 +72,7 @@ public static class ServicesContainerSetup
         services.AddTransient<IPop3PersistenceService, Pop3PersistenceService>();
         services.AddTransient<IMailCategoryService, MailCategoryService>();
         services.AddTransient<IMailFilterService, MailFilterService>();
+        services.AddTransient<IVirtualFolderService, VirtualFolderService>();
         services.AddTransient<IAccountProviderFeatureService, AccountProviderFeatureService>();
         services.AddTransient<ISentMailReceiptService, SentMailReceiptService>();
         services.AddTransient<IReadReceiptResponseService, ReadReceiptResponseService>();

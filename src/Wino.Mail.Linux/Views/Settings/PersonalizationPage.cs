@@ -101,6 +101,9 @@ internal sealed class PersonalizationPage : SettingsPageView<PersonalizationPage
         AddGroup(null, _modes);
         Settings.Collection(vm.AppModeOptions, RebuildModes);
 
+        var compact = Settings.Switch(p, Translator.SettingsCompactAccountMenuItem_Title, Translator.SettingsCompactAccountMenuItem_Description, WinoIconGlyph.List,
+            nameof(p.IsCompactAccountMenuItemEnabled), static s => s.IsCompactAccountMenuItemEnabled, static (s, v) => s.IsCompactAccountMenuItemEnabled = v);
+
         // No window backdrop row: GetAvailableBackdropTypes is empty on Linux; wallpapers come with Wino themes.
         AddGroup(null,
             Settings.Choice(p, Translator.SettingsModeSwitcherStyle_Title, Translator.SettingsModeSwitcherStyle_Description, WinoIconGlyph.ToggleLeft,
@@ -116,11 +119,47 @@ internal sealed class PersonalizationPage : SettingsPageView<PersonalizationPage
                 (s, v) =>
                 {
                     if (v >= 0 && v < vm.IconStyles.Count) s.IconStyle = vm.IconStyles[v].IconStyle;
-                }),
-            Settings.Switch(p, Translator.SettingsCompactAccountMenuItem_Title, Translator.SettingsCompactAccountMenuItem_Description, WinoIconGlyph.List,
-                nameof(p.IsCompactAccountMenuItemEnabled), static s => s.IsCompactAccountMenuItemEnabled, static (s, v) => s.IsCompactAccountMenuItemEnabled = v),
+                }));
+        BuildFolderNavigation(p, compact);
+        AddGroup(null,
             Settings.Switch(p, Translator.SettingsAppPreferences_HideWinoAccountButton_Title, Translator.SettingsAppPreferences_HideWinoAccountButton_Description, WinoIconGlyph.Person,
                 nameof(p.IsWinoAccountButtonHidden), static s => s.IsWinoAccountButtonHidden, static (s, v) => s.IsWinoAccountButtonHidden = v));
+    }
+
+    /// <summary>
+    /// Folder navigation (design board 3): one card per layout, a radio pair; the choice applies at once. "Compact account
+    /// menu" sits in the same group below the cards (Windows: inside the Folder navigation card), because account rows of both
+    /// layouts follow it.
+    /// </summary>
+    private void BuildFolderNavigation(IPreferencesService preferences, Gtk.Widget compact)
+    {
+        var box = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);
+        box.SetHomogeneous(true);
+        WinoA11y.Label(box, Translator.SettingsFolderNavigation_Title);
+        var oneAccount = new WinoSourceChoiceCard(Translator.SettingsFolderNavigation_OneAccount, Translator.SettingsFolderNavigation_OneAccountDescription, WinoIconGlyph.PersonAccounts);
+        var tree = new WinoSourceChoiceCard(Translator.SettingsFolderNavigation_Tree, Translator.SettingsFolderNavigation_TreeDescription, WinoIconGlyph.TextBulletListTree);
+        Settings.Own(oneAccount);
+        Settings.Own(tree);
+        oneAccount.Clicked += () => preferences.MailFolderNavigationStyle = MailFolderNavigationStyle.OneAccount;
+        tree.Clicked += () => preferences.MailFolderNavigationStyle = MailFolderNavigationStyle.Tree;
+        box.Append(oneAccount.Root);
+        box.Append(tree.Root);
+        Settings.Bind(preferences, nameof(preferences.MailFolderNavigationStyle), static s => s.MailFolderNavigationStyle, style =>
+        {
+            oneAccount.IsSelected = style != MailFolderNavigationStyle.Tree;
+            tree.IsSelected = style == MailFolderNavigationStyle.Tree;
+        });
+        var group = Page.AddGroup(Translator.SettingsFolderNavigation_Title, Translator.SettingsFolderNavigation_Description);
+        group.HidesWhenEmpty = false;
+        group.Root.Add(box);
+        // A preferences group puts its rows above other children, so the switch gets a boxed list of its own below the cards.
+        var list = Gtk.ListBox.New();
+        list.AddCssClass("boxed-list");
+        list.SetSelectionMode(Gtk.SelectionMode.None);
+        list.SetMarginTop(12);
+        WinoA11y.Label(list, Translator.SettingsCompactAccountMenuItem_Title);
+        list.Append(compact);
+        group.Root.Add(list);
     }
 
     protected override Task NavigateAsync(NavigationMode mode, object? parameter)

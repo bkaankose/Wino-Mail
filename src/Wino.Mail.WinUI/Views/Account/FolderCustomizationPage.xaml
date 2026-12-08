@@ -13,6 +13,7 @@
     mc:Ignorable="d">
 
     <Page.Resources>
+        <!--  Rows of Pinned, Categories and More. A virtual folder placed in this account's list shows here with Move back.  -->
         <DataTemplate x:Key="FolderRowTemplate" x:DataType="data:FolderCustomizationItemViewModel">
             <Grid
                 Padding="8"
@@ -25,6 +26,8 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -44,31 +47,98 @@
                     VerticalAlignment="Center"
                     FontFamily="{ThemeResource WinoIconFontFamily}"
                     FontSize="18"
-                    Icon="{x:Bind winuiHelpers:XamlHelpers.GetFolderGlyph(SpecialFolderType, Scope, IsContainer, IsSharedOwnerNode, IsInSharedMailbox, RoleInMailbox)}" />
+                    Icon="{x:Bind winuiHelpers:XamlHelpers.GetFolderGlyph(SpecialFolderType, Scope, IsContainer, IsSharedOwnerNode, IsInSharedMailbox, RoleInMailbox)}"
+                    Visibility="{x:Bind IsRealFolder}" />
+                <coreControls:WinoFontIcon
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                    FontSize="18"
+                    Icon="{x:Bind Glyph}"
+                    Visibility="{x:Bind IsVirtual}" />
 
-                <Grid Grid.Column="2" VerticalAlignment="Center">
-                    <!--  The folder's local color as the folder list draws it: a chip behind the name.  -->
-                    <Border
-                        Padding="4,0"
-                        HorizontalAlignment="Left"
-                        Background="{x:Bind winuiHelpers:XamlHelpers.GetCategoryChipBackgroundBrush(BackgroundColorHex), Mode=OneWay}"
-                        CornerRadius="3"
-                        Visibility="{x:Bind HasColor, Mode=OneWay}">
-                        <TextBlock
+                <StackPanel
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Spacing="2">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid>
+                            <!--  The folder's local color as the folder list draws it: a chip behind the name.  -->
+                            <Border
+                                Padding="4,0"
+                                HorizontalAlignment="Left"
+                                Background="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderChipBackgroundBrush(BackgroundColorHex), Mode=OneWay}"
+                                CornerRadius="3"
+                                Visibility="{x:Bind HasColor, Mode=OneWay}">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Foreground="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderChipTextBrush(TextColorHex, BackgroundColorHex), Mode=OneWay}"
+                                    Text="{x:Bind FolderName, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Border>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind FolderName, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis"
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(HasColor), Mode=OneWay}" />
+                        </Grid>
+                        <Border
+                            Grid.Column="1"
+                            Padding="6,1"
+                            HorizontalAlignment="Left"
                             VerticalAlignment="Center"
-                            Foreground="{x:Bind winuiHelpers:XamlHelpers.GetCategoryChipTextBrush(TextColorHex, BackgroundColorHex), Mode=OneWay}"
-                            Text="{x:Bind FolderName, Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis" />
-                    </Border>
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Visibility="{x:Bind IsVirtual}">
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind domain:Translator.VirtualFolderList_Tag}" />
+                        </Border>
+                    </Grid>
                     <TextBlock
-                        VerticalAlignment="Center"
-                        Text="{x:Bind FolderName, Mode=OneWay}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Summary}"
                         TextTrimming="CharacterEllipsis"
-                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(HasColor), Mode=OneWay}" />
-                </Grid>
+                        Visibility="{x:Bind IsVirtual}" />
+                </StackPanel>
 
                 <Button
                     Grid.Column="3"
+                    AutomationProperties.AutomationId="FolderCustomizationPageMoveUpButton"
+                    AutomationProperties.Name="{x:Bind MoveUpAutomationName}"
+                    Click="MoveUp_Click"
+                    IsEnabled="{x:Bind CanMoveUp, Mode=OneWay}"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.MailFilters_MoveUp}">
+                    <coreControls:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="14"
+                        Icon="ChevronUp" />
+                </Button>
+
+                <Button
+                    Grid.Column="4"
+                    AutomationProperties.AutomationId="FolderCustomizationPageMoveDownButton"
+                    AutomationProperties.Name="{x:Bind MoveDownAutomationName}"
+                    Click="MoveDown_Click"
+                    IsEnabled="{x:Bind CanMoveDown, Mode=OneWay}"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.MailFilters_MoveDown}">
+                    <coreControls:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="14"
+                        Icon="ChevronDown" />
+                </Button>
+
+                <Button
+                    Grid.Column="5"
                     AutomationProperties.AutomationId="FolderCustomizationPageColorButton"
                     AutomationProperties.Name="{x:Bind ColorAutomationName, Mode=OneWay}"
                     Click="Color_Click"
@@ -82,7 +152,7 @@
                 </Button>
 
                 <Button
-                    Grid.Column="4"
+                    Grid.Column="6"
                     AutomationProperties.AutomationId="FolderCustomizationPageRenameButton"
                     AutomationProperties.Name="{x:Bind domain:Translator.FolderOperation_Rename}"
                     Click="Rename_Click"
@@ -96,7 +166,7 @@
                 </Button>
 
                 <ToggleButton
-                    Grid.Column="5"
+                    Grid.Column="7"
                     AutomationProperties.AutomationId="FolderCustomizationPageToggleButton"
                     AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.ConditionalString(IsHidden, domain:Translator.FolderCustomization_Show, domain:Translator.FolderCustomization_Hide), Mode=OneWay}"
                     Click="HideToggle_Click"
@@ -110,7 +180,7 @@
                 </ToggleButton>
 
                 <Button
-                    Grid.Column="6"
+                    Grid.Column="8"
                     AutomationProperties.AutomationId="FolderCustomizationPageButton"
                     AutomationProperties.Name="{x:Bind domain:Translator.FolderCustomization_Pin}"
                     Click="PinToggle_Click"
@@ -122,8 +192,177 @@
                         FontSize="16"
                         Icon="Pin" />
                 </Button>
+
+                <Button
+                    Grid.Column="8"
+                    AutomationProperties.AutomationId="FolderCustomizationPageMoveBackButton"
+                    Click="MoveBack_Click"
+                    Content="{x:Bind domain:Translator.FolderOperation_MoveVirtualFolderBack}"
+                    Visibility="{x:Bind IsPlacedRow}" />
             </Grid>
         </DataTemplate>
+
+        <!--  Rows of the Virtual folders section: the shared order. Placed folders and folders without this account stay listed, dimmed, with the reason.  -->
+        <DataTemplate x:Key="VirtualFolderRowTemplate" x:DataType="data:FolderCustomizationItemViewModel">
+            <Grid
+                Padding="8"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                ColumnSpacing="12"
+                CornerRadius="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <coreControls:WinoFontIcon
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Icon="ReOrderDotsVertical" />
+
+                <StackPanel
+                    Grid.Column="1"
+                    Grid.ColumnSpan="2"
+                    Opacity="{x:Bind winuiHelpers:XamlHelpers.GetDimmedOpacity(IsDimmed)}"
+                    Orientation="Horizontal"
+                    Spacing="12">
+                    <coreControls:WinoFontIcon
+                        VerticalAlignment="Center"
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="18"
+                        Icon="{x:Bind Glyph}" />
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Grid>
+                                <Border
+                                    Padding="4,0"
+                                    HorizontalAlignment="Left"
+                                    Background="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderChipBackgroundBrush(BackgroundColorHex)}"
+                                    CornerRadius="3"
+                                    Visibility="{x:Bind HasColor}">
+                                    <TextBlock
+                                        Foreground="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderChipTextBrush(TextColorHex, BackgroundColorHex)}"
+                                        Text="{x:Bind FolderName}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </Border>
+                                <TextBlock
+                                    Text="{x:Bind FolderName}"
+                                    TextTrimming="CharacterEllipsis"
+                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(HasColor)}" />
+                            </Grid>
+                            <Border
+                                Padding="6,1"
+                                VerticalAlignment="Center"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4">
+                                <TextBlock
+                                    FontSize="11"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind domain:Translator.VirtualFolderList_Tag}" />
+                            </Border>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind StateTag}"
+                                Visibility="{x:Bind HasStateTag}" />
+                        </StackPanel>
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Summary}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Button
+                    Grid.Column="3"
+                    AutomationProperties.AutomationId="FolderCustomizationVirtualMoveUpButton"
+                    AutomationProperties.Name="{x:Bind MoveUpAutomationName}"
+                    Click="MoveUp_Click"
+                    IsEnabled="{x:Bind CanMoveUp, Mode=OneWay}"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.MailFilters_MoveUp}">
+                    <coreControls:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="14"
+                        Icon="ChevronUp" />
+                </Button>
+
+                <Button
+                    Grid.Column="4"
+                    AutomationProperties.AutomationId="FolderCustomizationVirtualMoveDownButton"
+                    AutomationProperties.Name="{x:Bind MoveDownAutomationName}"
+                    Click="MoveDown_Click"
+                    IsEnabled="{x:Bind CanMoveDown, Mode=OneWay}"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.MailFilters_MoveDown}">
+                    <coreControls:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="14"
+                        Icon="ChevronDown" />
+                </Button>
+
+                <Button
+                    Grid.Column="5"
+                    AutomationProperties.AutomationId="FolderCustomizationVirtualEditButton"
+                    AutomationProperties.Name="{x:Bind EditAutomationName}"
+                    Click="EditVirtual_Click"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.VirtualFolderList_EditButton}"
+                    Visibility="{x:Bind CanEditVirtualFolder}">
+                    <coreControls:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="16"
+                        Icon="Edit" />
+                </Button>
+
+                <ToggleButton
+                    Grid.Column="6"
+                    AutomationProperties.AutomationId="FolderCustomizationVirtualHideButton"
+                    AutomationProperties.Name="{x:Bind domain:Translator.FolderOperation_HideVirtualFolderInAccount}"
+                    Click="HideToggle_Click"
+                    IsChecked="{x:Bind IsHidden, Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.FolderOperation_HideVirtualFolderInAccount}"
+                    Visibility="{x:Bind HasVirtualBlockActions}">
+                    <coreControls:WinoFontIcon
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        Icon="EyeOff" />
+                </ToggleButton>
+
+                <Button
+                    Grid.Column="7"
+                    AutomationProperties.AutomationId="FolderCustomizationVirtualShowInAccountButton"
+                    AutomationProperties.Name="{x:Bind domain:Translator.FolderOperation_ShowVirtualFolderInAccountList}"
+                    Click="ShowInAccountList_Click"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.FolderOperation_ShowVirtualFolderInAccountList}"
+                    Visibility="{x:Bind HasVirtualBlockActions}">
+                    <coreControls:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="16"
+                        Icon="Pin" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+
+        <Style x:Key="FolderCustomizationListItemStyle" TargetType="ListViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
     </Page.Resources>
 
     <Grid Padding="16,12" RowSpacing="12">
@@ -167,27 +406,32 @@
             HorizontalContentAlignment="Stretch"
             IsExpanded="True">
             <Expander.Header>
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <coreControls:WinoFontIcon FontSize="16" Icon="Pin" />
-                    <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.FolderCustomization_SectionPinned}" />
+                <StackPanel Padding="0,8" Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <coreControls:WinoFontIcon FontSize="16" Icon="Pin" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.FolderCustomization_SectionPinned}" />
+                    </StackPanel>
+                    <TextBlock
+                        Margin="28,0,0,0"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.FolderCustomization_SectionPinnedMoveDescription}"
+                        TextWrapping="Wrap" />
                 </StackPanel>
             </Expander.Header>
             <ListView
+                x:Name="PinnedList"
                 AllowDrop="True"
                 AutomationProperties.AutomationId="FolderCustomizationPageListView"
+                AutomationProperties.Name="{x:Bind domain:Translator.FolderCustomization_SectionPinned}"
                 CanDragItems="True"
                 CanReorderItems="True"
                 DragItemsCompleted="ListView_DragItemsCompleted"
+                ItemContainerStyle="{StaticResource FolderCustomizationListItemStyle}"
                 ItemTemplate="{StaticResource FolderRowTemplate}"
                 ItemsSource="{x:Bind ViewModel.PinnedFolders}"
-                SelectionMode="None">
-                <ListView.ItemContainerStyle>
-                    <Style TargetType="ListViewItem">
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                        <Setter Property="Padding" Value="4" />
-                    </Style>
-                </ListView.ItemContainerStyle>
-            </ListView>
+                PreviewKeyDown="List_PreviewKeyDown"
+                SelectionMode="None" />
         </Expander>
 
         <Expander
@@ -203,21 +447,18 @@
                 </StackPanel>
             </Expander.Header>
             <ListView
+                x:Name="CategoryList"
                 AllowDrop="True"
                 AutomationProperties.AutomationId="FolderCustomizationPageListView2"
+                AutomationProperties.Name="{x:Bind domain:Translator.FolderCustomization_SectionCategories}"
                 CanDragItems="True"
                 CanReorderItems="True"
                 DragItemsCompleted="ListView_DragItemsCompleted"
+                ItemContainerStyle="{StaticResource FolderCustomizationListItemStyle}"
                 ItemTemplate="{StaticResource FolderRowTemplate}"
                 ItemsSource="{x:Bind ViewModel.CategoryFolders}"
-                SelectionMode="None">
-                <ListView.ItemContainerStyle>
-                    <Style TargetType="ListViewItem">
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                        <Setter Property="Padding" Value="4" />
-                    </Style>
-                </ListView.ItemContainerStyle>
-            </ListView>
+                PreviewKeyDown="List_PreviewKeyDown"
+                SelectionMode="None" />
         </Expander>
 
         <Expander
@@ -226,27 +467,83 @@
             HorizontalContentAlignment="Stretch"
             IsExpanded="True">
             <Expander.Header>
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <coreControls:WinoFontIcon FontSize="16" Icon="More" />
-                    <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.FolderCustomization_SectionMore}" />
-                </StackPanel>
+                <Grid Padding="0,8" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <coreControls:WinoFontIcon FontSize="16" Icon="Lightbulb" />
+                            <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.FolderCustomization_SectionVirtual}" />
+                        </StackPanel>
+                        <TextBlock
+                            Margin="28,0,0,0"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind domain:Translator.FolderCustomization_SectionVirtualDescription}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="FolderCustomizationNewVirtualFolderButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolders_New}"
+                        Click="NewVirtualFolder_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <coreControls:WinoFontIcon FontSize="12" Icon="Add" />
+                            <TextBlock Text="{x:Bind domain:Translator.VirtualFolders_New}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
             </Expander.Header>
             <ListView
+                x:Name="VirtualList"
                 AllowDrop="True"
-                AutomationProperties.AutomationId="FolderCustomizationPageListView3"
+                AutomationProperties.AutomationId="FolderCustomizationVirtualListView"
+                AutomationProperties.Name="{x:Bind domain:Translator.FolderCustomization_SectionVirtual}"
                 CanDragItems="True"
                 CanReorderItems="True"
                 DragItemsCompleted="ListView_DragItemsCompleted"
+                ItemContainerStyle="{StaticResource FolderCustomizationListItemStyle}"
+                ItemTemplate="{StaticResource VirtualFolderRowTemplate}"
+                ItemsSource="{x:Bind ViewModel.VirtualFolders}"
+                PreviewKeyDown="List_PreviewKeyDown"
+                SelectionMode="None" />
+        </Expander>
+
+        <Expander
+            Grid.Row="4"
+            HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Stretch"
+            IsExpanded="True">
+            <Expander.Header>
+                <StackPanel Padding="0,8" Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <coreControls:WinoFontIcon FontSize="16" Icon="More" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.FolderCustomization_SectionMore}" />
+                    </StackPanel>
+                    <TextBlock
+                        Margin="28,0,0,0"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.FolderCustomization_SectionMoreDescription}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander.Header>
+            <ListView
+                x:Name="MoreList"
+                AllowDrop="True"
+                AutomationProperties.AutomationId="FolderCustomizationPageListView3"
+                AutomationProperties.Name="{x:Bind domain:Translator.FolderCustomization_SectionMore}"
+                CanDragItems="True"
+                CanReorderItems="True"
+                DragItemsCompleted="ListView_DragItemsCompleted"
+                ItemContainerStyle="{StaticResource FolderCustomizationListItemStyle}"
                 ItemTemplate="{StaticResource FolderRowTemplate}"
                 ItemsSource="{x:Bind ViewModel.MoreFolders}"
-                SelectionMode="None">
-                <ListView.ItemContainerStyle>
-                    <Style TargetType="ListViewItem">
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                        <Setter Property="Padding" Value="4" />
-                    </Style>
-                </ListView.ItemContainerStyle>
-            </ListView>
+                PreviewKeyDown="List_PreviewKeyDown"
+                SelectionMode="None" />
         </Expander>
     </Grid>
 </viewsAbstract:FolderCustomizationPageAbstract>

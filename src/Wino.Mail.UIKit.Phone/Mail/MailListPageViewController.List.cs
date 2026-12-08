@@ -189,7 +189,8 @@ public sealed partial class MailListPageViewController
         _loadingSpinner = _loadingState.UseSpinner();
         _loadingState.Title.Hidden = true;
 
-        foreach (var view in new UIView[] { _headerRow, _automaticRepliesRow, _syncBarRow, _otherInboxRow, ScopeBarRow, listHost, _onlineSearchRow })
+        BuildVirtualFolderViews();
+        foreach (var view in new UIView[] { _missingSourceRow, _headerRow, _automaticRepliesRow, _syncBarRow, _otherInboxRow, ScopeBarRow, listHost, _onlineSearchRow })
             page.Column.AddArrangedSubview(view);
 
         // The undo bar stacks above the status bar; both float over the bottom of the list.
@@ -276,6 +277,7 @@ public sealed partial class MailListPageViewController
         ViewModel.PivotFolders.CollectionChanged += PivotFoldersChanged;
         Bind(nameof(ViewModel.MailListOptions), vm => vm.MailListOptions, options => _projection?.SetOptions(options ?? new MailListProjectionOptions()));
         Bind(nameof(ViewModel.IsMultiSelectionModeEnabled), vm => vm.IsMultiSelectionModeEnabled, ApplySelectionMode);
+        BindVirtualFolder();
         Bind(nameof(ViewModel.IsInitializingFolder), vm => vm.IsInitializingFolder, _ => UpdateOverlays());
         Bind(nameof(ViewModel.IsEmpty), vm => vm.IsEmpty, _ => UpdateOverlays());
         Bind(nameof(ViewModel.IsInSearchMode), vm => vm.IsInSearchMode, _ => UpdateOverlays());
@@ -562,6 +564,7 @@ public sealed partial class MailListPageViewController
         _emptyState.Icon.Icon = searching ? WinoIconGlyph.Find : ViewModel.IsSnoozedView ? WinoIconGlyph.Clock : WinoIconGlyph.Mail;
         _emptyState.Caption.Text = Translator.MailSnooze_EmptyDescription;
         _emptyState.Caption.Hidden = searching || !ViewModel.IsSnoozedView;
+        ApplyVirtualFolderEmptyState(searching);
         _emptyState.Hidden = !(empty && !ViewModel.IsInitializingFolder);
     }
 
@@ -833,6 +836,10 @@ public sealed partial class MailListPageViewController
     private WinoMailRowModel? MapRow(MailListRow row)
     {
         if (MailRowMapper.TryMap(row, _preferences, ViewModel.IsMergedAccountView, RowDensity) is not { } model) return null;
+        // In a virtual folder over several folders the account chip names each mail's real folder ("Account · Folder"),
+        // so the folder is not repeated beside the date.
+        if (Wino.Mail.ViewModels.Collections.MailRowPresentation.Leaves(row).FirstOrDefault() is { VirtualFolderLabel.Length: > 0 } && model.ConversationFolderText.Length > 0)
+            model = model with { ConversationFolderText = string.Empty };
         return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress) } : model;
     }
 

@@ -43,5 +43,8 @@ public static partial class SettingsPageRoutes
             activated: CreateEmailTemplatePageFragment.LoadAsync);
         registry.Register<StoragePageFragment, StoragePageViewModel>(WinoPage.StoragePage, host,
             static (vm, mode, parameter) => vm.InitializeNavigationAsync(mode, parameter));
+        // Virtual folders: the list and the editor load in their ViewModels' OnNavigatedTo.
+        registry.Register<VirtualFoldersPageFragment, VirtualFoldersPageViewModel>(WinoPage.VirtualFoldersPage, host);
+        registry.Register<VirtualFolderEditorPageFragment, VirtualFolderEditorPageViewModel>(WinoPage.VirtualFolderEditorPage, host);
     }
 }

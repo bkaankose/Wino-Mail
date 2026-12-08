@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Navigation;
-using Wino.Core.Domain.Presentation;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels;
@@ -52,12 +51,24 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
         _content.Add(Page.AddGroup(null, Translator.FolderCustomization_Description, account));
 
         var shared = new WinoDragGroup();
-        var pinned = AddSection(Translator.FolderCustomization_SectionPinned, Translator.FolderCustomization_SectionPinnedDescription, vm.PinnedFolders, shared, true);
+        var pinned = AddSection(Translator.FolderCustomization_SectionPinned, Translator.FolderCustomization_SectionPinnedMoveDescription, vm.PinnedFolders, shared, true);
         var categories = _categories = AddSection(Translator.FolderCustomization_SectionCategories, Translator.FolderCustomization_SectionCategoriesDescription, vm.CategoryFolders, new WinoDragGroup(), false);
+        // Virtual folders sit between Pinned and More, where the folder list shows them; they reorder among themselves only.
+        var virtualFolders = AddSection(Translator.FolderCustomization_SectionVirtual, Translator.FolderCustomization_SectionVirtualDescription, vm.VirtualFolders, new WinoDragGroup(), false);
+        var create = Settings.Button(Translator.VirtualFolders_New, vm.NewVirtualFolder, suggested: true, icon: WinoIconGlyph.Add);
+        create.SetValign(Gtk.Align.Center);
+        WinoA11y.Rename(create, Translator.VirtualFolders_New);
+        var virtualHeader = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+        virtualFolders.Group.HeaderSuffix = null;
+        virtualHeader.Append(virtualFolders.Count);
+        virtualHeader.Append(create);
+        virtualFolders.Count.SetValign(Gtk.Align.Center);
+        virtualFolders.Group.HeaderSuffix = virtualHeader;
         var more = AddSection(Translator.FolderCustomization_SectionMore, Translator.FolderCustomization_SectionMoreDescription, vm.MoreFolders, shared, true);
         shared.CanDrop = static (_, _) => true;
         shared.Dropped = Dropped;
         categories.List.Group.Dropped = Dropped;
+        virtualFolders.List.Group.Dropped = Dropped;
         Settings.Visible(categories.Group.Root, vm, nameof(vm.IsGmailAccount), static s => s.IsGmailAccount);
 
         var footer = Page.AddGroup(null, null);
@@ -65,7 +76,7 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
         footer.Description = Translator.FolderCustomization_Footer;
         _content.Add(footer);
 
-        foreach (var section in (Section[])[pinned, categories, more])
+        foreach (var section in (Section[])[pinned, categories, virtualFolders, more])
         {
             var current = section;
             Settings.Collection(section.Items, () => Rebuild(current));
@@ -152,9 +163,10 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
 
     private FolderRow BuildRow(Section section, FolderCustomizationItemViewModel item)
     {
+        if (item.IsVirtual) return BuildVirtualRow(item);
         var rows = Settings.Child();
         var name = item.FolderName ?? string.Empty;
-        var row = WinoSettingsRows.Action(name, null, SpecialFolderGlyphs.GetGlyphOrFolder(item.Folder));
+        var row = WinoSettingsRows.Action(name, null, item.Glyph);
         row.SetTitleLines(1);
 
         var system = Tag(Translator.FolderCustomization_SystemTag);
@@ -216,6 +228,62 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
             RefreshCount(section);
         });
         return entry;
+    }
+
+    /// <summary>
+    /// A virtual folder (design board 7): its icon, name and query summary with the Virtual tag. In the Virtual folders
+    /// section it offers Edit, Hide in this account and the pin that shows it in this account's folder list; a row placed
+    /// in Pinned offers Move back. A row that does not apply here is dimmed with its reason.
+    /// </summary>
+    private FolderRow BuildVirtualRow(FolderCustomizationItemViewModel item)
+    {
+        var rows = Settings.Child();
+        var name = item.FolderName;
+        var row = WinoSettingsRows.Action(name, item.Summary);
+        row.SetTitleLines(1);
+        row.SetSubtitleLines(1);
+        row.AddPrefix(VirtualFolderPresentation.Icon(item.Glyph, item.TextColorHex));
+        VirtualFolderPresentation.ApplyTitle(row, name, item.TextColorHex, item.BackgroundColorHex, item.Summary);
+
+        WinoSettingsRows.Suffix(row, Tag(item.HasStateTag ? item.StateTag : Translator.VirtualFolderList_Tag));
+        if (item.IsDimmed) row.AddCssClass("dim-label");
+
+        if (item.CanEditVirtualFolder)
+        {
+            var edit = WinoSettingsRows.Suffix(row, WinoSettingsRows.GlyphButton(WinoIconGlyph.Edit, item.EditAutomationName));
+            edit.SetTooltipText(Translator.VirtualFolderList_EditButton);
+            rows.Own(GtkSignals.OnClicked(edit, () => ViewModel.EditVirtualFolder(item)));
+        }
+
+        if (item.HasVirtualBlockActions || item.IsPlacedRow)
+        {
+            var action = item.IsHidden ? Translator.FolderCustomization_Show : Translator.FolderOperation_HideVirtualFolderInAccount;
+            var hide = WinoSettingsRows.Suffix(row, WinoIcons.ToggleButton(WinoIconGlyph.EyeOff, $"{action}: {name}"));
+            hide.SetValign(Gtk.Align.Center);
+            hide.SetActive(item.IsHidden);
+            hide.SetTooltipText(action);
+            rows.Own(GtkSignals.OnToggled(hide, () =>
+            {
+                if (hide.GetActive() != item.IsHidden) Observe(ViewModel.ToggleHiddenAsync(item));
+            }));
+            if (item.IsHidden) row.AddCssClass("dim-label");
+        }
+
+        if (item.HasVirtualBlockActions)
+        {
+            var pin = WinoSettingsRows.Suffix(row, WinoSettingsRows.GlyphButton(WinoIconGlyph.Pin, $"{Translator.FolderOperation_ShowVirtualFolderInAccountList}: {name}"));
+            pin.SetTooltipText(Translator.FolderOperation_ShowVirtualFolderInAccountList);
+            rows.Own(GtkSignals.OnClicked(pin, () => Observe(ViewModel.ShowInAccountListAsync(item))));
+        }
+        else if (item.IsPlacedRow)
+        {
+            var back = WinoSettingsRows.Suffix(row, rows.Button(Translator.FolderOperation_MoveVirtualFolderBack, () => Observe(ViewModel.MoveBackAsync(item))));
+            back.SetValign(Gtk.Align.Center);
+            WinoA11y.Rename(back, $"{Translator.FolderOperation_MoveVirtualFolderBack}: {name}");
+        }
+
+        WinoA11y.Rename(row, item.HasStateTag ? $"{name}, {item.StateTag}" : $"{name}, {Translator.VirtualFolderList_Tag}");
+        return new FolderRow(rows.Scope, new WinoDragRow(row, name));
     }
 
     /// <summary>The name on its color chip when the folder has a color (the sidebar's <c>WinoShellRow</c> markup).</summary>

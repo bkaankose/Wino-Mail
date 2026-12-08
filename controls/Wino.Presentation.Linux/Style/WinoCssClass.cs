@@ -56,6 +56,7 @@ public static class WinoCssClass
     public const string SidebarList = "wino-sidebar-list";
     public const string SidebarPill = "wino-sidebar-pill";
     public const string RowPlain = "wino-row-plain";
+    public const string RowSeparated = "wino-row-separated";
     public const string ShellRow = "wino-shell-row";
     public const string ShellRowNew = "wino-shell-row-new";
     public const string ShellRowHeader = "wino-shell-row-header";

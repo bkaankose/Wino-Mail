@@ -15,5 +15,17 @@ public partial class WinoFontIcon : FontIcon
     [GeneratedDependencyProperty(DefaultValue = WinoIconGlyph.None)]
     public partial WinoIconGlyph Icon { get; set; }
 
+    /// <summary>A hex color for the glyph. Empty leaves the foreground to the host, so it keeps its theme and states.</summary>
+    [GeneratedDependencyProperty(DefaultValue = "")]
+    public partial string ColorHex { get; set; }
+
     partial void OnIconChanged(WinoIconGlyph newValue) => Glyph = WinoIconGlyphs.GetGlyph(newValue);
+
+    partial void OnColorHexChanged(string newValue)
+    {
+        if (string.IsNullOrWhiteSpace(newValue))
+            ClearValue(ForegroundProperty);
+        else
+            Foreground = Helpers.XamlHelpers.GetSolidColorBrushFromHex(newValue);
+    }
 }

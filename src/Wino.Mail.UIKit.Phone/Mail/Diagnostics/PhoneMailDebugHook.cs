@@ -15,9 +15,20 @@ internal sealed class PhoneMailDebugHook(IServiceProvider services) : IApplicati
     public Task ServicesReadyAsync()
     {
         UIKitDebugBridge.Register("mailboxes", _ => Task.FromResult(Describe()));
+        // mailboxes-tap N: taps Mailboxes row N; foldernav one|tree: the Personalization Folder navigation choice.
+        UIKitDebugBridge.Register("mailboxes-tap", args => Task.FromResult(Shell?.DebugTapMailboxRow(args.Length > 0 && int.TryParse(args[0], out var row) ? row : -1) ?? "no shell"));
+        UIKitDebugBridge.Register("foldernav", args =>
+        {
+            var preferences = services.GetRequiredService<Wino.Core.Domain.Interfaces.IPreferencesService>();
+            if (args.Length > 0)
+                preferences.MailFolderNavigationStyle = args[0] == "tree" ? Wino.Core.Domain.Enums.MailFolderNavigationStyle.Tree : Wino.Core.Domain.Enums.MailFolderNavigationStyle.OneAccount;
+            return Task.FromResult(preferences.MailFolderNavigationStyle.ToString());
+        });
         UIKitDebugBridge.Register("openfolder", args => Task.FromResult(OpenFolder(string.Join(' ', args))));
         // foldermenu NAME: the long-press menu of a Mailboxes row; foldermenu-run OPERATION NAME runs one of its actions.
         UIKitDebugBridge.Register("foldermenu", args => Task.FromResult(Shell?.DebugFolderMenu(string.Join(' ', args)) ?? "no shell"));
+        // foldermenu-show NAME: shows that menu on screen (for a screenshot); foldermenu-show with no name closes it.
+        UIKitDebugBridge.Register("foldermenu-show", args => Task.FromResult(Shell?.DebugFolderMenuShow(string.Join(' ', args)) ?? "no shell"));
         UIKitDebugBridge.Register("foldermenu-run", args => Task.FromResult(args.Length < 2 ? "usage: foldermenu-run OPERATION NAME"
             : Shell?.DebugFolderMenuRun(string.Join(' ', args[1..]), args[0]) ?? "no shell"));
         UIKitDebugBridge.Register("drawer", args => Task.FromResult(Shell?.DebugDrawer(args.Length > 0 ? args[0] : null) ?? "no shell"));

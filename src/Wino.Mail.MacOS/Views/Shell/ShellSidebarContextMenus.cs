@@ -89,7 +89,7 @@ internal static class ShellSidebarContextMenus
 
     private static IReadOnlyList<NSMenuItem> BuiltInItems(ShellSidebarMenuTarget target, ShellSidebarMenuContext context) => target.Item switch
     {
-        FolderMenuItem or MergedAccountFolderMenuItem when target.Item is IBaseFolderMenuItem { IsSelectable: true } folder => FolderItems(folder, context),
+        FolderMenuItem or MergedAccountFolderMenuItem or VirtualFolderMenuItem when target.Item is IBaseFolderMenuItem { IsSelectable: true } folder => FolderItems(folder, context),
         FolderMenuItem folder when SharedMailboxContainer(folder) is not null => FolderItems(folder, context),
         ContactFilterViewModel { HasAccountIcon: false } list => ContactListItems(list, context),
         ContactCategoriesExpanderMenuItem { NewCategoryRequested: { } newCategory } =>

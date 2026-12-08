@@ -309,6 +309,7 @@ public sealed partial class MailListPageViewController
     private void BindBars()
     {
         BindAutomaticRepliesBar();
+        BindVirtualFolder();
         Bind(nameof(ViewModel.ActionItems), vm => vm.ActionItems, _ => UpdateActionBar());
         Bind(nameof(ViewModel.ActiveFolder), vm => vm.ActiveFolder, _ => { UpdateSyncBar(); UpdateOtherInboxLink(); });
         Bind(nameof(ViewModel.IsSynchronizationDisabledNoticeVisible), vm => vm.IsSynchronizationDisabledNoticeVisible, _ => UpdateSyncBar());

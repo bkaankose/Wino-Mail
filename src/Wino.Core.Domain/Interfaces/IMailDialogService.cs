@@ -141,6 +141,13 @@ public interface IMailDialogService : IDialogServiceBase
     Task<IMailItemFolder?> PickFolderAsync(Guid accountId, PickFolderReason reason, IFolderService folderService);
 
     /// <summary>
+    /// Like <see cref="PickFolderAsync(Guid, PickFolderReason, IFolderService)"/>, with a dialog title that names what is
+    /// being picked, such as the account when several accounts are asked in turn. Heads without one use the plain picker.
+    /// </summary>
+    Task<IMailItemFolder?> PickFolderAsync(Guid accountId, PickFolderReason reason, IFolderService folderService, string title)
+        => PickFolderAsync(accountId, reason, folderService);
+
+    /// <summary>
     /// Presents a dialog to the user for signature creation/modification.
     /// </summary>
     /// <returns>Signature information. Null if canceled.</returns>
@@ -245,4 +252,8 @@ public interface IMailDialogService : IDialogServiceBase
     /// <returns>The picked option's <see cref="ColorPickerOption.ColorHex"/>, a reset, or a cancellation.</returns>
     Task<ColorPickerResult> ShowColorPickerDialogAsync(string title, IReadOnlyList<ColorPickerOption> colors, string? selectedColorHex)
         => Task.FromResult(ColorPickerResult.Cancelled);
+
+    /// <summary>Edits the icon and colors of a virtual folder, previewed with <paramref name="previewName"/>. Null when the user cancels or the head has no dialog.</summary>
+    Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
+        => Task.FromResult<VirtualFolderAppearance?>(null);
 }

@@ -225,7 +225,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountHubPage.xaml`
 
 ### Account groups
-- **What:** Group several accounts under one name, icon and color. With "Combine folders" on, the group becomes one inbox whose Inbox, Sent, Drafts and other common folders are merged (this used to be called linked inboxes).
+- **What:** Group several accounts under one name, icon and color. With "Combine folders" on, the group becomes one inbox whose Inbox, Sent, Drafts and other common folders are merged (this used to be called linked inboxes). Icons include Billing, Bank, Shipping, Newsletter, Code, Flag, Attachment, Calendar, Chat and Alerts besides the earlier ones.
 - **Where:** All platforms: Settings > Manage Accounts > "Create account group", or select a group > "Edit account group". Android picks the icon on its own page, colors are discs, and it reorders group members with Move up and Move down.
 - **Needs:** At least 2 accounts.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountGroupDetailsPage.xaml`, `src/Wino.Mail.ViewModels/MenuItems/AccountGroupMenuItem.cs`
@@ -260,11 +260,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/MailPreferencesPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
 
 ### Folders
-- **What:** The account's folders in the navigation pane. Right-click (or long-press) a folder for: "Pin" / "Unpin", "Rename", "Delete", "Create sub folder", "Empty this folder", "Mark all as read", and "Don't sync this folder".
+- **What:** The account's folders in the navigation pane. With Personalization > "Folder navigation" set to "All accounts as a tree", every account (and every account group) expands to show its folders in one list; a click on an account only expands or collapses it, and the expanded accounts are remembered on this device. Right-click (or long-press) a folder for: "Pin" / "Unpin", "Rename", "Delete", "Create sub folder", "Empty this folder", "Mark all as read", and "Don't sync this folder".
 - **Where:**
   - Windows, macOS, Linux: right-click a folder in the navigation pane.
   - Windows: Shift+F10 or the Menu key on the focused folder. The menu lists only the operations available for that folder.
-  - iPhone, iPad: the folder menu in the drawer.
+  - iPhone, iPad: the folder menu in the drawer (Mailboxes). In the tree a tap on an account expands or collapses it.
   - Android: long-press in the drawer (unverified which items show).
 - **Needs:** Renaming and deleting work only on folders that are not system folders.
 - **Code:** `src/Wino.Services/ContextMenuItemService.cs`, `src/Wino.Mail.ViewModels/MenuItems/FolderMenuItem.cs`
@@ -284,6 +284,25 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Gmail shows its category tabs as "Categories".
   - Folder color: on Windows, macOS and Linux the "Folder color" button on a folder in "Customize folder list", on iPhone and iPad press and hold a folder in "Folder list" > "Folder color", on Android the palette button on a folder in "Customize folder list". It opens a grid of colors with "Reset" and "Cancel"; the color is kept on this device and drawn behind the folder name in that list and in the folder list (sidebar, Mailboxes drawer, navigation drawer or folder pane). Gmail labels and shared mailbox levels can't get one; Gmail labels keep the colors set on the server.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/FolderCustomizationPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
+
+### Virtual folders
+- **What:** A virtual folder shows mail from the folders you choose that matches your conditions. Nothing is moved or copied, and nothing changes on the server. Every platform.
+  - Sources: "All accounts" or chosen accounts (a wrapping set of account tiles with avatar, name and address, "All accounts" first), and the Inbox, Sent, Archive, "All folders", "Folders named…" (exact name, upper and lower case ignored, optionally with subfolders; a "?" button lists the folders found) or "Pick folders…". "Include Junk, Deleted and Drafts" is off by default.
+  - Conditions: "Match" "All conditions" or "Any condition", with the mail filter fields plus unread, flagged, received (Today, Last 7, 30 or 90 days, This year) and recipients. No conditions shows all mail in the sources.
+  - "Start from" offers All inboxes, All unread, Flagged everywhere, From a person, Combine folders by name and Recent attachments.
+  - "Icon and colors" picks one of the account group icons and an optional text and background color, each with its own "Reset".
+  - In the folder list virtual folders sit above More (one account at a time) or above the accounts (tree), in one shared order. Right-click one for Edit, Move up, Move down, "Show in this account's folder list", "Move back" and "Hide in this account". Mail cannot be dropped on a virtual folder.
+  - Opening one lists its mail like any folder, with no strip above it. Rows carry their account and real folder. Synchronize syncs the source folders. Search looks only in its results on this device. A message that stops matching stays until you leave the folder. A deleted or renamed picked folder shows "A source folder is missing.".
+  - The unread count on a virtual folder never counts toward the taskbar badge, tiles or notifications.
+- **Where:**
+  - Windows: Settings > Mail > "Virtual folders" (list, reorder, "New virtual folder"); (account) > Mail > "Folders and organization" > "Customize folder list" has a "Virtual folders" section between Pinned and More, where the pin places a folder in that account's list. Every row there also has Move up and Move down, and Alt+Up and Alt+Down move the focused row.
+  - macOS: Settings > Mail > "Virtual folders" (list with Move up and Move down, "New virtual folder"); (account) > "Customize folder list" has the same "Virtual folders" section, and every row there has Move up and Move down. Right-click a virtual folder in the sidebar for its actions.
+  - Linux: Settings > Mail > "Virtual folders" (list with drag, Move up, Move down, Edit and Delete, "New virtual folder"); (account) > Mail > "Folders and organization" > "Customize folder list" has the "Virtual folders" section between Pinned and More, with the same row actions as on Windows. Right-click a virtual folder in the sidebar for its menu.
+  - Android: Settings > Mail > "Virtual folders" (list with Move up, Move down, Edit and Delete; "New virtual folder" in the app bar); (account) > Mail > "Folder list" has the "Virtual folders" section between Pinned and More, and every row's reorder button offers Move up and Move down. Long-press a virtual folder in the drawer for its actions.
+  - iPhone, iPad: Settings > Mail > "Virtual folders" ("+" or "New virtual folder"; tap a folder to edit it, press and hold for Move up, Move down, Edit and Delete, Edit to drag). The editor's "Which folders match" row lists what "Folders named…" finds. In Mailboxes press and hold a virtual folder for its menu. Account details > Mail > Folders > "Folder list" has a "Virtual folders" section between Pinned and More; press and hold a row for Move up, Move down, "Show in this account's folder list", "Move back", "Hide in this account" and "Edit virtual folder" (every real folder row also has Move up and Move down).
+- **Needs:** Only mail already synchronized to this device is searched.
+- **Code:** `src/Wino.Services/VirtualFolderService.cs`, `src/Wino.Core.Domain/Presentation/VirtualFolderConditions.cs`, `src/Wino.Mail.ViewModels/VirtualFolderEditorPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/VirtualFoldersPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/VirtualFolderEditorPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/VirtualFoldersPage.cs`, `src/Wino.Mail.Linux/Views/Settings/VirtualFolderEditorPage.cs`, `src/Wino.Mail.Linux/Views/Mail/MailListView.VirtualFolders.cs`, `src/Wino.Mail.Android/Views/Settings/GeneralAndMail/VirtualFolderEditorPageFragment.cs`
+
 
 ### Message list
 - **What:** The list of conversations in a folder. You can:
@@ -1090,7 +1109,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Icon style" (colorful or monochrome).
   - "App switcher style".
   - "Window Backdrop" (Windows).
-  - "Compact account menu".
+  - "Folder navigation": "One account at a time" (the default) or "All accounts as a tree". Windows and macOS (an expandable card holding the choice and "Compact account menu"), Linux (two choice cards above "Compact account menu"), Android (a "Folder navigation" row opening the two choices and "Compact account menu"), iPhone and iPad (a choice row directly above it).
+  - "Compact account menu": account rows show only the name, in both folder navigation layouts. It sits with the Folder navigation choice on every platform.
   - "Hide Wino account button in title bar" (Windows).
 - **Where:** All platforms: Settings > General > Personalization. Backdrop and the title bar button are Windows only.
 - **Needs:** Nothing.

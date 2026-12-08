@@ -19,5 +19,14 @@ public enum AccountGroupIcon
     Tag = 11,
     Folder = 12,
     Mail = 13,
-    Lightbulb = 14
+    Lightbulb = 14,
+    Receipt = 15,
+    Bank = 16,
+    Package = 17,
+    Newsletter = 18,
+    Code = 19,
+    Flag = 20,
+    Attachment = 21,
+    Calendar = 22,
+    Bell = 24
 }

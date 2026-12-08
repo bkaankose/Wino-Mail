@@ -1210,6 +1210,14 @@
     "CalendarAdd": {
       "material": "calendar_add_on",
       "framework7": "calendar_badge_plus"
+    },
+    "Bank": {
+      "material": "account_balance",
+      "framework7": "building_columns"
+    },
+    "Code": {
+      "material": "code",
+      "framework7": "chevron_left_slash_chevron_right"
     }
   }
 }

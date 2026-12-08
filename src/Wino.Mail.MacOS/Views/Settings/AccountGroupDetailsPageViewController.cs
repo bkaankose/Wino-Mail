@@ -269,7 +269,7 @@ public sealed class AccountGroupDetailsPageViewController(AccountGroupDetailsPag
     }
 
     /// <summary>A wrapping grid of 40pt choice tiles with single selection (the Windows GridView of the color and icon cards).</summary>
-    private sealed class ChoiceGrid : NSView
+    internal sealed class ChoiceGrid : NSView
     {
         private const double TileSize = 40;
         private const double Spacing = 6;
@@ -334,7 +334,7 @@ public sealed class AccountGroupDetailsPageViewController(AccountGroupDetailsPag
         }
     }
 
-    private sealed class ChoiceTile : WinoPressableView
+    internal sealed class ChoiceTile : WinoPressableView
     {
         private readonly Action _selected;
         private bool _isSelected;

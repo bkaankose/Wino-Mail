@@ -47,7 +47,7 @@ public sealed class MailboxesViewController : UIViewController
     {
         _shell = shell;
         _services = services;
-        _rows = new MailboxesRows(services.GetService<IPictureStorageService>());
+        _rows = new MailboxesRows(services.GetService<IPictureStorageService>(), services.GetService<IPreferencesService>());
         Title = Translator.IOS_MailboxesTitle;
         NavigationItem.LargeTitleDisplayMode = UINavigationItemLargeTitleDisplayMode.Never;
     }
@@ -136,6 +136,12 @@ public sealed class MailboxesViewController : UIViewController
     private void RowInvoked(IMenuItem item)
     {
         if (!ShellMenuItemRules.IsInteractive(item) || !ShellMenuItemRules.IsEnabled(item)) return;
+        // In the folder tree an account row only expands or collapses its folders (the shared shell does the same).
+        if (MailboxesRows.IsTreeAccount(item))
+        {
+            item.IsExpanded = !item.IsExpanded;
+            return;
+        }
         // The folder already listed (or the loaded account, whose Inbox is listed): close the drawer over the retained
         // list instead of reloading it, like Mail on iPhone. The shared shell would treat the tap as a no-op.
         if ((ReferenceEquals(item, _shell.SelectedMenuItem) || IsListedInbox(item)) && _shell.ShowRetainedMailContent()) return;
@@ -213,7 +219,7 @@ public sealed class MailboxesViewController : UIViewController
         {
             // The shared ViewModel offers actions for selectable folders and for the node of a shared mailbox (which is
             // not selectable), and none for anything else.
-            case IBaseFolderMenuItem folder when item is FolderMenuItem or MergedAccountFolderMenuItem && mail is not null:
+            case IBaseFolderMenuItem folder when item is FolderMenuItem or MergedAccountFolderMenuItem or VirtualFolderMenuItem && mail is not null:
                 var isSharedMailboxNode = folder.HandlingFolders?.FirstOrDefault()?.IsSharedMailboxContainer == true;
                 var group = new List<UIMenuElement>();
                 foreach (var action in mail.GetFolderContextMenuActions(folder) ?? [])
@@ -272,7 +278,10 @@ public sealed class MailboxesViewController : UIViewController
     internal string DebugDescribe()
         => string.Join(" | ", _rows.Rows.Select(row => new string('>', row.Depth) + row.Item switch
         {
+            AccountMenuItem { IsTreeNode: true } tree => $"[account] {tree.AccountName} unread={tree.UnreadItemCount}{(tree.IsExpanded ? " (-)" : " (+)")}{(tree.IsSelected ? " *" : string.Empty)}",
             IAccountMenuItem account => $"[account] {account.HoldingAccounts.FirstOrDefault()?.Name} unread={account.UnreadItemCount}",
+            VirtualFolderMenuItem virtualFolder => $"[virtual] {virtualFolder.FolderName} unread={virtualFolder.UnreadItemCount}",
+            SeperatorItem => "----",
             IBaseFolderMenuItem folder => $"{folder.FolderName} unread={folder.UnreadItemCount}{(MailboxesRows.HasChildren(folder) ? folder.IsExpanded ? " (-)" : " (+)" : string.Empty)}",
             _ => row.Item.GetType().Name
         }));
@@ -283,6 +292,38 @@ public sealed class MailboxesViewController : UIViewController
         var row = _rows.Rows.FirstOrDefault(entry => entry.Item is IBaseFolderMenuItem folder && string.Equals(folder.FolderName, name, StringComparison.OrdinalIgnoreCase));
         if (row.Item is null) return "no folder " + name;
         return BuildMenu(row.Item) is { } menu ? DescribeMenu(menu) : "no menu";
+    }
+
+    private UIButton? _debugMenuButton;
+
+    /// <summary>Shows the named row's long-press menu on screen (a menu button over the row; a screenshot cannot long-press).</summary>
+    internal string DebugShowMenu(string name)
+    {
+        // An empty name closes the menu shown last.
+        if (string.IsNullOrEmpty(name))
+        {
+            _debugMenuButton?.ContextMenuInteraction?.DismissMenu();
+            _debugMenuButton?.RemoveFromSuperview();
+            _debugMenuButton = null;
+            return "closed";
+        }
+        int index = _rows.Rows.ToList().FindIndex(entry => entry.Item is IBaseFolderMenuItem folder && string.Equals(folder.FolderName, name, StringComparison.OrdinalIgnoreCase));
+        if (index < 0) return "no folder " + name;
+        if (BuildMenu(_rows.Rows[index].Item) is not { } menu) return "no menu";
+        if (!OperatingSystem.IsIOSVersionAtLeast(17, 4)) return "needs iOS 17.4";
+        var indexPath = NSIndexPath.FromRowSection(index, 0);
+        _table.ScrollToRow(indexPath, UITableViewScrollPosition.None, false);
+        _table.LayoutIfNeeded();
+        _debugMenuButton?.RemoveFromSuperview();
+        _debugMenuButton = new UIButton(UIButtonType.Custom)
+        {
+            Frame = _table.ConvertRectToView(_table.RectForRowAtIndexPath(indexPath), View),
+            Menu = menu,
+            ShowsMenuAsPrimaryAction = true
+        };
+        View!.AddSubview(_debugMenuButton);
+        _debugMenuButton.PerformPrimaryAction();
+        return "shown " + DescribeMenu(menu);
     }
 
     private static string DescribeMenu(UIMenuElement element) => element switch
@@ -303,6 +344,15 @@ public sealed class MailboxesViewController : UIViewController
             string.Equals(entry.Operation.ToString(), title, StringComparison.OrdinalIgnoreCase));
         if (action is null) return "no action " + title;
         _ = RunAsync(() => mail.PerformFolderOperationAsync(action.Operation, target));
+        return "ok";
+    }
+
+    /// <summary>Taps the Mailboxes row at <paramref name="row"/> (0-based, as <c>mailboxes</c> lists them).</summary>
+    internal string DebugTapRow(int row)
+    {
+        if (row < 0 || row >= _rows.Rows.Count) return $"only {_rows.Rows.Count} rows";
+        if (!(_rows.WillSelectRow(_table, NSIndexPath.FromRowSection(row, 0)) is { })) return "row not selectable";
+        RowInvoked(_rows.Rows[row].Item);
         return "ok";
     }
 

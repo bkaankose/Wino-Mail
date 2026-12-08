@@ -40,6 +40,8 @@ public sealed class WinoSettingsGroup
 
     public int Count => _rows.Count;
 
+    public IReadOnlyList<Gtk.Widget> Rows => _rows;
+
     public bool HidesWhenEmpty
     {
         get => _hidesWhenEmpty;

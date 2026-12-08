@@ -181,7 +181,10 @@ public sealed partial class MailListFragment : WinoFragment<MailListPageViewMode
     /// <summary>Pull to refresh: the shell's synchronization (the Windows title-bar Sync command), the only way to synchronize.</summary>
     private void Synchronize()
     {
-        if (_shell is { } shell) _ = shell.SynchronizeAsync();
+        // A virtual folder synchronizes the folders it draws from, in each of their accounts (MailListPageViewModel).
+        if (ViewModel is { IsVirtualFolderView: true } virtualView && virtualView.SyncFolderCommand.CanExecute(null))
+            virtualView.SyncFolderCommand.Execute(null);
+        else if (_shell is { } shell) _ = shell.SynchronizeAsync();
         else if (ViewModel?.SyncFolderCommand.CanExecute(null) == true) ViewModel.SyncFolderCommand.Execute(null);
     }
 

@@ -73,6 +73,7 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
     {
         _scopeBar.Hidden = !IsSearchActive;
         if (_scopeBar.Hidden) return;
+        _scopeBar.ShowsReachAndScope = ViewModel.IsSearchScopeSelectable;
         _scopeBar.Status = ViewModel.IsInSearchMode
             ? $"{(ViewModel.AreSearchResultsOnline ? Translator.SettingsAppPreferences_SearchMode_Online : Translator.SettingsAppPreferences_SearchMode_Local)} · {ViewModel.MailCollection.Count}"
             : string.Empty;
@@ -146,7 +147,7 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
         if (_released || anchor.Window is null) return;
         CloseSearchFilters();
         ViewModel.SearchFilterEditor.Load(ViewModel.SearchScope, _searchText, ViewModel.SearchFilters ?? MailSearchFilters.Empty, !_scopeBar.IsOnline);
-        var popover = new MailListSearchFilterPopover(ViewModel.SearchFilterEditor, () => Observe(ApplySearchFiltersAsync()));
+        var popover = new MailListSearchFilterPopover(ViewModel.SearchFilterEditor, () => Observe(ApplySearchFiltersAsync()), ViewModel.IsSearchScopeSelectable);
         // Released once it closes, outside the popover's own close callback.
         popover.Closed += (_, _) => NSApplication.SharedApplication.BeginInvokeOnMainThread(() =>
         {
@@ -198,7 +199,7 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
     private async Task RunMailSearchAsync(string query)
     {
         bool online = false;
-        await Dispatcher.ExecuteOnUIThread(() => online = _scopeBar.IsOnline);
+        await Dispatcher.ExecuteOnUIThread(() => online = _scopeBar.IsOnline && ViewModel.IsSearchScopeSelectable);
         if (_released) return;
         await ViewModel.SearchAsync(query, online, _searchCancellation.Token);
         OnUI(UpdateScopeBar);

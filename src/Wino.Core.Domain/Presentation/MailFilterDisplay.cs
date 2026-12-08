@@ -31,6 +31,10 @@ public static class MailFilterDisplay
         MailFilterConditionField.PreviewText => WinoIconGlyph.TextDescription,
         MailFilterConditionField.HasAttachments => WinoIconGlyph.Attachment,
         MailFilterConditionField.Importance => WinoIconGlyph.Important,
+        MailFilterConditionField.Recipient => WinoIconGlyph.People,
+        MailFilterConditionField.IsUnread => WinoIconGlyph.MarkUnread,
+        MailFilterConditionField.IsFlagged => WinoIconGlyph.Flag,
+        MailFilterConditionField.Received => WinoIconGlyph.Calendar,
         _ => WinoIconGlyph.Filter,
     };
 
@@ -73,6 +77,10 @@ public static class MailFilterDisplay
         MailFilterConditionField.PreviewText => Translator.MailFilterField_PreviewText,
         MailFilterConditionField.HasAttachments => Translator.MailFilterField_HasAttachments,
         MailFilterConditionField.Importance => Translator.MailFilterField_Importance,
+        MailFilterConditionField.Recipient => Translator.MailFilterField_Recipient,
+        MailFilterConditionField.IsUnread => Translator.MailFilterField_IsUnread,
+        MailFilterConditionField.IsFlagged => Translator.MailFilterField_IsFlagged,
+        MailFilterConditionField.Received => Translator.MailFilterField_Received,
         _ => field.ToString()
     };
 
@@ -144,7 +152,9 @@ public static class MailFilterDisplay
 
         return condition.Field switch
         {
-            MailFilterConditionField.HasAttachments when bool.TryParse(value, out var flag) => flag ? Translator.Buttons_Yes : Translator.Buttons_No,
+            MailFilterConditionField.HasAttachments or MailFilterConditionField.IsUnread or MailFilterConditionField.IsFlagged
+                when bool.TryParse(value, out var flag) => flag ? Translator.Buttons_Yes : Translator.Buttons_No,
+            MailFilterConditionField.Received => VirtualFolderConditions.GetPeriodName(value),
             MailFilterConditionField.Importance when Enum.TryParse<MailImportance>(value, true, out var importance) => importance switch
             {
                 MailImportance.Low => Translator.MailFilterImportance_Low,

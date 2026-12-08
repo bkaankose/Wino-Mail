@@ -12,6 +12,8 @@ public static partial class MacViewModelRegistration
         services.AddTransient<MailFiltersPageViewController>();
         services.AddTransient<MailFilterEditorPageViewController>();
         services.AddTransient<AutomaticRepliesPageViewController>();
+        services.AddTransient<VirtualFoldersPageViewController>();
+        services.AddTransient<VirtualFolderEditorPageViewController>();
 #if DEBUG
         MailFiltersDebug.Register();
 #endif
