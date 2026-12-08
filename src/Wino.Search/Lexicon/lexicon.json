@@ -2,7 +2,7 @@
   "comment": "Query words for Advanced Search, normalized (lower case, no diacritics, Turkish ı/İ as i). A word ending in * matches any word that starts with it. Add a language by adding its words to each list; nothing else changes.",
   "languages": [ "en", "tr" ],
   "stopWords": [
-    "a", "an", "the", "to", "from", "by", "for", "cc", "sender", "recipient", "sent", "and", "or", "of", "with", "about", "on", "in", "at", "mail", "mails", "email", "emails", "message", "messages", "me", "my", "show", "find", "all", "any", "some", "that", "which", "is", "was",
+    "a", "an", "the", "to", "from", "by", "for", "cc", "sender", "recipient", "sent", "and", "or", "of", "with", "about", "on", "in", "at", "mail", "mails", "email", "emails", "message", "messages", "me", "my", "show", "find", "all", "any", "some", "that", "which", "is", "was", "has", "have", "having", "contains", "containing", "including",
     "kime", "kimden", "gonderen", "alici", "ve", "veya", "ile", "ilgili", "hakkinda", "mesaj", "mesajlar", "mesajlari", "eposta", "e-posta", "postasi", "maili", "mailler", "mailleri", "bul", "goster", "tum", "butun", "bir", "olan", "icin", "gelen", "giden", "gonderilen", "da", "de"
   ],
   "roles": {

@@ -478,7 +478,9 @@ public sealed class QueryParser(QueryLexicon lexicon)
         List<Token> tokens, int first, int count, string typed, ResolvedPerson? resolved = null)
     {
         resolved ??= people?.Resolve(words, includeAddressWords);
-        var label = resolved?.Label is { Length: > 0 } l ? l : typed;
+        var label = resolved?.Label is { Length: > 0 } l ? l
+            : typed.Contains('@') ? typed
+            : CultureInfo.CurrentCulture.TextInfo.ToTitleCase(typed);
         var kind = role switch
         {
             PersonRole.From => AdvancedSearchChipKind.From,
