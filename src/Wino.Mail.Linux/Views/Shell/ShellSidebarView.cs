@@ -741,7 +741,7 @@ internal sealed partial class ShellSidebarView : IDisposable
             case IAccountNavigationMenuItem account when ShellMenuItemRules.IsAccountRow(account):
                 extras = extras with
                 {
-                    // The tree always draws compact account rows.
+                    // Account rows of both layouts follow "Compact account menu": name only, or name and address.
                     CompactAccount = _viewModel.PreferencesService.IsCompactAccountMenuItemEnabled,
                     UsesAccountIcon = true,
                     Tooltip = account.AccountAddress

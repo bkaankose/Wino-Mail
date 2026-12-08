@@ -120,15 +120,18 @@ internal sealed class PersonalizationPage : SettingsPageView<PersonalizationPage
                 {
                     if (v >= 0 && v < vm.IconStyles.Count) s.IconStyle = vm.IconStyles[v].IconStyle;
                 }));
-        BuildFolderNavigation(p);
+        BuildFolderNavigation(p, compact);
         AddGroup(null,
-            compact,
             Settings.Switch(p, Translator.SettingsAppPreferences_HideWinoAccountButton_Title, Translator.SettingsAppPreferences_HideWinoAccountButton_Description, WinoIconGlyph.Person,
                 nameof(p.IsWinoAccountButtonHidden), static s => s.IsWinoAccountButtonHidden, static (s, v) => s.IsWinoAccountButtonHidden = v));
     }
 
-    /// <summary>Folder navigation (design board 3): one card per layout, a radio pair; the choice applies at once.</summary>
-    private void BuildFolderNavigation(IPreferencesService preferences)
+    /// <summary>
+    /// Folder navigation (design board 3): one card per layout, a radio pair; the choice applies at once. "Compact account
+    /// menu" sits in the same group below the cards (Windows: inside the Folder navigation card), because account rows of both
+    /// layouts follow it.
+    /// </summary>
+    private void BuildFolderNavigation(IPreferencesService preferences, Gtk.Widget compact)
     {
         var box = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);
         box.SetHomogeneous(true);
@@ -149,6 +152,14 @@ internal sealed class PersonalizationPage : SettingsPageView<PersonalizationPage
         var group = Page.AddGroup(Translator.SettingsFolderNavigation_Title, Translator.SettingsFolderNavigation_Description);
         group.HidesWhenEmpty = false;
         group.Root.Add(box);
+        // A preferences group puts its rows above other children, so the switch gets a boxed list of its own below the cards.
+        var list = Gtk.ListBox.New();
+        list.AddCssClass("boxed-list");
+        list.SetSelectionMode(Gtk.SelectionMode.None);
+        list.SetMarginTop(12);
+        WinoA11y.Label(list, Translator.SettingsCompactAccountMenuItem_Title);
+        list.Append(compact);
+        group.Root.Add(list);
     }
 
     protected override Task NavigateAsync(NavigationMode mode, object? parameter)
