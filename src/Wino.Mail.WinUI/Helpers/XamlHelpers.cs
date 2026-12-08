@@ -678,8 +678,11 @@ public static class XamlHelpers
         }
     }
 
-    public static string GetConversationFolderText(MailListRowKind kind, string? outsideViewedFolderName)
-        => Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationFolderLabel(kind, outsideViewedFolderName);
+    // In a virtual folder over several folders the account chip already names the row's folder ("Account · Folder").
+    public static string GetConversationFolderText(MailListRowKind kind, string? outsideViewedFolderName, string? virtualFolderLabel)
+        => string.IsNullOrEmpty(virtualFolderLabel)
+            ? Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationFolderLabel(kind, outsideViewedFolderName)
+            : string.Empty;
 
     public static string GetConversationChildDateText(MailListRowKind kind, MailListThread? thread, IMailListSourceItem? sourceItem)
         => Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationChildDateText(
