@@ -24,7 +24,7 @@ public class VirtualFolderService(IDatabaseService databaseService,
     public async Task<List<VirtualFolderDefinition>> GetAllAsync()
     {
         var folders = await Connection.QueryAsync<VirtualFolder>(
-            $"SELECT * FROM {nameof(VirtualFolder)} ORDER BY {nameof(VirtualFolder.Order)}, {nameof(VirtualFolder.Name)} COLLATE NOCASE")
+            $"SELECT * FROM {nameof(VirtualFolder)} ORDER BY [{nameof(VirtualFolder.Order)}], {nameof(VirtualFolder.Name)} COLLATE NOCASE")
             .ConfigureAwait(false);
 
         if (folders.Count == 0)
@@ -68,7 +68,7 @@ public class VirtualFolderService(IDatabaseService databaseService,
 
             if (!exists)
             {
-                folder.Order = connection.ExecuteScalar<int>($"SELECT COALESCE(MAX({nameof(VirtualFolder.Order)}), -1) FROM {nameof(VirtualFolder)}") + 1;
+                folder.Order = connection.ExecuteScalar<int>($"SELECT COALESCE(MAX([{nameof(VirtualFolder.Order)}]), -1) FROM {nameof(VirtualFolder)}") + 1;
                 connection.Insert(folder, typeof(VirtualFolder));
             }
             else
@@ -122,7 +122,7 @@ public class VirtualFolderService(IDatabaseService databaseService,
         {
             for (var index = 0; index < orderedIds.Count; index++)
             {
-                connection.Execute($"UPDATE {nameof(VirtualFolder)} SET {nameof(VirtualFolder.Order)} = ? WHERE {nameof(VirtualFolder.Id)} = ?", index, orderedIds[index]);
+                connection.Execute($"UPDATE {nameof(VirtualFolder)} SET [{nameof(VirtualFolder.Order)}] = ? WHERE {nameof(VirtualFolder.Id)} = ?", index, orderedIds[index]);
             }
         }).ConfigureAwait(false);
 
