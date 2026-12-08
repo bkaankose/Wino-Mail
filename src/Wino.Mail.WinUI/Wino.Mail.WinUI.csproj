@@ -207,6 +207,8 @@
     <Content Include="AppThemes\Rose.xaml" />
     <Content Include="AppThemes\Indigo.xaml" />
     <Content Include="Assets\WhatsNew\*.json" />
+    <!-- The macOS and Linux pictures ship only with those apps. -->
+    <Content Remove="Assets\WhatsNew\macos\**;Assets\WhatsNew\linux\**" />
     <Content Include="Assets\Intelligence\*.mp4" />
     <Content Include="Assets\AppEntries\Mail.svg" />
     <Content Include="Assets\AppEntries\ToDo.svg" />

@@ -501,7 +501,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Default font", "Font Family" and "Font Size".
   - "Dark mode for messages", with "How messages are darkened": "Adapt colors (recommended)" or "Invert everything".
   - "Hide earlier messages in replies" and "Fold each earlier message separately".
-  - Under "Writing": "Font for new messages", "Reply style", "Composer spellchecker", "Auto-correct", "Spellchecking language", "Suggest contacts when I type @" with "Add contact to", and "Keep formatting when pasting".
+  - Under "Writing": "Font for new messages", "Reply style", "Composer spellchecker", "Auto-correct", "Spellchecking language", "Suggest contacts when I type @" with "Add contact to" (not on Linux), and "Keep formatting when pasting".
   - "Check before sending".
 - **Where:**
   - All platforms: Settings > Mail > Rendering.
@@ -531,7 +531,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Importance".
   - "Request read receipt".
   - "Remind me" if nobody replies (see Follow-up reminder).
-  - @mentions ("People to mention").
+  - @mentions ("People to mention"): Windows and macOS; the Linux composer has none.
   - Recipient suggestions ("Don't suggest this address").
   - Find and replace.
   - Spell check.
@@ -1068,7 +1068,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.MacOS/AppDelegate.Dock.cs`, `src/Wino.Mail.UIKit/Infrastructure/UIKitQuickActionItems.cs`
 
 ### Updates and What's New
-- **What:** "What's New" shows the highlights of each version. Update options:
+- **What:** "What's New" shows the highlights of each version. Windows, macOS and Linux show each highlight with a picture of their own app and leave out a highlight their platform does not have; iPhone, iPad and Android show every highlight with the Windows picture. Update options:
   - Windows: an "Update available" bar with "Update and restart" (sideload builds); the Store updates Store installs.
   - macOS: "Check for Updates…" (DMG).
   - Linux: "Check for Updates…".
@@ -1076,7 +1076,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Settings > General > About > "What's New", on all platforms.
   - Linux: also the header "More" menu.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Misc/WhatsNewPage.xaml`, `src/Wino.Platform.Windows/Services/AppInstallerUpdater.cs`, `src/Wino.Mail.MacOS/AppDelegate.Updates.cs`
+- **Code:** `src/Wino.Services/WhatsNewService.cs` (platform filter and picture lookup), `src/Wino.Mail.WinUI/Assets/WhatsNew` (notes, Windows pictures, `macos/` and `linux/` pictures), `src/Wino.Mail.WinUI/Views/Misc/WhatsNewPage.xaml`, `src/Wino.Platform.Windows/Services/AppInstallerUpdater.cs`, `src/Wino.Mail.MacOS/AppDelegate.Updates.cs`
 
 ---
 

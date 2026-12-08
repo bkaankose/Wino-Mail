@@ -15,6 +15,9 @@ Commands:
                           texts into release-notes/.out/<x.y.z>; run it before the Store submission for store.txt.
                           -Draft pushes the tag and creates a draft release while the Store build is in review,
                           leaving the issues alone. A later publish turns the draft into the Latest release.
+                          -Update rewrites the text of a release that is already published, for example after
+                          its What's New pictures changed, and leaves its tag and issues alone. Its picture links
+                          point at -Ref (default HEAD), which must already be pushed.
 
 Run it from any directory, also from sibling repositories. Requires git, gh (signed in) and, for notes, claude.
 See docs/releases.md and release-notes/README.md.
@@ -32,6 +35,7 @@ param(
     [switch]$Force,
     [switch]$DryRun,
     [switch]$Draft,
+    [switch]$Update,
     [switch]$Yes
 )
 
@@ -333,8 +337,32 @@ function Format-Highlights {
     return $text.ToString().TrimEnd()
 }
 
+# The pictures of one feature. A feature that lists its platforms shows the Windows, macOS and Linux pictures side by
+# side, each under its platform name; one without the list (notes written before per-platform pictures) shows its
+# one picture. $ImageRef is the commit or tag the picture links point at.
+function Format-FeaturePictures {
+    param([object]$Feature, [string]$ImageRef)
+
+    $root = "https://raw.githubusercontent.com/$($script:Repository)/$ImageRef/src/Wino.Mail.WinUI/Assets/WhatsNew"
+    $title = [Net.WebUtility]::HtmlEncode([string]$Feature.title)
+    $animationProperty = $Feature.PSObject.Properties['animation']
+    $windowsFile = if ($animationProperty -and $animationProperty.Value) { [string]$animationProperty.Value } else { [string]$Feature.image }
+    $platformsProperty = $Feature.PSObject.Properties['platforms']
+    $listed = if ($platformsProperty -and $platformsProperty.Value) { @($platformsProperty.Value | ForEach-Object { [string]$_ }) } else { @() }
+    if (-not $listed.Count) { return "<img src=""$root/$windowsFile"" width=""560"" alt=""$title"">" }
+
+    $names = [ordered]@{ windows = 'Windows'; macos = 'macOS'; linux = 'Linux' }
+    $shown = @($names.Keys | Where-Object { $_ -in $listed })
+    $headers = ($shown | ForEach-Object { "<th>$($names[$_])</th>" }) -join ''
+    $cells = ($shown | ForEach-Object {
+        $src = if ($_ -eq 'windows') { "$root/$windowsFile" } else { "$root/$_/$($Feature.image)" }
+        "<td><a href=""$src""><img src=""$src"" alt=""$title on $($names[$_])""></a></td>"
+    }) -join ''
+    return "<table><tr>$headers</tr><tr>$cells</tr></table>"
+}
+
 function Get-ReleaseBody {
-    param([object]$Notes, [string]$Version, [string]$Tag)
+    param([object]$Notes, [string]$Version, [string]$Tag, [string]$ImageRef = $Tag)
 
     $body = [Text.StringBuilder]::new()
     [void]$body.AppendLine("# Wino Mail $Version").AppendLine()
@@ -352,13 +380,10 @@ function Get-ReleaseBody {
         $whatsNew = Join-Path $script:WhatsNewFolder "$Version.json"
         if ($name -eq 'Highlights' -and (Test-Path -LiteralPath $whatsNew)) {
             $pictures = @(foreach ($feature in @((Get-Content -LiteralPath $whatsNew -Raw | ConvertFrom-Json).features)) {
-                $animationProperty = $feature.PSObject.Properties['animation']
-                $file = if ($animationProperty -and $animationProperty.Value) { [string]$animationProperty.Value } else { [string]$feature.image }
-                $src = "https://raw.githubusercontent.com/$($script:Repository)/$Tag/src/Wino.Mail.WinUI/Assets/WhatsNew/$file"
                 [pscustomobject]@{
                     Title = [string]$feature.title
                     Image = [string]$feature.image
-                    Html = "<img src=""$src"" width=""560"" alt=""$([Net.WebUtility]::HtmlEncode([string]$feature.title))"">"
+                    Html = Format-FeaturePictures $feature $ImageRef
                 }
             })
             $content = Format-Highlights $content $pictures
@@ -406,7 +431,8 @@ function Get-SocialText {
 }
 
 function Invoke-Publish {
-    if ($Arguments.Count -ne 1) { throw 'Usage: release.ps1 publish <x.y.z> [-Ref <commit>] [-DryRun | -Draft] [-Yes]' }
+    if ($Arguments.Count -ne 1) { throw 'Usage: release.ps1 publish <x.y.z> [-Ref <commit>] [-DryRun | -Draft | -Update] [-Yes]' }
+    if ($Update -and $Draft) { throw '-Update and -Draft cannot be combined.' }
     $version = $Arguments[0]
     Assert-ReleaseVersion $version
     $notesPath = Join-Path $script:NotesFolder "$version.md"
@@ -419,12 +445,34 @@ function Invoke-Publish {
     $commit = if ($tagExists) { @(Invoke-Git @('rev-list', '-n', '1', $tag))[0] } else { @(Invoke-Git @('rev-parse', $Ref))[0] }
     $commitLine = @(Invoke-Git @('log', '-1', '--format=%h %cs %s', $commit))[0]
 
+    # A new release links its pictures at its own tag. An update links them at a pushed commit that has the current
+    # pictures, because the published tag has the old ones or none.
+    $imageRef = $tag
+    if ($Update) {
+        if (-not $tagExists) { throw "$tag does not exist. -Update only rewrites a published release." }
+        $imageRef = @(Invoke-Git @('rev-parse', $Ref))[0]
+        if (-not @(Invoke-Git @('branch', '-r', '--contains', $imageRef))) { throw "$Ref ($imageRef) is not pushed. Push it first; the release's picture links point at it." }
+    }
+
     $outFolder = Join-Path $script:NotesFolder ".out/$version"
     New-Item -ItemType Directory -Force -Path $outFolder | Out-Null
     $bodyPath = Join-Path $outFolder 'github.md'
-    [IO.File]::WriteAllText($bodyPath, (Get-ReleaseBody $notes $version $tag))
+    [IO.File]::WriteAllText($bodyPath, (Get-ReleaseBody $notes $version $tag $imageRef))
     [IO.File]::WriteAllText((Join-Path $outFolder 'store.txt'), (Get-StoreText $notes $releaseUrl))
     [IO.File]::WriteAllText((Join-Path $outFolder 'social.txt'), (Get-SocialText $notes $version $releaseUrl))
+
+    if ($Update) {
+        Write-Host "Release:  $tag at $commitLine"
+        Write-Host "Pictures: linked at $imageRef"
+        Write-Host "Text:     $bodyPath"
+        if ($DryRun) { Write-Host 'Dry run: the release on GitHub was not changed.' -ForegroundColor Yellow; return }
+        $view = (@(Invoke-Gh @('release', 'view', $tag, '--repo', $script:Repository, '--json', 'isDraft') -AllowFailure) -join "`n")
+        if ($view -notmatch 'isDraft') { throw "There is no GitHub release for $tag." }
+        if (-not (Read-YesNo "Replace the text of the GitHub release $tag? Its tag and issues stay unchanged.")) { Write-Host 'Stopped.'; return }
+        Invoke-Gh @('release', 'edit', $tag, '--repo', $script:Repository, '--notes-file', $bodyPath) | Out-Null
+        Write-Host "Updated $releaseUrl" -ForegroundColor Green
+        return
+    }
 
     $issues = @(foreach ($number in (Get-PublishedIssueNumbers $notes)) {
         Get-GhJson @('issue', 'view', "$number", '--repo', $script:Repository, '--json', 'number,title,state,labels')

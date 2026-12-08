@@ -73,9 +73,10 @@
     <None Include="$(WinoAppIconSet)\icon_256x256.png" Link="icons\hicolor\256x256\apps\app.winomail.Mail.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="$(WinoAppIconSet)\icon_512x512.png" Link="icons\hicolor\512x512\apps\app.winomail.Mail.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- What's New release notes and illustrations, shared with Windows. WhatsNewService reads them beside the assembly. -->
+  <!-- What's New release notes and illustrations, shared with Windows, plus Linux's own pictures in linux\. WhatsNewService reads them beside the assembly. -->
   <ItemGroup>
     <None Include="..\Wino.Mail.WinUI\Assets\WhatsNew\*.json;..\Wino.Mail.WinUI\Assets\WhatsNew\*.png" Link="Assets\WhatsNew\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\Wino.Mail.WinUI\Assets\WhatsNew\linux\*.png" Link="Assets\WhatsNew\linux\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Predefined theme wallpapers and gallery previews, shared with Windows (BackgroundImages). -->
   <ItemGroup>

@@ -90,9 +90,10 @@
   <ItemGroup>
     <BundleResource Include="../Wino.Mail.WinUI/BackgroundImages/*.jpg" Exclude="../Wino.Mail.WinUI/BackgroundImages/Acrylic.jpg;../Wino.Mail.WinUI/BackgroundImages/Mica.jpg" LogicalName="Themes/%(Filename)%(Extension)" />
   </ItemGroup>
-  <!-- What's New release notes and illustrations, shared with Windows. WhatsNewService reads them beside the assembly. -->
+  <!-- What's New release notes and illustrations, shared with Windows, plus the Mac's own pictures in macos/. WhatsNewService reads them beside the assembly. -->
   <ItemGroup>
     <None Include="../Wino.Mail.WinUI/Assets/WhatsNew/*.json;../Wino.Mail.WinUI/Assets/WhatsNew/*.png" Link="Assets/WhatsNew/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Wino.Mail.WinUI/Assets/WhatsNew/macos/*.png" Link="Assets/WhatsNew/macos/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- scripts/release/macos/build-macos-release.sh passes a generated plist with the release version, which
        overrides the development values in Info.plist. Other builds do not set WinoVersionPlist. -->

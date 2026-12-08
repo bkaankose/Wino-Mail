@@ -92,6 +92,32 @@ public class WhatsNewService : IWhatsNewService
         _configurationService.Set(LastOpenedVersionKey, currentVersion.ToString());
     }
 
+    /// <summary>
+    /// The desktop platform key used by the notes' "platforms" lists and picture folders. iOS, iPadOS and Android
+    /// have no pictures or platform lists of their own yet, so they show every feature with the shared picture.
+    /// </summary>
+    private static readonly string? CurrentPlatform =
+        OperatingSystem.IsWindows() ? "windows"
+        : OperatingSystem.IsMacOS() ? "macos"
+        : OperatingSystem.IsLinux() ? "linux"
+        : null;
+
+    private static bool IsOnThisPlatform(WhatsNewFeature feature)
+        => CurrentPlatform == null
+           || feature.Platforms.Count == 0
+           || feature.Platforms.Any(platform => string.Equals(platform, CurrentPlatform, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Windows owns the pictures beside the notes; macOS and Linux use theirs from a folder named after the platform.</summary>
+    private string ResolveImage(string image)
+    {
+        if (string.IsNullOrWhiteSpace(image) || CurrentPlatform is null or "windows")
+            return image;
+
+        return File.Exists(Path.Combine(_releaseNotesDirectory, CurrentPlatform, image))
+            ? $"{CurrentPlatform}/{image}"
+            : image;
+    }
+
     private async Task<WhatsNewRelease?> ReadReleaseAsync(string path)
     {
         try
@@ -106,8 +132,11 @@ public class WhatsNewService : IWhatsNewService
             }
 
             release.Features = release.Features
-                .Where(feature => !string.IsNullOrWhiteSpace(feature.Title))
+                .Where(feature => !string.IsNullOrWhiteSpace(feature.Title) && IsOnThisPlatform(feature))
                 .ToList();
+
+            foreach (var feature in release.Features)
+                feature.Image = ResolveImage(feature.Image);
 
             return release;
         }

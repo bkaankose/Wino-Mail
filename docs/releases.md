@@ -17,7 +17,7 @@ The maintainer's personal `release` Claude Code skill (not part of the repositor
 2. Draft the release notes: `pwsh scripts/release/release.ps1 notes`. Claude Code (`claude -p`, run locally) writes `release-notes/<major.minor.build>.md` from every commit since the previous `v*` tag, the issues labeled `pending release`, `Refs: #N` commit trailers, and `release-notes/unreleased.md`. The [format](../release-notes/README.md) separates Highlights from the full lists.
 3. Review that file. It is the only text you edit. Keep only major features in Highlights, and resolve the Review section.
 4. Add the What's New notes for the Highlights with the maintainer's personal `whatsnew` skill.
-   The skill writes `src/Wino.Mail.WinUI/Assets/WhatsNew/<major.minor.build>.json` and its PNG illustrations, plus an optional animated GIF per feature that only Windows plays. The Mac app bundles the same JSON and PNG files. A release without Highlights has no What's New notes.
+   The skill writes `src/Wino.Mail.WinUI/Assets/WhatsNew/<major.minor.build>.json`, a PNG picture per feature for Windows beside it and one each for macOS and Linux in `macos/` and `linux/`, plus an optional animated GIF per feature that only Windows plays. Each feature's `platforms` list names the desktop platforms that have it; each app leaves out the others. The Mac and Linux apps bundle the JSON with their own pictures, and iOS and Android bundle the JSON with the Windows pictures. A release without Highlights has no What's New notes.
 5. Run `pwsh -NoProfile -File ./scripts/release/whats-new/validate.ps1`.
 6. Render the Store text: `pwsh scripts/release/release.ps1 publish 2.2.6 -DryRun`. `release-notes/.out/2.2.6/store.txt` becomes "What's new in this version" in Microsoft Store and "What's New" in the Mac App Store; `submit-store.ps1` ([Windows](releases-windows.md#submit-to-microsoft-store)) and `submit-macos-appstore.sh` ([macOS](releases-macos.md#submit-for-review)) read it.
 
@@ -26,8 +26,10 @@ The maintainer's personal `release` Claude Code skill (not part of the repositor
 Run `pwsh scripts/release/release.ps1 publish 2.2.6` (add `-Ref <commit>` when the build was not made from `HEAD`). It:
 
 1. Tags the build commit `v2.2.6.0` and pushes the tag. The next release's notes start from this tag.
-2. Creates the GitHub release, marked Latest, with the Store badge, the App Installer link, Highlights with each What's New illustration under its own highlight, and the full lists.
+2. Creates the GitHub release, marked Latest, with the Store badge, the App Installer link, Highlights with each feature's Windows, macOS and Linux pictures side by side under its own highlight, and the full lists.
 3. For every issue linked in the notes: removes `pending release`, posts a "now available" comment with the release link, and closes the issue.
+
+To rewrite a published release, for example after its What's New pictures changed, push the change and run `publish 2.2.6 -Update` (preview it with `-DryRun`). It replaces only the release text; its picture links point at the pushed `HEAD` (or `-Ref`), because the release's tag has the old pictures. The tag and the issues stay as they are.
 
 While the Store build is still in review, `publish 2.2.6 -Draft` pushes the tag and creates the release as a draft without touching the issues. The later `publish 2.2.6` turns that draft into the Latest release and then updates the issues.
 

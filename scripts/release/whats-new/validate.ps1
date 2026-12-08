@@ -6,7 +6,9 @@ Validates the What's New release notes bundled with the app.
 Checks src/Wino.Mail.WinUI/Assets/WhatsNew/<version>.json for the given version (default: the
 Package.appxmanifest version) and every other notes file in the folder. Each feature needs a
 title, a description, and a 1120x600 PNG illustration with a descriptive kebab-case name. A feature
-may add an animated 1120x600 GIF of the same scene as 'animation'; only Windows plays it.
+may add an animated 1120x600 GIF of the same scene as 'animation'; only Windows plays it. A feature
+may list its desktop platforms in 'platforms'; then macos/<image> and linux/<image> exist exactly
+for the listed ones.
 A version may have no notes file when release-notes/<version>.md has no Highlights.
 Exits with code 1 when a check fails. Dot-source the script to use Get-WhatsNewValidationErrors.
 #>
@@ -23,6 +25,7 @@ $script:WhatsNewImageWidth = 1120
 $script:WhatsNewImageHeight = 600
 $script:WhatsNewImageNamePattern = '^[a-z0-9]+(-[a-z0-9]+)+\.png$'
 $script:WhatsNewAnimationNamePattern = '^[a-z0-9]+(-[a-z0-9]+)+\.gif$'
+$script:WhatsNewPlatforms = @('windows', 'macos', 'linux')
 
 function Get-WhatsNewManifestVersion {
     param([string]$Root)
@@ -84,8 +87,11 @@ function Get-WhatsNewValidationErrors {
     if ($project -notmatch '<Content Include="Assets\\WhatsNew\\\*\.json"') {
         $errors.Add('Wino.Mail.WinUI.csproj must contain <Content Include="Assets\WhatsNew\*.json" />.')
     }
-    if ($project -match '<Content Remove="Assets\\WhatsNew') {
+    if ($project -match '<Content Remove="Assets\\WhatsNew(?!\\macos\\\*\*;Assets\\WhatsNew\\linux\\\*\*")') {
         $errors.Add('Wino.Mail.WinUI.csproj removes What''s New assets from the package.')
+    }
+    if ($project -notmatch '<Content Remove="Assets\\WhatsNew\\macos\\\*\*;Assets\\WhatsNew\\linux\\\*\*" />') {
+        $errors.Add('Wino.Mail.WinUI.csproj must keep the macOS and Linux pictures out of the Windows package: <Content Remove="Assets\WhatsNew\macos\**;Assets\WhatsNew\linux\**" />.')
     }
 
     $files = if (Test-Path -LiteralPath $folder) { @(Get-ChildItem -LiteralPath $folder -Filter '*.json' -File) } else { @() }
@@ -123,6 +129,31 @@ function Get-WhatsNewValidationErrors {
             if ($null -eq $size) { $errors.Add("${label}: $image is not a PNG file.") }
             elseif ($size.Width -ne $script:WhatsNewImageWidth -or $size.Height -ne $script:WhatsNewImageHeight) {
                 $errors.Add("${label}: $image is $($size.Width)x$($size.Height); it must be $($script:WhatsNewImageWidth)x$($script:WhatsNewImageHeight).")
+            }
+
+            # macOS and Linux have their own picture in a folder named after the platform; Windows uses the one beside
+            # the notes, which iOS and Android show too. A feature without 'platforms' shows that picture everywhere.
+            $platformsProperty = $feature.PSObject.Properties['platforms']
+            if ($null -ne $platformsProperty) {
+                $listed = @($platformsProperty.Value | ForEach-Object { [string]$_ })
+                if ($listed.Count -eq 0) { $errors.Add("${label}: 'platforms' is empty; list at least one of $($script:WhatsNewPlatforms -join ', ').") }
+                foreach ($platform in $listed) {
+                    if ($platform -cnotin $script:WhatsNewPlatforms) { $errors.Add("${label}: platform '$platform' must be one of $($script:WhatsNewPlatforms -join ', ').") }
+                }
+                if (@($listed | Select-Object -Unique).Count -ne $listed.Count) { $errors.Add("${label}: 'platforms' lists a platform twice.") }
+                foreach ($platform in 'macos', 'linux') {
+                    $platformPath = Join-Path (Join-Path $folder $platform) $image
+                    $exists = Test-Path -LiteralPath $platformPath -PathType Leaf
+                    if ($platform -cin $listed -and -not $exists) { $errors.Add("${label}: $platform/$image is missing; every listed platform needs its own picture.") }
+                    elseif ($platform -cnotin $listed -and $exists) { $errors.Add("${label}: $platform/$image exists but '$platform' is not in 'platforms'.") }
+                    elseif ($exists) {
+                        $platformSize = Get-PngSize $platformPath
+                        if ($null -eq $platformSize) { $errors.Add("${label}: $platform/$image is not a PNG file.") }
+                        elseif ($platformSize.Width -ne $script:WhatsNewImageWidth -or $platformSize.Height -ne $script:WhatsNewImageHeight) {
+                            $errors.Add("${label}: $platform/$image is $($platformSize.Width)x$($platformSize.Height); it must be $($script:WhatsNewImageWidth)x$($script:WhatsNewImageHeight).")
+                        }
+                    }
+                }
             }
 
             # The animation is optional. Only Windows plays it, so the PNG above stays required as the other apps' still.

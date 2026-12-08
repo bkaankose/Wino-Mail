@@ -4,26 +4,31 @@
   "features": [
     {
       "image": "shared-mailboxes-for-outlook.png",
+      "platforms": ["windows", "macos", "linux"],
       "title": "Shared mailboxes for Outlook",
       "description": "Work from your team's inbox right in Wino. Add a shared mailbox to your Outlook work or school account, then read, reply and send from its address. Find it in your account's Mail settings under Sending > Shared mailboxes."
     },
     {
       "image": "send-later.png",
+      "platforms": ["windows", "macos", "linux"],
       "title": "Send later",
       "description": "Write now and send at the right moment. Open the arrow next to Send in the composer, choose Send later and pick a time. Your mail server sends it when it can, otherwise Wino does."
     },
     {
       "image": "remind-me-if-no-reply.png",
+      "platforms": ["windows", "macos", "linux"],
       "title": "Get reminded when nobody replies",
       "description": "Never lose track of an unanswered message. Choose Remind me in the composer, or right-click a sent message and pick Remind me if no reply. Wino nudges you if nobody has replied in time."
     },
     {
       "image": "see-who-tracks-your-mail.png",
+      "platforms": ["windows", "macos", "linux"],
       "title": "See who tracks your mail",
       "description": "Open the privacy shield above a message to see the trackers it tried to load and who runs them. When you load a message's images once, its trackers stay blocked."
     },
     {
       "image": "year-view-in-calendar.png",
+      "platforms": ["windows", "macos", "linux"],
       "title": "Year view in Calendar",
       "description": "See all 12 months at a glance. Choose Year next to Month in Calendar, then click a date to open that day or a month name to open the month."
     }
