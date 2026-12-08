@@ -234,6 +234,8 @@
 .wino-sidebar-list > row { padding: 0; margin: 1px 6px; border-radius: var(--wino-control-radius); }
 .wino-sidebar-list > row:selected { background-color: alpha(currentColor, 0.10); }
 .wino-sidebar-list > row.wino-row-plain, .wino-sidebar-list > row.wino-row-plain:hover { background: none; }
+/* A separator in the shared menu (the folder tree's line between virtual folders and accounts): a 1 px line above the row. */
+.wino-sidebar-list > row.wino-row-separated { margin-top: 9px; box-shadow: 0 -5px 0 -4px alpha(currentColor, 0.18); }
 
 
 /* DL-01 / DL-02 */
