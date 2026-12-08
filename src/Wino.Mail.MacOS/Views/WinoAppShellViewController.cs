@@ -103,8 +103,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
                 ? MailAccountIconInfoFactory.CreateProviderFallback(account.ProviderType, account.SpecialImapProvider)
                 : MailAccountIconInfoFactory.Create(account, pictures),
             () => ViewModel.PreferencesService.FirstDayOfWeek,
-            () => ViewModel.PreferencesService.IsCompactAccountMenuItemEnabled
-                  || ViewModel.PreferencesService.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree);
+            () => ViewModel.PreferencesService.IsCompactAccountMenuItemEnabled);
         var menus = new ShellSidebarMenuContext(MailClient, Navigation, Dispatcher, ReportError, FixAccountAsync);
         _sidebar = new ShellSidebarViewController(Dispatcher, ReportError, Select, SwitchMode, FixAccount, context, menus);
         _sidebarItem = NSSplitViewItem.FromViewController(_sidebar);
