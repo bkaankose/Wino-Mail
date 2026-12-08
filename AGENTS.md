@@ -68,7 +68,7 @@ Each platform has a project file in the guidance map and a development guide. Re
 - Report the result, verification evidence, and remaining limits. A build alone does not prove runtime behavior.
 - Run checks on the available host. Report the other platform's exact pending checks as a handoff; do not claim cross-platform completion without that evidence.
 - Any machine may change any code, including a head it cannot build. Verify everything the machine allows, follow that project's `AGENTS.md` for the rest, and report its build and UI check as pending.
-- Contributors work on a branch and open a pull request. Never force-push a shared branch. The maintainer's machine setup and sync rules come from the `wino-maintainer` Claude plugin, not from this repository.
+- Contributors work on a branch and open a pull request. Never force-push a shared branch. Organization members' machine setup, sync rules and workflow skills come from the `wino-team` Claude plugin, not from this repository.
 
 ## Commits and release notes
 
