@@ -65,6 +65,7 @@
                         </Grid.RowDefinitions>
                         <primitives:NavigationViewItemPresenter
                             x:Name="NavigationViewItemPresenter"
+                            MinHeight="{TemplateBinding MinHeight}"
                             Padding="{TemplateBinding Padding}"
                             HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
                             VerticalAlignment="{TemplateBinding VerticalAlignment}"
