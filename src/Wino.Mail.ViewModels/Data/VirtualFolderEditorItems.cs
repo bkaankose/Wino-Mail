@@ -1,5 +1,6 @@
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 
@@ -37,9 +38,12 @@ public sealed partial class VirtualFolderAccountOption : ObservableObject
 }
 
 /// <summary>A folder picked for "Pick folders…", stored with its name at pick time.</summary>
-public sealed record VirtualFolderPickedFolderItem(Guid AccountId, Guid FolderId, string FolderName, string AccountName)
+/// <remarks><paramref name="IsMissing"/>: the folder was deleted or renamed since it was picked.</remarks>
+public sealed record VirtualFolderPickedFolderItem(Guid AccountId, Guid FolderId, string FolderName, string AccountName, bool IsMissing = false)
 {
-    public string DisplayText => $"{FolderName} · {AccountName}";
+    public string DisplayText => IsMissing
+        ? string.Format(Translator.VirtualFolderEditor_PickedFolderMissing, FolderName, AccountName)
+        : $"{FolderName} · {AccountName}";
 
     public override string ToString() => DisplayText;
 }

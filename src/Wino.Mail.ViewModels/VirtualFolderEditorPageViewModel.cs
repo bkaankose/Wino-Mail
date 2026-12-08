@@ -202,6 +202,10 @@ public partial class VirtualFolderEditorPageViewModel : MailBaseViewModel
                 ? await _virtualFolderService.GetAsync(id).ConfigureAwait(false)
                 : null;
             var accountNames = accounts.ToDictionary(account => account.Id, account => account.Name ?? account.Address ?? string.Empty);
+            var pickedFolderIds = definition?.Sources.Where(source => source.FolderId != null).Select(source => source.FolderId.GetValueOrDefault()).ToList() ?? [];
+            var existingFolderIds = pickedFolderIds.Count == 0
+                ? new HashSet<Guid>()
+                : (await _folderService.GetFoldersByIdsAsync(pickedFolderIds).ConfigureAwait(false)).Select(folder => folder.Id).ToHashSet();
 
             await ExecuteUIThread(() =>
             {
@@ -276,7 +280,8 @@ public partial class VirtualFolderEditorPageViewModel : MailBaseViewModel
                                 source.AccountId,
                                 source.FolderId.GetValueOrDefault(),
                                 source.FolderName ?? string.Empty,
-                                accountNames.GetValueOrDefault(source.AccountId) ?? string.Empty));
+                                accountNames.GetValueOrDefault(source.AccountId) ?? string.Empty,
+                                !existingFolderIds.Contains(source.FolderId.GetValueOrDefault())));
                         }
 
                         foreach (var condition in definition.Conditions.OrderBy(condition => condition.Order))
@@ -470,7 +475,7 @@ public partial class VirtualFolderEditorPageViewModel : MailBaseViewModel
     {
         foreach (var account in ChosenAccounts)
         {
-            var folder = await _dialogService.PickFolderAsync(account.Id, PickFolderReason.Any, _folderService);
+            var folder = await _dialogService.PickFolderAsync(account.Id, PickFolderReason.Any, _folderService, string.Format(Translator.VirtualFolderEditor_PickFolderTitle, account.Name));
 
             if (folder == null || PickedFolders.Any(item => item.FolderId == folder.Id))
                 continue;
@@ -498,10 +503,22 @@ public partial class VirtualFolderEditorPageViewModel : MailBaseViewModel
             var resolution = await _virtualFolderService.ResolveAsync(definition);
             var accountNames = Accounts.ToDictionary(option => option.Id, option => option.Name);
 
+            var paths = new Dictionary<Guid, Dictionary<string, MailItemFolder>>();
+            foreach (var accountId in resolution.Folders.Select(folder => folder.MailAccountId).Distinct())
+            {
+                var accountFolders = await _folderService.GetFoldersAsync(accountId);
+                paths[accountId] = accountFolders
+                    .Where(folder => !string.IsNullOrEmpty(folder.RemoteFolderId))
+                    .GroupBy(folder => folder.RemoteFolderId)
+                    .ToDictionary(group => group.Key, group => group.First());
+            }
+
             MatchingFolders.Clear();
 
             foreach (var folder in resolution.Folders)
-                MatchingFolders.Add(new VirtualFolderMatchingFolderItem(accountNames.GetValueOrDefault(folder.MailAccountId) ?? string.Empty, folder.ResolvedDisplayName));
+                MatchingFolders.Add(new VirtualFolderMatchingFolderItem(
+                    accountNames.GetValueOrDefault(folder.MailAccountId) ?? string.Empty,
+                    GetFolderPath(folder, paths.GetValueOrDefault(folder.MailAccountId))));
 
             HasMatchingFolders = MatchingFolders.Count > 0;
         }
@@ -509,6 +526,25 @@ public partial class VirtualFolderEditorPageViewModel : MailBaseViewModel
         {
             Log.Warning(ex, "Could not list the folders a virtual folder matches by name.");
         }
+    }
+
+    /// <summary>"Billing / Invoices": a subfolder found by name is shown under its parents.</summary>
+    private static string GetFolderPath(MailItemFolder folder, Dictionary<string, MailItemFolder>? byRemoteId)
+    {
+        var names = new List<string> { folder.ResolvedDisplayName };
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var parentId = folder.ParentRemoteFolderId;
+
+        while (byRemoteId != null &&
+               !string.IsNullOrEmpty(parentId) &&
+               visited.Add(parentId) &&
+               byRemoteId.TryGetValue(parentId, out var parent))
+        {
+            names.Insert(0, parent.ResolvedDisplayName);
+            parentId = parent.ParentRemoteFolderId;
+        }
+
+        return string.Join(" / ", names);
     }
 
     public async Task ChooseIconAndColorsAsync()

@@ -6874,6 +6874,8 @@
   "VirtualFolderList_Subtitle": "{0} folders in {1}",
   "VirtualFolderList_SubtitleOneFolder": "{0} folder in {1}",
   "VirtualFolderList_SubtitleNoFolders": "No folders found in {0}",
+  "VirtualFolderEditor_PickedFolderMissing": "{0} · {1} · missing: deleted or renamed",
+  "VirtualFolderEditor_PickFolderTitle": "Pick a folder in {0}",
   "VirtualFolderList_MissingSourceTitle": "A source folder is missing.",
   "VirtualFolderList_MissingSourceMessage": "“{0}” in {1} was deleted or renamed.",
   "VirtualFolderList_EmptyTitle": "No messages match this virtual folder",

@@ -141,6 +141,13 @@ public interface IMailDialogService : IDialogServiceBase
     Task<IMailItemFolder?> PickFolderAsync(Guid accountId, PickFolderReason reason, IFolderService folderService);
 
     /// <summary>
+    /// Like <see cref="PickFolderAsync(Guid, PickFolderReason, IFolderService)"/>, with a dialog title that names what is
+    /// being picked, such as the account when several accounts are asked in turn. Heads without one use the plain picker.
+    /// </summary>
+    Task<IMailItemFolder?> PickFolderAsync(Guid accountId, PickFolderReason reason, IFolderService folderService, string title)
+        => PickFolderAsync(accountId, reason, folderService);
+
+    /// <summary>
     /// Presents a dialog to the user for signature creation/modification.
     /// </summary>
     /// <returns>Signature information. Null if canceled.</returns>

@@ -20,9 +20,11 @@ public sealed partial class MoveMailDialog : ContentDialog
 
     public List<IMailItemFolder> FolderList { get; set; } = [];
 
-    public MoveMailDialog(List<IMailItemFolder> allFolders)
+    public MoveMailDialog(List<IMailItemFolder> allFolders, string title)
     {
         InitializeComponent();
+
+        Title = title;
 
         if (allFolders == null) return;
 
