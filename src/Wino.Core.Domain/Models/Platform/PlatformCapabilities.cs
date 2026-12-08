@@ -36,4 +36,5 @@ public sealed record PlatformCapabilities(
     bool MailTriage = false,
     bool MailFollowUp = false,
     bool SharedMailboxSettings = false,
-    bool VirtualFolders = false) : IPlatformCapabilities;
+    bool VirtualFolders = false,
+    bool VirtualFolderBlockSeparatorItem = false) : IPlatformCapabilities;

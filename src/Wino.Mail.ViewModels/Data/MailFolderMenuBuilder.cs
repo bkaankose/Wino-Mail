@@ -27,7 +27,8 @@ public static class MailFolderMenuBuilder
                                                          IAccountMenuItem accountMenuItem,
                                                          bool parentMergedFolders = false,
                                                          IReadOnlyList<ResolvedVirtualFolder> virtualFolders = null,
-                                                         bool includeVirtualFolderBlock = true)
+                                                         bool includeVirtualFolderBlock = true,
+                                                         bool separateVirtualFolderBlock = false)
     {
         virtualFolders ??= [];
 
@@ -45,9 +46,15 @@ public static class MailFolderMenuBuilder
                 // Assumption from the plan: a combined group lists every virtual folder of any member; per-account placement is not applied.
                 var memberIds = mergedAccountMenuItem.HoldingAccounts?.Select(account => account.Id).ToHashSet() ?? [];
 
-                mergedItems.AddRange(virtualFolders
+                var blockItems = virtualFolders
                     .Where(entry => entry.Resolution.AccountIds.Any(memberIds.Contains))
-                    .Select(entry => new VirtualFolderMenuItem(entry.Definition, entry.Resolution, parentMenuItem)));
+                    .Select(entry => new VirtualFolderMenuItem(entry.Definition, entry.Resolution, parentMenuItem))
+                    .ToList();
+
+                if (separateVirtualFolderBlock && blockItems.Count > 0 && mergedItems.Count > 0 && !parentMergedFolders)
+                    mergedItems.Add(new SeperatorItem());
+
+                mergedItems.AddRange(blockItems);
             }
 
             return mergedItems;
@@ -60,13 +67,14 @@ public static class MailFolderMenuBuilder
 
         var layout = await folderService.GetAccountFolderLayoutAsync(account).ConfigureAwait(false);
 
-        return CreateAccountFolders(layout, accountMenuItem, virtualFolders, includeVirtualFolderBlock);
+        return CreateAccountFolders(layout, accountMenuItem, virtualFolders, includeVirtualFolderBlock, separateVirtualFolderBlock);
     }
 
     public static List<IMenuItem> CreateAccountFolders(AccountFolderLayout layout,
                                                        IMenuItem accountMenuItem,
                                                        IReadOnlyList<ResolvedVirtualFolder> virtualFolders = null,
-                                                       bool includeVirtualFolderBlock = true)
+                                                       bool includeVirtualFolderBlock = true,
+                                                       bool separateVirtualFolderBlock = false)
     {
         var account = layout.Account;
         var items = new List<IMenuItem>();
@@ -100,12 +108,20 @@ public static class MailFolderMenuBuilder
 
         if (includeVirtualFolderBlock)
         {
+            var separated = !separateVirtualFolderBlock || items.Count == 0;
+
             foreach (var entry in accountVirtualFolders)
             {
                 var state = entry.Definition.GetAccountState(account.Id);
 
                 if (state is { IsHidden: true } or { IsInFolderList: true })
                     continue;
+
+                if (!separated)
+                {
+                    items.Add(new SeperatorItem());
+                    separated = true;
+                }
 
                 items.Add(new VirtualFolderMenuItem(entry.Definition, entry.Resolution, accountMenuItem));
             }

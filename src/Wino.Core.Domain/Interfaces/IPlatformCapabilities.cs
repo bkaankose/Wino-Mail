@@ -99,4 +99,10 @@ public interface IPlatformCapabilities
 
     /// <summary>The head shows virtual folders in the folder list and has their Settings pages. A head turns it on once it has them.</summary>
     bool VirtualFolders => false;
+
+    /// <summary>
+    /// The head draws the folder pane's items as they are, so a separator item goes above an account's block of virtual
+    /// folders (Windows). The other heads place that separator themselves from the rows they show.
+    /// </summary>
+    bool VirtualFolderBlockSeparatorItem => false;
 }

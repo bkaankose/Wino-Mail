@@ -1379,7 +1379,10 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         // Load account folder structure and replace the visible folders.
         var virtualFolders = await LoadVirtualFoldersAsync().ConfigureAwait(false);
         var folders = await MailFolderMenuBuilder
-            .BuildAsync(_folderService, clickedBaseAccountMenuItem, virtualFolders: virtualFolders)
+            .BuildAsync(_folderService,
+                        clickedBaseAccountMenuItem,
+                        virtualFolders: virtualFolders,
+                        separateVirtualFolderBlock: PlatformCapabilities.VirtualFolderBlockSeparatorItem)
             .ConfigureAwait(false);
 
         await ExecuteUIThread(() =>
