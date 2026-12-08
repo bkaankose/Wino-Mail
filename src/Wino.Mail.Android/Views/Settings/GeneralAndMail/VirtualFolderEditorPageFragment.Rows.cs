@@ -20,7 +20,6 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 public sealed partial class VirtualFolderEditorPageFragment
 {
     private LinearLayout? _conditionRows;
-    private LinearLayout? _accountRows;
     private LinearLayout? _pickedRows;
     private BindingScope? _conditionScope;
     private BindingScope? _accountScope;
@@ -28,23 +27,16 @@ public sealed partial class VirtualFolderEditorPageFragment
     private bool _conditionsQueued;
 
     /// <summary>
-    /// Sources: All accounts (the account checks show while it is off), the Folders choice with the folder name, Include
-    /// subfolders and the "?" hint for "Folders named", or the chosen folders for "Pick folders", then Include Junk,
-    /// Deleted and Drafts.
+    /// Sources: the account tiles ("All accounts" or the chosen accounts), the Folders choice with the folder name, Include
+    /// subfolders and the "?" hint for "Folders named", or the chosen folders for "Pick folders", then the Include Junk,
+    /// Deleted and Drafts check box.
     /// </summary>
     private WinoSettingsGroup SourcesGroup()
     {
         var vm = VM;
         var group = new WinoSettingsGroup(Ctx, Translator.VirtualFolderEditor_Sources, Translator.VirtualFolderEditor_SourcesDescription);
 
-        group.Add(Card(Translator.VirtualFolderEditor_AllAccounts, null, WinoIconGlyph.People,
-            Bind.Switch(vm, nameof(vm.IsAllAccounts), s => s.IsAllAccounts, (s, v) => s.IsAllAccounts = v, Translator.VirtualFolderEditor_AllAccounts)));
-        _accountRows = AccountSettingsParts.VColumn(Ctx);
-        WinoTokens.Pad(_accountRows, Resource.Dimension.wino_space_m, 0, Resource.Dimension.wino_space_m, 0);
-        _accountRows.ContentDescription = Translator.VirtualFolderEditor_Accounts;
-        group.AddFlush(_accountRows);
-        Bind.Visible(_accountRows, vm, nameof(vm.IsAllAccounts), s => !s.IsAllAccounts);
-        Bind.Collection(vm.Accounts, RebuildAccounts);
+        group.AddFlush(AccountsBlock());
 
         var kind = Bind.PopUp(vm, s => s.SourceKindOptions, option => option.DisplayName, nameof(vm.SelectedSourceKind), s => s.SelectedSourceKind, (s, v) => s.SelectedSourceKind = v);
         kind.ContentDescription = Translator.VirtualFolderEditor_Folders;
@@ -81,26 +73,17 @@ public sealed partial class VirtualFolderEditorPageFragment
         group.AddFlush(allNote);
         Bind.Visible(allNote, vm, nameof(vm.IsAllFoldersNoteVisible), s => s.IsAllFoldersNoteVisible);
 
-        group.Add(Card(Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts, null, WinoIconGlyph.Delete,
-            Bind.Switch(vm, nameof(vm.IncludeJunkDeletedDrafts), s => s.IncludeJunkDeletedDrafts, (s, v) => s.IncludeJunkDeletedDrafts = v,
-                Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts)));
+        // One line: a check box, as on Windows.
+        var junk = Bind.Checkbox(vm, Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts, nameof(vm.IncludeJunkDeletedDrafts),
+            s => s.IncludeJunkDeletedDrafts, (s, v) => s.IncludeJunkDeletedDrafts = v);
+        junk.SetMaxLines(1);
+        junk.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
+        junk.SetMinHeight(WinoTokens.Px(Ctx, Resource.Dimension.wino_size_touch_large));
+        // Lined up with Include subfolders and the other rows' text.
+        var junkRow = Stack(0, junk);
+        WinoTokens.Pad(junkRow, Resource.Dimension.wino_space_l, 0, Resource.Dimension.wino_space_l, 0);
+        group.AddFlush(junkRow);
         return group;
-    }
-
-    private void RebuildAccounts()
-    {
-        if (_accountRows is null) return;
-        _accountScope?.Dispose();
-        _accountScope = new BindingScope();
-        var rows = Bind.Child(_accountScope);
-        _accountRows.RemoveAllViews();
-        foreach (var account in VM.Accounts.ToList())
-        {
-            var check = rows.Checkbox(account, string.IsNullOrWhiteSpace(account.Address) || account.Address == account.Name ? account.Name : $"{account.Name} · {account.Address}",
-                nameof(account.IsChecked), s => s.IsChecked, (s, v) => s.IsChecked = v);
-            check.SetMinHeight(WinoTokens.Px(Ctx, Resource.Dimension.wino_size_touch_large));
-            _accountRows.AddView(check, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        }
     }
 
     private void RebuildPicked()

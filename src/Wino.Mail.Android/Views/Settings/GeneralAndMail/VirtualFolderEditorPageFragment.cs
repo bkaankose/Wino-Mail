@@ -75,18 +75,38 @@ public sealed partial class VirtualFolderEditorPageFragment : SettingsPageFragme
         AddGroup(null, ActionCard(Translator.Buttons_Cancel, vm.Cancel));
     }
 
-    /// <summary>"Start from": the six starting points of a new virtual folder.</summary>
+    /// <summary>
+    /// "Start from": the six starting points of a new virtual folder as tiles (Windows: a 3 x 2 grid): three columns where
+    /// each tile gets its minimum width (tablets, landscape), else two.
+    /// </summary>
     private WinoSettingsGroup PresetsGroup()
     {
         var vm = VM;
         var group = new WinoSettingsGroup(Ctx, Translator.VirtualFolderEditor_StartFrom);
+        var grid = new Wino.Mail.Controls.Android.Common.WinoUniformGrid(Ctx)
+        {
+            Spacing = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_s),
+            MinItemWidth = WinoTokens.Px(Ctx, Resource.Dimension.wino_vf_preset_tile_min_width),
+            MaxColumns = 3,
+            ContentDescription = Translator.VirtualFolderEditor_StartFrom
+        };
         foreach (var preset in vm.Presets)
         {
-            var card = NavigationCard(preset.Title, null, preset.Glyph, () => vm.ApplyPreset(preset));
-            card.Value = preset.Description;
-            card.ShowsChevron = false;
-            group.Add(card);
+            var glyph = AccountSettingsParts.Glyph(Ctx, preset.Glyph, Resource.Dimension.wino_glyph_l, WinoColors.AccentText(Ctx), colorful: false);
+            var title = Text(preset.Title, WinoTextStyle.BodyStrong, maxLines: 3);
+            title.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
+            var description = Text(preset.Description, WinoTextStyle.Caption, maxLines: 3);
+            description.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
+            description.SetTextColor(WinoColors.SecondaryText(Ctx));
+            var header = AccountSettingsParts.HRow(Ctx);
+            header.AddView(glyph);
+            header.AddView(title, AccountSettingsParts.RowItem(Ctx, weight: 1, marginStart: Resource.Dimension.wino_space_s));
+            var content = Stack(Resource.Dimension.wino_space_2xs, header, description);
+            var tile = new VirtualFolderTile(Ctx, content, checkable: false) { ContentDescription = $"{preset.Title}, {preset.Description}" };
+            Bind.Views.Click(tile, () => vm.ApplyPreset(preset));
+            grid.AddView(tile, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         }
+        group.Add(grid);
         return group;
     }
 
