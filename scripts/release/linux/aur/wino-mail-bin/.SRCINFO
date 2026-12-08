@@ -8,6 +8,10 @@ pkgbase = wino-mail-bin
 	depends = gtk4>=1:4.20
 	depends = libadwaita>=1:1.8
 	depends = webkitgtk-6.0
+	depends = pango
+	depends = cairo
+	depends = gdk-pixbuf2
+	depends = fontconfig
 	depends = libsecret
 	depends = libcanberra
 	depends = libpulse
@@ -22,6 +26,8 @@ pkgbase = wino-mail-bin
 	optdepends = xdg-desktop-portal: file pickers and opening links
 	optdepends = noto-fonts-emoji: color emoji
 	optdepends = noto-fonts-cjk: Chinese, Japanese and Korean text
+	optdepends = ttf-liberation: metric-compatible Arial, Times New Roman and Courier New for messages that name them
+	optdepends = webp-pixbuf-loader: WebP pictures in messages
 	optdepends = enchant: spell checking in the composer
 	optdepends = hunspell-en_us: English dictionary for spell checking
 	optdepends = krb5: Kerberos (GSSAPI) sign-in

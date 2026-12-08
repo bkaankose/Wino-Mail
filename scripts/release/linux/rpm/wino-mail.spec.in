@@ -19,6 +19,10 @@ AutoReqProv:    no
 Requires:       gtk4 >= 4.20
 Requires:       libadwaita >= 1.8
 Requires:       webkitgtk6.0
+Requires:       pango
+Requires:       cairo
+Requires:       gdk-pixbuf2
+Requires:       fontconfig
 Requires:       libsecret
 Requires:       libcanberra
 Requires:       pulseaudio-libs
@@ -34,6 +38,8 @@ Recommends:     sound-theme-freedesktop
 Recommends:     xdg-desktop-portal
 Recommends:     google-noto-color-emoji-fonts
 Recommends:     krb5-libs
+Recommends:     liberation-fonts
+# Spell checking in the composer.
 Recommends:     enchant2
 Suggests:       google-noto-sans-cjk-fonts
 Suggests:       hunspell-en-US

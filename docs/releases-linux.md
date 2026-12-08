@@ -17,8 +17,12 @@ release and no tag, like Windows betas.
 
 ## Supported systems
 
-The app needs GTK 4.20 or later, libadwaita 1.8 or later, WebKitGTK 6.0 and glibc 2.38 or later (the newest symbol
-version the Native AOT executable uses is `GLIBC_2.38`), on amd64/x86_64.
+The app needs GTK 4.20 or later, libadwaita 1.8 or later, WebKitGTK 6.0, Pango, Cairo, gdk-pixbuf, fontconfig and glibc
+2.38 or later (the newest symbol version the Native AOT executable uses is `GLIBC_2.38`), on amd64/x86_64. The native
+mail renderer draws mail with Pango, Cairo, gdk-pixbuf and fontconfig; WebKitGTK only shows the Exchange organisation
+sign-in and the Wino Intelligence consent page. Enchant (spell checking in the composer), the Liberation fonts (for
+messages that name Arial, Times New Roman or Courier New) and the WebP loader of gdk-pixbuf are recommended, not
+required. Fedora has no WebP loader package, so the RPM does not recommend one.
 
 | System | Package | State |
 | --- | --- | --- |
@@ -109,8 +113,9 @@ All three install the same files; only `distribution` names its format. The Debi
 
 The data stays beside the executable because the app reads it from `AppContext.BaseDirectory`, which Native AOT
 resolves through the `/usr/bin` link. `dpkg-shlibdeps` finds only libc, libgcc and libstdc++ (GTK, libadwaita,
-WebKitGTK, libsecret, libcanberra, libpulse, ICU and OpenSSL are loaded by name at run time), so the rest of `Depends` is in
-`scripts/release/linux/deb/control.in`. There are no maintainer scripts: the triggers of `desktop-file-utils`,
+WebKitGTK, Pango, Cairo, gdk-pixbuf, fontconfig, libsecret, libcanberra, libpulse, ICU and OpenSSL are loaded by name at
+run time), so the rest of `Depends` is in `scripts/release/linux/deb/control.in`. Its `Recommends` adds
+`libenchant-2-2` (spell checking in the composer), `fonts-liberation` and `webp-pixbuf-loader`. There are no maintainer scripts: the triggers of `desktop-file-utils`,
 `hicolor-icon-theme` and AppStream refresh the caches. Removing the package keeps the user's data in
 `~/.local/share/wino-mail` and the keyring item.
 
@@ -124,15 +129,16 @@ PKGBUILD that copies the staged tree; `arch/makepkg.conf` is a complete configur
 executable byte for byte (the script checks its SHA-256), the package is zstd level 19, and it has no install script:
 pacman's hooks refresh the icon and desktop caches. Instead of `/usr/share/doc` and the lintian overrides it carries
 `/usr/share/licenses/wino-mail/` (`LICENSE`, the copyright file, plus `MIT` and `BSD-3-Clause`, which namcap requires).
-`depends` lists the libraries loaded by name (gtk4, libadwaita, webkitgtk-6.0, libsecret, libcanberra, libpulse, icu, openssl,
-glibc, gcc-libs, ca-certificates, hicolor-icon-theme); gnome-keyring, sounds, the portal, fonts, Enchant, the English
-dictionary and krb5 are `optdepends`. A Secret Service with an unlocked default collection is still required at run
+`depends` lists the libraries loaded by name (gtk4, libadwaita, webkitgtk-6.0, pango, cairo, gdk-pixbuf2, fontconfig,
+libsecret, libcanberra, libpulse, icu, openssl, glibc, gcc-libs, ca-certificates, hicolor-icon-theme); gnome-keyring,
+sounds, the portal, fonts (with ttf-liberation), webp-pixbuf-loader, Enchant, the English dictionary and krb5 are
+`optdepends`. `aur/wino-mail-bin/PKGBUILD` and its `.SRCINFO` carry the same lists. A Secret Service with an unlocked default collection is still required at run
 time; Omarchy has gnome-keyring.
 
 The **RPM** (`build-rpm.sh`, `rpm/wino-mail.spec.in`) is made by `rpmbuild` with stripping, debug packages, build-id
 links and `brp` post-processing turned off, `AutoReqProv: no` (the bundled libraries must not become Provides of the
 system), RPM v4 format (`_rpmformat 4`; rpm 6 writes v6 by default) and a zstd level 19 payload. `Requires` names
-the same libraries by Fedora package (`gtk4 >= 4.20`, `libadwaita >= 1.8`, `webkitgtk6.0`, `libsecret`, `libcanberra`, `pulseaudio-libs`,
+the same libraries by Fedora package (`gtk4 >= 4.20`, `libadwaita >= 1.8`, `webkitgtk6.0`, `pango`, `cairo`, `gdk-pixbuf2`, `fontconfig`, `libsecret`, `libcanberra`, `pulseaudio-libs`,
 `libicu`, `openssl-libs`, `glibc >= 2.38`, `libstdc++`, `libgcc`, `ca-certificates`, `hicolor-icon-theme`);
 `Recommends` and `Suggests` the optional ones. rpmlint findings are checked against `rpm/rpmlint-accepted`
 (`no-signature`, `explicit-lib-dependency`, and the openSUSE defaults of Ubuntu's rpmlint); any other finding fails the
