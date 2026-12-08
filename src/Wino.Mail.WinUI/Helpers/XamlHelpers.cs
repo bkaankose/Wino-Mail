@@ -549,27 +549,30 @@ public static class XamlHelpers
                 : GetReadableTextColor(backgroundColorHex);
 
     public static SolidColorBrush GetCategoryChipBackgroundBrush(string? backgroundColorHex)
-        => Wino.Mail.WinUI.Helpers.ContrastThemeHelper.IsActive
+        => ContrastThemeHelper.IsActive
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.ButtonFace)
             : GetSolidColorBrushFromHex(backgroundColorHex);
 
     public static SolidColorBrush GetCategoryChipTextBrush(string? textColorHex, string? backgroundColorHex)
-        => Wino.Mail.WinUI.Helpers.ContrastThemeHelper.IsActive
+        => ContrastThemeHelper.IsActive
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.ButtonText)
             : GetCategoryTextBrush(textColorHex ?? string.Empty, backgroundColorHex ?? string.Empty);
 
     public static SolidColorBrush GetCustomTextBrush(string? textColorHex)
-        => Wino.Mail.WinUI.Helpers.ContrastThemeHelper.IsActive
+        => ContrastThemeHelper.IsActive
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.WindowText)
             : GetSolidColorBrushFromHex(textColorHex);
 
     /// <summary>A virtual folder may set only a text color, so a missing background is transparent instead of the theme's text color.</summary>
     public static SolidColorBrush GetVirtualFolderChipBackgroundBrush(string? backgroundColorHex)
-        => Wino.Mail.WinUI.Helpers.ContrastThemeHelper.IsActive
+        => ContrastThemeHelper.IsActive
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.ButtonFace)
             : string.IsNullOrWhiteSpace(backgroundColorHex)
                 ? new SolidColorBrush(Colors.Transparent)
                 : GetSolidColorBrushFromHex(backgroundColorHex);
+
+    public static string GetVirtualFolderIconColorHex(string? textColorHex)
+        => ContrastThemeHelper.IsActive || string.IsNullOrWhiteSpace(textColorHex) ? string.Empty : textColorHex;
 
     public static string GetVirtualFolderPreviewName(string? name)
         => string.IsNullOrWhiteSpace(name) ? Translator.VirtualFolderEditor_FolderName : name.Trim();
@@ -578,7 +581,7 @@ public static class XamlHelpers
         => string.Format(Translator.VirtualFolderEditor_RemovePickedFolder, folderText);
 
     public static SolidColorBrush GetVirtualFolderChipTextBrush(string? textColorHex, string? backgroundColorHex)
-        => Wino.Mail.WinUI.Helpers.ContrastThemeHelper.IsActive
+        => ContrastThemeHelper.IsActive
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.ButtonText)
             : !string.IsNullOrWhiteSpace(textColorHex)
                 ? GetSolidColorBrushFromHex(textColorHex)

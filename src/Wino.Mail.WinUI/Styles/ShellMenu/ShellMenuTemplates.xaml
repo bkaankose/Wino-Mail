@@ -509,7 +509,10 @@
             SelectsOnInvoked="True"
             ToolTipService.ToolTip="{x:Bind FolderName, Mode=OneWay}">
             <muxc:NavigationViewItem.Icon>
-                <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="{x:Bind IconGlyph, Mode=OneWay}" />
+                <coreControls:WinoFontIcon
+                    ColorHex="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderIconColorHex(TextColorHex), Mode=OneWay}"
+                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                    Icon="{x:Bind IconGlyph, Mode=OneWay}" />
             </muxc:NavigationViewItem.Icon>
             <muxc:NavigationViewItem.InfoBadge>
                 <muxc:InfoBadge
