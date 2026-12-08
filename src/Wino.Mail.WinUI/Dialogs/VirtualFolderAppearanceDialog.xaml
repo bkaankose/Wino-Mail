@@ -45,226 +45,233 @@
         </DataTemplate>
     </ContentDialog.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16">
-            <!--  Icon  -->
-            <StackPanel Spacing="4">
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderAppearance_Icon, Mode=OneTime}" />
-                <GridView
-                    x:Name="IconGrid"
-                    AutomationProperties.AutomationId="VirtualFolderAppearanceIconGrid"
-                    AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderAppearance_Icon, Mode=OneTime}"
-                    ItemsSource="{x:Bind Icons, Mode=OneTime}"
-                    SelectionChanged="IconSelectionChanged"
-                    SelectionMode="Single">
-                    <GridView.ItemTemplate>
-                        <DataTemplate x:DataType="dialogs:VirtualFolderAppearanceIcon">
-                            <Grid
-                                Width="40"
-                                Height="40"
-                                AutomationProperties.Name="{x:Bind DisplayName, Mode=OneTime}"
-                                ToolTipService.ToolTip="{x:Bind DisplayName, Mode=OneTime}">
-                                <coreControls:WinoFontIcon
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.AccessibilityView="Raw"
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="20"
-                                    Icon="{x:Bind Glyph, Mode=OneTime}" />
-                            </Grid>
-                        </DataTemplate>
-                    </GridView.ItemTemplate>
-                </GridView>
-            </StackPanel>
+    <Grid RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16">
+                <!--  Icon  -->
+                <StackPanel Spacing="4">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderAppearance_Icon, Mode=OneTime}" />
+                    <GridView
+                        x:Name="IconGrid"
+                        AutomationProperties.AutomationId="VirtualFolderAppearanceIconGrid"
+                        AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderAppearance_Icon, Mode=OneTime}"
+                        ItemsSource="{x:Bind Icons, Mode=OneTime}"
+                        SelectionChanged="IconSelectionChanged"
+                        SelectionMode="Single">
+                        <GridView.ItemTemplate>
+                            <DataTemplate x:DataType="dialogs:VirtualFolderAppearanceIcon">
+                                <Grid
+                                    Width="40"
+                                    Height="40"
+                                    AutomationProperties.Name="{x:Bind DisplayName, Mode=OneTime}"
+                                    ToolTipService.ToolTip="{x:Bind DisplayName, Mode=OneTime}">
+                                    <coreControls:WinoFontIcon
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                                        FontSize="20"
+                                        Icon="{x:Bind Glyph, Mode=OneTime}" />
+                                </Grid>
+                            </DataTemplate>
+                        </GridView.ItemTemplate>
+                    </GridView>
+                </StackPanel>
 
-            <!--  Text color  -->
-            <StackPanel Spacing="4">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderAppearance_TextColor, Mode=OneTime}" />
-                        <TextBlock
-                            x:Name="TextColorStatus"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}" />
-                    </StackPanel>
-                    <Button
-                        x:Name="ResetTextColorButton"
-                        Grid.Column="1"
-                        VerticalAlignment="Center"
-                        AutomationProperties.AutomationId="VirtualFolderAppearanceResetTextColor"
-                        AutomationProperties.Name="{x:Bind ResetTextColorName, Mode=OneTime}"
-                        Click="ResetTextColorClicked"
-                        Content="{x:Bind domain:Translator.Buttons_Reset, Mode=OneTime}" />
-                </Grid>
-                <GridView
-                    x:Name="TextColorGrid"
-                    AutomationProperties.AutomationId="VirtualFolderAppearanceTextColorGrid"
-                    AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderAppearance_TextColor, Mode=OneTime}"
-                    ItemTemplate="{StaticResource AppearanceSwatchTemplate}"
-                    ItemsSource="{x:Bind TextSwatches, Mode=OneTime}"
-                    SelectionChanged="TextColorSelectionChanged"
-                    SelectionMode="Single" />
-                <Button
-                    AutomationProperties.AutomationId="VirtualFolderAppearanceMoreTextColors"
-                    AutomationProperties.Name="{x:Bind MoreTextColorsName, Mode=OneTime}"
-                    Content="{x:Bind domain:Translator.VirtualFolderAppearance_More, Mode=OneTime}">
-                    <Button.Flyout>
-                        <Flyout x:Name="TextColorFlyout" Opening="TextColorFlyoutOpening">
-                            <StackPanel Spacing="8">
-                                <ColorPicker
-                                    x:Name="TextColorPicker"
-                                    IsAlphaEnabled="False"
-                                    IsMoreButtonVisible="False" />
-                                <Button
-                                    HorizontalAlignment="Right"
-                                    Click="ApplyTextColorClicked"
-                                    Content="{x:Bind domain:Translator.Buttons_Save, Mode=OneTime}"
-                                    Style="{StaticResource AccentButtonStyle}" />
-                            </StackPanel>
-                        </Flyout>
-                    </Button.Flyout>
-                </Button>
-            </StackPanel>
-
-            <!--  Background color  -->
-            <StackPanel Spacing="4">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderAppearance_BackgroundColor, Mode=OneTime}" />
-                        <TextBlock
-                            x:Name="BackgroundColorStatus"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}" />
-                    </StackPanel>
-                    <Button
-                        x:Name="ResetBackgroundColorButton"
-                        Grid.Column="1"
-                        VerticalAlignment="Center"
-                        AutomationProperties.AutomationId="VirtualFolderAppearanceResetBackgroundColor"
-                        AutomationProperties.Name="{x:Bind ResetBackgroundColorName, Mode=OneTime}"
-                        Click="ResetBackgroundColorClicked"
-                        Content="{x:Bind domain:Translator.Buttons_Reset, Mode=OneTime}" />
-                </Grid>
-                <GridView
-                    x:Name="BackgroundColorGrid"
-                    AutomationProperties.AutomationId="VirtualFolderAppearanceBackgroundColorGrid"
-                    AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderAppearance_BackgroundColor, Mode=OneTime}"
-                    ItemTemplate="{StaticResource AppearanceSwatchTemplate}"
-                    ItemsSource="{x:Bind BackgroundSwatches, Mode=OneTime}"
-                    SelectionChanged="BackgroundColorSelectionChanged"
-                    SelectionMode="Single" />
-                <Button
-                    AutomationProperties.AutomationId="VirtualFolderAppearanceMoreBackgroundColors"
-                    AutomationProperties.Name="{x:Bind MoreBackgroundColorsName, Mode=OneTime}"
-                    Content="{x:Bind domain:Translator.VirtualFolderAppearance_More, Mode=OneTime}">
-                    <Button.Flyout>
-                        <Flyout x:Name="BackgroundColorFlyout" Opening="BackgroundColorFlyoutOpening">
-                            <StackPanel Spacing="8">
-                                <ColorPicker
-                                    x:Name="BackgroundColorPicker"
-                                    IsAlphaEnabled="False"
-                                    IsMoreButtonVisible="False" />
-                                <Button
-                                    HorizontalAlignment="Right"
-                                    Click="ApplyBackgroundColorClicked"
-                                    Content="{x:Bind domain:Translator.Buttons_Save, Mode=OneTime}"
-                                    Style="{StaticResource AccentButtonStyle}" />
-                            </StackPanel>
-                        </Flyout>
-                    </Button.Flyout>
-                </Button>
-            </StackPanel>
-
-            <!--  Preview  -->
-            <StackPanel Spacing="6">
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderAppearance_Preview, Mode=OneTime}" />
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border
-                        x:Name="LightPreview"
-                        Padding="12,8"
-                        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1"
-                        CornerRadius="{StaticResource ControlCornerRadius}"
-                        RequestedTheme="Light">
-                        <StackPanel Spacing="6">
+                <!--  Text color  -->
+                <StackPanel Spacing="4">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderAppearance_TextColor, Mode=OneTime}" />
                             <TextBlock
+                                x:Name="TextColorStatus"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind domain:Translator.VirtualFolderAppearance_Light, Mode=OneTime}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <coreControls:WinoFontIcon
-                                    x:Name="LightPreviewIcon"
-                                    VerticalAlignment="Center"
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="16" />
-                                <Border
-                                    x:Name="LightPreviewChip"
-                                    Padding="4,0"
-                                    VerticalAlignment="Center"
-                                    CornerRadius="3">
-                                    <TextBlock x:Name="LightPreviewText" Text="{x:Bind PreviewName, Mode=OneTime}" />
-                                </Border>
-                            </StackPanel>
+                                Style="{StaticResource CaptionTextBlockStyle}" />
                         </StackPanel>
-                    </Border>
-                    <Border
-                        x:Name="DarkPreview"
-                        Grid.Column="1"
-                        Padding="12,8"
-                        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1"
-                        CornerRadius="{StaticResource ControlCornerRadius}"
-                        RequestedTheme="Dark">
-                        <StackPanel Spacing="6">
+                        <Button
+                            x:Name="ResetTextColorButton"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="VirtualFolderAppearanceResetTextColor"
+                            AutomationProperties.Name="{x:Bind ResetTextColorName, Mode=OneTime}"
+                            Click="ResetTextColorClicked"
+                            Content="{x:Bind domain:Translator.Buttons_Reset, Mode=OneTime}" />
+                    </Grid>
+                    <GridView
+                        x:Name="TextColorGrid"
+                        AutomationProperties.AutomationId="VirtualFolderAppearanceTextColorGrid"
+                        AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderAppearance_TextColor, Mode=OneTime}"
+                        ItemTemplate="{StaticResource AppearanceSwatchTemplate}"
+                        ItemsSource="{x:Bind TextSwatches, Mode=OneTime}"
+                        SelectionChanged="TextColorSelectionChanged"
+                        SelectionMode="Single" />
+                    <Button
+                        AutomationProperties.AutomationId="VirtualFolderAppearanceMoreTextColors"
+                        AutomationProperties.Name="{x:Bind MoreTextColorsName, Mode=OneTime}"
+                        Content="{x:Bind domain:Translator.VirtualFolderAppearance_More, Mode=OneTime}">
+                        <Button.Flyout>
+                            <Flyout x:Name="TextColorFlyout" Opening="TextColorFlyoutOpening">
+                                <StackPanel Spacing="8">
+                                    <ColorPicker
+                                        x:Name="TextColorPicker"
+                                        IsAlphaEnabled="False"
+                                        IsMoreButtonVisible="False" />
+                                    <Button
+                                        HorizontalAlignment="Right"
+                                        Click="ApplyTextColorClicked"
+                                        Content="{x:Bind domain:Translator.Buttons_Save, Mode=OneTime}"
+                                        Style="{StaticResource AccentButtonStyle}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+
+                <!--  Background color  -->
+                <StackPanel Spacing="4">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderAppearance_BackgroundColor, Mode=OneTime}" />
                             <TextBlock
+                                x:Name="BackgroundColorStatus"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind domain:Translator.VirtualFolderAppearance_Dark, Mode=OneTime}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <coreControls:WinoFontIcon
-                                    x:Name="DarkPreviewIcon"
-                                    VerticalAlignment="Center"
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="16" />
-                                <Border
-                                    x:Name="DarkPreviewChip"
-                                    Padding="4,0"
-                                    VerticalAlignment="Center"
-                                    CornerRadius="3">
-                                    <TextBlock x:Name="DarkPreviewText" Text="{x:Bind PreviewName, Mode=OneTime}" />
-                                </Border>
-                            </StackPanel>
+                                Style="{StaticResource CaptionTextBlockStyle}" />
                         </StackPanel>
-                    </Border>
-                </Grid>
-                <TextBlock
-                    x:Name="ColorNote"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    TextWrapping="Wrap" />
-                <TextBlock
-                    x:Name="LowContrastNote"
-                    AutomationProperties.LiveSetting="Polite"
-                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind domain:Translator.VirtualFolderAppearance_LowContrast, Mode=OneTime}"
-                    TextWrapping="Wrap"
-                    Visibility="Collapsed" />
+                        <Button
+                            x:Name="ResetBackgroundColorButton"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="VirtualFolderAppearanceResetBackgroundColor"
+                            AutomationProperties.Name="{x:Bind ResetBackgroundColorName, Mode=OneTime}"
+                            Click="ResetBackgroundColorClicked"
+                            Content="{x:Bind domain:Translator.Buttons_Reset, Mode=OneTime}" />
+                    </Grid>
+                    <GridView
+                        x:Name="BackgroundColorGrid"
+                        AutomationProperties.AutomationId="VirtualFolderAppearanceBackgroundColorGrid"
+                        AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderAppearance_BackgroundColor, Mode=OneTime}"
+                        ItemTemplate="{StaticResource AppearanceSwatchTemplate}"
+                        ItemsSource="{x:Bind BackgroundSwatches, Mode=OneTime}"
+                        SelectionChanged="BackgroundColorSelectionChanged"
+                        SelectionMode="Single" />
+                    <Button
+                        AutomationProperties.AutomationId="VirtualFolderAppearanceMoreBackgroundColors"
+                        AutomationProperties.Name="{x:Bind MoreBackgroundColorsName, Mode=OneTime}"
+                        Content="{x:Bind domain:Translator.VirtualFolderAppearance_More, Mode=OneTime}">
+                        <Button.Flyout>
+                            <Flyout x:Name="BackgroundColorFlyout" Opening="BackgroundColorFlyoutOpening">
+                                <StackPanel Spacing="8">
+                                    <ColorPicker
+                                        x:Name="BackgroundColorPicker"
+                                        IsAlphaEnabled="False"
+                                        IsMoreButtonVisible="False" />
+                                    <Button
+                                        HorizontalAlignment="Right"
+                                        Click="ApplyBackgroundColorClicked"
+                                        Content="{x:Bind domain:Translator.Buttons_Save, Mode=OneTime}"
+                                        Style="{StaticResource AccentButtonStyle}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+
             </StackPanel>
+        </ScrollViewer>
+
+        <!--  The preview stays in view while the choices above scroll.  -->
+        <StackPanel Grid.Row="1" Spacing="6">
+            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderAppearance_Preview, Mode=OneTime}" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border
+                    x:Name="LightPreview"
+                    Padding="12,8"
+                    Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    RequestedTheme="Light">
+                    <StackPanel Spacing="6">
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind domain:Translator.VirtualFolderAppearance_Light, Mode=OneTime}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <coreControls:WinoFontIcon
+                                x:Name="LightPreviewIcon"
+                                VerticalAlignment="Center"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="16" />
+                            <Border
+                                x:Name="LightPreviewChip"
+                                Padding="4,0"
+                                VerticalAlignment="Center"
+                                CornerRadius="3">
+                                <TextBlock x:Name="LightPreviewText" Text="{x:Bind PreviewName, Mode=OneTime}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border
+                    x:Name="DarkPreview"
+                    Grid.Column="1"
+                    Padding="12,8"
+                    Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    RequestedTheme="Dark">
+                    <StackPanel Spacing="6">
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind domain:Translator.VirtualFolderAppearance_Dark, Mode=OneTime}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <coreControls:WinoFontIcon
+                                x:Name="DarkPreviewIcon"
+                                VerticalAlignment="Center"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="16" />
+                            <Border
+                                x:Name="DarkPreviewChip"
+                                Padding="4,0"
+                                VerticalAlignment="Center"
+                                CornerRadius="3">
+                                <TextBlock x:Name="DarkPreviewText" Text="{x:Bind PreviewName, Mode=OneTime}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <TextBlock
+                x:Name="ColorNote"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                TextWrapping="Wrap" />
+            <TextBlock
+                x:Name="LowContrastNote"
+                AutomationProperties.LiveSetting="Polite"
+                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind domain:Translator.VirtualFolderAppearance_LowContrast, Mode=OneTime}"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
         </StackPanel>
-    </ScrollViewer>
+    </Grid>
 </ContentDialog>
