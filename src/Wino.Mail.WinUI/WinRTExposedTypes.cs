@@ -94,6 +94,7 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(SeperatorItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountMenuItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MergedAccountMenuItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<IMenuItem>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountGroupMenuItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(FixAccountIssuesMenuItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(FolderMenuItem))]

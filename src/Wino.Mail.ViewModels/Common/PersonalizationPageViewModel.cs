@@ -83,6 +83,33 @@ public partial class PersonalizationPageViewModel : CoreBaseViewModel
     [ObservableProperty]
     public partial ModeSwitcherStyleContainer SelectedModeSwitcherStyle { get; set; }
 
+    /// <summary>The Folder navigation choice: 0 shows one account at a time, 1 every account as a tree.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCompactAccountMenuToggleEnabled), nameof(IsCompactAccountMenuOn), nameof(CompactAccountMenuDescription))]
+    public partial int SelectedFolderNavigationStyleIndex { get; set; }
+
+    private bool IsFolderTreeSelected => SelectedFolderNavigationStyleIndex == (int)MailFolderNavigationStyle.Tree;
+
+    /// <summary>The tree always uses compact account rows, so the switch is shown on and disabled there.</summary>
+    public bool IsCompactAccountMenuToggleEnabled => !IsFolderTreeSelected;
+
+    public bool IsCompactAccountMenuOn
+    {
+        get => IsFolderTreeSelected || PreferencesService.IsCompactAccountMenuItemEnabled;
+        set
+        {
+            if (IsFolderTreeSelected || PreferencesService.IsCompactAccountMenuItemEnabled == value)
+                return;
+
+            PreferencesService.IsCompactAccountMenuItemEnabled = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string CompactAccountMenuDescription => IsFolderTreeSelected
+        ? $"{Translator.SettingsCompactAccountMenuItem_Description} {Translator.SettingsCompactAccountMenuItem_TreeReason}"
+        : Translator.SettingsCompactAccountMenuItem_Description;
+
     private AppColorViewModel _selectedAppColor;
 
     public AppColorViewModel SelectedAppColor
@@ -207,6 +234,7 @@ public partial class PersonalizationPageViewModel : CoreBaseViewModel
 
         SelectedIconStyle = IconStyles.Find(a => a.IconStyle == PreferencesService.IconStyle) ?? IconStyles[0];
         SelectedModeSwitcherStyle = ModeSwitcherStyles.Find(a => a.Style == PreferencesService.ModeSwitcherStyle) ?? ModeSwitcherStyles[0];
+        SelectedFolderNavigationStyleIndex = (int)PreferencesService.MailFolderNavigationStyle;
 
         // Set the current backdrop from service - backdrop should be independent of theme selection
         var currentBackdropType = _newThemeService.CurrentBackdropType;
@@ -349,6 +377,11 @@ public partial class PersonalizationPageViewModel : CoreBaseViewModel
         else if (e.PropertyName == nameof(SelectedModeSwitcherStyle) && SelectedModeSwitcherStyle != null)
         {
             PreferencesService.ModeSwitcherStyle = SelectedModeSwitcherStyle.Style;
+        }
+        else if (e.PropertyName == nameof(SelectedFolderNavigationStyleIndex) &&
+                 Enum.IsDefined(typeof(MailFolderNavigationStyle), SelectedFolderNavigationStyleIndex))
+        {
+            PreferencesService.MailFolderNavigationStyle = (MailFolderNavigationStyle)SelectedFolderNavigationStyleIndex;
         }
         else
         {

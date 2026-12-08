@@ -68,8 +68,8 @@ public sealed partial class SnoozedMenuItem : SnoozedMenuItemBase, IFolderMenuIt
 /// <summary>The Snoozed entry of a merged inbox or an account group with combined folders, across its accounts.</summary>
 public sealed partial class MergedSnoozedMenuItem : SnoozedMenuItemBase, IMergedAccountFolderMenuItem
 {
-    public MergedSnoozedMenuItem(MergedInbox mergedInbox, IEnumerable<IMailItemFolder> handlingFolders, int snoozedCount)
-        : base(handlingFolders, snoozedCount, null)
+    public MergedSnoozedMenuItem(MergedInbox mergedInbox, IEnumerable<IMailItemFolder> handlingFolders, int snoozedCount, IMenuItem parentMenuItem = null)
+        : base(handlingFolders, snoozedCount, parentMenuItem)
     {
         MergedInbox = mergedInbox;
     }

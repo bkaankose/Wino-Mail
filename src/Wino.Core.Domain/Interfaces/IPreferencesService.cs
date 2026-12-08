@@ -285,6 +285,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     ModeSwitcherStyle ModeSwitcherStyle { get; set; }
 
     /// <summary>
+    /// Setting: How the Mail navigation pane shows accounts and their folders. Defaults to one account at a time.
+    /// </summary>
+    MailFolderNavigationStyle MailFolderNavigationStyle { get; set; }
+
+    /// <summary>
     /// Setting: Preferred time format for mail list and reader display.
     /// </summary>
     TimeFormatPreference MailTimeFormatPreference { get; set; }

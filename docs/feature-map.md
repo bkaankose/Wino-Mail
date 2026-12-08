@@ -257,7 +257,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/MailPreferencesPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
 
 ### Folders
-- **What:** The account's folders in the navigation pane. Right-click (or long-press) a folder for: "Pin" / "Unpin", "Rename", "Delete", "Create sub folder", "Empty this folder", "Mark all as read", and "Don't sync this folder".
+- **What:** The account's folders in the navigation pane. With Personalization > "Folder navigation" set to "All accounts as a tree", every account (and every account group) expands to show its folders in one list; a click on an account only expands or collapses it, and the expanded accounts are remembered on this device. Right-click (or long-press) a folder for: "Pin" / "Unpin", "Rename", "Delete", "Create sub folder", "Empty this folder", "Mark all as read", and "Don't sync this folder".
 - **Where:**
   - Windows, macOS, Linux: right-click a folder in the navigation pane.
   - Windows: Shift+F10 or the Menu key on the focused folder. The menu lists only the operations available for that folder.
@@ -1087,7 +1087,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Icon style" (colorful or monochrome).
   - "App switcher style".
   - "Window Backdrop" (Windows).
-  - "Compact account menu".
+  - "Folder navigation": "One account at a time" (the default) or "All accounts as a tree". Windows only for now; macOS, iPhone, iPad, Android and Linux follow.
+  - "Compact account menu" (always on for the tree, shown disabled).
   - "Hide Wino account button in title bar" (Windows).
 - **Where:** All platforms: Settings > General > Personalization. Backdrop and the title bar button are Windows only.
 - **Needs:** Nothing.

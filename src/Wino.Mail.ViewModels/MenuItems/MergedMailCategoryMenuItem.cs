@@ -17,8 +17,8 @@ public partial class MergedMailCategoryMenuItem : MenuItemBase<List<MailCategory
     [ObservableProperty]
     public partial int UnreadItemCount { get; set; }
 
-    public MergedMailCategoryMenuItem(List<MailCategory> categories, IEnumerable<IMailItemFolder> handlingFolders, MergedInbox mergedInbox)
-        : base(categories, null, null)
+    public MergedMailCategoryMenuItem(List<MailCategory> categories, IEnumerable<IMailItemFolder> handlingFolders, MergedInbox mergedInbox, IMenuItem parentMenuItem = null)
+        : base(categories, null, parentMenuItem)
     {
         _handlingFolders = handlingFolders?.ToList() ?? [];
         MergedInbox = mergedInbox;

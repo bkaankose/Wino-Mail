@@ -69,7 +69,17 @@ public static class ShellMenuRowPresentation
             if (item is SeperatorItem || !ShellMenuItemRules.IsShown(item)) continue;
             if (!includeNewItems && KindOf(item) == ShellMenuRowKind.NewItem) continue;
             rows.Add((item, depth));
-            if (AlwaysShowsChildren(item) || item.IsExpanded) Add(rows, ShellMenuItemRules.Children(item), depth + 1, includeNewItems);
+
+            // A tree account always shows its fix-issues entry and its folders only while expanded.
+            if (item is AccountMenuItem { IsTreeNode: true } treeAccount)
+            {
+                Add(rows, treeAccount.SubMenuItems, depth + 1, includeNewItems);
+                if (treeAccount.IsExpanded) Add(rows, treeAccount.TreeItems, depth + 1, includeNewItems);
+            }
+            else if (AlwaysShowsChildren(item) || item.IsExpanded)
+            {
+                Add(rows, ShellMenuItemRules.Children(item), depth + 1, includeNewItems);
+            }
         }
     }
 
@@ -143,6 +153,7 @@ public static class ShellMenuRowPresentation
                 {
                     Title = account.AccountName ?? string.Empty,
                     Subtitle = account.AccountAddress,
+                    IsExpanded = account is AccountMenuItem { IsTreeNode: true } treeAccount ? treeAccount.IsExpanded : null,
                     UnreadCount = account.UnreadItemCount,
                     AccountIcon = account.Account is not { } mailAccount
                         ? MailAccountIconInfoFactory.CreateProviderFallback(MailProviderType.IMAP4, SpecialImapProvider.None)

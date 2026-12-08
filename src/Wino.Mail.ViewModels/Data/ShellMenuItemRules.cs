@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.ViewModels.Calendar.Data;
 using Wino.Mail.ViewModels.MenuItems;
@@ -72,13 +73,20 @@ public static class ShellMenuItemRules
     public static int FolderIndent(IMenuItem item)
     {
         int indent = 0;
-        for (var parent = item.ParentMenuItem; parent is not null and not IAccountMenuItem; parent = parent.ParentMenuItem)
+        var parent = item.ParentMenuItem;
+        for (; parent is not null and not IAccountMenuItem; parent = parent.ParentMenuItem)
             indent++;
+
+        // In the folder tree the folders sit below their account row, and a combined group's member accounts below the group.
+        for (; parent is AccountMenuItem { IsTreeNode: true } or MergedAccountMenuItem; parent = parent.ParentMenuItem)
+            indent++;
+
         return indent;
     }
 
     public static IEnumerable<IMenuItem> Children(IMenuItem item) => item switch
     {
+        AccountMenuItem { IsTreeNode: true } treeAccount => treeAccount.SubMenuItems.Cast<IMenuItem>().Concat(treeAccount.TreeItems),
         AccountMenuItem account => account.SubMenuItems,
         MergedAccountMenuItem merged => merged.SubMenuItems,
         MergedAccountMoreFolderMenuItem more => more.SubMenuItems,

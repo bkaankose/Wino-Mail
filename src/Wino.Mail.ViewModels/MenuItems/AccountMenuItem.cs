@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -41,6 +42,16 @@ public partial class AccountMenuItem : MenuItemBase<MailAccount, MenuItemBase<IM
     /// </summary>
     [ObservableProperty]
     public partial string SynchronizationStatus { get; set; } = string.Empty;
+
+    /// <summary>Whether the Mail pane shows every account as a tree, with this account's folders in <see cref="TreeItems"/>.</summary>
+    [ObservableProperty]
+    public partial bool IsTreeNode { get; set; }
+
+    /// <summary>
+    /// The account's folders when it is a tree node. <see cref="MenuItemBase{TValue, TCollection}.SubMenuItems"/> keeps
+    /// the fix-issues entry, whose item type the folder entries do not share.
+    /// </summary>
+    public ObservableCollection<IMenuItem> TreeItems { get; } = [];
 
     public bool IsAttentionRequired => AttentionReason != AccountAttentionReason.None;
     public bool SupportsMailAccountActions => true;
@@ -134,10 +145,18 @@ public partial class AccountMenuItem : MenuItemBase<MailAccount, MenuItemBase<IM
         OnPropertyChanged(nameof(AccountColorHex));
         OnPropertyChanged(nameof(IsAttentionRequired));
 
-        if (SubMenuItems == null)
-            return;
+        if (SubMenuItems != null)
+        {
+            foreach (var item in SubMenuItems)
+            {
+                if (item is IFolderMenuItem folderMenuItem)
+                {
+                    folderMenuItem.UpdateParentAccounnt(account);
+                }
+            }
+        }
 
-        foreach (var item in SubMenuItems)
+        foreach (var item in TreeItems)
         {
             if (item is IFolderMenuItem folderMenuItem)
             {

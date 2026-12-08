@@ -13,7 +13,11 @@ namespace Wino.Mail.ViewModels.Data;
 /// <summary>Builds the Mail pane's folder entries for an account or an account group from the folder layout the folder service returns.</summary>
 public static class MailFolderMenuBuilder
 {
-    public static async Task<List<IMenuItem>> BuildAsync(IFolderService folderService, IAccountMenuItem accountMenuItem)
+    /// <param name="parentMergedFolders">
+    /// The folders of a combined group are children of the group row, as in the folder tree. Shown below the accounts
+    /// they have no parent.
+    /// </param>
+    public static async Task<List<IMenuItem>> BuildAsync(IFolderService folderService, IAccountMenuItem accountMenuItem, bool parentMergedFolders = false)
     {
         if (accountMenuItem is IMergedAccountMenuItem mergedAccountMenuItem)
         {
@@ -21,7 +25,7 @@ public static class MailFolderMenuBuilder
                 .GetMergedAccountFolderLayoutAsync(mergedAccountMenuItem.HoldingAccounts)
                 .ConfigureAwait(false);
 
-            return CreateMergedAccountFolders(mergedLayout, mergedAccountMenuItem.Parameter);
+            return CreateMergedAccountFolders(mergedLayout, mergedAccountMenuItem.Parameter, parentMergedFolders ? mergedAccountMenuItem : null);
         }
 
         var account = accountMenuItem.HoldingAccounts?.FirstOrDefault();
@@ -58,7 +62,7 @@ public static class MailFolderMenuBuilder
         return items;
     }
 
-    public static List<IMenuItem> CreateMergedAccountFolders(MergedAccountFolderLayout layout, MergedInbox mergedInbox)
+    public static List<IMenuItem> CreateMergedAccountFolders(MergedAccountFolderLayout layout, MergedInbox mergedInbox, IMenuItem parentMenuItem = null)
     {
         var items = new List<IMenuItem>();
 
@@ -67,12 +71,12 @@ public static class MailFolderMenuBuilder
             if (folders.Count == 0)
                 continue;
 
-            items.Add(new MergedAccountFolderMenuItem(folders.ToList(), null, mergedInbox));
+            items.Add(new MergedAccountFolderMenuItem(folders.ToList(), parentMenuItem, mergedInbox));
         }
 
         foreach (var categories in layout.FavoriteCategoryGroups)
         {
-            items.Add(new MergedMailCategoryMenuItem(categories.ToList(), layout.CategoryFolders, mergedInbox));
+            items.Add(new MergedMailCategoryMenuItem(categories.ToList(), layout.CategoryFolders, mergedInbox, parentMenuItem));
         }
 
         return items;
