@@ -438,7 +438,16 @@ public sealed partial class AndroidDialogService
 
         // Icon
         form.Add(Heading(context, Translator.VirtualFolderAppearance_Icon));
-        var icons = new Wino.Mail.Controls.Android.Common.WinoFlowView(context) { Spacing = gap, LineSpacing = gap, ContentDescription = Translator.VirtualFolderAppearance_Icon };
+        // At most two lines of icons where each tile still gets its minimum size (tablets, landscape); more lines on a phone.
+        var icons = new Wino.Mail.Controls.Android.Common.WinoUniformGrid(context)
+        {
+            Spacing = gap,
+            IsSquare = true,
+            MinItemWidth = WinoTokens.Px(context, Resource.Dimension.wino_vf_icon_tile_min),
+            MaxItemWidth = WinoTokens.Px(context, Resource.Dimension.wino_vf_icon_tile_max),
+            MaxColumns = (AccountGroupIcons.All.Length + 1) / 2,
+            ContentDescription = Translator.VirtualFolderAppearance_Icon
+        };
         var iconTiles = new List<(AccountGroupIcon Icon, FrameLayout Tile, GradientDrawable Background)>();
         foreach (var option in AccountGroupIcons.All)
         {
@@ -450,8 +459,7 @@ public sealed partial class AndroidDialogService
             glyph.ImportantForAccessibility = ImportantForAccessibility.No;
             tile.AddView(glyph, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Center));
             tile.Click += (_, _) => { icon = option; refresh(); };
-            int side = WinoTokens.Px(context, Resource.Dimension.wino_size_touch_large);
-            icons.AddView(tile, new ViewGroup.MarginLayoutParams(side, side));
+            icons.AddView(tile, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
             iconTiles.Add((option, tile, tileFill));
         }
         form.Add(icons, Resource.Dimension.wino_space_xs);
@@ -464,16 +472,16 @@ public sealed partial class AndroidDialogService
             Translator.VirtualFolderAppearance_MoreBackgroundColors, palette.Select(option => (option.BackgroundColorHex, option.DisplayName)).ToList(),
             hex => { backgroundHex = hex; refresh(); });
 
-        // Preview in light and dark
-        form.Add(Heading(context, Translator.VirtualFolderAppearance_Preview));
+        // Preview in light and dark: pinned under the choices, so it stays in view while they scroll.
+        form.AddFooter(Heading(context, Translator.VirtualFolderAppearance_Preview));
         var previews = new LinearLayout(context) { Orientation = Orientation.Horizontal };
         var light = AppearancePreview(context, Translator.VirtualFolderAppearance_Light, name, Color.ParseColor("#F3F3F3"), Color.ParseColor("#1A1A1A"));
         var dark = AppearancePreview(context, Translator.VirtualFolderAppearance_Dark, name, Color.ParseColor("#202020"), Color.White);
         previews.AddView(light.Box, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         previews.AddView(dark.Box, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1) { MarginStart = WinoTokens.Px(context, Resource.Dimension.wino_space_s) });
-        form.Add(previews, Resource.Dimension.wino_space_xs);
-        var note = form.AddText(string.Empty);
-        var caution = form.AddText(Translator.VirtualFolderAppearance_LowContrast, secondary: false);
+        form.AddFooter(previews, Resource.Dimension.wino_space_xs);
+        var note = form.AddFooter(WinoTokens.Style(new TextView(context), WinoTextStyle.BodySecondary), Resource.Dimension.wino_space_xs);
+        var caution = form.AddFooter(WinoTokens.Style(new TextView(context) { Text = Translator.VirtualFolderAppearance_LowContrast }, WinoTextStyle.Body), Resource.Dimension.wino_space_xs);
         caution.SetTextColor(WinoColors.Caution(context));
         caution.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite;
 

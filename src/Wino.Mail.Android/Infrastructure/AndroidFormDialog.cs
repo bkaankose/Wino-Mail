@@ -83,6 +83,23 @@ public sealed class AndroidFormDialog<T>
         return view;
     }
 
+    /// <summary>
+    /// Views pinned under the scrolling fields (a preview that must stay in view); empty for most forms. Add with
+    /// <see cref="AddFooter{TView}"/>.
+    /// </summary>
+    public LinearLayout Footer => _footer ??= new LinearLayout(_context) { Orientation = Orientation.Vertical };
+
+    private LinearLayout? _footer;
+
+    /// <summary>Adds <paramref name="view"/> to the pinned <see cref="Footer"/>; only the fields above it scroll.</summary>
+    public TView AddFooter<TView>(TView view, int topMargin = 0) where TView : View
+    {
+        var layout = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
+        if (Footer.ChildCount > 0) layout.TopMargin = WinoTokens.Px(_context, topMargin == 0 ? Resource.Dimension.wino_space_m : topMargin);
+        Footer.AddView(view, layout);
+        return view;
+    }
+
     /// <summary>Body text (secondary colour) in the field order.</summary>
     public TextView AddText(string text, bool secondary = true)
     {
@@ -167,9 +184,22 @@ public sealed class AndroidFormDialog<T>
         _completion = completion;
         var scroll = new ScrollView(_context);
         scroll.AddView(_content);
+        View body = scroll;
+        if (_footer is { ChildCount: > 0 } footer)
+        {
+            // The fields scroll in the space the pinned footer leaves; the footer stays in view under them.
+            var root = new LinearLayout(_context) { Orientation = Orientation.Vertical };
+            root.AddView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 1));
+            int pad = WinoTokens.Px(_context, Resource.Dimension.wino_space_2xl);
+            footer.SetPadding(pad, WinoTokens.Px(_context, Resource.Dimension.wino_space_m), pad, WinoTokens.Px(_context, Resource.Dimension.wino_space_s));
+            var divider = new View(_context) { Background = new global::Android.Graphics.Drawables.ColorDrawable(WinoColors.Divider(_context)) };
+            root.AddView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, WinoTokens.Px(_context, Resource.Dimension.wino_stroke_hairline)));
+            root.AddView(footer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            body = root;
+        }
         var builder = new MaterialAlertDialogBuilder(_context)
             .SetTitle(_title)
-            .SetView(scroll)
+            .SetView(body)
             .SetPositiveButton(PrimaryText, (IDialogInterfaceOnClickListener?)null)
             .SetNegativeButton(SecondaryText, (_, _) => { });
         if (!string.IsNullOrWhiteSpace(_description)) builder.SetMessage(_description);
