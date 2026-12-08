@@ -50,6 +50,7 @@ public class WinoShellRowView : FrameLayout
     private Typeface? _titleTypeface;
     private bool? _appliedCompact;
     private Color? _chipText;
+    private Color? _glyphTint;
 
     public WinoShellRowView(Context context) : base(context) => Initialize(context);
     public WinoShellRowView(Context context, IAttributeSet? attrs) : base(context, attrs) => Initialize(context);
@@ -246,13 +247,14 @@ public class WinoShellRowView : FrameLayout
 
     /// <summary>
     /// A folder's color (Windows ShellMenuTemplates BackgroundColorGrid): the name on a chip of <paramref name="fill"/> in
-    /// <paramref name="text"/>. Null for both draws the plain name. Call after <see cref="ConfigureFolder"/>.
+    /// <paramref name="text"/>. A text color without a fill colors the plain name (virtual folders); null for both draws
+    /// the plain name. Call after <see cref="ConfigureFolder"/>.
     /// </summary>
     public void SetTitleChip(Color? fill, Color? text)
     {
         var p = P;
         var context = this.RequireContext();
-        _chipText = fill is null ? null : text;
+        _chipText = text;
         if (fill is { } color)
         {
             var chip = new GradientDrawable();
@@ -279,9 +281,17 @@ public class WinoShellRowView : FrameLayout
         Apply();
     }
 
+    /// <summary>The glyph in <paramref name="tint"/> instead of the row's text color (a virtual folder's text color).</summary>
+    public void SetGlyphTint(Color? tint)
+    {
+        _glyphTint = tint;
+        Apply();
+    }
+
     private void Reset(WinoShellRowKind kind)
     {
         _kind = kind;
+        _glyphTint = null;
         _isGroup = false;
         _groupTint = null;
         var p = P;
@@ -337,7 +347,7 @@ public class WinoShellRowView : FrameLayout
         p.Title.SetTextColor(_chipText ?? (_isGroup ? _groupTint ?? WinoColors.PrimaryText(context) : activeAccount ? WinoColors.AccentText(context) : content));
         _titleTypeface ??= p.Title.Typeface;
         p.Title.Typeface = activeAccount || _isGroup ? SemiboldTypeface(_titleTypeface) : _titleTypeface;
-        p.Glyph.SetTextColor(_isGroup ? _groupTint ?? WinoColors.PrimaryText(context) : content);
+        p.Glyph.SetTextColor(_glyphTint ?? (_isGroup ? _groupTint ?? WinoColors.PrimaryText(context) : content));
         p.Disclosure.SetTextColor(WinoColors.SecondaryText(context));
         _fill.SetColor(newItem ? WinoColors.PrimaryContainer(context) : _isRowSelected ? WinoColors.SecondaryContainer(context) : Color.Transparent);
         _pipe.SetColor(WinoColors.Accent(context));

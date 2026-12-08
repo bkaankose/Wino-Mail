@@ -204,6 +204,7 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
         _menuAdapter = new ShellMenuAdapter(services.GetService<IPictureStorageService>());
         list.SetLayoutManager(new LinearLayoutManager(context));
         list.SetAdapter(_menuAdapter);
+        list.AddItemDecoration(new ShellMenuAdapter.SeparatorDecoration(_menuAdapter, context));
         _menuAdapter.Invoked += (_, item) => RowInvoked(item);
         _menuAdapter.LongPressed += (_, args) => ShellMenuActions.Show(context, args.Anchor, args.Item, services);
         if (_preferences is { } preferences)

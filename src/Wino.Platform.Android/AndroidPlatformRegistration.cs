@@ -158,7 +158,9 @@ public static class AndroidPlatformRegistration
             PointerHover: false, MailListDensity: true, PresentationDetection: false, ConfigurableSyncIntervals: false,
             BadgeLaunchNavigation: false, AddressFirstAccountSetup: true,
             // The Snooze until, Remind me if no reply and Block sender dialogs exist (AndroidDialogService.Triage).
-            MailTriage: true, MailFollowUp: true, SharedMailboxSettings: true));
+            MailTriage: true, MailFollowUp: true, SharedMailboxSettings: true,
+            // Settings › Mail › Virtual folders, the editor and the icon and colors dialog (AndroidDialogService.Forms).
+            VirtualFolders: true));
         return services;
     }
 

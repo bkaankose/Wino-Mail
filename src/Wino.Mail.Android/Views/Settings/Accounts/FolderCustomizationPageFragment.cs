@@ -3,6 +3,7 @@ using Android.Views;
 using Android.Widget;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Controls.Android.Settings;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
@@ -26,6 +27,7 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
     private const string PinnedKey = "pinned";
     private const string CategoriesKey = "categories";
     private const string MoreKey = "more";
+    private const string VirtualKey = "virtual";
 
     private readonly Dictionary<string, (LinearLayout Rows, ObservableCollection<FolderCustomizationItemViewModel> Items, TextView Count, View Empty)> _sections = [];
     private readonly Dictionary<string, BindingScope> _scopes = [];
@@ -45,7 +47,13 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
             _scopes.Clear();
         }));
 
-        Add(Section(PinnedKey, vm.PinnedFolders, Translator.FolderCustomization_SectionPinned, Translator.FolderCustomization_SectionPinnedDescription, WinoIconGlyph.Pin));
+        Add(Section(PinnedKey, vm.PinnedFolders, Translator.FolderCustomization_SectionPinned, Translator.FolderCustomization_SectionPinnedMoveDescription, WinoIconGlyph.Pin));
+        // Virtual folders (shared by every account, in one order) sit between Pinned and More, as in the folder list.
+        if (MainApplication.Services?.GetService(typeof(IPlatformCapabilities)) is IPlatformCapabilities { VirtualFolders: true })
+        {
+            var virtualSection = Add(Section(VirtualKey, vm.VirtualFolders, Translator.FolderCustomization_SectionVirtual, Translator.FolderCustomization_SectionVirtualDescription, WinoIconGlyph.Folder));
+            virtualSection.Add(Row(Bind.Button(Translator.VirtualFolders_New, vm.NewVirtualFolder, icon: WinoIconGlyph.Add)));
+        }
         var categories = Add(Section(CategoriesKey, vm.CategoryFolders, Translator.FolderCustomization_SectionCategories, Translator.FolderCustomization_SectionCategoriesDescription, WinoIconGlyph.Tag));
         Bind.Visible(categories, vm, nameof(vm.IsGmailAccount), s => s.IsGmailAccount);
         Add(Section(MoreKey, vm.MoreFolders, Translator.FolderCustomization_SectionMore, Translator.Mobile_FolderList_MoreFooter, WinoIconGlyph.More));
@@ -103,6 +111,8 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
     /// </summary>
     private View FolderRow(SettingsBinder rows, string key, FolderCustomizationItemViewModel item, int index, int count)
     {
+        if (item.IsVirtual) return VirtualFolderRow(rows, key, item, index, count);
+
         var host = AccountSettingsParts.VColumn(Ctx);
         var separator = new View(Ctx);
         separator.SetBackgroundColor(WinoColors.CardStroke(Ctx));
@@ -164,21 +174,98 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
             row.AddView(pin);
         }
 
-        var reorder = AccountSettingsParts.GlyphButton(Ctx, WinoIconGlyph.ArrowSort, $"{Translator.SettingsReorderAccounts_Title}, {item.FolderName}");
-        reorder.Enabled = count > 1;
-        rows.Views.Click(reorder, () =>
-        {
-            var entries = new List<SettingsMenuEntry>();
-            if (index > 0) entries.Add(new(Translator.MailFilters_MoveUp, () => Move(key, index, index - 1)));
-            if (index < count - 1) entries.Add(new(Translator.MailFilters_MoveDown, () => Move(key, index, index + 1)));
-            if (entries.Count > 0) AccountSettingsParts.ShowMenu(Ctx, reorder, entries, ReportError);
-        });
-        row.AddView(reorder);
+        row.AddView(ReorderButton(rows, item, index, count));
 
         row.Alpha = item.IsHidden ? 0.55f : 1f;
         host.AddView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         return host;
     }
+
+    /// <summary>The reorder button: its menu offers Move up and Move down inside the row's section (Windows Alt+Up / Alt+Down).</summary>
+    private View ReorderButton(SettingsBinder rows, FolderCustomizationItemViewModel item, int index, int count)
+    {
+        var reorder = AccountSettingsParts.GlyphButton(Ctx, WinoIconGlyph.ArrowSort, $"{Translator.SettingsReorderAccounts_Title}, {item.FolderName}");
+        reorder.Enabled = count > 1;
+        rows.Views.Click(reorder, () =>
+        {
+            var entries = new List<SettingsMenuEntry>();
+            if (index > 0) entries.Add(new(Translator.MailFilters_MoveUp, () => Move(item, -1)));
+            if (index < count - 1) entries.Add(new(Translator.MailFilters_MoveDown, () => Move(item, 1)));
+            if (entries.Count > 0) AccountSettingsParts.ShowMenu(Ctx, reorder, entries, ReportError);
+        });
+        return reorder;
+    }
+
+    /// <summary>
+    /// A virtual folder row. In Pinned (placed in this account's folder list): icon, name, the Virtual tag, Move back and
+    /// reorder. In the Virtual folders section: icon, name and summary, the state tag, Edit, Hide in this account, the pin
+    /// "Show in this account's folder list" and reorder; rows placed in the list or not drawing from the account are dimmed.
+    /// </summary>
+    private View VirtualFolderRow(SettingsBinder rows, string key, FolderCustomizationItemViewModel item, int index, int count)
+    {
+        var host = AccountSettingsParts.VColumn(Ctx);
+        var separator = new View(Ctx);
+        separator.SetBackgroundColor(WinoColors.CardStroke(Ctx));
+        host.AddView(separator, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, WinoTokens.Px(Ctx, Resource.Dimension.wino_space_hairline)));
+
+        var row = AccountSettingsParts.HRow(Ctx);
+        row.SetMinimumHeight(WinoTokens.Px(Ctx, Resource.Dimension.wino_size_touch_large));
+        var glyph = AccountSettingsParts.Glyph(Ctx, item.Glyph, Resource.Dimension.wino_glyph_m);
+        row.AddView(glyph);
+
+        var text = AccountSettingsParts.VColumn(Ctx);
+        var nameLine = AccountSettingsParts.HRow(Ctx);
+        var name = AccountSettingsParts.Label(Ctx, item.FolderName, WinoTextStyle.Body, maxLines: 1);
+        VirtualFolderViewsChip(name, glyph, item);
+        nameLine.AddView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { Weight = 0 });
+        var tag = item.IsPlacedRow ? Translator.VirtualFolderList_Tag : item.StateTag;
+        // The Virtual tag fits beside the name of a placed row; the longer state tags get their own line.
+        if (item.IsPlacedRow) nameLine.AddView(AccountSettingsParts.Tag(Ctx, tag), AccountSettingsParts.RowItem(Ctx, marginStart: Resource.Dimension.wino_space_xs));
+        text.AddView(nameLine);
+        var tags = AccountSettingsParts.HRow(Ctx);
+        if (!item.IsPlacedRow && !string.IsNullOrEmpty(tag)) tags.AddView(AccountSettingsParts.Tag(Ctx, tag));
+        if (item.IsHidden) tags.AddView(AccountSettingsParts.Tag(Ctx, Translator.FolderCustomization_HiddenTag), AccountSettingsParts.RowItem(Ctx, marginStart: tags.ChildCount > 0 ? Resource.Dimension.wino_space_xs : 0));
+        if (tags.ChildCount > 0) text.AddView(tags, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { TopMargin = WinoTokens.Px(Ctx, Resource.Dimension.wino_space_3xs) });
+        if (!item.IsPlacedRow && !string.IsNullOrWhiteSpace(item.Summary))
+            text.AddView(AccountSettingsParts.Label(Ctx, item.Summary, WinoTextStyle.Caption, maxLines: 2));
+        row.AddView(text, AccountSettingsParts.RowItem(Ctx, weight: 1, marginStart: Resource.Dimension.wino_space_m));
+        name.ContentDescription = string.IsNullOrEmpty(tag) ? item.FolderName : $"{item.FolderName}, {tag}";
+
+        if (item.IsPlacedRow)
+        {
+            var back = AccountSettingsParts.GlyphButton(Ctx, WinoIconGlyph.UnPin, $"{Translator.FolderOperation_MoveVirtualFolderBack}, {item.FolderName}");
+            AndroidX.Core.View.ViewCompat.SetTooltipText(back, Translator.FolderOperation_MoveVirtualFolderBack);
+            rows.Views.Click(back, () => AccountSettingsParts.Run(VM.MoveBackAsync(item), ReportError));
+            row.AddView(back);
+        }
+        else
+        {
+            var edit = AccountSettingsParts.GlyphButton(Ctx, WinoIconGlyph.Edit, item.EditAutomationName);
+            rows.Views.Click(edit, () => VM.EditVirtualFolder(item));
+            edit.Visibility = item.CanEditVirtualFolder ? ViewStates.Visible : ViewStates.Invisible;
+            row.AddView(edit);
+
+            var hide = AccountSettingsParts.GlyphButton(Ctx, WinoIconGlyph.EyeOff,
+                $"{(item.IsHidden ? Translator.FolderCustomization_Show : Translator.FolderOperation_HideVirtualFolderInAccount)}, {item.FolderName}", item.IsHidden);
+            rows.Views.Click(hide, () => AccountSettingsParts.Run(VM.ToggleHiddenAsync(item), ReportError));
+            hide.Visibility = item.HasVirtualBlockActions ? ViewStates.Visible : ViewStates.Invisible;
+            row.AddView(hide);
+
+            var pin = AccountSettingsParts.GlyphButton(Ctx, WinoIconGlyph.Pin, $"{Translator.FolderOperation_ShowVirtualFolderInAccountList}, {item.FolderName}");
+            AndroidX.Core.View.ViewCompat.SetTooltipText(pin, Translator.FolderOperation_ShowVirtualFolderInAccountList);
+            rows.Views.Click(pin, () => AccountSettingsParts.Run(VM.ShowInAccountListAsync(item), ReportError));
+            pin.Visibility = item.HasVirtualBlockActions && !item.IsHidden ? ViewStates.Visible : ViewStates.Invisible;
+            row.AddView(pin);
+        }
+
+        row.AddView(ReorderButton(rows, item, index, count));
+        row.Alpha = item.IsDimmed || item.IsHidden ? 0.55f : 1f;
+        host.AddView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        return host;
+    }
+
+    private void VirtualFolderViewsChip(TextView name, WinoIconView glyph, FolderCustomizationItemViewModel item)
+        => GeneralAndMail.VirtualFolderViews.ApplyChip(Ctx, name, string.IsNullOrWhiteSpace(item.TextColorHex) ? null : glyph, item.TextColorHex, item.BackgroundColorHex);
 
     private void ApplyColorChip(TextView name, FolderCustomizationItemViewModel item)
     {
@@ -208,12 +295,13 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
         AccountSettingsParts.Run(operation, ReportError);
     }
 
-    /// <summary>Moves a row inside its section, then persists the layout (Windows ListView.DropCompleted).</summary>
-    private void Move(string key, int from, int to)
+    /// <summary>Moves a row inside its section and persists the layout, then announces the new position.</summary>
+    private void Move(FolderCustomizationItemViewModel item, int offset) => AccountSettingsParts.Run(MoveAsync(item, offset), ReportError);
+
+    private async Task MoveAsync(FolderCustomizationItemViewModel item, int offset)
     {
-        var items = _sections[key].Items;
-        if (from < 0 || from >= items.Count) return;
-        items.Move(from, Math.Clamp(to, 0, items.Count - 1));
-        AccountSettingsParts.Run(VM.PersistLayoutAsync(), ReportError);
+        var announcement = await VM.MoveItemAsync(item, offset);
+        if (!string.IsNullOrEmpty(announcement))
+            await Dispatcher.ExecuteOnUIThread(() => { if (!Bindings.IsDisposed) Page.AnnounceForAccessibility(announcement); });
     }
 }

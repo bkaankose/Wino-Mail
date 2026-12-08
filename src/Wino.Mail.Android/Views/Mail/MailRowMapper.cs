@@ -30,7 +30,10 @@ public static class MailRowMapper
             Subject = content.Subject,
             Preview = content.Preview,
             DateText = content.DateText,
-            ConversationFolderText = content.ConversationFolderText,
+            // A virtual folder over several folders names each standalone row's real folder too (the list sets it only there).
+            ConversationFolderText = string.IsNullOrEmpty(content.ConversationFolderText) && row.SourceItem is MailItemViewModel { OutsideViewedFolderName.Length: > 0 } standalone
+                ? standalone.OutsideViewedFolderName
+                : content.ConversationFolderText,
             AccessibleDateText = content.AccessibleDateText,
             IsUnread = content.IsUnread,
             IsFlagged = content.IsFlagged,
@@ -47,7 +50,8 @@ public static class MailRowMapper
             IsThreadExpanded = content.IsThreadExpanded,
             AccountColor = showAccountColor ? WinoColors.FromHexString(content.AccountColorHex) : null,
             AccountNickname = content.AccountNickname,
-            NicknamePosition = preferences.AccountNicknamePosition,
+            // The list decides where the account name shows (merged views and virtual folders over several accounts).
+            NicknamePosition = MailRowPresentation.Leaves(row).FirstOrDefault()?.AccountNicknamePosition ?? preferences.AccountNicknamePosition,
             ShowPicture = preferences.IsShowSenderPicturesEnabled,
             ShowPreview = preferences.IsShowPreviewEnabled,
             DraftLabel = Translator.Draft,

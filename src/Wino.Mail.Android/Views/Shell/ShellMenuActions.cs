@@ -20,7 +20,7 @@ namespace Wino.Mail.Android.Views.Shell;
 /// folder actions of the mail provider for folders and for the node of a shared mailbox (Pin or Unpin, Rename, Create
 /// folder, Mark all as read, Shared mailbox settings), Mark all as read for linked accounts, and for accounts Manage
 /// account settings, Fix account, Create folder and Mark all as read (no Synchronize: pull to refresh only); for
-/// address books, lists and categories New category, Rename or Edit, and Delete.
+/// address books, lists and categories New category, Rename or Edit, and Delete; for virtual folders their shared actions.
 /// </summary>
 internal static class ShellMenuActions
 {
@@ -51,6 +51,17 @@ internal static class ShellMenuActions
         switch (item)
         {
             // The view model offers actions for selectable folders and for the node of a shared mailbox, nothing else.
+            // A virtual folder: Edit, Change color, Move up and down, its place in the account's folder list, Delete.
+            case VirtualFolderMenuItem virtualFolder when mail is not null:
+                foreach (var action in mail.GetFolderContextMenuActions(virtualFolder) ?? [])
+                {
+                    if (action.Operation == FolderOperation.Seperator) { actions.Add(null); continue; }
+                    var operation = action.Operation;
+                    var title = FolderOperationDisplay.GetTitle(operation);
+                    if (string.IsNullOrEmpty(title)) continue;
+                    actions.Add((title, () => mail.PerformFolderOperationAsync(operation, virtualFolder), action.IsEnabled));
+                }
+                break;
             case IBaseFolderMenuItem folder when item is FolderMenuItem or MergedAccountFolderMenuItem && mail is not null:
                 var sharedMailbox = folder.HandlingFolders?.FirstOrDefault() is { IsSharedMailboxContainer: true } container ? container : null;
                 foreach (var action in mail.GetFolderContextMenuActions(folder) ?? [])

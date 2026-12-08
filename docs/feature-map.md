@@ -33,7 +33,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   | Backup and restore | yes | yes | no | no | yes |
   | Signature and Encryption (S/MIME) | yes | yes | no | no | yes |
   | Wino Assistant | yes | yes | no | no | yes |
-  | Virtual folders | yes | no | no | no | yes |
+  | Virtual folders | yes | no | no | yes | yes |
 
 - Capability flags per platform are set in:
   - Windows: `src/Wino.Mail.WinUI/CoreUWPContainerSetup.cs`
@@ -284,7 +284,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/FolderCustomizationPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
 
 ### Virtual folders
-- **What:** A virtual folder shows mail from the folders you choose that matches your conditions. Nothing is moved or copied, and nothing changes on the server. Windows and Linux for now.
+- **What:** A virtual folder shows mail from the folders you choose that matches your conditions. Nothing is moved or copied, and nothing changes on the server. Windows, Linux and Android for now.
   - Sources: "All accounts" or chosen accounts, and the Inbox, Sent, Archive, "All folders", "Folders named…" (exact name, upper and lower case ignored, optionally with subfolders; a "?" button lists the folders found) or "Pick folders…". "Include Junk, Deleted and Drafts" is off by default.
   - Conditions: "Match" "All conditions" or "Any condition", with the mail filter fields plus unread, flagged, received (Today, Last 7, 30 or 90 days, This year) and recipients. No conditions shows all mail in the sources.
   - "Start from" offers All inboxes, All unread, Flagged everywhere, From a person, Combine folders by name and Recent attachments.
@@ -295,9 +295,10 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - Windows: Settings > Mail > "Virtual folders" (list, reorder, "New virtual folder"); (account) > Mail > "Folders and organization" > "Customize folder list" has a "Virtual folders" section between Pinned and More, where the pin places a folder in that account's list. Every row there also has Move up and Move down, and Alt+Up and Alt+Down move the focused row.
   - Linux: Settings > Mail > "Virtual folders" (list with drag, Move up, Move down, Edit and Delete, "New virtual folder"); (account) > Mail > "Folders and organization" > "Customize folder list" has the "Virtual folders" section between Pinned and More, with the same row actions as on Windows. Right-click a virtual folder in the sidebar for its menu.
-  - macOS, iPhone, iPad, Android: not yet.
+  - Android: Settings > Mail > "Virtual folders" (list with Move up, Move down, Edit and Delete; "New virtual folder" in the app bar); (account) > Mail > "Folder list" has the "Virtual folders" section between Pinned and More, and every row's reorder button offers Move up and Move down. Long-press a virtual folder in the drawer for its actions.
+  - macOS, iPhone, iPad: not yet.
 - **Needs:** Only mail already synchronized to this device is searched.
-- **Code:** `src/Wino.Services/VirtualFolderService.cs`, `src/Wino.Core.Domain/Presentation/VirtualFolderConditions.cs`, `src/Wino.Mail.ViewModels/VirtualFolderEditorPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/VirtualFoldersPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/VirtualFolderEditorPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/VirtualFoldersPage.cs`, `src/Wino.Mail.Linux/Views/Settings/VirtualFolderEditorPage.cs`, `src/Wino.Mail.Linux/Views/Mail/MailListView.VirtualFolders.cs`
+- **Code:** `src/Wino.Services/VirtualFolderService.cs`, `src/Wino.Core.Domain/Presentation/VirtualFolderConditions.cs`, `src/Wino.Mail.ViewModels/VirtualFolderEditorPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/VirtualFoldersPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/VirtualFolderEditorPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/VirtualFoldersPage.cs`, `src/Wino.Mail.Linux/Views/Settings/VirtualFolderEditorPage.cs`, `src/Wino.Mail.Linux/Views/Mail/MailListView.VirtualFolders.cs`, `src/Wino.Mail.Android/Views/Settings/GeneralAndMail/VirtualFolderEditorPageFragment.cs`
 
 ### Message list
 - **What:** The list of conversations in a folder. You can:

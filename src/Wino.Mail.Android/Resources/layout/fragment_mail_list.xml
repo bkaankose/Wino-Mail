@@ -99,6 +99,70 @@
 
       </LinearLayout>
 
+      <!-- A virtual folder open: its icon and name in its colors, the Virtual tag, what it searches and Edit. -->
+      <LinearLayout
+          android:id="@+id/mail_virtual_header"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:minHeight="@dimen/wino_mail_header_height"
+          android:orientation="horizontal"
+          android:paddingStart="@dimen/wino_space_l"
+          android:paddingEnd="@dimen/wino_space_xs"
+          android:visibility="gone">
+
+        <com.winomail.presentation.WinoIconView
+            android:id="@+id/mail_virtual_glyph"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/wino_space_s"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingTop="@dimen/wino_space_2xs"
+            android:paddingBottom="@dimen/wino_space_2xs">
+
+          <LinearLayout
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:gravity="center_vertical"
+              android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/mail_virtual_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.WinoKit.Body" />
+
+            <TextView
+                android:id="@+id/mail_virtual_tag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/wino_space_xs"
+                android:maxLines="1" />
+          </LinearLayout>
+
+          <TextView
+              android:id="@+id/mail_virtual_subtitle"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:ellipsize="end"
+              android:maxLines="1"
+              android:textAppearance="@style/TextAppearance.WinoKit.Body"
+              android:textColor="@color/wino_text_secondary" />
+        </LinearLayout>
+
+        <com.winomail.presentation.WinoIconView
+            android:id="@+id/mail_virtual_edit"
+            style="@style/Widget.Wino.Mail.HeaderButton" />
+      </LinearLayout>
+
       <com.winomail.controls.WinoInfoBar
           android:id="@+id/mail_auto_reply_bar"
           style="@style/Widget.Wino.Mail.InfoBar"
@@ -108,6 +172,13 @@
 
       <com.winomail.controls.WinoInfoBar
           android:id="@+id/mail_sync_bar"
+          style="@style/Widget.Wino.Mail.InfoBar"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:visibility="gone" />
+
+      <com.winomail.controls.WinoInfoBar
+          android:id="@+id/mail_virtual_missing_bar"
           style="@style/Widget.Wino.Mail.InfoBar"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
@@ -166,6 +237,39 @@
               android:gravity="center"
               android:textAppearance="@style/TextAppearance.WinoKit.Body"
               android:textColor="@color/wino_text_secondary"
+              android:visibility="gone" />
+
+          <!-- A virtual folder without matching mail: Edit and Synchronize, and the local-only note. -->
+          <LinearLayout
+              android:id="@+id/mail_empty_actions"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="@dimen/wino_space_m"
+              android:orientation="horizontal"
+              android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mail_empty_edit"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mail_empty_sync"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/wino_space_s" />
+          </LinearLayout>
+
+          <TextView
+              android:id="@+id/mail_empty_note"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="@dimen/wino_space_s"
+              android:gravity="center"
+              android:textAppearance="@style/TextAppearance.WinoKit.Body"
+              android:textColor="@color/wino_text_tertiary"
               android:visibility="gone" />
         </LinearLayout>
 
