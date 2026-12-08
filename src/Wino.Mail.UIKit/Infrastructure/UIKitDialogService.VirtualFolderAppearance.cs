@@ -12,10 +12,10 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Infrastructure;
 
 /// <summary>
-/// The icon and colors of a virtual folder (Windows VirtualFolderAppearanceDialog) as a form sheet: a light and a dark
-/// preview, the shared account group icons, then Text color and Background color, each with Theme default, the folder
+/// The icon and colors of a virtual folder (Windows VirtualFolderAppearanceDialog) as a form sheet: the shared account
+/// group icons (in at most two rows where the sheet is wide enough), then Text color and Background color, each with Theme default, the folder
 /// color swatches, More… (the system color picker) and Reset. A caution line shows when the two colors are hard to read
-/// together; saving stays allowed.
+/// together; saving stays allowed. The light and dark preview is pinned under the choices and stays in view while they scroll.
 /// </summary>
 public sealed partial class UIKitDialogService
 {
@@ -36,11 +36,11 @@ public sealed partial class UIKitDialogService
             var dark = new AppearancePreview(name, UIUserInterfaceStyle.Dark, Translator.VirtualFolderAppearance_Dark);
             var previews = WinoLayout.HStack(12, light, dark);
             previews.Distribution = UIStackViewDistribution.FillEqually;
-            form.AddRow(Translator.VirtualFolderAppearance_Preview, previews);
+            form.SetPinnedFooter(Translator.VirtualFolderAppearance_Preview, previews);
 
             ColorCard? textCard = null, backgroundCard = null;
             UILabel? caution = null;
-            var icons = new AccountGroupDetailsPageViewController.ChoiceGrid();
+            var icons = new AccountGroupDetailsPageViewController.ChoiceGrid(preferredRows: 2);
             WinoAccessibility.Label(icons, Translator.VirtualFolderAppearance_Icon);
             var all = AccountGroupIcons.All;
             foreach (var option in all)

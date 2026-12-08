@@ -185,16 +185,24 @@ public sealed class AccountGroupDetailsPageViewController(AccountGroupDetailsPag
         catch (Exception exception) { ReportError(exception); }
     }
 
-    /// <summary>A wrapping grid of 44pt choice tiles with single selection (the Windows GridView of the color and icon cards).</summary>
+    /// <summary>
+    /// A wrapping grid of 44pt choice tiles with single selection (the Windows GridView of the color and icon cards).
+    /// With <c>preferredRows</c>, the tiles shrink (to 38pt at least) and the gaps tighten so they fit in that many rows
+    /// when the width allows; a narrower grid wraps at full size.
+    /// </summary>
     internal sealed class ChoiceGrid : UIView
     {
         private const double TileSize = 44;
+        private const double MinimumTileSize = 38;
         private const double Spacing = 8;
+        private const double TightSpacing = 3;
+        private readonly int _preferredRows;
         private readonly List<ChoiceTile> _tiles = [];
-        private int _laidOutRows = -1;
+        private (int Rows, double Tile) _laidOut = (-1, 0);
 
-        public ChoiceGrid()
+        public ChoiceGrid(int preferredRows = 0)
         {
+            _preferredRows = preferredRows;
             TranslatesAutoresizingMaskIntoConstraints = false;
         }
 
@@ -215,7 +223,18 @@ public sealed class AccountGroupDetailsPageViewController(AccountGroupDetailsPag
             }
         }
 
-        private int Columns(double width) => Math.Max(1, (int)((Math.Max(TileSize, width) + Spacing) / (TileSize + Spacing)));
+        /// <summary>The columns, tile size and least gap for <paramref name="width"/>.</summary>
+        private (int Columns, double Tile, double Gap) Measure(double width)
+        {
+            int columns = Math.Max(1, (int)((Math.Max(TileSize, width) + Spacing) / (TileSize + Spacing)));
+            if (_preferredRows > 0 && _tiles.Count > 0 && Rows(columns) > _preferredRows)
+            {
+                int wanted = (int)Math.Ceiling(_tiles.Count / (double)_preferredRows);
+                double tile = Math.Min(TileSize, Math.Floor((width - (wanted - 1) * TightSpacing) / wanted));
+                if (tile >= MinimumTileSize) return (wanted, tile, TightSpacing);
+            }
+            return (columns, TileSize, Spacing);
+        }
 
         private int Rows(int columns) => Math.Max(1, (int)Math.Ceiling(_tiles.Count / (double)columns));
 
@@ -223,25 +242,26 @@ public sealed class AccountGroupDetailsPageViewController(AccountGroupDetailsPag
         {
             get
             {
-                var rows = Rows(Columns(Bounds.Width > 0 ? Bounds.Width : 6 * (TileSize + Spacing)));
-                return new CGSize(NoIntrinsicMetric, (nfloat)(rows * TileSize + (rows - 1) * Spacing));
+                var (columns, tile, _) = Measure(Bounds.Width > 0 ? Bounds.Width : 6 * (TileSize + Spacing));
+                var rows = Rows(columns);
+                return new CGSize(NoIntrinsicMetric, (nfloat)(rows * tile + (rows - 1) * Spacing));
             }
         }
 
         public override void LayoutSubviews()
         {
             base.LayoutSubviews();
-            var columns = Columns(Bounds.Width);
+            var (columns, tile, least) = Measure(Bounds.Width);
             // Spread the leftover width between the columns so the grid fills the surface edge to edge.
-            var gap = columns > 1 ? Math.Max(Spacing, (Bounds.Width - columns * TileSize) / (columns - 1)) : 0;
+            var gap = columns > 1 ? Math.Max(least, (Bounds.Width - columns * tile) / (columns - 1)) : 0;
             for (int index = 0; index < _tiles.Count; index++)
             {
                 int row = index / columns, column = index % columns;
-                _tiles[index].Frame = new CGRect(column * (TileSize + gap), row * (TileSize + Spacing), TileSize, TileSize);
+                _tiles[index].Frame = new CGRect(column * (tile + gap), row * (tile + Spacing), tile, tile);
             }
-            var rows = Rows(columns);
-            if (rows == _laidOutRows) return;
-            _laidOutRows = rows;
+            var laidOut = (Rows(columns), tile);
+            if (laidOut == _laidOut) return;
+            _laidOut = laidOut;
             InvalidateIntrinsicContentSize();
         }
     }
