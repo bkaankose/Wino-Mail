@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Navigation;
-using Wino.Core.Domain.Presentation;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels;
@@ -154,7 +153,7 @@ internal sealed class FolderCustomizationPage(FolderCustomizationPageViewModel v
     {
         var rows = Settings.Child();
         var name = item.FolderName ?? string.Empty;
-        var row = WinoSettingsRows.Action(name, null, SpecialFolderGlyphs.GetGlyphOrFolder(item.Folder));
+        var row = WinoSettingsRows.Action(name, null, item.Glyph);
         row.SetTitleLines(1);
 
         var system = Tag(Translator.FolderCustomization_SystemTag);

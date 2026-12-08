@@ -43,6 +43,7 @@ using Wino.Core.Domain.Messaging.Client.Mails;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Messaging.Server;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Mail.ViewModels.MenuItems;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
 using Wino.Mail.ViewModels.Shell.Contracts;
 using Wino.Services.Interfaces;
@@ -300,6 +301,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     [NotifyPropertyChangedFor(nameof(IsFolderEmpty))]
     [NotifyPropertyChangedFor(nameof(IsSnoozedEmptyDescriptionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsVirtualFolderEmptyDescriptionVisible))]
     [NotifyPropertyChangedFor(nameof(IsProgressRing))]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreItemsCommand))]
     public partial bool IsInitializingFolder { get; set; }
@@ -358,13 +360,20 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     [NotifyPropertyChangedFor(nameof(IsSnoozedView))]
     [NotifyPropertyChangedFor(nameof(EmptyFolderText))]
     [NotifyPropertyChangedFor(nameof(IsSnoozedEmptyDescriptionVisible))]
+    [NotifyPropertyChangedFor(nameof(IsVirtualFolderView))]
+    [NotifyPropertyChangedFor(nameof(ActiveVirtualFolder))]
+    [NotifyPropertyChangedFor(nameof(IsSearchScopeSelectable))]
+    [NotifyPropertyChangedFor(nameof(IsVirtualFolderEmptyDescriptionVisible))]
     [NotifyCanExecuteChangedFor(nameof(EmptyFolderCommand))]
     public partial IBaseFolderMenuItem ActiveFolder { get; set; }
 
-    public bool IsMergedAccountView => ActiveFolder is IMergedAccountFolderMenuItem or IMergedMailCategoryMenuItem;
+    public bool IsMergedAccountView => ActiveFolder is IMergedAccountFolderMenuItem or IMergedMailCategoryMenuItem or VirtualFolderMenuItem { SpansSeveralAccounts: true };
 
+    // A virtual folder over several accounts always names each row's account, even when the preference hides it elsewhere.
     private AccountNicknamePosition CurrentAccountNicknamePosition
-        => IsMergedAccountView ? PreferencesService.AccountNicknamePosition : AccountNicknamePosition.None;
+        => ActiveFolder is VirtualFolderMenuItem { SpansSeveralAccounts: true }
+            ? GetVirtualFolderNicknamePosition()
+            : IsMergedAccountView ? PreferencesService.AccountNicknamePosition : AccountNicknamePosition.None;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSynchronize))]
@@ -402,6 +411,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IMailTransferService mailTransferService,
                                  IAutomaticReplyService automaticReplyService,
                                  AutomaticReplyNoticeDismissals automaticReplyNoticeDismissals,
+                                 IVirtualFolderService virtualFolderService,
                                  IMailShellClient shellMenuProvider = null,
                                  IWinoAccountIntelligenceSnapshotService entitlementService = null,
                                  IAppLockService appLockService = null,
@@ -411,6 +421,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IScheduledSendService scheduledSends = null,
                                  IMailFollowUpService followUps = null) : base(messenger)
     {
+        _virtualFolderService = virtualFolderService;
         _followUps = followUps;
         _ = _followUps?.InitializeAsync();
         _scheduledSends = scheduledSends;
@@ -467,6 +478,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         SetupTopBarActions();
         OnPropertyChanged(nameof(IsOtherInboxUnreadNoticeVisible));
         _ = AutomaticRepliesNotice.SetAccountsAsync(value?.HandlingFolders.Select(folder => folder.MailAccountId) ?? Array.Empty<Guid>());
+        _ = UpdateVirtualFolderPresentationAsync();
     }
 
     private MailItemViewModel CreateMailItemViewModel(MailCopy mailCopy)
@@ -825,6 +837,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsFolderEmpty));
         OnPropertyChanged(nameof(IsSnoozedEmptyDescriptionVisible));
+        OnPropertyChanged(nameof(IsVirtualFolderEmptyDescriptionVisible));
     }
 
     public void Receive(PreferenceChangedMessage message)
@@ -936,7 +949,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         }
         else
         {
-            if (folder is IMailCategoryMenuItem or IMergedMailCategoryMenuItem or ISnoozedMenuItem)
+            if (folder is IMailCategoryMenuItem or IMergedMailCategoryMenuItem or ISnoozedMenuItem or VirtualFolderMenuItem)
             {
                 pivots.Add(new FolderPivotViewModel(folder.FolderName, null));
             }
@@ -1186,6 +1199,12 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     {
         if (!CanSynchronize) return;
 
+        if (ActiveFolder is VirtualFolderMenuItem virtualFolder)
+        {
+            _ = SyncVirtualFolderAsync(virtualFolder);
+            return;
+        }
+
         //_notificationBuilder.CreateNotificationsAsync(MailCollection.SelectedItems.Select(a => a.MailCopy));
         //return;
 
@@ -1196,6 +1215,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
         trackingSynchronizationId = Guid.NewGuid();
         completedTrackingSynchronizationCount = 0;
+        expectedTrackingSynchronizationCount = ActiveFolder.HandlingFolders.Count();
 
         foreach (var folder in ActiveFolder.HandlingFolders)
         {
@@ -1310,7 +1330,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
             isLoadingMore = true;
             cursor = nextMailCursor;
-            var handlingFolders = (IsSearchRequested && SearchHandlingFolders.Count > 0
+            var handlingFolders = (IsSearchRequested && SearchHandlingFolders.Count > 0 && !IsVirtualFolderView
                     ? SearchHandlingFolders
                     : ActiveFolder.HandlingFolders)
                 .Where(folder => folder != null)
@@ -2038,9 +2058,12 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         if (item?.MailCopy == null)
             return;
 
-        item.OutsideViewedFolderName = ActiveFolder == null || IsInViewedFolder(item.MailCopy)
-            ? string.Empty
-            : MailRowPresentation.FolderLabel(item.MailCopy.AssignedFolder);
+        // A virtual folder over several folders names each row's real folder.
+        item.OutsideViewedFolderName = ActiveFolder is VirtualFolderMenuItem { SpansSeveralFolders: true }
+            ? MailRowPresentation.FolderLabel(item.MailCopy.AssignedFolder)
+            : ActiveFolder == null || IsInViewedFolder(item.MailCopy)
+                ? string.Empty
+                : MailRowPresentation.FolderLabel(item.MailCopy.AssignedFolder);
     }
 
     private bool MatchesActiveListScope(MailCopy mail)
@@ -2127,6 +2150,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             return true;
 
         if (!ShouldIncludeAddedMailInCurrentList(mail) ||
+            !MatchesActiveVirtualFolder(mail) ||
             ShouldPreventItemAdd(mail) ||
             ShouldExcludeAddedMailByFocusedPivot(mail))
         {
@@ -3189,7 +3213,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         }
 
         var folder = ActiveFolder;
-        var handlingFolders = (IsSearchRequested && SearchHandlingFolders.Count > 0
+        var handlingFolders = (IsSearchRequested && SearchHandlingFolders.Count > 0 && folder is not VirtualFolderMenuItem
                 ? SearchHandlingFolders
                 : folder.HandlingFolders)
             .Where(item => item != null)
@@ -3296,6 +3320,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
         if (context.Folder is ISnoozedMenuItem)
             options = options with { IsSnoozedView = true, DeduplicateByServerId = true };
+
+        if (context.Folder is VirtualFolderMenuItem virtualFolder)
+            options = options with { VirtualFolder = virtualFolder.Query };
 
         if (context.CategoryIds.Count == 0)
             return options;
@@ -3465,8 +3492,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
             var isDoingSearch = context.IsSearchMode &&
                                 (!string.IsNullOrWhiteSpace(context.Query) || context.SearchCriteria.HasFilters);
-            var supportsOnlineSearch = true;
-            if (isDoingSearch)
+            // A virtual folder searches only the mail on this device.
+            var supportsOnlineSearch = context.Folder is not VirtualFolderMenuItem;
+            if (isDoingSearch && supportsOnlineSearch)
             {
                 foreach (var accountId in context.HandlingFolders.Select(folder => folder.MailAccountId).Distinct())
                 {
@@ -3478,7 +3506,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 }
             }
 
-            var isDoingOnlineSearch = isDoingSearch &&
+            var isDoingOnlineSearch = isDoingSearch && supportsOnlineSearch &&
                 (context.SearchCriteria.ExecutionMode == SearchMode.Online || context.IsOnlineSearch);
             List<MailCopy> onlineSearchItems = null;
 
@@ -3705,6 +3733,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 OnPropertyChanged(nameof(HasNoOnlineSearchResult));
             });
 
+            await ResolveVirtualFolderAsync(message.BaseFolderMenuItem);
+
+            if (message.BaseFolderMenuItem is VirtualFolderMenuItem)
+                await ExecuteUIThreadAsync(UpdateVirtualFolderPresentationAsync);
+
             if (!await UpdateFolderPivotsAsync(message.BaseFolderMenuItem, changeGeneration))
             {
                 message.FolderInitLoadAwaitTask?.TrySetResult(false);
@@ -3746,6 +3779,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
     public async void Receive(AccountSynchronizationCompleted message)
     {
+        var reloadVirtualFolder = false;
+
         await ExecuteUIThread(() =>
         {
             if (ActiveFolder == null) return;
@@ -3759,7 +3794,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 if (isCompletedAccountListed) completedTrackingSynchronizationCount++;
 
                 // Group sync is started but not all folders are synchronized yet. Don't report progress.
-                if (completedTrackingSynchronizationCount < ActiveFolder.HandlingFolders.Count()) return;
+                if (completedTrackingSynchronizationCount < expectedTrackingSynchronizationCount) return;
+
+                // A virtual folder runs its query again once every account has synchronized.
+                reloadVirtualFolder = IsVirtualFolderView;
             }
 
             bool isReportingActiveAccountResult = ActiveFolder.HandlingFolders.Any(a => a.MailAccountId == message.AccountId);
@@ -3786,6 +3824,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                     break;
             }
         });
+
+        if (reloadVirtualFolder)
+            await InitializeFolderAsync();
     }
 
     public async void Receive(RefreshUnreadCountsMessage message)

@@ -96,4 +96,7 @@ public interface IPlatformCapabilities
 
     /// <summary>The head has the Shared mailboxes page of an account's mail settings. A head turns it on once it has the page.</summary>
     bool SharedMailboxSettings => false;
+
+    /// <summary>The head shows virtual folders in the folder list and has their Settings pages. A head turns it on once it has them.</summary>
+    bool VirtualFolders => false;
 }

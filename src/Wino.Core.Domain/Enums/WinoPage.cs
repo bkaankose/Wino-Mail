@@ -80,5 +80,7 @@ public enum WinoPage
     AccountSignInPage,
     AccountTroubleshootingPage,
     AutomaticRepliesPage,
-    SharedMailboxesPage
+    SharedMailboxesPage,
+    VirtualFoldersPage,
+    VirtualFolderEditorPage
 }

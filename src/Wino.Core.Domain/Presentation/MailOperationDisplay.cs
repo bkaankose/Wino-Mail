@@ -121,6 +121,14 @@ public static class FolderOperationDisplay
         FolderOperation.Move => Translator.FolderOperation_Move,
         FolderOperation.CreateSubFolder => Translator.FolderOperation_CreateSubFolder,
         FolderOperation.ManageSharedMailbox => Translator.SharedMailboxes_ContextMenuSettings,
+        FolderOperation.EditVirtualFolder => Translator.FolderOperation_EditVirtualFolder,
+        FolderOperation.ChangeVirtualFolderColor => Translator.FolderOperation_ChangeVirtualFolderColor,
+        FolderOperation.MoveVirtualFolderUp => Translator.FolderOperation_MoveVirtualFolderUp,
+        FolderOperation.MoveVirtualFolderDown => Translator.FolderOperation_MoveVirtualFolderDown,
+        FolderOperation.ShowVirtualFolderInAccountList => Translator.FolderOperation_ShowVirtualFolderInAccountList,
+        FolderOperation.MoveVirtualFolderBack => Translator.FolderOperation_MoveVirtualFolderBack,
+        FolderOperation.HideVirtualFolderInAccount => Translator.FolderOperation_HideVirtualFolderInAccount,
+        FolderOperation.DeleteVirtualFolder => Translator.FolderOperation_DeleteVirtualFolder,
         _ => string.Empty
     };
 
@@ -137,11 +145,19 @@ public static class FolderOperationDisplay
         FolderOperation.TurnOffNotifications => WinoIconGlyph.TurnOfNotifications,
         FolderOperation.CreateSubFolder => WinoIconGlyph.CreateFolder,
         FolderOperation.ManageSharedMailbox => WinoIconGlyph.Settings,
+        FolderOperation.EditVirtualFolder => WinoIconGlyph.Edit,
+        FolderOperation.ChangeVirtualFolderColor => WinoIconGlyph.Color,
+        FolderOperation.MoveVirtualFolderUp => WinoIconGlyph.ChevronUp,
+        FolderOperation.MoveVirtualFolderDown => WinoIconGlyph.ChevronDown,
+        FolderOperation.ShowVirtualFolderInAccountList => WinoIconGlyph.Pin,
+        FolderOperation.MoveVirtualFolderBack => WinoIconGlyph.UnPin,
+        FolderOperation.HideVirtualFolderInAccount => WinoIconGlyph.EyeOff,
+        FolderOperation.DeleteVirtualFolder => WinoIconGlyph.Delete,
         _ => WinoIconGlyph.None
     };
 
     /// <summary>Delete and Empty remove mail, so both platforms mark them destructive.</summary>
-    public static bool IsDestructive(FolderOperation operation) => operation is FolderOperation.Delete or FolderOperation.Empty;
+    public static bool IsDestructive(FolderOperation operation) => operation is FolderOperation.Delete or FolderOperation.Empty or FolderOperation.DeleteVirtualFolder;
 
     /// <summary>Actions that open a dialog for more input before they run.</summary>
     public static bool AsksForInput(FolderOperation operation)

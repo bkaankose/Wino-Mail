@@ -50,7 +50,9 @@ public partial class MailListPageViewModel
 
     public bool IsSnoozedView => ActiveFolder is ISnoozedMenuItem;
 
-    public string EmptyFolderText => IsSnoozedView ? Translator.MailSnooze_EmptyTitle : Translator.NoMessageEmptyFolder;
+    public string EmptyFolderText => IsSnoozedView
+        ? Translator.MailSnooze_EmptyTitle
+        : IsVirtualFolderView ? Translator.VirtualFolderList_EmptyTitle : Translator.NoMessageEmptyFolder;
 
     public bool IsSnoozedEmptyDescriptionVisible => IsSnoozedView && IsFolderEmpty;
 

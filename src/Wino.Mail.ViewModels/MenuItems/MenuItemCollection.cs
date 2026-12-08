@@ -75,7 +75,7 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
             if (menuItem is not IBaseFolderMenuItem item)
                 continue;
 
-            if (item is IMailCategoryMenuItem || item is IMergedMailCategoryMenuItem || item is ISnoozedMenuItem)
+            if (item is IMailCategoryMenuItem || item is IMergedMailCategoryMenuItem || item is ISnoozedMenuItem || item is VirtualFolderMenuItem)
                 continue;
 
             yield return item;
@@ -153,17 +153,23 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
 
     public void UpdateUnreadItemCountsToZero()
     {
-        // Handle the root folders.
-        foreach (var item in this.OfType<IBaseFolderMenuItem>().ToList())
+        // Virtual folders keep their count until their own count query replaces it, so the badge does not blink.
+        foreach (var item in this.OfType<IBaseFolderMenuItem>().Where(static item => item is not VirtualFolderMenuItem).ToList())
         {
             RecursivelyResetUnreadItemCount(item);
         }
 
-        foreach (var item in GetTreeFolderLists().SelectMany(static list => list.OfType<IBaseFolderMenuItem>()).ToList())
+        foreach (var item in GetTreeFolderLists().SelectMany(static list => list.OfType<IBaseFolderMenuItem>()).Where(static item => item is not VirtualFolderMenuItem).ToList())
         {
             RecursivelyResetUnreadItemCount(item);
         }
     }
+
+    /// <summary>Every virtual folder entry of the pane: the root list and, in the tree, each account's folder list.</summary>
+    public List<VirtualFolderMenuItem> GetVirtualFolderMenuItems()
+        => this.OfType<VirtualFolderMenuItem>()
+               .Concat(GetTreeFolderLists().SelectMany(static list => list.OfType<VirtualFolderMenuItem>()))
+               .ToList();
 
     /// <summary>The folder lists of the tree's accounts and combined groups; empty when the pane shows one account at a time.</summary>
     public List<ObservableCollection<IMenuItem>> GetTreeFolderLists()
@@ -348,7 +354,7 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
 
         // Check root-level items.
         var rootItem = this.OfType<IBaseFolderMenuItem>()
-            .Where(a => a is not IMailCategoryMenuItem && a is not IMergedMailCategoryMenuItem && a is not ISnoozedMenuItem)
+            .Where(a => a is not IMailCategoryMenuItem && a is not IMergedMailCategoryMenuItem && a is not ISnoozedMenuItem && a is not VirtualFolderMenuItem)
             .FirstOrDefault(a => a.HandlingFolders.Any(b => b.Id == folderId));
 
         if (rootItem != null)

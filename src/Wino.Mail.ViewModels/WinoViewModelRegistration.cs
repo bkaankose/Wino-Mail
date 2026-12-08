@@ -149,6 +149,8 @@ public static class WinoViewModelRegistration
         services.AddTransient<AutomaticRepliesPageViewModel>();
         services.AddSingleton<AutomaticReplyNoticeDismissals>();
         services.AddTransient<MailFilterEditorPageViewModel>();
+        services.AddTransient<VirtualFoldersPageViewModel>();
+        services.AddTransient<VirtualFolderEditorPageViewModel>();
         services.AddTransient<EmailTemplatesPageViewModel>();
         services.AddTransient<CreateEmailTemplatePageViewModel>();
         services.AddTransient<WinoAccountManagementPageViewModel>();

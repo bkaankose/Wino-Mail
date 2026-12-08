@@ -20,6 +20,11 @@ public interface IContextMenuItemService
     /// </summary>
     /// <param name="canOpenSettings">Whether the platform has the shared mailboxes settings page.</param>
     IEnumerable<FolderOperationMenuItem> GetSharedMailboxContextMenuActions(bool isSticky, bool canOpenSettings);
+
+    /// <summary>The actions of a virtual folder in the navigation pane.</summary>
+    /// <param name="hasAccount">Whether an account is loaded, so the folder can be placed in or hidden from its list.</param>
+    /// <param name="isInAccountList">The folder is placed in the loaded account's folder list.</param>
+    IEnumerable<FolderOperationMenuItem> GetVirtualFolderContextMenuActions(bool hasAccount, bool isInAccountList, bool canMoveUp, bool canMoveDown);
     IEnumerable<MailOperationMenuItem> GetMailItemContextMenuActions(IEnumerable<MailCopy> selectedMailItems);
     IEnumerable<MailOperationMenuItem> GetMailItemRenderMenuActions(MailCopy mailItem, bool isDarkEditor);
     IReadOnlyList<CalendarContextMenuItem> GetCalendarItemContextMenuItems(CalendarItem calendarItem);

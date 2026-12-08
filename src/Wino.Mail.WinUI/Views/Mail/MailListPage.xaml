@@ -54,6 +54,7 @@
                 Click="SearchHeaderItemClicked"
                 GroupName="MailSearchScope"
                 IsChecked="{x:Bind winuiHelpers:XamlHelpers.IsMailSearchScope(ViewModel.SearchScope, 'Subfolders'), Mode=OneWay}"
+                IsEnabled="{x:Bind ViewModel.IsSearchScopeSelectable, Mode=OneWay}"
                 Tag="Subfolders"
                 Text="{x:Bind domain:Translator.SearchBar_Subfolders}" />
             <RadioMenuFlyoutItem
@@ -61,6 +62,7 @@
                 Click="SearchHeaderItemClicked"
                 GroupName="MailSearchScope"
                 IsChecked="{x:Bind winuiHelpers:XamlHelpers.IsMailSearchScope(ViewModel.SearchScope, 'AllFolders'), Mode=OneWay}"
+                IsEnabled="{x:Bind ViewModel.IsSearchScopeSelectable, Mode=OneWay}"
                 Tag="AllFolders"
                 Text="{x:Bind domain:Translator.SearchBar_AllFolders}" />
         </MenuFlyout>
@@ -882,6 +884,68 @@
                     </StackPanel>
 
                     <StackPanel Grid.Row="0" Grid.ColumnSpan="3">
+                        <!--  A virtual folder: what it searches, and a way back to its editor.  -->
+                        <Grid
+                            x:Name="VirtualFolderHeader"
+                            Margin="8,0,4,4"
+                            x:Load="{x:Bind ViewModel.IsVirtualFolderView, Mode=OneWay}"
+                            ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border
+                                Padding="6,1"
+                                VerticalAlignment="Center"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4">
+                                <TextBlock
+                                    FontSize="11"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind domain:Translator.VirtualFolderList_Tag}" />
+                            </Border>
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="VirtualFolderSubtitle"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind ViewModel.VirtualFolderSubtitle, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis" />
+                            <Button
+                                Grid.Column="2"
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                AutomationProperties.AutomationId="VirtualFolderEditButton"
+                                AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderList_EditButton}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Command="{x:Bind ViewModel.EditVirtualFolderCommand}"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.VirtualFolderList_EditButton}">
+                                <coreControls:WinoFontIcon FontSize="16" Icon="Edit" />
+                            </Button>
+                        </Grid>
+
+                        <coreControls:QuietInfoBar
+                            x:Name="VirtualFolderMissingSourceInfoBar"
+                            Title="{x:Bind domain:Translator.VirtualFolderList_MissingSourceTitle}"
+                            x:Load="{x:Bind ViewModel.IsVirtualFolderView, Mode=OneWay}"
+                            AutomationProperties.AutomationId="VirtualFolderMissingSourceInfoBar"
+                            IsClosable="False"
+                            IsOpen="{x:Bind ViewModel.IsVirtualFolderSourceMissing, Mode=OneWay}"
+                            Message="{x:Bind ViewModel.VirtualFolderMissingSourceMessage, Mode=OneWay}"
+                            Severity="Warning">
+                            <InfoBar.ActionButton>
+                                <Button
+                                    AutomationProperties.AutomationId="VirtualFolderMissingSourceEditButton"
+                                    Command="{x:Bind ViewModel.EditVirtualFolderCommand}"
+                                    Content="{x:Bind domain:Translator.VirtualFolderList_EditButton}" />
+                            </InfoBar.ActionButton>
+                        </coreControls:QuietInfoBar>
+
                         <coreControls:QuietInfoBar
                             x:Name="AutomaticRepliesInfoBar"
                             Title="{x:Bind domain:Translator.AutomaticReplies_NoticeTitle, Mode=OneTime}"
@@ -1044,6 +1108,44 @@
                         TextAlignment="Center"
                         TextWrapping="WrapWholeWords"
                         Visibility="{x:Bind ViewModel.IsSnoozedEmptyDescriptionVisible, Mode=OneWay}" />
+
+                    <StackPanel
+                        x:Name="VirtualFolderEmptyPanel"
+                        MaxWidth="420"
+                        Margin="24,0"
+                        HorizontalAlignment="Center"
+                        x:Load="{x:Bind ViewModel.IsVirtualFolderEmptyDescriptionVisible, Mode=OneWay}"
+                        Spacing="10">
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.VirtualFolderDescription, Mode=OneWay}"
+                            TextAlignment="Center"
+                            TextWrapping="WrapWholeWords" />
+                        <StackPanel
+                            HorizontalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <Button
+                                AutomationProperties.AutomationId="VirtualFolderEmptyEditButton"
+                                Command="{x:Bind ViewModel.EditVirtualFolderCommand}"
+                                Content="{x:Bind domain:Translator.VirtualFolderList_EditButton}" />
+                            <Button AutomationProperties.AutomationId="VirtualFolderEmptySyncButton" Command="{x:Bind ViewModel.SyncFolderCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <coreControls:WinoFontIcon FontSize="14" Icon="Sync" />
+                                    <TextBlock Text="{x:Bind domain:Translator.VirtualFolderList_Synchronize}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind domain:Translator.VirtualFolderList_LocalOnly}"
+                            TextAlignment="Center"
+                            TextWrapping="WrapWholeWords" />
+                    </StackPanel>
 
                     <ProgressRing
                         x:Name="LoadingProgressIndicator"

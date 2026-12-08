@@ -50,6 +50,10 @@ public partial class MailFilterConditionEditorItem : ObservableObject
         new(nameof(MailImportance.High), Translator.MailFilterImportance_High)
     ];
 
+    private static readonly MailFilterValueChoiceOption[] ReceivedChoices = VirtualFolderConditions.ReceivedPeriods
+        .Select(period => new MailFilterValueChoiceOption(period, VirtualFolderConditions.GetPeriodName(period)))
+        .ToArray();
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsChoiceField))]
     [NotifyPropertyChangedFor(nameof(IsTextField))]
@@ -75,13 +79,20 @@ public partial class MailFilterConditionEditorItem : ObservableObject
     public MailFilterConditionFieldOption[] FieldOptions { get; init; }
     public MailFilterConditionOperatorOption[] OperatorOptions { get; init; }
 
+    /// <summary>
+    /// The virtual folder editor's field change: text fields go back to Contains, Importance starts at High and
+    /// Received at the last 7 days. The mail filter editor keeps its own behaviour.
+    /// </summary>
+    public bool UsesVirtualFolderDefaults { get; init; }
+
     public bool IsChoiceField => IsChoice(SelectedField?.Value);
     public bool IsTextField => !IsChoiceField;
 
     public MailFilterValueChoiceOption[] ChoiceOptions => SelectedField?.Value switch
     {
-        MailFilterConditionField.HasAttachments => BooleanChoices,
+        MailFilterConditionField.HasAttachments or MailFilterConditionField.IsUnread or MailFilterConditionField.IsFlagged => BooleanChoices,
         MailFilterConditionField.Importance => ImportanceChoices,
+        MailFilterConditionField.Received => ReceivedChoices,
         _ => []
     };
 
@@ -92,7 +103,16 @@ public partial class MailFilterConditionEditorItem : ObservableObject
             : OperatorOptions ?? [];
 
     private static bool IsChoice(MailFilterConditionField? field)
-        => field is MailFilterConditionField.HasAttachments or MailFilterConditionField.Importance;
+        => VirtualFolderConditions.IsChoiceField(field);
+
+    private string GetDefaultChoiceValue(MailFilterConditionField? field) => UsesVirtualFolderDefaults
+        ? field switch
+        {
+            MailFilterConditionField.Importance => nameof(MailImportance.High),
+            MailFilterConditionField.Received => VirtualFolderConditions.Last7Days,
+            _ => bool.TrueString
+        }
+        : Value;
 
     partial void OnSelectedFieldChanged(MailFilterConditionFieldOption oldValue, MailFilterConditionFieldOption newValue)
     {
@@ -102,14 +122,16 @@ public partial class MailFilterConditionEditorItem : ObservableObject
 
         if (IsChoiceField)
         {
-            if (SelectedOperator?.Value is not MailFilterConditionOperator.Equals
+            if (UsesVirtualFolderDefaults ||
+                SelectedOperator?.Value is not MailFilterConditionOperator.Equals
                 and not MailFilterConditionOperator.NotEquals)
             {
                 SelectedOperator = AvailableOperators.FirstOrDefault();
             }
 
+            var preferredValue = GetDefaultChoiceValue(newValue?.Value);
             var selectedChoice = ChoiceOptions.FirstOrDefault(choice =>
-                string.Equals(choice.Value, Value, StringComparison.OrdinalIgnoreCase))
+                string.Equals(choice.Value, preferredValue, StringComparison.OrdinalIgnoreCase))
                 ?? ChoiceOptions.FirstOrDefault();
 
             SelectedChoice = selectedChoice;
@@ -119,6 +141,9 @@ public partial class MailFilterConditionEditorItem : ObservableObject
         {
             SelectedChoice = null;
             Value = string.Empty;
+
+            if (UsesVirtualFolderDefaults)
+                SelectedOperator = OperatorOptions?.FirstOrDefault(option => option.Value == MailFilterConditionOperator.Contains) ?? SelectedOperator;
         }
     }
 

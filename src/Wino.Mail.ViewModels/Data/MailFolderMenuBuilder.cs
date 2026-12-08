@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -17,15 +18,39 @@ public static class MailFolderMenuBuilder
     /// The folders of a combined group are children of the group row, as in the folder tree. Shown below the accounts
     /// they have no parent.
     /// </param>
-    public static async Task<List<IMenuItem>> BuildAsync(IFolderService folderService, IAccountMenuItem accountMenuItem, bool parentMergedFolders = false)
+    /// <param name="virtualFolders">The virtual folders in their shared order. Those placed in an account's list go among its pinned folders.</param>
+    /// <param name="includeVirtualFolderBlock">
+    /// Whether the virtual folders that draw from the account and are not placed in its list form a block before More.
+    /// The folder tree shows them once at its top instead.
+    /// </param>
+    public static async Task<List<IMenuItem>> BuildAsync(IFolderService folderService,
+                                                         IAccountMenuItem accountMenuItem,
+                                                         bool parentMergedFolders = false,
+                                                         IReadOnlyList<ResolvedVirtualFolder> virtualFolders = null,
+                                                         bool includeVirtualFolderBlock = true)
     {
+        virtualFolders ??= [];
+
         if (accountMenuItem is IMergedAccountMenuItem mergedAccountMenuItem)
         {
             var mergedLayout = await folderService
                 .GetMergedAccountFolderLayoutAsync(mergedAccountMenuItem.HoldingAccounts)
                 .ConfigureAwait(false);
 
-            return CreateMergedAccountFolders(mergedLayout, mergedAccountMenuItem.Parameter, parentMergedFolders ? mergedAccountMenuItem : null);
+            var parentMenuItem = parentMergedFolders ? mergedAccountMenuItem : null;
+            var mergedItems = CreateMergedAccountFolders(mergedLayout, mergedAccountMenuItem.Parameter, parentMenuItem);
+
+            if (includeVirtualFolderBlock)
+            {
+                // Assumption from the plan: a combined group lists every virtual folder of any member; per-account placement is not applied.
+                var memberIds = mergedAccountMenuItem.HoldingAccounts?.Select(account => account.Id).ToHashSet() ?? [];
+
+                mergedItems.AddRange(virtualFolders
+                    .Where(entry => entry.Resolution.AccountIds.Any(memberIds.Contains))
+                    .Select(entry => new VirtualFolderMenuItem(entry.Definition, entry.Resolution, parentMenuItem)));
+            }
+
+            return mergedItems;
         }
 
         var account = accountMenuItem.HoldingAccounts?.FirstOrDefault();
@@ -35,17 +60,34 @@ public static class MailFolderMenuBuilder
 
         var layout = await folderService.GetAccountFolderLayoutAsync(account).ConfigureAwait(false);
 
-        return CreateAccountFolders(layout, accountMenuItem);
+        return CreateAccountFolders(layout, accountMenuItem, virtualFolders, includeVirtualFolderBlock);
     }
 
-    public static List<IMenuItem> CreateAccountFolders(AccountFolderLayout layout, IMenuItem accountMenuItem)
+    public static List<IMenuItem> CreateAccountFolders(AccountFolderLayout layout,
+                                                       IMenuItem accountMenuItem,
+                                                       IReadOnlyList<ResolvedVirtualFolder> virtualFolders = null,
+                                                       bool includeVirtualFolderBlock = true)
     {
         var account = layout.Account;
         var items = new List<IMenuItem>();
+        virtualFolders ??= [];
 
         foreach (var node in layout.RootFolders)
         {
             items.Add(CreateFolderMenuItem(node, account, accountMenuItem));
+        }
+
+        var accountVirtualFolders = virtualFolders.Where(entry => entry.Resolution.AccountIds.Contains(account.Id)).ToList();
+        var placedFolders = accountVirtualFolders
+            .Select(entry => (Entry: entry, State: entry.Definition.GetAccountState(account.Id)))
+            .Where(placed => placed.State is { IsInFolderList: true, IsHidden: false })
+            .OrderBy(placed => placed.State.PinnedIndex)
+            .ToList();
+
+        foreach (var (entry, state) in placedFolders)
+        {
+            var index = Math.Clamp(state.PinnedIndex, 0, items.Count);
+            items.Insert(index, new VirtualFolderMenuItem(entry.Definition, entry.Resolution, accountMenuItem));
         }
 
         foreach (var category in layout.FavoriteCategories)
@@ -55,6 +97,19 @@ public static class MailFolderMenuBuilder
 
         if (layout.CategoriesFolder != null)
             items.Add(CreateFolderMenuItem(layout.CategoriesFolder, account, accountMenuItem));
+
+        if (includeVirtualFolderBlock)
+        {
+            foreach (var entry in accountVirtualFolders)
+            {
+                var state = entry.Definition.GetAccountState(account.Id);
+
+                if (state is { IsHidden: true } or { IsInFolderList: true })
+                    continue;
+
+                items.Add(new VirtualFolderMenuItem(entry.Definition, entry.Resolution, accountMenuItem));
+            }
+        }
 
         if (layout.MoreFolder != null)
             items.Add(CreateFolderMenuItem(layout.MoreFolder, account, accountMenuItem));

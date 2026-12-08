@@ -73,7 +73,8 @@
                 ShellSectionHeaderTemplate="{StaticResource ShellSectionHeaderTemplate}"
                 SnoozedMenuTemplate="{StaticResource SnoozedMenuTemplate}"
                 TreeAccountMenuTemplate="{StaticResource TreeAccountMenuTemplate}"
-                UngroupedCalendarTemplate="{StaticResource UngroupedCalendarTemplate}" />
+                UngroupedCalendarTemplate="{StaticResource UngroupedCalendarTemplate}"
+                VirtualFolderMenuTemplate="{StaticResource VirtualFolderMenuTemplate}" />
         </ResourceDictionary>
     </Page.Resources>
 

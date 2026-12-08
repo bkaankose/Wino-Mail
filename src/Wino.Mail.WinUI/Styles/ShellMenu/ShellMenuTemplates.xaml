@@ -496,6 +496,60 @@
         </coreControls:WinoNavigationViewItem>
     </DataTemplate>
 
+    <!--  A virtual folder takes no drops: mail cannot be moved into a query, so the pane shows "not allowed".  -->
+    <DataTemplate x:Key="VirtualFolderMenuTemplate" x:DataType="menuitems:VirtualFolderMenuItem">
+        <coreControls:WinoNavigationViewItem
+            MinHeight="40"
+            AutomationProperties.AutomationId="VirtualFolderMenuItem"
+            AutomationProperties.Name="{x:Bind FolderName, Mode=OneWay}"
+            ContextRequested="MenuItemContextRequested"
+            DataContext="{x:Bind}"
+            FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightByChildSelectedState(IsSelected), Mode=OneWay}"
+            IsSelected="{x:Bind IsSelected, Mode=TwoWay}"
+            SelectsOnInvoked="True"
+            ToolTipService.ToolTip="{x:Bind FolderName, Mode=OneWay}">
+            <muxc:NavigationViewItem.Icon>
+                <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="{x:Bind IconGlyph, Mode=OneWay}" />
+            </muxc:NavigationViewItem.Icon>
+            <muxc:NavigationViewItem.InfoBadge>
+                <muxc:InfoBadge
+                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(UnreadItemCount), Mode=OneWay}"
+                    Value="{x:Bind UnreadItemCount, Mode=OneWay}" />
+            </muxc:NavigationViewItem.InfoBadge>
+            <muxc:NavigationViewItem.Content>
+                <Grid
+                    MaxHeight="36"
+                    Padding="2"
+                    VerticalAlignment="Center">
+                    <Grid
+                        x:Name="VirtualColorGrid"
+                        x:Load="{x:Bind HasColors, Mode=OneWay}"
+                        Background="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderChipBackgroundBrush(BackgroundColorHex), Mode=OneWay}"
+                        CornerRadius="3">
+                        <TextBlock
+                            Margin="4,0,0,0"
+                            VerticalAlignment="Center"
+                            FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightBySyncState(IsSelected), Mode=OneWay}"
+                            Foreground="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderChipTextBrush(TextColorHex, BackgroundColorHex), Mode=OneWay}"
+                            Style="{StaticResource BodyTextBlockStyle}"
+                            Text="{x:Bind FolderName, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <TextBlock
+                        x:Name="VirtualNormalTitle"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(HasColors), Mode=OneWay}"
+                        FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightBySyncState(IsSelected), Mode=OneWay}"
+                        Style="{StaticResource BodyTextBlockStyle}"
+                        Text="{x:Bind FolderName, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </muxc:NavigationViewItem.Content>
+        </coreControls:WinoNavigationViewItem>
+    </DataTemplate>
+
     <DataTemplate x:Key="MergedMailCategoryMenuTemplate" x:DataType="menuitems:MergedMailCategoryMenuItem">
         <coreControls:WinoNavigationViewItem
             MinHeight="40"

@@ -458,6 +458,8 @@ public class AccountService : BaseDatabaseService, IAccountService
         }
         await Connection.Table<MailFilter>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<MailSnooze>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
+        await Connection.Table<VirtualFolderSource>().DeleteAsync(a => a.AccountId == account.Id).ConfigureAwait(false);
+        await Connection.Table<VirtualFolderAccountState>().DeleteAsync(a => a.AccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<MailFollowUpReminder>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<ScheduledSend>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<IgnoredMailThread>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);

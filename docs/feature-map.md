@@ -33,6 +33,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   | Backup and restore | yes | yes | no | no | yes |
   | Signature and Encryption (S/MIME) | yes | yes | no | no | yes |
   | Wino Assistant | yes | yes | no | no | yes |
+  | Virtual folders | yes | no | no | no | no |
 
 - Capability flags per platform are set in:
   - Windows: `src/Wino.Mail.WinUI/CoreUWPContainerSetup.cs`
@@ -281,6 +282,21 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Gmail shows its category tabs as "Categories".
   - Folder color: on Windows, macOS and Linux the "Folder color" button on a folder in "Customize folder list", on iPhone and iPad press and hold a folder in "Folder list" > "Folder color", on Android the palette button on a folder in "Customize folder list". It opens a grid of colors with "Reset" and "Cancel"; the color is kept on this device and drawn behind the folder name in that list and in the folder list (sidebar, Mailboxes drawer, navigation drawer or folder pane). Gmail labels and shared mailbox levels can't get one; Gmail labels keep the colors set on the server.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/FolderCustomizationPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
+
+### Virtual folders
+- **What:** A virtual folder shows mail from the folders you choose that matches your conditions. Nothing is moved or copied, and nothing changes on the server. Windows only for now.
+  - Sources: "All accounts" or chosen accounts, and the Inbox, Sent, Archive, "All folders", "Folders named…" (exact name, upper and lower case ignored, optionally with subfolders; a "?" button lists the folders found) or "Pick folders…". "Include Junk, Deleted and Drafts" is off by default.
+  - Conditions: "Match" "All conditions" or "Any condition", with the mail filter fields plus unread, flagged, received (Today, Last 7, 30 or 90 days, This year) and recipients. No conditions shows all mail in the sources.
+  - "Start from" offers All inboxes, All unread, Flagged everywhere, From a person, Combine folders by name and Recent attachments.
+  - "Icon and colors" picks one of the account group icons and an optional text and background color, each with its own "Reset".
+  - In the folder list virtual folders sit above More (one account at a time) or above the accounts (tree), in one shared order. Right-click one for Edit, Change color, Move up, Move down, "Show in this account's folder list", "Move back", "Hide in this account" and "Delete virtual folder". Mail cannot be dropped on a virtual folder.
+  - Opening one shows a "Virtual" tag, the folders and accounts it searches, and "Edit virtual folder". Rows carry their account and real folder. Synchronize syncs the source folders. Search looks only in its results on this device. A message that stops matching stays until you leave the folder. A deleted or renamed picked folder shows "A source folder is missing.".
+  - The unread count on a virtual folder never counts toward the taskbar badge, tiles or notifications.
+- **Where:**
+  - Windows: Settings > Mail > "Virtual folders" (list, reorder, "New virtual folder"); (account) > Mail > "Folders and organization" > "Customize folder list" has a "Virtual folders" section between Pinned and More, where the pin places a folder in that account's list. Every row there also has Move up and Move down, and Alt+Up and Alt+Down move the focused row.
+  - macOS, iPhone, iPad, Android, Linux: not yet.
+- **Needs:** Only mail already synchronized to this device is searched.
+- **Code:** `src/Wino.Services/VirtualFolderService.cs`, `src/Wino.Core.Domain/Presentation/VirtualFolderConditions.cs`, `src/Wino.Mail.ViewModels/VirtualFolderEditorPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/VirtualFoldersPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/VirtualFolderEditorPage.xaml`
 
 ### Message list
 - **What:** The list of conversations in a folder. You can:

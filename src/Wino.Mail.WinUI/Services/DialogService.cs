@@ -196,6 +196,18 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.Result;
     }
 
+    public async Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
+    {
+        var dialog = new VirtualFolderAppearanceDialog(current, previewName)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
+    }
+
     public async Task<DateTime?> ShowSendLaterDialogAsync()
     {
         var dialog = new SnoozeMailDialog(false, Translator.SendLater_DialogTitle, Translator.SendLater_DialogConfirm)

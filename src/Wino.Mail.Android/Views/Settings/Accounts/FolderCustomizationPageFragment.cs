@@ -3,7 +3,6 @@ using Android.Views;
 using Android.Widget;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
-using Wino.Core.Domain.Presentation;
 using Wino.Mail.Controls.Android.Settings;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
@@ -112,7 +111,7 @@ public sealed class FolderCustomizationPageFragment : SettingsPageFragment<Folde
         var row = AccountSettingsParts.HRow(Ctx);
         row.SetMinimumHeight(WinoTokens.Px(Ctx, Resource.Dimension.wino_size_touch_large));
 
-        row.AddView(AccountSettingsParts.Glyph(Ctx, SpecialFolderGlyphs.GetGlyphOrFolder(item.Folder), Resource.Dimension.wino_glyph_m));
+        row.AddView(AccountSettingsParts.Glyph(Ctx, item.Glyph, Resource.Dimension.wino_glyph_m));
 
         var text = AccountSettingsParts.HRow(Ctx);
         var name = AccountSettingsParts.Label(Ctx, item.FolderName, WinoTextStyle.Body, maxLines: 1);

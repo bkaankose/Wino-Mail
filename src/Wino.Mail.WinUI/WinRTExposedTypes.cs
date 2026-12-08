@@ -103,6 +103,7 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(MergedMailCategoryMenuItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(SnoozedMenuItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MergedSnoozedMenuItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderMenuItem))]
 
 // Types the Release build of Wino.Mail.ViewModels generated for itself while it still carried
 // CsWinRT. They are listed to keep the marshalling data the app shipped with.
@@ -133,6 +134,19 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(ContactFilterGroup))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ContactListMembershipViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(FolderCustomizationItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderListItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<VirtualFolderListItemViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderAccountOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<VirtualFolderAccountOption>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderPresetOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderPresetOption[]))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderSourceKindOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderSourceKindOption[]))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderPickedFolderItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<VirtualFolderPickedFolderItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderMatchingFolderItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<VirtualFolderMatchingFolderItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<FolderCustomizationItemViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(IntelligenceFolderCoverageItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(IntelligenceFolderNode))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailAttachmentViewModel))]

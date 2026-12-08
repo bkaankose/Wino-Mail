@@ -19,7 +19,12 @@ public enum MailFilterConditionField
     Subject,
     PreviewText,
     HasAttachments,
-    Importance
+    Importance,
+    // Virtual folders only; mail filters do not offer these.
+    Recipient,
+    IsUnread,
+    IsFlagged,
+    Received
 }
 
 public enum MailFilterConditionOperator

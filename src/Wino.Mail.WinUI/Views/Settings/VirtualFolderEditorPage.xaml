@@ -1,0 +1,511 @@
+﻿<viewsAbstract:VirtualFolderEditorPageAbstract
+    x:Class="Wino.Mail.WinUI.Views.Settings.VirtualFolderEditorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:data="using:Wino.Mail.ViewModels.Data"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
+    xmlns:vm="using:Wino.Mail.ViewModels"
+    xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
+    mc:Ignorable="d">
+
+    <StackPanel MaxWidth="900" Spacing="{StaticResource SettingsCardSpacing}">
+        <TextBlock
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{x:Bind domain:Translator.VirtualFolders_PageDescription, Mode=OneTime}"
+            TextWrapping="Wrap" />
+
+        <!--  Start from (new folders only)  -->
+        <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.IsNew, Mode=OneWay}">
+            <TextBlock
+                Margin="4,8,4,0"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="{x:Bind domain:Translator.VirtualFolderEditor_StartFrom, Mode=OneTime}" />
+            <GridView
+                AutomationProperties.AutomationId="VirtualFolderEditorPresets"
+                AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_StartFrom, Mode=OneTime}"
+                IsItemClickEnabled="True"
+                ItemClick="PresetClicked"
+                ItemsSource="{x:Bind ViewModel.Presets, Mode=OneTime}"
+                SelectionMode="None">
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="data:VirtualFolderPresetOption">
+                        <Grid
+                            Width="276"
+                            Padding="12,10"
+                            AutomationProperties.HelpText="{x:Bind Description}"
+                            AutomationProperties.Name="{x:Bind Title}"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            ColumnSpacing="12"
+                            CornerRadius="{StaticResource ControlCornerRadius}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <coreControls:WinoFontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="18"
+                                Icon="{x:Bind Glyph}" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="{x:Bind Title}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind Description}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
+        </StackPanel>
+
+        <!--  Folder name  -->
+        <controls:SettingsCard AutomationProperties.AutomationId="VirtualFolderEditorNameCard" Header="{x:Bind domain:Translator.VirtualFolderEditor_FolderName, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="{x:Bind ViewModel.Glyph, Mode=OneWay}" />
+            </controls:SettingsCard.HeaderIcon>
+            <TextBox
+                MinWidth="280"
+                AutomationProperties.AutomationId="VirtualFolderNameTextBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_FolderName, Mode=OneTime}"
+                PlaceholderText="{x:Bind domain:Translator.VirtualFolderEditor_FolderNamePlaceholder, Mode=OneTime}"
+                Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        </controls:SettingsCard>
+
+        <!--  Icon and colors  -->
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="VirtualFolderEditorAppearanceCard"
+            Description="{x:Bind ViewModel.AppearanceStatusText, Mode=OneWay}"
+            Header="{x:Bind domain:Translator.VirtualFolderEditor_IconAndColors, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Color" />
+            </controls:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border
+                    Padding="8,4"
+                    VerticalAlignment="Center"
+                    Background="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderChipBackgroundBrush(ViewModel.BackgroundColorHex), Mode=OneWay}"
+                    CornerRadius="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <coreControls:WinoFontIcon
+                            VerticalAlignment="Center"
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="16"
+                            Foreground="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderChipTextBrush(ViewModel.TextColorHex, ViewModel.BackgroundColorHex), Mode=OneWay}"
+                            Icon="{x:Bind ViewModel.Glyph, Mode=OneWay}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderChipTextBrush(ViewModel.TextColorHex, ViewModel.BackgroundColorHex), Mode=OneWay}"
+                            Text="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderPreviewName(ViewModel.Name), Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+                <Button
+                    AutomationProperties.AutomationId="VirtualFolderEditorChangeAppearanceButton"
+                    AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_IconAndColors, Mode=OneTime}"
+                    Click="ChangeAppearanceClicked"
+                    Content="{x:Bind domain:Translator.VirtualFolderEditor_Change, Mode=OneTime}" />
+            </StackPanel>
+        </controls:SettingsCard>
+
+        <!--  Sources  -->
+        <Border
+            Margin="0,12,0,0"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource OverlayCornerRadius}">
+            <StackPanel>
+                <StackPanel
+                    Padding="16,10"
+                    Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}"
+                    Spacing="2">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderEditor_Sources, Mode=OneTime}" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.VirtualFolderEditor_SourcesDescription, Mode=OneTime}" />
+                </StackPanel>
+
+                <StackPanel Margin="16,14,16,16" Spacing="12">
+                    <!--  Accounts  -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderEditor_Accounts, Mode=OneTime}" />
+                        <CheckBox
+                            AutomationProperties.AutomationId="VirtualFolderEditorAllAccountsCheckBox"
+                            Content="{x:Bind domain:Translator.VirtualFolderEditor_AllAccounts, Mode=OneTime}"
+                            IsChecked="{x:Bind ViewModel.IsAllAccounts, Mode=TwoWay}" />
+                        <ItemsControl
+                            Margin="28,0,0,0"
+                            IsEnabled="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsAllAccounts), Mode=OneWay}"
+                            ItemsSource="{x:Bind ViewModel.Accounts, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="data:VirtualFolderAccountOption">
+                                    <CheckBox
+                                        AutomationProperties.HelpText="{x:Bind Address}"
+                                        Content="{x:Bind Name}"
+                                        IsChecked="{x:Bind IsChecked, Mode=TwoWay}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!--  Folders  -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderEditor_Folders, Mode=OneTime}" />
+                        <ComboBox
+                            MinWidth="240"
+                            AutomationProperties.AutomationId="VirtualFolderEditorSourceKindComboBox"
+                            AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_Folders, Mode=OneTime}"
+                            ItemsSource="{x:Bind ViewModel.SourceKindOptions, Mode=OneTime}"
+                            SelectedItem="{x:Bind ViewModel.SelectedSourceKind, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="data:VirtualFolderSourceKindOption">
+                                    <TextBlock Text="{x:Bind DisplayName}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <!--  Folders named…  -->
+                        <StackPanel
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Visibility="{x:Bind ViewModel.IsNamedFolders, Mode=OneWay}">
+                            <TextBox
+                                MinWidth="240"
+                                AutomationProperties.AutomationId="VirtualFolderEditorFolderNameMatchTextBox"
+                                AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_SourceNamedFolders, Mode=OneTime}"
+                                PlaceholderText="{x:Bind domain:Translator.VirtualFolderEditor_FolderNameMatchPlaceholder, Mode=OneTime}"
+                                Text="{x:Bind ViewModel.FolderNameMatch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <CheckBox
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="VirtualFolderEditorIncludeSubfoldersCheckBox"
+                                Content="{x:Bind domain:Translator.VirtualFolderEditor_IncludeSubfolders, Mode=OneTime}"
+                                IsChecked="{x:Bind ViewModel.IncludeSubfolders, Mode=TwoWay}" />
+                            <Button
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="VirtualFolderEditorNamedFoldersHintButton"
+                                AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_NamedFoldersHintButton, Mode=OneTime}"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.VirtualFolderEditor_NamedFoldersHintButton, Mode=OneTime}">
+                                <coreControls:WinoFontIcon FontSize="16" Icon="QuestionCircle" />
+                                <Button.Flyout>
+                                    <Flyout Opening="MatchingFoldersFlyoutOpening">
+                                        <StackPanel MaxWidth="360" Spacing="8">
+                                            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasMatchingFolders, Mode=OneWay}">
+                                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderEditor_NamedFoldersFound, Mode=OneTime}" />
+                                                <ItemsControl ItemsSource="{x:Bind ViewModel.MatchingFolders, Mode=OneWay}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="data:VirtualFolderMatchingFolderItem">
+                                                            <TextBlock TextWrapping="Wrap">
+                                                                <Run FontWeight="SemiBold" Text="{x:Bind AccountName}" />
+                                                                <Run Text="·" />
+                                                                <Run Text="{x:Bind FolderName}" />
+                                                            </TextBlock>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                            <TextBlock
+                                                Text="{x:Bind domain:Translator.VirtualFolderEditor_NamedFoldersNoneFound, Mode=OneTime}"
+                                                TextWrapping="Wrap"
+                                                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.HasMatchingFolders), Mode=OneWay}" />
+                                            <TextBlock
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Text="{x:Bind domain:Translator.VirtualFolderEditor_NamedFoldersRule, Mode=OneTime}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </StackPanel>
+
+                        <!--  Pick folders…  -->
+                        <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.IsPickedFolders, Mode=OneWay}">
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.PickedFolders, Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="data:VirtualFolderPickedFolderItem">
+                                        <Grid Margin="0,0,0,4" ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <coreControls:WinoFontIcon
+                                                VerticalAlignment="Center"
+                                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                FontSize="14"
+                                                Icon="Folder" />
+                                            <TextBlock
+                                                Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                Text="{x:Bind DisplayText}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <Button
+                                                Grid.Column="2"
+                                                AutomationProperties.AutomationId="VirtualFolderEditorRemovePickedFolderButton"
+                                                AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetVirtualFolderRemovePickedFolderName(DisplayText)}"
+                                                Click="RemovePickedFolderClicked"
+                                                Style="{StaticResource SubtleButtonStyle}"
+                                                Tag="{x:Bind}">
+                                                <coreControls:WinoFontIcon
+                                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                    FontSize="14"
+                                                    Icon="Dismiss" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind domain:Translator.VirtualFolderEditor_NoPickedFolders, Mode=OneTime}"
+                                Visibility="{x:Bind ViewModel.HasNoPickedFolders, Mode=OneWay}" />
+                            <Button
+                                AutomationProperties.AutomationId="VirtualFolderEditorChooseFoldersButton"
+                                Click="ChooseFoldersClicked"
+                                Content="{x:Bind domain:Translator.VirtualFolderEditor_ChooseFolders, Mode=OneTime}" />
+                        </StackPanel>
+
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind domain:Translator.VirtualFolderEditor_AllFoldersNote, Mode=OneTime}"
+                            Visibility="{x:Bind ViewModel.IsAllFoldersNoteVisible, Mode=OneWay}" />
+                    </StackPanel>
+
+                    <ToggleSwitch
+                        AutomationProperties.AutomationId="VirtualFolderEditorIncludeJunkToggle"
+                        Header="{x:Bind domain:Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts, Mode=OneTime}"
+                        IsOn="{x:Bind ViewModel.IncludeJunkDeletedDrafts, Mode=TwoWay}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!--  Conditions  -->
+        <Border
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource OverlayCornerRadius}">
+            <StackPanel>
+                <Grid
+                    Padding="16,10"
+                    Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}"
+                    ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.VirtualFolderEditor_Conditions, Mode=OneTime}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Text="{x:Bind domain:Translator.VirtualFolderEditor_Match, Mode=OneTime}" />
+                    <controls:Segmented
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="VirtualFolderMatchModeSegmented"
+                        AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_Match, Mode=OneTime}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedMatchModeIndex, Mode=TwoWay}">
+                        <controls:SegmentedItem Content="{x:Bind domain:Translator.MailFilterEditor_MatchAll, Mode=OneTime}" />
+                        <controls:SegmentedItem Content="{x:Bind domain:Translator.MailFilterEditor_MatchAny, Mode=OneTime}" />
+                    </controls:Segmented>
+                </Grid>
+
+                <StackPanel Margin="16,14,16,16" Spacing="4">
+                    <TextBlock
+                        Margin="0,0,0,8"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind domain:Translator.VirtualFolderEditor_NoConditions, Mode=OneTime}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind ViewModel.HasNoConditions, Mode=OneWay}" />
+                    <ItemsControl HorizontalContentAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Conditions, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MailFilterConditionEditorItem">
+                                <StackPanel Margin="0,0,0,8" Spacing="4">
+                                    <TextBlock
+                                        Margin="44,0,0,0"
+                                        FontSize="11"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                        Text="{x:Bind ConjunctionText, Mode=OneWay}"
+                                        Visibility="{x:Bind ShowConjunction, Mode=OneWay}" />
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border
+                                            Width="32"
+                                            Height="32"
+                                            VerticalAlignment="Center"
+                                            Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}"
+                                            CornerRadius="{StaticResource ControlCornerRadius}">
+                                            <coreControls:WinoFontIcon
+                                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                FontSize="14"
+                                                Foreground="{ThemeResource SystemFillColorAttentionBrush}"
+                                                Icon="{x:Bind winuiHelpers:XamlHelpers.GetFilterFieldGlyph(SelectedField.Value), Mode=OneWay}" />
+                                        </Border>
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            MinWidth="170"
+                                            AutomationProperties.AutomationId="VirtualFolderConditionFieldComboBox"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_ConditionField, Mode=OneTime}"
+                                            ItemsSource="{x:Bind FieldOptions}"
+                                            SelectedItem="{x:Bind SelectedField, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:MailFilterConditionFieldOption">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <coreControls:WinoFontIcon
+                                                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                            FontSize="14"
+                                                            Icon="{x:Bind winuiHelpers:XamlHelpers.GetFilterFieldGlyph(Value), Mode=OneTime}" />
+                                                        <TextBlock Text="{x:Bind DisplayName}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <ComboBox
+                                            Grid.Column="2"
+                                            MinWidth="150"
+                                            AutomationProperties.AutomationId="VirtualFolderConditionOperatorComboBox"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_ConditionOperator, Mode=OneTime}"
+                                            ItemsSource="{x:Bind AvailableOperators, Mode=OneWay}"
+                                            SelectedItem="{x:Bind SelectedOperator, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:MailFilterConditionOperatorOption">
+                                                    <TextBlock Text="{x:Bind DisplayName}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Grid Grid.Column="3">
+                                            <TextBox
+                                                AutomationProperties.AutomationId="VirtualFolderConditionValueTextBox"
+                                                AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_ConditionValue, Mode=OneTime}"
+                                                Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                Visibility="{x:Bind IsTextField, Mode=OneWay}" />
+                                            <ComboBox
+                                                HorizontalAlignment="Stretch"
+                                                AutomationProperties.AutomationId="VirtualFolderConditionChoiceComboBox"
+                                                AutomationProperties.Name="{x:Bind domain:Translator.MailFilterEditor_ConditionValue, Mode=OneTime}"
+                                                ItemsSource="{x:Bind ChoiceOptions, Mode=OneWay}"
+                                                SelectedItem="{x:Bind SelectedChoice, Mode=TwoWay}"
+                                                Visibility="{x:Bind IsChoiceField, Mode=OneWay}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:MailFilterValueChoiceOption">
+                                                        <TextBlock Text="{x:Bind DisplayName}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </Grid>
+                                        <Button
+                                            Grid.Column="4"
+                                            AutomationProperties.AutomationId="VirtualFolderRemoveConditionButton"
+                                            AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_RemoveCondition, Mode=OneTime}"
+                                            Click="RemoveConditionClicked"
+                                            Tag="{x:Bind}"
+                                            ToolTipService.ToolTip="{x:Bind domain:Translator.VirtualFolderEditor_RemoveCondition, Mode=OneTime}">
+                                            <coreControls:WinoFontIcon
+                                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                FontSize="14"
+                                                Icon="Delete" />
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button
+                        HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="VirtualFolderAddConditionButton"
+                        AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_AddCondition, Mode=OneTime}"
+                        Click="AddConditionClicked">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <coreControls:WinoFontIcon FontSize="12" Icon="Add" />
+                            <TextBlock Text="{x:Bind domain:Translator.VirtualFolderEditor_AddCondition, Mode=OneTime}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!--  Summary  -->
+        <Border
+            Padding="16,12"
+            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource ControlCornerRadius}">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <coreControls:WinoFontIcon
+                    VerticalAlignment="Top"
+                    FontSize="14"
+                    Foreground="{ThemeResource AccentFillColorDefaultBrush}"
+                    Icon="Info" />
+                <TextBlock
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="VirtualFolderSummaryText"
+                    AutomationProperties.LiveSetting="Polite"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.SummaryText, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+            </Grid>
+        </Border>
+
+        <!--  Footer  -->
+        <Grid Margin="0,8,0,0" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button
+                AutomationProperties.AutomationId="VirtualFolderDeleteButton"
+                Click="DeleteClicked"
+                Visibility="{x:Bind ViewModel.IsExisting, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <coreControls:WinoFontIcon FontSize="14" Icon="Delete" />
+                    <TextBlock Text="{x:Bind domain:Translator.VirtualFolderEditor_Delete, Mode=OneTime}" />
+                </StackPanel>
+            </Button>
+            <Button
+                Grid.Column="2"
+                AutomationProperties.AutomationId="VirtualFolderCancelButton"
+                Click="CancelClicked"
+                Content="{x:Bind domain:Translator.Buttons_Cancel, Mode=OneTime}" />
+            <Button
+                Grid.Column="3"
+                AutomationProperties.AutomationId="VirtualFolderSaveButton"
+                Click="SaveClicked"
+                Content="{x:Bind domain:Translator.Buttons_Save, Mode=OneTime}"
+                IsEnabled="{x:Bind ViewModel.CanSave, Mode=OneWay}"
+                Style="{StaticResource AccentButtonStyle}" />
+        </Grid>
+    </StackPanel>
+</viewsAbstract:VirtualFolderEditorPageAbstract>

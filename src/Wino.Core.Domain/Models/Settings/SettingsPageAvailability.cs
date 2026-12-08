@@ -32,6 +32,8 @@ public static class SettingsPageAvailability
         WinoPage.BackupRestorePage => capabilities.FileBackup,
         WinoPage.AppLockPage => capabilities.AppLock,
         WinoPage.SharedMailboxesPage => capabilities.SharedMailboxSettings,
+        WinoPage.VirtualFoldersPage => capabilities.VirtualFolders,
+        WinoPage.VirtualFolderEditorPage => capabilities.VirtualFolders,
         _ => IsAvailable(page, capabilities.Smime)
     };
 }
