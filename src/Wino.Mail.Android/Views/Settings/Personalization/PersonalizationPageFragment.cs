@@ -90,8 +90,12 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
             vm.AppModeOptions.Select(AppModeCard).ToArray());
         modes.OpensPage = true;
         modes.Footer = Translator.Mobile_AppModes_Footer;
-        modes.HeaderCard.Description = string.Format(System.Globalization.CultureInfo.CurrentCulture, Translator.Mobile_Personalization_ModesCount,
+        // The options load after the page is built (ActivateAppModeOptionsAsync): the count follows each option.
+        void RefreshModesCount() => modes.HeaderCard.Description = string.Format(System.Globalization.CultureInfo.CurrentCulture, Translator.Mobile_Personalization_ModesCount,
             vm.AppModeOptions.Count(option => option.IsShown), vm.AppModeOptions.Count);
+        foreach (var option in vm.AppModeOptions)
+            Bind.Bind(option, nameof(option.IsShown), s => s.IsShown, _ => RefreshModesCount());
+        RefreshModesCount();
         AddGroup(Translator.Mobile_Personalization_Navigation, modes,
             Card(Translator.SettingsModeSwitcherStyle_Title, null, WinoIconGlyph.ToggleLeft,
                 Bind.PopUp(p, vm.ModeSwitcherStyles.Select(style => style.Title).ToList(), nameof(p.ModeSwitcherStyle),
