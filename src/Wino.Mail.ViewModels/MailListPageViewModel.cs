@@ -3785,7 +3785,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         {
             if (ActiveFolder == null) return;
 
-            bool isLinkedInboxSyncResult = message.SynchronizationTrackingId == trackingSynchronizationId;
+            // Ordinary synchronizations carry no tracking id; only the group this list started counts.
+            bool isLinkedInboxSyncResult = trackingSynchronizationId.HasValue && message.SynchronizationTrackingId == trackingSynchronizationId;
 
             if (isLinkedInboxSyncResult)
             {
