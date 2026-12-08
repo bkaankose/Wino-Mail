@@ -2,6 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Linux.Rendering;
 using Wino.Mail.Linux.Views.Dialogs;
 using Wino.Presentation.Linux;
 
@@ -39,7 +40,7 @@ internal static class RichEditorDebugActions
             {
                 if (_open is not null) throw new InvalidOperationException("A rich editor is open already.");
                 var editor = new WinoRichTextEditorView(new WinoRichTextEditorOptions(Tabbed: arguments.Length > 1 && arguments[1] == "tabbed", Table: true, Emoji: true, Highlight: true),
-                    "Rich editor", provider.GetRequiredService<IDispatcher>(), provider.GetService<IExternalLauncher>(), provider.GetService<IPreferencesService>(),
+                    "Rich editor", provider.GetRequiredService<LinuxEngineEditorFactory>(), provider.GetService<IExternalLauncher>(), provider.GetService<IPreferencesService>(),
                     provider.GetService<ITranslationService>(), exception => Serilog.Log.Error(exception, "Rich editor failed."));
                 var dialog = Adw.Dialog.New();
                 dialog.SetTitle("Rich editor");
@@ -67,7 +68,7 @@ internal static class RichEditorDebugActions
             {
                 case "set": await openEditor.SetHtmlAsync(Argument(arguments, 1)); break;
                 case "get": Log("body " + await openEditor.GetHtmlBodyAsync()); return;
-                case "select-all": await openEditor.SessionForDebug.DebugEvaluateAsync("document.execCommand('selectAll'), true"); break;
+                case "select-all": openEditor.SessionForDebug.DebugSelectAll(); break;
                 case "press": PressTool(openEditor.Root, Argument(arguments, 1)); break;
                 case "shot": DebugActions.Capture(openDialog, Argument(arguments, 1)); break;
                 case "close":
@@ -110,7 +111,7 @@ internal static class RichEditorDebugActions
                 case "name": session.NameRow.SetText(Argument(arguments, 1)); break;
                 case "body": await session.Editor.SetHtmlAsync(Argument(arguments, 1)); break;
                 case "bold-all":
-                    await session.Editor.SessionForDebug.DebugEvaluateAsync("document.execCommand('selectAll'), true");
+                    session.Editor.SessionForDebug.DebugSelectAll();
                     await Task.Delay(300);
                     PressTool(session.Editor.Root, "Bold");
                     break;

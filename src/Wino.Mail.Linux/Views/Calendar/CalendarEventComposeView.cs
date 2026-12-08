@@ -4,6 +4,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Rendering;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Presentation.Bindings;
 using Wino.Presentation.Linux;
@@ -25,6 +26,7 @@ internal sealed partial class CalendarEventComposeView : WinoView<CalendarEventC
     private readonly IExternalLauncher _launcher;
     private readonly IPreferencesService _preferences;
     private readonly ITranslationService _translations;
+    private readonly LinuxEngineEditorFactory _editors;
     private readonly Adw.BreakpointBin _root = Adw.BreakpointBin.New();
     private readonly Gtk.Label _heading = Gtk.Label.New(string.Empty);
     private readonly Gtk.Button _discard = Gtk.Button.NewWithLabel(Translator.Buttons_Discard);
@@ -41,9 +43,10 @@ internal sealed partial class CalendarEventComposeView : WinoView<CalendarEventC
     private bool _narrow;
 
     public CalendarEventComposeView(CalendarEventComposePageViewModel viewModel, WinoViewServices services, IExternalLauncher launcher,
-        IPreferencesService preferences, ITranslationService translations)
+        IPreferencesService preferences, ITranslationService translations, LinuxEngineEditorFactory editors)
         : base(viewModel, services)
     {
+        _editors = editors;
         _launcher = launcher;
         _preferences = preferences;
         _translations = translations;

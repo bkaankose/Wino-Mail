@@ -2,7 +2,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
-using Wino.Editor.WebKitGtk;
+using Wino.Mail.Linux.Rendering;
 using Wino.Mail.Linux.Views.Mail.Compose;
 using Wino.Presentation.Linux;
 
@@ -29,7 +29,7 @@ internal sealed record WinoRichTextEditorOptions(
     bool FollowsAppearance = true);
 
 /// <summary>
-/// The composer's format toolbar and insert commands over an own HTML editor session, for dialogs and settings pages
+/// The composer's format toolbar and insert commands over an own engine editor, for dialogs and settings pages
 /// (Mac <c>WinoRichTextEditorView</c>): the signature editor, the template editor page and event notes. The caller adds
 /// <see cref="Root"/>, calls <see cref="LoadAsync"/> once, reads the HTML with <see cref="GetHtmlBodyAsync"/> and always
 /// disposes it. Main thread.
@@ -40,7 +40,7 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
     private readonly IDispatcher _dispatcher;
     private readonly IPreferencesService? _preferences;
     private readonly Action<Exception>? _error;
-    private readonly WebKitGtkHtmlMailEditorSession _editor;
+    private readonly LinuxEngineEditor _editor;
     private readonly EditorFormatToolbar _toolbar;
     private readonly EditorInsertItems _insert;
     private readonly EditorFormatButton? _themeButton;
@@ -48,30 +48,24 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
     private readonly Gtk.Frame _frame = Gtk.Frame.New(null);
     private readonly IDisposable _styleSubscription;
     private (bool Enabled, string? Language)? _spellCheck;
-    private string _renderedHtml = string.Empty;
+    private bool? _autoCorrect;
     private bool _initialized;
     private bool _themeOverridden;
     private bool _disposed;
 
-    public WinoRichTextEditorView(WinoRichTextEditorOptions options, string accessibleLabel, IDispatcher dispatcher, IExternalLauncher? launcher,
+    public WinoRichTextEditorView(WinoRichTextEditorOptions options, string accessibleLabel, LinuxEngineEditorFactory editors, IExternalLauncher? launcher,
         IPreferencesService? preferences, ITranslationService? translations, Action<Exception>? error)
     {
         WinoLiveObjects.Track(this);
         _options = options;
-        _dispatcher = dispatcher;
+        _dispatcher = editors.Dispatcher;
         _preferences = preferences;
         _error = error;
 
-        _editor = new WebKitGtkHtmlMailEditorSession(dispatcher);
+        _editor = editors.Create(accessibleLabel);
         if (launcher is not null) _editor.Configure(launcher);
         _editor.OperationFailed += OperationFailed;
         _editor.ContentChanged += EditorContentChanged;
-        _editor.Restarted += EditorRestarted;
-        var view = _editor.View;
-        view.SetVexpand(true);
-        view.SetHexpand(true);
-        view.SetBackgroundColor(new Gdk.RGBA { Red = 0, Green = 0, Blue = 0, Alpha = 0 });
-        WinoA11y.Label(view, accessibleLabel);
 
         var features = new EditorToolbarFeatures(options.Highlight, options.Table, options.Emoji, options.ClearFormatting,
             options.Paragraph, options.LineSpacing, options.Alignment, options.LinkTools, options.Image, options.SpellCheck);
@@ -87,7 +81,7 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
         _frame.AddCssClass("view");
         _frame.AddCssClass("wino-rich-editor");
         if (!options.Fused) _frame.AddCssClass("card");
-        _frame.SetChild(view);
+        _frame.SetChild(_editor.Widget);
         _frame.SetVexpand(true);
         _frame.SetSizeRequest(-1, 160);
         _root.Append(_toolbar.Root);
@@ -100,7 +94,7 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
     }
 
     public Gtk.Widget Root => _root;
-    public WebKit.WebView EditorView => _editor.View;
+    public Gtk.Widget EditorView => _editor.FocusWidget;
 
     /// <summary>True once <see cref="LoadAsync"/> rendered the initial HTML.</summary>
     public bool IsReady { get; private set; }
@@ -109,13 +103,12 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
     /// <summary>Raised on the main thread when <see cref="IsReady"/> becomes true.</summary>
     public event EventHandler? ReadyChanged;
 
-    /// <summary>Not an "edited by the user" signal: it also follows loads, <see cref="SetHtmlAsync"/> and theme changes.</summary>
+    /// <summary>Raised for edits: the engine does not raise it for <see cref="LoadAsync"/> or <see cref="SetHtmlAsync"/>.</summary>
     public event EventHandler? ContentChanged;
 
     public async Task LoadAsync(string? html, bool dark)
     {
         if (_disposed) return;
-        await _editor.SetLinkLabelsAsync(Translator.Composer_OpenLink, Translator.Composer_RemoveLink);
         await _editor.InitializeAsync();
         if (_disposed) return;
         IsDarkTheme = dark;
@@ -123,13 +116,12 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
         if (_preferences is not null)
         {
             await _editor.SetDefaultTypographyAsync(_preferences.ComposerFont, _preferences.ComposerFontSize);
-            await _editor.SetSpellCheckAsync(_options.SpellCheck && _preferences.IsComposerSpellCheckEnabled, _preferences.ComposerSpellCheckLanguageCode);
-            await _editor.ExecuteCommandAsync(EditorCommand.ToggleAutoCorrect(_preferences.IsComposerAutoCorrectEnabled));
+            await _editor.ApplyComposerPreferencesAsync(_preferences, _options.SpellCheck);
         }
         _initialized = true;
         if (_spellCheck is { } spell) await _editor.SetSpellCheckAsync(spell.Enabled, spell.Language);
-        _renderedHtml = html ?? string.Empty;
-        await _editor.RenderHtmlAsync(_renderedHtml);
+        if (_autoCorrect is { } autoCorrect) await _editor.ExecuteCommandAsync(EditorCommand.ToggleAutoCorrect(autoCorrect));
+        await _editor.RenderHtmlAsync(html ?? string.Empty);
         await _dispatcher.ExecuteOnUIThread(() =>
         {
             if (_disposed) return;
@@ -148,16 +140,14 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
             Report(new InvalidOperationException("SetHtmlAsync was called before the editor finished loading."));
             return;
         }
-        _renderedHtml = html ?? string.Empty;
-        await _editor.RenderHtmlAsync(_renderedHtml);
+        await _editor.RenderHtmlAsync(html ?? string.Empty);
     }
 
-    /// <summary>The live editor body; the last loaded HTML while the web process restarts; null once disposed.</summary>
+    /// <summary>The live editor body, empty for a document without content; null once disposed.</summary>
     public async Task<string?> GetHtmlBodyAsync()
     {
         if (_disposed) return null;
         try { return await _editor.GetHtmlBodyAsync(); }
-        catch (InvalidOperationException) when (_editor.IsContentLost) { return _renderedHtml; }
         catch (ObjectDisposedException) { return null; }
     }
 
@@ -177,12 +167,19 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
         if (_initialized && !_disposed) await _editor.SetSpellCheckAsync(enabled, languageCode);
     }
 
+    /// <summary>Autocorrect; safe before <see cref="LoadAsync"/>, which applies it after the preferences.</summary>
+    public async Task ConfigureAutoCorrectAsync(bool enabled)
+    {
+        _autoCorrect = enabled;
+        if (_initialized && !_disposed) await _editor.ExecuteCommandAsync(EditorCommand.ToggleAutoCorrect(enabled));
+    }
+
     /// <summary>A host command at the end of the toolbar; it moves into the More menu like the others.</summary>
     public void AddTrailingAccessory(Gtk.Widget widget, Action<WinoMenuBuilder>? menuItem = null)
         => _toolbar.AddTrailingItem(new EditorToolbarItem(widget, menuItem));
 
 #if DEBUG
-    internal WebKitGtkHtmlMailEditorSession SessionForDebug => _editor;
+    internal LinuxEngineEditor SessionForDebug => _editor;
     internal EditorFormatToolbar ToolbarForDebug => _toolbar;
 #endif
 
@@ -195,14 +192,13 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
         _styleSubscription.Dispose();
         _editor.OperationFailed -= OperationFailed;
         _editor.ContentChanged -= EditorContentChanged;
-        _editor.Restarted -= EditorRestarted;
         _insert.Dispose();
         _toolbar.Detach();
         _toolbar.Dispose();
         _themeButton?.Dispose();
+        await _dispatcher.ExecuteOnUIThread(() => _frame.SetChild(null));
         try { await _editor.DisposeAsync(); }
         catch (Exception exception) { _error?.Invoke(exception); }
-        await _dispatcher.ExecuteOnUIThread(() => _frame.SetChild(null));
     }
 
     private async Task ApplyThemeAsync(bool dark)
@@ -234,13 +230,6 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
     private void EditorContentChanged(object? sender, EventArgs args) => ContentChanged?.Invoke(this, EventArgs.Empty);
 
     private void OperationFailed(object? sender, Exception exception) => Report(exception);
-
-    private async void EditorRestarted(object? sender, EventArgs args)
-    {
-        if (_disposed) return;
-        try { await _editor.RenderHtmlAsync(_renderedHtml); }
-        catch (Exception exception) { Report(exception); }
-    }
 
     private void Report(Exception exception)
     {
