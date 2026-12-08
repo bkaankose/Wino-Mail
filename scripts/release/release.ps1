@@ -468,7 +468,7 @@ function Invoke-Publish {
         if ($DryRun) { Write-Host 'Dry run: the release on GitHub was not changed.' -ForegroundColor Yellow; return }
         $view = (@(Invoke-Gh @('release', 'view', $tag, '--repo', $script:Repository, '--json', 'isDraft') -AllowFailure) -join "`n")
         if ($view -notmatch 'isDraft') { throw "There is no GitHub release for $tag." }
-        if (-not (Read-YesNo "Replace the text of the GitHub release $tag? Its tag and issues stay unchanged.")) { Write-Host 'Stopped.'; return }
+        if (-not (Read-YesNo "Replace the text of the GitHub release ${tag}? Its tag and issues stay unchanged.")) { Write-Host 'Stopped.'; return }
         Invoke-Gh @('release', 'edit', $tag, '--repo', $script:Repository, '--notes-file', $bodyPath) | Out-Null
         Write-Host "Updated $releaseUrl" -ForegroundColor Green
         return
