@@ -2,15 +2,19 @@
     x:Class="Wino.Mail.WinUI.Views.Settings.VirtualFolderEditorPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:accountIcon="using:Wino.Mail.Controls.AccountIcon"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:data="using:Wino.Mail.ViewModels.Data"
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:Wino.Mail.WinUI.Models"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
     xmlns:vm="using:Wino.Mail.ViewModels"
     xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
+    Loaded="PageLoaded"
+    Unloaded="PageUnloaded"
     mc:Ignorable="d">
 
     <StackPanel MaxWidth="900" Spacing="{StaticResource SettingsCardSpacing}">
@@ -26,16 +30,22 @@
                 Style="{StaticResource BodyStrongTextBlockStyle}"
                 Text="{x:Bind domain:Translator.VirtualFolderEditor_StartFrom, Mode=OneTime}" />
             <GridView
+                HorizontalAlignment="Left"
                 AutomationProperties.AutomationId="VirtualFolderEditorPresets"
                 AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_StartFrom, Mode=OneTime}"
                 IsItemClickEnabled="True"
                 ItemClick="PresetClicked"
                 ItemsSource="{x:Bind ViewModel.Presets, Mode=OneTime}"
                 SelectionMode="None">
+                <GridView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsWrapGrid MaximumRowsOrColumns="3" Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </GridView.ItemsPanel>
                 <GridView.ItemTemplate>
                     <DataTemplate x:DataType="data:VirtualFolderPresetOption">
                         <Grid
-                            Width="276"
+                            Width="268"
                             Padding="12,10"
                             AutomationProperties.HelpText="{x:Bind Description}"
                             AutomationProperties.Name="{x:Bind Title}"
@@ -140,23 +150,76 @@
                     <!--  Accounts  -->
                     <StackPanel Spacing="4">
                         <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.VirtualFolderEditor_Accounts, Mode=OneTime}" />
-                        <CheckBox
-                            AutomationProperties.AutomationId="VirtualFolderEditorAllAccountsCheckBox"
-                            Content="{x:Bind domain:Translator.VirtualFolderEditor_AllAccounts, Mode=OneTime}"
-                            IsChecked="{x:Bind ViewModel.IsAllAccounts, Mode=TwoWay}" />
-                        <ItemsControl
-                            Margin="28,0,0,0"
-                            IsEnabled="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsAllAccounts), Mode=OneWay}"
-                            ItemsSource="{x:Bind ViewModel.Accounts, Mode=OneWay}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="data:VirtualFolderAccountOption">
-                                    <CheckBox
-                                        AutomationProperties.HelpText="{x:Bind Address}"
-                                        Content="{x:Bind Name}"
-                                        IsChecked="{x:Bind IsChecked, Mode=TwoWay}" />
+                        <ItemsView
+                            x:Name="AccountsItemsView"
+                            Margin="0,4,0,0"
+                            AutomationProperties.AutomationId="VirtualFolderEditorAccounts"
+                            AutomationProperties.Name="{x:Bind domain:Translator.VirtualFolderEditor_Accounts, Mode=OneTime}"
+                            IsItemInvokedEnabled="False"
+                            ItemsSource="{x:Bind AccountChoices, Mode=OneTime}"
+                            LayoutUpdated="AccountsLayoutUpdated"
+                            SelectionChanged="AccountsSelectionChanged"
+                            SelectionMode="Multiple">
+                            <ItemsView.Layout>
+                                <UniformGridLayout
+                                    ItemsStretch="Fill"
+                                    MinColumnSpacing="8"
+                                    MinItemHeight="56"
+                                    MinItemWidth="240"
+                                    MinRowSpacing="8" />
+                            </ItemsView.Layout>
+                            <ItemsView.ItemTemplate>
+                                <DataTemplate x:DataType="models:VirtualFolderAccountChoice">
+                                    <ItemContainer AutomationProperties.Name="{x:Bind AutomationName}">
+                                        <Grid
+                                            Padding="12,8,32,8"
+                                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            ColumnSpacing="10"
+                                            CornerRadius="{StaticResource ControlCornerRadius}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border
+                                                Width="28"
+                                                Height="28"
+                                                VerticalAlignment="Center"
+                                                Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}"
+                                                CornerRadius="14"
+                                                Visibility="{x:Bind IsAllAccounts}">
+                                                <coreControls:WinoFontIcon
+                                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                    FontSize="14"
+                                                    Foreground="{ThemeResource SystemFillColorAttentionBrush}"
+                                                    Icon="People" />
+                                            </Border>
+                                            <accountIcon:WinoAccountIcon
+                                                VerticalAlignment="Center"
+                                                Account="{x:Bind winuiHelpers:XamlHelpers.GetAccountIconInfo(Account)}"
+                                                IconSize="28"
+                                                ProviderIconSize="22"
+                                                Visibility="{x:Bind IsAccount}" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock
+                                                    MaxLines="1"
+                                                    Style="{StaticResource BodyTextBlockStyle}"
+                                                    Text="{x:Bind Name}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <TextBlock
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    MaxLines="1"
+                                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Text="{x:Bind Address}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    Visibility="{x:Bind IsAccount}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </ItemContainer>
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                            </ItemsView.ItemTemplate>
+                        </ItemsView>
                     </StackPanel>
 
                     <!--  Folders  -->
@@ -287,10 +350,10 @@
                             Visibility="{x:Bind ViewModel.IsAllFoldersNoteVisible, Mode=OneWay}" />
                     </StackPanel>
 
-                    <ToggleSwitch
-                        AutomationProperties.AutomationId="VirtualFolderEditorIncludeJunkToggle"
-                        Header="{x:Bind domain:Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts, Mode=OneTime}"
-                        IsOn="{x:Bind ViewModel.IncludeJunkDeletedDrafts, Mode=TwoWay}" />
+                    <CheckBox
+                        AutomationProperties.AutomationId="VirtualFolderEditorIncludeJunkCheckBox"
+                        Content="{x:Bind domain:Translator.VirtualFolderEditor_IncludeJunkDeletedDrafts, Mode=OneTime}"
+                        IsChecked="{x:Bind ViewModel.IncludeJunkDeletedDrafts, Mode=TwoWay}" />
                 </StackPanel>
             </StackPanel>
         </Border>
