@@ -1,0 +1,14 @@
+<Project>
+  <!--
+    The renderer's extraction layer without layout, paint or compose: what Wino.Search references. Until the
+    Wino.Tuval.Extraction package is published, build with WINO_RENDERER_ROOT (or -p:WinoRendererRoot) pointing at a
+    renderer checkout that has src/Wino.Tuval.Extraction.Mime.
+  -->
+  <Import Project="Wino.Tuval.Root.props" Condition="'$(WinoRendererRootImported)' != 'true'" />
+  <ItemGroup Condition="'$(WinoRendererSource)' == 'Package'">
+    <PackageReference Include="Wino.Tuval.Extraction" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WinoRendererDirectory)' != ''">
+    <ProjectReference Include="$(WinoRendererDirectory)src\Wino.Tuval.Extraction.Mime\Wino.Tuval.Extraction.Mime.csproj" />
+  </ItemGroup>
+</Project>

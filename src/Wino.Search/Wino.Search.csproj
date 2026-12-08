@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Platforms>x86;x64;arm64</Platforms>
+    <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    <IsTrimmable>true</IsTrimmable>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="MimeKit" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="sqlite-net-pcl" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />
+    <ProjectReference Include="..\Wino.SourceGenerators\Wino.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="PublishAot;PublishTrimmed;TrimMode;SelfContained" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Lexicon\lexicon.json" LogicalName="Wino.Search.lexicon.json" />
+  </ItemGroup>
+  <Import Project="..\..\build\Wino.Tuval.Extraction.props" />
+</Project>

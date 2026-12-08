@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageVersion Include="Wino.Tuval" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.Mime" Version="$(WinoRendererVersion)" />
+    <PackageVersion Include="Wino.Tuval.Extraction" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.Windows" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.Android" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.iOS" Version="$(WinoRendererVersion)" />

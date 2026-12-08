@@ -1,0 +1,368 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Wino.Search.Indexing;
+using Wino.Search.Text;
+using Wino.Tuval.Extraction.Mime;
+
+namespace Wino.Search.Storage;
+
+/// <summary>
+/// The index file. Writes go through one connection owned by the indexing worker; searches open their own
+/// connections (WAL lets them read while a batch is written).
+/// </summary>
+public sealed class SearchIndexStore : IDisposable
+{
+    private readonly SqliteDb _db;
+
+    private SearchIndexStore(SqliteDb db) => _db = db;
+
+    public string Path => _db.Path;
+
+    public static string Version => $"{IndexSchema.Version}.{MailExtractor.Version}";
+
+    /// <summary>Opens the index for writing, creating it, or deleting and creating it when its format is old or the file is damaged.</summary>
+    public static SearchIndexStore OpenForWrite(string path)
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        for (var attempt = 0; ; attempt++)
+        {
+            SqliteDb? db = null;
+            try
+            {
+                db = SqliteDb.Open(path, readOnly: false);
+                db.Execute(IndexSchema.Create);
+                var stored = db.ScalarText("SELECT value FROM meta WHERE key = 'version'");
+                if (stored is null && db.ScalarLong("SELECT COUNT(*) FROM doc") == 0)
+                {
+                    db.Execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('version', ?)", Version);
+                    stored = Version;
+                }
+
+                if (stored != Version)
+                {
+                    throw new InvalidDataException("index format changed");
+                }
+
+                return new SearchIndexStore(db);
+            }
+            catch (Exception) when (attempt == 0)
+            {
+                db?.Dispose();
+                DeleteFiles(path);
+            }
+            catch
+            {
+                db?.Dispose();
+                throw;
+            }
+        }
+    }
+
+    public static SqliteDb OpenForRead(string path) => SqliteDb.OpenQueryOnly(path);
+
+    public static void DeleteFiles(string path)
+    {
+        foreach (var file in new[] { path, path + "-wal", path + "-shm", path + "-journal" })
+        {
+            if (File.Exists(file))
+            {
+                File.Delete(file);
+            }
+        }
+    }
+
+    public static long DiskBytes(string path)
+    {
+        long total = 0;
+        foreach (var file in new[] { path, path + "-wal", path + "-shm" })
+        {
+            try
+            {
+                if (File.Exists(file))
+                {
+                    total += new FileInfo(file).Length;
+                }
+            }
+            catch (IOException)
+            {
+            }
+        }
+
+        return total;
+    }
+
+    public void Begin() => _db.Execute("BEGIN IMMEDIATE");
+
+    public void Commit() => _db.Execute("COMMIT");
+
+    public void Rollback()
+    {
+        try
+        {
+            _db.Execute("ROLLBACK");
+        }
+        catch (SqliteException)
+        {
+        }
+    }
+
+    public void Checkpoint() => _db.Execute("PRAGMA wal_checkpoint(TRUNCATE)");
+
+    public void Optimize() => _db.Execute("INSERT INTO doc_fts(doc_fts) VALUES ('optimize')");
+
+    public int DocumentCount() => (int)_db.ScalarLong("SELECT COUNT(*) FROM doc");
+
+    public HashSet<(Guid Account, Guid File)> IndexedKeys()
+    {
+        var keys = new HashSet<(Guid, Guid)>();
+        var s = _db.Prepare("SELECT account_id, file_id FROM doc");
+        try
+        {
+            while (s.Step())
+            {
+                keys.Add((s.GuidValue(0), s.GuidValue(1)));
+            }
+        }
+        finally
+        {
+            s.Reset();
+        }
+
+        return keys;
+    }
+
+    public List<(long Id, Guid Account, Guid File)> AllDocuments()
+    {
+        var list = new List<(long, Guid, Guid)>();
+        var s = _db.Prepare("SELECT id, account_id, file_id FROM doc");
+        try
+        {
+            while (s.Step())
+            {
+                list.Add((s.Long(0), s.GuidValue(1), s.GuidValue(2)));
+            }
+        }
+        finally
+        {
+            s.Reset();
+        }
+
+        return list;
+    }
+
+    /// <summary>Writes a document, replacing an earlier one of the same account and file. Call inside a transaction.</summary>
+    public void Upsert(IndexDocument doc)
+    {
+        Delete(doc.AccountId, doc.FileId);
+        var accountText = doc.AccountId.ToString();
+        var threadId = ResolveThread(accountText, doc);
+
+        _db.Execute("INSERT INTO doc(account_id, file_id, date, thread_id, attachments, list_id, extract_version) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            accountText, doc.FileId.ToString(), doc.Date, threadId, CountFiles(doc), doc.ListId, MailExtractor.Version);
+        var id = _db.LastInsertRowId;
+
+        _db.Execute("INSERT INTO doc_fts(rowid, subject, people, body, attachments, entities) VALUES (?, ?, ?, ?, ?, ?)",
+            id, doc.SubjectText, doc.PeopleText, doc.BodyText, doc.AttachmentText, doc.EntityText);
+
+        foreach (var party in doc.Parties)
+        {
+            var addressId = UpsertAddress(party.Address, party.Name);
+            _db.Execute("INSERT OR IGNORE INTO doc_party(doc_id, address_id, role) VALUES (?, ?, ?)", id, addressId, (int)party.Role);
+        }
+
+        foreach (var a in doc.Attachments)
+        {
+            _db.Execute("INSERT OR IGNORE INTO attachment(doc_id, part, name, kind, media_type, size, inline) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                id, a.Part, a.Name, a.Kind, a.MediaType, a.Size, a.Inline);
+        }
+
+        foreach (var e in doc.Entities)
+        {
+            _db.Execute("INSERT OR IGNORE INTO entity(doc_id, kind, value, norm_value, item_type) VALUES (?, ?, ?, ?, ?)",
+                id, e.Kind, e.Value, DocumentBuilder.Compact(SearchText.Normalize(e.Value)), e.ItemType);
+        }
+    }
+
+    private static int CountFiles(IndexDocument doc)
+    {
+        var count = 0;
+        foreach (var a in doc.Attachments)
+        {
+            if (!a.Inline)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    // Message-Id, In-Reply-To and References join messages into one conversation per account. A message that links
+    // two conversations merges them into the older one.
+    private long ResolveThread(string account, IndexDocument doc)
+    {
+        var found = new SortedSet<long>();
+        foreach (var key in doc.ThreadKeys)
+        {
+            var t = _db.ScalarLong("SELECT thread_id FROM message_id WHERE account_id = ? AND message_id = ?", account, key);
+            if (t > 0)
+            {
+                found.Add(t);
+            }
+        }
+
+        long thread;
+        if (found.Count == 0)
+        {
+            _db.Execute("INSERT INTO thread(subject) VALUES (?)", doc.Subject);
+            thread = _db.LastInsertRowId;
+        }
+        else
+        {
+            thread = found.Min;
+            foreach (var other in found)
+            {
+                if (other == thread)
+                {
+                    continue;
+                }
+
+                _db.Execute("UPDATE doc SET thread_id = ? WHERE thread_id = ?", thread, other);
+                _db.Execute("UPDATE message_id SET thread_id = ? WHERE thread_id = ?", thread, other);
+                _db.Execute("DELETE FROM thread WHERE id = ?", other);
+            }
+        }
+
+        foreach (var key in doc.ThreadKeys)
+        {
+            _db.Execute("INSERT OR REPLACE INTO message_id(message_id, account_id, thread_id) VALUES (?, ?, ?)", key, account, thread);
+        }
+
+        return thread;
+    }
+
+    private long UpsertAddress(string address, string name)
+    {
+        var normName = SearchText.Normalize(name).Trim();
+        var id = _db.ScalarLong("SELECT id FROM address WHERE address = ?", address);
+        if (id == 0)
+        {
+            _db.Execute("INSERT INTO address(address, name, norm_name, seen) VALUES (?, ?, ?, 1)", address, name, normName);
+            id = _db.LastInsertRowId;
+            AddTokens(id, address, "");
+        }
+        else
+        {
+            _db.Execute("UPDATE address SET seen = seen + 1, name = CASE WHEN name = '' THEN ? ELSE name END, norm_name = CASE WHEN norm_name = '' THEN ? ELSE norm_name END WHERE id = ?",
+                name, normName, id);
+        }
+
+        if (normName.Length > 0)
+        {
+            var changes = _db.Execute("INSERT OR IGNORE INTO address_name(address_id, norm_name, seen) VALUES (?, ?, 1)", id, normName);
+            if (changes == 0)
+            {
+                _db.Execute("UPDATE address_name SET seen = seen + 1 WHERE address_id = ? AND norm_name = ?", id, normName);
+            }
+            else
+            {
+                AddTokens(id, "", normName);
+            }
+        }
+
+        return id;
+    }
+
+    // Name words (kind 0) find an address by a bare name; the words of its local part ("burak.kose" → burak, kose, and
+    // burakkose whole; kind 1) only after from/to, so "report" does not turn into a person because of report@.
+    private void AddTokens(long addressId, string address, string normName)
+    {
+        if (normName.Length > 0)
+        {
+            foreach (var w in SearchText.Words(normName))
+            {
+                AddToken(w, 0, addressId);
+            }
+        }
+
+        if (address.Length > 0)
+        {
+            AddToken(address, 1, addressId);
+            var at = address.IndexOf('@');
+            var local = at > 0 ? address[..at] : address;
+            foreach (var w in SearchText.Words(local))
+            {
+                AddToken(w, 1, addressId);
+            }
+
+            AddToken(DocumentBuilder.Compact(local), 1, addressId);
+        }
+    }
+
+    private void AddToken(string token, int kind, long addressId)
+    {
+        if (token.Length >= 2)
+        {
+            _db.Execute("INSERT OR IGNORE INTO name_token(token, kind, address_id) VALUES (?, ?, ?)", token, kind, addressId);
+        }
+    }
+
+    public bool Delete(Guid account, Guid file)
+    {
+        var id = _db.ScalarLong("SELECT id FROM doc WHERE account_id = ? AND file_id = ?", account.ToString(), file.ToString());
+        if (id == 0)
+        {
+            return false;
+        }
+
+        DeleteById(id);
+        return true;
+    }
+
+    public void DeleteById(long id)
+    {
+        _db.Execute("DELETE FROM doc_fts WHERE rowid = ?", id);
+        _db.Execute("DELETE FROM doc_party WHERE doc_id = ?", id);
+        _db.Execute("DELETE FROM attachment WHERE doc_id = ?", id);
+        _db.Execute("DELETE FROM entity WHERE doc_id = ?", id);
+        _db.Execute("DELETE FROM doc WHERE id = ?", id);
+    }
+
+    public int DeleteAccount(Guid account)
+    {
+        var ids = new List<long>();
+        var s = _db.Prepare("SELECT id FROM doc WHERE account_id = ?");
+        try
+        {
+            s.Bind(account.ToString());
+            while (s.Step())
+            {
+                ids.Add(s.Long(0));
+            }
+        }
+        finally
+        {
+            s.Reset();
+        }
+
+        foreach (var id in ids)
+        {
+            DeleteById(id);
+        }
+
+        _db.Execute("DELETE FROM message_id WHERE account_id = ?", account.ToString());
+        return ids.Count;
+    }
+
+    /// <summary>Removes addresses no document mentions any more, with their names and name words.</summary>
+    public void PruneGraph()
+    {
+        _db.Execute("DELETE FROM address WHERE NOT EXISTS (SELECT 1 FROM doc_party p WHERE p.address_id = address.id)");
+        _db.Execute("DELETE FROM address_name WHERE address_id NOT IN (SELECT id FROM address)");
+        _db.Execute("DELETE FROM name_token WHERE address_id NOT IN (SELECT id FROM address)");
+        _db.Execute("DELETE FROM thread WHERE NOT EXISTS (SELECT 1 FROM doc d WHERE d.thread_id = thread.id) AND NOT EXISTS (SELECT 1 FROM message_id m WHERE m.thread_id = thread.id)");
+    }
+
+    public void Dispose() => _db.Dispose();
+}

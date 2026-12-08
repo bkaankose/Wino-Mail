@@ -1,0 +1,153 @@
+{
+  "comment": "Query words for Advanced Search, normalized (lower case, no diacritics, Turkish ı/İ as i). A word ending in * matches any word that starts with it. Add a language by adding its words to each list; nothing else changes.",
+  "languages": [ "en", "tr" ],
+  "stopWords": [
+    "a", "an", "the", "to", "from", "by", "for", "cc", "sender", "recipient", "sent", "and", "or", "of", "with", "about", "on", "in", "at", "mail", "mails", "email", "emails", "message", "messages", "me", "my", "show", "find", "all", "any", "some", "that", "which", "is", "was",
+    "kime", "kimden", "gonderen", "alici", "ve", "veya", "ile", "ilgili", "hakkinda", "mesaj", "mesajlar", "mesajlari", "eposta", "e-posta", "postasi", "maili", "mailler", "mailleri", "bul", "goster", "tum", "butun", "bir", "olan", "icin", "gelen", "giden", "gonderilen", "da", "de"
+  ],
+  "roles": {
+    "from": [ "from", "by", "sender", "sent by", "kimden", "gonderen", "gonderici" ],
+    "to": [ "to", "recipient", "sent to", "kime", "alici" ],
+    "cc": [ "cc" ]
+  },
+  "nameSuffixes": {
+    "comment": "Turkish case endings written after a name: Burak'tan (from Burak), Burak'a (to Burak). With an apostrophe they always apply; without one only when the rest is a known name.",
+    "from": [ "tan", "ten", "dan", "den", "nden", "ndan" ],
+    "to": [ "a", "e", "ya", "ye", "na", "ne" ]
+  },
+  "attachmentTypes": [
+    { "kind": "pdf", "label": "PDF", "words": [ "pdf", "pdfs", "pdfler", "pdfli" ] },
+    { "kind": "word", "label": "Word", "words": [ "word", "doc", "docx", "document", "documents", "belge", "belgeler" ] },
+    { "kind": "excel", "label": "Excel", "words": [ "excel", "xls", "xlsx", "spreadsheet", "spreadsheets", "csv", "tablo", "tablolar" ] },
+    { "kind": "powerpoint", "label": "PowerPoint", "words": [ "powerpoint", "ppt", "pptx", "presentation", "presentations", "slides", "deck", "sunum", "sunumlar" ] },
+    { "kind": "image", "label": "Image", "words": [ "image", "images", "photo", "photos", "picture", "pictures", "pic", "pics", "jpg", "jpeg", "png", "screenshot", "screenshots", "resim", "resimler", "fotograf", "fotograflar", "foto", "gorsel", "gorseller", "ekran goruntusu" ] },
+    { "kind": "archive", "label": "Archive", "words": [ "zip", "rar", "7z", "archive", "archives", "arsiv" ] },
+    { "kind": "audio", "label": "Audio", "words": [ "audio", "mp3", "recording", "ses", "kayit" ] },
+    { "kind": "video", "label": "Video", "words": [ "video", "videos", "mp4", "movie", "videolar" ] }
+  ],
+  "hasAttachment": [ "attachment", "attachments", "attached", "file", "files", "ek", "ekli", "eki", "ekler", "ekleri", "dosya", "dosyalar", "dosyali" ],
+  "concepts": [
+    {
+      "id": "invoice", "label": "Invoice",
+      "triggers": [ "invoice*", "bill", "bills", "billing", "receipt*", "fatura*", "efatura*", "makbuz*", "dekont*" ],
+      "terms": [ "invoice*", "bill", "bills", "billing", "billed", "receipt*", "fatura*", "efatura*", "makbuz*", "dekont*", "faktur*" ],
+      "entities": [ "invoice" ], "types": [ "invoice" ]
+    },
+    {
+      "id": "order", "label": "Order",
+      "triggers": [ "order", "orders", "purchase*", "siparis*" ],
+      "terms": [ "order", "orders", "ordered", "purchase*", "siparis*" ],
+      "entities": [ "order" ], "types": [ "order" ]
+    },
+    {
+      "id": "flight", "label": "Flight",
+      "triggers": [ "flight*", "ucus*", "ucak*", "boarding", "pnr", "airline*", "havayol*" ],
+      "terms": [ "flight*", "ucus*", "ucak*", "boarding", "pnr", "airline*", "havayol*", "itinerary", "check-in" ],
+      "entities": [ "flight" ], "types": [ "flightreservation", "flight", "boardingpass" ]
+    },
+    {
+      "id": "reservation", "label": "Booking",
+      "triggers": [ "booking*", "reservation*", "rezervasyon*", "hotel*", "otel*", "konaklama*" ],
+      "terms": [ "booking*", "booked", "reservation*", "rezervasyon*", "hotel*", "otel*", "konaklama*", "check-in" ],
+      "entities": [ "reservation" ], "types": [ "lodgingreservation", "reservation", "eventreservation", "foodestablishmentreservation", "rentalcarreservation", "trainreservation", "busreservation" ]
+    },
+    {
+      "id": "shipping", "label": "Shipping",
+      "triggers": [ "shipping", "shipment*", "shipped", "delivery", "deliveries", "package*", "parcel*", "tracking", "kargo*", "teslimat*", "gonderi*", "paket*" ],
+      "terms": [ "shipping", "shipment*", "shipped", "deliver*", "package*", "parcel*", "tracking", "courier", "kargo*", "teslimat*", "gonderi*", "paket*", "kurye*" ],
+      "entities": [ "tracking" ], "types": [ "parceldelivery" ]
+    },
+    {
+      "id": "meeting", "label": "Meeting",
+      "triggers": [ "meeting*", "invite", "invites", "invitation*", "toplanti*", "davet*", "gorusme*" ],
+      "terms": [ "meeting*", "invite*", "invitation*", "calendar", "toplanti*", "davet*", "gorusme*", "teams", "zoom" ],
+      "attachmentKinds": [ "calendar" ], "types": [ "event" ]
+    },
+    {
+      "id": "newsletter", "label": "Newsletter",
+      "triggers": [ "newsletter*", "bulten*", "subscription*", "abonelik*" ],
+      "terms": [ "newsletter*", "bulten*", "unsubscribe", "abonelik*" ],
+      "markers": [ "xlist" ]
+    },
+    {
+      "id": "security", "label": "Security code",
+      "triggers": [ "password*", "verification", "verify", "otp", "2fa", "passcode", "sifre*", "parola*", "dogrulama*" ],
+      "terms": [ "password*", "verification", "verify", "otp", "2fa", "passcode", "one-time", "sifre*", "parola*", "dogrulama*" ]
+    },
+    {
+      "id": "payment", "label": "Payment",
+      "triggers": [ "payment*", "paid", "refund*", "odeme*", "iade*", "havale*" ],
+      "terms": [ "payment*", "paid", "refund*", "transaction*", "odeme*", "iade*", "havale*", "eft" ],
+      "entities": [ "invoice" ]
+    },
+    {
+      "id": "contract", "label": "Contract",
+      "triggers": [ "contract*", "agreement*", "sozlesme*" ],
+      "terms": [ "contract*", "agreement*", "sozlesme*", "signed", "signature", "imza*" ]
+    },
+    {
+      "id": "travel", "label": "Travel",
+      "triggers": [ "trip", "trips", "travel*", "seyahat*", "tatil*" ],
+      "terms": [ "trip", "trips", "travel*", "itinerary", "seyahat*", "tatil*" ],
+      "entities": [ "flight", "reservation" ], "types": [ "flightreservation", "lodgingreservation", "trainreservation", "busreservation", "rentalcarreservation" ]
+    }
+  ],
+  "dates": {
+    "comment": "Phrases are whole words; # is a number. unit: day, week, month or year. offset: the period that many units back (0 = this one). last: the last # units until now.",
+    "phrases": [
+      { "words": [ "today" ], "unit": "day", "offset": 0, "label": "Today" },
+      { "words": [ "bugun" ], "unit": "day", "offset": 0, "label": "Today" },
+      { "words": [ "yesterday" ], "unit": "day", "offset": -1, "label": "Yesterday" },
+      { "words": [ "dun" ], "unit": "day", "offset": -1, "label": "Yesterday" },
+      { "words": [ "this", "week" ], "unit": "week", "offset": 0, "label": "This week" },
+      { "words": [ "bu", "hafta" ], "unit": "week", "offset": 0, "label": "This week" },
+      { "words": [ "last", "week" ], "unit": "week", "offset": -1, "label": "Last week" },
+      { "words": [ "previous", "week" ], "unit": "week", "offset": -1, "label": "Last week" },
+      { "words": [ "gecen", "hafta" ], "unit": "week", "offset": -1, "label": "Last week" },
+      { "words": [ "gecen", "haftaki" ], "unit": "week", "offset": -1, "label": "Last week" },
+      { "words": [ "this", "month" ], "unit": "month", "offset": 0, "label": "This month" },
+      { "words": [ "bu", "ay" ], "unit": "month", "offset": 0, "label": "This month" },
+      { "words": [ "last", "month" ], "unit": "month", "offset": -1, "label": "Last month" },
+      { "words": [ "previous", "month" ], "unit": "month", "offset": -1, "label": "Last month" },
+      { "words": [ "gecen", "ay" ], "unit": "month", "offset": -1, "label": "Last month" },
+      { "words": [ "gecen", "ayki" ], "unit": "month", "offset": -1, "label": "Last month" },
+      { "words": [ "this", "year" ], "unit": "year", "offset": 0, "label": "This year" },
+      { "words": [ "bu", "yil" ], "unit": "year", "offset": 0, "label": "This year" },
+      { "words": [ "bu", "sene" ], "unit": "year", "offset": 0, "label": "This year" },
+      { "words": [ "last", "year" ], "unit": "year", "offset": -1, "label": "Last year" },
+      { "words": [ "previous", "year" ], "unit": "year", "offset": -1, "label": "Last year" },
+      { "words": [ "gecen", "yil" ], "unit": "year", "offset": -1, "label": "Last year" },
+      { "words": [ "gecen", "sene" ], "unit": "year", "offset": -1, "label": "Last year" },
+      { "words": [ "gecen", "seneki" ], "unit": "year", "offset": -1, "label": "Last year" },
+      { "words": [ "gecen", "yilki" ], "unit": "year", "offset": -1, "label": "Last year" },
+      { "words": [ "last", "#", "days" ], "unit": "day", "last": true, "label": "Last # days" },
+      { "words": [ "past", "#", "days" ], "unit": "day", "last": true, "label": "Last # days" },
+      { "words": [ "son", "#", "gun" ], "unit": "day", "last": true, "label": "Last # days" },
+      { "words": [ "son", "#", "gunde" ], "unit": "day", "last": true, "label": "Last # days" },
+      { "words": [ "last", "#", "weeks" ], "unit": "week", "last": true, "label": "Last # weeks" },
+      { "words": [ "past", "#", "weeks" ], "unit": "week", "last": true, "label": "Last # weeks" },
+      { "words": [ "son", "#", "hafta" ], "unit": "week", "last": true, "label": "Last # weeks" },
+      { "words": [ "last", "#", "months" ], "unit": "month", "last": true, "label": "Last # months" },
+      { "words": [ "past", "#", "months" ], "unit": "month", "last": true, "label": "Last # months" },
+      { "words": [ "son", "#", "ay" ], "unit": "month", "last": true, "label": "Last # months" },
+      { "words": [ "#", "days", "ago" ], "unit": "day", "ago": true, "label": "# days ago" },
+      { "words": [ "#", "gun", "once" ], "unit": "day", "ago": true, "label": "# days ago" }
+    ],
+    "months": [
+      [ "january", "jan", "ocak" ],
+      [ "february", "feb", "subat" ],
+      [ "march", "mar", "mart" ],
+      [ "april", "apr", "nisan" ],
+      [ "may", "mayis" ],
+      [ "june", "jun", "haziran" ],
+      [ "july", "jul", "temmuz" ],
+      [ "august", "aug", "agustos" ],
+      [ "september", "sep", "sept", "eylul" ],
+      [ "october", "oct", "ekim" ],
+      [ "november", "nov", "kasim" ],
+      [ "december", "dec", "aralik" ]
+    ],
+    "ambiguousMonths": [ "may", "mar" ],
+    "monthSuffixes": [ "ta", "te", "da", "de", "inda", "inde", "unda", "unde", "ayinda", "ayi" ]
+  }
+}
