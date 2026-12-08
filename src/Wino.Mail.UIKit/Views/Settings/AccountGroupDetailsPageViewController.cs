@@ -186,7 +186,7 @@ public sealed class AccountGroupDetailsPageViewController(AccountGroupDetailsPag
     }
 
     /// <summary>A wrapping grid of 44pt choice tiles with single selection (the Windows GridView of the color and icon cards).</summary>
-    private sealed class ChoiceGrid : UIView
+    internal sealed class ChoiceGrid : UIView
     {
         private const double TileSize = 44;
         private const double Spacing = 8;

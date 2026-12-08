@@ -237,6 +237,11 @@ internal sealed class MailboxesRows : UITableViewSource
                 // A linked account's More group expands in place like a single account's More folder.
                 cell.ConfigureFolder(WinoIconGlyph.SpecialFolderMore, Translator.More, 0, ShellMenuItemRules.FolderIndent(more), more.IsExpanded);
                 break;
+            case VirtualFolderMenuItem virtualFolder:
+                cell.ConfigureFolder(virtualFolder.IconGlyph, virtualFolder.FolderName, virtualFolder.UnreadItemCount, ShellMenuItemRules.FolderIndent(virtualFolder), null);
+                if (virtualFolder.HasColors)
+                    cell.SetTitleChip(WinoStyle.FromHexString(virtualFolder.BackgroundColorHex), WinoStyle.FromHexString(virtualFolder.TextColorHex));
+                break;
             case SnoozedMenuItemBase snoozed:
                 cell.ConfigureFolder(WinoIconGlyph.Clock, snoozed.FolderName, snoozed.SnoozedCount, ShellMenuItemRules.FolderIndent(snoozed), null);
                 break;

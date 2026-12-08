@@ -74,7 +74,10 @@ public static class MailRowMapper
             IsThreadExpanded = content.IsThreadExpanded,
             AccountColor = showAccountColor ? WinoStyle.FromHexString(content.AccountColorHex) : null,
             AccountNickname = content.AccountNickname,
-            NicknamePosition = preferences.AccountNicknamePosition,
+            // The list's own placement (a virtual folder over several accounts shows the chip even when the preference is None).
+            NicknamePosition = MailRowPresentation.Leaves(row).FirstOrDefault()?.AccountNicknamePosition is { } position && position != AccountNicknamePosition.None
+                ? position
+                : preferences.AccountNicknamePosition,
             ShowPicture = preferences.IsShowSenderPicturesEnabled,
             ShowPreview = preferences.IsShowPreviewEnabled,
             DraftLabel = Translator.Draft,

@@ -219,7 +219,7 @@ public sealed class MailboxesViewController : UIViewController
         {
             // The shared ViewModel offers actions for selectable folders and for the node of a shared mailbox (which is
             // not selectable), and none for anything else.
-            case IBaseFolderMenuItem folder when item is FolderMenuItem or MergedAccountFolderMenuItem && mail is not null:
+            case IBaseFolderMenuItem folder when item is FolderMenuItem or MergedAccountFolderMenuItem or VirtualFolderMenuItem && mail is not null:
                 var isSharedMailboxNode = folder.HandlingFolders?.FirstOrDefault()?.IsSharedMailboxContainer == true;
                 var group = new List<UIMenuElement>();
                 foreach (var action in mail.GetFolderContextMenuActions(folder) ?? [])
@@ -280,6 +280,7 @@ public sealed class MailboxesViewController : UIViewController
         {
             AccountMenuItem { IsTreeNode: true } tree => $"[account] {tree.AccountName} unread={tree.UnreadItemCount}{(tree.IsExpanded ? " (-)" : " (+)")}{(tree.IsSelected ? " *" : string.Empty)}",
             IAccountMenuItem account => $"[account] {account.HoldingAccounts.FirstOrDefault()?.Name} unread={account.UnreadItemCount}",
+            VirtualFolderMenuItem virtualFolder => $"[virtual] {virtualFolder.FolderName} unread={virtualFolder.UnreadItemCount}",
             SeperatorItem => "----",
             IBaseFolderMenuItem folder => $"{folder.FolderName} unread={folder.UnreadItemCount}{(MailboxesRows.HasChildren(folder) ? folder.IsExpanded ? " (-)" : " (+)" : string.Empty)}",
             _ => row.Item.GetType().Name

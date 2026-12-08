@@ -150,6 +150,8 @@ public sealed class PhoneShellViewController : UIKitShellViewController
             AccountMenuItem account => [account.Account],
             MergedAccountFolderMenuItem merged => merged.Parameter.Select(static folder => folder.MailAccountId).Distinct()
                 .Select(id => _accounts.FirstOrDefault(account => account.Id == id)).OfType<MailAccount>().ToList(),
+            VirtualFolderMenuItem virtualFolder => virtualFolder.HandlingFolders.Select(static folder => folder.MailAccountId).Distinct()
+                .Select(id => _accounts.FirstOrDefault(account => account.Id == id)).OfType<MailAccount>().ToList(),
             _ => null
         };
         if (accounts is not { Count: > 0 }) return;
@@ -361,7 +363,7 @@ public sealed class PhoneShellViewController : UIKitShellViewController
         {
             UpdateCurrentAccounts(item);
             // A unified inbox needs every account; a new account shows up in the next selection.
-            if (item is MergedAccountFolderMenuItem || _accounts.Count == 0) _ = LoadAccountsAsync();
+            if (item is MergedAccountFolderMenuItem or VirtualFolderMenuItem || _accounts.Count == 0) _ = LoadAccountsAsync();
         }
         _mailboxes.SetSelected(ActiveMode == WinoApplicationMode.Mail ? item : null);
         foreach (var root in _modeRoots) root.SetSelected(ActiveMode == root.Mode ? item : null);
