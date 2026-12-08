@@ -19,6 +19,17 @@ public sealed class WinoShellRowView : NSTableRowView
     private bool _highlightable = true;
     private bool _isDropTarget;
     private bool _hovered;
+    private double _separatorHeight;
+
+    /// <summary>
+    /// Height of a strip at the top of the row that holds a thin separator line (the block of virtual folders above
+    /// More); the selection and hover fills stay below it. 0 draws no separator.
+    /// </summary>
+    public double SeparatorHeight
+    {
+        get => _separatorHeight;
+        set { if (_separatorHeight == value) return; _separatorHeight = value; NeedsDisplay = true; }
+    }
 
     /// <summary>Draws the accent pipe even while the row is not selected.</summary>
     public bool ShowsIndicator
@@ -74,10 +85,43 @@ public sealed class WinoShellRowView : NSTableRowView
     /// <summary>Cells keep their own colours; nothing is inverted on selection.</summary>
     public override NSBackgroundStyle InteriorBackgroundStyle => NSBackgroundStyle.Normal;
 
+    /// <summary>The row's bounds without the separator strip.</summary>
+    private CGRect ContentBounds
+    {
+        get
+        {
+            var bounds = Bounds;
+            var strip = (nfloat)Math.Min(_separatorHeight, bounds.Height);
+            return IsFlipped
+                ? new CGRect(bounds.X, bounds.Y + strip, bounds.Width, bounds.Height - strip)
+                : new CGRect(bounds.X, bounds.Y, bounds.Width, bounds.Height - strip);
+        }
+    }
+
+    private CGRect FillRect
+    {
+        get
+        {
+            var content = ContentBounds;
+            return new CGRect(content.X + HorizontalInset, content.Y + 0.5, content.Width - HorizontalInset * 2, content.Height - 1);
+        }
+    }
+
+    private void DrawSeparator()
+    {
+        if (_separatorHeight <= 0) return;
+        // A 1pt line centred in the strip, inset and coloured like the pane's separator rows (ShellSeparatorCell).
+        const double line = 1;
+        var stripTop = IsFlipped ? Bounds.Y : Bounds.Bottom - (nfloat)_separatorHeight;
+        var y = stripTop + (nfloat)(_separatorHeight / 2) - (nfloat)(line / 2);
+        WinoStyle.Separator.SetFill();
+        NSGraphics.RectFill(new CGRect(Bounds.X + 10, y, Bounds.Width - 20, (nfloat)line));
+    }
+
     public override void DrawSelection(CGRect dirtyRect)
     {
         if (!_highlightable) return;
-        var rect = new CGRect(Bounds.X + HorizontalInset, Bounds.Y + 0.5, Bounds.Width - HorizontalInset * 2, Bounds.Height - 1);
+        var rect = FillRect;
         // The selected title is semibold accent text, so the fill is a tint of the same accent rather than neutral grey.
         WinoStyle.Accent.ColorWithAlphaComponent(WinoIcons.IsDark(EffectiveAppearance) ? 0.10f : 0.08f).SetFill();
         NSBezierPath.FromRoundedRect(rect, (nfloat)CornerRadius, (nfloat)CornerRadius).Fill();
@@ -86,20 +130,21 @@ public sealed class WinoShellRowView : NSTableRowView
     public override void DrawBackground(CGRect dirtyRect)
     {
         base.DrawBackground(dirtyRect);
+        DrawSeparator();
         if (!Selected && _hovered && _highlightable && !_isDropTarget) DrawHover();
         if (_isDropTarget) DrawDropTarget();
     }
 
     private void DrawHover()
     {
-        var rect = new CGRect(Bounds.X + HorizontalInset, Bounds.Y + 0.5, Bounds.Width - HorizontalInset * 2, Bounds.Height - 1);
+        var rect = FillRect;
         WinoStyle.RowHoverFill.SetFill();
         NSBezierPath.FromRoundedRect(rect, (nfloat)CornerRadius, (nfloat)CornerRadius).Fill();
     }
 
     private void DrawDropTarget()
     {
-        var rect = new CGRect(Bounds.X + HorizontalInset, Bounds.Y + 0.5, Bounds.Width - HorizontalInset * 2, Bounds.Height - 1);
+        var rect = FillRect;
         WinoStyle.Accent.ColorWithAlphaComponent(0.16f).SetFill();
         NSBezierPath.FromRoundedRect(rect, (nfloat)CornerRadius, (nfloat)CornerRadius).Fill();
         var ring = NSBezierPath.FromRoundedRect(rect.Inset(1, 1), (nfloat)(CornerRadius - 1), (nfloat)(CornerRadius - 1));

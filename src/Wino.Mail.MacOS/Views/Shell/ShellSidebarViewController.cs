@@ -26,6 +26,9 @@ namespace Wino.Mail.MacOS.Views.Shell;
 /// </summary>
 internal sealed partial class ShellSidebarViewController : NSViewController
 {
+    /// <summary>Extra height above the first virtual folder of the block over More, holding its separator (the separator row's height).</summary>
+    private const double VirtualFolderSeparatorHeight = 9;
+
     private readonly IDispatcher _dispatcher;
     private readonly Action<Exception> _error;
     private readonly Action<IMenuItem> _invoke;
@@ -495,6 +498,34 @@ internal sealed partial class ShellSidebarViewController : NSViewController
 
         public bool HasChildren(IMenuItem item) => PaneChildren(item).Any(ShellMenuItemRules.IsShown);
 
+        /// <summary>
+        /// True for the first row of the block of virtual folders above More (one account at a time, design board 1):
+        /// a virtual folder right after a folder row of the same list. Folders moved into the account's folder list
+        /// sit among its folders and get no separator; the tree's top block follows nothing and keeps its own separator row.
+        /// </summary>
+        public bool StartsVirtualFolderBlock(IMenuItem item)
+        {
+            if (item is not VirtualFolderMenuItem virtualFolder || IsPlacedInFolderList(virtualFolder)) return false;
+            var siblings = Items(null);
+            var index = siblings.IndexOf(item);
+            if (index < 0 && virtualFolder.ParentMenuItem is { } parent && _nodes.TryGetValue(parent, out var parentNode))
+            {
+                siblings = Items(parentNode);
+                index = siblings.IndexOf(item);
+            }
+            // A folder moved into the list counts as one of its folders: the block still starts after it.
+            return index > 0 && siblings[index - 1] switch
+            {
+                VirtualFolderMenuItem previous => IsPlacedInFolderList(previous),
+                IBaseFolderMenuItem or MailCategoryMenuItem => true,
+                _ => false
+            };
+        }
+
+        private static bool IsPlacedInFolderList(VirtualFolderMenuItem item)
+            => item.ParentMenuItem is AccountMenuItem account
+               && item.Definition.GetAccountState(account.AccountId) is { IsInFolderList: true, IsHidden: false };
+
         /// <summary>True while an outline notification writes IsExpanded back to the model.</summary>
         public bool SuppressOutlineSync { get; set; }
 
@@ -539,6 +570,24 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             PruneNodes();
             ExpandFromModel(current.GetRange(prefix, added));
             owner.ApplySelection();
+            RefreshVirtualFolderSeparators();
+        }
+
+        /// <summary>
+        /// In-place root changes keep the rows that stay, so a virtual folder whose neighbour changed is
+        /// re-measured and redrawn when it gains or loses the block separator.
+        /// </summary>
+        private void RefreshVirtualFolderSeparators()
+        {
+            for (nint row = 0; row < owner._outline.RowCount; row++)
+            {
+                if (owner._outline.ItemAtRow(row) is not Node node) continue;
+                var height = StartsVirtualFolderBlock(node.Item) ? VirtualFolderSeparatorHeight : 0;
+                if (owner._outline.GetRowView(row, false) is not WinoShellRowView rowView || rowView.SeparatorHeight == height) continue;
+                rowView.SeparatorHeight = height;
+                owner._outline.NoteHeightOfRowsWithIndexesChanged(NSIndexSet.FromIndex(row));
+                owner._selection.Configure(owner._outline.GetView(0, row, false), node.Item, row);
+            }
         }
 
         private void PruneNodes()
@@ -767,6 +816,7 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             switch (view)
             {
                 case ShellPaneCell cell:
+                    cell.TopInset = owner._rows.StartsVirtualFolderBlock(item) ? VirtualFolderSeparatorHeight : 0;
                     cell.Configure(item, owner._outline.SelectedRow == row && row >= 0, owner._rows.HasChildren(item), owner.AccountRowsScopeThePane);
                     break;
                 case ShellSectionHeaderCell header when item is ShellSectionHeaderMenuItem section:
@@ -791,10 +841,16 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             row.Highlightable = ShellMenuItemRules.IsHighlightable(menuItem);
             row.IsDropTarget = false;
             row.ShowsIndicator = ShellMenuItemRules.ShowsIndicator(menuItem);
+            row.SeparatorHeight = owner._rows.StartsVirtualFolderBlock(menuItem) ? VirtualFolderSeparatorHeight : 0;
             return row;
         }
 
-        public override nfloat GetRowHeight(NSOutlineView outlineView, NSObject item) => (nfloat)ShellPaneRows.Height(((Node)item).Item, owner._context.CompactAccounts());
+        public override nfloat GetRowHeight(NSOutlineView outlineView, NSObject item)
+        {
+            var menuItem = ((Node)item).Item;
+            return (nfloat)(ShellPaneRows.Height(menuItem, owner._context.CompactAccounts())
+                + (owner._rows.StartsVirtualFolderBlock(menuItem) ? VirtualFolderSeparatorHeight : 0));
+        }
 
         /// <summary>
         /// Stays true even though the pane never shows the disclosure triangle (the outline subclass

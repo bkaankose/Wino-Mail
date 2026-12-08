@@ -172,6 +172,9 @@ internal sealed class ShellPaneCell : NSTableCellView
 
     public IMenuItem? Item => _item;
 
+    /// <summary>Space kept free at the top of the row for the row view's separator strip; set before <see cref="Configure"/>.</summary>
+    public double TopInset { get; set; }
+
     /// <param name="selected">True while the row is the pane selection.</param>
     /// <param name="hasChildren">True when the outline can expand this row.</param>
     /// <param name="subtleActiveAccount">True when the active account row only scopes the pane and must not read as a second selection.</param>
@@ -403,7 +406,7 @@ internal sealed class ShellPaneCell : NSTableCellView
         _title.TextColor = WinoStyle.PrimaryText;
         _titleChip.Fill = null;
         foreach (var inset in _chipInsets) inset.Constant = 0;
-        _row.EdgeInsets = new NSEdgeInsets(0, AvatarInset, 0, 10);
+        _row.EdgeInsets = new NSEdgeInsets((nfloat)TopInset, AvatarInset, 0, 10);
         if (_dotTrailing.Active)
         {
             NSLayoutConstraint.DeactivateConstraints([_dotTrailing, _checkLeading]);
