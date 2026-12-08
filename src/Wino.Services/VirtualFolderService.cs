@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
+using Serilog;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
@@ -20,35 +21,38 @@ public class VirtualFolderService(IDatabaseService databaseService,
 {
     private readonly IFolderService _folderService = folderService;
     private readonly IAccountService _accountService = accountService;
+    private readonly ILogger _logger = Log.ForContext<VirtualFolderService>();
 
-    public async Task<List<VirtualFolderDefinition>> GetAllAsync()
+    public Task<List<VirtualFolderDefinition>> GetAllAsync() => LoadAsync(null);
+
+    public async Task<VirtualFolderDefinition?> GetAsync(Guid id)
+        => (await LoadAsync(id).ConfigureAwait(false)).FirstOrDefault();
+
+    // Ids are read as text and parsed here: sqlite-net throws on a malformed Guid, and one bad row would otherwise
+    // keep every virtual folder from loading. A bad row is skipped and logged.
+    private async Task<List<VirtualFolderDefinition>> LoadAsync(Guid? id)
     {
-        var folders = await Connection.QueryAsync<VirtualFolder>(
+        var folderRows = await Connection.QueryAsync<VirtualFolderRow>(
             $"SELECT * FROM {nameof(VirtualFolder)} ORDER BY [{nameof(VirtualFolder.Order)}], {nameof(VirtualFolder.Name)} COLLATE NOCASE")
             .ConfigureAwait(false);
+
+        var folders = folderRows
+            .Select(row => row.ToEntity(_logger))
+            .OfType<VirtualFolder>()
+            .Where(folder => id == null || folder.Id == id)
+            .ToList();
 
         if (folders.Count == 0)
             return [];
 
-        var conditions = await Connection.Table<VirtualFolderCondition>().ToListAsync().ConfigureAwait(false);
-        var sources = await Connection.Table<VirtualFolderSource>().ToListAsync().ConfigureAwait(false);
-        var states = await Connection.Table<VirtualFolderAccountState>().ToListAsync().ConfigureAwait(false);
+        var conditions = (await Connection.QueryAsync<VirtualFolderConditionRow>($"SELECT * FROM {nameof(VirtualFolderCondition)}").ConfigureAwait(false))
+            .Select(row => row.ToEntity(_logger)).OfType<VirtualFolderCondition>().ToList();
+        var sources = (await Connection.QueryAsync<VirtualFolderSourceRow>($"SELECT * FROM {nameof(VirtualFolderSource)}").ConfigureAwait(false))
+            .Select(row => row.ToEntity(_logger)).OfType<VirtualFolderSource>().ToList();
+        var states = (await Connection.QueryAsync<VirtualFolderAccountStateRow>($"SELECT * FROM {nameof(VirtualFolderAccountState)}").ConfigureAwait(false))
+            .Select(row => row.ToEntity(_logger)).OfType<VirtualFolderAccountState>().ToList();
 
         return folders.Select(folder => CreateDefinition(folder, conditions, sources, states)).ToList();
-    }
-
-    public async Task<VirtualFolderDefinition?> GetAsync(Guid id)
-    {
-        var folder = await Connection.FindAsync<VirtualFolder>(id).ConfigureAwait(false);
-
-        if (folder == null)
-            return null;
-
-        var conditions = await Connection.Table<VirtualFolderCondition>().Where(condition => condition.VirtualFolderId == id).ToListAsync().ConfigureAwait(false);
-        var sources = await Connection.Table<VirtualFolderSource>().Where(source => source.VirtualFolderId == id).ToListAsync().ConfigureAwait(false);
-        var states = await Connection.Table<VirtualFolderAccountState>().Where(state => state.VirtualFolderId == id).ToListAsync().ConfigureAwait(false);
-
-        return CreateDefinition(folder, conditions, sources, states);
     }
 
     public async Task SaveAsync(VirtualFolderDefinition definition)
@@ -325,4 +329,134 @@ public class VirtualFolderService(IDatabaseService databaseService,
                conditions.Where(condition => condition.VirtualFolderId == folder.Id).OrderBy(condition => condition.Order).ToList(),
                sources.Where(source => source.VirtualFolderId == folder.Id).ToList(),
                states.Where(state => state.VirtualFolderId == folder.Id).ToList());
+
+    private static bool TryParseId(string? text, string table, string column, ILogger logger, out Guid id)
+    {
+        if (Guid.TryParse(text, out id) && id != Guid.Empty)
+            return true;
+
+        logger.Warning("Skipped a {Table} row with an unreadable {Column} {Value}.", table, column, text);
+        return false;
+    }
+
+    private static bool TryParseOptionalId(string? text, string table, string column, ILogger logger, out Guid? id)
+    {
+        id = null;
+        if (string.IsNullOrEmpty(text))
+            return true;
+
+        if (!TryParseId(text, table, column, logger, out var parsed))
+            return false;
+
+        id = parsed;
+        return true;
+    }
+
+    private sealed class VirtualFolderRow
+    {
+        public string? Id { get; set; }
+        public string? Name { get; set; }
+        public AccountGroupIcon Icon { get; set; }
+        public string? TextColorHex { get; set; }
+        public string? BackgroundColorHex { get; set; }
+        public int Order { get; set; }
+        public bool IsAllAccounts { get; set; }
+        public VirtualFolderSourceKind SourceKind { get; set; }
+        public string? FolderNameMatch { get; set; }
+        public bool IncludeSubfolders { get; set; }
+        public bool IncludeJunkDeletedDrafts { get; set; }
+        public MailFilterMatchMode MatchMode { get; set; }
+
+        public VirtualFolder? ToEntity(ILogger logger)
+            => TryParseId(Id, nameof(VirtualFolder), nameof(Id), logger, out var id)
+                ? new VirtualFolder
+                {
+                    Id = id,
+                    Name = Name ?? string.Empty,
+                    Icon = Icon,
+                    TextColorHex = TextColorHex,
+                    BackgroundColorHex = BackgroundColorHex,
+                    Order = Order,
+                    IsAllAccounts = IsAllAccounts,
+                    SourceKind = SourceKind,
+                    FolderNameMatch = FolderNameMatch,
+                    IncludeSubfolders = IncludeSubfolders,
+                    IncludeJunkDeletedDrafts = IncludeJunkDeletedDrafts,
+                    MatchMode = MatchMode
+                }
+                : null;
+    }
+
+    private sealed class VirtualFolderConditionRow
+    {
+        public string? Id { get; set; }
+        public string? VirtualFolderId { get; set; }
+        public int Order { get; set; }
+        public MailFilterConditionField Field { get; set; }
+        public MailFilterConditionOperator Operator { get; set; }
+        public string? Value { get; set; }
+
+        public VirtualFolderCondition? ToEntity(ILogger logger)
+            => TryParseId(Id, nameof(VirtualFolderCondition), nameof(Id), logger, out var id) &&
+               TryParseId(VirtualFolderId, nameof(VirtualFolderCondition), nameof(VirtualFolderId), logger, out var virtualFolderId)
+                ? new VirtualFolderCondition
+                {
+                    Id = id,
+                    VirtualFolderId = virtualFolderId,
+                    Order = Order,
+                    Field = Field,
+                    Operator = Operator,
+                    Value = Value ?? string.Empty
+                }
+                : null;
+    }
+
+    private sealed class VirtualFolderSourceRow
+    {
+        public string? Id { get; set; }
+        public string? VirtualFolderId { get; set; }
+        public string? AccountId { get; set; }
+        public string? FolderId { get; set; }
+        public string? FolderName { get; set; }
+
+        public VirtualFolderSource? ToEntity(ILogger logger)
+            => TryParseId(Id, nameof(VirtualFolderSource), nameof(Id), logger, out var id) &&
+               TryParseId(VirtualFolderId, nameof(VirtualFolderSource), nameof(VirtualFolderId), logger, out var virtualFolderId) &&
+               TryParseId(AccountId, nameof(VirtualFolderSource), nameof(AccountId), logger, out var accountId) &&
+               TryParseOptionalId(FolderId, nameof(VirtualFolderSource), nameof(FolderId), logger, out var folderId)
+                ? new VirtualFolderSource
+                {
+                    Id = id,
+                    VirtualFolderId = virtualFolderId,
+                    AccountId = accountId,
+                    FolderId = folderId,
+                    FolderName = FolderName
+                }
+                : null;
+    }
+
+    private sealed class VirtualFolderAccountStateRow
+    {
+        public string? Id { get; set; }
+        public string? VirtualFolderId { get; set; }
+        public string? AccountId { get; set; }
+        public bool IsHidden { get; set; }
+        public bool IsInFolderList { get; set; }
+        public int PinnedIndex { get; set; }
+
+        public VirtualFolderAccountState? ToEntity(ILogger logger)
+            => TryParseId(Id, nameof(VirtualFolderAccountState), nameof(Id), logger, out var id) &&
+               TryParseId(VirtualFolderId, nameof(VirtualFolderAccountState), nameof(VirtualFolderId), logger, out var virtualFolderId) &&
+               TryParseId(AccountId, nameof(VirtualFolderAccountState), nameof(AccountId), logger, out var accountId)
+                ? new VirtualFolderAccountState
+                {
+                    Id = id,
+                    VirtualFolderId = virtualFolderId,
+                    AccountId = accountId,
+                    IsHidden = IsHidden,
+                    IsInFolderList = IsInFolderList,
+                    PinnedIndex = PinnedIndex
+                }
+                : null;
+    }
 }
