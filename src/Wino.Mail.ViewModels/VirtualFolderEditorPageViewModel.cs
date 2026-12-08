@@ -333,6 +333,8 @@ public partial class VirtualFolderEditorPageViewModel : MailBaseViewModel
         }
     }
 
+    private bool _hasAppliedPreset;
+
     private List<VirtualFolderAccountOption> ChosenAccounts => IsAllAccounts ? Accounts.ToList() : Accounts.Where(option => option.IsChecked).ToList();
 
     private void RefreshState()
@@ -348,7 +350,7 @@ public partial class VirtualFolderEditorPageViewModel : MailBaseViewModel
                   && (kind != VirtualFolderSourceKind.PickedFolders || PickedFolders.Count > 0)
                   && !IsSaving;
 
-        var isUntouched = IsNew && string.IsNullOrWhiteSpace(Name) && Conditions.Count == 0;
+        var isUntouched = IsNew && !_hasAppliedPreset && string.IsNullOrWhiteSpace(Name) && Conditions.Count == 0;
         SummaryText = isUntouched
             ? Translator.VirtualFolderEditor_EmptySummary
             : VirtualFolderConditions.GetSummary(BuildDefinition(), IsAllAccounts ? [] : ChosenAccounts.Select(option => option.Name).ToList());
@@ -359,6 +361,7 @@ public partial class VirtualFolderEditorPageViewModel : MailBaseViewModel
         if (preset == null || IsEditing)
             return;
 
+        _hasAppliedPreset = true;
         _isLoading = true;
         try
         {
