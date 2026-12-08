@@ -66,14 +66,8 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
                 if (!Enum.IsDefined(typeof(MailFolderNavigationStyle), v)) return;
                 s.MailFolderNavigationStyle = (MailFolderNavigationStyle)v;
             });
-        // The tree always uses compact account rows: the switch shows on, disabled, with the reason as its second line.
         var compact = Bind.SwitchRow(vm, Translator.SettingsCompactAccountMenuItem_Title, nameof(vm.IsCompactAccountMenuOn),
             s => s.IsCompactAccountMenuOn, (s, v) => s.IsCompactAccountMenuOn = v);
-        Bind.Bind(vm, nameof(vm.IsCompactAccountMenuToggleEnabled), s => s.IsCompactAccountMenuToggleEnabled, enabled =>
-        {
-            compact.IsRowEnabled = enabled;
-            compact.Subtitle = enabled ? null : Translator.SettingsCompactAccountMenuItem_TreeReason;
-        });
         AddSection(Translator.Mobile_Personalization_Navigation, Translator.SettingsFolderNavigation_Description,
             modes,
             folderNavigation,

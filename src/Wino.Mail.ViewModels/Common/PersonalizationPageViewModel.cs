@@ -85,30 +85,20 @@ public partial class PersonalizationPageViewModel : CoreBaseViewModel
 
     /// <summary>The Folder navigation choice: 0 shows one account at a time, 1 every account as a tree.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCompactAccountMenuToggleEnabled), nameof(IsCompactAccountMenuOn), nameof(CompactAccountMenuDescription))]
     public partial int SelectedFolderNavigationStyleIndex { get; set; }
-
-    private bool IsFolderTreeSelected => SelectedFolderNavigationStyleIndex == (int)MailFolderNavigationStyle.Tree;
-
-    /// <summary>The tree always uses compact account rows, so the switch is shown on and disabled there.</summary>
-    public bool IsCompactAccountMenuToggleEnabled => !IsFolderTreeSelected;
 
     public bool IsCompactAccountMenuOn
     {
-        get => IsFolderTreeSelected || PreferencesService.IsCompactAccountMenuItemEnabled;
+        get => PreferencesService.IsCompactAccountMenuItemEnabled;
         set
         {
-            if (IsFolderTreeSelected || PreferencesService.IsCompactAccountMenuItemEnabled == value)
+            if (PreferencesService.IsCompactAccountMenuItemEnabled == value)
                 return;
 
             PreferencesService.IsCompactAccountMenuItemEnabled = value;
             OnPropertyChanged();
         }
     }
-
-    public string CompactAccountMenuDescription => IsFolderTreeSelected
-        ? $"{Translator.SettingsCompactAccountMenuItem_Description} {Translator.SettingsCompactAccountMenuItem_TreeReason}"
-        : Translator.SettingsCompactAccountMenuItem_Description;
 
     private AppColorViewModel _selectedAppColor;
 

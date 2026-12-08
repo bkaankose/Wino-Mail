@@ -102,20 +102,7 @@ internal sealed class PersonalizationPage : SettingsPageView<PersonalizationPage
         Settings.Collection(vm.AppModeOptions, RebuildModes);
 
         var compact = Settings.Switch(p, Translator.SettingsCompactAccountMenuItem_Title, Translator.SettingsCompactAccountMenuItem_Description, WinoIconGlyph.List,
-            nameof(p.IsCompactAccountMenuItemEnabled), static s => s.IsCompactAccountMenuItemEnabled || IsTree(s), static (s, v) =>
-            {
-                if (!IsTree(s)) s.IsCompactAccountMenuItemEnabled = v;
-            });
-        // The tree always draws compact account rows: the switch shows on, disabled, with the reason.
-        Settings.Bind(p, nameof(p.MailFolderNavigationStyle), static s => s.MailFolderNavigationStyle, _ =>
-        {
-            var tree = IsTree(p);
-            compact.SetSensitive(!tree);
-            compact.SetSubtitle(tree
-                ? $"{Translator.SettingsCompactAccountMenuItem_Description} {Translator.SettingsCompactAccountMenuItem_TreeReason}"
-                : Translator.SettingsCompactAccountMenuItem_Description);
-            if (compact.GetActive() != (tree || p.IsCompactAccountMenuItemEnabled)) compact.SetActive(tree || p.IsCompactAccountMenuItemEnabled);
-        });
+            nameof(p.IsCompactAccountMenuItemEnabled), static s => s.IsCompactAccountMenuItemEnabled, static (s, v) => s.IsCompactAccountMenuItemEnabled = v);
 
         // No window backdrop row: GetAvailableBackdropTypes is empty on Linux; wallpapers come with Wino themes.
         AddGroup(null,
@@ -139,8 +126,6 @@ internal sealed class PersonalizationPage : SettingsPageView<PersonalizationPage
             Settings.Switch(p, Translator.SettingsAppPreferences_HideWinoAccountButton_Title, Translator.SettingsAppPreferences_HideWinoAccountButton_Description, WinoIconGlyph.Person,
                 nameof(p.IsWinoAccountButtonHidden), static s => s.IsWinoAccountButtonHidden, static (s, v) => s.IsWinoAccountButtonHidden = v));
     }
-
-    private static bool IsTree(IPreferencesService preferences) => preferences.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree;
 
     /// <summary>Folder navigation (design board 3): one card per layout, a radio pair; the choice applies at once.</summary>
     private void BuildFolderNavigation(IPreferencesService preferences)

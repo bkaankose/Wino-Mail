@@ -115,21 +115,10 @@ public sealed class PersonalizationPageFragment : SettingsPageFragment<Personali
                 (s, v) => s.MailFolderNavigationStyle = v == 1 ? MailFolderNavigationStyle.Tree : MailFolderNavigationStyle.OneAccount));
     }
 
-    /// <summary>The compact account menu switch: on and disabled while the folder tree is chosen, which always uses compact rows.</summary>
     private View CompactAccountMenuCard(IPreferencesService p)
-    {
-        static bool IsTree(IPreferencesService s) => s.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree;
-        var toggle = Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => IsTree(s) || s.IsCompactAccountMenuItemEnabled,
-            (s, v) => { if (!IsTree(s)) s.IsCompactAccountMenuItemEnabled = v; }, Translator.SettingsCompactAccountMenuItem_Title);
-        var card = Card(Translator.SettingsCompactAccountMenuItem_Title, null, WinoIconGlyph.List, toggle);
-        Bind.Bind(p, nameof(p.MailFolderNavigationStyle), IsTree, tree =>
-        {
-            if (toggle.Checked != (tree || p.IsCompactAccountMenuItemEnabled)) toggle.Checked = tree || p.IsCompactAccountMenuItemEnabled;
-            card.IsEnabled = !tree;
-            card.Value = tree ? Translator.SettingsCompactAccountMenuItem_TreeReason : null;
-        });
-        return card;
-    }
+        => Card(Translator.SettingsCompactAccountMenuItem_Title, null, WinoIconGlyph.List,
+            Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled), s => s.IsCompactAccountMenuItemEnabled,
+                (s, v) => s.IsCompactAccountMenuItemEnabled = v, Translator.SettingsCompactAccountMenuItem_Title));
 
     /// <summary>
     /// A wrapping row of round accent swatches (canvas ThemeGallery "Accent"; iOS WinoColorSwatchPicker): 40 dp circles

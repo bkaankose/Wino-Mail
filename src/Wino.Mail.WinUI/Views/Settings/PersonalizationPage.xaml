@@ -171,528 +171,527 @@
             </ComboBox>
         </controls:SettingsCard>
 
-        <controls:SettingsCard
-            HorizontalContentAlignment="Stretch"
+        <controls:SettingsExpander
             AutomationProperties.AutomationId="PersonalizationFolderNavigationCard"
-            ContentAlignment="Vertical"
             Description="{x:Bind domain:Translator.SettingsFolderNavigation_Description, Mode=OneTime}"
-            Header="{x:Bind domain:Translator.SettingsFolderNavigation_Title, Mode=OneTime}">
-            <controls:SettingsCard.HeaderIcon>
+            Header="{x:Bind domain:Translator.SettingsFolderNavigation_Title, Mode=OneTime}"
+            IsExpanded="True">
+            <controls:SettingsExpander.HeaderIcon>
                 <coreControls:WinoFontIcon Icon="Folder" />
-            </controls:SettingsCard.HeaderIcon>
-            <RadioButtons
-                AutomationProperties.AutomationId="PersonalizationFolderNavigationRadioButtons"
-                AutomationProperties.Name="{x:Bind domain:Translator.SettingsFolderNavigation_Title, Mode=OneTime}"
-                MaxColumns="2"
-                SelectedIndex="{x:Bind ViewModel.SelectedFolderNavigationStyleIndex, Mode=TwoWay}">
-                <RadioButton AutomationProperties.AutomationId="PersonalizationFolderNavigationOneAccountRadio" AutomationProperties.Name="{x:Bind domain:Translator.SettingsFolderNavigation_OneAccount, Mode=OneTime}">
-                    <StackPanel Margin="0,0,24,8" Spacing="8">
-                        <TextBlock Text="{x:Bind domain:Translator.SettingsFolderNavigation_OneAccount, Mode=OneTime}" />
-                        <Border
-                            Width="200"
-                            Padding="4,6"
-                            HorizontalAlignment="Left"
-                            AutomationProperties.AccessibilityView="Raw"
-                            Background="{ThemeResource LayerFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="6">
-                            <StackPanel Spacing="2">
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Rectangle
-                                        Width="3"
-                                        Height="10"
-                                        Margin="-6,0,0,0"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource AccentFillColorDefaultBrush}"
-                                        RadiusX="1.5"
-                                        RadiusY="1.5" />
-                                    <Ellipse
-                                        Grid.Column="1"
-                                        Width="12"
-                                        Height="12"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="56"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource TextFillColorSecondaryBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Ellipse
-                                        Grid.Column="1"
-                                        Width="12"
-                                        Height="12"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="64"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Ellipse
-                                        Grid.Column="1"
-                                        Width="12"
-                                        Height="12"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="44"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Rectangle
-                                    Height="1"
-                                    Margin="4,3"
-                                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Rectangle
-                                        Width="3"
-                                        Height="10"
-                                        Margin="-6,0,0,0"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource AccentFillColorDefaultBrush}"
-                                        RadiusX="1.5"
-                                        RadiusY="1.5" />
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="1"
-                                        FontSize="12"
-                                        Icon="SpecialFolderInbox" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="40"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource TextFillColorSecondaryBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="1"
-                                        FontSize="12"
-                                        Icon="SpecialFolderSent" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="34"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="1"
-                                        FontSize="12"
-                                        Icon="SpecialFolderDraft" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="46"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="1"
-                                        FontSize="12"
-                                        Icon="SpecialFolderArchive" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="42"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="1"
-                                        FontSize="12"
-                                        Icon="SpecialFolderMore" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="30"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="3"
-                                        FontSize="10"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Icon="ChevronRight" />
-                                </Grid>
+            </controls:SettingsExpander.HeaderIcon>
+            <controls:SettingsExpander.Items>
+                <controls:SettingsCard
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="PersonalizationFolderNavigationChoicesCard"
+                    ContentAlignment="Vertical">
+                    <RadioButtons
+                        AutomationProperties.AutomationId="PersonalizationFolderNavigationRadioButtons"
+                        AutomationProperties.Name="{x:Bind domain:Translator.SettingsFolderNavigation_Title, Mode=OneTime}"
+                        MaxColumns="2"
+                        SelectedIndex="{x:Bind ViewModel.SelectedFolderNavigationStyleIndex, Mode=TwoWay}">
+                        <RadioButton AutomationProperties.AutomationId="PersonalizationFolderNavigationOneAccountRadio" AutomationProperties.Name="{x:Bind domain:Translator.SettingsFolderNavigation_OneAccount, Mode=OneTime}">
+                            <StackPanel Margin="0,0,24,8" Spacing="8">
+                                <TextBlock Text="{x:Bind domain:Translator.SettingsFolderNavigation_OneAccount, Mode=OneTime}" />
+                                <Border
+                                    Width="200"
+                                    Padding="4,6"
+                                    HorizontalAlignment="Left"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6">
+                                    <StackPanel Spacing="2">
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle
+                                                Width="3"
+                                                Height="10"
+                                                Margin="-6,0,0,0"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                                RadiusX="1.5"
+                                                RadiusY="1.5" />
+                                            <Ellipse
+                                                Grid.Column="1"
+                                                Width="12"
+                                                Height="12"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="56"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource TextFillColorSecondaryBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse
+                                                Grid.Column="1"
+                                                Width="12"
+                                                Height="12"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="64"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse
+                                                Grid.Column="1"
+                                                Width="12"
+                                                Height="12"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="44"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Rectangle
+                                            Height="1"
+                                            Margin="4,3"
+                                            Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle
+                                                Width="3"
+                                                Height="10"
+                                                Margin="-6,0,0,0"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                                RadiusX="1.5"
+                                                RadiusY="1.5" />
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="1"
+                                                FontSize="12"
+                                                Icon="SpecialFolderInbox" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="40"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource TextFillColorSecondaryBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="1"
+                                                FontSize="12"
+                                                Icon="SpecialFolderSent" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="34"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="1"
+                                                FontSize="12"
+                                                Icon="SpecialFolderDraft" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="46"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="1"
+                                                FontSize="12"
+                                                Icon="SpecialFolderArchive" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="42"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="1"
+                                                FontSize="12"
+                                                Icon="SpecialFolderMore" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="30"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="3"
+                                                FontSize="10"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Icon="ChevronRight" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock
+                                    MaxWidth="240"
+                                    HorizontalAlignment="Left"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind domain:Translator.SettingsFolderNavigation_OneAccountDescription, Mode=OneTime}"
+                                    TextWrapping="WrapWholeWords" />
                             </StackPanel>
-                        </Border>
-                        <TextBlock
-                            MaxWidth="240"
-                            HorizontalAlignment="Left"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="{x:Bind domain:Translator.SettingsFolderNavigation_OneAccountDescription, Mode=OneTime}"
-                            TextWrapping="WrapWholeWords" />
-                    </StackPanel>
-                </RadioButton>
-                <RadioButton AutomationProperties.AutomationId="PersonalizationFolderNavigationTreeRadio" AutomationProperties.Name="{x:Bind domain:Translator.SettingsFolderNavigation_Tree, Mode=OneTime}">
-                    <StackPanel Margin="0,0,24,8" Spacing="8">
-                        <TextBlock Text="{x:Bind domain:Translator.SettingsFolderNavigation_Tree, Mode=OneTime}" />
-                        <Border
-                            Width="200"
-                            Padding="4,6"
-                            HorizontalAlignment="Left"
-                            AutomationProperties.AccessibilityView="Raw"
-                            Background="{ThemeResource LayerFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="6">
-                            <StackPanel Spacing="2">
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Ellipse
-                                        Grid.Column="1"
-                                        Width="12"
-                                        Height="12"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="56"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource TextFillColorSecondaryBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="3"
-                                        FontSize="10"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Icon="ChevronDown" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="18,0,6,0"
-                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Rectangle
-                                        Width="3"
-                                        Height="10"
-                                        Margin="-6,0,0,0"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource AccentFillColorDefaultBrush}"
-                                        RadiusX="1.5"
-                                        RadiusY="1.5" />
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="1"
-                                        FontSize="12"
-                                        Icon="SpecialFolderInbox" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="40"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource TextFillColorSecondaryBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="18,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="1"
-                                        FontSize="12"
-                                        Icon="SpecialFolderSent" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="34"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="18,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="1"
-                                        FontSize="12"
-                                        Icon="SpecialFolderDraft" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="46"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="18,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="1"
-                                        FontSize="12"
-                                        Icon="SpecialFolderMore" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="30"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="3"
-                                        FontSize="10"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Icon="ChevronRight" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Ellipse
-                                        Grid.Column="1"
-                                        Width="12"
-                                        Height="12"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="64"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="3"
-                                        FontSize="10"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Icon="ChevronRight" />
-                                </Grid>
-                                <Grid
-                                    Height="20"
-                                    Padding="6,0,6,0"
-                                    ColumnSpacing="6"
-                                    CornerRadius="3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Ellipse
-                                        Grid.Column="1"
-                                        Width="12"
-                                        Height="12"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
-                                    <Rectangle
-                                        Grid.Column="2"
-                                        Width="44"
-                                        Height="6"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
-                                        RadiusX="3"
-                                        RadiusY="3" />
-                                    <coreControls:WinoFontIcon
-                                        Grid.Column="3"
-                                        FontSize="10"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Icon="ChevronRight" />
-                                </Grid>
+                        </RadioButton>
+                        <RadioButton AutomationProperties.AutomationId="PersonalizationFolderNavigationTreeRadio" AutomationProperties.Name="{x:Bind domain:Translator.SettingsFolderNavigation_Tree, Mode=OneTime}">
+                            <StackPanel Margin="0,0,24,8" Spacing="8">
+                                <TextBlock Text="{x:Bind domain:Translator.SettingsFolderNavigation_Tree, Mode=OneTime}" />
+                                <Border
+                                    Width="200"
+                                    Padding="4,6"
+                                    HorizontalAlignment="Left"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6">
+                                    <StackPanel Spacing="2">
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse
+                                                Grid.Column="1"
+                                                Width="12"
+                                                Height="12"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="56"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource TextFillColorSecondaryBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="3"
+                                                FontSize="10"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Icon="ChevronDown" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="18,0,6,0"
+                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle
+                                                Width="3"
+                                                Height="10"
+                                                Margin="-6,0,0,0"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                                RadiusX="1.5"
+                                                RadiusY="1.5" />
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="1"
+                                                FontSize="12"
+                                                Icon="SpecialFolderInbox" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="40"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource TextFillColorSecondaryBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="18,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="1"
+                                                FontSize="12"
+                                                Icon="SpecialFolderSent" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="34"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="18,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="1"
+                                                FontSize="12"
+                                                Icon="SpecialFolderDraft" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="46"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="18,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="1"
+                                                FontSize="12"
+                                                Icon="SpecialFolderMore" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="30"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="3"
+                                                FontSize="10"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Icon="ChevronRight" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse
+                                                Grid.Column="1"
+                                                Width="12"
+                                                Height="12"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="64"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="3"
+                                                FontSize="10"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Icon="ChevronRight" />
+                                        </Grid>
+                                        <Grid
+                                            Height="20"
+                                            Padding="6,0,6,0"
+                                            ColumnSpacing="6"
+                                            CornerRadius="3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse
+                                                Grid.Column="1"
+                                                Width="12"
+                                                Height="12"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource AccentFillColorSecondaryBrush}" />
+                                            <Rectangle
+                                                Grid.Column="2"
+                                                Width="44"
+                                                Height="6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource ControlStrongFillColorDisabledBrush}"
+                                                RadiusX="3"
+                                                RadiusY="3" />
+                                            <coreControls:WinoFontIcon
+                                                Grid.Column="3"
+                                                FontSize="10"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Icon="ChevronRight" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock
+                                    MaxWidth="240"
+                                    HorizontalAlignment="Left"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind domain:Translator.SettingsFolderNavigation_TreeDescription, Mode=OneTime}"
+                                    TextWrapping="WrapWholeWords" />
                             </StackPanel>
-                        </Border>
-                        <TextBlock
-                            MaxWidth="240"
-                            HorizontalAlignment="Left"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="{x:Bind domain:Translator.SettingsFolderNavigation_TreeDescription, Mode=OneTime}"
-                            TextWrapping="WrapWholeWords" />
-                    </StackPanel>
-                </RadioButton>
-            </RadioButtons>
-        </controls:SettingsCard>
-
-        <controls:SettingsCard
-            AutomationProperties.AutomationId="PersonalizationCompactAccountMenuCard"
-            Description="{x:Bind ViewModel.CompactAccountMenuDescription, Mode=OneWay}"
-            Header="{x:Bind domain:Translator.SettingsCompactAccountMenuItem_Title, Mode=OneTime}">
-            <controls:SettingsCard.HeaderIcon>
-                <coreControls:WinoFontIcon Icon="List" />
-            </controls:SettingsCard.HeaderIcon>
-            <ToggleSwitch
-                AutomationProperties.AutomationId="PersonalizationCompactAccountMenuToggle"
-                IsEnabled="{x:Bind ViewModel.IsCompactAccountMenuToggleEnabled, Mode=OneWay}"
-                IsOn="{x:Bind ViewModel.IsCompactAccountMenuOn, Mode=TwoWay}" />
-        </controls:SettingsCard>
+                        </RadioButton>
+                    </RadioButtons>
+                </controls:SettingsCard>
+                <controls:SettingsCard
+                    AutomationProperties.AutomationId="PersonalizationCompactAccountMenuCard"
+                    Description="{x:Bind domain:Translator.SettingsCompactAccountMenuItem_Description, Mode=OneTime}"
+                    Header="{x:Bind domain:Translator.SettingsCompactAccountMenuItem_Title, Mode=OneTime}">
+                    <ToggleSwitch AutomationProperties.AutomationId="PersonalizationCompactAccountMenuToggle" IsOn="{x:Bind ViewModel.IsCompactAccountMenuOn, Mode=TwoWay}" />
+                </controls:SettingsCard>
+            </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
 
         <controls:SettingsCard
             AutomationProperties.AutomationId="PersonalizationHideWinoAccountButtonCard"

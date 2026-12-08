@@ -1738,7 +1738,6 @@
   "SettingsMessageList_SectionInbox": "Inbox",
   "SettingsCompactAccountMenuItem_Description": "Show only the account name in a smaller, single-line account menu item.",
   "SettingsCompactAccountMenuItem_Title": "Compact account menu",
-  "SettingsCompactAccountMenuItem_TreeReason": "Always on for the tree.",
   "SettingsFolderNavigation_Title": "Folder navigation",
   "SettingsFolderNavigation_Description": "Choose how accounts and their folders appear in the Mail navigation pane.",
   "SettingsFolderNavigation_OneAccount": "One account at a time",

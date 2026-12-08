@@ -742,7 +742,7 @@ internal sealed partial class ShellSidebarView : IDisposable
                 extras = extras with
                 {
                     // The tree always draws compact account rows.
-                    CompactAccount = _viewModel.PreferencesService.IsCompactAccountMenuItemEnabled || item is AccountMenuItem { IsTreeNode: true },
+                    CompactAccount = _viewModel.PreferencesService.IsCompactAccountMenuItemEnabled,
                     UsesAccountIcon = true,
                     Tooltip = account.AccountAddress
                 };

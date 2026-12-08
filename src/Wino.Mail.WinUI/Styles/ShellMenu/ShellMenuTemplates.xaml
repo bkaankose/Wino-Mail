@@ -215,10 +215,10 @@
     </DataTemplate>
 
     <!--
-        An account in the folder tree: always compact, never selected. A click only expands or collapses it, and a
-        collapsed account that holds the selected folder shows the accent bar.
+        An account in the folder tree is never selected. A click only expands or collapses it, and a collapsed
+        account that holds the selected folder shows the accent bar.
     -->
-    <DataTemplate x:Key="TreeAccountMenuTemplate" x:DataType="menuitems:AccountMenuItem">
+    <DataTemplate x:Key="TreeCompactAccountMenuTemplate" x:DataType="menuitems:AccountMenuItem">
         <coreControls:AccountNavigationItem
             MinHeight="40"
             HorizontalContentAlignment="Stretch"
@@ -274,6 +274,90 @@
                         Visibility="{x:Bind IsSynchronizationProgressVisible, Mode=OneWay}"
                         Value="{x:Bind SynchronizationProgressValue, Mode=OneWay}" />
                 </Grid>
+                <Button
+                    Grid.Column="1"
+                    Width="28"
+                    Height="28"
+                    MinWidth="0"
+                    Padding="0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="TreeAccountAttentionButton"
+                    AutomationProperties.Name="{x:Bind domain:Translator.Info_AccountAttentionRequiredAction, Mode=OneTime}"
+                    Click="AttentionIconClicked"
+                    Foreground="{ThemeResource InfoBarWarningSeverityIconBackground}"
+                    Style="{ThemeResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.Info_AccountAttentionRequiredClickableMessage, Mode=OneTime}"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(IsAttentionRequired), Mode=OneWay}">
+                    <coreControls:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="18"
+                        Icon="Warning" />
+                </Button>
+            </Grid>
+        </coreControls:AccountNavigationItem>
+    </DataTemplate>
+
+    <DataTemplate x:Key="TreeAccountMenuTemplate" x:DataType="menuitems:AccountMenuItem">
+        <coreControls:AccountNavigationItem
+            MinHeight="50"
+            HorizontalContentAlignment="Stretch"
+            VerticalContentAlignment="Stretch"
+            AllowDrop="True"
+            AutomationProperties.AutomationId="ShellTreeAccount"
+            AutomationProperties.Name="{x:Bind AccountName, Mode=OneWay}"
+            BindingData="{x:Bind}"
+            ContextRequested="AccountContextRequested"
+            DataContext="{x:Bind}"
+            DragEnter="ItemDragOverAccount"
+            DragLeave="ItemDragLeaveFromFolder"
+            DragOver="ItemDragOverAccount"
+            Drop="ItemDroppedOnAccount"
+            IsActiveAccount="{x:Bind winuiHelpers:XamlHelpers.IsTreeAccountIndicatorVisible(IsSelected, IsExpanded), Mode=OneWay}"
+            IsExpanded="{x:Bind IsExpanded, Mode=OneWay}"
+            MenuItemsSource="{x:Bind TreeItems}"
+            RemembersExpansion="True"
+            SelectsOnInvoked="False"
+            Style="{StaticResource SingleAccountNavigationViewItemTemplate}">
+            <muxc:NavigationViewItem.Icon>
+                <accountIcon:WinoAccountIcon
+                    Account="{x:Bind winuiHelpers:XamlHelpers.GetAccountIconInfo(Account), Mode=OneWay}"
+                    IconSize="22"
+                    ProviderIconSize="16" />
+            </muxc:NavigationViewItem.Icon>
+            <muxc:NavigationViewItem.InfoBadge>
+                <muxc:InfoBadge
+                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(UnreadItemCount), Mode=OneWay}"
+                    Value="{x:Bind UnreadItemCount, Mode=OneWay}" />
+            </muxc:NavigationViewItem.InfoBadge>
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock
+                        FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightByChildSelectedState(IsSelected), Mode=OneWay}"
+                        MaxLines="1"
+                        Style="{StaticResource BodyTextBlockStyle}"
+                        Text="{x:Bind AccountName, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        MaxLines="1"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind AccountAddress, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <ProgressBar
+                        Height="3"
+                        Margin="0,4,0,0"
+                        IsIndeterminate="{x:Bind IsProgressIndeterminate, Mode=OneWay}"
+                        ShowError="False"
+                        ShowPaused="False"
+                        Visibility="{x:Bind IsSynchronizationProgressVisible, Mode=OneWay}"
+                        Value="{x:Bind SynchronizationProgressValue, Mode=OneWay}" />
+                </StackPanel>
                 <Button
                     Grid.Column="1"
                     Width="28"

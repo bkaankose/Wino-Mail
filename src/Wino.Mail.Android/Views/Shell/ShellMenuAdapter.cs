@@ -288,7 +288,7 @@ public sealed class ShellMenuAdapter : RecyclerView.Adapter
             case ShellMenuRowKind.Account when row.AccountIcon is { } icon:
                 bool treeAccount = IsTreeAccount(item);
                 // An expanded tree account shows its counts on its folders.
-                view.ConfigureAccount(icon, row.Title, treeAccount || CompactAccounts ? null : row.Subtitle,
+                view.ConfigureAccount(icon, row.Title, CompactAccounts ? null : row.Subtitle,
                     treeAccount && row.IsExpanded == true ? 0 : row.UnreadCount);
                 if (treeAccount) view.SetAccountExpansion(row.IsExpanded == true);
                 view.SetSync(row.ShowsSync, row.IsSyncIndeterminate, row.SyncValue);

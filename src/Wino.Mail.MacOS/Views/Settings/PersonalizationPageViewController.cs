@@ -100,19 +100,10 @@ public sealed class PersonalizationPageViewController(PersonalizationPageViewMod
             folderNavigation.Description = $"{Translator.SettingsFolderNavigation_Description} {navigationDescriptions[style == MailFolderNavigationStyle.Tree ? 1 : 0]}");
 
         var compactSwitch = Bind.Switch(p, nameof(p.IsCompactAccountMenuItemEnabled),
-            s => s.IsCompactAccountMenuItemEnabled || s.MailFolderNavigationStyle == MailFolderNavigationStyle.Tree,
-            (s, v) => { if (s.MailFolderNavigationStyle != MailFolderNavigationStyle.Tree) s.IsCompactAccountMenuItemEnabled = v; },
+            s => s.IsCompactAccountMenuItemEnabled,
+            (s, v) => s.IsCompactAccountMenuItemEnabled = v,
             Translator.SettingsCompactAccountMenuItem_Title);
         var compactAccounts = Card(Translator.SettingsCompactAccountMenuItem_Title, Translator.SettingsCompactAccountMenuItem_Description, WinoIconGlyph.List, compactSwitch);
-        Bind.Bind(p, nameof(p.MailFolderNavigationStyle), s => s.MailFolderNavigationStyle, style =>
-        {
-            bool tree = style == MailFolderNavigationStyle.Tree;
-            compactAccounts.IsEnabled = !tree;
-            compactSwitch.IsOn = tree || p.IsCompactAccountMenuItemEnabled;
-            compactAccounts.Description = tree
-                ? $"{Translator.SettingsCompactAccountMenuItem_Description} {Translator.SettingsCompactAccountMenuItem_TreeReason}"
-                : Translator.SettingsCompactAccountMenuItem_Description;
-        });
 
         AddGroup(null,
             backdrop,
