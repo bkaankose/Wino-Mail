@@ -104,7 +104,7 @@ Feature availability differs between platforms while the macOS and Linux apps ar
 | --- | --- | --- |
 | Windows | WinUI 3, MSIX, Native AOT | [Windows development](docs/harness/development-windows.md) |
 | macOS | AppKit, Native AOT | [macOS development](docs/harness/development-macos.md) |
-| Linux | GTK 4, libadwaita, WebKitGTK, Native AOT | [Linux development](docs/harness/development-linux.md) |
+| Linux | GTK 4, libadwaita, Native AOT | [Linux development](docs/harness/development-linux.md) |
 | iOS and iPadOS | UIKit, CoreCLR ReadyToRun | [iOS development](docs/harness/development-ios.md) |
 | Android | Android Views and Material Components, CoreCLR ReadyToRun | [Android development](docs/harness/development-android.md) |
 

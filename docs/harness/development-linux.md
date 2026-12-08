@@ -1,7 +1,7 @@
 # Linux development
 
 This is the guide for the Linux app in `src/Wino.Mail.Linux` and its solution `WinoMail.Linux.slnx` (issue #1216).
-The app is a native GTK 4 and libadwaita application written in C# through Gir.Core, with WebKitGTK 6.0 for the reader. It does not use Uno, Avalonia or MAUI.
+The app is a native GTK 4 and libadwaita application written in C# through Gir.Core. It reads, composes and prints mail with the native mail renderer (`Wino.Tuval`), as the other apps do. WebKitGTK 6.0 shows only two real web pages: the Exchange organisation sign-in and the Wino Intelligence consent page. It does not use Uno, Avalonia or MAUI.
 It targets GNOME on Wayland on Fedora and Ubuntu, and adapts to tiling compositors and Omarchy (see Tiling desktops and Omarchy below). It has every mode of the other desktop apps (Mail, Calendar, Contacts, To Do, Settings, account setup and sign-in, app lock, notifications, What's New); the features Linux skips are listed in the [port plan](../linux-port-plan.md#status). It is released as a beta Debian package for amd64; packaging, the update feed and telemetry are in the [Linux release guide](../releases-linux.md). Development builds have no `distribution` file, so they never check for updates or report to Sentry.
 
 Shared rules for every platform are in [AGENTS.md](../../AGENTS.md) and the [implementation rules](implementation-rules.md). The project rules are in [src/Wino.Mail.Linux/AGENTS.md](../../src/Wino.Mail.Linux/AGENTS.md), [src/Wino.Platform.Linux/AGENTS.md](../../src/Wino.Platform.Linux/AGENTS.md), [controls/Wino.Presentation.Linux/AGENTS.md](../../controls/Wino.Presentation.Linux/AGENTS.md) and [controls/Wino.Mail.Controls.Linux/AGENTS.md](../../controls/Wino.Mail.Controls.Linux/AGENTS.md).
@@ -10,15 +10,16 @@ The port's status, the skipped features, the open handoffs to shared code and it
 ## Requirements
 
 - The .NET SDK selected by `global.json`. No workload is needed.
-- GTK 4 (4.22 or later), libadwaita (1.8 or later) and WebKitGTK 6.0. Gir.Core loads the shared libraries at run time, so the runtime packages are enough to build and run; the development packages are only needed for `pkg-config` and headers.
-  - Ubuntu: `sudo apt install libgtk-4-1 libadwaita-1-0 libwebkitgtk-6.0-4 libsecret-1-0 gnome-keyring libcanberra0 libpulse0 sound-theme-freedesktop`
-  - Fedora: `sudo dnf install gtk4 libadwaita webkitgtk6.0 libsecret gnome-keyring libcanberra pulseaudio-libs sound-theme-freedesktop`
-  - Arch Linux and Omarchy: `sudo pacman -S gtk4 libadwaita webkitgtk-6.0 libsecret gnome-keyring libcanberra libpulse sound-theme-freedesktop`
+- GTK 4 (4.22 or later), libadwaita (1.8 or later), WebKitGTK 6.0 (for the sign-in and consent pages), and Pango, Cairo, gdk-pixbuf and fontconfig for the native mail renderer. Gir.Core and the renderer load the shared libraries by name at run time, so the runtime packages are enough to build and run; the development packages are only needed for `pkg-config` and headers.
+  - Ubuntu: `sudo apt install libgtk-4-1 libadwaita-1-0 libwebkitgtk-6.0-4 libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 libfontconfig1 libsecret-1-0 gnome-keyring libcanberra0 libpulse0 sound-theme-freedesktop`
+  - Fedora: `sudo dnf install gtk4 libadwaita webkitgtk6.0 pango cairo gdk-pixbuf2 fontconfig libsecret gnome-keyring libcanberra pulseaudio-libs sound-theme-freedesktop`
+  - Arch Linux and Omarchy: `sudo pacman -S gtk4 libadwaita webkitgtk-6.0 pango cairo gdk-pixbuf2 fontconfig libsecret gnome-keyring libcanberra libpulse sound-theme-freedesktop`
 - libcanberra plays the notification and task sounds; without it (or without a sound server) the app is silent and otherwise unaffected.
 - libpulse (`libpulse.so.0` and `libpulse-simple.so.0`) records the microphone for Wino Assistant; it talks to PulseAudio or to PipeWire through pipewire-pulse. Without it the microphone reports unavailable and typed requests still work.
-- Fonts: a CJK font (`fonts-noto-cjk`) for Chinese, Japanese and Korean text. The Wino icon fonts ship next to the executable.
+- Fonts: a CJK font (`fonts-noto-cjk`) for Chinese, Japanese and Korean text. The Liberation fonts (`fonts-liberation`, `liberation-fonts`, `ttf-liberation`) stand in for Arial, Times New Roman and Courier New, which many messages name; without them fontconfig picks another family and the layout differs. The Wino icon fonts ship next to the executable.
+- Pictures: gdk-pixbuf decodes them. JPEG, PNG, GIF, BMP, TIFF and ICO always work; WebP needs `webp-pixbuf-loader` (Ubuntu and Arch; Fedora has no package for it). Animated WebP shows its first frame.
 - A Secret Service with an unlocked default collection (GNOME Keyring in a normal GNOME login). The app stores its protection key there and does not start without it.
-- For spell checking in the composer: Enchant 2 and a dictionary for each language to check. WebKitGTK checks through Enchant; a language without a dictionary is silently not checked.
+- For spell checking in the composer (optional): Enchant 2 and a dictionary for each language to check. The renderer loads `libenchant-2.so.2` by name; without it the composer has no spell checking, and a language without a dictionary is silently not checked.
   - Ubuntu: `sudo apt install libenchant-2-2 hunspell-en-us` (or `aspell-en`; other languages: `hunspell-de-de` and so on)
   - Fedora: `sudo dnf install enchant2 hunspell-en-US`
   - Arch Linux and Omarchy: `sudo pacman -S enchant hunspell-en_us`
@@ -30,7 +31,7 @@ Last verified combination (2026-11-20, Ubuntu 26.04 under WSL2): .NET SDK 10.0.4
 ## Platform selection
 
 The five Linux projects set `WinoTargetPlatform=Linux` in their project files, so no command passes it. The host never selects `Linux`: a plain `dotnet build` of a shared project on Linux still resolves no platform, as before.
-`Directory.Build.targets` imports [build/Wino.Linux.targets](../../build/Wino.Linux.targets) for them. It sets the runtime identifiers (`linux-x64`, `linux-arm64`) and marks the assemblies as Linux-only, because the WebKitGTK bindings are annotated as unsupported on Windows and macOS.
+`Directory.Build.targets` imports [build/Wino.Linux.targets](../../build/Wino.Linux.targets) for them. It sets the runtime identifiers (`linux-x64`, `linux-arm64`) and marks the assemblies as Linux-only, because the WebKitGTK bindings (still used by the sign-in and consent pages) are annotated as unsupported on Windows and macOS.
 The projects are plain `net11.0`, so the shared Release gate applies to them unchanged: the Native AOT, trimming and single-file analyzers with warnings as errors.
 
 ## Projects
@@ -39,9 +40,11 @@ The projects are plain `net11.0`, so the shared Release gate applies to them unc
 | --- | --- |
 | `src/Wino.Mail.Linux` | The head: composition, navigation host, dialogs, windows, and the views of every mode and of Settings |
 | `src/Wino.Platform.Linux` | XDG paths, the Secret Service store, dispatcher, launcher, clipboard, notifications and sounds, autostart, sign-in brokers, S/MIME store, registration |
-| `controls/Wino.Editor.WebKitGtk` | The WebKitGTK reader and editor sessions over `Wino.Editor.Core` |
 | `controls/Wino.Presentation.Linux` | GTK presentation helpers: binding glue, main-loop scheduling, accessibility, weak events, live objects, stylesheet, menus, the WinoIcons fonts |
 | `controls/Wino.Mail.Controls.Linux` | GTK controls, the twin of `Wino.Mail.Controls.AppKit` |
+| `src/Wino.Mail.Rendering` | The native renderer glue every head shares; the Linux adapters are in `src/Wino.Mail.Linux/Rendering` |
+
+The renderer itself comes from the `Wino.Tuval.Linux` package (the Pango, Cairo, gdk-pixbuf and Enchant backend `Wino.Tuval.Platform.Linux` and the GTK 4 view `Wino.Tuval.Gtk`) at `WinoRendererVersion` in `Directory.Packages.props`, through [build/Wino.Tuval.Linux.props](../../build/Wino.Tuval.Linux.props). To build against a renderer checkout instead, set `WINO_RENDERER_ROOT` (or pass `-p:WinoRendererRoot=<path>`) to the Wino-Tuval folder.
 
 ## Build and run
 
@@ -233,13 +236,13 @@ Gmail uses the shared loopback receiver (`http://127.0.0.1:<port>/authorize/`, P
 | Launch at sign-in | freedesktop autostart entry; the Background portal in a sandbox | `--background` starts without a window |
 | S/MIME certificates | The per-user .NET certificate store, in stores named `wino-mail-personal` and `wino-mail-recipient` (Linux has no certificate friendly names to mark Wino's own) | **Private keys are protected by file permissions only:** .NET keeps each store as files under `~/.dotnet/corefx/cryptography/x509stores` (mode 0600), not in the keyring, so anyone who can read the user's files can read the keys. Each signing or decryption copies the certificates into an in-memory MimeKit context; the system CA bundle (the machine Root store) is the trust anchor set. Start a development run with `HOME` set to a scratch folder to keep test certificates out of your real store |
 | Notification sounds | Freedesktop sound-theme events through libcanberra (`libcanberra.so.0`, non-variadic calls only) | Played when a notification is shown and for a completed task; without the library or a sound server they are silent. GNOME's do-not-disturb is not readable over a freedesktop interface, so it does not silence them |
-| Printing and PDF | `WebKit.PrintOperation`: the GTK print dialog; Save as PDF prints without a dialog to GTK's "Print to File" printer | Part of GTK 4, no CUPS needed. The reader sets its own `LinuxMailPrintPresenter` |
+| Printing and PDF | The native renderer lays the message out for the GTK print dialog's paper and draws it with Cairo; Save as PDF writes the pages with Cairo's PDF surface, without a dialog | Part of GTK 4, no CUPS needed. The reader sets its own `LinuxMailPrintPresenter`; calendars print through `LinuxHtmlPrintPresenter` |
 | Microphone | libpulse-simple (`LinuxMicrophoneService`), on PulseAudio or PipeWire through pipewire-pulse | Wino Assistant only; opened only while a spoken request listens |
 | Global shortcuts | `org.freedesktop.portal.GlobalShortcuts` (`LinuxGlobalShortcuts`) | Wino Assistant's two shortcuts; the desktop owns the keys. Without the portal they work as application keys while Wino is in front |
 
 ## Trimming and Native AOT
 
-Both work with Gir.Core 0.8.1 and WebKitGTK, checked by running the published app, not only by analysis:
+Both work with Gir.Core 0.8.1 and WebKitGTK, checked by running the published app, not only by analysis. That check predates the native renderer (8 Dec 2026), which was verified with the Release build only:
 
 ```sh
 dotnet publish src/Wino.Mail.Linux/Wino.Mail.Linux.csproj -c Release -r linux-x64 -p:WinoLinuxPublish=Trimmed -o <folder>
@@ -280,7 +283,7 @@ Do not add such a script to the repository; each check is run ad hoc and reporte
 ## Known limitations
 
 - Beta only: one unsigned amd64 `.deb` with an in-app update check, no APT repository, no Flatpak and no arm64 build yet ([Linux release guide](../releases-linux.md#later)); all APIs chosen are portal-aware.
-- GNOME on Wayland is the reference desktop; tiling compositors and Omarchy get the desktop profile above, other desktops behave as GNOME. Wayland clients cannot place windows, so only size and maximised state are restored. The reader and composer web views do not take Omarchy's colours. No tray icon, no dock badge, no do-not-disturb detection.
+- GNOME on Wayland is the reference desktop; tiling compositors and Omarchy get the desktop profile above, other desktops behave as GNOME. Wayland clients cannot place windows, so only size and maximised state are restored. The reader and composer do not take Omarchy's colours. No tray icon, no dock badge, no do-not-disturb detection.
 - Private keys of S/MIME certificates are protected by file permissions only (see System services).
 - Linux skips the features listed under "Skipped on Linux" in the [port plan](../linux-port-plan.md#4-skipped-on-linux); bugs found on Linux that live in shared code are open handoffs there.
 - Calendar glide in Week view drops frames on software rendering (no GPU); the mail list drops frames while a very large synchronization runs.
@@ -290,7 +293,9 @@ Do not add such a script to the repository; each check is run ad hoc and reporte
 | Symptom | Cause and fix |
 | --- | --- |
 | "The system keyring is not available" at start | No Secret Service, or no unlocked default collection. Use the private session above, or unlock the keyring. |
-| `DllNotFoundException: Unable to load shared library 'WebKit'` | The Gir.Core module was not initialized. Call `WebKit.Module.Initialize()` before the first WebKit type is used. |
+| `DllNotFoundException: Unable to load shared library 'WebKit'` | The Gir.Core module was not initialized. The sign-in and consent pages call `WebKit.Module.Initialize()` before the first WebKit type is used; new WebKit code must do the same. |
+| Messages show in another font than they name (Arial, Times New Roman) | The Liberation fonts are not installed. |
+| No spelling suggestions in the composer | Enchant 2 (`libenchant-2.so.2`) or a dictionary for the language is missing; `enchant-lsmod-2 -list-dicts` lists what it finds. |
 | `CA1416` on WebKit members | The project lacks `WinoTargetPlatform=Linux`, so `build/Wino.Linux.targets` did not mark the assembly as Linux-only. |
 | `NETSDK1124` on publish | `PublishTrimmed` or `PublishAot` was passed on the command line. Use `-p:WinoLinuxPublish=…`. |
 | Squares instead of Chinese, Japanese or Korean text | No CJK font is installed (`fonts-noto-cjk` on Ubuntu). |

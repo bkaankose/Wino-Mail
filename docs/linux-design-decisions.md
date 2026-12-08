@@ -17,7 +17,7 @@ The app targets GNOME on Wayland, and the same binary runs on tiling compositors
 | Live changes | The theme follows Omarchy without a restart: file monitors on Omarchy's `current` folder (the theme folder is replaced on every switch) and on the theme folder itself, settled for 250 ms. Omarchy flips the desktop's colour scheme itself; the app follows it as on GNOME. |
 | Window identity | The program name is the application id, so every window, also Settings and the embedded sign-in browser (not added to the application on purpose), reports the Wayland app id `app.winomail.Mail` for compositor rules. |
 | Small tiles | Minimum sizes stay as on GNOME (420 × 420 shell, 360 × 400 Settings, 360 × 240 secondary windows). Content must survive a 460 × 490 tile: below 620 sp the Welcome and account setup footers put their links on a line of their own, and rows of action buttons (setup notices, the Wino Intelligence offer, certificate actions) are `Adw.WrapBox`es that wrap instead of widening the page. These breakpoints only trigger below widths that clipped before, so GNOME layouts are unchanged. |
-| Out of scope | The reader and composer web views are not themed from the palette. |
+| Out of scope | The reader and composer (the native mail renderer) are not themed from the palette. |
 
 ## Keyboard-first navigation (22 November 2026)
 

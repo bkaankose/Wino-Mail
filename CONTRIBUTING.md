@@ -152,7 +152,7 @@ Platforms and applications:
 - [`Wino.Mail.WinUI`](src/Wino.Mail.WinUI) contains the Windows shell, pages, dialogs, styles, activation routes, and package manifest. [`Wino.NotificationHost`](src/Wino.NotificationHost) and [`Wino.WidgetHost`](src/Wino.WidgetHost) are its small companion executables.
 - [`Wino.Mail.MacOS`](src/Wino.Mail.MacOS), [`Wino.Mail.iOS`](src/Wino.Mail.iOS) with [`Wino.Mail.UIKit`](src/Wino.Mail.UIKit) and [`Wino.Mail.UIKit.Phone`](src/Wino.Mail.UIKit.Phone), and [`Wino.Mail.Android`](src/Wino.Mail.Android) are the other application heads.
 - [`controls`](controls) contains highly customized controls shared by Wino applications. It is not a general-purpose control library. [`controls/AGENTS.md`](controls/AGENTS.md) lists its projects.
-- [`Wino.Editor.Core`](controls/Wino.Editor.Core) contains the HTML, CSS, and JavaScript assets for mail reading and composition. `Wino.Editor.WebKitGtk` hosts them on Linux. Windows, macOS, iOS and Android read and compose with the native mail renderer instead.
+- [`Wino.Editor.Abstractions`](controls/Wino.Editor.Abstractions) holds the reader and composer contracts. Every application reads and composes mail with the native mail renderer through [`Wino.Mail.Rendering`](src/Wino.Mail.Rendering).
 - [`Wino.Mail.Controls.Playground.WinUI`](controls/Wino.Mail.Controls.Playground.WinUI) is the quick test application for controls before full application integration.
 
 `WinoMail.slnx` holds the Windows solution. The other applications have `WinoMail.MacOS.slnx`, `WinoMail.iOS.slnx`, and `WinoMail.Android.slnx`.
@@ -185,7 +185,7 @@ The database stores mail and calendar metadata. [`MimeFileService`](src/Wino.Ser
 
 [`PreferencesService`](src/Wino.Services/PreferencesService.cs) stores user settings and imported or exported preferences. [`StatePersistenceService`](src/Wino.Mail.WinUI/Services/StatePersistenceService.cs) stores temporary UI state.
 
-On Windows, mail is read, printed and composed with the native mail renderer (`Wino.Tuval`, referenced through [`build/Wino.Tuval.props`](build/Wino.Tuval.props)); the adapters are in [`src/Wino.Mail.WinUI/Rendering`](src/Wino.Mail.WinUI/Rendering). The other applications use a web view over the single asset bundle in [`Wino.Editor.Core`](controls/Wino.Editor.Core). Do not add a second editor asset bundle to an application project.
+Every application reads, prints and composes mail with the native mail renderer (`Wino.Tuval`). Windows references it through [`build/Wino.Tuval.props`](build/Wino.Tuval.props), macOS and iOS through [`build/Wino.Tuval.Apple.props`](build/Wino.Tuval.Apple.props), Android through [`build/Wino.Tuval.Android.props`](build/Wino.Tuval.Android.props) and Linux through [`build/Wino.Tuval.Linux.props`](build/Wino.Tuval.Linux.props). The shared glue is in [`src/Wino.Mail.Rendering`](src/Wino.Mail.Rendering); the Windows adapters are in [`src/Wino.Mail.WinUI/Rendering`](src/Wino.Mail.WinUI/Rendering). Do not add an HTML, CSS or JavaScript editor bundle to an application project.
 
 ## View models and messaging
 

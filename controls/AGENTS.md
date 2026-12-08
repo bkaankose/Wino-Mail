@@ -8,25 +8,23 @@ The directory has six groups. Read the rules for each group you change:
 
 | Group | Projects | Platform guide |
 | --- | --- | --- |
-| Shared contracts and editor engine | `Wino.Mail.Controls.Core`, `Wino.Editor.Abstractions`, `Wino.Editor.Core`, `Wino.Presentation.Core` | All: [Windows](../docs/harness/development-windows.md), [macOS](../docs/harness/development-macos.md), [iOS](../docs/harness/development-ios.md), and [Android](../docs/harness/development-android.md) |
+| Shared contracts | `Wino.Mail.Controls.Core`, `Wino.Editor.Abstractions`, `Wino.Presentation.Core` | All: [Windows](../docs/harness/development-windows.md), [macOS](../docs/harness/development-macos.md), [iOS](../docs/harness/development-ios.md), [Android](../docs/harness/development-android.md), and [Linux](../docs/harness/development-linux.md) |
 | WinUI 3 | `Wino.Mail.Controls.WinUI`, `Wino.Mail.Controls.Playground.WinUI` | [Windows](../docs/harness/development-windows.md) |
 | AppKit | `Wino.Presentation.AppKit`, `Wino.Mail.Controls.AppKit` (macOS) | [macOS](../docs/harness/development-macos.md) |
 | UIKit (iOS and iPadOS) | `Wino.Presentation.UIKit`, `Wino.Mail.Controls.UIKit` | [iOS](../docs/harness/development-ios.md) |
 | Android Views and WebView | `Wino.Presentation.Android`, `Wino.Mail.Controls.Android` | [Android](../docs/harness/development-android.md) |
-| GTK and WebKitGTK (Linux) | `Wino.Presentation.Linux`, `Wino.Mail.Controls.Linux`, `Wino.Editor.WebKitGtk` | [Linux](../docs/harness/development-linux.md) |
+| GTK (Linux) | `Wino.Presentation.Linux`, `Wino.Mail.Controls.Linux` | [Linux](../docs/harness/development-linux.md) |
 
 The projects:
 
 - `Wino.Mail.Controls.Core` contains platform-neutral models, interfaces, projections, and collection logic. Keep this project free of WinUI dependencies so its `net11.0` target remains usable outside Windows UI code.
 - `Wino.Mail.Controls.WinUI` contains reusable WinUI 3 controls. Public controls belong in a matching feature folder and namespace, such as `MailListView/WinoMailListView.cs` in `Wino.Mail.Controls.MailListView`.
 - `Wino.Editor.Abstractions` (`net11.0`, namespace `Wino.Editor`, no references) holds the reader and editor session contracts, the editor command contract and the reader link event arguments that every head implements. It has its own [AGENTS.md](Wino.Editor.Abstractions/AGENTS.md).
-- `Wino.Editor.Core` references `Wino.Editor.Abstractions` and owns the bridge message record, serialization, operation queues, document policies, and the sole embedded HTML, CSS, and JavaScript bundle.
 - `Wino.Presentation.Core` (`net11.0`) holds platform-neutral presentation helpers for the native Apple and Android heads: typed bindings (`Wino.Presentation.Bindings`, including `AnyPropertyBinding`), design tokens (`WinoTokens`, `WinoRgba`), `WinoThemeSurface`, and control rules that need Domain types (`Controls/WinoControlRules.cs`: mode segments, provider glyphs, calendar tile appearance, intelligence header text, contact row rules). It references `Wino.Core.Domain` and `Wino.Mail.Controls.Core` but no UI framework. WinUI does not reference it.
-- Windows, macOS and iOS have no editor project here. They implement the `Wino.Editor.Abstractions` contracts over the native mail renderer through the shared `src/Wino.Mail.Rendering` and do not reference `Wino.Editor.Core`.
+- No head has an editor project here. Windows, macOS, iOS, Android and Linux implement the `Wino.Editor.Abstractions` contracts over the native mail renderer through the shared `src/Wino.Mail.Rendering`.
 - `Wino.Presentation.AppKit` and `Wino.Mail.Controls.AppKit` contain native macOS layout helpers and reusable controls. Verify them in the production Mac head; do not create an AppKit playground.
 - `Wino.Presentation.UIKit` and `Wino.Mail.Controls.UIKit` (`net11.0-ios`, iOS 17.0) are the UIKit twins of the AppKit libraries, with the same member names and feature folders (`MailList`, `Shell`, `Common`, `Settings`, `Calendar`, `Extras`, `ToDo`, `Contacts`, `Intelligence`). `Wino.Presentation.UIKit` provides `WinoLayout`, `WinoIcons`/`WinoIconView` (registers the bundled WinoIcons fonts; use `WinoIcons.TemplateImage` for bars, tabs, and menus), `WinoStyle` with Dynamic Type fonts, `WinoZoneView`, `ThemeBackdropView`, and `WinoBarBackdropView`. Pages own swipe actions and context menus; cells only render. Logic both twins need belongs in `Wino.Mail.Controls.Core` (pure math) or `Wino.Presentation.Core/Controls` (rules that use Domain types). Verify them in the production iOS head; there is no UIKit playground.
 - `Wino.Presentation.Android` and `Wino.Mail.Controls.Android` (`net11.0-android`, minSdk 23) are the Android twins of the UIKit libraries, built from code and XML layouts over AndroidX and Material Components. `Wino.Presentation.Android` provides units, insets, the WinoIcons typeface, colours and tokens (`WinoTokens`, resources under `Resources/values`), zones, and wallpaper and bar backdrops; `Wino.Mail.Controls.Android` provides mail and shell rows, the list adapter, settings cards, calendar surfaces, and contact and task rows. Views that layouts name by Java name (`[Register]`) and nothing references in code must be listed in the library's `ILLink.Descriptors.xml`, or Release trimming removes them. Verify them in the production Android head; the Debug-only `ControlsGallery` activity shows every control in light and dark.
-- `Wino.Editor.WebKitGtk` (`net11.0`, Gir.Core) contains the WebKitGTK 6.0 reader and editor sessions over `Wino.Editor.Core` for the Linux app: an ephemeral network session, the `winoMail` script message handler and the same navigation guard as the WebKit host. The editor session reads clipboard images itself, because WebKitGTK does not hand them to the page. The reader session prunes the web context menu to the stock actions in `AllowedContextActions` (Copy, Copy Link, Copy Image and Select All; the editor keeps WebKit's menu until it sets its own list), and the reader session sets the dark-mode method again after every load. Build it through the Linux head.
 - `Wino.Presentation.Linux` and `Wino.Mail.Controls.Linux` (`net11.0`, Gir.Core) are the GTK 4 and libadwaita twins of the AppKit libraries: binding glue (`GtkBinder`), main-loop scheduling, accessibility (`WinoA11y`), weak events and live objects in the first, controls in the second. Their root namespaces are the project names, and no folder in them is named after a Gir.Core namespace (`Gtk`, `Gio`, `Adw` and the others): a namespace segment of that name hides the Gir.Core namespace. Build them through the Linux head; there is no playground. Each has its own `AGENTS.md`.
 - `Wino.Mail.Controls.Playground.WinUI` is the development and verification app. It must demonstrate every public UI control.
 
@@ -114,13 +112,9 @@ When a public control is added or its important states change, update `Wino.Mail
 
 ## Editor Rules
 
-- `Wino.Editor.Core` is the single source for reader/editor HTML, CSS, and JavaScript of the macOS, iOS, Android and Linux apps. Do not create a second asset bundle in an app. The Windows app uses none of it.
-- Keep web assets embedded through the existing `Editor/**/*` project rule.
-- Preserve the document-ready bridge handshake before invoking rendering or editing commands.
-- Use the source-generated `EditorJsonContext` for every .NET/JavaScript payload. Reflection-based JSON serialization is disabled for trimming and Native AOT compatibility.
-- Keep public bridge models explicitly named and serialization-safe. When changing a command or payload, update its C# contract, JavaScript handler, and playground scenario together.
-- Dispose the web view and bridge resources, detach handlers, and avoid retaining pages or editor controls after navigation.
-- Treat HTML as untrusted input. Preserve navigation interception and do not weaken sanitization or script boundaries.
+- No project here holds reader or editor HTML, CSS or JavaScript. Every head reads and composes with the native mail renderer (`Wino.Tuval`), and HTML handling (sanitizing, link rules, remote content, dark mode) belongs to the renderer repository; see [src/Wino.Mail.Rendering/AGENTS.md](../src/Wino.Mail.Rendering/AGENTS.md).
+- When changing an editor command or contract, update `Wino.Editor.Abstractions`, `src/Wino.Mail.Rendering` and each head's adapter together.
+- Dispose reader and editor sessions, detach handlers, and avoid retaining pages or editor controls after navigation.
 
 ## Playground Rules
 
@@ -139,7 +133,6 @@ Match verification to the change:
 - Core-only logic: build `Wino.Mail.Controls.Core` and its consumers.
 - WinUI control or template: build `Wino.Mail.Controls.WinUI` and the playground, then verify the affected control in the running Debug app with `winapp ui` against the remote lab.
 - Editor contracts (`Wino.Editor.Abstractions`): build the Windows app and check reading and composing in the running Debug app with `winapp ui` against the remote lab; hand off, or run, the builds of the other heads.
-- Editor web assets or bridge (`Wino.Editor.Core`): Windows is not affected; verify through the hosts below.
 - AppKit control: build the Mac head for arm64 and x64, then request manual verification in the Mac app. There is no AppKit playground.
 - UIKit control: build the iOS head for the Simulator, then request manual verification on iPhone and iPad simulators. There is no UIKit playground.
 - Android control or `WebView` session: build the Android head, then request manual verification on the phone and tablet emulators. A new XML-only view also needs a Release build check. There is no Android playground; the Debug `ControlsGallery` activity is a check aid.

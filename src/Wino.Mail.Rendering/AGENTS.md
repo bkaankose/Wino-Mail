@@ -1,6 +1,6 @@
 # Wino.Mail.Rendering
 
-The glue between the native mail renderer (`Wino.Tuval`, a separate repository) and the shared seams of the app. Every head that reads and composes with the renderer uses this one project, so a change here changes each of them. It targets `net11.0` and references the engine through `build/Wino.Tuval.Engine.props`: the `Wino.Tuval` package, or a renderer checkout when `WINO_RENDERER_ROOT` (or `-p:WinoRendererRoot`) names one.
+The glue between the native mail renderer (`Wino.Tuval`, a separate repository) and the shared seams of the app. Every head (Windows, macOS, iOS, Android and Linux) reads and composes through this one project, so a change here changes each of them. It targets `net11.0` and references the engine through `build/Wino.Tuval.Engine.props`: the `Wino.Tuval` package, or a renderer checkout when `WINO_RENDERER_ROOT` (or `-p:WinoRendererRoot`) names one.
 
 ## What is here
 
@@ -29,4 +29,4 @@ dotnet build src/Wino.Mail.Rendering/Wino.Mail.Rendering.csproj -c Debug
 dotnet build src/Wino.Mail.Rendering/Wino.Mail.Rendering.csproj -c Release
 ```
 
-Both with zero warnings; the trim and AOT analyzers are on. Logic runs from a scratch script against the real engine (see "Running backend code without an app" in the [root guidance](../../AGENTS.md)). Then build every head that uses it and report the ones this machine cannot build as pending: Windows ([src/Wino.Mail.WinUI/AGENTS.md](../Wino.Mail.WinUI/AGENTS.md)), and the Apple heads once they are on the renderer.
+Both with zero warnings; the trim and AOT analyzers are on. Logic runs from a scratch script against the real engine (see "Running backend code without an app" in the [root guidance](../../AGENTS.md)). Then build every head and report the ones this machine cannot build as pending: Windows ([src/Wino.Mail.WinUI/AGENTS.md](../Wino.Mail.WinUI/AGENTS.md)), macOS ([src/Wino.Mail.MacOS/AGENTS.md](../Wino.Mail.MacOS/AGENTS.md)), iOS ([src/Wino.Mail.UIKit/AGENTS.md](../Wino.Mail.UIKit/AGENTS.md)), Android ([src/Wino.Mail.Android/AGENTS.md](../Wino.Mail.Android/AGENTS.md)) and Linux ([src/Wino.Mail.Linux/AGENTS.md](../Wino.Mail.Linux/AGENTS.md)).

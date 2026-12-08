@@ -520,13 +520,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Default font", "Font Family" and "Font Size".
   - "Dark mode for messages", with "How messages are darkened": "Adapt colors (recommended)" or "Invert everything".
   - "Hide earlier messages in replies" and "Fold each earlier message separately".
-  - Under "Writing": "Font for new messages", "Reply style", "Composer spellchecker", "Auto-correct", "Spellchecking language", "Suggest contacts when I type @" with "Add contact to" (not on Linux), and "Keep formatting when pasting".
+  - Under "Writing": "Font for new messages", "Reply style", "Composer spellchecker", "Auto-correct", "Spellchecking language", "Suggest contacts when I type @" with "Add contact to", and "Keep formatting when pasting".
   - "Check before sending".
 - **Where:**
   - All platforms: Settings > Mail > Rendering.
-  - Auto-correct is hidden on Linux.
+  - Linux: the page has the sections "Reading", "Smart content", "Writing" and "Related", as on the other platforms; spell checking needs Enchant 2 and a dictionary.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`, `src/Wino.Mail.Linux/Views/Settings/ReadComposePanePage.cs`
 
 ### Mail preferences
 - **What:** These are all on the Mail Preferences page:
@@ -550,7 +550,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Importance".
   - "Request read receipt".
   - "Remind me" if nobody replies (see Follow-up reminder).
-  - @mentions ("People to mention"): Windows and macOS; the Linux composer has none.
+  - @mentions ("People to mention"): Windows, macOS and Linux.
   - Recipient suggestions ("Don't suggest this address").
   - Find and replace.
   - Spell check.

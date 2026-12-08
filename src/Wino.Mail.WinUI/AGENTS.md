@@ -49,7 +49,7 @@ Mail is read, printed and composed with the native mail renderer (`Wino.Tuval`),
 - The engine's `MailView` is created in code and placed into a host element: the reader pages create it themselves, the editor through `EngineMailEditorView`. It is not declared in XAML.
 - Links, remote content and tracking-parameter stripping on Windows are the engine's. `LinkSanitizer` and the HTML string pipeline (`GetMailRenderModel`) serve the other heads.
 - Never bring WebView2 back for reading or composing, and add no fallback reader. WebView2 remains only in `EmbeddedBrowserSignInDialog` and the two policy dialogs, which load web pages.
-- The Windows app must not reference `Wino.Editor.Core`; it references `controls/Wino.Editor.Abstractions` only.
+- The Windows app reads and composes through `src/Wino.Mail.Rendering` and the contracts in `controls/Wino.Editor.Abstractions`; no app has a web editor project.
 - An engine fault is fixed in the renderer repository (zero warnings there), not hidden in this head.
 
 ## How a page consumes a ViewModel

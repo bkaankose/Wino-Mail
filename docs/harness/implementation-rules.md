@@ -36,7 +36,7 @@ src/Wino.Mail.UIKit        Idiom-neutral UIKit infrastructure and pages for iPho
 src/Wino.Mail.UIKit.Phone  Shell and pages for iPhone and iPad
 src/Wino.Mail.iOS          Universal iOS and iPadOS application head
 src/Wino.Mail.Android      Android application head (Views, XML layouts, AndroidX, Material)
-controls                   Shared control contracts and presentation helpers, editor engine, WinUI, AppKit, UIKit, WebKit and Android controls, playground
+controls                   Shared control contracts and presentation helpers, WinUI, AppKit, UIKit, Android and GTK controls, playground
 ```
 
 Mail requests flow from the ViewModel through `WinoRequestCoordinator` (`Wino.Mail.ViewModels`, which asks the user's questions), `WinoRequestDelegator`, `WinoRequestProcessor`, `SynchronizationManager`, the provider synchronizers, change processors, the local SQLite database, and messenger events. The database changes only after the server confirms; [src/Wino.Core/AGENTS.md](../../src/Wino.Core/AGENTS.md) describes the pipeline. Initial synchronization queues identifiers and downloads MIME content on demand.
@@ -110,6 +110,6 @@ The editor extension is a convenience. The pinned command-line result is the for
 - Use generated `Translator` properties. XAML translation bindings use `Mode=OneTime` because `Translator` does not implement `INotifyPropertyChanged`.
 - Treat non-English resource files as externally managed and do not edit them.
 - The main SQLite database and EML files live under `IApplicationConfiguration.ApplicationDataFolderPath`: the package LocalState folder on Windows, the sandbox container's Application Support folder on macOS, and the app container's `Library/Application Support/com.winomail.macos` on iOS, and `NoBackupFilesDir/data` on Android. Resolve them through `MainDatabasePaths` and `MimeFileService.GetMimeMessagePath()`; never build platform paths in shared code. The Windows publisher cache is read only as a legacy migration source.
-- `controls/Wino.Editor.Core` is the only reader/editor HTML, CSS, and JavaScript asset source for the web views of the macOS, iOS, Android and Linux apps; the Windows app uses the native mail renderer instead. Preserve its document-ready bridge and on-demand MIME loading.
+- Every app reads, prints and composes mail with the native mail renderer through `src/Wino.Mail.Rendering`; no app has an HTML, CSS or JavaScript reader or editor bundle. Preserve on-demand MIME loading.
 
 
