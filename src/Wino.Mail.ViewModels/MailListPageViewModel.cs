@@ -2058,9 +2058,13 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         if (item?.MailCopy == null)
             return;
 
-        // A virtual folder over several folders names each row's real folder.
-        item.OutsideViewedFolderName = ActiveFolder is VirtualFolderMenuItem { SpansSeveralFolders: true }
+        // A virtual folder over several folders names each row's real folder, in the account chip of every row.
+        var spansSeveralFolders = ActiveFolder is VirtualFolderMenuItem { SpansSeveralFolders: true };
+        item.VirtualFolderLabel = spansSeveralFolders
             ? MailRowPresentation.FolderLabel(item.MailCopy.AssignedFolder)
+            : string.Empty;
+        item.OutsideViewedFolderName = spansSeveralFolders
+            ? item.VirtualFolderLabel
             : ActiveFolder == null || IsInViewedFolder(item.MailCopy)
                 ? string.Empty
                 : MailRowPresentation.FolderLabel(item.MailCopy.AssignedFolder);

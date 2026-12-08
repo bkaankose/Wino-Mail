@@ -316,7 +316,14 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
         _ => string.Empty
     };
 
-    public string AccountNickname => MailCopy.AssignedAccount?.Name;
+    /// <summary>The real folder of a row in a virtual folder over several folders; the account chip names it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccountNickname))]
+    public partial string VirtualFolderLabel { get; set; } = string.Empty;
+
+    public string AccountNickname => string.IsNullOrEmpty(VirtualFolderLabel)
+        ? MailCopy.AssignedAccount?.Name
+        : $"{MailCopy.AssignedAccount?.Name} · {VirtualFolderLabel}";
     public string AccountColorHex => MailCopy.AssignedAccount?.AccountColorHex;
 
     [ObservableProperty]
