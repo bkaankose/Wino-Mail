@@ -12,13 +12,21 @@ using Wino.Presentation.AppKit;
 namespace Wino.Mail.MacOS.Infrastructure;
 
 /// <summary>
-/// "Icon and colors" of a virtual folder (Windows VirtualFolderAppearanceDialog): a preview row, the account group
-/// icons, and the text and background colours from the folder colour palette, each with its status line and Reset.
-/// A caution appears when both colours are set and read poorly together; saving stays allowed.
+/// "Icon and colors" of a virtual folder (Windows VirtualFolderAppearanceDialog): the account group icons in two rows,
+/// and the text and background colours from the folder colour palette, each with its status line and Reset. Only these
+/// choices scroll; the preview stays in view below them. A caution appears when both colours are set and read poorly
+/// together; saving stays allowed.
 /// </summary>
 public sealed partial class AppKitDialogService
 {
-    private const double AppearanceWidth = 452;
+    // Twelve 40pt icon tiles with 6pt gaps: the 24 icons fit in two rows.
+    private const double AppearanceWidth = 546;
+    private const double AppearanceChoicesMaxHeight = 360;
+
+    private sealed class AppearanceChoicesView : NSView
+    {
+        public override bool IsFlipped => true;
+    }
 
     public async Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
     {
@@ -57,6 +65,8 @@ public sealed partial class AppKitDialogService
         var caution = WinoStyle.Label(Translator.VirtualFolderAppearance_LowContrast, WinoStyle.Caption, WinoStyle.Caution, 0);
         var note = WinoStyle.Label(Translator.VirtualFolderAppearance_FixedColorsNote, WinoStyle.Caption, WinoStyle.SecondaryText, 0);
 
+        Action? resizeChoices = null;
+
         void Refresh()
         {
             var glyph = AccountGroupIcons.GetGlyph(icon);
@@ -75,6 +85,7 @@ public sealed partial class AppKitDialogService
             textReset.Enabled = !string.IsNullOrWhiteSpace(textHex);
             backgroundReset.Enabled = !string.IsNullOrWhiteSpace(backgroundHex);
             caution.Hidden = !IsLowContrast(textHex, backgroundHex);
+            resizeChoices?.Invoke();
         }
 
         foreach (var value in icons)
@@ -102,28 +113,78 @@ public sealed partial class AppKitDialogService
 
         var iconLabel = WinoStyle.Label(Translator.VirtualFolderAppearance_Icon, WinoStyle.BodyStrong, WinoStyle.PrimaryText);
         var stack = WinoLayout.VStack(WinoStyle.Space2,
-            preview, iconLabel, grid,
+            iconLabel, grid,
             Header(Translator.VirtualFolderAppearance_TextColor, textStatus, textReset), textSwatches,
             Header(Translator.VirtualFolderAppearance_BackgroundColor, backgroundStatus, backgroundReset), backgroundSwatches,
             caution, note);
         stack.Alignment = NSLayoutAttribute.Leading;
-        stack.SetCustomSpacing(14, preview);
         stack.SetCustomSpacing(14, grid);
         stack.SetCustomSpacing(14, textSwatches);
         foreach (var view in stack.ArrangedSubviews) view.WidthAnchor.ConstraintEqualTo((nfloat)AppearanceWidth).Active = true;
 
-        var accessory = new NSView(new CGRect(0, 0, AppearanceWidth, 10)) { TranslatesAutoresizingMaskIntoConstraints = true };
-        accessory.AddSubview(stack);
+        // The choices scroll inside a document view sized to their height.
+        var document = new AppearanceChoicesView { TranslatesAutoresizingMaskIntoConstraints = true };
+        document.AddSubview(stack);
         stack.TranslatesAutoresizingMaskIntoConstraints = false;
         NSLayoutConstraint.ActivateConstraints(
         [
-            stack.TopAnchor.ConstraintEqualTo(accessory.TopAnchor),
-            stack.LeadingAnchor.ConstraintEqualTo(accessory.LeadingAnchor)
+            stack.TopAnchor.ConstraintEqualTo(document.TopAnchor),
+            stack.LeadingAnchor.ConstraintEqualTo(document.LeadingAnchor)
         ]);
         grid.SetFrameSize(new CGSize(AppearanceWidth, 100));
         grid.Layout();
+        // The visible height leaves room for the low-contrast caution, so it can appear without hiding the note.
+        var cautionHidden = caution.Hidden;
+        caution.Hidden = false;
         stack.LayoutSubtreeIfNeeded();
-        accessory.SetFrameSize(new CGSize(AppearanceWidth, stack.FittingSize.Height));
+        var visibleHeight = Math.Min((double)stack.FittingSize.Height, AppearanceChoicesMaxHeight);
+        caution.Hidden = cautionHidden;
+        stack.LayoutSubtreeIfNeeded();
+        var choicesHeight = (double)stack.FittingSize.Height;
+        document.Frame = new CGRect(0, 0, AppearanceWidth, choicesHeight);
+        var scroll = new NSScrollView(new CGRect(0, 0, AppearanceWidth, visibleHeight))
+        {
+            DocumentView = document,
+            HasVerticalScroller = choicesHeight > visibleHeight,
+            AutohidesScrollers = true,
+            DrawsBackground = false,
+            BorderType = NSBorderType.NoBorder,
+            TranslatesAutoresizingMaskIntoConstraints = true
+        };
+
+        // The preview row sits under a separator at the bottom and never scrolls.
+        var separator = new NSBox(new CGRect(0, 0, AppearanceWidth, 1)) { BoxType = NSBoxType.NSBoxSeparator };
+        preview.TranslatesAutoresizingMaskIntoConstraints = false;
+        preview.WidthAnchor.ConstraintEqualTo((nfloat)AppearanceWidth).Active = true;
+        preview.LayoutSubtreeIfNeeded();
+        var previewHeight = Math.Max(32, (double)preview.FittingSize.Height);
+        const double gap = 12;
+
+        var totalHeight = visibleHeight + gap + 1 + gap + previewHeight;
+        var accessory = new NSView(new CGRect(0, 0, AppearanceWidth, totalHeight)) { TranslatesAutoresizingMaskIntoConstraints = true };
+        accessory.AddSubview(scroll);
+        accessory.AddSubview(separator);
+        accessory.AddSubview(preview);
+        // Unflipped accessory: the preview at the bottom, the separator above it, the choices on top.
+        NSLayoutConstraint.ActivateConstraints(
+        [
+            preview.LeadingAnchor.ConstraintEqualTo(accessory.LeadingAnchor),
+            preview.BottomAnchor.ConstraintEqualTo(accessory.BottomAnchor),
+            preview.HeightAnchor.ConstraintEqualTo((nfloat)previewHeight)
+        ]);
+        separator.Frame = new CGRect(0, previewHeight + gap, AppearanceWidth, 1);
+        scroll.Frame = new CGRect(0, previewHeight + gap + 1 + gap, AppearanceWidth, visibleHeight);
+        scroll.ContentView.ScrollToPoint(new CGPoint(0, 0));
+        scroll.ReflectScrolledClipView(scroll.ContentView);
+        // The caution comes and goes with the colours: the scrolled document follows the choices' height.
+        resizeChoices = () =>
+        {
+            stack.LayoutSubtreeIfNeeded();
+            var height = (double)stack.FittingSize.Height;
+            if (Math.Abs(height - (double)document.Frame.Height) < 0.5) return;
+            document.SetFrameSize(new CGSize(AppearanceWidth, height));
+            scroll.HasVerticalScroller = height > visibleHeight;
+        };
 
         var response = await AlertAsync(Translator.VirtualFolderAppearance_Title, string.Empty, [Translator.Buttons_Save, Translator.Buttons_Cancel], accessory
 #if DEBUG
