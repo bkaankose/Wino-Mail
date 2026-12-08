@@ -13,16 +13,23 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// A virtual folder (Windows VirtualFolderEditorPage, shared VirtualFolderEditorPageViewModel): Start from (presets, new
-/// folders only), the name, Icon and colors, Sources (accounts, which folders, the Junk/Deleted/Drafts switch), Conditions
+/// A virtual folder (Windows VirtualFolderEditorPage, shared VirtualFolderEditorPageViewModel): Start from (preset tiles in
+/// three columns, two on a narrow iPhone; new folders only), the name, Icon and colors, Accounts (multi-select tiles: "All
+/// accounts", then one per account with its picture, name and address), Sources (which folders, the one-line
+/// Junk/Deleted/Drafts switch), Conditions
 /// (Match and one row per condition, each opening its own page like the mail filter editor), the summary sentence and
 /// Delete. "Which folders match" opens the folders a "Folders named" rule finds now, with the matching rule. Save is the
 /// navigation bar's trailing button.
 /// </summary>
-public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
+public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPageViewModel viewModel, IPictureStorageService pictures,
+    IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<VirtualFolderEditorPageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
 {
     private readonly WinoSettingsGroup _accountsGroup = new(Translator.VirtualFolderEditor_Accounts);
+    private readonly VirtualFolderTileGrid _accountTiles = new(minimumTileWidth: 220, maximumColumns: 4);
+    private readonly List<(VirtualFolderAccountOption? Option, VirtualFolderTile Tile)> _accountChoices = [];
+    // Set while the page writes the account choice to the ViewModel, so the change notifications it causes do not re-apply a half-made choice.
+    private bool _isApplyingAccountSelection;
     private readonly WinoSettingsGroup _pickedGroup = new(Translator.VirtualFolderEditor_ChooseFolders);
     private readonly WinoSettingsGroup _conditionsGroup = new(Translator.VirtualFolderEditor_Conditions);
     private UIView? _matchRow;
@@ -45,12 +52,16 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
         Bind.Bind(vm, nameof(vm.CanSave), s => s.CanSave, canSave => save.Enabled = canSave);
 
         // Start from: the presets fill the form; only a new folder offers them.
-        var presets = AddSection(Translator.VirtualFolderEditor_StartFrom, null,
-            vm.Presets.Select(preset => (UIView)PresetRow(preset)).ToArray());
+        var presetTiles = new VirtualFolderTileGrid(minimumTileWidth: 150, maximumColumns: 3);
+        presetTiles.SetTiles(vm.Presets.Select(PresetTile));
+        WinoAccessibility.Label(presetTiles, Translator.VirtualFolderEditor_StartFrom);
+        var presets = AddSection(Translator.VirtualFolderEditor_StartFrom, null, presetTiles);
         Bind.Visible(presets, vm, nameof(vm.IsNew), s => s.IsNew);
 
         var name = Bind.TextRow(vm, Translator.VirtualFolderEditor_FolderName, nameof(vm.Name), s => s.Name, (s, v) => s.Name = v,
             Translator.VirtualFolderEditor_FolderNamePlaceholder);
+        // The title stays on one line; a long placeholder gives way and truncates.
+        name.Trailing?.SetContentCompressionResistancePriority(250, UILayoutConstraintAxis.Horizontal);
         AddSection(null, null, name);
 
         // Icon and colors: the folder's glyph on its colors, the status as the value, the sheet on a tap.
@@ -71,7 +82,10 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
 
         // Sources: the accounts searched.
         _accountsGroup.Footer = Translator.VirtualFolderEditor_SourcesDescription;
+        _accountsGroup.Add(_accountTiles);
+        WinoAccessibility.Label(_accountTiles, Translator.VirtualFolderEditor_Accounts);
         Add(_accountsGroup);
+        Bind.Bind(vm, nameof(vm.IsAllAccounts), s => s.IsAllAccounts, _ => ApplyAccountSelection());
         Bind.Collection(vm.Accounts, QueueAccountsRebuild);
 
         // Sources: which folders of those accounts.
@@ -80,6 +94,7 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
             nameof(vm.SelectedSourceKind), s => s.SelectedSourceKind, (s, v) => s.SelectedSourceKind = v);
         var match = Bind.TextRow(vm, Translator.VirtualFolderEditor_FolderNameMatchPlaceholder, nameof(vm.FolderNameMatch), s => s.FolderNameMatch,
             (s, v) => s.FolderNameMatch = v, Translator.VirtualFolderEditor_FolderNameMatchPlaceholder);
+        match.Trailing?.SetContentCompressionResistancePriority(250, UILayoutConstraintAxis.Horizontal);
         Bind.Visible(match, vm, nameof(vm.IsNamedFolders), s => s.IsNamedFolders);
         var subfolders = Bind.SwitchRow(vm, Translator.VirtualFolderEditor_IncludeSubfolders, nameof(vm.IncludeSubfolders), s => s.IncludeSubfolders, (s, v) => s.IncludeSubfolders = v);
         Bind.Visible(subfolders, vm, nameof(vm.IsNamedFolders), s => s.IsNamedFolders);
@@ -130,14 +145,10 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
 #endif
     }
 
-    private WinoSettingsRow PresetRow(VirtualFolderPresetOption preset)
-    {
-        var glyph = new WinoIconView(preset.Glyph, 18) { Colorful = false };
-        WinoLayout.Size(glyph, 22, 22);
-        var row = new WinoSettingsRow(preset.Title, glyph) { Subtitle = preset.Description, Activates = true };
-        row.Activated += (_, _) => ViewModel.ApplyPreset(preset);
-        return row;
-    }
+    /// <summary>A preset: its glyph, title and description (Windows preset GridView item).</summary>
+    private VirtualFolderTile PresetTile(VirtualFolderPresetOption preset)
+        => new(VirtualFolderTile.GlyphPicture(preset.Glyph), preset.Title, preset.Description, selectable: false,
+            () => ViewModel.ApplyPreset(preset), stacked: true);
 
     private void QueueAccountsRebuild() => Queue(ref _accountsQueued, () => { _accountsQueued = false; RebuildAccounts(); });
 
@@ -155,23 +166,67 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
         });
     }
 
-    /// <summary>All accounts, then one checkable row per account, dimmed while All accounts is on.</summary>
+    /// <summary>"All accounts", then one tile per account (Windows VirtualFolderAccountChoice).</summary>
     private void RebuildAccounts()
     {
         _accountScope?.Dispose();
         _accountScope = Bindings.Own(new BindingScope());
         var rows = Bind.Child(_accountScope);
-        var vm = ViewModel;
-        _accountsGroup.Clear();
-        _accountsGroup.Add(rows.SwitchRow(vm, Translator.VirtualFolderEditor_AllAccounts, nameof(vm.IsAllAccounts), s => s.IsAllAccounts, (s, v) => s.IsAllAccounts = v));
-        foreach (var account in vm.Accounts.ToList())
+        _accountChoices.Clear();
+        _accountChoices.Add((null, new VirtualFolderTile(VirtualFolderTile.AllAccountsPicture(), Translator.VirtualFolderEditor_AllAccounts, null,
+            selectable: true, () => AccountTileTapped(null))));
+        foreach (var option in ViewModel.Accounts.ToList())
         {
-            var row = new WinoSettingsRow(account.Name) { Subtitle = account.Address, Activates = true };
-            row.Activated += (_, _) => account.IsChecked = !account.IsChecked;
-            rows.Bind(account, nameof(account.IsChecked), s => s.IsChecked, isChecked => row.IsChecked = isChecked);
-            rows.Bind(vm, nameof(vm.IsAllAccounts), s => s.IsAllAccounts, all => row.IsRowEnabled = !all);
-            _accountsGroup.Add(row);
+            var icon = MailAccountIconInfoFactory.Create(option.Account, pictures);
+            var address = option.Address == option.Name ? null : option.Address;
+            _accountChoices.Add((option, new VirtualFolderTile(VirtualFolderTile.AccountPicture(icon), option.Name, address,
+                selectable: true, () => AccountTileTapped(option))));
+            rows.Bind(option, nameof(option.IsChecked), s => s.IsChecked, _ => ApplyAccountSelection());
         }
+        _accountTiles.SetTiles(_accountChoices.Select(choice => (UIView)choice.Tile));
+        ApplyAccountSelection();
+    }
+
+    /// <summary>
+    /// "All accounts" clears the single accounts; an account toggles itself and turns "All accounts" off (Windows
+    /// VirtualFolderEditorPage.AccountsSelectionChanged).
+    /// </summary>
+    private void AccountTileTapped(VirtualFolderAccountOption? option)
+    {
+        if (_isApplyingAccountSelection) return;
+        var vm = ViewModel;
+        _isApplyingAccountSelection = true;
+        try
+        {
+            if (option is null)
+            {
+                vm.IsAllAccounts = true;
+                foreach (var account in vm.Accounts) account.IsChecked = false;
+            }
+            else
+            {
+                // Leaving "All accounts" starts from no account, then adds this one.
+                bool check = vm.IsAllAccounts || !option.IsChecked;
+                if (vm.IsAllAccounts)
+                    foreach (var account in vm.Accounts) account.IsChecked = false;
+                vm.IsAllAccounts = false;
+                option.IsChecked = check;
+            }
+        }
+        finally
+        {
+            _isApplyingAccountSelection = false;
+        }
+        ApplyAccountSelection();
+    }
+
+    /// <summary>Shows the ViewModel's account choice on the tiles: "All accounts" alone, or the checked accounts.</summary>
+    private void ApplyAccountSelection()
+    {
+        if (_isApplyingAccountSelection) return;
+        bool all = ViewModel.IsAllAccounts;
+        foreach (var (option, tile) in _accountChoices)
+            tile.IsSelected = option is null ? all : !all && option.IsChecked;
     }
 
     /// <summary>The picked folders (a swipe or long press removes one), then Choose folders.</summary>
@@ -305,6 +360,13 @@ public sealed class VirtualFolderEditorPageViewController(VirtualFolderEditorPag
             if (option is null) return "no account";
             option.IsChecked = !option.IsChecked;
             return $"{option.Name}={option.IsChecked}";
+        }));
+        // "vf-tile N": a tap on account tile N (0 is All accounts); prints the selected tiles.
+        UIKitDebugBridge.Register("vf-tile", args => OnUI(() =>
+        {
+            if (!int.TryParse(args.FirstOrDefault(), out var index) || index < 0 || index >= _accountChoices.Count) return "tiles: " + _accountChoices.Count;
+            AccountTileTapped(_accountChoices[index].Option);
+            return "selected=[" + string.Join(",", _accountChoices.Where(choice => choice.Tile.IsSelected).Select(choice => choice.Option?.Name ?? "All")) + $"] all={vm.IsAllAccounts}";
         }));
         UIKitDebugBridge.Register("vf-appearance", args => OnUI(() => { Run(vm.ChooseIconAndColorsAsync()); return "opened"; }));
         UIKitDebugBridge.Register("vf-matching", _ => OnUI(() => { Run(ShowMatchingFoldersAsync()); return "opened"; }));
