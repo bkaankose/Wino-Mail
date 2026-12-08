@@ -52,8 +52,6 @@
     <ProjectReference Include="..\Wino.Platform.Linux\Wino.Platform.Linux.csproj" />
     <ProjectReference Include="..\..\controls\Wino.Presentation.Core\Wino.Presentation.Core.csproj" />
     <ProjectReference Include="..\..\controls\Wino.Mail.Controls.Core\Wino.Mail.Controls.Core.csproj" />
-    <ProjectReference Include="..\..\controls\Wino.Editor.Core\Wino.Editor.Core.csproj" />
-    <ProjectReference Include="..\..\controls\Wino.Editor.WebKitGtk\Wino.Editor.WebKitGtk.csproj" />
     <ProjectReference Include="..\..\controls\Wino.Presentation.Linux\Wino.Presentation.Linux.csproj" />
     <ProjectReference Include="..\..\controls\Wino.Mail.Controls.Linux\Wino.Mail.Controls.Linux.csproj" />
   </ItemGroup>

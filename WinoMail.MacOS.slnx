@@ -9,7 +9,6 @@
     <Project Path="controls/Wino.Mail.Controls.AppKit/Wino.Mail.Controls.AppKit.csproj" />
     <Project Path="src/Wino.Mail.Rendering.Apple/Wino.Mail.Rendering.Apple.csproj" />
     <Project Path="controls/Wino.Editor.Abstractions/Wino.Editor.Abstractions.csproj" />
-    <Project Path="controls/Wino.Editor.Core/Wino.Editor.Core.csproj" />
     <Project Path="src/Wino.Mail.ViewModels/Wino.Mail.ViewModels.csproj" />
     <Project Path="src/Wino.Mail.Rendering/Wino.Mail.Rendering.csproj" />
     <Project Path="src/Wino.Core.Domain/Wino.Core.Domain.csproj" />
