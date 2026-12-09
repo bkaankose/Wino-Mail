@@ -12,9 +12,6 @@ internal static partial class LinuxViewModelRegistration
         services.AddSingleton<LinuxEngineSystemSettings>();
         services.AddSingleton<IMailEngineBackendFactory, LinuxMailEngineBackendFactory>();
         services.AddMailRendering();
-#if DEBUG
-        // Wino.Mail.Search is referenced in Debug only; ExperimentalFeatures.LocalIntelligence follows the same configuration.
         Wino.Mail.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
-#endif
     }
 }

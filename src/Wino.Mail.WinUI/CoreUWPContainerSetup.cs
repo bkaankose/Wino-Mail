@@ -35,10 +35,7 @@ public static class CoreUWPContainerSetup
         services.AddSingleton<Wino.Mail.Rendering.IMailEngineBackendFactory, Rendering.WindowsMailEngineBackendFactory>();
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<IHtmlPrintPresenter, Rendering.EngineHtmlPrintPresenter>();
-#if DEBUG
-        // Wino.Mail.Search is referenced in Debug only; ExperimentalFeatures.LocalIntelligence follows the same configuration.
         Wino.Mail.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
-#endif
         // Capture the host UI dispatcher before background initialization resolves it.
         var platformDispatcher = DispatcherQueue.GetForCurrentThread();
         services.AddWindowsPlatformServices(new NativeAppService(
@@ -58,7 +55,7 @@ public static class CoreUWPContainerSetup
             ConfigurableSyncIntervals: true, BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, WidgetsAndLiveTiles: true,
             AttachmentSecurityCheck: true, VoiceControl: true, AppLock: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            VirtualFolderBlockSeparatorItem: true, AdvancedSearch: ExperimentalFeatures.LocalIntelligence, MimeBackfill: ExperimentalFeatures.LocalIntelligence));
+            VirtualFolderBlockSeparatorItem: true, LocalSearch: true));
         // The desktop socket (Wino.PushRelay.Socket): the key is a DPAPI-protected file. ApplicationRuntimeInitialization
         // starts the socket after the relay registration in background startup.
         services.AddSingleton<IPushRelaySocketKeyStore, ProtectedFilePushRelaySocketKeyStore>();

@@ -34,7 +34,7 @@ public static class SettingsPageAvailability
         WinoPage.SharedMailboxesPage => capabilities.SharedMailboxSettings,
         WinoPage.VirtualFoldersPage => capabilities.VirtualFolders,
         WinoPage.VirtualFolderEditorPage => capabilities.VirtualFolders,
-        WinoPage.AdvancedSearchPage => capabilities.AdvancedSearch,
+        WinoPage.SearchSettingsPage => capabilities.LocalSearch,
         _ => IsAvailable(page, capabilities.Smime)
     };
 }

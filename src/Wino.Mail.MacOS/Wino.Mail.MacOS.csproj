@@ -76,7 +76,7 @@
     <ProjectReference Include="../../controls/Wino.Mail.Controls.AppKit/Wino.Mail.Controls.AppKit.csproj" />
     <ProjectReference Include="../Wino.Mail.Rendering/Wino.Mail.Rendering.csproj" />
     <ProjectReference Include="../Wino.Mail.Rendering.Apple/Wino.Mail.Rendering.Apple.csproj" />
-    <ProjectReference Include="../Wino.Mail.Search/Wino.Mail.Search.csproj" Condition="'$(Configuration)' == 'Debug'" />
+    <ProjectReference Include="../Wino.Mail.Search/Wino.Mail.Search.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Serilog.Extensions.Logging" />
   </ItemGroup>

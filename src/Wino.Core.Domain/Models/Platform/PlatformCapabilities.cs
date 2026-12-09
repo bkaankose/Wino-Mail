@@ -38,5 +38,4 @@ public sealed record PlatformCapabilities(
     bool SharedMailboxSettings = false,
     bool VirtualFolders = false,
     bool VirtualFolderBlockSeparatorItem = false,
-    bool AdvancedSearch = false,
-    bool MimeBackfill = false) : IPlatformCapabilities;
+    bool LocalSearch = false) : IPlatformCapabilities;

@@ -450,7 +450,7 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
         if (_mailLoop == null) RestartMailLoop();
         if (_calendarLoop == null) RestartCalendarLoop();
         if (_quotaLoop == null) RestartQuotaLoop();
-        if (_mimeBackfillLoop == null && _mimeBackfill != null && _platformCapabilities.MimeBackfill) RestartMimeBackfillLoop();
+        if (_mimeBackfillLoop == null && _mimeBackfill != null && _platformCapabilities.LocalSearch) RestartMimeBackfillLoop();
     }
 
     // The intervals come from the coordinator: the user's settings on desktop (in timer mode and as the relay

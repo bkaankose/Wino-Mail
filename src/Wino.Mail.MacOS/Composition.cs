@@ -108,10 +108,7 @@ internal static class Composition
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
         services.AddSingleton<IHtmlPrintPresenter, MacEngineHtmlPrintPresenter>();
-#if DEBUG
-        // Wino.Mail.Search is referenced in Debug only; ExperimentalFeatures.LocalIntelligence follows the same configuration.
         Wino.Mail.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
-#endif
         services.AddSingleton<IStartupIntegrationService, MacStartupIntegrationService>();
         services.AddSingleton<ISmimeCertificateService, MacSmimeCertificateService>();
         services.AddSingleton<IAppLockPlatform, UnavailableAppLockPlatform>();
@@ -161,7 +158,7 @@ internal static class Composition
             PointerHover: true, MailListDensity: true, PresentationDetection: true, ConfigurableSyncIntervals: true,
             BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            AdvancedSearch: ExperimentalFeatures.LocalIntelligence, MimeBackfill: ExperimentalFeatures.LocalIntelligence,
+            LocalSearch: true,
 #if WINO_APPSTORE
             AppleAppStore: true
 #else

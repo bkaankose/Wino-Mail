@@ -106,9 +106,9 @@ public interface IPlatformCapabilities
     /// </summary>
     bool VirtualFolderBlockSeparatorItem => false;
 
-    /// <summary>The head offers the experimental local Advanced Search index (its settings page and the search box integration).</summary>
-    bool AdvancedSearch => false;
-
-    /// <summary>The app downloads the MIME of synchronized mail in the background and shows it on the Storage settings page.</summary>
-    bool MimeBackfill => false;
+    /// <summary>
+    /// The head searches the full content of messages: the background MIME download, the local search index, the
+    /// Settings > Mail > Search page and the index results and operators in the search box.
+    /// </summary>
+    bool LocalSearch => false;
 }
