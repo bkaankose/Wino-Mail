@@ -1,0 +1,187 @@
+﻿<abstract:AccessibilityPageAbstract
+    x:Class="Wino.Mail.WinUI.Views.Settings.AccessibilityPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:abstract="using:Wino.Mail.WinUI.Views.Abstract"
+    xmlns:commonData="using:Wino.Mail.ViewModels.Common.Data"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
+    mc:Ignorable="d">
+
+    <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AccessibilityModeCard"
+            Description="{x:Bind ViewModel.ModeDescription, Mode=OneWay}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_Title, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Speaker" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="AccessibilityModeToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsAccessibilityModeEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <TextBlock
+            Margin="0,12,0,4"
+            Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+            Text="{x:Bind domain:Translator.AccessibilityMode_GroupFocus, Mode=OneTime}" />
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AccessibilityStartInListCard"
+            Description="{x:Bind domain:Translator.AccessibilityMode_StartInList_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_StartInList_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsAccessibilityModeEnabled, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="List" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="AccessibilityStartInListToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_StartInList_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsStartInListEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AccessibilityFocusListAfterFolderCard"
+            Description="{x:Bind domain:Translator.AccessibilityMode_FocusListAfterFolder_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_FocusListAfterFolder_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsAccessibilityModeEnabled, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="PanelLeft" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="AccessibilityFocusListAfterFolderToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_FocusListAfterFolder_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsFocusListAfterFolderEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AccessibilityKeepFocusAfterRemovalCard"
+            Description="{x:Bind domain:Translator.AccessibilityMode_KeepFocusAfterRemoval_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_KeepFocusAfterRemoval_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsAccessibilityModeEnabled, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="CursorHover" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="AccessibilityKeepFocusAfterRemovalToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_KeepFocusAfterRemoval_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsKeepFocusAfterRemovalEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <TextBlock
+            Margin="0,12,0,4"
+            Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+            Text="{x:Bind domain:Translator.AccessibilityMode_GroupNavigationKeys, Mode=OneTime}" />
+
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="AccessibilityPaneKeysExpander"
+            Description="{x:Bind domain:Translator.AccessibilityMode_PaneKeys_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_PaneKeys_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsAccessibilityModeEnabled, Mode=OneWay}"
+            IsExpanded="True"
+            ItemsSource="{x:Bind ViewModel.ShortcutRows}">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Keyboard" />
+            </controls:SettingsExpander.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="AccessibilityPaneKeysToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_PaneKeys_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsPaneKeysEnabled, Mode=TwoWay}" />
+            <controls:SettingsExpander.ItemTemplate>
+                <DataTemplate x:DataType="commonData:AccessibilityShortcutRowViewModel">
+                    <controls:SettingsCard
+                        AutomationProperties.Name="{x:Bind AutomationName, Mode=OneWay}"
+                        Description="{x:Bind ScopeText, Mode=OneTime}"
+                        Header="{x:Bind Title, Mode=OneTime}"
+                        IsEnabled="{x:Bind IsActive, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{x:Bind winuiHelpers:XamlHelpers.GetSecondaryTextBrush(IsActive), Mode=OneWay}"
+                                Text="{x:Bind KeyText, Mode=OneWay}" />
+                            <Button
+                                AutomationProperties.Name="{x:Bind ChangeButtonAutomationName, Mode=OneTime}"
+                                Click="ChangeShortcutClicked"
+                                CommandParameter="{x:Bind}"
+                                Content="{x:Bind domain:Translator.AccessibilityMode_ChangeKey, Mode=OneTime}"
+                                Visibility="{x:Bind CanChange, Mode=OneWay}" />
+                        </StackPanel>
+                    </controls:SettingsCard>
+                </DataTemplate>
+            </controls:SettingsExpander.ItemTemplate>
+        </controls:SettingsExpander>
+
+        <TextBlock
+            Margin="0,12,0,4"
+            Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+            Text="{x:Bind domain:Translator.AccessibilityMode_GroupAnnouncements, Mode=OneTime}" />
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AccessibilityAnnounceResultsCard"
+            Description="{x:Bind domain:Translator.AccessibilityMode_AnnounceResults_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_AnnounceResults_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsAccessibilityModeEnabled, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Announcement" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="AccessibilityAnnounceResultsToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_AnnounceResults_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsAnnounceResultsEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <TextBlock
+            Margin="0,12,0,4"
+            Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+            Text="{x:Bind domain:Translator.AccessibilityMode_GroupReadingMail, Mode=OneTime}" />
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AccessibilityArrowKeysCard"
+            Description="{x:Bind domain:Translator.AccessibilityMode_ArrowKeys_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_ArrowKeys_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsAccessibilityModeEnabled, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="ArrowDown" />
+            </controls:SettingsCard.HeaderIcon>
+            <ComboBox
+                MinWidth="220"
+                AutomationProperties.AutomationId="AccessibilityArrowKeysComboBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_ArrowKeys_Title, Mode=OneTime}"
+                ItemsSource="{x:Bind ViewModel.ArrowKeyOptions, Mode=OneTime}"
+                SelectedIndex="{x:Bind ViewModel.SelectedArrowKeyOptionIndex, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AccessibilityEnterOpensTextCard"
+            Description="{x:Bind domain:Translator.AccessibilityMode_EnterOpensText_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_EnterOpensText_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsAccessibilityModeEnabled, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="MarkRead" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="AccessibilityEnterOpensTextToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_EnterOpensText_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsEnterOpensTextEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AccessibilityFewerTabStopsCard"
+            Description="{x:Bind domain:Translator.AccessibilityMode_FewerTabStops_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_FewerTabStops_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.IsAccessibilityModeEnabled, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="TextBulletList" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="AccessibilityFewerTabStopsToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_FewerTabStops_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsFewerTabStopsEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+    </StackPanel>
+</abstract:AccessibilityPageAbstract>

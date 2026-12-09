@@ -85,6 +85,7 @@ public static class NavigationRouteTable
         Settings(WinoPage.AutomaticRepliesPage, typeof(AutomaticRepliesPage)),
         Settings(WinoPage.ImapCalDavSettingsPage, typeof(ImapCalDavSettingsPage)),
         Settings(WinoPage.ExchangeSettingsPage, typeof(ExchangeSettingsPage)),
+        Settings(WinoPage.AccessibilityPage, typeof(AccessibilityPage)),
         Settings(WinoPage.KeyboardShortcutsPage, typeof(KeyboardShortcutsPage)),
         Settings(WinoPage.EmailTemplatesPage, typeof(EmailTemplatesPage)),
         Settings(WinoPage.CreateEmailTemplatePage, typeof(CreateEmailTemplatePage)),

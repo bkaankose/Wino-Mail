@@ -6,7 +6,8 @@ namespace Wino.Mail.Controls.MailListView;
 
 internal sealed partial class WinoMailListViewItemAutomationPeer :
     ListViewItemAutomationPeer,
-    IExpandCollapseProvider
+    IExpandCollapseProvider,
+    IInvokeProvider
 {
     private readonly WinoMailListViewItem _owner;
 
@@ -39,10 +40,26 @@ internal sealed partial class WinoMailListViewItemAutomationPeer :
         }
     }
 
+    public void Invoke()
+    {
+        if (_owner.Row is { } row)
+        {
+            _owner.OwnerList?.TryActivateRow(row);
+        }
+    }
+
     protected override object? GetPatternCore(PatternInterface patternInterface)
     {
         if (patternInterface == PatternInterface.ExpandCollapse &&
             _owner.Row?.IsThreadHead == true)
+        {
+            return this;
+        }
+
+        // Only while "Enter opens the message text" is in effect; otherwise the row keeps the patterns it had.
+        if (patternInterface == PatternInterface.Invoke &&
+            _owner.Row is { IsThreadHead: false } &&
+            _owner.OwnerList?.IsItemActivationEnabled == true)
         {
             return this;
         }
@@ -57,8 +74,16 @@ internal sealed partial class WinoMailListViewItemAutomationPeer :
             return name;
         }
 
-        return _owner.Row is { } row
-            ? _owner.OwnerList?.GetRowAutomationName(row) ?? row.SourceItem.NameSortKey
-            : base.GetNameCore();
+        if (_owner.Row is { } row)
+        {
+            _lastRowName = _owner.OwnerList?.GetRowAutomationName(row) ?? row.SourceItem.NameSortKey;
+            return _lastRowName;
+        }
+
+        // A container that is being recycled or removed has no row; its content would otherwise be read out as the
+        // row's type name, so it keeps the name it last had.
+        return _lastRowName ?? string.Empty;
     }
+
+    private string? _lastRowName;
 }

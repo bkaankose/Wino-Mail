@@ -29,6 +29,7 @@ public static class CoreUWPContainerSetup
         services.AddSingleton<IDispatcher>(provider => provider.GetRequiredService<WinUIDispatcher>());
 
         services.AddSingleton<IWinoWindowManager, WinoWindowManager>();
+        services.AddSingleton<IScreenReaderAnnouncer, Services.WinUIScreenReaderAnnouncer>();
         services.AddSingleton<IWindowsMainWindowHost, WindowsMainWindowHost>();
         // The engine host, its unsubscribe reader (in place of the header reader of the web view heads) and the
         // spell-check languages; this head supplies the Windows backend.
@@ -54,7 +55,7 @@ public static class CoreUWPContainerSetup
             ConfigurableSyncIntervals: true, BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, WidgetsAndLiveTiles: true,
             AttachmentSecurityCheck: true, VoiceControl: true, AppLock: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            VirtualFolderBlockSeparatorItem: true));
+            VirtualFolderBlockSeparatorItem: true, AccessibilityMode: true));
         // The desktop socket (Wino.PushRelay.Socket): the key is a DPAPI-protected file. ApplicationRuntimeInitialization
         // starts the socket after the relay registration in background startup.
         services.AddSingleton<IPushRelaySocketKeyStore, ProtectedFilePushRelaySocketKeyStore>();

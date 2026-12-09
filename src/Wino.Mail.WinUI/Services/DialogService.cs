@@ -620,6 +620,17 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.Result;
     }
 
+    public async Task<bool?> ShowAccessibilityModeOfferAsync()
+    {
+        var dialog = new AccessibilityModeOfferDialog
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        // Not now, Escape and closing the dialog are all an answer; the offer is never shown again.
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
+    }
+
     public async Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName)
     {
         var dialog = new OpenLinkConfirmationDialog(linkText, originalUri, cleanedUri, removedParameterCount, browserName)

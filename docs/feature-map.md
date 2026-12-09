@@ -183,6 +183,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Keyboard shortcuts](feature-guide.md#keyboard-shortcuts-1) | Configurable shortcuts per mode. | yes | yes | no | yes | no | yes |
+| [Accessibility mode](feature-guide.md#accessibility-mode) | Screen reader focus, pane keys and spoken results. | yes | no | no | no | no | no |
 
 ## Troubleshooting
 

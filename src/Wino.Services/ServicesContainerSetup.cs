@@ -99,6 +99,10 @@ public static class ServicesContainerSetup
         services.AddSingleton<IKnownImapProviderCatalogLoader, KnownImapProviderCatalogLoader>();
         services.AddSingleton<IKnownImapProviderCatalog, EmbeddedKnownImapProviderCatalog>();
         services.AddTransient<ISpecialImapProviderConfigResolver, SpecialImapProviderConfigResolver>();
+        services.AddSingleton<Wino.Core.Domain.Models.Accessibility.AccessibilityBehavior>();
+        // Hosts without Accessibility mode keep these; Windows registers its own.
+        services.TryAddSingleton<IScreenReaderDetector, Platform.NoScreenReaderSupport>();
+        services.TryAddSingleton<IScreenReaderAnnouncer, Platform.NoScreenReaderSupport>();
         services.AddSingleton<IKeyboardShortcutService, KeyboardShortcutService>();
         services.AddSingleton<IWinoAccountSessionService, WinoAccountSessionService>();
         services.AddSingleton<IWinoAccountApiClient, WinoAccountApiClient>();

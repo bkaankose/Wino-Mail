@@ -122,6 +122,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(SettingsMenuProvider))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountNotificationSettingsViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AppModeOptionViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.Data.AccessibilityShortcutRowViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Common.Data.AccessibilityShortcutRowViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(WinoAccountBenefitItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(DateGroupHeader))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(SenderGroupHeader))]

@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 
 using System;
 using System.Collections.Generic;
@@ -52,6 +52,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
     private WinoApplicationMode? _activeMode;
     private bool _isPreparedForWindowClose;
     private readonly KeyboardShortcutController _shortcutController;
+    private readonly Microsoft.UI.Xaml.Input.PointerEventHandler _navigationPointerPressedHandler;
 
     // Selection is pushed into the navigation view from code rather than a TwoWay x:Bind.
     // A nested entry can only be selected once its group container is expanded and its own
@@ -82,7 +83,14 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
             () => ViewModel.CurrentMode,
             () => InnerShellFrame.Content as BasePage,
             () => GetFrame(NavigationReferenceFrame.RenderingFrame)?.Content as BasePage,
-            ViewModel.KeyboardShortcutHookForMode);
+            ViewModel.KeyboardShortcutHookForMode,
+            accessibilityHandler: HandleAccessibilityShortcut,
+            accessibility: _accessibility);
+
+        // A click on a navigation item is handled by the item before it reaches the view, so the press that tells a
+        // click from a keyboard or UI Automation choice is read with handled events too.
+        _navigationPointerPressedHandler = NavigationViewPointerPressed;
+        navigationView.AddHandler(PointerPressedEvent, _navigationPointerPressedHandler, true);
         ViewModel.PreferencesService.PreferenceChanged += PreferencesServiceChanged;
         ViewModel.StatePersistenceService.StatePropertyChanged += StatePersistenceServiceChanged;
         ViewModel.PropertyChanged += ShellViewModelPropertyChanged;
@@ -129,6 +137,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         ViewModel.SetCurrentMode(mode);
         ApplyPaneLength();
         _shortcutController.Refresh();
+        RequestListFocusAfterModeNavigation(mode);
 
         if (!ReferenceEquals(provider.Dispatcher, _pageDispatcher))
         {
@@ -152,6 +161,8 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        AttachFallbackFocusHold();
+
         // Establish the pane state before the first mode publishes its menu.
         ApplyRememberedPaneState(navigationView.DisplayMode);
         UpdatePaneLayout(navigationView.DisplayMode, navigationView.IsPaneOpen);
@@ -163,6 +174,8 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
                 IsInitialActivation = true
             });
         }
+
+        OfferAccessibilityModeOnce();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -183,6 +196,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
             return;
 
         _isPreparedForWindowClose = true;
+        DetachFallbackFocusHold();
 
         ViewModel.StatePersistenceService.IsReadingMail = false;
         ViewModel.StatePersistenceService.IsEventDetailsVisible = false;
@@ -198,6 +212,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         ViewModel.StatePersistenceService.StatePropertyChanged -= StatePersistenceServiceChanged;
         ViewModel.PropertyChanged -= ShellViewModelPropertyChanged;
         navigationView.UnregisterPropertyChangedCallback(NavigationView.OpenPaneLengthProperty, _openPaneLengthCallbackToken);
+        navigationView.RemoveHandler(PointerPressedEvent, _navigationPointerPressedHandler);
         _shortcutController.Dispose();
 
         UnregisterRecipients();
@@ -258,6 +273,9 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         var menuItem = (args.InvokedItemContainer as FrameworkElement)?.DataContext as IMenuItem
                        ?? args.InvokedItem as IMenuItem;
 
+        var wasPointerInvoke = _wasNavigationInvokedByPointer;
+        _wasNavigationInvokedByPointer = false;
+
         if (menuItem == null) return;
 
         var invokeTask = ViewModel.InvokeMenuItemAsync(menuItem);
@@ -272,6 +290,8 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         }
 
         await invokeTask;
+
+        FocusListAfterNavigationChoice(menuItem, wasPointerInvoke);
     }
 
     private async void MenuSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -437,7 +457,10 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
     }
 
     private void ShellFrameContentNavigated(object sender, NavigationEventArgs e)
-        => NotifyTitleBarContentChanged();
+    {
+        NotifyTitleBarContentChanged();
+        FocusPendingListAfterNavigation(e.Content);
+    }
 
     /// <summary>
     /// The title bar is shell chrome, so the shell keeps it in step with the state the

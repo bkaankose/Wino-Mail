@@ -105,4 +105,10 @@ public interface IPlatformCapabilities
     /// folders (Windows). The other heads place that separator themselves from the rows they show.
     /// </summary>
     bool VirtualFolderBlockSeparatorItem => false;
+
+    /// <summary>
+    /// The head has the Accessibility settings page and implements its options. Elsewhere every option is off, whatever
+    /// the preferences say.
+    /// </summary>
+    bool AccessibilityMode => false;
 }

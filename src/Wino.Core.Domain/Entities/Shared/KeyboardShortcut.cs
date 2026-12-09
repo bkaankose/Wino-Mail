@@ -45,23 +45,5 @@ public class KeyboardShortcut
     /// <summary>
     /// User-friendly display name for the shortcut.
     /// </summary>
-    public string DisplayName 
-    { 
-        get 
-        {
-            var modifierText = string.Empty;
-            if (ModifierKeys.HasFlag(ModifierKeys.Control))
-                modifierText += "Ctrl+";
-            if (ModifierKeys.HasFlag(ModifierKeys.Alt))
-                modifierText += "Alt+";
-            if (ModifierKeys.HasFlag(ModifierKeys.Shift))
-                modifierText += "Shift+";
-            if (ModifierKeys.HasFlag(ModifierKeys.Windows))
-                modifierText += "Win+";
-            if (ModifierKeys.HasFlag(ModifierKeys.Command))
-                modifierText += "Cmd+";
-
-            return modifierText + Key;
-        }
-    }
+    public string DisplayName => Models.Accessibility.AccessibilityShortcuts.GetDisplayText(Key, ModifierKeys);
 }

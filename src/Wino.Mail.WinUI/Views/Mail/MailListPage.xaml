@@ -1154,6 +1154,7 @@
                                 HoverActionPosition="{x:Bind winuiHelpers:XamlHelpers.GetHoverActionPosition(ViewModel.PreferencesService.HoverActionPosition), Mode=OneWay}"
                                 IsHoverActionsEnabled="{x:Bind ViewModel.PreferencesService.IsHoverActionsEnabled, Mode=OneWay}"
                                 IsTouchMultiSelectMode="{x:Bind ViewModel.IsMultiSelectionModeEnabled, Mode=OneWay}"
+                                ItemActivated="MailListViewItemActivated"
                                 ItemContainerStyleSelector="{StaticResource WinoMailItemContainerStyleSelector}"
                                 ItemTemplateSelector="{StaticResource MailItemTemplateSelector}"
                                 LeftHoverAction="{x:Bind winuiHelpers:XamlHelpers.GetHoverActionKind(ViewModel.PreferencesService.LeftHoverAction), Mode=OneWay}"
@@ -1164,6 +1165,7 @@
                                 RightHoverAction="{x:Bind winuiHelpers:XamlHelpers.GetHoverActionKind(ViewModel.PreferencesService.RightHoverAction), Mode=OneWay}"
                                 SelectAdjacentOnRemoval="{x:Bind ViewModel.PreferencesService.AutoSelectNextItem, Mode=OneWay}"
                                 SelectionMode="Extended"
+                                SelectionRemoved="MailListViewSelectionRemoved"
                                 SelectionSnapshotChanged="MailListViewSelectionSnapshotChanged">
                                 <listview:ThreadedMailListView.ItemsPanel>
                                     <ItemsPanelTemplate>

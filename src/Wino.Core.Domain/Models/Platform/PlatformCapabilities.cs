@@ -37,4 +37,5 @@ public sealed record PlatformCapabilities(
     bool MailFollowUp = false,
     bool SharedMailboxSettings = false,
     bool VirtualFolders = false,
-    bool VirtualFolderBlockSeparatorItem = false) : IPlatformCapabilities;
+    bool VirtualFolderBlockSeparatorItem = false,
+    bool AccessibilityMode = false) : IPlatformCapabilities;

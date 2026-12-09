@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -137,6 +137,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         // Use the AppWindow.Closing event to handle the close request
         AppWindow.Closing += OnAppWindowClosing;
+        AppWindow.Changed += OnAppWindowChanged;
 
         // Register global mouse button listener for back button
         RegisterMouseBackButtonListener();
@@ -238,6 +239,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     #region App lock
 
     public bool IsAppLocked => _isAppLocked;
+
+    private bool _focusListOnNextActivation;
 
     public Task RunWhenUnlockedAsync(Action continuation)
     {
@@ -594,6 +597,21 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         args.Handled = true;
     }
 
+    // A restored window puts focus back on the element that had it after Activated is raised, so the list waits for that.
+    private async void FocusMainListAfterRestore()
+    {
+        await Task.Delay(150);
+        if (MainShellFrame.Content is WinoAppShell restoredShell)
+            restoredShell.FocusMainListForAccessibility();
+    }
+
+    // "Start in the main list" applies when the window comes back from the tray or from minimized, not on Alt+Tab.
+    private void OnAppWindowChanged(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowChangedEventArgs args)
+    {
+        if (!sender.IsVisible || sender.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized })
+            _focusListOnNextActivation = true;
+    }
+
     /// <summary>
     /// Coming to the foreground is a moment where a stalled relay registration or socket deserves another try. The
     /// coordinator decides whether anything is stalled and throttles repeated activations.
@@ -602,6 +620,12 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     {
         if (args.WindowActivationState == Microsoft.UI.Xaml.WindowActivationState.Deactivated)
             return;
+
+        if (_focusListOnNextActivation)
+        {
+            _focusListOnNextActivation = false;
+            _ = RunWhenUnlockedAsync(FocusMainListAfterRestore);
+        }
 
         WinoApplication.Current.Services.GetService<ISyncCoordinator>()?.RequestRelayRetry(Wino.Core.Domain.Enums.RelayRetryTrigger.Foreground);
     }
@@ -1039,6 +1063,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         _allowClose = true;
 
         AppWindow.Closing -= OnAppWindowClosing;
+        AppWindow.Changed -= OnAppWindowChanged;
         StatePersistanceService.StatePropertyChanged -= StatePersistenceServiceChanged;
         PreferencesService.PreferenceChanged -= PreferencesServiceChanged;
         AppLockService.StateChanged -= AppLockServiceStateChanged;
@@ -1279,6 +1304,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         Closed -= OnWindowClosed;
         AppWindow.Closing -= OnAppWindowClosing;
+        AppWindow.Changed -= OnAppWindowChanged;
         if (RelayHealth is not null)
             RelayHealth.Changed -= RelayHealthChanged;
 

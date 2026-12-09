@@ -858,6 +858,7 @@ public partial class WinoMailListView : ListView, IDisposable
         _removalAnchor = CaptureRemovalAnchor();
         _viewportAnchor = CaptureViewportAnchor();
         _focusWasInsideList = _removalAnchor.IsSet && IsFocusInsideList();
+        _focusedRowAnchor = KeepFocusOnRemoval ? CaptureFocusedRowAnchor() : default;
     }
 
     [DynamicWindowsRuntimeCast(typeof(DependencyObject))]
@@ -963,7 +964,7 @@ public partial class WinoMailListView : ListView, IDisposable
     /// </summary>
     private RemovalAnchor CaptureRemovalAnchor()
     {
-        if (!SelectAdjacentOnRemoval || _projection is null || _tokens.Count == 0)
+        if ((!SelectAdjacentOnRemoval && !KeepFocusOnRemoval) || _projection is null || _tokens.Count == 0)
         {
             return default;
         }
@@ -1054,6 +1055,15 @@ public partial class WinoMailListView : ListView, IDisposable
                 ? _projection.FindItem(stableId) is null
                 : token.ThreadKey is not null &&
                   _projection.FindThread(token.ThreadKey) is null);
+
+        if (KeepFocusOnRemoval && dropped > 0 && _tokens.Count == 0 && anchor.IsSet && _projection.RowCount > 0)
+        {
+            _removedSelectionNeighbor =
+                ResolveVisibleRow(anchor.SuccessorId) ??
+                ResolveVisibleRow(anchor.PredecessorId) ??
+                _projection.GetRowAtVisibleIndex(Math.Min(anchor.Index, _projection.RowCount - 1));
+        }
+
         if (dropped == 0 ||
             _tokens.Count > 0 ||
             !anchor.IsSet ||
@@ -1412,6 +1422,7 @@ public partial class WinoMailListView : ListView, IDisposable
             }
 
             var replacedRemovedSelection = ReconcileTokensAfterRemoval();
+            var focusWasInsideListBeforeRemoval = _focusWasInsideList;
 
             _isRestoringSelection = true;
             MailListRow[] desiredRows;
@@ -1453,6 +1464,11 @@ public partial class WinoMailListView : ListView, IDisposable
             }
 
             PublishSelectionSnapshot();
+
+            if (KeepFocusOnRemoval)
+            {
+                KeepFocusAfterRemoval(replacedRemovedSelection && desiredRows.Length > 0 ? desiredRows[0] : null, focusWasInsideListBeforeRemoval);
+            }
         }
         finally
         {

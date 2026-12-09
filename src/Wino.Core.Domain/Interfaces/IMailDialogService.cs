@@ -25,6 +25,12 @@ public interface IMailDialogService : IDialogServiceBase
     /// <summary>Plays the Wino Assistant demo video. Only Windows ships the video; other heads keep this no-op.</summary>
     Task ShowWinoAssistantDemoAsync() => Task.CompletedTask;
 
+    /// <summary>
+    /// Offers to turn Accessibility mode on because a screen reader runs. True for Turn on, false for Not now or a
+    /// dismissal, null when the head has no such dialog (nothing was asked).
+    /// </summary>
+    Task<bool?> ShowAccessibilityModeOfferAsync() => Task.FromResult<bool?>(null);
+
     void ShowReadOnlyCalendarMessage();
 
     /// <summary>

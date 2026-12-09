@@ -1131,6 +1131,8 @@ public sealed partial class ComposePage : ComposePageAbstract,
     [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
     private void ComposerGotFocus(object sender, RoutedEventArgs e)
     {
+        RememberAccessibilityFocus(e.OriginalSource);
+
         // Buttons and menus take the focus for a moment without becoming the place the user types in.
         if (ComposeEditor.HasKeyboardFocus)
             _isEditorLastTextInput = true;

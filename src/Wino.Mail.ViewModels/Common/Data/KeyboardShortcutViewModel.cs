@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Accessibility;
 
 namespace Wino.Mail.ViewModels.Common.Data;
 
@@ -21,28 +22,11 @@ public partial class KeyboardShortcutViewModel : ObservableObject
     public KeyboardShortcutAction Action { get; }
     public DateTime CreatedAt { get; }
 
-    public string DisplayName
-    {
-        get
-        {
-            var modifierText = string.Empty;
-            if (ModifierKeys.HasFlag(ModifierKeys.Control))
-                modifierText += "Ctrl+";
-            if (ModifierKeys.HasFlag(ModifierKeys.Alt))
-                modifierText += "Alt+";
-            if (ModifierKeys.HasFlag(ModifierKeys.Shift))
-                modifierText += "Shift+";
-            if (ModifierKeys.HasFlag(ModifierKeys.Windows))
-                modifierText += "Win+";
-            if (ModifierKeys.HasFlag(ModifierKeys.Command))
-                modifierText += "Cmd+";
-
-            return modifierText + Key;
-        }
-    }
+    public string DisplayName => AccessibilityShortcuts.GetDisplayText(Key, ModifierKeys);
 
     public string ModeDisplayName => Mode switch
     {
+        _ when AccessibilityShortcuts.IsModeIndependent(Action) => Translator.KeyboardShortcuts_ModeAll,
         WinoApplicationMode.Mail => Translator.KeyboardShortcuts_ModeMail,
         WinoApplicationMode.Calendar => Translator.KeyboardShortcuts_ModeCalendar,
         WinoApplicationMode.Contacts => Translator.KeyboardShortcuts_ModeContacts,
@@ -71,6 +55,7 @@ public partial class KeyboardShortcutViewModel : ObservableObject
                 KeyboardShortcutAction.NewContact => Translator.KeyboardShortcuts_ActionNewContact,
                 KeyboardShortcutAction.NewTask => Translator.KeyboardShortcuts_ActionNewTask,
                 KeyboardShortcutAction.CreateTaskFromMail => Translator.MailOperation_CreateTask,
+                _ when AccessibilityShortcuts.IsAccessibilityAction(Action) => AccessibilityShortcutRowViewModel.GetTitle(Action),
                 _ => Action.ToString()
             };
         }

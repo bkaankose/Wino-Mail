@@ -16,6 +16,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.ViewModels.Common;
 using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
@@ -84,6 +85,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     private readonly Dictionary<Guid, MailCopy[]> prunedSiblingsByRemovedId = [];
 
     public MailListStore MailCollection { get; } = new();
+    private readonly AccessibilityAnnouncements _accessibilityAnnouncements;
     private readonly IWinoAccountIntelligenceSnapshotService? _entitlementService;
 
     [ObservableProperty]
@@ -419,8 +421,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IIgnoredThreadService ignoredThreads = null,
                                  ISenderBlockService senderBlocks = null,
                                  IScheduledSendService scheduledSends = null,
-                                 IMailFollowUpService followUps = null) : base(messenger)
+                                 IMailFollowUpService followUps = null,
+                                 AccessibilityAnnouncements accessibilityAnnouncements = null) : base(messenger)
     {
+        _accessibilityAnnouncements = accessibilityAnnouncements;
         _virtualFolderService = virtualFolderService;
         _followUps = followUps;
         _ = _followUps?.InitializeAsync();
@@ -1446,7 +1450,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
     #endregion
 
-    public Task ExecuteMailOperationAsync(MailOperationPreperationRequest package)
+    public Task<WinoRequestDelegationResult> ExecuteMailOperationAsync(MailOperationPreperationRequest package)
         => _requestCoordinator.ExecuteMailOperationAsync(ScopeConversationTargets(package));
 
     private static bool IsFolderScopedConversationOperation(MailOperation operation)
@@ -1553,45 +1557,58 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         if (args.Handled || args.Mode != WinoApplicationMode.Mail)
             return;
 
-        var targetItems = GetShortcutTargetItems().ToList();
+        var targetItems = GetShortcutTargetItems(args).ToList();
 
         switch (args.Action)
         {
             case KeyboardShortcutAction.ToggleReadUnread:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.MarkAsRead, targetItems.Select(x => x.MailCopy), true));
+                var willMarkRead = targetItems.Any(item => !item.MailCopy.IsRead);
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.MarkAsRead, targetItems.Select(x => x.MailCopy), true)),
+                    willMarkRead ? MailOperation.MarkAsRead : MailOperation.MarkAsUnread);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.ToggleFlag:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.SetFlag, targetItems.Select(x => x.MailCopy), true));
+                var willFlag = targetItems.Any(item => !item.MailCopy.IsFlagged);
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.SetFlag, targetItems.Select(x => x.MailCopy), true)),
+                    willFlag ? MailOperation.SetFlag : MailOperation.ClearFlag);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.ToggleArchive:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Archive, targetItems.Select(x => x.MailCopy), true));
+                var willArchive = !IsArchiveSpecialFolder;
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Archive, targetItems.Select(x => x.MailCopy), true)),
+                    willArchive ? MailOperation.Archive : MailOperation.UnArchive);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.Delete:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.SoftDelete, targetItems.Select(x => x.MailCopy)));
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.SoftDelete, targetItems.Select(x => x.MailCopy))),
+                    MailOperation.SoftDelete);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.Move:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Move, targetItems.Select(x => x.MailCopy)));
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Move, targetItems.Select(x => x.MailCopy))),
+                    MailOperation.Move);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.Reply:
-                await CreateDraftForShortcutTargetAsync(DraftCreationReason.Reply);
+                await CreateDraftForShortcutTargetAsync(DraftCreationReason.Reply, targetItems);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.ReplyAll:
-                await CreateDraftForShortcutTargetAsync(DraftCreationReason.ReplyAll);
+                await CreateDraftForShortcutTargetAsync(DraftCreationReason.ReplyAll, targetItems);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.Forward:
-                await CreateDraftForShortcutTargetAsync(DraftCreationReason.Forward);
+                await CreateDraftForShortcutTargetAsync(DraftCreationReason.Forward, targetItems);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.CreateTaskFromMail:
@@ -1602,8 +1619,20 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         }
     }
 
-    private IEnumerable<MailItemViewModel> GetShortcutTargetItems()
+    private IEnumerable<MailItemViewModel> GetShortcutTargetItems(KeyboardShortcutTriggerDetails args)
     {
+        // A row that has keyboard focus outside the selection is what the user is acting on.
+        if (args.FocusedItemIds is { Count: > 0 } focusedIds)
+        {
+            var focusedItems = focusedIds
+                .Select(MailCollection.Find)
+                .Where(item => item != null)
+                .ToList();
+
+            if (focusedItems.Count > 0)
+                return focusedItems;
+        }
+
         if (SelectedItemsCount > 0)
             return SelectedItems;
 
@@ -1613,10 +1642,14 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         return Array.Empty<MailItemViewModel>();
     }
 
-    private async Task CreateDraftForShortcutTargetAsync(DraftCreationReason reason)
+    private Task CreateDraftForShortcutTargetAsync(DraftCreationReason reason, IReadOnlyList<MailItemViewModel> targetItems)
+        => CreateDraftFromMailAsync(targetItems.FirstOrDefault(), reason);
+
+    /// <summary>"Announce results" for a mail action started from the keyboard; nothing when it was cancelled or failed.</summary>
+    private void AnnounceShortcutResult(WinoRequestDelegationResult result, MailOperation operation)
     {
-        var targetMail = GetShortcutTargetItems().FirstOrDefault();
-        await CreateDraftFromMailAsync(targetMail, reason);
+        if (result is { IsSuccess: true, QueuedCount: > 0 })
+            _accessibilityAnnouncements?.Announce(AccessibilityAnnouncements.GetMailOperationResult(operation));
     }
 
     public Task CreateDraftFromMailAsync(MailItemViewModel targetMail, MailOperation operation)

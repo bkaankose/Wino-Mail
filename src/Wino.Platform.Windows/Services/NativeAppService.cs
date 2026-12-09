@@ -49,6 +49,10 @@ public partial class NativeAppService : INativeAppService, IAppMetadataService, 
 
     public ModifierKeys PrimaryCommandModifier => ModifierKeys.Control;
 
+    // WinUI turns caret browsing on with F7 and asks about it in its own dialog; the key never reaches the app.
+    public bool IsReservedByPlatform(string key, ModifierKeys modifierKeys)
+        => modifierKeys == ModifierKeys.None && string.Equals(key?.Trim(), "F7", StringComparison.OrdinalIgnoreCase);
+
     void ITaskCompletionSound.Play() => PlayTaskCompletionSound();
 
     Task<StartupBehaviorResult> IStartupIntegrationService.GetCurrentBehaviorAsync(CancellationToken cancellationToken)

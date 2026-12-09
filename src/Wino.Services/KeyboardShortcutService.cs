@@ -9,6 +9,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
+using Wino.Core.Domain.Models.Accessibility;
 
 namespace Wino.Services;
 
@@ -29,13 +30,28 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
     private IReadOnlyList<KeyboardShortcutSnapshot> _enabledShortcutsSnapshot = Array.Empty<KeyboardShortcutSnapshot>();
     private bool _isInitialized;
     private readonly ModifierKeys _primaryCommandModifier;
+    private readonly AccessibilityBehavior _accessibility;
+    private readonly IShortcutPlatformService _shortcutPlatformService;
 
-    public KeyboardShortcutService(IDatabaseService databaseService, IMessenger messenger, IShortcutPlatformService shortcutPlatformService) : base(databaseService, messenger)
+    public KeyboardShortcutService(
+        IDatabaseService databaseService,
+        IMessenger messenger,
+        IShortcutPlatformService shortcutPlatformService,
+        IPreferencesService preferencesService,
+        AccessibilityBehavior accessibility) : base(databaseService, messenger)
     {
         ArgumentNullException.ThrowIfNull(shortcutPlatformService);
+        ArgumentNullException.ThrowIfNull(preferencesService);
+        ArgumentNullException.ThrowIfNull(accessibility);
         _primaryCommandModifier = shortcutPlatformService.PrimaryCommandModifier;
         if (_primaryCommandModifier is not (ModifierKeys.Control or ModifierKeys.Command))
             throw new ArgumentException("The platform must specify a primary command modifier.", nameof(shortcutPlatformService));
+
+        _accessibility = accessibility;
+        _shortcutPlatformService = shortcutPlatformService;
+
+        // A restore or the settings page can turn the keys on or off at any time.
+        preferencesService.PreferenceChanged += PreferencesServiceChanged;
     }
 
     public event EventHandler KeyboardShortcutsChanged;
@@ -53,6 +69,8 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
                 return;
 
             await RepairAndSeedAsync().ConfigureAwait(false);
+            if (_accessibility.PaneAndItemKeys)
+                await SeedAccessibilityShortcutsCoreAsync().ConfigureAwait(false);
             await RefreshSnapshotCoreAsync().ConfigureAwait(false);
             _isInitialized = true;
         }
@@ -67,8 +85,21 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
     public async Task<IEnumerable<KeyboardShortcut>> GetKeyboardShortcutsAsync()
     {
         await EnsureInitializedAsync().ConfigureAwait(false);
-        return await Connection.QueryAsync<KeyboardShortcut>(
+        var shortcuts = await Connection.QueryAsync<KeyboardShortcut>(
             "SELECT * FROM KeyboardShortcut ORDER BY Mode, Action").ConfigureAwait(false);
+
+        return _accessibility.PaneAndItemKeys
+            ? shortcuts
+            : shortcuts.Where(shortcut => !AccessibilityShortcuts.IsAccessibilityAction(shortcut.Action)).ToList();
+    }
+
+    public async Task<IReadOnlyList<KeyboardShortcut>> GetAccessibilityShortcutsAsync()
+    {
+        await EnsureInitializedAsync().ConfigureAwait(false);
+        var shortcuts = await Connection.QueryAsync<KeyboardShortcut>(
+            "SELECT * FROM KeyboardShortcut ORDER BY Mode, Action").ConfigureAwait(false);
+
+        return shortcuts.Where(shortcut => AccessibilityShortcuts.IsAccessibilityAction(shortcut.Action)).ToList();
     }
 
     public async Task<IEnumerable<KeyboardShortcut>> GetEnabledKeyboardShortcutsAsync()
@@ -92,17 +123,27 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
 
         try
         {
+            var accessibilityKeysInEffect = _accessibility.PaneAndItemKeys;
             await Connection.RunInTransactionAsync(transaction =>
             {
-                var duplicate = transaction.Query<KeyboardShortcut>(
-                        "SELECT * FROM KeyboardShortcut WHERE Mode = ? AND Key = ? COLLATE NOCASE AND ModifierKeys = ? AND Id != ? LIMIT 1",
-                        (int)shortcut.Mode,
+                var sameKey = transaction.Query<KeyboardShortcut>(
+                        "SELECT * FROM KeyboardShortcut WHERE Key = ? COLLATE NOCASE AND ModifierKeys = ? AND Id != ?",
                         shortcut.Key,
                         (int)shortcut.ModifierKeys,
-                        shortcut.Id)
-                    .FirstOrDefault();
+                        shortcut.Id);
 
-                if (duplicate is not null)
+                // A key the user gives another action wins over an Accessibility key that is not in effect: that row
+                // becomes unassigned instead of blocking the save.
+                if (!accessibilityKeysInEffect && !AccessibilityShortcuts.IsAccessibilityAction(shortcut.Action))
+                {
+                    foreach (var hidden in sameKey.Where(item => item.Mode == shortcut.Mode && AccessibilityShortcuts.IsAccessibilityAction(item.Action)).ToList())
+                    {
+                        transaction.Delete<KeyboardShortcut>(hidden.Id);
+                        sameKey.Remove(hidden);
+                    }
+                }
+
+                if (sameKey.Any(item => Conflicts(shortcut.Mode, shortcut.Action, item, accessibilityKeysInEffect)))
                     throw new InvalidOperationException("This key combination is already assigned in the selected mode.");
 
                 var stored = shortcut.Id == Guid.Empty ? null : transaction.Find<KeyboardShortcut>(shortcut.Id);
@@ -190,7 +231,8 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
         WinoApplicationMode mode,
         string key,
         ModifierKeys modifierKeys,
-        Guid? excludeShortcutId = null)
+        Guid? excludeShortcutId = null,
+        KeyboardShortcutAction action = KeyboardShortcutAction.None)
     {
         if (IsReservedShortcut(mode, key, modifierKeys))
             return true;
@@ -198,17 +240,39 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
         await EnsureInitializedAsync().ConfigureAwait(false);
         var normalizedKey = NormalizeKey(key);
         var shortcuts = await Connection.QueryAsync<KeyboardShortcut>(
-            "SELECT * FROM KeyboardShortcut WHERE Mode = ? AND Key = ? COLLATE NOCASE AND ModifierKeys = ?",
-            (int)mode,
+            "SELECT * FROM KeyboardShortcut WHERE Key = ? COLLATE NOCASE AND ModifierKeys = ?",
             normalizedKey,
             (int)modifierKeys).ConfigureAwait(false);
 
-        return shortcuts.Any(shortcut => shortcut.Id != excludeShortcutId);
+        var accessibilityKeysInEffect = _accessibility.PaneAndItemKeys;
+        return shortcuts.Any(shortcut => shortcut.Id != excludeShortcutId &&
+                                         Conflicts(mode, action, shortcut, accessibilityKeysInEffect));
     }
+
+    /// <summary>
+    /// Whether a stored row holds the key a candidate wants. Rows of one mode only meet rows of the same mode, but a pane
+    /// or mode key of Accessibility mode is registered in every mode, so it meets every row. A hidden Accessibility key
+    /// (the keys are not in effect) blocks only another Accessibility key.
+    /// </summary>
+    private static bool Conflicts(WinoApplicationMode candidateMode, KeyboardShortcutAction candidateAction, KeyboardShortcut stored, bool accessibilityKeysInEffect)
+    {
+        if (AccessibilityShortcuts.IsAccessibilityAction(stored.Action) && !accessibilityKeysInEffect &&
+            !AccessibilityShortcuts.IsAccessibilityAction(candidateAction))
+            return false;
+
+        if (AccessibilityShortcuts.IsModeIndependent(candidateAction) || AccessibilityShortcuts.IsModeIndependent(stored.Action))
+            return true;
+
+        var candidateStorageMode = AccessibilityShortcuts.IsAccessibilityAction(candidateAction) ? AccessibilityShortcuts.StorageMode : candidateMode;
+        return stored.Mode == candidateStorageMode;
+    }
+
+    public bool IsReservedByPlatform(string key, ModifierKeys modifierKeys)
+        => _shortcutPlatformService.IsReservedByPlatform(NormalizeKey(key), modifierKeys);
 
     public bool IsReservedShortcut(WinoApplicationMode mode, string key, ModifierKeys modifierKeys)
     {
-        if (modifierKeys.HasFlag(ModifierKeys.Windows))
+        if (modifierKeys.HasFlag(ModifierKeys.Windows) || IsReservedByPlatform(key, modifierKeys))
             return true;
 
         return mode == WinoApplicationMode.Mail &&
@@ -226,6 +290,9 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
 
         if (!IsActionAvailableInMode(shortcut.Mode, shortcut.Action))
             return false;
+
+        if (AccessibilityShortcuts.IsAccessibilityAction(shortcut.Action))
+            return true;
 
         if (shortcut.Action != KeyboardShortcutAction.Send)
             return true;
@@ -257,6 +324,8 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
                 transaction.DeleteAll<KeyboardShortcut>();
                 transaction.InsertAll(defaults, typeof(KeyboardShortcut));
             }).ConfigureAwait(false);
+            if (_accessibility.PaneAndItemKeys)
+                await SeedAccessibilityShortcutsCoreAsync().ConfigureAwait(false);
             await RefreshSnapshotCoreAsync().ConfigureAwait(false);
         }
         finally
@@ -331,12 +400,82 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
         }).ConfigureAwait(false);
     }
 
+    private void PreferencesServiceChanged(object sender, string propertyName)
+    {
+        if (!_isInitialized || !AccessibilityBehavior.IsAccessibilityPreference(propertyName))
+            return;
+
+        _ = ApplyAccessibilityKeysAsync();
+    }
+
+    private async Task ApplyAccessibilityKeysAsync()
+    {
+        try
+        {
+            await _gate.WaitAsync().ConfigureAwait(false);
+
+            try
+            {
+                if (_accessibility.PaneAndItemKeys)
+                    await SeedAccessibilityShortcutsCoreAsync().ConfigureAwait(false);
+
+                await RefreshSnapshotCoreAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
+            KeyboardShortcutsChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Error(exception, "Accessibility mode keys could not be applied.");
+        }
+    }
+
+    /// <summary>
+    /// Adds the default Accessibility mode keys the first time they come into effect. A key the user already uses for
+    /// something else wins: that action stays unassigned. Once any Accessibility row exists nothing is added again, so a
+    /// key the user removed stays removed.
+    /// </summary>
+    private Task SeedAccessibilityShortcutsCoreAsync()
+        => Connection.RunInTransactionAsync(transaction =>
+        {
+            var existing = transaction.Table<KeyboardShortcut>().ToList();
+            if (existing.Any(item => AccessibilityShortcuts.IsAccessibilityAction(item.Action)))
+                return;
+
+            var seeded = new List<KeyboardShortcut>();
+            foreach (var action in AccessibilityShortcuts.Actions)
+            {
+                if (AccessibilityShortcuts.GetDefaultKey(action, _primaryCommandModifier) is not { } defaultKey ||
+                    IsReservedByPlatform(defaultKey.Key, defaultKey.Modifiers))
+                    continue;
+
+                var isTaken = existing.Concat(seeded).Any(item =>
+                    string.Equals(NormalizeKey(item.Key), defaultKey.Key, StringComparison.Ordinal) &&
+                    item.ModifierKeys == defaultKey.Modifiers &&
+                    (AccessibilityShortcuts.IsModeIndependent(action) || item.Mode == AccessibilityShortcuts.StorageMode));
+                if (isTaken)
+                    continue;
+
+                seeded.Add(CreateDefault(AccessibilityShortcuts.StorageMode, defaultKey.Key, defaultKey.Modifiers, action));
+            }
+
+            if (seeded.Count > 0)
+                transaction.InsertAll(seeded, typeof(KeyboardShortcut));
+        });
+
     private async Task RefreshSnapshotCoreAsync()
     {
         var enabled = await Connection.QueryAsync<KeyboardShortcut>(
             "SELECT * FROM KeyboardShortcut WHERE IsEnabled = ? ORDER BY Mode, Action",
             true).ConfigureAwait(false);
+        var accessibilityKeysInEffect = _accessibility.PaneAndItemKeys;
         var immutable = new ReadOnlyCollection<KeyboardShortcutSnapshot>(enabled
+            .Where(shortcut => accessibilityKeysInEffect || !AccessibilityShortcuts.IsAccessibilityAction(shortcut.Action))
+            .Where(shortcut => !IsReservedByPlatform(shortcut.Key, shortcut.ModifierKeys))
             .Select(shortcut => new KeyboardShortcutSnapshot(
                 shortcut.Id,
                 shortcut.Mode,
@@ -356,7 +495,8 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
                 KeyboardShortcutAction.ToggleArchive or KeyboardShortcutAction.Delete or
                 KeyboardShortcutAction.Move or KeyboardShortcutAction.Reply or
                 KeyboardShortcutAction.ReplyAll or KeyboardShortcutAction.Forward or
-                KeyboardShortcutAction.Send or KeyboardShortcutAction.CreateTaskFromMail,
+                KeyboardShortcutAction.Send or KeyboardShortcutAction.CreateTaskFromMail ||
+                AccessibilityShortcuts.IsAccessibilityAction(action),
             WinoApplicationMode.Calendar => action is KeyboardShortcutAction.NewEvent or KeyboardShortcutAction.Delete,
             WinoApplicationMode.Contacts => action is KeyboardShortcutAction.NewContact or KeyboardShortcutAction.Delete,
             WinoApplicationMode.Tasks => action is KeyboardShortcutAction.NewTask or KeyboardShortcutAction.Delete,

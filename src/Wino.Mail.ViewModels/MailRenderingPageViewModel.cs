@@ -193,6 +193,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     public IPlatformCapabilities PlatformCapabilities { get; }
     public Guid? CurrentMailAccountId => initializedMailItemViewModel?.MailCopy.AssignedAccount?.Id;
     public Guid? CurrentMailFileId => initializedMailItemViewModel?.MailCopy.FileId;
+    public Guid? CurrentMailUniqueId => initializedMailItemViewModel?.MailCopy.UniqueId;
 
     /// <summary>
     /// Opens a link from the message in the browser chosen for its account, after removing tracking

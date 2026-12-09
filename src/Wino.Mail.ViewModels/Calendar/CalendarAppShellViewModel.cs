@@ -532,6 +532,7 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
     private void TodayClicked()
     {
         CalendarPage.CancelPendingQuickEvent();
+        CalendarPage.AnnounceNextVisibleRange();
         var today = _dateContextProvider.GetToday();
 
         if (StatePersistenceService.CalendarDisplayType == CalendarDisplayType.WorkWeek)
@@ -564,6 +565,7 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
     private void PreviousDateRange()
     {
         CalendarPage.CancelPendingQuickEvent();
+        CalendarPage.AnnounceNextVisibleRange();
         NavigateRelativePeriod(-1);
     }
 
@@ -571,6 +573,7 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
     private void NextDateRange()
     {
         CalendarPage.CancelPendingQuickEvent();
+        CalendarPage.AnnounceNextVisibleRange();
         NavigateRelativePeriod(1);
     }
 

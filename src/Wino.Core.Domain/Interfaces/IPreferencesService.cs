@@ -698,6 +698,43 @@ public interface IPreferencesService : INotifyPropertyChanged
 
     #endregion
 
+    #region Accessibility
+
+    /// <summary>
+    /// Setting: Accessibility mode (Settings, General, Accessibility). Read only by the settings page and
+    /// <see cref="Models.Accessibility.AccessibilityBehavior"/>; every other consumer reads the effective options there.
+    /// </summary>
+    bool IsAccessibilityModeEnabled { get; set; }
+
+    /// <summary>Setting: focus the main list on launch, on showing the window and on every mode switch.</summary>
+    bool IsAccessibilityStartInListEnabled { get; set; }
+
+    /// <summary>Setting: focus the list after a folder, list or group is chosen with the keyboard or a screen reader.</summary>
+    bool IsAccessibilityFocusListAfterFolderEnabled { get; set; }
+
+    /// <summary>Setting: keep focus next to an item that a delete, archive, move or completion removed.</summary>
+    bool IsAccessibilityKeepFocusAfterRemovalEnabled { get; set; }
+
+    /// <summary>Setting: register the pane, mode and message keys of the Accessibility page.</summary>
+    bool IsAccessibilityPaneKeysEnabled { get; set; }
+
+    /// <summary>Setting: hand action results and empty lists to the screen reader as notifications.</summary>
+    bool IsAccessibilityAnnounceResultsEnabled { get; set; }
+
+    /// <summary>Setting: whether the arrow keys in the message list only move focus or open each message.</summary>
+    MailListArrowKeyBehavior AccessibilityMailListArrowKeyBehavior { get; set; }
+
+    /// <summary>Setting: Enter on a message opens it and moves focus into its text.</summary>
+    bool IsAccessibilityEnterOpensMessageTextEnabled { get; set; }
+
+    /// <summary>Setting: the reading pane's header sections are one Tab stop each, with arrow keys inside.</summary>
+    bool IsAccessibilityFewerReaderTabStopsEnabled { get; set; }
+
+    /// <summary>Whether the user answered the one-time offer to turn Accessibility mode on, shown when a screen reader runs.</summary>
+    bool IsAccessibilityModeOfferAnswered { get; set; }
+
+    #endregion
+
     #region Intelligence
 
     /// <summary>

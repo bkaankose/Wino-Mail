@@ -531,6 +531,11 @@ public static class XamlHelpers
     public static string GetColorFromHex(Color color) => color.ToHex();
     public static Color GetWindowsColorFromHex(string hex) => hex.ToColor();
 
+    // A text block has no disabled state, so text inside a disabled card takes the disabled text color itself.
+    [WinRT.DynamicWindowsRuntimeCast(typeof(Brush))]
+    public static Brush GetSecondaryTextBrush(bool isEnabled)
+        => (Brush)Application.Current.Resources[isEnabled ? "TextFillColorSecondaryBrush" : "TextFillColorDisabledBrush"];
+
     public static SolidColorBrush GetSolidColorBrushFromHex(string? colorHex)
         => string.IsNullOrWhiteSpace(colorHex)
             ? GetDefaultBrushForUnderlyingTheme()

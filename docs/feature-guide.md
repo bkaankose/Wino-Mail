@@ -1189,6 +1189,17 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** A hardware keyboard.
 - **Code:** `src/Wino.Services/KeyboardShortcutService.cs`, `src/Wino.Mail.WinUI/Views/Settings/KeyboardShortcutsPage.xaml`, `src/Wino.Mail.Linux/Infrastructure/LinuxKeymap.cs`
 
+### Accessibility mode
+- **What:** "Accessibility mode" adapts focus, keyboard navigation and announcements for screen readers and keyboard-only use. It is off by default; each option can be turned off separately and changes nothing while the mode is off.
+  - **Focus:** "Start in the main list", "Go to the list after choosing a folder or list", "Stay in place after delete".
+  - **Navigation keys:** "Pane and item keys". Next pane F6, Previous pane Shift+F6, Switch to Mail / Calendar / Contacts / To Do Ctrl+1 to Ctrl+4, Next message Ctrl+period, Previous message Ctrl+comma; "Go to navigation pane", "Go to list" and "Go to open item" are not assigned. Each key is changed with "Change" and also appears in Keyboard Shortcuts. Pane keys work in every mode and while writing a message; in a pop-out window they move between the header and the text.
+  - **Announcements:** "Announce results" speaks the result of actions, empty folders and lists, and the new calendar period.
+  - **Reading mail:** "Arrow keys in the message list" ("Only move focus; Enter opens" or "Open the message"), "Enter opens the message text", "Fewer Tab stops in the reading pane".
+  - When a screen reader is running (Narrator or any reader that sets the system screen reader flag), Wino asks once, at the first window or after the welcome page: "Turn on Accessibility mode?" with "Turn on" and "Not now".
+- **Where:** Windows: Settings > General > Accessibility. Other platforms: not available.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Core.Domain/Models/Accessibility/AccessibilityBehavior.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/AccessibilityPage.xaml`, `src/Wino.Mail.WinUI/Views/WinoAppShell.Accessibility.cs`, `src/Wino.Platform.Windows/Services/WindowsScreenReaderDetector.cs`
+
 ---
 
 ## Troubleshooting

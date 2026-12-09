@@ -61,8 +61,22 @@ public interface IKeyboardShortcutService
     /// <param name="key">The key to check.</param>
     /// <param name="modifierKeys">The modifier keys to check.</param>
     /// <param name="excludeShortcutId">Optional ID to exclude from the check (for updates).</param>
+    /// <param name="action">
+    /// The action the key is for. An Accessibility mode pane or mode key works in every mode, so it is checked against
+    /// every mode.
+    /// </param>
     /// <returns>True if the combination is already used, false otherwise.</returns>
-    Task<bool> IsKeyCombinationInUseAsync(WinoApplicationMode mode, string key, ModifierKeys modifierKeys, Guid? excludeShortcutId = null);
+    Task<bool> IsKeyCombinationInUseAsync(WinoApplicationMode mode, string key, ModifierKeys modifierKeys, Guid? excludeShortcutId = null,
+        KeyboardShortcutAction action = KeyboardShortcutAction.None);
+
+    /// <summary>
+    /// The stored keys of the Accessibility mode actions, whether or not the mode is on. Other lists leave them out
+    /// while "Pane and item keys" is not in effect.
+    /// </summary>
+    Task<IReadOnlyList<KeyboardShortcut>> GetAccessibilityShortcutsAsync();
+
+    /// <summary>The operating system or UI framework takes this key before the app sees it.</summary>
+    bool IsReservedByPlatform(string key, ModifierKeys modifierKeys);
 
     /// <summary>
     /// Checks if a key combination is reserved by built-in app behavior.

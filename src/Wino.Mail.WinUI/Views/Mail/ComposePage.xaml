@@ -274,6 +274,7 @@
         </StackPanel>
 
         <Border
+            x:Name="ComposeHeaderPane"
             Grid.Row="1"
             Background="{ThemeResource WinoContentZoneBackgroud}"
             BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
@@ -1129,6 +1130,7 @@
             </Grid>
         </Border>
         <Border
+            x:Name="ComposeEditorPane"
             Grid.Row="2"
             Background="{ThemeResource ReadingPaneBackgroundColorBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"

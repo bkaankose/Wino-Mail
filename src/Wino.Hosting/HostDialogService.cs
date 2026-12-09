@@ -48,6 +48,8 @@ internal sealed class HostDialogService(HostInteractionLog log, HostDialogAnswer
 
     public Task<byte[]> PickWindowsFileContentAsync(params object[] typeFilters) => DismissAsync(nameof(PickWindowsFileContentAsync), null, Array.Empty<byte>());
 
+    public Task<bool?> ShowAccessibilityModeOfferAsync() => DismissAsync<bool?>(nameof(ShowAccessibilityModeOfferAsync), null, false);
+
     public Task<bool> ShowConfirmationDialogAsync(string question, string title, string confirmationButtonTitle)
         => DismissAsync(nameof(ShowConfirmationDialogAsync), $"{title}: {question}", false);
 
