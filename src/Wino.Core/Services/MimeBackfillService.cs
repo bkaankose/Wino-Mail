@@ -46,10 +46,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     private static readonly TimeSpan OfflineRecheck = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ConnectionFailurePause = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AfterLoopError = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromHours(24);
     private const int FirstBackoffMinutes = 30;
     private const int MaximumBackoffMinutes = 6 * 60;
-    private const int MaximumAttempts = 3;
     private const int PageSize = 50;
     private const int DownloadsPerStateSave = 20;
     private const long MaximumMessageBytes = 25L * 1024 * 1024;
@@ -410,7 +408,17 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             Rearm(run);
 
         if (run.IsCompleted)
-            return null;
+        {
+            if (GetNextRetryUtc(run.State) is not DateTime nextRetry)
+                return null;
+
+            var retryAt = new DateTimeOffset(nextRetry, TimeSpan.Zero);
+
+            if (retryAt > now)
+                return retryAt;
+
+            Rearm(run);
+        }
 
         // Checked before any wait so the status never reports a synchronized account as waiting for its first synchronization.
         if (!await IsInitialSynchronizationCompletedAsync(run, cancellationToken).ConfigureAwait(false))
@@ -498,7 +506,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             if (_throttledLog.ShouldWrite($"message-error:{account.Id}", out var suppressed))
-                _logger.Warning(ex, "Background download skipped a message of account {AccountId} for now ({Suppressed} more in the last 30 minutes).", account.Id, suppressed);
+                _logger.Warning(ex, "Background download deferred a message of account {AccountId} ({Suppressed} more in the last 30 minutes).", account.Id, suppressed);
 
             RecordFailure(run, candidate.FileId, _timeProvider.GetUtcNow().UtcDateTime, "failed");
             Advance(run);
@@ -560,14 +568,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
                 return StepOutcome.Offline;
 
             case MimeDownloadResult.TooLarge:
-                run.State.Skipped[candidate.FileId] = new MimeBackfillSkippedMessage
-                {
-                    Attempts = MaximumAttempts,
-                    LastAttemptUtc = nowUtc,
-                    Reason = "too-large",
-                    IsPermanent = true
-                };
-                run.Remaining = Math.Max(0, run.Remaining - 1);
+                RecordFailure(run, candidate.FileId, nowUtc, "too-large");
                 Advance(run);
                 await SaveStateAsync(run).ConfigureAwait(false);
                 return StepOutcome.Network;
@@ -601,9 +602,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         {
             run.State.Skipped[fileId] = new MimeBackfillSkippedMessage
             {
-                Attempts = MaximumAttempts,
+                Attempts = 1,
                 LastAttemptUtc = _timeProvider.GetUtcNow().UtcDateTime,
-                Reason = "unreadable",
+                Reason = MimeBackfillAccountState.UnreadableReason,
                 IsPermanent = true
             };
             run.Remaining = Math.Max(0, run.Remaining - 1);
@@ -615,9 +616,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     }
 
     /// <summary>
-    /// The first message of the account that is not skipped, in keyset order. Skipped messages stay in the query, so the
-    /// cursor moves past them instead of reading the same page again. A sweep that reaches the end without a message to
-    /// try completes the account.
+    /// The next message of the account in keyset order. Deferred and dropped messages stay in the query, so the cursor
+    /// moves past them instead of reading the same page again. Once a sweep finds nothing else to try, a deferred
+    /// message whose retry time has come is tried; a sweep with neither completes the account.
     /// </summary>
     private async Task<MimeBackfillCandidate?> PeekCandidateAsync(MailAccount account, AccountRun run, CancellationToken cancellationToken)
     {
@@ -629,13 +630,24 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             {
                 var candidate = run.Page[run.PageIndex];
 
-                if (!IsSkipped(run.State, candidate.FileId, nowUtc))
+                if (!run.State.Skipped.TryGetValue(candidate.FileId, out var skip)
+                    || (run.IsServingDeferred && !skip.IsPermanent))
                 {
                     run.SweepHasWork = true;
                     return candidate;
                 }
 
+                if (!skip.IsPermanent && run.DueDeferred == null && IsRetryDue(skip, nowUtc))
+                    run.DueDeferred = candidate;
+
                 run.PageIndex++;
+            }
+
+            if (run.IsServingDeferred)
+            {
+                run.IsServingDeferred = false;
+                run.Page = [];
+                run.PageIndex = 0;
             }
 
             var notBefore = GetNotBeforeUtc(account, run.State);
@@ -649,16 +661,23 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             {
                 var hadWork = run.SweepHasWork;
                 var wasFirstPage = run.Cursor == null;
+                var dueDeferred = run.DueDeferred;
 
                 run.Cursor = null;
                 run.SweepHasWork = false;
+                run.DueDeferred = null;
                 run.Page = [];
                 run.PageIndex = 0;
 
-                if (wasFirstPage || !hadWork)
+                if (hadWork && !wasFirstPage)
+                    continue;
+
+                if (dueDeferred == null)
                     return null;
 
-                continue;
+                run.Page = [dueDeferred];
+                run.IsServingDeferred = true;
+                return dueDeferred;
             }
 
             if (run.Cursor == null && !run.IsStartLogged && run.Remaining > 0)
@@ -690,8 +709,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         if (!run.IsCompletionLogged)
         {
             run.IsCompletionLogged = true;
-            _logger.Information("Background download finished for account {AccountId}: {Downloaded} downloaded, {Skipped} skipped.",
-                account.Id, run.State.Downloaded, run.State.Skipped.Count);
+            _logger.Information("Background download finished for account {AccountId}: {Downloaded} downloaded, {Deferred} waiting for a retry.",
+                account.Id, run.State.Downloaded, run.State.Skipped.Values.Count(skip => !skip.IsPermanent));
         }
 
         await SaveStateAsync(run).ConfigureAwait(false);
@@ -737,14 +756,37 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         return a > b ? a : b;
     }
 
-    private static bool IsSkipped(MimeBackfillAccountState state, Guid fileId, DateTime nowUtc)
-    {
-        if (!state.Skipped.TryGetValue(fileId, out var skip))
-            return false;
+    private static bool IsRetryDue(MimeBackfillSkippedMessage skip, DateTime nowUtc)
+        => (skip.RetryAfterUtc ?? skip.LastAttemptUtc) <= nowUtc;
 
-        return skip.IsPermanent || skip.Attempts >= MaximumAttempts || nowUtc - skip.LastAttemptUtc < RetryAfterFailure;
+    /// <summary>The earliest time a deferred message of the account may be tried again, or null when none waits.</summary>
+    private static DateTime? GetNextRetryUtc(MimeBackfillAccountState state)
+    {
+        DateTime? next = null;
+
+        foreach (var skip in state.Skipped.Values)
+        {
+            if (skip.IsPermanent)
+                continue;
+
+            var retry = skip.RetryAfterUtc ?? skip.LastAttemptUtc;
+
+            if (next == null || retry < next)
+                next = retry;
+        }
+
+        return next;
     }
 
+    /// <summary>1 hour after the first failure, 6 hours after the second, then once a day.</summary>
+    private static TimeSpan GetRetryDelay(int attempts) => attempts switch
+    {
+        <= 1 => TimeSpan.FromHours(1),
+        2 => TimeSpan.FromHours(6),
+        _ => TimeSpan.FromHours(24)
+    };
+
+    /// <summary>Moves the message behind every other message of the account; it is never given up on.</summary>
     private static void RecordFailure(AccountRun run, Guid fileId, DateTime nowUtc, string reason)
     {
         if (!run.State.Skipped.TryGetValue(fileId, out var skip))
@@ -755,11 +797,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
         skip.Attempts++;
         skip.LastAttemptUtc = nowUtc;
+        skip.RetryAfterUtc = nowUtc + GetRetryDelay(skip.Attempts);
         skip.Reason = reason;
-        skip.IsPermanent = skip.Attempts >= MaximumAttempts;
-
-        if (skip.IsPermanent)
-            run.Remaining = Math.Max(0, run.Remaining - 1);
+        skip.IsPermanent = false;
     }
 
     private static void Advance(AccountRun run) => run.PageIndex++;
@@ -774,6 +814,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         run.Page = [];
         run.PageIndex = 0;
         run.SweepHasWork = false;
+        run.DueDeferred = null;
+        run.IsServingDeferred = false;
     }
 
     private static bool IsPaused(AccountRun run, DateTimeOffset now) => run.PausedUntil > now;
@@ -1020,6 +1062,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         public List<MimeBackfillCandidate> Page { get; set; } = [];
         public int PageIndex { get; set; }
         public MimeBackfillCandidate? Cursor { get; set; }
+        public MimeBackfillCandidate? DueDeferred { get; set; }
+        public bool IsServingDeferred { get; set; }
         public bool SweepHasWork { get; set; }
         public bool IsCompleted { get; set; }
         public bool IsRearmRequested { get; set; }

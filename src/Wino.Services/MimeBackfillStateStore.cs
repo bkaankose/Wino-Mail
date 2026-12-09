@@ -98,10 +98,25 @@ public sealed class MimeBackfillStateStore
             await using var stream = File.OpenRead(path);
             var state = await JsonSerializer.DeserializeAsync(stream, MimeBackfillStateJsonContext.Default.MimeBackfillAccountState, cancellationToken).ConfigureAwait(false);
 
-            if (state == null || state.Version != MimeBackfillAccountState.CurrentVersion)
+            if (state == null || state.Version is not (MimeBackfillAccountState.FirstVersion or MimeBackfillAccountState.CurrentVersion))
                 return new MimeBackfillAccountState();
 
             state.Skipped ??= [];
+
+            if (state.Version == MimeBackfillAccountState.FirstVersion)
+            {
+                foreach (var skip in state.Skipped.Values)
+                {
+                    if (skip.Reason == MimeBackfillAccountState.UnreadableReason)
+                        continue;
+
+                    skip.IsPermanent = false;
+                    skip.RetryAfterUtc ??= skip.LastAttemptUtc;
+                }
+
+                state.Version = MimeBackfillAccountState.CurrentVersion;
+            }
+
             return state;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)

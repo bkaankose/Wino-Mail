@@ -7,11 +7,17 @@ namespace Wino.Services.Models.MimeBackfill;
 /// <summary>What the background MIME download remembers about one account between launches.</summary>
 public sealed class MimeBackfillAccountState
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
+
+    /// <summary>Version 1 gave up on a message for good after three failures; its entries are read as deferred.</summary>
+    public const int FirstVersion = 1;
+
+    /// <summary>The only reason that drops a message for good: its stored MIME could not be read.</summary>
+    public const string UnreadableReason = "unreadable";
 
     public int Version { get; set; } = CurrentVersion;
 
-    /// <summary>Messages the download gave up on for now or for good, by file id.</summary>
+    /// <summary>Messages the download deferred after a failure, or dropped because their MIME is unreadable, by file id.</summary>
     public Dictionary<Guid, MimeBackfillSkippedMessage> Skipped { get; set; } = [];
 
     /// <summary>The provider throttled the download; nothing is fetched for the account before this time.</summary>
@@ -34,6 +40,9 @@ public sealed class MimeBackfillSkippedMessage
 
     public string Reason { get; set; } = string.Empty;
 
-    /// <summary>Never tried again, for example a message larger than the download accepts.</summary>
+    /// <summary>Never tried again; only a message whose stored MIME could not be read.</summary>
     public bool IsPermanent { get; set; }
+
+    /// <summary>A deferred message is tried again after this time, once every other message of the account is done.</summary>
+    public DateTime? RetryAfterUtc { get; set; }
 }
