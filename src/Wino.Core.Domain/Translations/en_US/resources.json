@@ -1989,6 +1989,7 @@
   "SettingsStorage_Backfill_Description": "Wino downloads the full content of your synchronized mail in the background, Inbox first. Junk and deleted mail is skipped.",
   "SettingsStorage_Backfill_Downloading": "Downloading: {0} of {1} messages",
   "SettingsStorage_Backfill_Waiting": "Waiting for the first synchronization to finish",
+  "SettingsStorage_Backfill_Starting": "Checking which mail needs to be downloaded",
   "SettingsStorage_Backfill_Paused": "Paused. Downloaded mail stays on this device.",
   "SettingsStorage_Backfill_Completed": "All mail is downloaded",
   "SettingsStorage_Backfill_Pause": "Pause",

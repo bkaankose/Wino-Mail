@@ -84,6 +84,7 @@ public partial class StoragePageViewModel(IMessenger messenger,
         BackfillStatusText = status.State switch
         {
             MimeBackfillState.Running when status.Total > 0 => string.Format(Translator.SettingsStorage_Backfill_Downloading, status.Downloaded.ToString("N0", CultureInfo.CurrentCulture), status.Total.ToString("N0", CultureInfo.CurrentCulture)),
+            MimeBackfillState.Running => Translator.SettingsStorage_Backfill_Starting,
             MimeBackfillState.WaitingForInitialSync => Translator.SettingsStorage_Backfill_Waiting,
             MimeBackfillState.Paused => Translator.SettingsStorage_Backfill_Paused,
             MimeBackfillState.Completed => Translator.SettingsStorage_Backfill_Completed,
