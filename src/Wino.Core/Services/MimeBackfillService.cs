@@ -732,8 +732,13 @@ public sealed class MimeBackfillService : IMimeBackfillService,
                     return candidate;
                 }
 
-                if (!skip.IsPermanent && run.DueDeferred == null && IsRetryDue(skip, nowUtc))
-                    run.DueDeferred = candidate;
+                if (!skip.IsPermanent)
+                {
+                    run.SweepDeferred.Add(candidate.FileId);
+
+                    if (run.DueDeferred == null && IsRetryDue(skip, nowUtc))
+                        run.DueDeferred = candidate;
+                }
 
                 run.PageIndex++;
             }
@@ -748,7 +753,10 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             var notBefore = GetNotBeforeUtc(account, run.State);
 
             if (run.Cursor == null)
+            {
+                run.SweepDeferred.Clear();
                 await CountRemainingAsync(account, run, notBefore, cancellationToken).ConfigureAwait(false);
+            }
 
             var page = await _store.GetCandidatesAsync(account.Id, notBefore, run.Cursor, PageSize, cancellationToken).ConfigureAwait(false);
 
@@ -763,6 +771,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
                 run.DueDeferred = null;
                 run.Page = [];
                 run.PageIndex = 0;
+                ForgetDeferredNotSeen(run);
 
                 if (hadWork && !wasFirstPage)
                     continue;
@@ -849,6 +858,18 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             return a;
 
         return a > b ? a : b;
+    }
+
+    /// <summary>
+    /// After a whole sweep, forgets deferred messages the sweep no longer met: downloaded on demand, deleted, or now
+    /// outside the synchronization range. Otherwise their retry time would wake a finished account again and again.
+    /// </summary>
+    private static void ForgetDeferredNotSeen(AccountRun run)
+    {
+        foreach (var fileId in run.State.Skipped.Where(entry => !entry.Value.IsPermanent && !run.SweepDeferred.Contains(entry.Key)).Select(entry => entry.Key).ToList())
+            run.State.Skipped.Remove(fileId);
+
+        run.SweepDeferred.Clear();
     }
 
     private static bool IsRetryDue(MimeBackfillSkippedMessage skip, DateTime nowUtc)
@@ -1159,6 +1180,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         public MimeBackfillCandidate? Cursor { get; set; }
         public MimeBackfillCandidate? DueDeferred { get; set; }
         public bool IsServingDeferred { get; set; }
+        public HashSet<Guid> SweepDeferred { get; } = [];
         public bool SweepHasWork { get; set; }
         public bool IsCompleted { get; set; }
         public bool IsRearmRequested { get; set; }
