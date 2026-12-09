@@ -108,8 +108,9 @@ public partial class MailListPageViewModel
     /// <summary>
     /// Index mails first in rank order, then the keyword page without them. The cursor and the end state come from
     /// the keyword page, so loading more continues the keyword search and skips the mails already listed.
+    /// The ranked count is how many index mails the view kept (its filters can drop them all).
     /// </summary>
-    private async Task<MailFetchPage> FetchRankedSearchPageAsync(MailListLoadContext context, List<MailCopy> rankedMails)
+    private async Task<(MailFetchPage Page, int RankedCount)> FetchRankedSearchPageAsync(MailListLoadContext context, List<MailCopy> rankedMails)
     {
         var rankedOptions = CreateInitializationOptions(
             context,
@@ -128,7 +129,7 @@ public partial class MailListPageViewModel
 
         var keywordOptions = CreateInitializationOptions(context, context.Query, listed);
         if (SkipsKeywordSearch(context.Query, context.SearchCriteria))
-            return new MailFetchPage(rankedPage.Items, null, false);
+            return (new MailFetchPage(rankedPage.Items, null, false), rankedPage.Items.Count);
 
         var keywordPage = await _mailService
             .FetchMailPageAsync(keywordOptions, cancellationToken: context.CancellationToken)
@@ -138,7 +139,7 @@ public partial class MailListPageViewModel
             .Concat(keywordPage.Items)
             .DistinctBy(mail => mail.UniqueId)
             .ToList();
-        return new MailFetchPage(items, keywordPage.NextCursor, keywordPage.HasMore);
+        return (new MailFetchPage(items, keywordPage.NextCursor, keywordPage.HasMore), rankedPage.Items.Count);
     }
 
     /// <summary>

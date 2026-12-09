@@ -3581,13 +3581,16 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             var rankedMails = isDoingSearch && !isDoingOnlineSearch
                 ? await RunAdvancedSearchAsync(context).ConfigureAwait(false)
                 : null;
-            var isRankedSearch = rankedMails is { Count: > 0 };
+            var isRankedSearch = false;
 
             context.Trace?.Mark(MailListLoadStage.QueryStarted);
             MailFetchPage page;
-            if (isRankedSearch)
+            if (rankedMails is { Count: > 0 })
             {
-                page = await FetchRankedSearchPageAsync(context, rankedMails).ConfigureAwait(false);
+                (page, var rankedCount) = await FetchRankedSearchPageAsync(context, rankedMails).ConfigureAwait(false);
+
+                // When the view's filters keep none of the index mails, the keyword results are listed by date as usual.
+                isRankedSearch = rankedCount > 0;
             }
             else
             {

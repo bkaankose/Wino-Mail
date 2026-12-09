@@ -131,12 +131,22 @@ public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationTok
             return [];
         }
 
-        var best = rows.Min(r => r.Bm25);
+        // bm25 is negative, best most negative. A row without a usable value (NaN, infinite, or no text match at all) gets no
+        // text score, so it never poisons the others; with none usable the order is person tier, then date.
+        var best = 0.0;
+        foreach (var r in rows)
+        {
+            if (double.IsFinite(r.Bm25) && r.Bm25 < best)
+            {
+                best = r.Bm25;
+            }
+        }
+
         var nowSeconds = now.ToUnixTimeSeconds();
         var ranked = new List<SearchCandidate>(rows.Count);
         foreach (var r in rows)
         {
-            var text = best < 0 ? r.Bm25 / best : 0;
+            var text = best < 0 && double.IsFinite(r.Bm25) ? Math.Clamp(r.Bm25 / best, 0, 1) : 0;
             var ageDays = Math.Max(0, nowSeconds - r.Date) / 86400.0;
             var recency = Math.Pow(0.5, ageDays / RecencyHalfLife.TotalDays);
             var score = 3.0 * r.Tier + 2.0 * text + 0.5 * recency;
