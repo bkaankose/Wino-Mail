@@ -89,7 +89,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Meeting invitations in mail](feature-guide.md#meeting-invitations-in-mail) | Answer invitations from the message. | yes | yes | yes | yes | yes | partial |
 | [Create a task or event from a message](feature-guide.md#create-a-task-or-event-from-a-message) | Turn a message into a linked task or event. | yes | yes | yes | yes | yes | yes |
 | [Storage](feature-guide.md#storage) | Scan and delete downloaded message content. | yes | yes | yes | yes | yes | yes |
-| [Background download](feature-guide.md#background-download) | Downloads the full content of synchronized mail in the background. | partial | no | no | no | no | no |
+| [Background download](feature-guide.md#background-download) | Downloads the full content of synchronized mail in the background. | partial | no | no | no | no | partial |
 | [Unread badges](feature-guide.md#unread-badges) | Choose what counts toward the app icon badge. | yes | yes | partial | partial | partial | partial |
 | [Agenda in the title bar](feature-guide.md#agenda-in-the-title-bar) | Next 7 days of events from a title bar button. | yes | yes | no | no | no | yes |
 | [Jump List (Windows)](feature-guide.md#jump-list-windows) | Folders and actions in the taskbar Jump List. | yes | no | no | no | no | no |

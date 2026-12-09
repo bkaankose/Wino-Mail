@@ -137,6 +137,7 @@ public static class LinuxPlatformRegistration
             MailFollowUp: true,
             MailListDensity: true,
             MailTriage: true,
+            MimeBackfill: MimeBackfillBuild,
             NotificationActions: true,
             Notifications: true,
             OAuthLoopbackRedirect: true,
@@ -151,6 +152,13 @@ public static class LinuxPlatformRegistration
             VoiceControl: true));
         return services;
     }
+
+    // The background MIME download is a Debug-only experiment.
+#if DEBUG
+    private const bool MimeBackfillBuild = true;
+#else
+    private const bool MimeBackfillBuild = false;
+#endif
 
     private static TimeSpan SignInTimeout()
     {
