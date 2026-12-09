@@ -416,6 +416,7 @@ docs/design-prototypes/*
 !/docs/design-prototypes/wino-design-guideline.html
 /docs/blog
 /docs/*
+!/docs/advanced-search-decisions.md
 # Track only the platform guides below; other local documents under docs stay ignored.
 !/docs/harness/
 /docs/harness/*
