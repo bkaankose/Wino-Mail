@@ -38,6 +38,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<IAuthenticationTokenMigrationService, AuthenticationTokenMigrationService>();
         services.AddSingleton<IMigrationCoordinator, DatabaseMigrationCoordinator>();
         services.AddSingleton<IDatabaseService, DatabaseService>();
+        services.AddSingleton<IMainDatabaseMailReader, MainDatabaseMailReader>();
 
         services.AddSingleton<IApplicationConfiguration, ApplicationConfiguration>();
         services.AddSingleton<IWinoTelemetryContextProvider, WinoTelemetryContextProvider>();

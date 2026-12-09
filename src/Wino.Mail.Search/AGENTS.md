@@ -1,10 +1,10 @@
 # Wino.Mail.Search agent guidance
 
-Advanced Search: a local full-text index and mail graph built from MIME already on the device. No AI, no embeddings, no server. Experimental; only the Windows and macOS Debug builds register it (`CoreUWPContainerSetup` and the Mac `Composition`, `#if DEBUG`), and the settings page is gated by `IPlatformCapabilities.AdvancedSearch`.
+Advanced Search: a local full-text index and mail graph built from MIME already on the device. No AI, no embeddings, no server. Experimental; only the Windows, macOS and Linux Debug builds reference this project and register it (`CoreUWPContainerSetup`, the Mac `Composition` and `LinuxViewModelRegistration.Mail`, `#if DEBUG`). Their `AdvancedSearch` and `MimeBackfill` capabilities both come from `ExperimentalFeatures.LocalIntelligence` (`Wino.Core.Domain`), which follows the configuration the head builds; the settings page is gated by `IPlatformCapabilities.AdvancedSearch`.
 
 ## Hard stops
 
-- The index lives in its own SQLite file, `WinoAdvancedSearch.db`, next to `WinoMailIntelligence.db`. Never write to the main database. `MainDatabaseReader` opens `Wino210.db` read-only for folders, accounts and mail identity at query time; keep `MainDatabaseReader.MainDatabaseFileName` equal to `DatabaseService.CurrentDatabaseName` when the main database is renamed.
+- The index lives in its own SQLite file, `WinoAdvancedSearch.db`, next to `WinoMailIntelligence.db`. Never write to the main database. Folders, accounts and mail identity are read at query time through `IMainDatabaseMailReader` (`Wino.Core.Domain`, implemented by `MainDatabaseMailReader` in `Wino.Services` on read-only connections); its `DatabasePath` is also the file the search connection attaches. This project never names the main database file.
 - An entry is identified by account id + MIME file id. Nothing from the main database (folder, read state, flags) is copied into the index.
 - Tuval is the only extraction layer: `Wino.Tuval.Extraction` (`MailExtractor.Extract`) through `build/Wino.Tuval.Extraction.props`. Do not parse HTML, MIME structure, JSON-LD or dates here, and do not grow `Wino.Tuval.Mime`. Attachment contents are not indexed.
 - Index only MIME already on disk. `Wino.Mail.Search` never downloads; filling the device with MIME is the job of the backfill downloader in `Wino.Core`, whose saves reach the index through `MimeFileService` like every other save.
@@ -19,11 +19,11 @@ Advanced Search: a local full-text index and mail graph built from MIME already 
 
 | Folder | Holds |
 | --- | --- |
-| `Storage` | `SqliteDb` (raw SQLitePCL, no reflection), `IndexSchema` (FTS5 contentless table `doc_fts` plus graph tables), `SearchIndexStore` (the only writer), `MainDatabaseReader` |
-| `Indexing` | `DocumentBuilder`: one `MailExtract` to one `IndexDocument` (parties, attachments, keys, marker tokens, the trusted sender verification and the automation headers) |
-| `Querying` | `QueryParser` (text to `ParsedQuery` and chips), `IndexSearcher` (SQL, bm25 ranking, person resolution, stem fallback) |
+| `Storage` | `SqliteDb` (raw SQLitePCL, no reflection), `IndexSchema` (FTS5 contentless table `doc_fts` plus graph tables), `SearchIndexStore` (the only writer) |
+| `Indexing` | `DocumentBuilder`: one `MailExtract` to one `IndexDocument` (parties, attachments, keys, marker tokens, the trusted sender verification and the automation headers); `SearchIndexWorker`: the per-account queue drained after sync or a quiet delay (the `MailIntelligenceCoordinator` pattern), the single low-priority worker, deletes, the sweep, backfill newest first, failed extractions, the rebuild of a damaged index and Delete local data |
+| `Querying` | `QueryParser` (text to `ParsedQuery` and chips), `IndexSearcher` (SQL, bm25 ranking, person resolution, stem fallback), `SearchQueryEngine` (the `query_only` search connection, the main database attached for folder scope, search with a timeout and the stored facts) |
 | `Text` | `SearchText` (normalization, word splitting) |
-| `AdvancedSearchService.cs` | `IMailFactsReader`, the switch, the per-account queue drained after sync or a quiet delay (the `MailIntelligenceCoordinator` pattern), the single low-priority worker, deletes, the sweep, backfill newest first, failed extractions, and search with a timeout |
+| `AdvancedSearchService.cs` | The one registered instance behind `IAdvancedSearchService`, `IAdvancedSearchIndexNotifier`, `IMailFactsReader` and `IStartupInitializer`: the switch, the message subscriptions and the wiring of the worker and the query engine. `AdvancedSearchRegistration` keeps the account traits resolver lazy, because the resolver reaches the MIME store, whose notifier is this service |
 
 A format change of the index or of `MailExtractor.Version` changes `SearchIndexStore.Version`; the next open deletes and rebuilds the file. A damaged file is deleted the same way.
 

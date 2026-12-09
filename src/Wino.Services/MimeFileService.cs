@@ -11,7 +11,7 @@ using Serilog;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
-using Wino.Core.Domain.Models.AdvancedSearch;
+using Wino.Core.Domain.Models.MimeStorage;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Services.Extensions;

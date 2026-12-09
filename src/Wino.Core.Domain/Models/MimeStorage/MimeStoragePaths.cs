@@ -3,7 +3,7 @@ using System;
 using System.IO;
 using Wino.Core.Domain.Interfaces;
 
-namespace Wino.Core.Domain.Models.AdvancedSearch;
+namespace Wino.Core.Domain.Models.MimeStorage;
 
 /// <summary>Where the MIME store keeps a message: one folder per account and file id, the message as mail.eml.</summary>
 public static class MimeStoragePaths

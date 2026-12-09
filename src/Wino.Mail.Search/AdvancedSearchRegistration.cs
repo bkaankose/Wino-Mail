@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Interfaces;
 
@@ -12,6 +12,7 @@ public static class AdvancedSearchRegistration
         services.AddSingleton(provider => new AdvancedSearchService(
             provider.GetRequiredService<IApplicationConfiguration>(),
             provider.GetRequiredService<IConfigurationService>(),
+            provider.GetRequiredService<IMainDatabaseMailReader>(),
             provider.GetService<IMessenger>(),
             () => provider.GetService<IAccountTraitsResolver>()));
         services.AddSingleton<IAdvancedSearchService>(provider => provider.GetRequiredService<AdvancedSearchService>());
