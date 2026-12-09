@@ -36,7 +36,6 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
     private int _undoDeletingMailsIntervalInSeconds;
     private int _markAsDelay;
     private int _selectedMarkAsOptionIndex;
-    private string _selectedDefaultSearchMode;
 
     public MailPreferencesPageViewModel(
         IMessenger messenger,
@@ -50,13 +49,6 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
         _accountService = accountService;
         _providerCatalog = providerCatalog;
 
-        SearchModes =
-        [
-            Translator.SettingsAppPreferences_SearchMode_Local,
-            Translator.SettingsAppPreferences_SearchMode_Online
-        ];
-
-        _selectedDefaultSearchMode = SearchModes[(int)PreferencesService.DefaultSearchMode];
         _emailSyncIntervalMinutes = PreferencesService.EmailSyncIntervalMinutes;
         _undoSendingDraftsIntervalInSeconds = PreferencesService.UndoSendingDraftsIntervalInSeconds;
         _undoDeletingMailsIntervalInSeconds = PreferencesService.UndoDeletingMailsIntervalInSeconds;
@@ -66,8 +58,6 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
 
     public IPreferencesService PreferencesService { get; }
 
-    public List<string> SearchModes { get; }
-
     /// <summary>
     /// Accounts and linked inboxes the app can open on launch. Only mailboxes with mail access
     /// qualify, because the startup target is a mail folder.
@@ -76,23 +66,6 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
 
     [ObservableProperty]
     public partial IAccountProviderDetailViewModel StartupAccount { get; set; }
-
-    public string SelectedDefaultSearchMode
-    {
-        get => _selectedDefaultSearchMode;
-        set
-        {
-            if (!SetProperty(ref _selectedDefaultSearchMode, value))
-                return;
-
-            var searchModeIndex = SearchModes.IndexOf(value);
-
-            if (searchModeIndex >= 0)
-            {
-                PreferencesService.DefaultSearchMode = (SearchMode)searchModeIndex;
-            }
-        }
-    }
 
     public int EmailSyncIntervalMinutes
     {

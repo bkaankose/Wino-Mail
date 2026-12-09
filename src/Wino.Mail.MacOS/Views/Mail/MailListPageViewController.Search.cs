@@ -28,7 +28,7 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
             FiltersTitle = Translator.SearchBar_Filters
         };
         _scopeBar.SetScopes([Translator.SearchBar_CurrentFolder, Translator.SearchBar_ScopeSubfolders, Translator.SearchBar_AllFolders], 0);
-        _scopeBar.IsOnline = IsDefaultSearchOnline;
+        _scopeBar.IsOnline = false;
         _scopeBar.ReachChanged += (_, _) => Observe(RerunSearchAsync());
         _scopeBar.ScopeChanged += (_, index) =>
         {
@@ -79,9 +79,6 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
         }
         _navigation.Shell?.ShowSearchText(text);
     }
-
-    /// <summary>Where a new search starts (Windows ApplyDefaultSearchMode); changing the reach during a search still wins.</summary>
-    private bool IsDefaultSearchOnline => _preferences.DefaultSearchMode == SearchMode.Online;
 
     private bool IsSearchActive => !string.IsNullOrWhiteSpace(_searchText) || ViewModel.IsInSearchMode || ViewModel.ActiveSearchFilterCount > 0;
 
@@ -169,7 +166,7 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
     {
         _searchText = string.Empty;
         await ViewModel.ClearSearchAsync();
-        OnUI(() => { _scopeBar.IsOnline = IsDefaultSearchOnline; UpdateScopeBar(); });
+        OnUI(() => { _scopeBar.IsOnline = false; UpdateScopeBar(); });
     }
 
     private Task RerunSearchAsync() => RunSearchOrCloseAsync(_searchText);

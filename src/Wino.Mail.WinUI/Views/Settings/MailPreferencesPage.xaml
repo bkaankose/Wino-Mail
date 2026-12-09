@@ -48,20 +48,6 @@
                 Value="{x:Bind ViewModel.EmailSyncIntervalMinutes, Mode=TwoWay}" />
         </controls:SettingsCard>
 
-        <controls:SettingsCard
-            AutomationProperties.AutomationId="MailPreferencesDefaultSearchModeCard"
-            Description="{x:Bind domain:Translator.SettingsAppPreferences_SearchMode_Description}"
-            Header="{x:Bind domain:Translator.SettingsAppPreferences_SearchMode_Title}">
-            <controls:SettingsCard.HeaderIcon>
-                <coreControls:WinoFontIcon Icon="Find" />
-            </controls:SettingsCard.HeaderIcon>
-            <ComboBox
-                MinWidth="180"
-                AutomationProperties.AutomationId="MailPreferencesDefaultSearchModeComboBox"
-                ItemsSource="{x:Bind ViewModel.SearchModes}"
-                SelectedItem="{x:Bind ViewModel.SelectedDefaultSearchMode, Mode=TwoWay}" />
-        </controls:SettingsCard>
-
         <controls:SettingsExpander
             AutomationProperties.AutomationId="MailPreferencesUndoActionsExpander"
             Description="{x:Bind domain:Translator.SettingsAppPreferences_UndoActions_Description}"

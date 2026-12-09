@@ -295,12 +295,6 @@ public interface IPreferencesService : INotifyPropertyChanged
     TimeFormatPreference MailTimeFormatPreference { get; set; }
 
     /// <summary>
-    /// Setting: Defines the user's preference of default search mode in mail list.
-    /// Local search will still offer online search at the end of local search results.
-    /// </summary>
-    SearchMode DefaultSearchMode { get; set; }
-
-    /// <summary>
     /// Setting: Interval in minutes for background email synchronization.
     /// </summary>
     int EmailSyncIntervalMinutes { get; set; }

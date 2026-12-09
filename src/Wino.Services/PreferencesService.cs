@@ -663,16 +663,6 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(DiagnosticId), value);
     }
 
-    public SearchMode DefaultSearchMode
-    {
-        get
-        {
-            var stored = _configurationService.Get(nameof(DefaultSearchMode), nameof(SearchMode.Local));
-            return SearchModePreference.Parse(stored);
-        }
-        set => SetPropertyAndSave(nameof(DefaultSearchMode), value);
-    }
-
     public DayOfWeek FirstDayOfWeek
     {
         get => _configurationService.Get(nameof(FirstDayOfWeek), DayOfWeek.Monday);

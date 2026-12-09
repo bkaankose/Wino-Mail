@@ -886,25 +886,12 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
                 ? null
                 : SearchHistoryService.GetHistory(_activeTitleBarSearchHost.SearchMode);
             if (resetReach && _activeTitleBarSearchHost is IMailTitleBarSearchHost)
-                ApplyDefaultSearchMode();
+                TitleBarSearchBox.SearchReach = SearchBarReach.DownloadedOnly;
         }
         finally
         {
             _isSynchronizingTitleBarSearch = false;
         }
-    }
-
-    /// <summary>
-    /// Seeds the search bar from the user's default search mode. This only decides where a search
-    /// starts; changing the reach toggle during a search still wins.
-    /// </summary>
-    private void ApplyDefaultSearchMode()
-    {
-        var defaultSearchMode = PreferencesService.DefaultSearchMode;
-
-        TitleBarSearchBox.SearchReach = defaultSearchMode == SearchMode.Online
-            ? SearchBarReach.IncludeServer
-            : SearchBarReach.DownloadedOnly;
     }
 
     private async void TitleBarSearchTextChanged(object? sender, SearchBarTextChangedEventArgs args)

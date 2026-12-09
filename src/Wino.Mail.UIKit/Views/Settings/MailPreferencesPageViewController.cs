@@ -9,7 +9,7 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// Mail preferences (design/pages.js "mail-prefs"): startup mailbox and default search, undo, reading and deleting. A wait
+/// Mail preferences (design/pages.js "mail-prefs"): startup mailbox, undo, reading and deleting. A wait
 /// or a delay appears under its switch or menu while that is on; the sync interval stays hidden on mobile.
 /// </summary>
 public sealed class MailPreferencesPageViewController(MailPreferencesPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
@@ -20,13 +20,10 @@ public sealed class MailPreferencesPageViewController(MailPreferencesPageViewMod
         var vm = ViewModel;
         var p = vm.PreferencesService;
 
-        AddSection(Translator.Mobile_MailPreferences_StartupSearch, Translator.Mobile_MailPreferences_StartupFooter,
+        AddSection(null, null,
             Bind.ChoiceRow<MailPreferencesPageViewModel, IAccountProviderDetailViewModel>(vm, Translator.Mobile_MailPreferences_OpenAtStartup,
                 s => s.StartupAccounts.ToList(), item => item.StartupEntityTitle,
-                nameof(vm.StartupAccount), s => s.StartupAccount, (s, v) => s.StartupAccount = v, itemsProperty: nameof(vm.StartupAccounts)),
-            Bind.ChoiceRow<MailPreferencesPageViewModel, string>(vm, Translator.Mobile_MailPreferences_DefaultSearch,
-                s => s.SearchModes.ToList(), item => item,
-                nameof(vm.SelectedDefaultSearchMode), s => s.SelectedDefaultSearchMode, (s, v) => s.SelectedDefaultSearchMode = v));
+                nameof(vm.StartupAccount), s => s.StartupAccount, (s, v) => s.StartupAccount = v, itemsProperty: nameof(vm.StartupAccounts)));
 
         var undoSend = Bind.SwitchRow(p, Translator.Mobile_MailPreferences_UndoSend, nameof(p.IsUndoSendingDraftsEnabled),
             s => s.IsUndoSendingDraftsEnabled, (s, v) => s.IsUndoSendingDraftsEnabled = v);

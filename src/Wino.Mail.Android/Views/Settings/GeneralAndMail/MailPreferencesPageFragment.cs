@@ -6,7 +6,7 @@ using Wino.Mail.ViewModels;
 namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 
 /// <summary>
-/// Mail preferences: startup mailbox, sync interval, search mode, undo, mark as read and mail behaviour (Windows
+/// Mail preferences: startup mailbox, sync interval, undo, mark as read and mail behaviour (Windows
 /// MailPreferencesPage, iOS MailPreferencesPageViewController). Dropdowns and steppers sit under the card text on a phone.
 /// </summary>
 public sealed class MailPreferencesPageFragment : SettingsPageFragment<MailPreferencesPageViewModel>
@@ -21,12 +21,7 @@ public sealed class MailPreferencesPageFragment : SettingsPageFragment<MailPrefe
             nameof(vm.StartupAccount), s => s.StartupAccount, (s, v) => s.StartupAccount = v,
             itemsCollection: vm.StartupAccounts);
 
-        var startupGroup = AddGroup(Translator.Mobile_MailPreferences_StartupSearch,
-            StackedCard(Translator.Mobile_MailPreferences_OpenAtStartup, null, WinoIconGlyph.Home, startup),
-            StackedCard(Translator.Mobile_MailPreferences_DefaultSearch, null, WinoIconGlyph.Find,
-                Bind.PopUp<MailPreferencesPageViewModel, string>(vm, s => s.SearchModes, item => item,
-                    nameof(vm.SelectedDefaultSearchMode), s => s.SelectedDefaultSearchMode, (s, v) => s.SelectedDefaultSearchMode = v)));
-        startupGroup.Footer = Translator.Mobile_MailPreferences_StartupFooter;
+        AddGroup(null, StackedCard(Translator.Mobile_MailPreferences_OpenAtStartup, null, WinoIconGlyph.Home, startup));
 
         // Undo: each switch opens its wait, shown only while the switch is on.
         var undoSend = Bind.Switch(p, nameof(p.IsUndoSendingDraftsEnabled), s => s.IsUndoSendingDraftsEnabled, (s, v) => s.IsUndoSendingDraftsEnabled = v, Translator.Mobile_MailPreferences_UndoSend);

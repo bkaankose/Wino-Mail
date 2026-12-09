@@ -8,7 +8,7 @@ using Wino.Mail.ViewModels;
 
 namespace Wino.Mail.Linux.Views.Settings;
 
-/// <summary>Mail preferences: startup mailbox, sync interval, search mode, undo, mark as read and mail behaviour (Windows MailPreferencesPage).</summary>
+/// <summary>Mail preferences: startup mailbox, sync interval, undo, mark as read and mail behaviour (Windows MailPreferencesPage).</summary>
 internal sealed class MailPreferencesPage(MailPreferencesPageViewModel viewModel, WinoViewServices services)
     : SettingsPageView<MailPreferencesPageViewModel>(viewModel, services)
 {
@@ -25,10 +25,7 @@ internal sealed class MailPreferencesPage(MailPreferencesPageViewModel viewModel
             vm.IsSyncIntervalAvailable
                 ? Settings.Number(vm, Translator.SettingsAppPreferences_EmailSyncInterval_Title, Translator.SettingsAppPreferences_EmailSyncInterval_Description, WinoIconGlyph.Sync,
                     nameof(vm.EmailSyncIntervalMinutes), static s => s.EmailSyncIntervalMinutes, static (s, v) => s.EmailSyncIntervalMinutes = v, 1, 1440)
-                : null,
-            Settings.Choice<MailPreferencesPageViewModel, string>(vm, Translator.SettingsAppPreferences_SearchMode_Title, Translator.SettingsAppPreferences_SearchMode_Description, WinoIconGlyph.Find,
-                static s => s.SearchModes, static item => item,
-                nameof(vm.SelectedDefaultSearchMode), static s => s.SelectedDefaultSearchMode, static (s, v) => s.SelectedDefaultSearchMode = v));
+                : null);
 
         var undoSend = WinoSettingsRows.Action(Translator.SettingsAppPreferences_UndoSendingDrafts_Title, Translator.SettingsAppPreferences_UndoSendingDrafts_Description, WinoIconGlyph.Send);
         WinoSettingsRows.Suffix(undoSend, Settings.Enabled(

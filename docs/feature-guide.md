@@ -409,15 +409,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Search mail. Options:
   - Scope: "Current folder", "Subfolders", "All folders".
   - "Filters": "From", "Subject", "Keywords", "Date", "Read status", "Has attachments", "Flagged".
-  - Local search, or online search on the server ("Try online search.").
-  - "Default search mode" sets which one runs first.
+  - Local search first, then online search on the server on request ("Try online search.").
 - **Where:**
   - Windows: the search box above the message list.
   - macOS: the toolbar search (Opt+Cmd+F), with a filters popover.
   - iPhone, iPad: the list search, with a filter sheet.
   - Android: the docked search bar with chips.
   - Linux: the header search with a scope bar, a filter popover and search history.
-  - The default mode is set in Settings > Mail > Preferences.
 - **Needs:** Online search depends on the provider.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailListPage.xaml`, `src/Wino.Mail.MacOS/Views/Mail/MailListSearchFilterPopover.cs`
 
@@ -542,7 +540,6 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** These are all on the Mail Preferences page:
   - "Startup Item".
   - "Email sync interval" (desktop only).
-  - "Default search mode".
   - "Undo recent actions", "Undo sending drafts" and "Undo deleting mails".
   - "Mark item as read": "When selected", "When viewed in the reading pane" after a number of seconds, or "Don't automatically mark item as read".
   - "Auto select next item".

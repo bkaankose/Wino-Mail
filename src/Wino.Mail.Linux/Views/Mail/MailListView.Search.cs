@@ -31,8 +31,6 @@ internal sealed partial class MailListView : IShellSearchTarget
 
     private static string[] ScopeTitles => [Translator.SearchBar_CurrentFolder, Translator.SearchBar_ScopeSubfolders, Translator.SearchBar_AllFolders];
 
-    private bool IsDefaultSearchOnline => ViewModel.PreferencesService.DefaultSearchMode == SearchMode.Online;
-
     private bool IsSearchActive => !string.IsNullOrWhiteSpace(_searchText) || ViewModel.IsInSearchMode || ViewModel.ActiveSearchFilterCount > 0;
 
     partial void SetUpSearch()
@@ -40,7 +38,7 @@ internal sealed partial class MailListView : IShellSearchTarget
         var bar = new WinoSearchScopeBar(Translator.SettingsAppPreferences_SearchMode_Local, Translator.SettingsAppPreferences_SearchMode_Online, Translator.SearchBar_SearchIn, Translator.Buttons_Done);
         bar.Root.SetVisible(false);
         bar.SetScopes(ScopeTitles, MailListPageViewModel.SearchScopes.IndexOf(ViewModel.SearchScope));
-        bar.IsOnline = IsDefaultSearchOnline;
+        bar.IsOnline = false;
         _scopeBar = bar;
         Bindings.Own(bar);
 
@@ -124,7 +122,7 @@ internal sealed partial class MailListView : IShellSearchTarget
         await ViewModel.ClearSearchAsync();
         RunOnUI(() =>
         {
-            if (_scopeBar is { } bar) bar.IsOnline = IsDefaultSearchOnline;
+            if (_scopeBar is { } bar) bar.IsOnline = false;
             UpdateScopeBar();
         });
     }
