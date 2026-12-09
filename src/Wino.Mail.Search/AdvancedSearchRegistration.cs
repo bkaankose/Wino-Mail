@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Interfaces;
 
-namespace Wino.Search;
+namespace Wino.Mail.Search;
 
 public static class AdvancedSearchRegistration
 {

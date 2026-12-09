@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using Wino.Search.Indexing;
-using Wino.Search.Storage;
-using Wino.Search.Text;
+using Wino.Mail.Search.Indexing;
+using Wino.Mail.Search.Storage;
+using Wino.Mail.Search.Text;
 
-namespace Wino.Search.Querying;
+namespace Wino.Mail.Search.Querying;
 
 public sealed record SearchCandidate(long DocId, Guid AccountId, Guid FileId, long Date, long ThreadId, double Score);
 

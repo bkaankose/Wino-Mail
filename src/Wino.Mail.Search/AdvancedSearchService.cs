@@ -11,11 +11,11 @@ using Serilog;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.AdvancedSearch;
-using Wino.Search.Indexing;
-using Wino.Search.Querying;
-using Wino.Search.Storage;
+using Wino.Mail.Search.Indexing;
+using Wino.Mail.Search.Querying;
+using Wino.Mail.Search.Storage;
 
-namespace Wino.Search;
+namespace Wino.Mail.Search;
 
 /// <summary>
 /// Advanced Search: owns the index file, its background worker and the query engine. The worker is one low-priority

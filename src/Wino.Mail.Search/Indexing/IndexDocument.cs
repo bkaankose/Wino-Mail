@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using MimeKit;
-using Wino.Search.Text;
+using Wino.Mail.Search.Text;
 using Wino.Tuval.Extraction.Mime;
 
-namespace Wino.Search.Indexing;
+namespace Wino.Mail.Search.Indexing;
 
 public enum PartyRole
 {

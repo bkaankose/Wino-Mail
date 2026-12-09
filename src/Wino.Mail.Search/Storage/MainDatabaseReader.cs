@@ -5,7 +5,7 @@ using System.Text;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Migration;
 
-namespace Wino.Search.Storage;
+namespace Wino.Mail.Search.Storage;
 
 public sealed record MimeCandidate(Guid AccountId, Guid FileId, DateTimeOffset Date);
 

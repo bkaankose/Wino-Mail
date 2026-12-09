@@ -1,4 +1,4 @@
-# Wino.Search agent guidance
+# Wino.Mail.Search agent guidance
 
 Advanced Search: a local full-text index and mail graph built from MIME already on the device. No AI, no embeddings, no server. Experimental; only the Windows Debug build registers it (`CoreUWPContainerSetup`, `#if DEBUG`), and the settings page is gated by `IPlatformCapabilities.AdvancedSearch`.
 
@@ -32,6 +32,6 @@ A format change of the index or of `MailExtractor.Version` changes `SearchIndexS
 
 ## Checking a change
 
-There are no tests. Run the real code from a scratchpad script (see "Running backend code without an app" in the root `AGENTS.md`): reference `Wino.Hosting` and `Wino.Search`, sync a leased lab account with `WinoHost`, download its MIME, then call `AdvancedSearchService.RebuildNow` and `SearchAsync` and print the hits, time, file size and peak memory. Set `WINO_RENDERER_ROOT` to a Tuval checkout until `Wino.Tuval.Extraction` is published. Report the queries and what they returned.
+There are no tests. Run the real code from a scratchpad script (see "Running backend code without an app" in the root `AGENTS.md`): reference `Wino.Hosting` and `Wino.Mail.Search`, sync a leased lab account with `WinoHost`, download its MIME, then call `AdvancedSearchService.RebuildNow` and `SearchAsync` and print the hits, time, file size and peak memory. Set `WINO_RENDERER_ROOT` to a Tuval checkout until `Wino.Tuval.Extraction` is published. Report the queries and what they returned.
 
 User-visible changes also need the Windows Debug x64 build and a `winapp ui` check of Settings > Mail > Advanced Search and the search box chips.

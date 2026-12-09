@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Wino.Core.Domain.Models.AdvancedSearch;
-using Wino.Search.Text;
+using Wino.Mail.Search.Text;
 
-namespace Wino.Search.Querying;
+namespace Wino.Mail.Search.Querying;
 
 public enum PersonRole
 {

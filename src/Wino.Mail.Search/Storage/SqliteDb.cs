@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using SQLitePCL;
 
-namespace Wino.Search.Storage;
+namespace Wino.Mail.Search.Storage;
 
 public sealed class SqliteException(int code, string message) : Exception(message)
 {

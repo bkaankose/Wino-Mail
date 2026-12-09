@@ -1,4 +1,4 @@
-namespace Wino.Search.Storage;
+namespace Wino.Mail.Search.Storage;
 
 internal static class IndexSchema
 {

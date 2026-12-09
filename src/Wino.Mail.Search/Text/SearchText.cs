@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Wino.Search.Text;
+namespace Wino.Mail.Search.Text;
 
 /// <summary>
 /// The one text normalization used for indexing and for queries: Turkish dotted and dotless I fold to i, case folds

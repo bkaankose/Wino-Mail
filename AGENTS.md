@@ -30,7 +30,7 @@ Before you edit under one of these folders, read its `AGENTS.md`. It is binding 
 | `src/Wino.Providers.Exchange` (EWS, MAPI and ActiveSync) | [src/Wino.Providers.Exchange/AGENTS.md](src/Wino.Providers.Exchange/AGENTS.md) |
 | `src/Wino.Providers.Dav` (CalDAV and CardDAV) | [src/Wino.Providers.Dav/AGENTS.md](src/Wino.Providers.Dav/AGENTS.md) |
 | `src/Wino.Mail.ViewModels` | [src/Wino.Mail.ViewModels/AGENTS.md](src/Wino.Mail.ViewModels/AGENTS.md) |
-| `src/Wino.Search` (Advanced Search: the local full-text index, mail graph and query parser; experimental, Windows Debug only) | [src/Wino.Search/AGENTS.md](src/Wino.Search/AGENTS.md) |
+| `src/Wino.Mail.Search` (Advanced Search: the local full-text index, mail graph and query parser; experimental, Windows Debug only) | [src/Wino.Mail.Search/AGENTS.md](src/Wino.Mail.Search/AGENTS.md) |
 | `src/Wino.Hosting` (the host that runs the backend without an app), or you add a contract a host must supply | [src/Wino.Hosting/AGENTS.md](src/Wino.Hosting/AGENTS.md) |
 | `src/Wino.Mail.Rendering` (the native renderer glue every head on the renderer shares) | [src/Wino.Mail.Rendering/AGENTS.md](src/Wino.Mail.Rendering/AGENTS.md) |
 | `src/Wino.Mail.WinUI`, `src/Wino.Platform.Windows` (XAML, dialogs, Native AOT) | [src/Wino.Mail.WinUI/AGENTS.md](src/Wino.Mail.WinUI/AGENTS.md) |

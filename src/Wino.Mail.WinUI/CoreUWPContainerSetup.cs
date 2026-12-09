@@ -43,7 +43,7 @@ public static class CoreUWPContainerSetup
         services.AddSingleton<IHtmlPrintPresenter, Rendering.EngineHtmlPrintPresenter>();
 #if DEBUG
         // Advanced Search is an experiment: only Debug builds register it, so Release has no index, no hooks and no page.
-        Wino.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
+        Wino.Mail.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
 #endif
         // Capture the host UI dispatcher before background initialization resolves it.
         var platformDispatcher = DispatcherQueue.GetForCurrentThread();

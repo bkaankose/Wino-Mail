@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Wino.Search.Indexing;
-using Wino.Search.Text;
+using Wino.Mail.Search.Indexing;
+using Wino.Mail.Search.Text;
 using Wino.Tuval.Extraction.Mime;
 
-namespace Wino.Search.Storage;
+namespace Wino.Mail.Search.Storage;
 
 /// <summary>
 /// The index file. Writes go through one connection owned by the indexing worker; searches open their own

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using Wino.Search.Text;
+using Wino.Mail.Search.Text;
 
-namespace Wino.Search.Querying;
+namespace Wino.Mail.Search.Querying;
 
 public sealed record ConceptRule(
     string Id,
@@ -51,7 +51,7 @@ public sealed class QueryLexicon
 
     private static readonly Lazy<QueryLexicon> s_default = new(() =>
     {
-        using var stream = typeof(QueryLexicon).Assembly.GetManifestResourceStream("Wino.Search.lexicon.json")
+        using var stream = typeof(QueryLexicon).Assembly.GetManifestResourceStream("Wino.Mail.Search.lexicon.json")
             ?? throw new InvalidOperationException("The Advanced Search lexicon is missing from the assembly.");
         return Load(stream);
     });
