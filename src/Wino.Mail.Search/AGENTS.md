@@ -20,10 +20,10 @@ Advanced Search: a local full-text index and mail graph built from MIME already 
 | Folder | Holds |
 | --- | --- |
 | `Storage` | `SqliteDb` (raw SQLitePCL, no reflection), `IndexSchema` (FTS5 contentless table `doc_fts` plus graph tables), `SearchIndexStore` (the only writer) |
-| `Indexing` | `DocumentBuilder`: one `MailExtract` to one `IndexDocument` (parties, attachments, keys, marker tokens, the trusted sender verification and the automation headers) |
-| `Querying` | `QueryParser` (text to `ParsedQuery` and chips), `IndexSearcher` (SQL, bm25 ranking, person resolution, stem fallback) |
+| `Indexing` | `DocumentBuilder`: one `MailExtract` to one `IndexDocument` (parties, attachments, keys, marker tokens, the trusted sender verification and the automation headers); `SearchIndexWorker`: the per-account queue drained after sync or a quiet delay (the `MailIntelligenceCoordinator` pattern), the single low-priority worker, deletes, the sweep, backfill newest first, failed extractions, the rebuild of a damaged index and Delete local data |
+| `Querying` | `QueryParser` (text to `ParsedQuery` and chips), `IndexSearcher` (SQL, bm25 ranking, person resolution, stem fallback), `SearchQueryEngine` (the `query_only` search connection, the main database attached for folder scope, search with a timeout and the stored facts) |
 | `Text` | `SearchText` (normalization, word splitting) |
-| `AdvancedSearchService.cs` | `IMailFactsReader`, the switch, the per-account queue drained after sync or a quiet delay (the `MailIntelligenceCoordinator` pattern), the single low-priority worker, deletes, the sweep, backfill newest first, failed extractions, and search with a timeout |
+| `AdvancedSearchService.cs` | The one registered instance behind `IAdvancedSearchService`, `IAdvancedSearchIndexNotifier`, `IMailFactsReader` and `IStartupInitializer`: the switch, the message subscriptions and the wiring of the worker and the query engine. `AdvancedSearchRegistration` keeps the account traits resolver lazy, because the resolver reaches the MIME store, whose notifier is this service |
 
 A format change of the index or of `MailExtractor.Version` changes `SearchIndexStore.Version`; the next open deletes and rebuilds the file. A damaged file is deleted the same way.
 
