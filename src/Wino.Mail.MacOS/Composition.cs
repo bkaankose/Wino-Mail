@@ -113,6 +113,10 @@ internal static class Composition
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
         services.AddSingleton<IHtmlPrintPresenter, MacEngineHtmlPrintPresenter>();
+#if DEBUG
+        // Advanced Search is an experiment: only Debug builds register it, so Release has no index, no hooks and no page.
+        Wino.Mail.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
+#endif
         services.AddSingleton<IStartupIntegrationService, MacStartupIntegrationService>();
         services.AddSingleton<ISmimeCertificateService, MacSmimeCertificateService>();
         services.AddSingleton<IAppLockPlatform, UnavailableAppLockPlatform>();
@@ -162,7 +166,7 @@ internal static class Composition
             PointerHover: true, MailListDensity: true, PresentationDetection: true, ConfigurableSyncIntervals: true,
             BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            MimeBackfill: AdvancedSearchBuild,
+            AdvancedSearch: AdvancedSearchBuild, MimeBackfill: AdvancedSearchBuild,
 #if WINO_APPSTORE
             AppleAppStore: true
 #else

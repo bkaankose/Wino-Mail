@@ -1,6 +1,7 @@
 using AppKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.AdvancedSearch;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Mail.Controls.AppKit.MailList;
@@ -17,6 +18,7 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
     private string _searchText = string.Empty;
     private MailListSearchFilterPopover? _filterPopover;
     private readonly CancellationTokenSource _searchCancellation = new();
+    private bool _scopeBarUpdatePending;
 
     private NSView BuildScopeBar()
     {
@@ -50,6 +52,20 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
         Bind(nameof(ViewModel.AreSearchResultsOnline), vm => vm.AreSearchResultsOnline, _ => UpdateScopeBar());
         Bind(nameof(ViewModel.IsEmpty), vm => vm.IsEmpty, _ => UpdateScopeBar());
         Bind(nameof(ViewModel.SearchQuery), vm => vm.SearchQuery, ShowSearchQuery);
+        ViewModel.AdvancedSearchChips.CollectionChanged += AdvancedSearchChipsChanged;
+        Bindings.Own(new ActionDisposable(() => ViewModel.AdvancedSearchChips.CollectionChanged -= AdvancedSearchChipsChanged));
+    }
+
+    /// <summary>The ViewModel republishes its chips one by one; the scope bar rebuilds once per run-loop turn.</summary>
+    private void AdvancedSearchChipsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
+    {
+        if (_scopeBarUpdatePending) return;
+        _scopeBarUpdatePending = true;
+        NSApplication.SharedApplication.BeginInvokeOnMainThread(() =>
+        {
+            _scopeBarUpdatePending = false;
+            if (!_released) UpdateScopeBar();
+        });
     }
 
     /// <summary>A search started outside the field (voice control) sets the ViewModel's query; the toolbar field shows it.</summary>
@@ -87,6 +103,9 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
                 || (chip.Kind == MailSearchFilterKind.ReadStatus && filters.ReadStatus == MailReadStatusFilter.Read))
                 chips.Add(new WinoSearchChip(chip.Kind, chip.Text, null, true, true));
         }
+        // What Advanced Search understood in the typed query; removing one searches again without its part.
+        foreach (var chip in ViewModel.AdvancedSearchChips)
+            chips.Add(new WinoSearchChip(chip, chip.Label, null, IsActive: true, IsRemovable: true));
         chips.Add(new WinoSearchChip(MailSearchFilterKind.ReadStatus, Translator.SearchBar_Unread, null, filters.ReadStatus == MailReadStatusFilter.Unread));
         chips.Add(new WinoSearchChip(MailSearchFilterKind.Attachments, Translator.SearchBar_HasAttachments, null, filters.HasAttachments));
         chips.Add(new WinoSearchChip(MailSearchFilterKind.Flagged, Translator.SearchBar_Flagged, null, filters.IsFlagged));
@@ -96,6 +115,11 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
 
     private async Task ToggleChipAsync(WinoSearchChip chip)
     {
+        if (chip.Tag is AdvancedSearchChip advanced)
+        {
+            await RemoveAdvancedSearchChipAsync(advanced);
+            return;
+        }
         if (chip.Tag is not MailSearchFilterKind kind) return;
         var filters = ViewModel.SearchFilters ?? MailSearchFilters.Empty;
         ViewModel.SearchFilters = kind switch
@@ -109,6 +133,17 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
         };
         UpdateScopeBar();
         await RunSearchOrCloseAsync(_searchText);
+    }
+
+    /// <summary>Windows AdvancedSearchChipRemoveClicked: the query without the chip's part becomes the search box text.</summary>
+    private Task RemoveAdvancedSearchChipAsync(AdvancedSearchChip chip)
+    {
+        var query = ViewModel.GetQueryWithoutAdvancedSearchChip(chip);
+        _searchText = query;
+        ViewModel.SearchQuery = query;
+        _navigation.Shell?.SetSearchText(query);
+        UpdateScopeBar();
+        return RunSearchOrCloseAsync(query);
     }
 
     public Task SearchTextChangedAsync(string text)

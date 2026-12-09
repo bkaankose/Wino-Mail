@@ -425,9 +425,10 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** A local index of the mail already downloaded to the device. It searches the text, the people and the attachment names of each message, in any language, and a name finds every address that person uses. Its results come first in the local search, best match first; the keyword search then adds what the index does not have. Chips under the search box show the people and words it searched for ("Burak", "invoice"); removing a chip searches again without that part. Gmail-style operators narrow the search, in any language: `from:`, `to:`, `cc:` and `bcc:` take a name or an address (`from:burak`, `to:"Burak Kaan"`, `cc:ayse@example.com`), `has:attachment` keeps mail with attached files, and `filename:` matches attachment names and types (`filename:pdf`). Each operator shows as its own chip ("From: Burak Kaan Köse", "Has attachment", "File: pdf"); the keyword search runs for the other words, with `from:` and `has:attachment` applied as its sender and attachment filters. Unknown keys are searched as plain words. No AI, nothing leaves the device, and mail whose content was never downloaded is not indexed.
 - **Where:**
   - Windows (Debug builds only): Settings > Mail > Advanced Search, with "Use Advanced Search", the index status, "Disk usage" and "Delete local data". Off by default. The switch decides only whether the search box uses the index: downloaded mail is indexed in the background either way, so the index is ready when it is turned on. "Delete local data" removes the index, which is then built again.
-  - Not on macOS, iPhone, iPad, Android or Linux.
+  - macOS (Debug builds only): Settings > Mail > Advanced Search, the same cards as Windows. The chips appear in the search bar under the toolbar search field, after the filter chips; each has a remove button.
+  - Not on iPhone, iPad, Android or Linux.
 - **Needs:** Downloaded mail content. Online search is not changed.
-- **Code:** `src/Wino.Mail.Search`, `src/Wino.Mail.ViewModels/MailListPageViewModel.AdvancedSearch.cs`, `src/Wino.Mail.WinUI/Views/Settings/AdvancedSearchPage.xaml`
+- **Code:** `src/Wino.Mail.Search`, `src/Wino.Mail.ViewModels/MailListPageViewModel.AdvancedSearch.cs`, `src/Wino.Mail.WinUI/Views/Settings/AdvancedSearchPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AdvancedSearchPageViewController.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailListPageViewController.Search.cs`
 
 ### Reading pane and reader
 - **What:** Shows the open message. It includes:
