@@ -1179,7 +1179,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
     - Ctrl+F find in the open message.
     - Ctrl+Shift+V pastes plain text in the composer (Windows).
     - Right and Left expand and collapse a conversation in the message list; Right on an expanded conversation moves to its first message, and Left on a message moves back to its conversation (Windows).
-    - Cmd+, opens Settings on macOS; Ctrl+comma on Linux.
+    - Cmd+, opens Settings on macOS (it cannot be given to a shortcut there); Ctrl+comma on Linux.
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.
   - **Global shortcuts** (Windows, macOS): the companion shortcut and the Wino Assistant voice and typing shortcuts. On Linux the Wino Assistant shortcuts (Ctrl+Alt+P, Ctrl+Alt+A) go through the desktop's GlobalShortcuts portal and also work as fixed keys while Wino Mail is in front.
@@ -1197,9 +1197,18 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - **Reading mail:** "Arrow keys in the message list" ("Only move focus; Enter opens" or "Open the message"), "Enter opens the message text", "Fewer Tab stops in the reading pane".
   - When a screen reader is running (Narrator or any reader that sets the system screen reader flag), Wino asks once, at the first window or after the welcome page: "Turn on Accessibility mode?" with "Turn on" and "Not now".
 - **Where:** Windows and macOS: Settings > General > Accessibility. Other platforms: not available.
-  - **macOS (partial):** the page and every option are there, and "Announce results" speaks through VoiceOver. The focus options, the pane and item keys, the arrow key and Enter choices and "Fewer Tab stops in the reading pane" are stored but not acted on yet, and the one-time offer is not shown. The key recorder cannot record F6, comma or period.
+  - **macOS:** the same options, with Mac keys and AppKit focus:
+    - Keys: Next pane F6, Previous pane ⇧F6 (sidebar, list, reading pane or composer, details), Switch to Mail / Calendar / Contacts / To Do ⌘1 to ⌘4 (the View menu keys; with the mode on they also put focus on the list), Next message ⌃] and Previous message ⌃[, the keys Outlook for Mac uses. ⌘, opens Settings and ⌘. cancels in dialogs, so neither is used, and ⌘, cannot be given to any shortcut. On most Mac keyboards F6 needs Fn unless "Use F1, F2, etc. keys as standard function keys" is on. The key recorder records function keys, comma, period and the other punctuation keys.
+    - "Start in the main list" applies at launch, when a mode is switched, and when the window comes back from the Dock or from the background.
+    - "Go to the list after choosing a folder or list" follows Return or Space on a sidebar row; arrow keys still open the row they reach and keep focus in the sidebar, and a click never moves focus.
+    - "Only move focus; Enter opens": AppKit lists have no focus apart from the selection, so arrow keys move a highlight that VoiceOver reads without opening the message; Return opens it, a click opens the clicked row, and mail actions (Delete, the Message menu, the toolbar) act on the highlighted rows.
+    - "Enter opens the message text" puts focus in the message text with the caret at the top; Escape goes back to the message's row.
+    - "Stay in place after delete": after a delete, archive or move the list highlights the row that took the removed one's place (Auto select next item still opens it); To Do and Contacts select the next task or contact. The calendar surface keeps focus by itself.
+    - "Fewer Tab stops in the reading pane" makes the reader's commands and its recipients one Tab stop each, walked with the arrow keys. Tab reaches buttons only while Full Keyboard Access (System Settings > Keyboard > Keyboard navigation) is on; without it nothing changes.
+    - In a popped-out reader or composer window the pane keys move between the header and the text.
+    - The one-time offer is a sheet on the main window, or on the welcome window after Get started, when VoiceOver is running.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Core.Domain/Models/Accessibility/AccessibilityBehavior.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/AccessibilityPage.xaml`, `src/Wino.Mail.WinUI/Views/WinoAppShell.Accessibility.cs`, `src/Wino.Platform.Windows/Services/WindowsScreenReaderDetector.cs`, `src/Wino.Mail.MacOS/Views/Settings/AccessibilityPageViewController.cs`, `src/Wino.Platform.MacOS/Services/MacScreenReaderAnnouncer.cs`
+- **Code:** `src/Wino.Core.Domain/Models/Accessibility/AccessibilityBehavior.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/AccessibilityPage.xaml`, `src/Wino.Mail.WinUI/Views/WinoAppShell.Accessibility.cs`, `src/Wino.Platform.Windows/Services/WindowsScreenReaderDetector.cs`, `src/Wino.Mail.MacOS/Views/Settings/AccessibilityPageViewController.cs`, `src/Wino.Platform.MacOS/Services/MacScreenReaderAnnouncer.cs`, `src/Wino.Mail.MacOS/Views/WinoAppShellViewController.Accessibility.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailListPageViewController.Accessibility.cs`, `src/Wino.Mail.MacOS/Infrastructure/AccessibilityPanes.cs`, `src/Wino.Platform.MacOS/Services/MacShortcutPlatformService.cs`
 
 ---
 

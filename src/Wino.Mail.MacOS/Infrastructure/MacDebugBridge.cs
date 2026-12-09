@@ -397,6 +397,37 @@ public static class MacDebugBridge
         // press WINDOW TITLE|BUTTON TITLE: presses the first enabled button with that title in the visible window with that
         // title. "type:NSPanel" selects windows by class, and an empty or * title searches every visible window.
         Register("press", args => Task.FromResult(Press(string.Join(' ', args))));
+        // key NAME [command] [control] [alt] [shift]: posts a key down and up to the key window through the event queue, so
+        // monitors, key equivalents and the first responder see it as a typed key. NAME is a stored key name (F6, Number1,
+        // Down, Enter, Escape, Tab, 219).
+        Register("key", async args =>
+        {
+            if (args.Length == 0 || !Wino.Platform.MacOS.Services.MacHotKeyKeys.TryGetKeyCode(args[0], out var keyCode)) return "usage: key NAME [command] [control] [alt] [shift]";
+            var window = NSApplication.SharedApplication.KeyWindow ?? NSApplication.SharedApplication.MainWindow;
+            if (window is null) return "no key window";
+            NSEventModifierMask flags = 0;
+            foreach (var modifier in args.Skip(1))
+                flags |= modifier.ToLowerInvariant() switch
+                {
+                    "command" or "cmd" => NSEventModifierMask.CommandKeyMask,
+                    "control" or "ctrl" => NSEventModifierMask.ControlKeyMask,
+                    "alt" or "option" => NSEventModifierMask.AlternateKeyMask,
+                    "shift" => NSEventModifierMask.ShiftKeyMask,
+                    _ => 0
+                };
+            var characters = KeyCharacters(args[0]);
+            if (KeyCodeIsFunction(args[0])) flags |= NSEventModifierMask.FunctionKeyMask;
+            foreach (var type in new[] { NSEventType.KeyDown, NSEventType.KeyUp })
+            {
+                var keyEvent = NSEvent.KeyEvent(type, CoreGraphics.CGPoint.Empty, flags, NSProcessInfo.ProcessInfo.SystemUptime, window.WindowNumber, null,
+                    characters, characters, false, keyCode);
+                if (keyEvent is not null) NSApplication.SharedApplication.PostEvent(keyEvent, false);
+            }
+            await Task.Delay(400);
+            return Responder();
+        });
+        // responder: the key window and its first responder (type, accessibility role and label, a table's selected rows).
+        Register("responder", _ => Task.FromResult(Responder()));
         // drawer-menu ROW|ITEM: runs an item of a visible drawer row's menu (Remind me, Repeat, Priority, Categories), as a click does.
         Register("drawer-menu", args => Task.FromResult(DrawerMenu(string.Join(' ', args))));
         // choose WINDOW TITLE|ITEM TITLE: selects an item of the first visible pop-up button in that window that has it, and
@@ -427,6 +458,50 @@ public static class MacDebugBridge
             scroll.ReflectScrolledClipView(scroll.ContentView);
             return Task.FromResult($"y={y}");
         });
+    }
+
+    private static bool KeyCodeIsFunction(string name)
+        => name.Length >= 2 && name[0] is 'F' or 'f' && int.TryParse(name.AsSpan(1), out _)
+           || name.ToUpperInvariant() is "UP" or "DOWN" or "LEFT" or "RIGHT" or "HOME" or "END" or "PAGEUP" or "PAGEDOWN";
+
+    private static string KeyCharacters(string name)
+    {
+        var upper = name.ToUpperInvariant();
+        if (upper.Length >= 2 && upper[0] == 'F' && int.TryParse(upper.AsSpan(1), out var function)) return ((char)(0xF704 + function - 1)).ToString();
+        return upper switch
+        {
+            "UP" => "\uF700",
+            "DOWN" => "\uF701",
+            "LEFT" => "\uF702",
+            "RIGHT" => "\uF703",
+            "HOME" => "\uF729",
+            "END" => "\uF72B",
+            "PAGEUP" => "\uF72C",
+            "PAGEDOWN" => "\uF72D",
+            "ENTER" => "\r",
+            "TAB" => "\t",
+            "ESCAPE" => "\u001b",
+            "SPACE" => " ",
+            "BACK" => "\u007f",
+            _ => Wino.Platform.MacOS.Services.MacHotKeyKeys.Display(name).ToLowerInvariant()
+        };
+    }
+
+    private static string Responder()
+    {
+        var window = NSApplication.SharedApplication.KeyWindow ?? NSApplication.SharedApplication.MainWindow;
+        if (window is null) return "no key window";
+        var responder = window.FirstResponder;
+        var view = responder is NSText { FieldEditor: true, Delegate: NSView edited } ? edited : responder as NSView;
+        var description = responder?.GetType().Name ?? "none";
+        if (view is not null)
+        {
+            var label = view.AccessibilityLabel;
+            for (var parent = view.Superview; string.IsNullOrEmpty(label) && parent is not null; parent = parent.Superview) label = parent.AccessibilityLabel;
+            description += $" role={view.AccessibilityRole} label='{label}'";
+        }
+        if (view is NSTableView table) description += $" rows={table.RowCount} selected=[{string.Join(",", table.SelectedRows.ToArray())}]";
+        return $"window='{window.Title}' responder={description}";
     }
 
     private static string Switch(string spec)

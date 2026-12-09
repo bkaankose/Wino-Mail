@@ -373,6 +373,7 @@ public sealed partial class ToDoPageViewController
             if (group.ShowHeader) _entries.Add(new ListEntry(group, null));
             foreach (var item in group) _entries.Add(new ListEntry(null, item));
         }
+        FocusKeeper.BeforeReload();
         _restoringSelection = true;
         try
         {
@@ -383,6 +384,8 @@ public sealed partial class ToDoPageViewController
             ApplySelection(ViewModel.SelectedTasks.ToList());
         }
         finally { _restoringSelection = false; }
+        // Accessibility mode, "Stay in place after delete": the task that took the removed one's place is selected.
+        FocusKeeper.AfterReload();
     }
 
     private void SelectionRestored(object? sender, IReadOnlyList<TaskItemViewModel> selection) => OnUI(() =>
@@ -404,6 +407,7 @@ public sealed partial class ToDoPageViewController
     private void TableSelectionChanged()
     {
         if (_restoringSelection || _released) return;
+        FocusKeeper.SelectionChanged();
         var selected = new List<TaskItemViewModel>();
         foreach (var row in _table.SelectedRows.ToArray())
             if (row < (nuint)_entries.Count && _entries[(int)row].Item is { } item) selected.Add(item);

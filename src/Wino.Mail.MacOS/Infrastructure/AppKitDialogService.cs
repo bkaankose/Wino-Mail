@@ -104,6 +104,14 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
             configure: isDiscardDraft ? alert => alert.Buttons[0].HasDestructiveAction = true : null) == 0;
     }
 
+    public async Task<bool?> ShowAccessibilityModeOfferAsync()
+    {
+        // Not now, Escape and the window closing are all an answer; the offer is never shown again.
+        return await AlertAsync(Translator.AccessibilityMode_OfferTitle, Translator.AccessibilityMode_OfferMessage,
+            [Translator.AccessibilityMode_OfferTurnOn, Translator.AccessibilityMode_OfferNotNow],
+            configure: alert => alert.Buttons[1].KeyEquivalent = "\u001b") == 0;
+    }
+
     public async Task ShowMessageAsync(string message, string title, WinoCustomMessageDialogIcon icon) =>
         await AlertAsync(title, message, [Translator.Buttons_OK], style: StyleFor(icon));
 

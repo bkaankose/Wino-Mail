@@ -26,6 +26,11 @@ internal static class ShortcutKeys
             case 125: return "Down";
             case 126: return "Up";
         }
+        // Function keys and punctuation are named by their position, as the mode shortcut router matches them; a
+        // punctuation character also changes with Shift and Option, which would record a different key.
+        if (Wino.Platform.MacOS.Services.MacHotKeyKeys.NameForKeyCode(theEvent.KeyCode) is { } positional
+            && (positional[0] == 'F' && positional.Length > 1 || char.IsDigit(positional[0])))
+            return positional;
         var characters = theEvent.CharactersIgnoringModifiers;
         if (string.IsNullOrEmpty(characters)) return null;
         var character = char.ToUpperInvariant(characters[0]);
@@ -66,6 +71,6 @@ internal static class ShortcutKeys
             case AccessibilityShortcuts.OemPeriodKey: return ".";
         }
         if (key.Length == 7 && key.StartsWith("Number", StringComparison.OrdinalIgnoreCase)) return key[6..];
-        return key.Length == 1 ? key.ToUpperInvariant() : key;
+        return key.Length == 1 ? key.ToUpperInvariant() : Wino.Platform.MacOS.Services.MacHotKeyKeys.Display(key);
     }
 }

@@ -449,7 +449,7 @@ public sealed class KeyboardShortcutService : BaseDatabaseService, IKeyboardShor
             var seeded = new List<KeyboardShortcut>();
             foreach (var action in AccessibilityShortcuts.Actions)
             {
-                if (AccessibilityShortcuts.GetDefaultKey(action, _primaryCommandModifier) is not { } defaultKey ||
+                if ((_shortcutPlatformService.GetAccessibilityDefaultKey(action) ?? AccessibilityShortcuts.GetDefaultKey(action, _primaryCommandModifier)) is not { } defaultKey ||
                     IsReservedByPlatform(defaultKey.Key, defaultKey.Modifiers))
                     continue;
 

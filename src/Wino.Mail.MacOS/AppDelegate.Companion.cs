@@ -178,7 +178,11 @@ public sealed partial class AppDelegate
     internal void ShowMainWindow()
     {
         _backgroundPending = false;
+        // Accessibility mode, "Start in the main list": the window comes back from the background; a Dock restore of a
+        // minimized window is followed by the shell itself.
+        var wasHidden = _window is { IsVisible: false, IsMiniaturized: false };
         AppKitNavigationService.BringToFront(_window);
+        if (wasHidden) Shell()?.FocusMainListAfterRestore();
     }
 
     /// <summary>A login launch decides here, once the preferences are readable, whether to stay hidden.</summary>

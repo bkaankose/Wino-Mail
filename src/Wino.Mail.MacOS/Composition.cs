@@ -159,8 +159,7 @@ internal static class Composition
             PointerHover: true, MailListDensity: true, PresentationDetection: true, ConfigurableSyncIntervals: true,
             BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            // The Settings page and the shared announcements. The focus, key and reading options are stored but not yet
-            // acted on by the AppKit views, and the screen reader offer has no Mac dialog yet (#1306).
+            // Accessibility mode (#1306): the AppKit views act on every option; see WinoAppShellViewController.Accessibility.
             AccessibilityMode: true,
 #if WINO_APPSTORE
             AppleAppStore: true

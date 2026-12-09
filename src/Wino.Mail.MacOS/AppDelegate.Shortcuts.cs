@@ -106,6 +106,7 @@ public sealed partial class AppDelegate
     {
         try
         {
+            if (TryRouteAccessibilityShortcut(theEvent) || TryRouteReaderAccessibilityKey(theEvent)) return null;
             if (!TryMatchModeShortcut(theEvent, out var shell, out var shortcut)) return theEvent;
             // A held key repeats the event; the shortcut runs once, like Windows' pressed-key guard.
             if (!theEvent.IsARepeat) DispatchModeShortcut(shell, shortcut);
@@ -117,6 +118,93 @@ public sealed partial class AppDelegate
             return theEvent;
         }
     }
+
+    /// <summary>
+    /// The keys of Accessibility mode ("Pane and item keys"): they move focus, switch the mode or open the adjacent
+    /// message, which only the window can do, so they are matched before any mode shortcut and before the menu bar
+    /// (⌘1 to ⌘4 then also put focus on the list). The snapshot holds them only while they are in effect. A key the
+    /// window does not use keeps going, so the menu item with the same key still works.
+    /// </summary>
+    private bool TryRouteAccessibilityShortcut(NSEvent theEvent)
+    {
+        if (_terminating || _shortcutService is null) return false;
+        var application = NSApplication.SharedApplication;
+        if (application.ModalWindow is not null) return false;
+        if (NSRunLoop.Current.CurrentMode == NSRunLoopMode.EventTracking.GetConstant()) return false;
+        if (theEvent.Window is not { AttachedSheet: null } window) return false;
+
+        var keyName = MacHotKeyKeys.NameForKeyCode(theEvent.KeyCode);
+        var modifiers = ModifiersOf(theEvent.ModifierFlags);
+        var shortcut = _shortcutService.EnabledShortcutsSnapshot.FirstOrDefault(candidate =>
+            Wino.Core.Domain.Models.Accessibility.AccessibilityShortcuts.IsAccessibilityAction(candidate.Action) &&
+            candidate.ModifierKeys == modifiers && KeyMatches(candidate.Key, keyName, theEvent.KeyCode));
+        if (shortcut is null) return false;
+
+        var responder = window.FirstResponder;
+        var isTextInput = IsTextInput(responder);
+        if (Shell() is { } shell && window.Handle == shell.View.Window?.Handle)
+        {
+            var mode = shell.ActiveMode ?? WinoApplicationMode.Mail;
+            var context = shell.IsComposerFocused(responder) ? KeyboardShortcutInputContext.Compose
+                : ShortcutContextFor(mode) ?? KeyboardShortcutInputContext.List;
+            if (!KeyboardShortcutContextPolicy.CanExecute(shortcut.Action, shortcut.Key ?? string.Empty, shortcut.ModifierKeys, context, isTextInput)) return false;
+            // A held mode key would switch on every repeat; it is used once.
+            if (theEvent.IsARepeat && Wino.Core.Domain.Models.Accessibility.AccessibilityShortcuts.IsModeSwitchAction(shortcut.Action)) return true;
+            return shell.HandleAccessibilityShortcut(AccessibilityDetails(shortcut, context, window, responder));
+        }
+
+        // A pop-out reader or composer: the pane keys move between its header and its text.
+        if (!Wino.Core.Domain.Models.Accessibility.AccessibilityShortcuts.IsPaneAction(shortcut.Action) ||
+            _services?.GetService<Wino.Core.Domain.Models.Accessibility.AccessibilityBehavior>() is not { PaneAndItemKeys: true } ||
+            window.ContentViewController is not IAccessibilityPaneHost host)
+            return false;
+        var popOutContext = host is Views.Mail.ComposePageViewController ? KeyboardShortcutInputContext.PopOutCompose : KeyboardShortcutInputContext.PopOutReader;
+        if (!KeyboardShortcutContextPolicy.CanExecute(shortcut.Action, shortcut.Key ?? string.Empty, shortcut.ModifierKeys, popOutContext, isTextInput)) return false;
+        var panes = host.GetAccessibilityPanes();
+        var focused = AccessibilityPanes.FocusedView(window);
+        return shortcut.Action switch
+        {
+            KeyboardShortcutAction.NextPane => AccessibilityPanes.Cycle(panes, focused, 1),
+            KeyboardShortcutAction.PreviousPane => AccessibilityPanes.Cycle(panes, focused, -1),
+            _ => false
+        };
+    }
+
+    /// <summary>
+    /// Escape in the message text goes back to the message's row ("Enter opens the message text"), and Tab and the arrow
+    /// keys group the reader's controls ("Fewer Tab stops in the reading pane"). Both decide from their effective flag.
+    /// </summary>
+    private bool TryRouteReaderAccessibilityKey(NSEvent theEvent)
+    {
+        if (_terminating || theEvent.Window is not { AttachedSheet: null } window || NSApplication.SharedApplication.ModalWindow is not null) return false;
+        var reader = window.ContentViewController as Views.Mail.MailRenderingPageViewController;
+        Views.Mail.MailListPageViewController? mailList = null;
+        if (reader is null && Shell() is { } shell && window.Handle == shell.View.Window?.Handle && shell.ContentController is Views.Mail.MailListPageViewController list)
+        {
+            mailList = list;
+            reader = list.ReaderForAccessibility;
+        }
+        if (reader is null) return false;
+
+        const NSEventModifierMask modifiers = NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ControlKeyMask |
+                                              NSEventModifierMask.AlternateKeyMask | NSEventModifierMask.ShiftKeyMask;
+        if (theEvent.KeyCode == 53 && (theEvent.ModifierFlags & modifiers) == 0 && mailList is not null)
+            return mailList.ReturnToListFromMessageText();
+        return reader.HandleAccessibilityKey(theEvent);
+    }
+
+    private static KeyboardShortcutTriggerDetails AccessibilityDetails(KeyboardShortcutSnapshot shortcut, KeyboardShortcutInputContext context,
+        NSWindow window, NSResponder? responder) => new()
+    {
+        ShortcutId = shortcut.Id,
+        Mode = shortcut.Mode,
+        Action = shortcut.Action,
+        Key = shortcut.Key ?? string.Empty,
+        ModifierKeys = shortcut.ModifierKeys,
+        InputContext = context,
+        Sender = window,
+        Origin = (object?)responder ?? window
+    };
 
     private bool TryMatchModeShortcut(NSEvent theEvent, out Views.WinoAppShellViewController shell, out KeyboardShortcutSnapshot shortcut)
     {
