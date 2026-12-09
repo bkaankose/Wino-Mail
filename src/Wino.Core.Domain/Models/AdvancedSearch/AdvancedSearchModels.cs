@@ -46,6 +46,7 @@ public enum AdvancedSearchResultStatus
     EmptyQuery,
     Unavailable,
     Failed,
+    Cancelled,
 }
 
 public sealed record AdvancedSearchResult(AdvancedSearchResultStatus Status, AdvancedSearchQuery Query, IReadOnlyList<AdvancedSearchHit> Hits, TimeSpan Elapsed)

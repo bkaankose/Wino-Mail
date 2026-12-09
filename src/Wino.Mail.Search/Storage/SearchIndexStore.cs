@@ -132,6 +132,60 @@ public sealed class SearchIndexStore : IDisposable
         return keys;
     }
 
+    /// <summary>MIME files Tuval could not read with the current extraction version; they are not tried again until it changes.</summary>
+    public HashSet<(Guid Account, Guid File)> FailedKeys()
+    {
+        var keys = new HashSet<(Guid, Guid)>();
+        var s = _db.Prepare("SELECT account_id, file_id FROM failed WHERE extract_version = ?");
+        try
+        {
+            s.Bind(MailExtractor.Version);
+            while (s.Step())
+            {
+                keys.Add((s.GuidValue(0), s.GuidValue(1)));
+            }
+        }
+        finally
+        {
+            s.Reset();
+        }
+
+        return keys;
+    }
+
+    /// <summary>Records a MIME file whose extraction failed. Call inside a transaction.</summary>
+    public void MarkFailed(Guid account, Guid file)
+        => _db.Execute("INSERT OR REPLACE INTO failed(account_id, file_id, extract_version) VALUES (?, ?, ?)",
+            account.ToString(), file.ToString(), MailExtractor.Version);
+
+    /// <summary>Removes failure records whose MIME file is no longer known. Call inside a transaction.</summary>
+    public int PruneFailed(Func<Guid, Guid, bool> keep)
+    {
+        var gone = new List<(string Account, string File)>();
+        var s = _db.Prepare("SELECT account_id, file_id FROM failed");
+        try
+        {
+            while (s.Step())
+            {
+                if (!keep(s.GuidValue(0), s.GuidValue(1)))
+                {
+                    gone.Add((s.Text(0) ?? "", s.Text(1) ?? ""));
+                }
+            }
+        }
+        finally
+        {
+            s.Reset();
+        }
+
+        foreach (var (account, file) in gone)
+        {
+            _db.Execute("DELETE FROM failed WHERE account_id = ? AND file_id = ?", account, file);
+        }
+
+        return gone.Count;
+    }
+
     public List<(long Id, Guid Account, Guid File)> AllDocuments()
     {
         var list = new List<(long, Guid, Guid)>();
@@ -310,6 +364,7 @@ public sealed class SearchIndexStore : IDisposable
 
     public bool Delete(Guid account, Guid file)
     {
+        _db.Execute("DELETE FROM failed WHERE account_id = ? AND file_id = ?", account.ToString(), file.ToString());
         var id = _db.ScalarLong("SELECT id FROM doc WHERE account_id = ? AND file_id = ?", account.ToString(), file.ToString());
         if (id == 0)
         {
@@ -352,6 +407,7 @@ public sealed class SearchIndexStore : IDisposable
         }
 
         _db.Execute("DELETE FROM message_id WHERE account_id = ?", account.ToString());
+        _db.Execute("DELETE FROM failed WHERE account_id = ?", account.ToString());
         return ids.Count;
     }
 

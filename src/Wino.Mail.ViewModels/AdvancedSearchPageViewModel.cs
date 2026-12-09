@@ -105,9 +105,6 @@ public partial class AdvancedSearchPageViewModel(IMessenger messenger,
     private static string Describe(AdvancedSearchStatus status)
     {
         var culture = CultureInfo.CurrentCulture;
-        if (!status.IsEnabled)
-            return Translator.AdvancedSearch_Status_Off;
-
         if (!string.IsNullOrEmpty(status.LastError))
             return string.Format(culture, Translator.AdvancedSearch_Status_Error, status.LastError);
 

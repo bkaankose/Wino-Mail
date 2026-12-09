@@ -3,7 +3,7 @@ namespace Wino.Mail.Search.Storage;
 internal static class IndexSchema
 {
     // The index is derived data: when this or the extraction version changes, the file is deleted and built again.
-    public const int Version = 1;
+    public const int Version = 2;
 
     public const string FileName = "WinoAdvancedSearch.db";
 
@@ -76,5 +76,10 @@ internal static class IndexSchema
             thread_id INTEGER NOT NULL,
             PRIMARY KEY(account_id, message_id)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS thread(id INTEGER PRIMARY KEY, subject TEXT);
+        CREATE TABLE IF NOT EXISTS failed(
+            account_id TEXT NOT NULL,
+            file_id TEXT NOT NULL,
+            extract_version INTEGER NOT NULL,
+            PRIMARY KEY(account_id, file_id)) WITHOUT ROWID;
         """;
 }

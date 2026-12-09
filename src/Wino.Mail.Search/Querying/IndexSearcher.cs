@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using Wino.Mail.Search.Indexing;
 using Wino.Mail.Search.Storage;
 using Wino.Mail.Search.Text;
@@ -11,8 +12,11 @@ namespace Wino.Mail.Search.Querying;
 
 public sealed record SearchCandidate(long DocId, Guid AccountId, Guid FileId, long Date, long ThreadId, double Score);
 
-/// <summary>Runs a parsed query against one read connection of the index and ranks the matches.</summary>
-public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
+/// <summary>
+/// Runs a parsed query against one read connection of the index and ranks the matches. The token is checked between
+/// statements; a statement that is running when it fires is stopped by the caller through <see cref="SqliteDb.Interrupt"/>.
+/// </summary>
+public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationToken = default) : IPersonResolver
 {
     public const int MaxCandidates = 5000;
     private const int MaxAddressesPerPerson = 400;
@@ -37,6 +41,7 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
 
     private List<SearchCandidate> Run(ParsedQuery query, IReadOnlyList<string> textTerms, DateTimeOffset now)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var match = BuildMatch(textTerms);
         var args = new List<object?>();
         var sql = new StringBuilder("SELECT d.id, d.account_id, d.file_id, d.date, d.thread_id, ");
@@ -86,6 +91,8 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
                 rows.Add((s.Long(0), s.GuidValue(1), s.GuidValue(2), s.Long(3), s.Long(4), s.Double(5), tier));
             }
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (rows.Count == 0)
         {
@@ -180,6 +187,7 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
         {
             foreach (var word in words)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var ids = AddressesForWord(word);
                 if (ids.Count == 0)
                 {

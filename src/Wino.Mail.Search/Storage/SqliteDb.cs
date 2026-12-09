@@ -9,6 +9,8 @@ public sealed class SqliteException(int code, string message) : Exception(messag
     public int Code { get; } = code;
 
     public bool IsCorruption => Code is raw.SQLITE_CORRUPT or raw.SQLITE_NOTADB;
+
+    public bool IsInterrupt => Code == raw.SQLITE_INTERRUPT;
 }
 
 /// <summary>
