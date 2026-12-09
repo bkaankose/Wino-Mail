@@ -481,6 +481,13 @@ WHERE ImapUid > 0 AND COALESCE(ImapUidValidity, 0) = 0
   AND EXISTS (SELECT 1 FROM MailItemFolder f JOIN MailAccount a ON a.Id = f.MailAccountId
               WHERE f.Id = MailCopy.FolderId AND a.ProviderType = ?)", (int)MailProviderType.IMAP4).ConfigureAwait(false);
 
+        if (!mailCopyColumns.Any(c => c.Name == nameof(MailCopy.MessageSize)))
+        {
+            await Connection
+                .ExecuteAsync($"ALTER TABLE {nameof(MailCopy)} ADD COLUMN {nameof(MailCopy.MessageSize)} INTEGER NULL")
+                .ConfigureAwait(false);
+        }
+
         if (!mailCopyColumns.Any(c => c.Name == nameof(MailCopy.Pop3Uidl)))
         {
             await Connection

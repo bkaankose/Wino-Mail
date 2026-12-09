@@ -50,7 +50,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     private const int MaximumBackoffMinutes = 6 * 60;
     private const int PageSize = 50;
     private const int DownloadsPerStateSave = 20;
-    private const long MaximumMessageBytes = 25L * 1024 * 1024;
     private const long MinimumFreeBytes = 2L * 1024 * 1024 * 1024;
 
     private readonly ILogger _logger = Log.ForContext<MimeBackfillService>();
@@ -487,7 +486,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             }
 
             var result = await _synchronizationManager
-                .TryDownloadMimeAsync(mail, account.Id, MimeDownloadPriority.Backfill, MaximumMessageBytes, linked.Token)
+                .TryDownloadMimeAsync(mail, account.Id, MimeDownloadPriority.Backfill, linked.Token)
                 .ConfigureAwait(false);
 
             return await ApplyResultAsync(account, run, candidate, result).ConfigureAwait(false);
@@ -566,12 +565,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
                     _logger.Information("Background download could not reach the server of account {AccountId}; resting {Minutes} minutes ({Suppressed} more in the last 30 minutes).", account.Id, ConnectionFailurePause.TotalMinutes, offlineSuppressed);
 
                 return StepOutcome.Offline;
-
-            case MimeDownloadResult.TooLarge:
-                RecordFailure(run, candidate.FileId, nowUtc, "too-large");
-                Advance(run);
-                await SaveStateAsync(run).ConfigureAwait(false);
-                return StepOutcome.Network;
 
             default:
                 RecordFailure(run, candidate.FileId, nowUtc, "failed");

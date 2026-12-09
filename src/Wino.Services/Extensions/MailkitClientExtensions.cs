@@ -169,7 +169,8 @@ public static class MailkitClientExtensions
             InReplyTo = inReplyTo,
             HasAttachments = hasAttachments,
             FileId = Guid.NewGuid(),
-            ItemType = itemType
+            ItemType = itemType,
+            MessageSize = messageSummary.Size
         };
 
         return copy;

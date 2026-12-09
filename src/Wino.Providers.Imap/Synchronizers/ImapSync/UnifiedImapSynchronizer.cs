@@ -69,6 +69,7 @@ public class UnifiedImapSynchronizer
         MessageSummaryItems.GMailThreadId |
         MessageSummaryItems.References |
         MessageSummaryItems.ModSeq |
+        MessageSummaryItems.Size |
         MessageSummaryItems.BodyStructure;
     private readonly MessageSummaryItems _existingMailSynchronizationFlags =
         MessageSummaryItems.Flags |

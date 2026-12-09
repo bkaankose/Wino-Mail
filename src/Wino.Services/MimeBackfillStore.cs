@@ -64,7 +64,9 @@ public sealed class MimeBackfillStore : BaseDatabaseService, IMimeBackfillStore
 
         if (after != null)
         {
-            cursorFilter = " AND (FolderPriority > ? OR (FolderPriority = ? AND (CreationDate < ? OR (CreationDate = ? AND FileId > ?))))";
+            cursorFilter = " AND (SizeTier > ? OR (SizeTier = ? AND (FolderPriority > ? OR (FolderPriority = ? AND (CreationDate < ? OR (CreationDate = ? AND FileId > ?))))))";
+            parameters.Add(after.SizeTier);
+            parameters.Add(after.SizeTier);
             parameters.Add(after.FolderPriority);
             parameters.Add(after.FolderPriority);
             parameters.Add(after.CreationDate);
@@ -77,22 +79,23 @@ public sealed class MimeBackfillStore : BaseDatabaseService, IMimeBackfillStore
         var rows = await Connection.QueryAsync<CandidateRow>(
             $"""
              WITH ranked AS (
-               SELECT m.UniqueId AS MailUniqueId, m.FileId AS FileId, m.CreationDate AS CreationDate, {FolderPrioritySql} AS FolderPriority
+               SELECT m.UniqueId AS MailUniqueId, m.FileId AS FileId, m.CreationDate AS CreationDate, {FolderPrioritySql} AS FolderPriority,
+                      CASE WHEN m.MessageSize > {MimeBackfillCandidate.LargeMessageBytes} THEN 1 ELSE 0 END AS SizeTier
                {CandidateFilterSql}{dateFilter}
              ),
              best AS (
-               SELECT MailUniqueId, FileId, CreationDate, FolderPriority,
+               SELECT MailUniqueId, FileId, CreationDate, FolderPriority, SizeTier,
                       ROW_NUMBER() OVER (PARTITION BY FileId ORDER BY FolderPriority, CreationDate DESC, MailUniqueId) AS RowNumber
                FROM ranked
              )
-             SELECT MailUniqueId, FileId, CreationDate, FolderPriority FROM best
+             SELECT MailUniqueId, FileId, CreationDate, FolderPriority, SizeTier FROM best
              WHERE RowNumber = 1{cursorFilter}
-             ORDER BY FolderPriority, CreationDate DESC, FileId
+             ORDER BY SizeTier, FolderPriority, CreationDate DESC, FileId
              LIMIT ?
              """,
             parameters.ToArray()).ConfigureAwait(false);
 
-        return rows.Select(row => new MimeBackfillCandidate(row.MailUniqueId, row.FileId, row.CreationDate, row.FolderPriority)).ToList();
+        return rows.Select(row => new MimeBackfillCandidate(row.MailUniqueId, row.FileId, row.CreationDate, row.FolderPriority, row.SizeTier)).ToList();
     }
 
     public Task<int> CountCandidatesAsync(Guid accountId, DateTime? notBeforeUtc, CancellationToken cancellationToken = default)
@@ -110,5 +113,6 @@ public sealed class MimeBackfillStore : BaseDatabaseService, IMimeBackfillStore
         public Guid FileId { get; set; }
         public DateTime CreationDate { get; set; }
         public int FolderPriority { get; set; }
+        public int SizeTier { get; set; }
     }
 }

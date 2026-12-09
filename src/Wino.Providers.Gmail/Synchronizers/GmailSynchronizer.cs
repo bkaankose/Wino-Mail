@@ -2400,7 +2400,7 @@ IGmailChangeProcessor gmailChangeProcessor,
             singleRequest.Format = UsersResource.MessagesResource.GetRequest.FormatEnum.Full;
             // Omit body data at the usual nesting levels. Preserve deeper parts in full
             // so unusually nested invitations are still detectable.
-            singleRequest.Fields = "id,threadId,labelIds,snippet,historyId,internalDate,payload(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts))))";
+            singleRequest.Fields = "id,threadId,labelIds,snippet,historyId,internalDate,sizeEstimate,payload(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts))))";
         }
 
         return singleRequest;
@@ -4002,7 +4002,8 @@ IGmailChangeProcessor gmailChangeProcessor,
             MessageId = MailHeaderExtensions.StripAngleBrackets(gmailMessage.Payload?.Headers?.FirstOrDefault(h => h.Name.Equals("Message-Id", StringComparison.OrdinalIgnoreCase))?.Value),
             References = MailHeaderExtensions.NormalizeReferences(gmailMessage.Payload?.Headers?.FirstOrDefault(h => h.Name.Equals("References", StringComparison.OrdinalIgnoreCase))?.Value),
             FileId = Guid.NewGuid(),
-            ItemType = itemType
+            ItemType = itemType,
+            MessageSize = gmailMessage.SizeEstimate
         };
 
         // Note: DraftId is NOT set here. Gmail's Draft resource ID is separate from ThreadId

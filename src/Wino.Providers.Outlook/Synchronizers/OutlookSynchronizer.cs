@@ -2327,6 +2327,7 @@ IAuthenticator authenticator,
                     var requestInfo = InMailbox(_graphClient.Me.Messages[messageId].ToGetRequestInformation((config) =>
                     {
                         config.QueryParameters.Select = outlookMessageSelectParameters;
+                        config.QueryParameters.Expand = [OutlookIntegratorExtensions.MessageSizeExpand];
                     }), MailboxOf(folder));
 
                     var batchRequestId = await batchContent.AddBatchRequestStepAsync(requestInfo).ConfigureAwait(false);

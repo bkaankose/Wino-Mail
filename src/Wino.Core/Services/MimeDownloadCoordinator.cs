@@ -17,8 +17,8 @@ public readonly record struct MimeDownloadOutcome(MimeDownloadResult Result, Exc
 /// </summary>
 /// <remarks>
 /// A caller that joins a download started by someone else gets that download's outcome when it stored the message or
-/// found it gone. When the other caller cancels it or refused the message for its size, and for an on-demand caller
-/// when it failed, the joining caller downloads directly, so an on-demand download never fails because of another one.
+/// found it gone. When the other caller cancels it, and for an on-demand caller when it failed, the joining caller
+/// downloads directly, so an on-demand download never fails because of another one.
 /// </remarks>
 public sealed class MimeDownloadCoordinator
 {
@@ -77,7 +77,7 @@ public sealed class MimeDownloadCoordinator
                 if (shared.Result is MimeDownloadResult.Downloaded or MimeDownloadResult.AlreadyPresent or MimeDownloadResult.NotFound)
                     return shared;
 
-                if (!isOnDemand && shared.Result != MimeDownloadResult.TooLarge)
+                if (!isOnDemand)
                     return shared;
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)

@@ -172,6 +172,13 @@ public class MailCopy
     public DateTime? ServerScheduledSendUtc { get; set; }
 
     /// <summary>
+    /// The message size in bytes as the server reported it in the synchronization it already does (Gmail sizeEstimate,
+    /// IMAP RFC822.SIZE, EWS Size, MAPI PidTagMessageSize, Graph PidTagMessageSize on a message fetched by id); null
+    /// when the server did not say, and for mail stored before the column existed.
+    /// </summary>
+    public long? MessageSize { get; set; }
+
+    /// <summary>
     /// File id that this mail is assigned to.
     /// This Id is immutable. It's used to find the file in the file system.
     /// Even after mapping local draft to remote draft, it will not change.

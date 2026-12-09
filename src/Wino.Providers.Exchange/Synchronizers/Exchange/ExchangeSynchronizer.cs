@@ -576,6 +576,7 @@ IExchangeAuthenticator exchangeAuthenticator,
             // Items of the Drafts folder open in the composer, not the reader.
             IsDraft = assignedFolder.SpecialFolderType == SpecialFolderType.Draft,
             ItemType = MapItemType(SafeGet(() => item.ItemClass)),
+            MessageSize = SafeGet(() => (long?)item.Size),
         };
     }
 

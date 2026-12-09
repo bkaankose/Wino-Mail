@@ -1387,7 +1387,7 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
         try
         {
             outcome = await _mimeDownloads.RunAsync(accountId, mailItem.FileId, MimeDownloadPriority.OnDemand,
-                token => DownloadMimeCoreAsync(mailItem, accountId, null, logProgress: true, token), cancellationToken).ConfigureAwait(false);
+                token => DownloadMimeCoreAsync(mailItem, accountId, logProgress: true, token), cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException ex)
         {
@@ -1411,7 +1411,7 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
     }
 
     public async Task<MimeDownloadResult> TryDownloadMimeAsync(MailCopy mailItem, Guid accountId, MimeDownloadPriority priority,
-                                                               long? maximumBytes = null, CancellationToken cancellationToken = default)
+                                                               CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mailItem);
 
@@ -1422,7 +1422,7 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
             return MimeDownloadResult.AuthenticationFailed;
 
         var outcome = await _mimeDownloads.RunAsync(accountId, mailItem.FileId, priority,
-            token => DownloadMimeCoreAsync(mailItem, accountId, maximumBytes, logProgress: priority == MimeDownloadPriority.OnDemand, token),
+            token => DownloadMimeCoreAsync(mailItem, accountId, logProgress: priority == MimeDownloadPriority.OnDemand, token),
             cancellationToken).ConfigureAwait(false);
 
         // A provider can answer without content (Gmail without raw data, a refused local write); nothing was stored then.
@@ -1437,7 +1437,7 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
     /// Runs the provider download and classifies its end. Only cancellation of <paramref name="cancellationToken"/>
     /// throws, so a caller that shares the download can tell it from a failure.
     /// </summary>
-    private async Task<MimeDownloadOutcome> DownloadMimeCoreAsync(MailCopy mailItem, Guid accountId, long? maximumBytes, bool logProgress,
+    private async Task<MimeDownloadOutcome> DownloadMimeCoreAsync(MailCopy mailItem, Guid accountId, bool logProgress,
                                                                   CancellationToken cancellationToken)
     {
         var synchronizer = await GetOrCreateSynchronizerAsync(accountId).ConfigureAwait(false);
@@ -1454,20 +1454,13 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
 
         try
         {
-            if (maximumBytes is long limit)
-                await synchronizer.DownloadMissingMimeMessageWithinSizeAsync(mailItem, limit, cancellationToken).ConfigureAwait(false);
-            else
-                await synchronizer.DownloadMissingMimeMessageAsync(mailItem, null, cancellationToken).ConfigureAwait(false);
+            await synchronizer.DownloadMissingMimeMessageAsync(mailItem, null, cancellationToken).ConfigureAwait(false);
 
             return new MimeDownloadOutcome(MimeDownloadResult.Downloaded);
         }
         catch (SynchronizerEntityNotFoundException ex)
         {
             return new MimeDownloadOutcome(MimeDownloadResult.NotFound, ex);
-        }
-        catch (MimeMessageTooLargeException ex)
-        {
-            return new MimeDownloadOutcome(MimeDownloadResult.TooLarge, ex);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -51,6 +51,22 @@ public static class OutlookIntegratorExtensions
                string.Equals(h.Name, Wino.Core.Domain.Constants.DispositionNotificationToHeader, StringComparison.OrdinalIgnoreCase)
                && !string.IsNullOrWhiteSpace(h.Value)) == true;
 
+    /// <summary>PidTagMessageSize as Graph names it in singleValueExtendedProperties.</summary>
+    public const string MessageSizePropertyId = "Integer 0x0E08";
+
+    /// <summary>Expands PidTagMessageSize on a message read by id, so its size arrives in the same request.</summary>
+    public const string MessageSizeExpand = "singleValueExtendedProperties($filter=id eq '" + MessageSizePropertyId + "')";
+
+    private static long? GetMessageSize(Message message)
+    {
+        var value = message.SingleValueExtendedProperties?.FirstOrDefault(property =>
+            string.Equals(property?.Id, MessageSizePropertyId, StringComparison.OrdinalIgnoreCase))?.Value;
+
+        return long.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var size) && size > 0
+            ? size
+            : null;
+    }
+
     public static MailCopy AsMailCopy(this Message outlookMessage)
     {
         bool isDraft = GetIsDraft(outlookMessage);
@@ -73,7 +89,8 @@ public static class OutlookIntegratorExtensions
             FromAddress = outlookMessage.From?.EmailAddress?.Address,
             Subject = outlookMessage.Subject,
             FileId = Guid.NewGuid(),
-            ItemType = MailItemType.Mail // ItemType will be set by caller if calendar access is granted
+            ItemType = MailItemType.Mail, // ItemType will be set by caller if calendar access is granted
+            MessageSize = GetMessageSize(outlookMessage)
         };
 
         // Extract In-Reply-To and References from InternetMessageHeaders for threading.
