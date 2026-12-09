@@ -426,7 +426,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - There is no button to delete the search data. Deleting downloaded content on the Storage page removes it from the index too; removing an account removes its entries, and removing the last account deletes the search data.
 - **Where:**
   - Windows: Settings > Mail > Search, the switch "Search the full content of messages" (on by default) and, while it is on, the status "Preparing search" or "Search is ready". The chips appear under the search box.
-  - macOS: pending port (the Search page and the chips in the search bar under the toolbar search field exist from the Debug-only Advanced Search and are being brought to the same shape).
+  - macOS: Settings > Mail > Search, the switch "Search the full content of messages" (on by default) and, while it is on, the status "Preparing search" with a spinner or "Search is ready" with a green check. The chips appear in the search bar under the toolbar search field.
   - Linux: Settings > Mail > Search, the switch "Search the full content of messages" (on by default) and, while it is on, the status "Preparing search" with a spinner or "Search is ready" with a green check. The chips are removable tokens in the search scope bar at the top of the mail list.
   - Not on iPhone, iPad or Android.
 - **Needs:** A finished first synchronization of the account. Online search is not changed.
