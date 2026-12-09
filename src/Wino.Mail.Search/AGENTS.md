@@ -1,6 +1,6 @@
 # Wino.Mail.Search agent guidance
 
-Advanced Search: a local full-text index and mail graph built from MIME already on the device. No AI, no embeddings, no server. Experimental; only the Windows and macOS Debug builds register it (`CoreUWPContainerSetup` and the Mac `Composition`, `#if DEBUG`), and the settings page is gated by `IPlatformCapabilities.AdvancedSearch`.
+Advanced Search: a local full-text index and mail graph built from MIME already on the device. No AI, no embeddings, no server. Experimental; only the Windows, macOS and Linux Debug builds reference this project and register it (`CoreUWPContainerSetup`, the Mac `Composition` and `LinuxViewModelRegistration.Mail`, `#if DEBUG`). Their `AdvancedSearch` and `MimeBackfill` capabilities both come from `ExperimentalFeatures.LocalIntelligence` (`Wino.Core.Domain`), which follows the configuration the head builds; the settings page is gated by `IPlatformCapabilities.AdvancedSearch`.
 
 ## Hard stops
 

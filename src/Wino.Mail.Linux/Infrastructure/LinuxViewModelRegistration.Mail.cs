@@ -13,7 +13,7 @@ internal static partial class LinuxViewModelRegistration
         services.AddSingleton<IMailEngineBackendFactory, LinuxMailEngineBackendFactory>();
         services.AddMailRendering();
 #if DEBUG
-        // Advanced Search is an experiment: only Debug builds register it, so Release has no index, no hooks and no page.
+        // Wino.Mail.Search is referenced in Debug only; ExperimentalFeatures.LocalIntelligence follows the same configuration.
         Wino.Mail.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
 #endif
     }

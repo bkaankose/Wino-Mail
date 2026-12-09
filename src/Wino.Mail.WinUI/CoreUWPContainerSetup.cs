@@ -22,12 +22,6 @@ namespace Wino.Mail.WinUI;
 
 public static class CoreUWPContainerSetup
 {
-#if DEBUG
-    private const bool AdvancedSearchBuild = true;
-#else
-    private const bool AdvancedSearchBuild = false;
-#endif
-
     public static void RegisterCoreUWPServices(this IServiceCollection services)
     {
         services.AddSingleton<IApplicationResourceManager<ResourceDictionary>, ApplicationResourceManager>();
@@ -42,7 +36,7 @@ public static class CoreUWPContainerSetup
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<IHtmlPrintPresenter, Rendering.EngineHtmlPrintPresenter>();
 #if DEBUG
-        // Advanced Search is an experiment: only Debug builds register it, so Release has no index, no hooks and no page.
+        // Wino.Mail.Search is referenced in Debug only; ExperimentalFeatures.LocalIntelligence follows the same configuration.
         Wino.Mail.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
 #endif
         // Capture the host UI dispatcher before background initialization resolves it.
@@ -64,7 +58,7 @@ public static class CoreUWPContainerSetup
             ConfigurableSyncIntervals: true, BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, WidgetsAndLiveTiles: true,
             AttachmentSecurityCheck: true, VoiceControl: true, AppLock: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            VirtualFolderBlockSeparatorItem: true, AdvancedSearch: AdvancedSearchBuild, MimeBackfill: AdvancedSearchBuild));
+            VirtualFolderBlockSeparatorItem: true, AdvancedSearch: ExperimentalFeatures.LocalIntelligence, MimeBackfill: ExperimentalFeatures.LocalIntelligence));
         // The desktop socket (Wino.PushRelay.Socket): the key is a DPAPI-protected file. ApplicationRuntimeInitialization
         // starts the socket after the relay registration in background startup.
         services.AddSingleton<IPushRelaySocketKeyStore, ProtectedFilePushRelaySocketKeyStore>();
