@@ -61,6 +61,9 @@ public partial class StoragePageViewModel(IMessenger messenger,
     [NotifyPropertyChangedFor(nameof(BackfillPauseButtonText))]
     public partial bool IsBackfillPaused { get; set; }
 
+    [ObservableProperty]
+    public partial bool IsBackfillCompleted { get; set; }
+
     public string BackfillPauseButtonText => IsBackfillPaused ? Translator.Buttons_Continue : Translator.SettingsStorage_Backfill_Pause;
 
     protected override void RegisterRecipients()
@@ -81,6 +84,7 @@ public partial class StoragePageViewModel(IMessenger messenger,
     private void ApplyBackfillStatus(MimeBackfillStatus status)
     {
         IsBackfillPaused = status.State == MimeBackfillState.Paused;
+        IsBackfillCompleted = status.State == MimeBackfillState.Completed;
         BackfillStatusText = status.State switch
         {
             MimeBackfillState.Running when status.Total > 0 => string.Format(Translator.SettingsStorage_Backfill_Downloading, status.Downloaded.ToString("N0", CultureInfo.CurrentCulture), status.Total.ToString("N0", CultureInfo.CurrentCulture)),

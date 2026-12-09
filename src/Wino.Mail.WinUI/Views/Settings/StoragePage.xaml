@@ -72,9 +72,17 @@
             <Button
                 AutomationProperties.AutomationId="StoragePageBackfillPauseButton"
                 Command="{x:Bind ViewModel.ToggleBackfillPauseCommand}"
-                Content="{x:Bind ViewModel.BackfillPauseButtonText, Mode=OneWay}" />
+                Content="{x:Bind ViewModel.BackfillPauseButtonText, Mode=OneWay}"
+                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsBackfillCompleted), Mode=OneWay}" />
             <controls:SettingsExpander.Items>
-                <controls:SettingsCard Header="{x:Bind ViewModel.BackfillStatusText, Mode=OneWay}" />
+                <controls:SettingsCard Header="{x:Bind ViewModel.BackfillStatusText, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <coreControls:WinoFontIcon
+                            Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                            Icon="CheckmarkCircleFilled"
+                            Visibility="{x:Bind ViewModel.IsBackfillCompleted, Mode=OneWay}" />
+                    </controls:SettingsCard.HeaderIcon>
+                </controls:SettingsCard>
             </controls:SettingsExpander.Items>
         </controls:SettingsExpander>
 

@@ -119,7 +119,7 @@ public sealed class QueryParser
         return tokens;
     }
 
-    // key:value or key:"quoted value". An unknown key, an empty value or has: with anything but attachment stays text.
+    // key:value, key: value or key:"quoted value". An unknown key, an empty value or has: with anything but attachment stays text.
     private static Token? TryOperator(string text, int start)
     {
         var colon = -1;
@@ -132,7 +132,7 @@ public sealed class QueryParser
             }
         }
 
-        if (colon <= start || colon + 1 >= text.Length || char.IsWhiteSpace(text[colon + 1]))
+        if (colon <= start)
         {
             return null;
         }
@@ -153,6 +153,16 @@ public sealed class QueryParser
         string value;
         int end;
         var valueStart = colon + 1;
+        while (valueStart < text.Length && char.IsWhiteSpace(text[valueStart]))
+        {
+            valueStart++;
+        }
+
+        if (valueStart >= text.Length)
+        {
+            return null;
+        }
+
         var close = text[valueStart] == '"' ? text.IndexOf('"', valueStart + 1) : -1;
         if (close > valueStart)
         {

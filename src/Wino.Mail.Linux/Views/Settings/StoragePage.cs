@@ -7,6 +7,7 @@ using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
+using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Settings;
 
@@ -48,6 +49,10 @@ internal sealed class StoragePage(StoragePageViewModel viewModel, WinoViewServic
             Settings.Subtitle(backfill, vm, nameof(vm.BackfillStatusText), static s => s.BackfillStatusText);
             var pause = WinoSettingsRows.Suffix(backfill, Settings.Button(vm.BackfillPauseButtonText, vm.ToggleBackfillPauseCommand));
             Settings.Bind(vm, nameof(vm.BackfillPauseButtonText), static s => s.BackfillPauseButtonText, pause.SetLabel);
+            Settings.Visible(pause, vm, nameof(vm.IsBackfillCompleted), static s => !s.IsBackfillCompleted);
+            var completed = new WinoIcon(WinoIconGlyph.CheckmarkCircleFilled, 16, WinoIconMode.Mono).Root;
+            completed.AddCssClass("success");
+            Settings.Visible(WinoSettingsRows.Suffix(backfill, completed), vm, nameof(vm.IsBackfillCompleted), static s => s.IsBackfillCompleted);
             Page.AddGroup(null, Translator.SettingsStorage_Backfill_Description, backfill);
         }
 
