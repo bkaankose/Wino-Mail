@@ -68,6 +68,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     private volatile bool _searchEnabled;
     private volatile bool _mainDatabaseReady;
     private volatile bool _sweepPending = true;
+    private volatile bool _rebuildRequested;
     private volatile bool _indexing;
     private volatile int _indexed;
     private volatile int _backfillRemaining;
@@ -166,24 +167,24 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
     public async Task DeleteLocalDataAsync(CancellationToken cancellationToken = default)
     {
-        CloseReadConnection();
-        bool workerRunning;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // The worker owns the index file while it runs, so it deletes the file between batches. Without a worker the
+        // check and the delete share the worker lock, so no worker can start and open the file in between.
         lock (_workerLock)
         {
-            workerRunning = _worker is { IsAlive: true };
+            _deleteDataRequests.Enqueue(done);
+            if (_worker is not null)
+            {
+                _signal.Set();
+            }
+            else
+            {
+                SearchIndexStore? none = null;
+                HandleDeleteDataRequests(ref none);
+            }
         }
 
-        if (!workerRunning)
-        {
-            TryDeleteIndexFiles();
-            _indexed = 0;
-            RaiseStatusChanged();
-            return;
-        }
-
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _deleteDataRequests.Enqueue(done);
-        _signal.Set();
         await done.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -394,7 +395,6 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
                     _lastError = ex.Message;
                     _indexing = false;
                     Logger.Warning(ex, "Advanced Search indexing stopped; it tries again in {Minutes} minutes.", FailureBackoff.TotalMinutes);
-                    var corrupt = ex is SqliteException { IsCorruption: true };
                     try
                     {
                         store?.Dispose();
@@ -405,9 +405,10 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
                     store = null;
                     backfill = null;
-                    if (corrupt)
+                    if (SearchIndexStore.IsUnusable(ex) && DeleteIndexFiles() is null)
                     {
-                        TryDeleteIndexFiles();
+                        Logger.Information("Advanced Search deleted its damaged index and builds it again.");
+                        _indexed = 0;
                         _failedUntilUtc = DateTime.MinValue;
                     }
                     else
@@ -427,6 +428,17 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         finally
         {
             store?.Dispose();
+            store = null;
+            lock (_workerLock)
+            {
+                if (_worker == Thread.CurrentThread)
+                {
+                    _worker = null;
+                }
+
+                // Requests queued before the worker let go are answered here; later ones are handled by their caller.
+                HandleDeleteDataRequests(ref store);
+            }
         }
     }
 
@@ -440,36 +452,53 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
     private bool HandleDeleteDataRequests(ref SearchIndexStore? store)
     {
-        if (_deleteDataRequests.IsEmpty)
+        if (_deleteDataRequests.IsEmpty && !_rebuildRequested)
         {
             return false;
         }
 
+        _rebuildRequested = false;
         store?.Dispose();
         store = null;
-        CloseReadConnection();
-        TryDeleteIndexFiles();
+        var deleteFailure = DeleteIndexFiles();
         _indexed = 0;
         _backfillRemaining = 0;
-        _lastError = null;
+        _lastError = deleteFailure?.Message;
         while (_deleteDataRequests.TryDequeue(out var request))
         {
-            request.TrySetResult();
+            if (deleteFailure is null)
+            {
+                request.TrySetResult();
+            }
+            else
+            {
+                request.TrySetException(deleteFailure);
+            }
         }
 
         RaiseStatusChanged();
         return true;
     }
 
-    private void TryDeleteIndexFiles()
+    // The search connection is closed and the files deleted under the read lock, so no search can open the file again
+    // in between (Windows refuses to delete a file SQLite holds open).
+    private Exception? DeleteIndexFiles()
     {
-        try
+        lock (_readLock)
         {
-            SearchIndexStore.DeleteFiles(IndexPath);
-        }
-        catch (Exception ex)
-        {
-            Logger.Warning(ex, "Could not delete the Advanced Search index.");
+            _readDb?.Dispose();
+            _readDb = null;
+            _readDbHasMainDatabase = false;
+            try
+            {
+                SearchIndexStore.DeleteFiles(IndexPath);
+                return null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Logger.Warning(ex, "Could not delete the Advanced Search index.");
+                return ex;
+            }
         }
     }
 
@@ -934,10 +963,12 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         catch (Exception ex)
         {
             Logger.Warning(ex, "Advanced Search failed; the regular search is used.");
-            if (ex is SqliteException { IsCorruption: true })
+            if (SearchIndexStore.IsUnusable(ex))
             {
                 CloseReadConnection();
-                _sweepPending = true;
+                _rebuildRequested = true;
+                EnsureWorker();
+                _signal.Set();
             }
 
             return new AdvancedSearchResult(AdvancedSearchResultStatus.Failed, display, [], watch.Elapsed);

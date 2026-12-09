@@ -49,10 +49,19 @@ public sealed class SearchIndexStore : IDisposable
 
                 return new SearchIndexStore(db);
             }
-            catch (Exception) when (attempt == 0)
+            catch (Exception ex) when (attempt == 0)
             {
                 db?.Dispose();
-                DeleteFiles(path);
+                try
+                {
+                    DeleteFiles(path);
+                }
+                catch (Exception deleteFailure) when (deleteFailure is IOException or UnauthorizedAccessException)
+                {
+                    // Another connection of this process still holds the file; the caller sees why the index could
+                    // not be opened (corruption among it) and can close that connection first.
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(ex);
+                }
             }
             catch
             {
@@ -63,6 +72,9 @@ public sealed class SearchIndexStore : IDisposable
     }
 
     public static SqliteDb OpenForRead(string path) => SqliteDb.OpenQueryOnly(path);
+
+    /// <summary>A failure that only deleting and rebuilding the index repairs: a damaged file or an older format.</summary>
+    public static bool IsUnusable(Exception ex) => ex is SqliteException { IsCorruption: true } or InvalidDataException;
 
     /// <summary>The stored facts of the given MIME files of one account; files that are not indexed are left out.</summary>
     public static List<MailFacts> ReadFacts(SqliteDb db, Guid account, IReadOnlyList<Guid> files)
