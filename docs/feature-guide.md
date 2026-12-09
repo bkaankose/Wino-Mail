@@ -696,6 +696,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/StoragePage.xaml`
 
+### Background download
+- **What:** After an account's first synchronization, Wino downloads the full content of its synchronized mail in the background, one message at a time: Inbox first, then Sent, Archive, the other folders and shared mailboxes last, newest first in each. Junk, deleted mail, drafts and folders that are not synchronized are skipped, and so is mail older than the account's synchronization range or older than content the user deleted on the Storage page. It waits while the account synchronizes or while an opened message is downloading, stops when less than 2 GB is free, and slows down on its own when the provider limits it. Messages larger than 25 MB are skipped on IMAP. POP3 accounts are left out.
+- **Where:**
+  - Windows (Debug builds only): Settings > Mail > Storage, the "Background download" card with its status ("Downloading: {0} of {1} messages", "Waiting for the first synchronization to finish", "Paused. Downloaded mail stays on this device.", "All mail is downloaded") and a "Pause" / "Continue" button.
+  - Not on macOS, iPhone, iPad, Android or Linux.
+- **Needs:** A finished first synchronization of the account.
+- **Code:** `src/Wino.Core/Services/MimeBackfillService.cs`, `src/Wino.Core/Services/MimeDownloadCoordinator.cs`, `src/Wino.Services/MimeBackfillStore.cs`, `src/Wino.Mail.ViewModels/StoragePageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/StoragePage.xaml`
+
 ### Unread badges
 - **What:** Choose which accounts and folders count toward the app icon badge ("Include in app icon badge", "Configure"). "Open unread badge location on launch" opens the counted folder when you launch the app.
 - **Where:**
