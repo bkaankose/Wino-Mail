@@ -128,6 +128,7 @@ public static class LinuxPlatformRegistration
         services.AddSingleton<IPlatformCapabilities>(new PlatformCapabilities(
             AdditionalWindows: true,
             AddressFirstAccountSetup: true,
+            AdvancedSearch: AdvancedSearchBuild,
             AppLock: true,
             ConfigurableSyncIntervals: true,
             FileBackup: true,
@@ -137,6 +138,7 @@ public static class LinuxPlatformRegistration
             MailFollowUp: true,
             MailListDensity: true,
             MailTriage: true,
+            MimeBackfill: AdvancedSearchBuild,
             NotificationActions: true,
             Notifications: true,
             OAuthLoopbackRedirect: true,
@@ -151,6 +153,13 @@ public static class LinuxPlatformRegistration
             VoiceControl: true));
         return services;
     }
+
+    // Advanced Search and the background MIME download are Debug-only experiments; the head registers the index in Debug only.
+#if DEBUG
+    private const bool AdvancedSearchBuild = true;
+#else
+    private const bool AdvancedSearchBuild = false;
+#endif
 
     private static TimeSpan SignInTimeout()
     {

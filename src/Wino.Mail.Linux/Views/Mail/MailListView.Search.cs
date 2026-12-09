@@ -194,6 +194,7 @@ internal sealed partial class MailListView : IShellSearchTarget
                 || (chip.Kind == MailSearchFilterKind.ReadStatus && filters.ReadStatus == MailReadStatusFilter.Read))
                 chips.Add(new WinoSearchChip((int)chip.Kind, chip.Text, IsActive: true, IsRemovable: true, RemoveLabel: chip.RemoveText));
         }
+        AppendAdvancedSearchChips(chips);
         chips.Add(new WinoSearchChip((int)MailSearchFilterKind.ReadStatus, Translator.SearchBar_Unread, filters.ReadStatus == MailReadStatusFilter.Unread));
         chips.Add(new WinoSearchChip((int)MailSearchFilterKind.Attachments, Translator.SearchBar_HasAttachments, filters.HasAttachments));
         chips.Add(new WinoSearchChip((int)MailSearchFilterKind.Flagged, Translator.SearchBar_Flagged, filters.IsFlagged));
@@ -212,6 +213,12 @@ internal sealed partial class MailListView : IShellSearchTarget
 
     private async Task ToggleChipAsync(WinoSearchChip chip)
     {
+        if (IsAdvancedSearchChip(chip))
+        {
+            await RemoveAdvancedSearchChipAsync(chip);
+            return;
+        }
+
         var kind = (MailSearchFilterKind)chip.Tag;
         var filters = ViewModel.SearchFilters ?? MailSearchFilters.Empty;
         ViewModel.SearchFilters = kind switch
