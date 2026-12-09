@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +61,7 @@ public sealed class GmailProviderModule(
         RunsLocalMailRules = true,
         SendsReadReceipts = true,
         LiveCoverage = LiveCoverageKind.RelayMailbox,
+        MimeBackfillPerMinute = 120,
         // Gmail's vacation responder needs the restricted gmail.settings.basic scope, which Wino does not request.
         AutomaticRepliesWebSettingsUri = "https://mail.google.com/mail/?authuser={0}#settings/general"
     };
@@ -74,6 +76,10 @@ public sealed class GmailProviderModule(
 
     public bool IsAuthorizationFailure(Exception exception)
         => exception is GoogleApiException { HttpStatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden };
+
+    public bool IsThrottlingFailure(Exception exception)
+        => exception is GoogleApiException googleException
+           && GmailSynchronizer.IsGmailThrottlingError((int)googleException.HttpStatusCode, googleException.Error?.Errors?.Select(detail => detail?.Reason), googleException.Message);
 }
 
 public static class GmailProviderRegistration

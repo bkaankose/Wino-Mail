@@ -64,6 +64,15 @@ public sealed class MailSynchronizationRangeService : IMailSynchronizationRangeS
             account.InitialSynchronizationRange);
     }
 
+    public async Task<bool> IsInitialSynchronizationCompletedAsync(Guid accountId)
+    {
+        var account = await _accountService.GetAccountAsync(accountId).ConfigureAwait(false);
+        if (account == null || !account.IsMailAccessGranted)
+            return false;
+
+        return await IsInitialSynchronizationCompletedAsync(account, _providers.GetTraits(account).TracksMailChangesPerAccount).ConfigureAwait(false);
+    }
+
     public async Task<bool> ChangeRangeAsync(Guid accountId, InitialSynchronizationRange target, CancellationToken cancellationToken = default)
     {
         var status = await GetStatusAsync(accountId).ConfigureAwait(false);

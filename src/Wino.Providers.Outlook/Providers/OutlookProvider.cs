@@ -66,7 +66,8 @@ public sealed class OutlookProviderModule(
         RemovesDeclinedEvents = true,
         AppliesMailSynchronizationRange = true,
         SupportsMailSynchronizationRangeChange = true,
-        LiveCoverage = LiveCoverageKind.RelayMailbox
+        LiveCoverage = LiveCoverageKind.RelayMailbox,
+        MimeBackfillPerMinute = 60
     };
 
     public IAuthenticator CreateAuthenticator() => authenticator();
@@ -81,6 +82,10 @@ public sealed class OutlookProviderModule(
         => exception is ODataError { ResponseStatusCode: 401 or 403 }
             or ApiException { ResponseStatusCode: 401 or 403 }
             or MsalUiRequiredException;
+
+    public bool IsThrottlingFailure(Exception exception)
+        => exception is ODataError { ResponseStatusCode: 429 or 503 }
+            or ApiException { ResponseStatusCode: 429 or 503 };
 }
 
 public static class OutlookProviderRegistration

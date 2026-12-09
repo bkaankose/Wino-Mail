@@ -50,6 +50,8 @@ public static class ServicesContainerSetup
         services.AddSingleton<IMailAttachmentIndexService, MailAttachmentIndexService>();
         services.AddSingleton<IMimeFileService, MimeFileService>();
         services.AddTransient<IPersonHubStore, PersonHubStore>();
+        services.AddTransient<IMimeBackfillStore, MimeBackfillStore>();
+        services.AddSingleton<MimeBackfillStateStore>();
         services.AddSingleton<IContentTypeClassificationModel, MagikaContentTypeClassificationModel>();
         services.AddSingleton<IContentTypeDetectionService, ContentTypeDetectionService>();
         services.AddSingleton<IAttachmentFileService, AttachmentFileService>();

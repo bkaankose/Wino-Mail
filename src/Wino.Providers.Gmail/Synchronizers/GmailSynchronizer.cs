@@ -3178,7 +3178,7 @@ IGmailChangeProcessor gmailChangeProcessor,
     /// <summary>
     /// 429, 503 and the 403 rate-limit/quota variants are transient and worth retrying after a delay.
     /// </summary>
-    private static bool IsGmailThrottlingError(int statusCode, IEnumerable<string> reasons, string message)
+    internal static bool IsGmailThrottlingError(int statusCode, IEnumerable<string> reasons, string message)
     {
         if (statusCode is 429 or 503)
             return true;

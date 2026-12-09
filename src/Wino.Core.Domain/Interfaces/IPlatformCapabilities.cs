@@ -108,4 +108,7 @@ public interface IPlatformCapabilities
 
     /// <summary>The head offers the experimental local Advanced Search index (its settings page and the search box integration).</summary>
     bool AdvancedSearch => false;
+
+    /// <summary>The app downloads the MIME of synchronized mail in the background and shows it on the Storage settings page.</summary>
+    bool MimeBackfill => false;
 }

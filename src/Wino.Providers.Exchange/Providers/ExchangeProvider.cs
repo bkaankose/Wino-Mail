@@ -50,7 +50,8 @@ public sealed class ExchangeProviderModule(
         ArchiveRequiresArchiveFolder = true,
         SupportsProfileInfoSync = true,
         SupportsContactPhotoWrite = true,
-        LiveCoverage = LiveCoverageKind.ExchangeNotifications
+        LiveCoverage = LiveCoverageKind.ExchangeNotifications,
+        MimeBackfillPerMinute = 30
     };
 
     // ActiveSync reads the mailbox's addresses from Settings UserInformation. It carries a message's categories by name but

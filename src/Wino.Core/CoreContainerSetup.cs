@@ -34,6 +34,7 @@ public static class CoreContainerSetup
         services.AddSingleton<IContactSynchronizerFactory>(provider => provider.GetRequiredService<ModeSynchronizerFactory>());
         services.AddSingleton<ITaskSynchronizerFactory>(provider => provider.GetRequiredService<ModeSynchronizerFactory>());
         services.AddSingleton<RequestUiChangeCoordinator>();
+        services.AddSingleton(_ => new MimeDownloadCoordinator());
         services.AddSingleton(provider => new SynchronizationManager(
             provider.GetRequiredService<CommunityToolkit.Mvvm.Messaging.IMessenger>(),
             provider.GetRequiredService<RequestUiChangeCoordinator>(),
@@ -50,6 +51,9 @@ public static class CoreContainerSetup
             provider.GetRequiredService<IWinoLogger>(),
             provider.GetRequiredService<Wino.Core.Domain.Models.MailItem.DraftUpdateRegistry>(),
             provider.GetRequiredService<IFolderService>(),
+            provider.GetRequiredService<MimeDownloadCoordinator>(),
+            provider.GetRequiredService<IMimeFileService>(),
+            provider.GetRequiredService<IMailProviderRegistry>(),
             provider.GetService<IPlatformCapabilities>()));
         services.AddSingleton<ISynchronizationManager>(provider => provider.GetRequiredService<SynchronizationManager>());
         services.AddSingleton<IDraftUpdateCoordinator>(provider => provider.GetRequiredService<SynchronizationManager>().DraftUpdates);
@@ -83,7 +87,8 @@ public static class CoreContainerSetup
             provider.GetRequiredService<ApplicationRuntimeInitialization>().InitializeAsync,
             provider.GetRequiredService<ApplicationRuntimeInitialization>().RunBackgroundStartupAsync,
             provider.GetRequiredService<ISyncCoordinator>(),
-            provider.GetRequiredService<IAutomaticReplyService>()));
+            provider.GetRequiredService<IAutomaticReplyService>(),
+            provider.GetRequiredService<IMimeBackfillService>()));
 
         services.AddTransient<IWinoRequestProcessor, WinoRequestProcessor>();
         services.AddTransient<IWinoRequestDelegator, WinoRequestDelegator>();
@@ -102,6 +107,7 @@ public static class CoreContainerSetup
         services.AddTransient<IAccountReauthenticationService, AccountReauthenticationService>();
         services.AddTransient<IAccountCapabilityService, AccountCapabilityService>();
         services.AddSingleton<IMailSynchronizationRangeService, MailSynchronizationRangeService>();
+        services.AddSingleton<IMimeBackfillService, MimeBackfillService>();
         services.AddSingleton<IAppModeReadinessService, AppModeReadinessService>();
         services.AddTransient<IDraftSaveService, DraftSaveService>();
         services.AddTransient<IDraftSyncRetryService, DraftSyncRetryService>();

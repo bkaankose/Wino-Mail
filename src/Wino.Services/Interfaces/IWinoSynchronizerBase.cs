@@ -41,6 +41,13 @@ public interface IWinoSynchronizerBase : IBaseSynchronizer
     /// <param name="cancellationToken">Cancellation token.</param>
     Task DownloadMissingMimeMessageAsync(MailCopy mailItem, ITransferProgress transferProgress, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Downloads like <see cref="DownloadMissingMimeMessageAsync"/>, but a provider that learns the message size before
+    /// its body refuses a larger message with <see cref="Wino.Core.Domain.Exceptions.MimeMessageTooLargeException"/>.
+    /// The others download it regardless of size.
+    /// </summary>
+    Task DownloadMissingMimeMessageWithinSizeAsync(MailCopy mailItem, long maximumBytes, CancellationToken cancellationToken = default);
+
     /// <summary>Whether this account can store an exact copy of a message moved from another account.</summary>
     bool SupportsMailImport { get; }
 

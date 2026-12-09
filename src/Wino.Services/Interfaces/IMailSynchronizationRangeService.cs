@@ -12,6 +12,13 @@ public interface IMailSynchronizationRangeService
     Task<MailSynchronizationRangeStatus> GetStatusAsync(Guid accountId);
 
     /// <summary>
+    /// Whether the account's first mail synchronization finished, for every provider: the mailbox delta for providers
+    /// that track changes per account, otherwise every synchronized folder has finished a pass. False for a removed
+    /// account or one without mail.
+    /// </summary>
+    Task<bool> IsInitialSynchronizationCompletedAsync(Guid accountId);
+
+    /// <summary>
     /// Downloads the older mail and stores the wider range only when every folder finished. Returns false when the
     /// change was refused (unsupported, not wider, first synchronization not done, already running) or failed.
     /// </summary>

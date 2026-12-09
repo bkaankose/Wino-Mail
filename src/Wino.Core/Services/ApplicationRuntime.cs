@@ -50,6 +50,7 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
     private readonly Func<CancellationToken, Task> _backgroundStartup;
     private readonly ISyncCoordinator _coordinator;
     private readonly IAutomaticReplyService? _automaticReplies;
+    private readonly IMimeBackfillService? _mimeBackfill;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SemaphoreSlim _autoSynchronizationSemaphore = new(1, 1);
     // When each account last had a FullFolders pass. Time-based rather than tick-based, because covered accounts
@@ -67,6 +68,7 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
     private CancellationTokenSource? _mailLoop;
     private CancellationTokenSource? _calendarLoop;
     private CancellationTokenSource? _quotaLoop;
+    private CancellationTokenSource? _mimeBackfillLoop;
     private Task? _startupPass;
     private bool _hasAccounts;
     private bool _subscribed;
@@ -75,10 +77,12 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
     public ApplicationRuntime(ISynchronizationManager synchronizationManager, IAccountService accountService,
         IPreferencesService preferencesService, IPlatformCapabilities platformCapabilities, IMessenger messenger, IWinoLogger logger,
         Func<CancellationToken, Task> initializeServices, Func<CancellationToken, Task> backgroundStartup,
-        ISyncCoordinator coordinator, IAutomaticReplyService? automaticReplies = null, TimeProvider? timeProvider = null)
+        ISyncCoordinator coordinator, IAutomaticReplyService? automaticReplies = null, IMimeBackfillService? mimeBackfill = null,
+        TimeProvider? timeProvider = null)
     {
         _coordinator = coordinator;
         _automaticReplies = automaticReplies;
+        _mimeBackfill = mimeBackfill;
         _synchronizationManager = synchronizationManager;
         _accountService = accountService;
         _preferencesService = preferencesService;
@@ -446,6 +450,7 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
         if (_mailLoop == null) RestartMailLoop();
         if (_calendarLoop == null) RestartCalendarLoop();
         if (_quotaLoop == null) RestartQuotaLoop();
+        if (_mimeBackfillLoop == null && _mimeBackfill != null && _platformCapabilities.MimeBackfill) RestartMimeBackfillLoop();
     }
 
     // The intervals come from the coordinator: the user's settings on desktop (in timer mode and as the relay
@@ -503,6 +508,15 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
         Track(() => RunLoopWithCleanupAsync(source, () => RunQuotaLoopAsync(source.Token)));
     }
 
+    private void RestartMimeBackfillLoop()
+    {
+        if (_mimeBackfill is not { } mimeBackfill) return;
+
+        _mimeBackfillLoop?.Cancel();
+        var source = _mimeBackfillLoop = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        Track(() => RunLoopWithCleanupAsync(source, () => mimeBackfill.RunAsync(source.Token)));
+    }
+
     private async Task RunLoopWithCleanupAsync(CancellationTokenSource source, Func<Task> operation)
     {
         try { await operation().ConfigureAwait(false); }
@@ -513,6 +527,7 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
                 if (ReferenceEquals(_mailLoop, source)) _mailLoop = null;
                 if (ReferenceEquals(_calendarLoop, source)) _calendarLoop = null;
                 if (ReferenceEquals(_quotaLoop, source)) _quotaLoop = null;
+                if (ReferenceEquals(_mimeBackfillLoop, source)) _mimeBackfillLoop = null;
             }
             source.Dispose();
         }
@@ -523,9 +538,11 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
         _mailLoop?.Cancel();
         _calendarLoop?.Cancel();
         _quotaLoop?.Cancel();
+        _mimeBackfillLoop?.Cancel();
         _mailLoop = null;
         _calendarLoop = null;
         _quotaLoop = null;
+        _mimeBackfillLoop = null;
     }
 
     public void Receive(NewMailSynchronizationRequested message)

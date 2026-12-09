@@ -82,4 +82,4 @@ A synchronizer or a request runs from a script through the host: [Wino.Hosting](
 ## Performance
 
 - The default sync interval is 3 minutes for mail and 5 minutes for calendar (`Wino.Core.Domain/Constants.cs`). Batch sizes and connection limits are in each provider's file.
-- Initial synchronization stores message identifiers and downloads MIME content on demand. Keep it that way.
+- Initial synchronization stores message identifiers and downloads MIME content on demand. Keep it that way. Every MIME download goes through `MimeDownloadCoordinator`, which shares a download of the same message and lets on-demand downloads go first. Where `IPlatformCapabilities.MimeBackfill` is on (Windows Debug builds), `MimeBackfillService` downloads the rest afterwards: only after the account's initial synchronization, one message at a time at `MailProviderTraits.MimeBackfillPerMinute`, never while the account synchronizes or an on-demand download runs, and with a 30-minute to 6-hour rest when the provider throttles. See "Local intelligence: MIME backfill" in [decisions](../../docs/decisions.md).

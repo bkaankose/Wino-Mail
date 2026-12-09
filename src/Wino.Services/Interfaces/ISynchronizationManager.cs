@@ -151,6 +151,14 @@ public interface ISynchronizationManager
                                          CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Downloads the MIME of <paramref name="mailItem"/> through the same gate as <see cref="DownloadMimeMessageAsync"/>,
+    /// and reports the outcome instead of logging it. A message larger than <paramref name="maximumBytes"/> is refused
+    /// where the provider can tell its size first. Cancellation throws.
+    /// </summary>
+    Task<MimeDownloadResult> TryDownloadMimeAsync(MailCopy mailItem, Guid accountId, MimeDownloadPriority priority,
+                                                  long? maximumBytes = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Downloads a calendar event attachment to <paramref name="localFilePath"/>.
     /// </summary>
     Task DownloadCalendarAttachmentAsync(Wino.Core.Domain.Entities.Calendar.CalendarItem calendarItem,
