@@ -20,6 +20,7 @@ public static class CoreContainerSetup
 
         services.AddSingleton(loggerLevelSwitcher);
         services.AddSingleton<IMailProviderRegistry>(provider => new MailProviderRegistry(() => provider.GetServices<IMailProviderModule>()));
+        services.AddSingleton<IAccountTraitsResolver, AccountTraitsResolver>();
         services.AddSingleton<SynchronizerFactory>();
         services.AddSingleton<ITaskTransferService, TaskTransferService>();
         services.AddSingleton<ISynchronizerFactory>(provider => provider.GetRequiredService<SynchronizerFactory>());

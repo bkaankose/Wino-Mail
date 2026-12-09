@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using MimeKit;
+using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Accounts;
 using Wino.Mail.Search.Text;
+using Wino.Tuval.Extraction;
 using Wino.Tuval.Extraction.Mime;
 
 namespace Wino.Mail.Search.Indexing;
@@ -38,6 +41,20 @@ public sealed class IndexDocument
     public IReadOnlyList<IndexAttachment> Attachments { get; init; } = [];
     public IReadOnlyList<IndexEntity> Entities { get; init; } = [];
 
+    public int? AuthSpf { get; init; }
+    public int? AuthDkim { get; init; }
+    public int? AuthDmarc { get; init; }
+    public string? AuthServId { get; init; }
+    public string? SpfDomain { get; init; }
+    public string? DkimDomain { get; init; }
+    public string? DmarcDomain { get; init; }
+    public string? AutoSubmitted { get; init; }
+    public string? Precedence { get; init; }
+    public string? AutoResponseSuppress { get; init; }
+    public string? FeedbackId { get; init; }
+    public string? ReturnPath { get; init; }
+    public long RawSize { get; init; } = -1;
+
     public string SubjectText { get; init; } = "";
     public string PeopleText { get; init; } = "";
     public string BodyText { get; init; } = "";
@@ -52,9 +69,10 @@ public static class DocumentBuilder
 
     private static readonly string[] DateLanguages = ["en-US", "tr-TR"];
 
-    public static IndexDocument Build(Guid accountId, Guid fileId, string emlPath, DateTimeOffset? fallbackDate, System.Threading.CancellationToken cancellationToken)
+    public static IndexDocument Build(Guid accountId, Guid fileId, string emlPath, DateTimeOffset? fallbackDate, MailProviderTraits traits, System.Threading.CancellationToken cancellationToken)
     {
         // Persistent: attachment content stays in the file instead of memory, so a 30 MB attachment costs nothing.
+        // MailExtractor's path overload would load the whole file into memory, so the file length is passed as the raw size.
         using var stream = new FileStream(emlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024);
         var message = MimeMessage.Load(ParserOptions.Default, stream, persistent: true, cancellationToken);
         var extract = MailExtractor.Extract(message, new MailExtractOptions
@@ -64,10 +82,10 @@ public static class DocumentBuilder
             CancellationToken = cancellationToken,
         });
 
-        return FromExtract(accountId, fileId, extract, fallbackDate);
+        return FromExtract(accountId, fileId, extract, fallbackDate, traits, stream.Length);
     }
 
-    public static IndexDocument FromExtract(Guid accountId, Guid fileId, MailExtract extract, DateTimeOffset? fallbackDate)
+    public static IndexDocument FromExtract(Guid accountId, Guid fileId, MailExtract extract, DateTimeOffset? fallbackDate, MailProviderTraits traits, long? rawSize = null)
     {
         var date = extract.Date ?? fallbackDate ?? DateTimeOffset.UnixEpoch;
 
@@ -130,8 +148,23 @@ public static class DocumentBuilder
 
         threadKeys.AddRange(extract.References);
 
+        var trusted = TrustedResults(extract.AuthenticationResults, traits);
+
         return new IndexDocument
         {
+            AuthSpf = trusted is null ? null : (int)trusted.Spf,
+            AuthDkim = trusted is null ? null : (int)trusted.Dkim,
+            AuthDmarc = trusted is null ? null : (int)trusted.Dmarc,
+            AuthServId = trusted?.AuthServId,
+            SpfDomain = trusted?.SpfDomain,
+            DkimDomain = trusted is null ? null : DkimDomain(trusted),
+            DmarcDomain = trusted?.DmarcDomain,
+            AutoSubmitted = extract.AutoSubmitted,
+            Precedence = extract.Precedence,
+            AutoResponseSuppress = extract.AutoResponseSuppress,
+            FeedbackId = extract.FeedbackId,
+            ReturnPath = extract.ReturnPath,
+            RawSize = rawSize ?? extract.RawSize,
             AccountId = accountId,
             FileId = fileId,
             Date = date.ToUnixTimeSeconds(),
@@ -148,6 +181,41 @@ public static class DocumentBuilder
             AttachmentText = attachmentText.ToString(),
             EntityText = entityText.ToString(),
         };
+    }
+
+    // Only the field the account's receiving server wrote is believed; any other may have been written by the sender.
+    public static MailAuthenticationResults? TrustedResults(IReadOnlyList<MailAuthenticationResults> fields, MailProviderTraits traits)
+    {
+        switch (traits.AuthenticationResultsTrust)
+        {
+            case AuthenticationResultsTrust.TopMost:
+                return fields.Count > 0 ? fields[0] : null;
+            case AuthenticationResultsTrust.AuthServId when traits.TrustedAuthServId is { Length: > 0 } trustedId:
+                foreach (var field in fields)
+                {
+                    if (string.Equals(field.AuthServId, trustedId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return field;
+                    }
+                }
+
+                return null;
+            default:
+                return null;
+        }
+    }
+
+    private static string? DkimDomain(MailAuthenticationResults results)
+    {
+        foreach (var dkim in results.DkimDomains)
+        {
+            if (dkim.Verdict == MailAuthVerdict.Pass)
+            {
+                return dkim.Domain;
+            }
+        }
+
+        return results.DkimDomains.Count > 0 ? results.DkimDomains[0].Domain : null;
     }
 
     // Marker words in the entities column. They hold no letters a person types in a query on their own ("kinvoice"),

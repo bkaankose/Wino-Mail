@@ -62,6 +62,8 @@ public sealed class GmailProviderModule(
         SendsReadReceipts = true,
         LiveCoverage = LiveCoverageKind.RelayMailbox,
         MimeBackfillPerMinute = 120,
+        AuthenticationResultsTrust = AuthenticationResultsTrust.AuthServId,
+        TrustedAuthServId = "mx.google.com",
         // Gmail's vacation responder needs the restricted gmail.settings.basic scope, which Wino does not request.
         AutomaticRepliesWebSettingsUri = "https://mail.google.com/mail/?authuser={0}#settings/general"
     };

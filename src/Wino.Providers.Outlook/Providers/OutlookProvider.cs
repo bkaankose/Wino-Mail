@@ -67,7 +67,9 @@ public sealed class OutlookProviderModule(
         AppliesMailSynchronizationRange = true,
         SupportsMailSynchronizationRangeChange = true,
         LiveCoverage = LiveCoverageKind.RelayMailbox,
-        MimeBackfillPerMinute = 60
+        MimeBackfillPerMinute = 60,
+        // Exchange Online writes its results without an authserv-id, as the topmost field.
+        AuthenticationResultsTrust = AuthenticationResultsTrust.TopMost
     };
 
     public IAuthenticator CreateAuthenticator() => authenticator();

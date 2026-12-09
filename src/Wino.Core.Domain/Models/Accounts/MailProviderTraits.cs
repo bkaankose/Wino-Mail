@@ -126,6 +126,15 @@ public sealed record MailProviderTraits
     /// </summary>
     public int MimeBackfillPerMinute { get; init; }
 
+    /// <summary>
+    /// Which Authentication-Results field of a received message the provider's own receiving server wrote, so its SPF,
+    /// DKIM and DMARC verdicts can be believed. Any other field may come from the sender and is ignored.
+    /// </summary>
+    public AuthenticationResultsTrust AuthenticationResultsTrust { get; init; }
+
+    /// <summary>The authserv-id, lower case, of the field to trust when <see cref="AuthenticationResultsTrust"/> is <see cref="AuthenticationResultsTrust.AuthServId"/>.</summary>
+    public string? TrustedAuthServId { get; init; }
+
     /// <summary>What delivers live mail updates on desktop.</summary>
     public LiveCoverageKind LiveCoverage { get; init; }
 }

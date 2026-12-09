@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
+using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.AdvancedSearch;
 using Wino.Mail.Search.Indexing;
 using Wino.Mail.Search.Text;
 using Wino.Tuval.Extraction.Mime;
@@ -60,6 +63,58 @@ public sealed class SearchIndexStore : IDisposable
     }
 
     public static SqliteDb OpenForRead(string path) => SqliteDb.OpenQueryOnly(path);
+
+    /// <summary>The stored facts of the given MIME files of one account; files that are not indexed are left out.</summary>
+    public static List<MailFacts> ReadFacts(SqliteDb db, Guid account, IReadOnlyList<Guid> files)
+    {
+        const int Batch = 400;
+        var result = new List<MailFacts>(files.Count);
+        var accountText = account.ToString();
+        for (var offset = 0; offset < files.Count; offset += Batch)
+        {
+            var count = Math.Min(Batch, files.Count - offset);
+            var sql = new StringBuilder("""
+                SELECT file_id, auth_spf, auth_dkim, auth_dmarc, auth_serv_id, spf_domain, dkim_domain, dmarc_domain,
+                    auto_submitted, precedence, auto_response_suppress, feedback_id, return_path, raw_size
+                FROM doc WHERE account_id = ? AND file_id IN (
+                """);
+            var args = new object?[count + 1];
+            args[0] = accountText;
+            for (var k = 0; k < count; k++)
+            {
+                sql.Append(k == 0 ? "?" : ",?");
+                args[k + 1] = files[offset + k].ToString();
+            }
+
+            sql.Append(')');
+            using var s = db.PrepareOnce(sql.ToString());
+            s.Bind(args);
+            while (s.Step())
+            {
+                result.Add(new MailFacts(
+                    account,
+                    s.GuidValue(0),
+                    Verdict(s, 1),
+                    Verdict(s, 2),
+                    Verdict(s, 3),
+                    s.Text(4),
+                    s.Text(5),
+                    s.Text(6),
+                    s.Text(7),
+                    s.Text(8),
+                    s.Text(9),
+                    s.Text(10),
+                    s.Text(11),
+                    s.Text(12),
+                    s.Long(13)));
+            }
+        }
+
+        return result;
+    }
+
+    private static MailAuthenticationVerdict? Verdict(SqliteDb.Statement s, int column)
+        => s.IsNull(column) ? null : (MailAuthenticationVerdict)(byte)s.Long(column);
 
     public static void DeleteFiles(string path)
     {
@@ -212,8 +267,15 @@ public sealed class SearchIndexStore : IDisposable
         var accountText = doc.AccountId.ToString();
         var threadId = ResolveThread(accountText, doc);
 
-        _db.Execute("INSERT INTO doc(account_id, file_id, date, thread_id, attachments, list_id, extract_version) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            accountText, doc.FileId.ToString(), doc.Date, threadId, CountFiles(doc), doc.ListId, MailExtractor.Version);
+        _db.Execute("""
+            INSERT INTO doc(account_id, file_id, date, thread_id, attachments, list_id, extract_version,
+                auth_spf, auth_dkim, auth_dmarc, auth_serv_id, spf_domain, dkim_domain, dmarc_domain,
+                auto_submitted, precedence, auto_response_suppress, feedback_id, return_path, raw_size)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            accountText, doc.FileId.ToString(), doc.Date, threadId, CountFiles(doc), doc.ListId, MailExtractor.Version,
+            doc.AuthSpf, doc.AuthDkim, doc.AuthDmarc, doc.AuthServId, doc.SpfDomain, doc.DkimDomain, doc.DmarcDomain,
+            doc.AutoSubmitted, doc.Precedence, doc.AutoResponseSuppress, doc.FeedbackId, doc.ReturnPath, doc.RawSize);
         var id = _db.LastInsertRowId;
 
         _db.Execute("INSERT INTO doc_fts(rowid, subject, people, body, attachments, entities) VALUES (?, ?, ?, ?, ?, ?)",

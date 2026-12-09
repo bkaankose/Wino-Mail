@@ -51,7 +51,8 @@ public sealed class ExchangeProviderModule(
         SupportsProfileInfoSync = true,
         SupportsContactPhotoWrite = true,
         LiveCoverage = LiveCoverageKind.ExchangeNotifications,
-        MimeBackfillPerMinute = 30
+        MimeBackfillPerMinute = 30,
+        AuthenticationResultsTrust = AuthenticationResultsTrust.None
     };
 
     // ActiveSync reads the mailbox's addresses from Settings UserInformation. It carries a message's categories by name but

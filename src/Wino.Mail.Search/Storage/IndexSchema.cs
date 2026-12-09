@@ -3,10 +3,13 @@ namespace Wino.Mail.Search.Storage;
 internal static class IndexSchema
 {
     // The index is derived data: when this or the extraction version changes, the file is deleted and built again.
-    public const int Version = 2;
+    public const int Version = 3;
 
     public const string FileName = "WinoAdvancedSearch.db";
 
+    // doc's auth_* and *_domain columns hold only the Authentication-Results field the account's provider is trusted to
+    // have written (MailProviderTraits.AuthenticationResultsTrust); they are NULL when no field is trusted. Verdicts are
+    // MailAuthenticationVerdict numbers.
     // FTS5 columns, in order: subject, people, body, attachments, entities. Contentless: the text itself is not kept,
     // only what the index needs, and rows can still be deleted (contentless_delete, SQLite 3.43+).
     public const string Create = """
@@ -22,6 +25,19 @@ internal static class IndexSchema
             attachments INTEGER NOT NULL DEFAULT 0,
             list_id TEXT,
             extract_version INTEGER NOT NULL,
+            auth_spf INTEGER,
+            auth_dkim INTEGER,
+            auth_dmarc INTEGER,
+            auth_serv_id TEXT,
+            spf_domain TEXT,
+            dkim_domain TEXT,
+            dmarc_domain TEXT,
+            auto_submitted TEXT,
+            precedence TEXT,
+            auto_response_suppress TEXT,
+            feedback_id TEXT,
+            return_path TEXT,
+            raw_size INTEGER NOT NULL DEFAULT -1,
             UNIQUE(account_id, file_id));
         CREATE INDEX IF NOT EXISTS doc_date ON doc(date);
         CREATE INDEX IF NOT EXISTS doc_thread ON doc(thread_id);

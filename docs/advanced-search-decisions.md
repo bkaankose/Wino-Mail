@@ -46,6 +46,13 @@ conversations and attachments, with results filtered by those facets.
   names (the main database does not store recipients), dates, schema.org entities and their keys (order,
   booking, flight, tracking and invoice numbers), attachment names, types and sizes, List-Id and
   unsubscribe data.
+- Sender verification and automation headers are stored too (9 Dec 2026), for later features; no UI uses them
+  yet. SPF, DKIM and DMARC verdicts and their domains come only from the Authentication-Results field the
+  receiving provider's own server wrote: any other field can be written by the sender. The rule is a provider
+  trait (`MailProviderTraits.AuthenticationResultsTrust`): Gmail trusts the field whose authserv-id is
+  `mx.google.com`, Outlook trusts the topmost field (Exchange Online writes no authserv-id), and IMAP, POP3 and
+  Exchange trust none, so they store no verdicts. Auto-Submitted, Precedence, X-Auto-Response-Suppress,
+  Feedback-ID, Return-Path and the message size are stored for every provider.
 - Attachment contents (text inside PDFs and documents) are not indexed. Names and types only, as in Gloda.
 
 ## Coverage
