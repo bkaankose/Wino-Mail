@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using Wino.Mail.Search.Indexing;
 using Wino.Mail.Search.Storage;
 using Wino.Mail.Search.Text;
@@ -11,8 +12,11 @@ namespace Wino.Mail.Search.Querying;
 
 public sealed record SearchCandidate(long DocId, Guid AccountId, Guid FileId, long Date, long ThreadId, double Score);
 
-/// <summary>Runs a parsed query against one read connection of the index and ranks the matches.</summary>
-public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
+/// <summary>
+/// Runs a parsed query against one read connection of the index and ranks the matches. The token is checked between
+/// statements; a statement that is running when it fires is stopped by the caller through <see cref="SqliteDb.Interrupt"/>.
+/// </summary>
+public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationToken = default) : IPersonResolver
 {
     public const int MaxCandidates = 5000;
     private const int MaxAddressesPerPerson = 400;
@@ -37,7 +41,8 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
 
     private List<SearchCandidate> Run(ParsedQuery query, IReadOnlyList<string> textTerms, DateTimeOffset now)
     {
-        var match = BuildMatch(textTerms);
+        cancellationToken.ThrowIfCancellationRequested();
+        var match = BuildMatch(textTerms, query);
         var args = new List<object?>();
         var sql = new StringBuilder("SELECT d.id, d.account_id, d.file_id, d.date, d.thread_id, ");
         sql.Append(match is null ? "0.0" : "f.r");
@@ -59,6 +64,21 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
         foreach (var person in query.People)
         {
             AppendPerson(sql, args, person);
+        }
+
+        foreach (var party in query.Parties)
+        {
+            if (party.AddressIds.Count > 0)
+            {
+                sql.Append(" AND EXISTS (SELECT 1 FROM doc_party p WHERE p.doc_id = d.id AND p.role IN (")
+                   .Append(string.Join(',', party.Roles.Select(r => ((int)r).ToString(CultureInfo.InvariantCulture))))
+                   .Append(") AND p.address_id IN (").Append(IdList(party.AddressIds)).Append("))");
+            }
+        }
+
+        if (query.RequireAttachments)
+        {
+            sql.Append(" AND d.attachments > 0");
         }
 
         sql.Append(match is null ? " ORDER BY d.date DESC" : " ORDER BY f.r");
@@ -86,6 +106,8 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
                 rows.Add((s.Long(0), s.GuidValue(1), s.GuidValue(2), s.Long(3), s.Long(4), s.Double(5), tier));
             }
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (rows.Count == 0)
         {
@@ -139,7 +161,14 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
 
     private static string Term(string word) => SearchText.Quote(word) + (word.Length >= 3 ? "*" : "");
 
-    public static string? BuildMatch(IReadOnlyList<string> textTerms)
+    private static string Phrase(IReadOnlyList<string> words)
+        => words.Count == 1 ? Term(words[0]) : SearchText.Quote(string.Join(' ', words)) + "*";
+
+    /// <summary>
+    /// The FTS5 expression: every text term in any column, an unresolved <c>from:</c> or <c>to:</c> value in the people
+    /// column, and a <c>filename:</c> value in the attachments column (a file kind such as pdf also matches its kind marker).
+    /// </summary>
+    public static string? BuildMatch(IReadOnlyList<string> textTerms, ParsedQuery? query = null)
     {
         var parts = new List<string>();
         foreach (var term in textTerms)
@@ -150,7 +179,35 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
                 continue;
             }
 
-            parts.Add(words.Count == 1 ? Term(words[0]) : SearchText.Quote(string.Join(' ', words)) + "*");
+            parts.Add(Phrase(words));
+        }
+
+        if (query is not null)
+        {
+            foreach (var party in query.Parties)
+            {
+                if (party.AddressIds.Count == 0 && party.Words.Count > 0)
+                {
+                    parts.Add("people : (" + Phrase(party.Words) + ")");
+                }
+            }
+
+            foreach (var name in query.FileNameTerms)
+            {
+                var words = SearchText.Words(name);
+                if (words.Count == 0)
+                {
+                    continue;
+                }
+
+                var expression = Phrase(words);
+                if (words.Count == 1 && AttachmentKinds.IsKind(words[0]))
+                {
+                    expression += " OR " + SearchText.Quote(AttachmentKinds.Token(words[0]));
+                }
+
+                parts.Add("attachments : (" + expression + ")");
+            }
         }
 
         return parts.Count == 0 ? null : string.Join(" AND ", parts);
@@ -158,7 +215,7 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
 
     // ---- people ------------------------------------------------------------------------
 
-    public ResolvedPerson? Resolve(IReadOnlyList<string> words)
+    public ResolvedPerson? Resolve(IReadOnlyList<string> words, bool includeAddressWords)
     {
         if (words.Count == 0)
         {
@@ -180,7 +237,8 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
         {
             foreach (var word in words)
             {
-                var ids = AddressesForWord(word);
+                cancellationToken.ThrowIfCancellationRequested();
+                var ids = AddressesForWord(word, includeAddressWords);
                 if (ids.Count == 0)
                 {
                     return null;
@@ -263,10 +321,12 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
         return new ResolvedPerson(label, [.. expanded.Take(MaxAddressesPerPerson)]);
     }
 
-    private HashSet<long> AddressesForWord(string word)
+    // Kind 0 is a display-name word, kind 1 a word of the address's local part (see SearchIndexStore.AddTokens).
+    private HashSet<long> AddressesForWord(string word, bool includeAddressWords)
     {
         var ids = new HashSet<long>();
-        using (var s = db.PrepareOnce("SELECT address_id FROM name_token WHERE token = ? AND kind = 0"))
+        var kinds = includeAddressWords ? "kind IN (0, 1)" : "kind = 0";
+        using (var s = db.PrepareOnce($"SELECT address_id FROM name_token WHERE token = ? AND {kinds}"))
         {
             s.Bind(word);
             while (s.Step())
@@ -277,7 +337,7 @@ public sealed class IndexSearcher(SqliteDb db) : IPersonResolver
 
         if (ids.Count == 0 && word.Length >= 4)
         {
-            using var s = db.PrepareOnce($"SELECT address_id FROM name_token WHERE token >= ? AND token < ? AND kind = 0 LIMIT {MaxAddressesPerPerson}");
+            using var s = db.PrepareOnce($"SELECT address_id FROM name_token WHERE token >= ? AND token < ? AND {kinds} LIMIT {MaxAddressesPerPerson}");
             s.Bind(word, word + "￿");
             while (s.Step())
             {

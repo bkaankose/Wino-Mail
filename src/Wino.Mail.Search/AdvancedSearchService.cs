@@ -18,11 +18,11 @@ using Wino.Mail.Search.Storage;
 namespace Wino.Mail.Search;
 
 /// <summary>
-/// Advanced Search: owns the index file, its background worker and the query engine. The worker is one low-priority
-/// thread. New MIME is queued per account, as <c>MailIntelligenceCoordinator</c> queues synchronized mail, and the
-/// queue is drained after the account's synchronization (or after a quiet moment, for mail opened outside one).
-/// Nothing runs while the feature is off. Every failure is caught here: indexing logs and moves on, search returns
-/// a status and the caller keeps today's search.
+/// Advanced Search: owns the index file, its background worker and the query engine. Indexing runs whenever the
+/// service is registered; the switch only decides whether the search box uses the index. The worker is one
+/// low-priority thread. New MIME is queued per account, as <c>MailIntelligenceCoordinator</c> queues synchronized mail,
+/// and the queue is drained after the account's synchronization or after a quiet moment, for MIME saved outside one.
+/// Every failure is caught here: indexing logs and moves on, search returns a status and the caller keeps today's search.
 /// </summary>
 public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSearchIndexNotifier, IStartupInitializer, IDisposable
 {
@@ -30,8 +30,11 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
     private const int WriteBatch = 50;
     private static readonly TimeSpan QuietDrainDelay = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan MaxDrainDelay = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan LaunchSweepDelay = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan IdleWait = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan FailureBackoff = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan SearchTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan SearchTimeout = TimeSpan.FromSeconds(2);
 
     private static readonly ILogger Logger = Log.ForContext<AdvancedSearchService>();
 
@@ -41,20 +44,27 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     private readonly MainDatabaseReader _mainDatabase;
     private readonly QueryParser _parser = new();
 
-    // Per account: MIME files stored since the last drain. Drained after the account's synchronization.
-    private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, byte>> _storedQueues = new();
-    private readonly ConcurrentQueue<Guid> _readyAccounts = new();
+    // Per account: MIME files stored and not yet written, each with the stamp of its latest save. Queues are never
+    // removed, so a save cannot land in a queue the worker already dropped, and an entry is removed only after it is
+    // written and only when no newer save of the same file came in meanwhile.
+    private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, long>> _storedQueues = new();
+    private readonly ConcurrentDictionary<Guid, byte> _readyAccounts = new();
     private readonly ConcurrentQueue<(Guid Account, Guid? File)> _deletes = new();
     private readonly ConcurrentQueue<TaskCompletionSource> _deleteDataRequests = new();
     private readonly AutoResetEvent _signal = new(false);
     private readonly Lock _readLock = new();
     private readonly Lock _logLock = new();
+    private readonly Lock _workerLock = new();
+    private readonly Timer _quietTimer;
+    private readonly DateTime _sweepNotBeforeUtc;
 
     private Thread? _worker;
-    private Timer? _quietTimer;
+    private long _storeStamp;
+    private long _firstPendingTicks;
     private volatile bool _stopping;
-    private volatile bool _enabled;
-    private volatile bool _sweepPending;
+    private volatile bool _searchEnabled;
+    private volatile bool _mainDatabaseReady;
+    private volatile bool _sweepPending = true;
     private volatile bool _indexing;
     private volatile int _indexed;
     private volatile int _backfillRemaining;
@@ -70,6 +80,8 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         _settings = settings;
         _messenger = messenger;
         _mainDatabase = new MainDatabaseReader(configuration);
+        _quietTimer = new Timer(static state => ((AdvancedSearchService)state!).OnQuietTimer(), this, Timeout.Infinite, Timeout.Infinite);
+        _sweepNotBeforeUtc = DateTime.UtcNow + LaunchSweepDelay;
     }
 
     public string IndexPath => Path.Combine(_configuration.ApplicationDataFolderPath, IndexSchema.FileName);
@@ -77,19 +89,22 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     /// <summary>Pause after each batch of the background run, as a share of the time the batch took. 1 halves the speed; 0 for tools that rebuild in the foreground.</summary>
     public double Pacing { get; set; } = 1.0;
 
-    public bool IsEnabled => _enabled;
+    public bool IsEnabled => _searchEnabled;
 
     public event EventHandler? StatusChanged;
 
+    // Runs before the database startup step: it only reads the switch and subscribes. The worker starts later, and
+    // it reads the main database only after something that happens once the database is ready (a finished
+    // synchronization, a search, the settings page) or an explicit StartIndexing.
     public Task InitializeAsync()
     {
         try
         {
-            _enabled = _settings.Get(EnabledKey, false);
+            _searchEnabled = _settings.Get(EnabledKey, false);
             if (_messenger is not null)
             {
                 _messenger.Register<AccountSynchronizationCompleted>(this, static (recipient, message) =>
-                    ((AdvancedSearchService)recipient).DrainAccount(message.AccountId));
+                    ((AdvancedSearchService)recipient).OnSynchronizationCompleted(message.AccountId));
                 _messenger.Register<AccountRemovedMessage>(this, static (recipient, message) =>
                 {
                     if (message.Account is { } account)
@@ -98,12 +113,6 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
                     }
                 });
             }
-
-            if (_enabled)
-            {
-                _sweepPending = true;
-                EnsureWorker();
-            }
         }
         catch (Exception ex)
         {
@@ -111,6 +120,14 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>Starts the indexing worker and lets it read the main database. Call only once the main database is ready.</summary>
+    public void StartIndexing()
+    {
+        _mainDatabaseReady = true;
+        EnsureWorker();
+        _signal.Set();
     }
 
     public Task SetEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
@@ -124,49 +141,32 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             Logger.Warning(ex, "Could not store the Advanced Search switch.");
         }
 
-        _enabled = enabled;
-        if (enabled)
-        {
-            // Deletions were not followed while the feature was off: the sweep removes what is gone before indexing resumes.
-            _sweepPending = true;
-            _lastError = null;
-            _failedUntilUtc = DateTime.MinValue;
-            EnsureWorker();
-            _signal.Set();
-        }
-        else
-        {
-            _storedQueues.Clear();
-            while (_deletes.TryDequeue(out _))
-            {
-            }
-        }
-
-        Logger.Information("Advanced Search turned {State}.", enabled ? "on" : "off");
+        _searchEnabled = enabled;
+        StartIndexing();
+        Logger.Information("Advanced Search results in the search box turned {State}.", enabled ? "on" : "off");
         RaiseStatusChanged();
         return Task.CompletedTask;
     }
 
     public Task<AdvancedSearchStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
+        StartIndexing();
         var pending = _backfillRemaining + _storedQueues.Values.Sum(q => q.Count);
-        return Task.FromResult(new AdvancedSearchStatus(_enabled, _indexing, _indexed, pending, SearchIndexStore.DiskBytes(IndexPath), _lastError));
+        return Task.FromResult(new AdvancedSearchStatus(_searchEnabled, _indexing, _indexed, pending, SearchIndexStore.DiskBytes(IndexPath), _lastError));
     }
 
     public async Task DeleteLocalDataAsync(CancellationToken cancellationToken = default)
     {
         CloseReadConnection();
-        if (_worker is null || !_worker.IsAlive)
+        bool workerRunning;
+        lock (_workerLock)
         {
-            try
-            {
-                SearchIndexStore.DeleteFiles(IndexPath);
-            }
-            catch (Exception ex)
-            {
-                Logger.Warning(ex, "Could not delete the Advanced Search index.");
-            }
+            workerRunning = _worker is { IsAlive: true };
+        }
 
+        if (!workerRunning)
+        {
+            TryDeleteIndexFiles();
             _indexed = 0;
             RaiseStatusChanged();
             return;
@@ -182,29 +182,21 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
     public void MimeStored(Guid accountId, Guid fileId)
     {
-        if (!_enabled)
-        {
-            return;
-        }
-
-        var queue = _storedQueues.GetOrAdd(accountId, static _ => new ConcurrentDictionary<Guid, byte>());
-        queue[fileId] = 0;
+        var queue = _storedQueues.GetOrAdd(accountId, static _ => new ConcurrentDictionary<Guid, long>());
+        queue[fileId] = Interlocked.Increment(ref _storeStamp);
+        Interlocked.CompareExchange(ref _firstPendingTicks, DateTime.UtcNow.Ticks, 0);
         ScheduleQuietDrain();
     }
 
     public void MimeDeleted(Guid accountId, Guid fileId)
     {
-        if (!_enabled)
-        {
-            return;
-        }
-
         if (_storedQueues.TryGetValue(accountId, out var queue))
         {
             queue.TryRemove(fileId, out _);
         }
 
         _deletes.Enqueue((accountId, fileId));
+        EnsureWorker();
         _signal.Set();
     }
 
@@ -218,62 +210,93 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
     public void AccountMimeDeleted(Guid accountId)
     {
-        if (!_enabled)
+        if (_storedQueues.TryGetValue(accountId, out var queue))
         {
-            return;
+            queue.Clear();
         }
 
-        _storedQueues.TryRemove(accountId, out _);
         _deletes.Enqueue((accountId, null));
+        EnsureWorker();
         _signal.Set();
     }
 
-    private void DrainAccount(Guid accountId)
+    private void OnSynchronizationCompleted(Guid accountId)
     {
-        if (_enabled && _storedQueues.ContainsKey(accountId))
+        _mainDatabaseReady = true;
+        if (_storedQueues.TryGetValue(accountId, out var queue) && !queue.IsEmpty)
         {
-            _readyAccounts.Enqueue(accountId);
-            _signal.Set();
+            _readyAccounts[accountId] = 0;
         }
+
+        EnsureWorker();
+        _signal.Set();
     }
 
+    // The drain waits for a quiet moment after the last save, but never longer than MaxDrainDelay after the first
+    // pending one, so a steady stream of saves outside a synchronization is still indexed.
     private void ScheduleQuietDrain()
     {
+        var first = Interlocked.Read(ref _firstPendingTicks);
+        var waited = first == 0 ? TimeSpan.Zero : DateTime.UtcNow - new DateTime(first, DateTimeKind.Utc);
+        var due = MaxDrainDelay - waited;
+        if (due > QuietDrainDelay)
+        {
+            due = QuietDrainDelay;
+        }
+
+        if (due < TimeSpan.Zero)
+        {
+            due = TimeSpan.Zero;
+        }
+
         try
         {
-            _quietTimer ??= new Timer(static state =>
-            {
-                var service = (AdvancedSearchService)state!;
-                foreach (var account in service._storedQueues.Keys)
-                {
-                    service._readyAccounts.Enqueue(account);
-                }
-
-                service._signal.Set();
-            }, this, Timeout.Infinite, Timeout.Infinite);
-            _quietTimer.Change(QuietDrainDelay, Timeout.InfiniteTimeSpan);
+            _quietTimer.Change(due, Timeout.InfiniteTimeSpan);
         }
         catch (ObjectDisposedException)
         {
         }
     }
 
+    private void OnQuietTimer()
+    {
+        Interlocked.Exchange(ref _firstPendingTicks, 0);
+        foreach (var (account, queue) in _storedQueues)
+        {
+            if (!queue.IsEmpty)
+            {
+                _readyAccounts[account] = 0;
+            }
+        }
+
+        EnsureWorker();
+        _signal.Set();
+    }
+
     // ---- worker ------------------------------------------------------------------------------
 
     private void EnsureWorker()
     {
-        if (_worker is { IsAlive: true })
+        if (_stopping)
         {
             return;
         }
 
-        _worker = new Thread(WorkerLoop)
+        lock (_workerLock)
         {
-            IsBackground = true,
-            Priority = ThreadPriority.Lowest,
-            Name = "Wino Advanced Search indexer",
-        };
-        _worker.Start();
+            if (_worker is { IsAlive: true })
+            {
+                return;
+            }
+
+            _worker = new Thread(WorkerLoop)
+            {
+                IsBackground = true,
+                Priority = ThreadPriority.Lowest,
+                Name = "Wino Advanced Search indexer",
+            };
+            _worker.Start();
+        }
     }
 
     private void WorkerLoop()
@@ -286,6 +309,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             while (!_stopping)
             {
                 var hasWork = false;
+                var wait = IdleWait;
                 try
                 {
                     if (HandleDeleteDataRequests(ref store))
@@ -293,19 +317,9 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
                         backfill = null;
                     }
 
-                    if (!_enabled)
-                    {
-                        store?.Dispose();
-                        store = null;
-                        backfill = null;
-                        _indexing = false;
-                        _signal.WaitOne(TimeSpan.FromSeconds(30));
-                        continue;
-                    }
-
                     if (DateTime.UtcNow < _failedUntilUtc)
                     {
-                        _signal.WaitOne(TimeSpan.FromSeconds(30));
+                        _signal.WaitOne(IdleWait);
                         continue;
                     }
 
@@ -316,45 +330,51 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
                         RaiseStatusChanged();
                     }
 
-                    if (_sweepPending)
-                    {
-                        _sweepPending = false;
-                        Sweep(store);
-                        backfill = null;
-                    }
-
                     hasWork |= ApplyDeletes(store);
-                    hasWork |= IndexReadyQueues(store);
-
-                    if (backfill is null)
+                    hasWork |= IndexNextQueuedBatch(store);
+                    if (!hasWork && _mainDatabaseReady)
                     {
-                        backfill = PlanBackfill(store);
-                        backfillPosition = 0;
+                        var sweepIn = _sweepNotBeforeUtc - DateTime.UtcNow;
+                        if (sweepIn > TimeSpan.Zero)
+                        {
+                            wait = sweepIn < IdleWait ? sweepIn : IdleWait;
+                        }
+                        else
+                        {
+                            if (_sweepPending || backfill is null)
+                            {
+                                var sweep = _sweepPending;
+                                _sweepPending = false;
+                                backfill = SweepAndPlan(store, sweep);
+                                backfillPosition = 0;
+                            }
+
+                            if (backfillPosition < backfill.Count)
+                            {
+                                hasWork = true;
+                                _indexing = true;
+                                var watch = Stopwatch.StartNew();
+                                var take = Math.Min(WriteBatch, backfill.Count - backfillPosition);
+                                if (IndexBatch(store, backfill.GetRange(backfillPosition, take)))
+                                {
+                                    backfillPosition += take;
+                                }
+
+                                _backfillRemaining = backfill.Count - backfillPosition;
+                                RaiseStatusChanged();
+                                Pace(watch);
+
+                                if (backfillPosition >= backfill.Count)
+                                {
+                                    store.Optimize();
+                                    store.Checkpoint();
+                                    Logger.Information("Advanced Search indexed the MIME on this device: {Count} messages.", _indexed);
+                                }
+                            }
+                        }
                     }
 
-                    if (backfillPosition < backfill.Count)
-                    {
-                        hasWork = true;
-                        _indexing = true;
-                        var watch = Stopwatch.StartNew();
-                        var take = Math.Min(WriteBatch, backfill.Count - backfillPosition);
-                        IndexBatch(store, backfill.GetRange(backfillPosition, take));
-                        backfillPosition += take;
-                        _backfillRemaining = backfill.Count - backfillPosition;
-                        RaiseStatusChanged();
-                        if (Pacing > 0)
-                        {
-                            _signal.WaitOne(TimeSpan.FromMilliseconds(Math.Min(2000, watch.Elapsed.TotalMilliseconds * Pacing)));
-                        }
-
-                        if (backfillPosition >= backfill.Count)
-                        {
-                            store.Optimize();
-                            store.Checkpoint();
-                            Logger.Information("Advanced Search indexed the MIME on this device: {Count} messages.", _indexed);
-                        }
-                    }
-                    else if (_indexing)
+                    if (!hasWork && _indexing)
                     {
                         _indexing = false;
                         RaiseStatusChanged();
@@ -391,13 +411,21 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
                 if (!hasWork)
                 {
-                    _signal.WaitOne(TimeSpan.FromSeconds(30));
+                    _signal.WaitOne(wait);
                 }
             }
         }
         finally
         {
             store?.Dispose();
+        }
+    }
+
+    private void Pace(Stopwatch watch)
+    {
+        if (Pacing > 0)
+        {
+            _signal.WaitOne(TimeSpan.FromMilliseconds(Math.Min(2000, watch.Elapsed.TotalMilliseconds * Pacing)));
         }
     }
 
@@ -436,82 +464,92 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         }
     }
 
-    // Removes entries whose account, mail or MIME file is gone: deletions are not followed while the feature is off.
-    private void Sweep(SearchIndexStore store)
-    {
-        if (!_mainDatabase.Exists)
-        {
-            return;
-        }
-
-        var watch = Stopwatch.StartNew();
-        var accounts = _mainDatabase.AccountIds();
-        var known = new HashSet<(Guid, Guid)>(_mainDatabase.ListMessages().Select(m => (m.AccountId, m.FileId)));
-        var removed = 0;
-        store.Begin();
-        try
-        {
-            foreach (var (id, account, file) in store.AllDocuments())
-            {
-                if (!accounts.Contains(account) || !known.Contains((account, file)) || !File.Exists(MimeStoragePaths.GetMessagePath(_configuration, account, file)))
-                {
-                    store.DeleteById(id);
-                    removed++;
-                }
-            }
-
-            if (removed > 0)
-            {
-                store.PruneGraph();
-            }
-
-            store.Commit();
-        }
-        catch
-        {
-            store.Rollback();
-            throw;
-        }
-
-        _indexed = store.DocumentCount();
-        Logger.Information("Advanced Search sweep removed {Removed} entries in {Elapsed} ms.", removed, watch.ElapsedMilliseconds);
-    }
-
-    // The MIME already on disk that the index does not have, newest first. Missing MIME is never downloaded.
-    private List<MimeCandidate> PlanBackfill(SearchIndexStore store)
+    /// <summary>
+    /// Reads the main database's messages once. With <paramref name="sweep"/>, first removes entries and failure records
+    /// whose account, mail or MIME file is gone. Returns the MIME on disk that the index has neither written nor failed
+    /// on with the current extraction version, newest first. Missing MIME is never downloaded here.
+    /// </summary>
+    private List<MimeCandidate> SweepAndPlan(SearchIndexStore store, bool sweep)
     {
         if (!_mainDatabase.Exists)
         {
             return [];
         }
 
-        var indexed = store.IndexedKeys();
-        var onDisk = new HashSet<(Guid, Guid)>();
-        var root = _configuration.MimeStorageFolderPath;
-        if (Directory.Exists(root))
+        var watch = Stopwatch.StartNew();
+        var messages = _mainDatabase.ListMessages();
+        var onDisk = MimeFilesOnDisk();
+
+        if (sweep)
         {
-            foreach (var accountDirectory in Directory.EnumerateDirectories(root))
+            var accounts = _mainDatabase.AccountIds();
+            var known = new HashSet<(Guid, Guid)>(messages.Select(m => (m.AccountId, m.FileId)));
+            var removed = 0;
+            store.Begin();
+            try
             {
-                if (!Guid.TryParse(Path.GetFileName(accountDirectory), out var account))
+                foreach (var (id, account, file) in store.AllDocuments())
                 {
-                    continue;
+                    if (!accounts.Contains(account) || !known.Contains((account, file)) || !onDisk.Contains((account, file)))
+                    {
+                        store.DeleteById(id);
+                        removed++;
+                    }
                 }
 
-                foreach (var fileDirectory in Directory.EnumerateDirectories(accountDirectory))
+                store.PruneFailed((account, file) => accounts.Contains(account) && known.Contains((account, file)) && onDisk.Contains((account, file)));
+                if (removed > 0)
                 {
-                    if (Guid.TryParse(Path.GetFileName(fileDirectory), out var file) && File.Exists(Path.Combine(fileDirectory, MimeStoragePaths.MessageFileName)))
-                    {
-                        onDisk.Add((account, file));
-                    }
+                    store.PruneGraph();
+                }
+
+                store.Commit();
+            }
+            catch
+            {
+                store.Rollback();
+                throw;
+            }
+
+            _indexed = store.DocumentCount();
+            Logger.Information("Advanced Search sweep removed {Removed} entries in {Elapsed} ms.", removed, watch.ElapsedMilliseconds);
+        }
+
+        var indexed = store.IndexedKeys();
+        var failed = store.FailedKeys();
+        var plan = messages
+            .Where(m => onDisk.Contains((m.AccountId, m.FileId)) && !indexed.Contains((m.AccountId, m.FileId)) && !failed.Contains((m.AccountId, m.FileId)))
+            .ToList();
+        _backfillRemaining = plan.Count;
+        return plan;
+    }
+
+    private HashSet<(Guid, Guid)> MimeFilesOnDisk()
+    {
+        var onDisk = new HashSet<(Guid, Guid)>();
+        var root = _configuration.MimeStorageFolderPath;
+        if (!Directory.Exists(root))
+        {
+            return onDisk;
+        }
+
+        foreach (var accountDirectory in Directory.EnumerateDirectories(root))
+        {
+            if (!Guid.TryParse(Path.GetFileName(accountDirectory), out var account))
+            {
+                continue;
+            }
+
+            foreach (var fileDirectory in Directory.EnumerateDirectories(accountDirectory))
+            {
+                if (Guid.TryParse(Path.GetFileName(fileDirectory), out var file) && File.Exists(Path.Combine(fileDirectory, MimeStoragePaths.MessageFileName)))
+                {
+                    onDisk.Add((account, file));
                 }
             }
         }
 
-        var plan = _mainDatabase.ListMessages()
-            .Where(m => onDisk.Contains((m.AccountId, m.FileId)) && !indexed.Contains((m.AccountId, m.FileId)))
-            .ToList();
-        _backfillRemaining = plan.Count;
-        return plan;
+        return onDisk;
     }
 
     private bool ApplyDeletes(SearchIndexStore store)
@@ -556,50 +594,81 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         return true;
     }
 
-    private bool IndexReadyQueues(SearchIndexStore store)
+    // One batch of one ready account's queue per call, paced like the backfill.
+    private bool IndexNextQueuedBatch(SearchIndexStore store)
     {
-        var any = false;
-        while (_readyAccounts.TryDequeue(out var account))
+        foreach (var account in _readyAccounts.Keys)
         {
-            if (!_storedQueues.TryRemove(account, out var queue) || queue.IsEmpty)
+            if (!_storedQueues.TryGetValue(account, out var queue) || queue.IsEmpty)
             {
+                _readyAccounts.TryRemove(account, out _);
                 continue;
             }
 
-            var files = queue.Keys.Select(f => new MimeCandidate(account, f, DateTimeOffset.UtcNow)).ToList();
-            for (var i = 0; i < files.Count; i += WriteBatch)
+            var entries = queue.Take(WriteBatch).ToList();
+            if (entries.Count == 0)
             {
-                IndexBatch(store, files.GetRange(i, Math.Min(WriteBatch, files.Count - i)));
+                _readyAccounts.TryRemove(account, out _);
+                continue;
             }
 
-            any = true;
+            _indexing = true;
+            var watch = Stopwatch.StartNew();
+            var candidates = entries.Select(e => new MimeCandidate(account, e.Key, DateTimeOffset.UtcNow)).ToList();
+            if (IndexBatch(store, candidates))
+            {
+                foreach (var entry in entries)
+                {
+                    queue.TryRemove(entry);
+                }
+            }
+
+            if (queue.IsEmpty)
+            {
+                _readyAccounts.TryRemove(account, out _);
+            }
+
+            RaiseStatusChanged();
+            Pace(watch);
+            return true;
         }
 
-        return any;
+        return false;
     }
 
-    private void IndexBatch(SearchIndexStore store, IReadOnlyList<MimeCandidate> batch)
+    /// <summary>Extracts and writes one batch; false when the service stopped before the batch was written.</summary>
+    private bool IndexBatch(SearchIndexStore store, IReadOnlyList<MimeCandidate> batch)
     {
         var documents = new List<IndexDocument>(batch.Count);
+        var failed = new List<MimeCandidate>();
         foreach (var candidate in batch)
         {
             if (_stopping)
             {
-                return;
+                return false;
             }
 
-            if (Extract(candidate) is { } document)
+            var document = TryExtract(candidate, out var extractionFailed);
+            if (document is not null)
             {
                 documents.Add(document);
             }
+            else if (extractionFailed)
+            {
+                failed.Add(candidate);
+            }
         }
 
-        Write(store, documents);
+        Write(store, documents, failed);
+        return true;
     }
 
     /// <summary>Reads one MIME file into a document; null when it is gone or Tuval could not read it.</summary>
-    public IndexDocument? Extract(MimeCandidate candidate)
+    public IndexDocument? Extract(MimeCandidate candidate) => TryExtract(candidate, out _);
+
+    private IndexDocument? TryExtract(MimeCandidate candidate, out bool failed)
     {
+        failed = false;
         var path = MimeStoragePaths.GetMessagePath(_configuration, candidate.AccountId, candidate.FileId);
         try
         {
@@ -612,14 +681,17 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            failed = ex is not IOException;
             LogExtractionFailure(ex, candidate.FileId);
             return null;
         }
     }
 
-    public void Write(SearchIndexStore store, IReadOnlyList<IndexDocument> documents)
+    public void Write(SearchIndexStore store, IReadOnlyList<IndexDocument> documents) => Write(store, documents, Array.Empty<MimeCandidate>());
+
+    private void Write(SearchIndexStore store, IReadOnlyList<IndexDocument> documents, IReadOnlyList<MimeCandidate> failed)
     {
-        if (documents.Count == 0)
+        if (documents.Count == 0 && failed.Count == 0)
         {
             return;
         }
@@ -630,6 +702,11 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             foreach (var document in documents)
             {
                 store.Upsert(document);
+            }
+
+            foreach (var candidate in failed)
+            {
+                store.MarkFailed(candidate.AccountId, candidate.FileId);
             }
 
             store.Commit();
@@ -657,7 +734,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
                 _failureWindowStartUtc = now;
                 _suppressedFailures = 0;
-                Logger.Warning(ex, "Advanced Search could not read the MIME file {FileId}; it is left out of the index.", fileId);
+                Logger.Warning(ex, "Advanced Search could not read the MIME file {FileId}; it is left out of the index until the extraction changes.", fileId);
             }
             else
             {
@@ -680,8 +757,8 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         }
 
         using var store = SearchIndexStore.OpenForWrite(IndexPath);
-        var plan = PlanBackfill(store);
-        var failed = 0;
+        var plan = SweepAndPlan(store, sweep: false);
+        var failures = new ConcurrentBag<MimeCandidate>();
         var written = 0;
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, parallelism) };
         using var queue = new BlockingCollection<IndexDocument>(boundedCapacity: 256);
@@ -691,13 +768,14 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             {
                 Parallel.ForEach(plan, options, candidate =>
                 {
-                    if (Extract(candidate) is { } document)
+                    var document = TryExtract(candidate, out var extractionFailed);
+                    if (document is not null)
                     {
                         queue.Add(document);
                     }
-                    else
+                    else if (extractionFailed)
                     {
-                        Interlocked.Increment(ref failed);
+                        failures.Add(candidate);
                     }
                 });
             }
@@ -720,14 +798,14 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             }
         }
 
-        Write(store, batch);
-        written += batch.Count;
         producer.GetAwaiter().GetResult();
+        Write(store, batch, failures.ToList());
+        written += batch.Count;
         store.Optimize();
         store.Checkpoint();
         _backfillRemaining = 0;
         progress?.Invoke(written, plan.Count);
-        return (written, failed, watch.Elapsed);
+        return (written, failures.Count, watch.Elapsed);
     }
 
     // ---- search ------------------------------------------------------------------------------
@@ -752,15 +830,19 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
     public Task<AdvancedSearchResult> SearchAsync(AdvancedSearchRequest request, CancellationToken cancellationToken = default)
     {
-        if (!_enabled)
+        if (!_searchEnabled)
         {
             return Task.FromResult(AdvancedSearchResult.Of(AdvancedSearchResultStatus.Disabled, AdvancedSearchQuery.Empty));
         }
 
+        StartIndexing();
         return Task.Run(() => Search(request, cancellationToken), cancellationToken);
     }
 
-    /// <summary>The search itself, synchronous; never throws except for cancellation.</summary>
+    /// <summary>
+    /// The search itself, synchronous; never throws except for the caller's cancellation. A search that runs past
+    /// <see cref="SearchTimeout"/> is interrupted and returns <see cref="AdvancedSearchResultStatus.Cancelled"/>.
+    /// </summary>
     public AdvancedSearchResult Search(AdvancedSearchRequest request, CancellationToken cancellationToken = default)
     {
         var watch = Stopwatch.StartNew();
@@ -772,14 +854,16 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             List<SearchCandidate> candidates;
             lock (_readLock)
             {
+                timeout.Token.ThrowIfCancellationRequested();
                 var db = ReadConnection();
                 if (db is null)
                 {
-                    return AdvancedSearchResult.Of(AdvancedSearchResultStatus.Unavailable, display);
+                    var unresolved = _parser.Parse(request.Query ?? "", null);
+                    return AdvancedSearchResult.Of(AdvancedSearchResultStatus.Unavailable, new AdvancedSearchQuery(unresolved.Text, unresolved.Chips));
                 }
 
                 using var interrupt = timeout.Token.Register(static state => ((SqliteDb)state!).Interrupt(), db);
-                var searcher = new IndexSearcher(db);
+                var searcher = new IndexSearcher(db, timeout.Token);
                 var parsed = _parser.Parse(request.Query ?? "", searcher);
                 display = new AdvancedSearchQuery(parsed.Text, parsed.Chips);
                 if (parsed.IsEmpty)
@@ -791,12 +875,19 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             }
 
             timeout.Token.ThrowIfCancellationRequested();
-            var hits = Resolve(candidates, request);
+            var hits = Resolve(candidates, request, timeout.Token);
+            timeout.Token.ThrowIfCancellationRequested();
             return new AdvancedSearchResult(AdvancedSearchResultStatus.Ok, display, hits, watch.Elapsed);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ex is OperationCanceledException or SqliteException { IsInterrupt: true })
         {
-            throw;
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
+
+            Logger.Information("Advanced Search stopped after {Elapsed} ms; the regular search is used.", (int)watch.Elapsed.TotalMilliseconds);
+            return new AdvancedSearchResult(AdvancedSearchResultStatus.Cancelled, display, Array.Empty<AdvancedSearchHit>(), watch.Elapsed);
         }
         catch (Exception ex)
         {
@@ -812,12 +903,13 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     }
 
     // Folder, read state and identity are read live from the main database: only the copies in the requested folders count.
-    private List<AdvancedSearchHit> Resolve(List<SearchCandidate> candidates, AdvancedSearchRequest request)
+    private List<AdvancedSearchHit> Resolve(List<SearchCandidate> candidates, AdvancedSearchRequest request, CancellationToken cancellationToken)
     {
         var hits = new List<AdvancedSearchHit>(Math.Min(request.MaxResults, candidates.Count));
         const int Page = 400;
         for (var offset = 0; offset < candidates.Count && hits.Count < request.MaxResults; offset += Page)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var page = candidates.GetRange(offset, Math.Min(Page, candidates.Count - offset));
             var copies = _mainDatabase.ResolveCopies(page.Select(c => (c.AccountId, c.FileId)).ToList(), request.FolderIds);
             foreach (var candidate in page)
@@ -877,8 +969,14 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     {
         _stopping = true;
         _signal.Set();
-        _worker?.Join(TimeSpan.FromSeconds(5));
-        _quietTimer?.Dispose();
+        Thread? worker;
+        lock (_workerLock)
+        {
+            worker = _worker;
+        }
+
+        worker?.Join(TimeSpan.FromSeconds(5));
+        _quietTimer.Dispose();
         CloseReadConnection();
         _messenger?.UnregisterAll(this);
     }
