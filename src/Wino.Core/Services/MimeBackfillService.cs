@@ -400,6 +400,13 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         if (run.IsCompleted)
             return null;
 
+        // Checked before any wait so the status never reports a synchronized account as waiting for its first synchronization.
+        if (!await IsInitialSynchronizationCompletedAsync(run, cancellationToken).ConfigureAwait(false))
+        {
+            run.NotBefore = now + InitialSynchronizationRecheck;
+            return run.NotBefore;
+        }
+
         if (_synchronizationManager.IsAccountSynchronizing(account.Id))
             return now + AfterSynchronizationQuiet;
 
@@ -410,15 +417,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
         if (run.State.BackoffUntilUtc is DateTime backoffUntil && new DateTimeOffset(backoffUntil, TimeSpan.Zero) > due)
             due = new DateTimeOffset(backoffUntil, TimeSpan.Zero);
-
-        if (due > now)
-            return due;
-
-        if (!await IsInitialSynchronizationCompletedAsync(run, cancellationToken).ConfigureAwait(false))
-        {
-            run.NotBefore = now + InitialSynchronizationRecheck;
-            return run.NotBefore;
-        }
 
         return due;
     }
