@@ -339,6 +339,47 @@ public partial class MailService : BaseDatabaseService, IMailService
     }
 
     /// <summary>
+    /// Mails found elsewhere (the Advanced Search index, a server search) keep only those a category or the Snoozed
+    /// view lists: the folder-level options cannot tell either, the list query decides them in SQL.
+    /// </summary>
+    private async Task<MailListInitializationOptions> ScopePreFetchedToViewAsync(MailListInitializationOptions options, CancellationToken cancellationToken)
+    {
+        if (!options.IsCategoryView && !options.IsSnoozedView)
+            return options;
+
+        var candidates = options.PreFetchMailCopies.Where(mail => mail != null).ToList();
+        var kept = new HashSet<Guid>();
+        if (candidates.Count > 0)
+        {
+            var categoryIds = options.IsCategoryView ? options.CategoryIds.Select(id => (object)id).ToList() : [];
+            var fixedParameters = categoryIds.Count + (options.IsSnoozedView ? 1 : 0);
+            foreach (var chunk in SqliteVariableLimit.Batch(candidates.Select(mail => mail.UniqueId).Distinct(), fixedParameters: fixedParameters))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var parameters = new List<object>(chunk.Length + fixedParameters);
+                parameters.AddRange(chunk.Select(id => (object)id));
+                var sql = new StringBuilder($"SELECT MailCopy.* FROM MailCopy WHERE MailCopy.UniqueId IN ({string.Join(",", chunk.Select(_ => "?"))})");
+                if (options.IsCategoryView)
+                {
+                    sql.Append($" AND EXISTS (SELECT 1 FROM MailCategoryAssignment WHERE MailCategoryAssignment.MailCopyUniqueId = MailCopy.UniqueId AND MailCategoryAssignment.MailCategoryId IN ({string.Join(",", categoryIds.Select(_ => "?"))}))");
+                    parameters.AddRange(categoryIds);
+                }
+
+                if (options.IsSnoozedView)
+                {
+                    sql.Append($" AND EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.SnoozedUntilUtc > ? AND {SnoozeMatchClause})");
+                    parameters.Add(options.SnoozeNowUtc ?? DateTime.UtcNow);
+                }
+
+                foreach (var mail in await Connection.QueryAsync<MailCopy>(sql.ToString(), [.. parameters]).ConfigureAwait(false))
+                    kept.Add(mail.UniqueId);
+            }
+        }
+
+        return options with { PreFetchMailCopies = candidates.Where(mail => kept.Contains(mail.UniqueId)).ToList() };
+    }
+
+    /// <summary>
     /// The sent mails of conversations back as a follow-up, for an Inbox list. A new conversation the user started has
     /// no Inbox mail, so the folder query cannot find it; the follow-up joins the Back from snooze group of the Inbox.
     /// </summary>
@@ -866,8 +907,9 @@ public partial class MailService : BaseDatabaseService, IMailService
         var stopwatch = Stopwatch.StartNew();
         var existingIds = options.ExistingUniqueIds?.Keys.ToHashSet() ?? [];
 
-        if (options.PreFetchMailCopies != null && !options.IsCategoryView)
+        if (options.PreFetchMailCopies != null)
         {
+            options = await ScopePreFetchedToViewAsync(options, cancellationToken).ConfigureAwait(false);
             var prefetched = ApplyOptionsToPreFetchedMails(options)
                 .Where(mail => MailSenderClassifier.Matches(options.SenderKind, mail.FromAddress, mail.FromName))
                 .ToList();
@@ -934,8 +976,8 @@ public partial class MailService : BaseDatabaseService, IMailService
             return 0;
 
         cancellationToken.ThrowIfCancellationRequested();
-        if (options.PreFetchMailCopies != null && !options.IsCategoryView)
-            return ApplyOptionsToPreFetchedMails(options).Count;
+        if (options.PreFetchMailCopies != null)
+            return ApplyOptionsToPreFetchedMails(await ScopePreFetchedToViewAsync(options, cancellationToken).ConfigureAwait(false)).Count;
 
         options = await ApplySnoozeStateAsync(options).ConfigureAwait(false);
 
