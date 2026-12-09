@@ -99,6 +99,8 @@ public static class LinuxPlatformRegistration
         services.Replace(ServiceDescriptor.Singleton<INotificationBuilder, LinuxNotificationBuilder>());
         services.AddSingleton<LinuxMailSnoozeNotifier>();
         services.Replace(ServiceDescriptor.Singleton<IInstalledBrowserService, LinuxInstalledBrowserService>());
+        services.Replace(ServiceDescriptor.Singleton<IScreenReaderDetector, LinuxScreenReaderDetector>());
+        services.Replace(ServiceDescriptor.Singleton<IScreenReaderAnnouncer>(provider => new LinuxScreenReaderAnnouncer(provider.GetRequiredService<IDispatcher>(), currentWindow)));
 
         // Browser sign-in: wino://auth-complete callbacks, the custom-scheme OAuth broker and the Wino Account broker;
         // generic OAuth with a loopback redirect uses the shared receiver, Outlook MSAL with the system browser, and the
@@ -126,6 +128,7 @@ public static class LinuxPlatformRegistration
         // No relay device info, push token or attestation is registered, so live notifications report an unsupported platform.
         // One capability per line, in alphabetical order, so that parallel changes merge.
         services.AddSingleton<IPlatformCapabilities>(new PlatformCapabilities(
+            AccessibilityMode: true,
             AdditionalWindows: true,
             AddressFirstAccountSetup: true,
             AppLock: true,

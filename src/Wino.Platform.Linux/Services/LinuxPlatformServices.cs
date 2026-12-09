@@ -90,6 +90,10 @@ public sealed class LinuxShortcutPlatformService : IShortcutPlatformService
 
     /// <summary>The head's key router reports the Shift state of the last key event; GDK has no thread-safe query.</summary>
     public void SetShift(bool pressed) => _shift = pressed;
+
+    // Ctrl+comma opens Preferences in GNOME applications, and Wino's main window follows that convention.
+    public bool IsReservedByPlatform(string key, ModifierKeys modifierKeys)
+        => modifierKeys == ModifierKeys.Control && key == Wino.Core.Domain.Models.Accessibility.AccessibilityShortcuts.OemCommaKey;
 }
 
 /// <summary>The reader is the native mail renderer, which ships with the app: it is always available.</summary>

@@ -3,6 +3,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
+using Wino.Core.Domain.Models.Accessibility;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels.Common.Data;
 using Wino.Presentation.Linux;
@@ -21,6 +22,7 @@ internal sealed class KeyboardShortcutDialog
     private readonly IKeyboardShortcutService? _shortcuts;
     private readonly Gtk.Application? _application;
     private readonly Guid? _existingId;
+    private readonly KeyboardShortcutAction? _accessibilityAction;
     private readonly FormDialog _form;
     private readonly Adw.ComboRow _mode;
     private readonly Adw.ComboRow _action;
@@ -38,9 +40,11 @@ internal sealed class KeyboardShortcutDialog
     {
         _shortcuts = shortcuts;
         _application = application;
-        _existingId = existing?.Id;
+        // An Accessibility mode key without a stored row yet comes with an empty id.
+        _existingId = existing?.Id is { } id && id != Guid.Empty ? id : null;
+        _accessibilityAction = existing is not null && AccessibilityShortcuts.IsAccessibilityAction(existing.Action) ? existing.Action : null;
 
-        _form = new FormDialog(existing is null ? Translator.KeyboardShortcuts_Add : Translator.KeyboardShortcuts_EditTitle,
+        _form = new FormDialog(existing is null || (_accessibilityAction is not null && _existingId is null) ? Translator.KeyboardShortcuts_Add : Translator.KeyboardShortcuts_EditTitle,
             Translator.KeyboardShortcuts_FocusArea, Translator.Buttons_Save);
         var group = _form.AddGroup();
 
@@ -108,6 +112,12 @@ internal sealed class KeyboardShortcutDialog
         _mode.SetSelected((uint)Math.Max(0, Array.IndexOf(Modes, mode)));
         _refilling = false;
         FillActions(existing?.Action);
+        if (_accessibilityAction is not null)
+        {
+            // The key of an Accessibility mode action is changed for that action only.
+            _mode.SetSensitive(false);
+            _action.SetSensitive(false);
+        }
 
         // A shortcut that came from a Mac (Command) cannot fire here; editing it records a new combination.
         if (existing is not null && !existing.ModifierKeys.HasFlag(ModifierKeys.Command))
@@ -198,11 +208,13 @@ internal sealed class KeyboardShortcutDialog
     private void FillActions(KeyboardShortcutAction? preferred)
     {
         var mode = SelectedMode;
-        _actions = ActionsFor(mode);
+        _actions = _accessibilityAction is { } accessibility ? [accessibility] : ActionsFor(mode);
         _refilling = true;
         try
         {
-            _action.SetModel(Gtk.StringList.New(_actions.Select(action => new KeyboardShortcutActionViewModel(mode, action).DisplayName).ToArray()));
+            _action.SetModel(Gtk.StringList.New(_actions.Select(action => AccessibilityShortcuts.IsAccessibilityAction(action)
+                ? AccessibilityShortcutRowViewModel.GetTitle(action)
+                : new KeyboardShortcutActionViewModel(mode, action).DisplayName).ToArray()));
             var index = preferred is { } wanted ? Array.IndexOf(_actions, wanted) : -1;
             _action.SetSelected((uint)Math.Max(0, index));
         }
@@ -279,14 +291,14 @@ internal sealed class KeyboardShortcutDialog
             var action = SelectedAction;
             if (action == KeyboardShortcutAction.None) return Translator.KeyboardShortcuts_SelectOperation;
 
-            if (ShortcutKeys.Accelerator(_modifiers, _key) is { } accelerator
+            if (ShortcutKeys.Accelerator(_modifiers, _key) is { } accelerator && !IsFixedKeyForSameAction(accelerator, action)
                 && ((_application is not null && _application.GetActionsForAccel(accelerator).Length > 0) || LinuxKeymap.Owns(accelerator)))
                 return Translator.KeyboardShortcuts_InvalidShortcut;
 
             if (_shortcuts is null) return null;
             var candidate = new KeyboardShortcut { Mode = SelectedMode, Key = _key, ModifierKeys = _modifiers, Action = action };
             if (!_shortcuts.IsShortcutAllowed(candidate)) return Translator.KeyboardShortcuts_InvalidShortcut;
-            if (await _shortcuts.IsKeyCombinationInUseAsync(SelectedMode, _key, _modifiers, _existingId)) return Translator.KeyboardShortcuts_ShortcutInUse;
+            if (await _shortcuts.IsKeyCombinationInUseAsync(SelectedMode, _key, _modifiers, _existingId, action)) return Translator.KeyboardShortcuts_ShortcutInUse;
             return null;
         }
         catch (Exception exception)
@@ -294,6 +306,22 @@ internal sealed class KeyboardShortcutDialog
             Serilog.Log.Error(exception, "Keyboard shortcut validation failed.");
             return Translator.KeyboardShortcuts_FailedToSave;
         }
+    }
+
+    /// <summary>
+    /// F6, Shift+F6 and Ctrl+1 to Ctrl+4 are fixed Linux keys that already move between panes and switch modes; an
+    /// Accessibility mode action may take the fixed key that does the same thing.
+    /// </summary>
+    private static bool IsFixedKeyForSameAction(string accelerator, KeyboardShortcutAction action)
+    {
+        if (!ShortcutKeys.TryParseAccelerator(accelerator, out var keyval, out var state)
+            || LinuxKeymap.Match(keyval, state, includeGlobal: true) is not { } fixedKey) return false;
+        return action switch
+        {
+            KeyboardShortcutAction.NextPane => fixedKey.Action == LinuxKeymap.NextPane,
+            KeyboardShortcutAction.PreviousPane => fixedKey.Action == LinuxKeymap.PreviousPane,
+            _ => AccessibilityShortcuts.GetTargetMode(action) is { } mode && fixedKey.Action == LinuxKeymap.ModeAction(mode)
+        };
     }
 
     private static KeyboardShortcutAction[] ActionsFor(WinoApplicationMode mode) => mode switch

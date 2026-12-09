@@ -1,6 +1,7 @@
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
+using Wino.Core.Domain.Models.Accessibility;
 using Wino.Mail.Linux.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Common;
@@ -22,6 +23,21 @@ internal sealed record ShortcutRouterContext(
 
     /// <summary>Whether single-key shortcuts may act with this focus (switched on, Mail, list or reader focus).</summary>
     public Func<Gtk.Widget?, bool>? AllowsSingleKeys { get; init; }
+
+    /// <summary>
+    /// Runs an Accessibility mode key (pane, mode and message keys) for the window; false when it did nothing here. It runs
+    /// before the composer, the reader and the page, because the pane keys also work while writing a message.
+    /// </summary>
+    public Func<KeyboardShortcutAction, bool>? RunAccessibility { get; init; }
+
+    /// <summary>The mails of a focused list row outside the selection, which mail shortcuts act on (Accessibility mode); null otherwise.</summary>
+    public Func<Gtk.Widget?, IReadOnlyList<Guid>?>? FocusedItemIds { get; init; }
+
+    /// <summary>
+    /// True while Accessibility mode is on and the focus is in the message list: mail keys then go to the list, which acts
+    /// on the focused or selected rows and announces the result, instead of the open message's reader.
+    /// </summary>
+    public Func<Gtk.Widget?, bool>? ListOwnsMailKeys { get; init; }
 }
 
 internal enum ShortcutRouteResult { NoMatch, Blocked, Dispatched }
@@ -92,8 +108,9 @@ internal sealed class ShortcutRouter : IDisposable
     public KeyboardShortcutSnapshot[] ShortcutsFor(WinoApplicationMode mode)
     {
         if (_cache is { } cached && _cacheMode == mode) return cached;
+        // The pane and mode keys of Accessibility mode are stored once and work in every mode.
         var built = _shortcuts.EnabledShortcutsSnapshot
-            .Where(item => item.Mode == mode && !item.ModifierKeys.HasFlag(ModifierKeys.Command))
+            .Where(item => (item.Mode == mode || AccessibilityShortcuts.IsModeIndependent(item.Action)) && !item.ModifierKeys.HasFlag(ModifierKeys.Command))
             .ToArray();
         _cacheMode = mode;
         _cache = built;
@@ -277,6 +294,13 @@ internal sealed class ShortcutRouter : IDisposable
         if (Interlocked.Exchange(ref _executing, 1) != 0) return false;
         try
         {
+            if (AccessibilityShortcuts.IsAccessibilityAction(shortcut.Action))
+            {
+                var handled = _context.RunAccessibility?.Invoke(shortcut.Action) == true;
+                Serilog.Log.Debug("Accessibility key {Action} -> {Handled}", shortcut.Action, handled);
+                return handled;
+            }
+
             var surface = _context.SurfaceViewModel();
             var root = _context.RootViewModel();
             var popOut = _context.IsPopOut;
@@ -288,7 +312,7 @@ internal sealed class ShortcutRouter : IDisposable
                 return true;
             }
 
-            if (surface is MailRenderingPageViewModel reader)
+            if (surface is MailRenderingPageViewModel reader && _context.ListOwnsMailKeys?.Invoke(focus) != true)
             {
                 var readerDetails = Details(shortcut, focus, popOut ? KeyboardShortcutInputContext.PopOutReader : KeyboardShortcutInputContext.Reader);
                 Log(shortcut, readerDetails.InputContext);
@@ -322,7 +346,8 @@ internal sealed class ShortcutRouter : IDisposable
         ModifierKeys = shortcut.ModifierKeys,
         InputContext = context,
         Sender = _window,
-        Origin = (object?)focus ?? _window
+        Origin = (object?)focus ?? _window,
+        FocusedItemIds = _context.FocusedItemIds?.Invoke(focus)
     };
 
     private static void Log(KeyboardShortcutSnapshot shortcut, KeyboardShortcutInputContext context)

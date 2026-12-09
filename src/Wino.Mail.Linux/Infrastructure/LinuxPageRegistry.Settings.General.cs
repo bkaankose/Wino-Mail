@@ -10,5 +10,6 @@ internal sealed partial class LinuxPageRegistry
         Register<AppPreferencesPage>(WinoPage.AppPreferencesPage, LinuxPageHost.Settings);
         Register<MailPreferencesPage>(WinoPage.MailPreferencesPage, LinuxPageHost.Settings);
         Register<MessageListPage>(WinoPage.MessageListPage, LinuxPageHost.Settings);
+        Register<AccessibilityPage>(WinoPage.AccessibilityPage, LinuxPageHost.Settings);
     }
 }

@@ -1,0 +1,37 @@
+namespace Wino.Mail.Linux.Views.Mail;
+
+/// <summary>
+/// Accessibility mode in the reader: "Enter opens the message text" and the message keys put the focus in the text of
+/// the message that was opened, with the caret at the top, once it has rendered.
+/// </summary>
+internal sealed partial class MailReaderView
+{
+    private static readonly TimeSpan MessageTextLoadTimeout = TimeSpan.FromSeconds(8);
+
+    internal bool IsMessageTextFocused => !IsReleased && _mailView.FocusWidget.HasFocus;
+
+    /// <summary>Focuses the text of <paramref name="mailUniqueId"/> once it has rendered; false when another message opened meanwhile.</summary>
+    internal async Task<bool> FocusMessageTextWhenLoadedAsync(Guid mailUniqueId)
+    {
+        var deadline = DateTime.UtcNow + MessageTextLoadTimeout;
+        while (!IsShowing(mailUniqueId))
+        {
+            if (IsReleased || DateTime.UtcNow > deadline) return false;
+            await Task.Delay(50);
+        }
+
+        _mailView.Reader?.SelectText(0, 0);
+        // The view is reused for the next message, so focus that is already in it raises no focus event and a screen
+        // reader stays silent; leaving the text for a moment makes it read the new message.
+        if (_mailView.FocusWidget.HasFocus) _subject.GrabFocus();
+        return FocusPrimary();
+    }
+
+    private bool IsShowing(Guid mailUniqueId)
+        => !IsReleased
+           && _currentItem?.MailCopy.UniqueId == mailUniqueId
+           && !ViewModel.IsLoadingMailContent
+           && !_mailView.Controller.IsLoading
+           && _reader?.HasMessage == true
+           && _mailView.Widget.GetMapped();
+}

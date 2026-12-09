@@ -23,6 +23,7 @@ internal sealed partial class MailListView : IPaneFocus, IItemNavigation, IKeyAc
     public bool FocusPrimary()
     {
         if (IsReleased || !List.GetMapped()) return false;
+        if (PendingRemovalFocus() is { } removal && FocusRow(removal)) return true;
         var selected = ListViews.SelectedPositions(Selection);
         uint? target = _active is { } active && PositionOf(active) is { } position ? position
             : selected.Length > 0 ? selected[0]
@@ -65,6 +66,11 @@ internal sealed partial class MailListView : IPaneFocus, IItemNavigation, IKeyAc
 
     /// <summary>The list's own keys (Escape, Delete, Right), which AT-SPI cannot type.</summary>
     internal bool DebugKey(uint keyval, Gdk.ModifierType state) => HandleListKey(keyval, state);
+
+    /// <summary>The Accessibility mode keys of the list (focus-only arrows, Space, Enter), which run before the list's own.</summary>
+    internal bool DebugAccessibilityKey(uint keyval, Gdk.ModifierType state) => HandleAccessibilityKey(keyval, state);
+
+    internal string DebugFocusedPosition => FocusedPosition()?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-";
 #endif
 
     private bool FocusRow(uint position)
