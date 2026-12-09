@@ -427,7 +427,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - Windows: Settings > Mail > Search, the switch "Search the full content of messages" (on by default) and, while it is on, the status "Preparing search" or "Search is ready". The chips appear under the search box.
   - macOS: pending port (the Search page and the chips in the search bar under the toolbar search field exist from the Debug-only Advanced Search and are being brought to the same shape).
-  - Linux: pending port (the Search page and the chips as removable tokens in the search scope bar exist from the Debug-only Advanced Search and are being brought to the same shape).
+  - Linux: Settings > Mail > Search, the switch "Search the full content of messages" (on by default) and, while it is on, the status "Preparing search" with a spinner or "Search is ready" with a green check. The chips are removable tokens in the search scope bar at the top of the mail list.
   - Not on iPhone, iPad or Android.
 - **Needs:** A finished first synchronization of the account. Online search is not changed.
 - **Code:** `src/Wino.Mail.Search`, `src/Wino.Core/Services/MimeBackfillService.cs`, `src/Wino.Core/Services/MimeDownloadCoordinator.cs`, `src/Wino.Services/MimeBackfillStore.cs`, `src/Wino.Mail.ViewModels/SearchSettingsPageViewModel.cs`, `src/Wino.Mail.ViewModels/MailListPageViewModel.AdvancedSearch.cs`, `src/Wino.Mail.WinUI/Views/Settings/SearchSettingsPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/SearchSettingsPage.cs`, `src/Wino.Mail.Linux/Views/Mail/MailListView.AdvancedSearch.cs`, `src/Wino.Mail.MacOS/Views/Settings/SearchSettingsPageViewController.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailListPageViewController.Search.cs`
