@@ -19,6 +19,9 @@ public sealed record SearchCandidate(long DocId, Guid AccountId, Guid FileId, lo
 public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationToken = default) : IPersonResolver
 {
     public const int MaxCandidates = 5000;
+
+    // The schema name the main database is attached under on a search connection (see AdvancedSearchService.ReadConnection).
+    public const string MainDatabaseSchema = "wino";
     private const int MaxAddressesPerPerson = 400;
 
     // bm25 column weights: subject, people, body, attachments, entities.
@@ -26,20 +29,32 @@ public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationTok
 
     private static readonly TimeSpan RecencyHalfLife = TimeSpan.FromDays(180);
 
-    public List<SearchCandidate> Search(ParsedQuery query, DateTimeOffset now)
+    /// <param name="folderIds">
+    /// Only documents with a mail copy in these folders, read from the main database attached as
+    /// <see cref="MainDatabaseSchema"/>. The scope is applied before <see cref="MaxCandidates"/>, so the cap never drops a
+    /// match of the scope for one outside it. Empty, or without the attached database, means every document.
+    /// </param>
+    public List<SearchCandidate> Search(ParsedQuery query, DateTimeOffset now, IReadOnlyCollection<Guid>? folderIds = null)
     {
-        var result = Run(query, query.TextTerms, now);
+        var scope = folderIds is { Count: > 0 } ? FolderScope(folderIds) : null;
+        var result = Run(query, query.TextTerms, now, scope);
         if (result.Count == 0 && query.TextTerms.Exists(t => t.Length >= 6))
         {
             // A long word that matched nothing is tried again without its last letters, so an inflected form still finds its stem.
             var stems = query.TextTerms.Select(t => t.Length >= 6 ? t[..Math.Max(4, t.Length - 3)] : t).ToList();
-            result = Run(query, stems, now);
+            result = Run(query, stems, now, scope);
         }
 
         return result;
     }
 
-    private List<SearchCandidate> Run(ParsedQuery query, IReadOnlyList<string> textTerms, DateTimeOffset now)
+    // Folder ids are Guids formatted here, so they are written into the statement as literals. The unary + keeps SQLite on
+    // the FileId index: with the FolderId index each match would scan every mail of a large folder.
+    private static string FolderScope(IReadOnlyCollection<Guid> folderIds)
+        => " AND EXISTS (SELECT 1 FROM " + MainDatabaseSchema + ".MailCopy c WHERE c.FileId = d.file_id AND +c.FolderId IN ("
+           + string.Join(',', folderIds.Select(id => "'" + id.ToString() + "'")) + "))";
+
+    private List<SearchCandidate> Run(ParsedQuery query, IReadOnlyList<string> textTerms, DateTimeOffset now, string? scope)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var match = BuildMatch(textTerms, query);
@@ -81,6 +96,8 @@ public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationTok
             sql.Append(" AND d.attachments > 0");
         }
 
+        sql.Append(scope);
+
         sql.Append(match is null ? " ORDER BY d.date DESC" : " ORDER BY f.r");
         sql.Append(" LIMIT ").Append(MaxCandidates.ToString(CultureInfo.InvariantCulture));
 
@@ -114,12 +131,22 @@ public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationTok
             return [];
         }
 
-        var best = rows.Min(r => r.Bm25);
+        // bm25 is negative, best most negative. A row without a usable value (NaN, infinite, or no text match at all) gets no
+        // text score, so it never poisons the others; with none usable the order is person tier, then date.
+        var best = 0.0;
+        foreach (var r in rows)
+        {
+            if (double.IsFinite(r.Bm25) && r.Bm25 < best)
+            {
+                best = r.Bm25;
+            }
+        }
+
         var nowSeconds = now.ToUnixTimeSeconds();
         var ranked = new List<SearchCandidate>(rows.Count);
         foreach (var r in rows)
         {
-            var text = best < 0 ? r.Bm25 / best : 0;
+            var text = best < 0 && double.IsFinite(r.Bm25) ? Math.Clamp(r.Bm25 / best, 0, 1) : 0;
             var ageDays = Math.Max(0, nowSeconds - r.Date) / 86400.0;
             var recency = Math.Pow(0.5, ageDays / RecencyHalfLife.TotalDays);
             var score = 3.0 * r.Tier + 2.0 * text + 0.5 * recency;

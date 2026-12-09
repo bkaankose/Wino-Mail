@@ -29,7 +29,7 @@ A format change of the index or of `MailExtractor.Version` changes `SearchIndexS
 
 ## Performance rules
 
-- A search must answer within 2 s on the indexed mailbox (`SearchTimeout`); measured searches take under 50 ms on 5,550 messages. Keep person resolution and the FTS match in one SQL statement, and cap candidate rows (`LIMIT 5000`).
+- A search must answer within 2 s on the indexed mailbox (`SearchTimeout`); measured searches take under 50 ms on 5,550 messages. Keep person resolution and the FTS match in one SQL statement, and cap candidate rows (`LIMIT 5000`). A folder search applies its folders in that statement, before the cap, through the main database attached read-only to the `query_only` search connection (schema `wino`, matched on `MailCopy.FileId`).
 - The worker indexes in transactions of 50 with `Pacing` (pause equal to the batch time by default) on one thread at the lowest priority, for the queue of saved MIME and for the backfill alike. The queue is drained after the account's `AccountSynchronizationCompleted` and by the quiet timer (10 s after the last save, at most 60 s after the first pending one); an entry leaves the queue only after it is written. The launch sweep reads the main database's message list once for both the sweep and the backfill plan. Searches use their own `query_only` connection in WAL mode and never wait for the writer.
 - A search that runs past its timeout is interrupted through `sqlite3_interrupt`, never abandoned on a background thread. The token is checked between statements, and an interrupt or timeout returns `Cancelled`, logged without a stack.
 

@@ -28,6 +28,15 @@ public partial class MailListPageViewModel
     // filters or dropped from the words).
     private volatile AdvancedSearchQuery _keywordSearchSource = AdvancedSearchQuery.Empty;
 
+    // The mails the index listed for the query on screen. A listed result rarely contains the typed words, so a later
+    // change to it (read, flagged, synchronized) must not drop it as a mail that stopped matching the search.
+    private volatile AdvancedSearchMatches _advancedSearchMatches = AdvancedSearchMatches.None;
+
+    private sealed record AdvancedSearchMatches(string Query, HashSet<Guid> UniqueIds)
+    {
+        public static AdvancedSearchMatches None { get; } = new(string.Empty, []);
+    }
+
     /// <summary>What the index understood in the typed query; each chip removes its part of the query.</summary>
     public ObservableCollection<AdvancedSearchChip> AdvancedSearchChips { get; } = [];
 
@@ -77,6 +86,9 @@ public partial class MailListPageViewModel
                 }
             }
 
+            if (IsCurrentMailLoad(context))
+                _advancedSearchMatches = new AdvancedSearchMatches(context.Query, seen);
+
             var mails = await _mailService.GetMailCopiesByUniqueIdsAsync(uniqueIds).ConfigureAwait(false);
             _logger.Debug("Advanced Search returned {HitCount} hits ({MailCount} mails) in {Elapsed} ms.",
                 result.Hits.Count, mails.Count, (int)result.Elapsed.TotalMilliseconds);
@@ -96,8 +108,9 @@ public partial class MailListPageViewModel
     /// <summary>
     /// Index mails first in rank order, then the keyword page without them. The cursor and the end state come from
     /// the keyword page, so loading more continues the keyword search and skips the mails already listed.
+    /// The ranked count is how many index mails the view kept (its filters can drop them all).
     /// </summary>
-    private async Task<MailFetchPage> FetchRankedSearchPageAsync(MailListLoadContext context, List<MailCopy> rankedMails)
+    private async Task<(MailFetchPage Page, int RankedCount)> FetchRankedSearchPageAsync(MailListLoadContext context, List<MailCopy> rankedMails)
     {
         var rankedOptions = CreateInitializationOptions(
             context,
@@ -116,7 +129,7 @@ public partial class MailListPageViewModel
 
         var keywordOptions = CreateInitializationOptions(context, context.Query, listed);
         if (SkipsKeywordSearch(context.Query, context.SearchCriteria))
-            return new MailFetchPage(rankedPage.Items, null, false);
+            return (new MailFetchPage(rankedPage.Items, null, false), rankedPage.Items.Count);
 
         var keywordPage = await _mailService
             .FetchMailPageAsync(keywordOptions, cancellationToken: context.CancellationToken)
@@ -126,7 +139,7 @@ public partial class MailListPageViewModel
             .Concat(keywordPage.Items)
             .DistinctBy(mail => mail.UniqueId)
             .ToList();
-        return new MailFetchPage(items, keywordPage.NextCursor, keywordPage.HasMore);
+        return (new MailFetchPage(items, keywordPage.NextCursor, keywordPage.HasMore), rankedPage.Items.Count);
     }
 
     /// <summary>
@@ -175,8 +188,43 @@ public partial class MailListPageViewModel
         HasAdvancedSearchChips = AdvancedSearchChips.Count > 0;
     }
 
+    /// <summary>
+    /// Whether a mail belongs to the Advanced Search results of <paramref name="searchQuery"/>: a mail the index listed,
+    /// or one the keyword search of the query's plain words would list. Null when the index did not parse this query,
+    /// so the caller matches the typed text as without the feature.
+    /// </summary>
+    private bool? MatchesAdvancedSearch(MailCopy mail, string searchQuery)
+    {
+        if (GetAdvancedKeywordQuery(searchQuery) is not { } keyword)
+            return null;
+
+        var matches = _advancedSearchMatches;
+        if (string.Equals(matches.Query, searchQuery, StringComparison.Ordinal) && matches.UniqueIds.Contains(mail.UniqueId))
+            return true;
+
+        if (keyword.SkipsKeywordSearch)
+            return false;
+
+        if (keyword.RequireAttachments && !mail.HasAttachments)
+            return false;
+
+        if (!string.IsNullOrWhiteSpace(keyword.Sender) && !ContainsText(mail.FromName, keyword.Sender) && !ContainsText(mail.FromAddress, keyword.Sender))
+            return false;
+
+        var text = keyword.Text?.Trim();
+        return string.IsNullOrEmpty(text)
+            || ContainsText(mail.Subject, text)
+            || ContainsText(mail.PreviewText, text)
+            || ContainsText(mail.FromName, text)
+            || ContainsText(mail.FromAddress, text);
+    }
+
+    private static bool ContainsText(string value, string text)
+        => !string.IsNullOrEmpty(value) && value.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase);
+
     private void ClearAdvancedSearchChips()
     {
+        _advancedSearchMatches = AdvancedSearchMatches.None;
         _advancedSearchQuery = AdvancedSearchQuery.Empty;
         if (AdvancedSearchChips.Count > 0)
             AdvancedSearchChips.Clear();

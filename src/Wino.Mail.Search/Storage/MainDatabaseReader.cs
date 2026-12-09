@@ -22,11 +22,11 @@ public sealed class MainDatabaseReader(IApplicationConfiguration configuration)
 
     private const int Batch = 400;
 
-    private string DatabasePath => MainDatabasePaths.GetPath(configuration, MainDatabaseFileName);
+    public string Path => MainDatabasePaths.GetPath(configuration, MainDatabaseFileName);
 
-    public bool Exists => File.Exists(DatabasePath);
+    public bool Exists => File.Exists(Path);
 
-    private SqliteDb Open() => SqliteDb.Open(DatabasePath, readOnly: true);
+    private SqliteDb Open() => SqliteDb.Open(Path, readOnly: true);
 
     /// <summary>Every message the main database knows, one row per account and MIME file id, newest first.</summary>
     public List<MimeCandidate> ListMessages()
