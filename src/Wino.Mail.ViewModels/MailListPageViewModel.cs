@@ -2055,6 +2055,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
         if (string.IsNullOrWhiteSpace(SearchQuery)) return true;
 
+        if (MatchesAdvancedSearch(mailItem, SearchQuery) is { } advancedMatch)
+            return advancedMatch;
+
         var query = SearchQuery.Trim();
 
         return (!string.IsNullOrEmpty(mailItem.Subject) && mailItem.Subject.Contains(query, StringComparison.OrdinalIgnoreCase))

@@ -28,6 +28,15 @@ public partial class MailListPageViewModel
     // filters or dropped from the words).
     private volatile AdvancedSearchQuery _keywordSearchSource = AdvancedSearchQuery.Empty;
 
+    // The mails the index listed for the query on screen. A listed result rarely contains the typed words, so a later
+    // change to it (read, flagged, synchronized) must not drop it as a mail that stopped matching the search.
+    private volatile AdvancedSearchMatches _advancedSearchMatches = AdvancedSearchMatches.None;
+
+    private sealed record AdvancedSearchMatches(string Query, HashSet<Guid> UniqueIds)
+    {
+        public static AdvancedSearchMatches None { get; } = new(string.Empty, []);
+    }
+
     /// <summary>What the index understood in the typed query; each chip removes its part of the query.</summary>
     public ObservableCollection<AdvancedSearchChip> AdvancedSearchChips { get; } = [];
 
@@ -76,6 +85,9 @@ public partial class MailListPageViewModel
                         uniqueIds.Add(id);
                 }
             }
+
+            if (IsCurrentMailLoad(context))
+                _advancedSearchMatches = new AdvancedSearchMatches(context.Query, seen);
 
             var mails = await _mailService.GetMailCopiesByUniqueIdsAsync(uniqueIds).ConfigureAwait(false);
             _logger.Debug("Advanced Search returned {HitCount} hits ({MailCount} mails) in {Elapsed} ms.",
@@ -175,8 +187,43 @@ public partial class MailListPageViewModel
         HasAdvancedSearchChips = AdvancedSearchChips.Count > 0;
     }
 
+    /// <summary>
+    /// Whether a mail belongs to the Advanced Search results of <paramref name="searchQuery"/>: a mail the index listed,
+    /// or one the keyword search of the query's plain words would list. Null when the index did not parse this query,
+    /// so the caller matches the typed text as without the feature.
+    /// </summary>
+    private bool? MatchesAdvancedSearch(MailCopy mail, string searchQuery)
+    {
+        if (GetAdvancedKeywordQuery(searchQuery) is not { } keyword)
+            return null;
+
+        var matches = _advancedSearchMatches;
+        if (string.Equals(matches.Query, searchQuery, StringComparison.Ordinal) && matches.UniqueIds.Contains(mail.UniqueId))
+            return true;
+
+        if (keyword.SkipsKeywordSearch)
+            return false;
+
+        if (keyword.RequireAttachments && !mail.HasAttachments)
+            return false;
+
+        if (!string.IsNullOrWhiteSpace(keyword.Sender) && !ContainsText(mail.FromName, keyword.Sender) && !ContainsText(mail.FromAddress, keyword.Sender))
+            return false;
+
+        var text = keyword.Text?.Trim();
+        return string.IsNullOrEmpty(text)
+            || ContainsText(mail.Subject, text)
+            || ContainsText(mail.PreviewText, text)
+            || ContainsText(mail.FromName, text)
+            || ContainsText(mail.FromAddress, text);
+    }
+
+    private static bool ContainsText(string value, string text)
+        => !string.IsNullOrEmpty(value) && value.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase);
+
     private void ClearAdvancedSearchChips()
     {
+        _advancedSearchMatches = AdvancedSearchMatches.None;
         _advancedSearchQuery = AdvancedSearchQuery.Empty;
         if (AdvancedSearchChips.Count > 0)
             AdvancedSearchChips.Clear();
