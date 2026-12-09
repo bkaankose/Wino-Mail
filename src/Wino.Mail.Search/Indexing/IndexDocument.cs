@@ -189,6 +189,8 @@ public static class AttachmentKinds
 
     public static string Token(string kind) => "t" + kind;
 
+    public static bool IsKind(string word) => word is Pdf or Word or Excel or PowerPoint or Image or Archive or Calendar or Audio or Video or TextFile or Message;
+
     public static string Classify(string fileName, string mediaType)
     {
         var extension = Path.GetExtension(fileName ?? "").TrimStart('.').ToLowerInvariant();

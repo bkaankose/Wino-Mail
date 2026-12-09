@@ -19,8 +19,14 @@ namespace Wino.Mail.ViewModels;
 /// </summary>
 public partial class MailListPageViewModel
 {
+    private static readonly MailFetchPage EmptyMailFetchPage = new(Array.Empty<MailCopy>(), null, false);
+
     private readonly IAdvancedSearchService _advancedSearch;
     private AdvancedSearchQuery _advancedSearchQuery = AdvancedSearchQuery.Empty;
+
+    // The last query the index parsed, kept for the keyword search of the same text (its operators are applied as
+    // filters or dropped from the words).
+    private volatile AdvancedSearchQuery _keywordSearchSource = AdvancedSearchQuery.Empty;
 
     /// <summary>What the index understood in the typed query; each chip removes its part of the query.</summary>
     public ObservableCollection<AdvancedSearchChip> AdvancedSearchChips { get; } = [];
@@ -50,6 +56,7 @@ public partial class MailListPageViewModel
             var result = await _advancedSearch
                 .SearchAsync(new AdvancedSearchRequest(context.Query, folderIds), context.CancellationToken)
                 .ConfigureAwait(false);
+            _keywordSearchSource = result.Query ?? AdvancedSearchQuery.Empty;
 
             if (result.Status != AdvancedSearchResultStatus.Ok)
             {
@@ -108,6 +115,9 @@ public partial class MailListPageViewModel
             listed.TryAdd(mail.UniqueId, true);
 
         var keywordOptions = CreateInitializationOptions(context, context.Query, listed);
+        if (SkipsKeywordSearch(context.Query, context.SearchCriteria))
+            return new MailFetchPage(rankedPage.Items, null, false);
+
         var keywordPage = await _mailService
             .FetchMailPageAsync(keywordOptions, cancellationToken: context.CancellationToken)
             .ConfigureAwait(false);
@@ -117,6 +127,40 @@ public partial class MailListPageViewModel
             .DistinctBy(mail => mail.UniqueId)
             .ToList();
         return new MailFetchPage(items, keywordPage.NextCursor, keywordPage.HasMore);
+    }
+
+    /// <summary>
+    /// While Advanced Search is on, the keyword search of a query with operators searches its plain words only:
+    /// <c>from:</c> becomes the sender filter and <c>has:attachment</c> the attachment filter, unless the search
+    /// filters already set them. With the switch off the query is searched as typed.
+    /// </summary>
+    private MailListInitializationOptions ApplyAdvancedSearchOperators(MailListInitializationOptions options)
+    {
+        if (GetAdvancedKeywordQuery(options.SearchQuery) is not { } keyword)
+            return options;
+
+        return options with
+        {
+            SearchQuery = keyword.Text,
+            Sender = string.IsNullOrWhiteSpace(options.Sender) ? keyword.Sender : options.Sender,
+            RequireAttachments = options.RequireAttachments || keyword.RequireAttachments,
+        };
+    }
+
+    /// <summary>The query holds only operators the keyword search cannot apply and no filter is set: running it would list every mail.</summary>
+    private bool SkipsKeywordSearch(string searchQuery, MailSearchCriteria criteria)
+        => criteria?.HasFilters != true && GetAdvancedKeywordQuery(searchQuery) is { SkipsKeywordSearch: true };
+
+    private AdvancedSearchKeywordQuery GetAdvancedKeywordQuery(string searchQuery)
+    {
+        if (_advancedSearch is not { IsEnabled: true } || string.IsNullOrWhiteSpace(searchQuery))
+            return null;
+
+        var source = _keywordSearchSource;
+        if (source == null || !string.Equals(source.Text, searchQuery, StringComparison.Ordinal))
+            return null;
+
+        return source.ToKeywordQuery();
     }
 
     private void PublishAdvancedSearchChips(AdvancedSearchQuery query, MailListLoadContext context)

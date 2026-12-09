@@ -1372,9 +1372,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 context,
                 context.IsSearchMode ? context.Query : string.Empty,
                 CreateExistingIdSet());
-            var page = await _mailService
-                .FetchMailPageAsync(options, cursor, context.CancellationToken)
-                .ConfigureAwait(false);
+            var page = SkipsKeywordSearch(context.IsSearchMode ? context.Query : string.Empty, context.SearchCriteria)
+                ? EmptyMailFetchPage
+                : await _mailService
+                    .FetchMailPageAsync(options, cursor, context.CancellationToken)
+                    .ConfigureAwait(false);
             var viewModels = await PrepareMailViewModelsAsync(
                 page.Items,
                 context.HandlingFolders,
@@ -3340,6 +3342,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             SenderKind = context.SearchCriteria.SenderKind,
         };
 
+        options = ApplyAdvancedSearchOperators(options);
+
         if (context.Folder is ISnoozedMenuItem)
             options = options with { IsSnoozedView = true, DeduplicateByServerId = true };
 
@@ -3592,9 +3596,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                     isDoingOnlineSearch,
                     false);
 
-                page = await _mailService
-                    .FetchMailPageAsync(options, cancellationToken: context.CancellationToken)
-                    .ConfigureAwait(false);
+                page = !isDoingOnlineSearch && SkipsKeywordSearch(context.Query, context.SearchCriteria)
+                    ? EmptyMailFetchPage
+                    : await _mailService
+                        .FetchMailPageAsync(options, cancellationToken: context.CancellationToken)
+                        .ConfigureAwait(false);
             }
             context.Trace?.Mark(MailListLoadStage.QueryCompleted);
 
