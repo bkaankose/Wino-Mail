@@ -1419,7 +1419,7 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
             return MimeDownloadResult.AlreadyPresent;
 
         if (await IsSynchronizationBlockedByAttentionAsync(accountId, "MIME download").ConfigureAwait(false))
-            return MimeDownloadResult.Failed;
+            return MimeDownloadResult.AuthenticationFailed;
 
         var outcome = await _mimeDownloads.RunAsync(accountId, mailItem.FileId, priority,
             token => DownloadMimeCoreAsync(mailItem, accountId, maximumBytes, logProgress: priority == MimeDownloadPriority.OnDemand, token),
@@ -1478,9 +1478,25 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
             if (await IsThrottlingFailureAsync(accountId, ex).ConfigureAwait(false))
                 return new MimeDownloadOutcome(MimeDownloadResult.Throttled, ex);
 
+            if (await IsAuthenticationFailureAsync(accountId, ex).ConfigureAwait(false))
+                return new MimeDownloadOutcome(MimeDownloadResult.AuthenticationFailed, ex);
+
             return new MimeDownloadOutcome(MimeDownloadFailure.IsConnectionFailure(ex, cancellationToken)
                 ? MimeDownloadResult.Offline
                 : MimeDownloadResult.Failed, ex);
+        }
+    }
+
+    private async Task<bool> IsAuthenticationFailureAsync(Guid accountId, Exception exception)
+    {
+        try
+        {
+            var account = await _accountService.GetAccountAsync(accountId).ConfigureAwait(false);
+            return account != null && MimeDownloadFailure.IsAuthenticationFailure(_providers, account, exception);
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 

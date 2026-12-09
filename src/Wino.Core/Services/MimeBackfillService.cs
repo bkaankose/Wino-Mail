@@ -34,7 +34,7 @@ namespace Wino.Core.Services;
 /// </remarks>
 public sealed class MimeBackfillService : IMimeBackfillService,
     IRecipient<AccountSynchronizerStateChanged>, IRecipient<MailSynchronizationRangeChangeStateChanged>,
-    IRecipient<AccountRemovedMessage>
+    IRecipient<AccountRemovedMessage>, IRecipient<AccountUpdatedMessage>
 {
     private static readonly TimeSpan StartDelay = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan MaximumStartJitter = TimeSpan.FromMinutes(10);
@@ -115,6 +115,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         _messenger.Register<AccountSynchronizerStateChanged>(this);
         _messenger.Register<MailSynchronizationRangeChangeStateChanged>(this);
         _messenger.Register<AccountRemovedMessage>(this);
+        _messenger.Register<AccountUpdatedMessage>(this);
     }
 
     public async Task RunAsync(CancellationToken cancellationToken)
@@ -170,7 +171,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
                 var outcome = await ProcessNextAsync(account, run, cancellationToken).ConfigureAwait(false);
 
-                if (outcome is StepOutcome.NoCandidates or StepOutcome.Throttled or StepOutcome.Offline)
+                if (outcome is StepOutcome.NoCandidates or StepOutcome.Throttled or StepOutcome.Offline or StepOutcome.Blocked)
                     break;
 
                 if (outcome == StepOutcome.Downloaded)
@@ -250,6 +251,26 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         {
             if (_runs.TryGetValue(message.AccountId, out var run))
                 run.IsRearmRequested = true;
+        }
+
+        Wake();
+    }
+
+    public void Receive(AccountUpdatedMessage message)
+    {
+        if (message.Account == null)
+            return;
+
+        lock (_gate)
+        {
+            _accountsLoadedAt = DateTimeOffset.MinValue;
+
+            if (!message.Account.IsNetworkAccessBlocked() && _runs.TryGetValue(message.Account.Id, out var run) && run.IsAttentionBlocked)
+            {
+                run.IsAttentionBlocked = false;
+                run.PausedUntil = DateTimeOffset.MinValue;
+                _logger.Information("Background download resumed for account {AccountId}: it no longer needs attention.", message.Account.Id);
+            }
         }
 
         Wake();
@@ -379,6 +400,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     /// <summary>When the account can take its next message, or null when it has nothing to do now.</summary>
     private async Task<DateTimeOffset?> GetReadyTimeAsync(MailAccount account, AccountRun run, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        if (run.IsAttentionBlocked)
+            return null;
+
         if (account.IsNetworkAccessBlocked())
             return now + IdleWait;
 
@@ -431,6 +455,14 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
         try
         {
+            var current = await _accountService.GetAccountAsync(account.Id).ConfigureAwait(false);
+
+            if (current == null || current.IsNetworkAccessBlocked())
+            {
+                BlockForAttention(account.Id, run, "needs attention");
+                return StepOutcome.Blocked;
+            }
+
             var mail = await _mailService.GetSingleMailItemAsync(candidate.MailUniqueId).ConfigureAwait(false);
 
             if (mail == null || mail.AssignedAccount?.Id != account.Id || mail.AssignedFolder == null)
@@ -514,6 +546,10 @@ public sealed class MimeBackfillService : IMimeBackfillService,
                     _logger.Information("Background download throttled for account {AccountId}; resting {Minutes} minutes ({Suppressed} more in the last 30 minutes).", account.Id, backoffMinutes, suppressed);
 
                 return StepOutcome.Throttled;
+
+            case MimeDownloadResult.AuthenticationFailed:
+                BlockForAttention(account.Id, run, "sign-in failed");
+                return StepOutcome.Blocked;
 
             case MimeDownloadResult.Offline:
                 run.PausedUntil = _timeProvider.GetUtcNow() + ConnectionFailurePause;
@@ -742,6 +778,20 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
     private static bool IsPaused(AccountRun run, DateTimeOffset now) => run.PausedUntil > now;
 
+    private void BlockForAttention(Guid accountId, AccountRun run, string reason)
+    {
+        lock (_gate)
+        {
+            if (run.IsAttentionBlocked)
+                return;
+
+            run.IsAttentionBlocked = true;
+            _accountsLoadedAt = DateTimeOffset.MinValue;
+        }
+
+        _logger.Information("Background download stopped for account {AccountId} until it no longer needs attention ({Reason}).", accountId, reason);
+    }
+
     private static bool IsNetworkAvailable()
     {
         try
@@ -947,6 +997,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         /// <summary>The server could not be reached; the account rests and the message stays first.</summary>
         Offline,
 
+        /// <summary>The account needs attention or its sign-in failed; nothing more is fetched for it until that is fixed.</summary>
+        Blocked,
+
         NoCandidates
     }
 
@@ -960,6 +1013,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         public CancellationTokenSource Cancellation { get; set; } = new();
         public DateTimeOffset NotBefore { get; set; }
         public DateTimeOffset PausedUntil { get; set; } = DateTimeOffset.MinValue;
+        public bool IsAttentionBlocked { get; set; }
         public DateTimeOffset LastSynchronizationEnd { get; set; } = DateTimeOffset.MinValue;
         public bool IsStateLoaded { get; set; }
         public MimeBackfillAccountState State { get; set; } = new();

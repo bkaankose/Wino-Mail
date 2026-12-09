@@ -19,5 +19,8 @@ public enum MimeDownloadResult
     /// <summary>The server could not be reached (no network, name resolution, a dropped connection or a timeout); the message itself is not at fault.</summary>
     Offline,
 
+    /// <summary>The account needs attention, or the server refused its sign-in or token.</summary>
+    AuthenticationFailed,
+
     Failed
 }
