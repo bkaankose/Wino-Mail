@@ -10,15 +10,13 @@ The separate background download and "Advanced Search" confused users: they pick
 saw their mail, were told synchronization was done, and something still "downloaded". The owner replaced both
 with one feature:
 
-- Settings > Mail > Search replaces Settings > Mail > Advanced Search. The name "Advanced Search" is gone from
-  the UI. The page has one switch, "Search the full content of messages", on by default for new and existing
-  installs.
-- On: the background MIME download and the local index run, and the search box uses the index (index results
-  first, keyword results added, the operators always available). Off: the download and indexing stop and the
-  search box falls back to the keyword search. Turning it off deletes nothing; turning it on again catches up
-  from the MIME on disk and resumes the download. The old pause of the background download is gone.
-- Under the switch a status in words only: "Preparing search" while the download or the index catches up,
-  "Search is ready" when caught up, nothing while off. Never counts, disk usage or progress.
+- No settings page and no switch (9 Dec 2026, replacing the same day's Settings > Mail > Search page with its
+  switch "Search the full content of messages" and its status; the owner found it too complicated). The name
+  "Advanced Search" is gone from the UI, and so is Settings > Mail > Advanced Search.
+- Full-content search is always on where the head has it: the background MIME download and the local index
+  run automatically, and the search box uses the index (index results first, keyword results added, the
+  operators always available). There is no way to turn it off and no status anywhere. The old pause of the
+  background download is gone.
 - No "Delete local data" anywhere. The search database is deleted only when the last account is removed;
   removing one account removes only its entries. Deleting downloaded content on the Storage page is the only way
   to delete mail content, and those deletions reach the index.
@@ -93,25 +91,19 @@ conversations and attachments, with results filtered by those facets.
 - A MIME file extraction cannot read is recorded in the index and skipped until the extraction version
   changes.
 
-## Deletion and the switch
+## Deletion
 
 - Deleting a MIME file deletes its index entry and graph edges for that account and file:
   `MimeFileService.DeleteMimeMessageAsync`, `DeleteMimeStorageAsync`, `DeleteUserMimeCacheAsync`, and
   account removal.
-- Deletions are applied whether the switch is on or off. Indexing runs only while it is on (9 Dec 2026,
-  replacing "indexing runs whether the switch is on or off"). The launch sweep removes entries whose account,
+- Indexing and deletions always run (9 Dec 2026: no switch). The launch sweep removes entries whose account,
   mail or MIME file no longer exists.
 - Removing an account deletes its entries; removing the last account deletes the index file. There is no
   "Delete local data" (9 Dec 2026, replacing "only Delete local data deletes the index").
 
 ## Settings
 
-- Settings → Mail → Search (9 Dec 2026, replacing Settings → Advanced Search). On by default.
-- The switch's description says what it does and how: mail is downloaded and indexed on this device, nothing
-  leaves it, and no AI is involved.
-- One switch turns full-content search on or off: the index's results in the search box, indexing and the
-  background download. Off, search behaves as the keyword search.
-- A status in words only ("Preparing search", "Search is ready"); no disk usage and no delete button.
+- None (9 Dec 2026). No settings page, no switch, no status, no disk usage and no delete button.
 - English strings only in `en_US/resources.json`.
 
 ## Query
@@ -123,7 +115,7 @@ conversations and attachments, with results filtered by those facets.
   name, an address or address words), `has:attachment` and `filename:`, as `key:value` or
   `key:"quoted value"`, keys case-insensitive. Unknown keys and other `has:` values stay text. Each operator
   is its own chip. The keyword search runs for the remaining words, with `from:` and `has:attachment` as its
-  sender and attachment filters. Operators are always available while the switch is on.
+  sender and attachment filters. Operators are always available.
 - Text is normalized in C# with one function used for both indexing and queries: case folding that handles
   Turkish İ/ı, and diacritics removed. Do not rely on the SQLite tokenizer's case folding.
 - A bare person name matches mail from, to or cc that person, with mail from them ranked first.
@@ -132,8 +124,7 @@ conversations and attachments, with results filtered by those facets.
 
 ## Results
 
-- Results appear in the existing mail list search box when the switch is on. No new search page in the
-  first build.
+- Results appear in the existing mail list search box. No new search page in the first build.
 - Index results come first, ranked. Today's search (the LIKE over subject, sender and preview) still runs
   for the same words and adds mail the index does not have, below the ranked results. **No mail appears
   twice**: the two lists are merged on the mail item identity the list uses. Online search is unchanged.

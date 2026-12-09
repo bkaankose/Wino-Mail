@@ -107,8 +107,8 @@ public interface IPlatformCapabilities
     bool VirtualFolderBlockSeparatorItem => false;
 
     /// <summary>
-    /// The head searches the full content of messages: the background MIME download, the local search index, the
-    /// Settings > Mail > Search page and the index results and operators in the search box.
+    /// The head searches the full content of messages, always: the background MIME download, the local search index
+    /// and the index results and operators in the search box. There is no setting.
     /// </summary>
     bool LocalSearch => false;
 }

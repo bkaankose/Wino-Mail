@@ -89,7 +89,6 @@ public static class NavigationRouteTable
         Settings(WinoPage.EmailTemplatesPage, typeof(EmailTemplatesPage)),
         Settings(WinoPage.CreateEmailTemplatePage, typeof(CreateEmailTemplatePage)),
         Settings(WinoPage.StoragePage, typeof(StoragePage)),
-        Settings(WinoPage.SearchSettingsPage, typeof(SearchSettingsPage)),
         Settings(WinoPage.WinoAccountManagementPage, typeof(WinoAccountManagementPage)),
         Settings(WinoPage.WinoIntelligencePage, typeof(WinoIntelligencePage)),
         Settings(WinoPage.MailClassificationPage, typeof(MailClassificationPage)),

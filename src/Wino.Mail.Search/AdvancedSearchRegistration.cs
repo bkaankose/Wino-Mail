@@ -11,7 +11,6 @@ public static class AdvancedSearchRegistration
     {
         services.AddSingleton(provider => new AdvancedSearchService(
             provider.GetRequiredService<IApplicationConfiguration>(),
-            provider.GetRequiredService<IPreferencesService>(),
             provider.GetRequiredService<IMainDatabaseMailReader>(),
             provider.GetService<IMessenger>(),
             () => provider.GetService<IAccountTraitsResolver>()));

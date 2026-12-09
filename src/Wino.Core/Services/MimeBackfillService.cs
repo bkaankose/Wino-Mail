@@ -33,7 +33,7 @@ namespace Wino.Core.Services;
 /// </remarks>
 public sealed class MimeBackfillService : IMimeBackfillService,
     IRecipient<AccountSynchronizerStateChanged>, IRecipient<MailSynchronizationRangeChangeStateChanged>,
-    IRecipient<AccountRemovedMessage>, IRecipient<PreferenceChangedMessage>
+    IRecipient<AccountRemovedMessage>
 {
     private static readonly TimeSpan StartDelay = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan MaximumStartJitter = TimeSpan.FromMinutes(10);
@@ -42,7 +42,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     private static readonly TimeSpan InitialSynchronizationRecheck = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan AccountRefreshInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan LowDiskRecheck = TimeSpan.FromMinutes(10);
-    private static readonly TimeSpan ProgressPublishInterval = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromHours(24);
     private const int FirstBackoffMinutes = 30;
     private const int MaximumBackoffMinutes = 6 * 60;
@@ -65,7 +64,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     private readonly IMailService _mailService;
     private readonly IMailProviderRegistry _providers;
     private readonly IMailSynchronizationRangeService _rangeService;
-    private readonly IPreferencesService _preferences;
     private readonly IPlatformCapabilities _capabilities;
     private readonly IMimeBackfillStore _store;
     private readonly MimeBackfillStateStore _stateStore;
@@ -76,11 +74,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
     private List<MailAccount> _accounts = [];
     private DateTimeOffset _accountsLoadedAt = DateTimeOffset.MinValue;
-    private bool _isEvaluated;
     private int _isLoopRunning;
     private string? _blockReason;
-    private MimeBackfillStatus? _lastPublished;
-    private DateTimeOffset _lastPublishedAt = DateTimeOffset.MinValue;
 
     public MimeBackfillService(
         IMessenger messenger,
@@ -90,7 +85,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         IMailService mailService,
         IMailProviderRegistry providers,
         IMailSynchronizationRangeService rangeService,
-        IPreferencesService preferences,
         IPlatformCapabilities capabilities,
         IMimeBackfillStore store,
         MimeBackfillStateStore stateStore,
@@ -105,7 +99,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         _mailService = mailService ?? throw new ArgumentNullException(nameof(mailService));
         _providers = providers ?? throw new ArgumentNullException(nameof(providers));
         _rangeService = rangeService ?? throw new ArgumentNullException(nameof(rangeService));
-        _preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
         _capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _stateStore = stateStore ?? throw new ArgumentNullException(nameof(stateStore));
@@ -118,10 +111,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         _messenger.Register<AccountSynchronizerStateChanged>(this);
         _messenger.Register<MailSynchronizationRangeChangeStateChanged>(this);
         _messenger.Register<AccountRemovedMessage>(this);
-        _messenger.Register<PreferenceChangedMessage>(this);
     }
-
-    public MimeBackfillStatus Status => ComputeStatus();
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -179,7 +169,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
                 if (outcome == StepOutcome.Downloaded)
                     downloaded++;
 
-                PublishStatus(force: false);
 
                 if (outcome == StepOutcome.Network)
                     await Task.Delay(interval, _timeProvider, cancellationToken).ConfigureAwait(false);
@@ -191,7 +180,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         }
 
         await SaveStateAsync(run).ConfigureAwait(false);
-        PublishStatus(force: true);
         return downloaded;
     }
 
@@ -274,16 +262,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         }
 
         Wake();
-        PublishStatus(force: true);
-    }
-
-    public void Receive(PreferenceChangedMessage message)
-    {
-        if (message.PropertyName != nameof(IPreferencesService.IsFullContentSearchEnabled))
-            return;
-
-        Wake();
-        PublishStatus(force: true);
     }
 
     private async Task RunLoopAsync(CancellationToken cancellationToken)
@@ -292,18 +270,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!_preferences.IsFullContentSearchEnabled)
-            {
-                NoteBlock("full-content search is off");
-                PublishStatus(force: false);
-                await WaitAsync(IdleWait, cancellationToken).ConfigureAwait(false);
-                continue;
-            }
-
             if (!HasFreeSpace())
             {
                 NoteBlock("less than 2 GB free for downloaded mail");
-                PublishStatus(force: false);
                 await WaitAsync(LowDiskRecheck, cancellationToken).ConfigureAwait(false);
                 continue;
             }
@@ -350,9 +319,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
                 }
             }
 
-            _isEvaluated = true;
-            PublishStatus(force: false);
-
             if (chosen == null || chosenAccount == null)
             {
                 await WaitAsync(nextDue - now, cancellationToken).ConfigureAwait(false);
@@ -373,8 +339,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             {
                 chosen.Lock.Release();
             }
-
-            PublishStatus(force: false);
         }
     }
 
@@ -882,49 +846,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         catch (SemaphoreFullException)
         {
         }
-    }
-
-    private MimeBackfillStatus ComputeStatus()
-    {
-        if (!_capabilities.LocalSearch || !_preferences.IsFullContentSearchEnabled)
-            return MimeBackfillStatus.Disabled;
-
-        lock (_gate)
-        {
-            var runs = _runs.Values.ToList();
-            var downloaded = runs.Sum(run => run.State.Downloaded);
-            var total = downloaded + runs.Sum(run => run.Remaining);
-
-            if (!_isEvaluated || runs.Any(run => run.IsInitialSynchronizationCompleted && !run.IsCompleted))
-                return new MimeBackfillStatus(MimeBackfillState.Running, downloaded, total);
-
-            if (runs.Any(run => !run.IsInitialSynchronizationCompleted))
-                return new MimeBackfillStatus(MimeBackfillState.WaitingForInitialSync, downloaded, total);
-
-            return new MimeBackfillStatus(MimeBackfillState.Completed, downloaded, total);
-        }
-    }
-
-    private void PublishStatus(bool force)
-    {
-        var status = ComputeStatus();
-        var now = _timeProvider.GetUtcNow();
-
-        lock (_gate)
-        {
-            if (status == _lastPublished)
-                return;
-
-            var isTransition = _lastPublished == null || _lastPublished.State != status.State;
-
-            if (!force && !isTransition && now - _lastPublishedAt < ProgressPublishInterval)
-                return;
-
-            _lastPublished = status;
-            _lastPublishedAt = now;
-        }
-
-        _messenger.Send(new MimeBackfillStatusChanged(status));
     }
 
     private enum StepOutcome

@@ -14,20 +14,6 @@ namespace Wino.Core.Domain.Interfaces;
 /// </summary>
 public interface IAdvancedSearchService
 {
-    /// <summary>
-    /// The switch (<see cref="IPreferencesService.IsFullContentSearchEnabled"/>). Off, search behaves exactly as without
-    /// the feature, and neither indexing nor the background MIME download runs; nothing is deleted.
-    /// </summary>
-    bool IsEnabled { get; }
-
-    /// <summary>Raised when <see cref="IsEnabled"/> or the indexing progress changes; may be raised off the UI thread.</summary>
-    event EventHandler? StatusChanged;
-
-    /// <summary>Turns full-content search on or off: the index's results in the search box, indexing and the background MIME download.</summary>
-    Task SetEnabledAsync(bool enabled, CancellationToken cancellationToken = default);
-
-    Task<AdvancedSearchStatus> GetStatusAsync(CancellationToken cancellationToken = default);
-
     /// <summary>Parses a query into its parts (people, operators such as <c>from:</c> and <c>has:attachment</c>, words) without running it.</summary>
     AdvancedSearchQuery Parse(string text);
 
@@ -36,8 +22,7 @@ public interface IAdvancedSearchService
 }
 
 /// <summary>
-/// What the MIME store tells the search index. Calls return at once and never throw. Deletions are applied whether or
-/// not the search switch is on; saves made while it is off are picked up from disk when it is turned on again.
+/// What the MIME store tells the search index. Calls return at once and never throw.
 /// </summary>
 public interface IAdvancedSearchIndexNotifier
 {

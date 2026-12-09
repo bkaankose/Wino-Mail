@@ -21,7 +21,6 @@ namespace Wino.Mail.Search.Indexing;
 /// queued per account, as <c>MailIntelligenceCoordinator</c> queues synchronized mail, and the queue is drained after
 /// the account's synchronization or after a quiet moment, for MIME saved outside one. It also applies deletes, sweeps
 /// and backfills the index, rebuilds a damaged one and deletes the index file. Indexing logs a failure and moves on.
-/// While indexing is off (the search switch) only deletions are applied; turning it on again plans from the MIME on disk.
 /// </summary>
 internal sealed class SearchIndexWorker : IDisposable
 {
@@ -38,7 +37,6 @@ internal sealed class SearchIndexWorker : IDisposable
     private readonly IApplicationConfiguration _configuration;
     private readonly IMainDatabaseMailReader _mainDatabase;
     private readonly SearchQueryEngine _query;
-    private readonly Action _statusChanged;
     private readonly Lazy<IAccountTraitsResolver?> _traitsResolver;
     private readonly ConcurrentDictionary<Guid, MailProviderTraits> _accountTraits = new();
 
@@ -61,8 +59,6 @@ internal sealed class SearchIndexWorker : IDisposable
     private volatile bool _stopping;
     private volatile bool _mainDatabaseReady;
     private volatile bool _sweepPending = true;
-    private volatile bool _indexingEnabled;
-    private volatile bool _planned;
     private volatile bool _rebuildRequested;
     private volatile bool _indexing;
     private volatile int _indexed;
@@ -72,13 +68,12 @@ internal sealed class SearchIndexWorker : IDisposable
     private int _suppressedFailures;
     private DateTime _failureWindowStartUtc;
 
-    public SearchIndexWorker(string indexPath, IApplicationConfiguration configuration, IMainDatabaseMailReader mainDatabase, SearchQueryEngine query, Func<IAccountTraitsResolver?> traitsResolver, Action statusChanged)
+    public SearchIndexWorker(string indexPath, IApplicationConfiguration configuration, IMainDatabaseMailReader mainDatabase, SearchQueryEngine query, Func<IAccountTraitsResolver?> traitsResolver)
     {
         IndexPath = indexPath;
         _configuration = configuration;
         _mainDatabase = mainDatabase;
         _query = query;
-        _statusChanged = statusChanged;
         // Resolved on first use: the resolver reaches the account service, which reaches the MIME store, which needs this service.
         _traitsResolver = new Lazy<IAccountTraitsResolver?>(traitsResolver, LazyThreadSafetyMode.PublicationOnly);
         _quietTimer = new Timer(static state => (state as SearchIndexWorker)?.OnQuietTimer(), this, Timeout.Infinite, Timeout.Infinite);
@@ -97,45 +92,6 @@ internal sealed class SearchIndexWorker : IDisposable
     public int PendingCount => _backfillRemaining + _storedQueues.Values.Sum(q => q.Count);
 
     public string? LastError => _lastError;
-
-    /// <summary>True until the index has planned from the MIME on disk and written everything it found.</summary>
-    public bool IsCatchingUp => !_planned || _indexing || PendingCount > 0;
-
-    /// <summary>
-    /// The search switch. Off, saves are not queued and nothing is indexed; deletions still are. On again, the next
-    /// sweep plans from the MIME on disk, so whatever was saved meanwhile is indexed.
-    /// </summary>
-    public void SetIndexingEnabled(bool enabled)
-    {
-        if (_indexingEnabled == enabled)
-        {
-            return;
-        }
-
-        _indexingEnabled = enabled;
-        if (!enabled)
-        {
-            foreach (var queue in _storedQueues.Values)
-            {
-                queue.Clear();
-            }
-
-            _readyAccounts.Clear();
-            _backfillRemaining = 0;
-            _statusChanged();
-            return;
-        }
-
-        _planned = false;
-        _sweepPending = true;
-        if (_mainDatabaseReady)
-        {
-            EnsureWorker();
-            _signal.Set();
-        }
-
-        _statusChanged();
-    }
 
     /// <summary>Starts the worker and lets it read the main database. Call only once the main database is ready.</summary>
     public void Start()
@@ -180,11 +136,6 @@ internal sealed class SearchIndexWorker : IDisposable
 
     public void MimeStored(Guid accountId, Guid fileId)
     {
-        if (!_indexingEnabled)
-        {
-            return;
-        }
-
         var queue = _storedQueues.GetOrAdd(accountId, static _ => new ConcurrentDictionary<Guid, long>());
         queue[fileId] = Interlocked.Increment(ref _storeStamp);
         Interlocked.CompareExchange(ref _firstPendingTicks, DateTime.UtcNow.Ticks, 0);
@@ -324,31 +275,15 @@ internal sealed class SearchIndexWorker : IDisposable
                         continue;
                     }
 
-                    if (!_indexingEnabled && _deletes.IsEmpty)
-                    {
-                        store?.Dispose();
-                        store = null;
-                        backfill = null;
-                        if (_indexing)
-                        {
-                            _indexing = false;
-                            _statusChanged();
-                        }
-
-                        _signal.WaitOne(IdleWait);
-                        continue;
-                    }
-
                     if (store is null)
                     {
                         store = SearchIndexStore.OpenForWrite(IndexPath);
                         _indexed = store.DocumentCount();
-                        _statusChanged();
                     }
 
                     hasWork |= ApplyDeletes(store);
-                    hasWork |= _indexingEnabled && IndexNextQueuedBatch(store);
-                    if (!hasWork && _mainDatabaseReady && _indexingEnabled)
+                    hasWork |= IndexNextQueuedBatch(store);
+                    if (!hasWork && _mainDatabaseReady)
                     {
                         var sweepIn = _sweepNotBeforeUtc - DateTime.UtcNow;
                         if (sweepIn > TimeSpan.Zero)
@@ -363,8 +298,6 @@ internal sealed class SearchIndexWorker : IDisposable
                                 _sweepPending = false;
                                 backfill = SweepAndPlan(store, sweep);
                                 backfillPosition = 0;
-                                _planned = true;
-                                _statusChanged();
                             }
 
                             if (backfillPosition < backfill.Count)
@@ -379,7 +312,6 @@ internal sealed class SearchIndexWorker : IDisposable
                                 }
 
                                 _backfillRemaining = backfill.Count - backfillPosition;
-                                _statusChanged();
                                 Pace(watch);
 
                                 if (backfillPosition >= backfill.Count)
@@ -392,10 +324,9 @@ internal sealed class SearchIndexWorker : IDisposable
                         }
                     }
 
-                    if (!hasWork && _indexing)
+                    if (!hasWork)
                     {
                         _indexing = false;
-                        _statusChanged();
                     }
                 }
                 catch (Exception ex)
@@ -423,8 +354,6 @@ internal sealed class SearchIndexWorker : IDisposable
                     {
                         _failedUntilUtc = DateTime.UtcNow + FailureBackoff;
                     }
-
-                    _statusChanged();
                 }
 
                 if (!hasWork)
@@ -484,7 +413,6 @@ internal sealed class SearchIndexWorker : IDisposable
             }
         }
 
-        _statusChanged();
         return true;
     }
 
@@ -630,7 +558,6 @@ internal sealed class SearchIndexWorker : IDisposable
         }
 
         _indexed = store.DocumentCount();
-        _statusChanged();
         return true;
     }
 
@@ -668,7 +595,6 @@ internal sealed class SearchIndexWorker : IDisposable
                 _readyAccounts.TryRemove(account, out _);
             }
 
-            _statusChanged();
             Pace(watch);
             return true;
         }

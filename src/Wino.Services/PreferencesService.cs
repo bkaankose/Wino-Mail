@@ -174,12 +174,6 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(IsDailyBriefingShowingIgnored), value);
     }
 
-    public bool IsFullContentSearchEnabled
-    {
-        get => _configurationService.Get(nameof(IsFullContentSearchEnabled), true);
-        set => SetPropertyAndSave(nameof(IsFullContentSearchEnabled), value);
-    }
-
     public bool IsAgendaPaneEnabled
     {
         get => _configurationService.Get(nameof(IsAgendaPaneEnabled), true);

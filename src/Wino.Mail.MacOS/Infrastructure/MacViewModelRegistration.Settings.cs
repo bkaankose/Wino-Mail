@@ -41,7 +41,6 @@ public static partial class MacViewModelRegistration
         services.AddTransient<ContactsPreferenceSettingsPageViewController>();
         services.AddTransient<ToDoPreferenceSettingsPageViewController>();
         services.AddTransient<StoragePageViewController>();
-        services.AddTransient<SearchSettingsPageViewController>();
         services.AddTransient<KeyboardShortcutsPageViewController>();
         services.AddTransient<CalendarPreferenceSettingsPageViewController>();
         services.AddTransient<CalendarRenderingSettingsPageViewController>();

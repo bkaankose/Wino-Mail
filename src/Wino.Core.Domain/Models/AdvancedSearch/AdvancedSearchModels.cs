@@ -110,7 +110,6 @@ public sealed record AdvancedSearchHit(Guid AccountId, Guid FileId, IReadOnlyLis
 public enum AdvancedSearchResultStatus
 {
     Ok,
-    Disabled,
     EmptyQuery,
     Unavailable,
     Failed,
@@ -122,9 +121,3 @@ public sealed record AdvancedSearchResult(AdvancedSearchResultStatus Status, Adv
     public static AdvancedSearchResult Of(AdvancedSearchResultStatus status, AdvancedSearchQuery query)
         => new(status, query, [], TimeSpan.Zero);
 }
-
-/// <summary>
-/// The index as the Search settings page shows it. <see cref="IsCatchingUp"/> is true until the index has looked at
-/// the MIME on disk and written everything it found.
-/// </summary>
-public sealed record AdvancedSearchStatus(bool IsEnabled, bool IsCatchingUp);

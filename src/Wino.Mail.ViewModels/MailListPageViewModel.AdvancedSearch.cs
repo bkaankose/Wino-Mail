@@ -13,7 +13,7 @@ using Wino.Core.Domain.Models.MailItem;
 namespace Wino.Mail.ViewModels;
 
 /// <summary>
-/// Advanced Search in the local search box. While the feature is on, the index answers first and its mails are
+/// Advanced Search in the local search box. On heads that have it, the index answers first and its mails are
 /// listed in rank order; the keyword search then adds the mails the index did not return. Any failure of the index
 /// leaves the keyword search exactly as it is without the feature.
 /// </summary>
@@ -56,7 +56,7 @@ public partial class MailListPageViewModel
     /// <summary>The index's mails for the query, best first, or null when the index did not answer.</summary>
     private async Task<List<MailCopy>> RunAdvancedSearchAsync(MailListLoadContext context)
     {
-        if (_advancedSearch is not { IsEnabled: true } || string.IsNullOrWhiteSpace(context.Query))
+        if (_advancedSearch == null || string.IsNullOrWhiteSpace(context.Query))
             return null;
 
         try
@@ -166,7 +166,7 @@ public partial class MailListPageViewModel
 
     private AdvancedSearchKeywordQuery GetAdvancedKeywordQuery(string searchQuery)
     {
-        if (_advancedSearch is not { IsEnabled: true } || string.IsNullOrWhiteSpace(searchQuery))
+        if (_advancedSearch == null || string.IsNullOrWhiteSpace(searchQuery))
             return null;
 
         var source = _keywordSearchSource;

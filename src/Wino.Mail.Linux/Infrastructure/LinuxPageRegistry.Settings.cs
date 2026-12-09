@@ -53,7 +53,6 @@ internal sealed partial class LinuxPageRegistry
         WinoPage.EmailTemplatesPage,
         WinoPage.CreateEmailTemplatePage,
         WinoPage.StoragePage,
-        WinoPage.SearchSettingsPage,
         WinoPage.CalendarSettingsPage,
         WinoPage.CalendarPreferenceSettingsPage,
         WinoPage.CalendarRenderingSettingsPage,
