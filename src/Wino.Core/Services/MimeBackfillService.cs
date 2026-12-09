@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
@@ -42,6 +43,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     private static readonly TimeSpan InitialSynchronizationRecheck = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan AccountRefreshInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan LowDiskRecheck = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan OfflineRecheck = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan ConnectionFailurePause = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan AfterLoopError = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromHours(24);
     private const int FirstBackoffMinutes = 30;
     private const int MaximumBackoffMinutes = 6 * 60;
@@ -121,6 +125,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         if (Interlocked.Exchange(ref _isLoopRunning, 1) == 1)
             return;
 
+        NetworkChange.NetworkAvailabilityChanged += NetworkAvailabilityChanged;
+
         try
         {
             await Task.Delay(StartDelay, _timeProvider, cancellationToken).ConfigureAwait(false);
@@ -128,6 +134,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         }
         finally
         {
+            NetworkChange.NetworkAvailabilityChanged -= NetworkAvailabilityChanged;
             await SaveAllAsync().ConfigureAwait(false);
             Volatile.Write(ref _isLoopRunning, 0);
         }
@@ -158,12 +165,12 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (IsBackingOff(run, _timeProvider.GetUtcNow()) || !HasFreeSpace())
+                if (IsBackingOff(run, _timeProvider.GetUtcNow()) || IsPaused(run, _timeProvider.GetUtcNow()) || !HasFreeSpace() || !IsNetworkAvailable())
                     break;
 
                 var outcome = await ProcessNextAsync(account, run, cancellationToken).ConfigureAwait(false);
 
-                if (outcome is StepOutcome.NoCandidates or StepOutcome.Throttled)
+                if (outcome is StepOutcome.NoCandidates or StepOutcome.Throttled or StepOutcome.Offline)
                     break;
 
                 if (outcome == StepOutcome.Downloaded)
@@ -270,75 +277,102 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!HasFreeSpace())
+            try
             {
-                NoteBlock("less than 2 GB free for downloaded mail");
-                await WaitAsync(LowDiskRecheck, cancellationToken).ConfigureAwait(false);
+                await RunPassAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                if (_throttledLog.ShouldWrite("pass-error", out var suppressed))
+                    _logger.Warning(ex, "Background download pass failed; it continues shortly ({Suppressed} more in the last 30 minutes).", suppressed);
+
+                await WaitAsync(AfterLoopError, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>One choice of account and at most one message; returns after waiting when nothing is ready.</summary>
+    private async Task RunPassAsync(CancellationToken cancellationToken)
+    {
+        if (!HasFreeSpace())
+        {
+            NoteBlock("less than 2 GB free for downloaded mail");
+            await WaitAsync(LowDiskRecheck, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        if (!IsNetworkAvailable())
+        {
+            NoteBlock("no network");
+            await WaitAsync(OfflineRecheck, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        NoteBlock(null);
+
+        var now = _timeProvider.GetUtcNow();
+        var accounts = await GetAccountsAsync(now).ConfigureAwait(false);
+        var nextDue = now + IdleWait;
+        AccountRun? chosen = null;
+        MailAccount? chosenAccount = null;
+
+        foreach (var account in accounts)
+        {
+            var run = GetOrCreateRun(account.Id, now);
+
+            // A script's pass over the account holds the lock; the loop leaves the account to it.
+            if (!await run.Lock.WaitAsync(0, cancellationToken).ConfigureAwait(false))
                 continue;
-            }
 
-            NoteBlock(null);
-
-            var now = _timeProvider.GetUtcNow();
-            var accounts = await GetAccountsAsync(now).ConfigureAwait(false);
-            var nextDue = now + IdleWait;
-            AccountRun? chosen = null;
-            MailAccount? chosenAccount = null;
-
-            foreach (var account in accounts)
-            {
-                var run = GetOrCreateRun(account.Id, now);
-
-                // A script's pass over the account holds the lock; the loop leaves the account to it.
-                if (!await run.Lock.WaitAsync(0, cancellationToken).ConfigureAwait(false))
-                    continue;
-
-                DateTimeOffset? readyAt;
-
-                try
-                {
-                    await EnsureStateLoadedAsync(run, cancellationToken).ConfigureAwait(false);
-                    readyAt = await GetReadyTimeAsync(account, run, now, cancellationToken).ConfigureAwait(false);
-                }
-                finally
-                {
-                    run.Lock.Release();
-                }
-
-                if (readyAt is not DateTimeOffset due)
-                    continue;
-
-                if (due <= now && (chosen == null || run.NotBefore < chosen.NotBefore))
-                {
-                    chosen = run;
-                    chosenAccount = account;
-                }
-                else if (due > now && due < nextDue)
-                {
-                    nextDue = due;
-                }
-            }
-
-            if (chosen == null || chosenAccount == null)
-            {
-                await WaitAsync(nextDue - now, cancellationToken).ConfigureAwait(false);
-                continue;
-            }
-
-            await _downloads.WaitForOnDemandIdleAsync(cancellationToken).ConfigureAwait(false);
-            await chosen.Lock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            DateTimeOffset? readyAt;
 
             try
             {
-                var outcome = await ProcessNextAsync(chosenAccount, chosen, cancellationToken).ConfigureAwait(false);
-
-                if (outcome == StepOutcome.Network || outcome == StepOutcome.Downloaded)
-                    chosen.NotBefore = _timeProvider.GetUtcNow() + GetDownloadInterval(chosenAccount);
+                await EnsureStateLoadedAsync(run, cancellationToken).ConfigureAwait(false);
+                readyAt = await GetReadyTimeAsync(account, run, now, cancellationToken).ConfigureAwait(false);
             }
             finally
             {
-                chosen.Lock.Release();
+                run.Lock.Release();
             }
+
+            if (readyAt is not DateTimeOffset due)
+                continue;
+
+            if (due <= now && (chosen == null || run.NotBefore < chosen.NotBefore))
+            {
+                chosen = run;
+                chosenAccount = account;
+            }
+            else if (due > now && due < nextDue)
+            {
+                nextDue = due;
+            }
+        }
+
+        if (chosen == null || chosenAccount == null)
+        {
+            await WaitAsync(nextDue - now, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await _downloads.WaitForOnDemandIdleAsync(cancellationToken).ConfigureAwait(false);
+        await chosen.Lock.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            var outcome = await ProcessNextAsync(chosenAccount, chosen, cancellationToken).ConfigureAwait(false);
+
+            if (outcome == StepOutcome.Network || outcome == StepOutcome.Downloaded)
+                chosen.NotBefore = _timeProvider.GetUtcNow() + GetDownloadInterval(chosenAccount);
+        }
+        finally
+        {
+            chosen.Lock.Release();
         }
     }
 
@@ -371,6 +405,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
         if (run.State.BackoffUntilUtc is DateTime backoffUntil && new DateTimeOffset(backoffUntil, TimeSpan.Zero) > due)
             due = new DateTimeOffset(backoffUntil, TimeSpan.Zero);
+
+        if (run.PausedUntil > due)
+            due = run.PausedUntil;
 
         return due;
     }
@@ -426,6 +463,16 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
             return StepOutcome.Local;
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (_throttledLog.ShouldWrite($"message-error:{account.Id}", out var suppressed))
+                _logger.Warning(ex, "Background download skipped a message of account {AccountId} for now ({Suppressed} more in the last 30 minutes).", account.Id, suppressed);
+
+            RecordFailure(run, candidate.FileId, _timeProvider.GetUtcNow().UtcDateTime, "failed");
+            Advance(run);
+            await SaveStateAsync(run).ConfigureAwait(false);
+            return StepOutcome.Network;
+        }
     }
 
     private async Task<StepOutcome> ApplyResultAsync(MailAccount account, AccountRun run, MimeBackfillCandidate candidate, MimeDownloadResult result)
@@ -467,6 +514,14 @@ public sealed class MimeBackfillService : IMimeBackfillService,
                     _logger.Information("Background download throttled for account {AccountId}; resting {Minutes} minutes ({Suppressed} more in the last 30 minutes).", account.Id, backoffMinutes, suppressed);
 
                 return StepOutcome.Throttled;
+
+            case MimeDownloadResult.Offline:
+                run.PausedUntil = _timeProvider.GetUtcNow() + ConnectionFailurePause;
+
+                if (_throttledLog.ShouldWrite($"offline:{account.Id}", out var offlineSuppressed))
+                    _logger.Information("Background download could not reach the server of account {AccountId}; resting {Minutes} minutes ({Suppressed} more in the last 30 minutes).", account.Id, ConnectionFailurePause.TotalMinutes, offlineSuppressed);
+
+                return StepOutcome.Offline;
 
             case MimeDownloadResult.TooLarge:
                 run.State.Skipped[candidate.FileId] = new MimeBackfillSkippedMessage
@@ -685,6 +740,34 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         run.SweepHasWork = false;
     }
 
+    private static bool IsPaused(AccountRun run, DateTimeOffset now) => run.PausedUntil > now;
+
+    private static bool IsNetworkAvailable()
+    {
+        try
+        {
+            return NetworkInterface.GetIsNetworkAvailable();
+        }
+        catch (Exception)
+        {
+            return true;
+        }
+    }
+
+    private void NetworkAvailabilityChanged(object? sender, NetworkAvailabilityEventArgs e)
+    {
+        if (!e.IsAvailable)
+            return;
+
+        lock (_gate)
+        {
+            foreach (var run in _runs.Values)
+                run.PausedUntil = DateTimeOffset.MinValue;
+        }
+
+        Wake();
+    }
+
     private static bool IsBackingOff(AccountRun run, DateTimeOffset now)
         => run.State.BackoffUntilUtc is DateTime until && new DateTimeOffset(until, TimeSpan.Zero) > now;
 
@@ -860,6 +943,10 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         Local,
 
         Throttled,
+
+        /// <summary>The server could not be reached; the account rests and the message stays first.</summary>
+        Offline,
+
         NoCandidates
     }
 
@@ -872,6 +959,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
         public CancellationTokenSource Cancellation { get; set; } = new();
         public DateTimeOffset NotBefore { get; set; }
+        public DateTimeOffset PausedUntil { get; set; } = DateTimeOffset.MinValue;
         public DateTimeOffset LastSynchronizationEnd { get; set; } = DateTimeOffset.MinValue;
         public bool IsStateLoaded { get; set; }
         public MimeBackfillAccountState State { get; set; } = new();

@@ -16,5 +16,8 @@ public enum MimeDownloadResult
     /// <summary>The server reported the message as larger than the caller accepts.</summary>
     TooLarge,
 
+    /// <summary>The server could not be reached (no network, name resolution, a dropped connection or a timeout); the message itself is not at fault.</summary>
+    Offline,
+
     Failed
 }

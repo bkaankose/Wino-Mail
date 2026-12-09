@@ -1475,8 +1475,11 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
         }
         catch (Exception ex)
         {
-            return new MimeDownloadOutcome(await IsThrottlingFailureAsync(accountId, ex).ConfigureAwait(false)
-                ? MimeDownloadResult.Throttled
+            if (await IsThrottlingFailureAsync(accountId, ex).ConfigureAwait(false))
+                return new MimeDownloadOutcome(MimeDownloadResult.Throttled, ex);
+
+            return new MimeDownloadOutcome(MimeDownloadFailure.IsConnectionFailure(ex, cancellationToken)
+                ? MimeDownloadResult.Offline
                 : MimeDownloadResult.Failed, ex);
         }
     }
