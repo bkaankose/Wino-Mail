@@ -1196,9 +1196,10 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - **Announcements:** "Announce results" speaks the result of actions, empty folders and lists, and the new calendar period.
   - **Reading mail:** "Arrow keys in the message list" ("Only move focus; Enter opens" or "Open the message"), "Enter opens the message text", "Fewer Tab stops in the reading pane".
   - When a screen reader is running (Narrator or any reader that sets the system screen reader flag), Wino asks once, at the first window or after the welcome page: "Turn on Accessibility mode?" with "Turn on" and "Not now".
-- **Where:** Windows: Settings > General > Accessibility. Other platforms: not available.
+- **Where:** Windows and macOS: Settings > General > Accessibility. Other platforms: not available.
+  - **macOS (partial):** the page and every option are there, and "Announce results" speaks through VoiceOver. The focus options, the pane and item keys, the arrow key and Enter choices and "Fewer Tab stops in the reading pane" are stored but not acted on yet, and the one-time offer is not shown. The key recorder cannot record F6, comma or period.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Core.Domain/Models/Accessibility/AccessibilityBehavior.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/AccessibilityPage.xaml`, `src/Wino.Mail.WinUI/Views/WinoAppShell.Accessibility.cs`, `src/Wino.Platform.Windows/Services/WindowsScreenReaderDetector.cs`
+- **Code:** `src/Wino.Core.Domain/Models/Accessibility/AccessibilityBehavior.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/AccessibilityPage.xaml`, `src/Wino.Mail.WinUI/Views/WinoAppShell.Accessibility.cs`, `src/Wino.Platform.Windows/Services/WindowsScreenReaderDetector.cs`, `src/Wino.Mail.MacOS/Views/Settings/AccessibilityPageViewController.cs`, `src/Wino.Platform.MacOS/Services/MacScreenReaderAnnouncer.cs`
 
 ---
 

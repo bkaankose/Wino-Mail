@@ -10,6 +10,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
+using Wino.Core.Domain.Models.Accessibility;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Common;
@@ -501,10 +502,17 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
         errorLabel.PreferredMaxLayoutWidth = 380;
         List<KeyboardShortcutActionViewModel> actions = [];
 
+        // An Accessibility mode key belongs to one action and works in every mode; only its key changes here.
+        var accessibilityAction = existingShortcut is not null && AccessibilityShortcuts.IsAccessibilityAction(existingShortcut.Action)
+            ? existingShortcut.Action
+            : KeyboardShortcutAction.None;
+        var existingId = existingShortcut is null || existingShortcut.Id == Guid.Empty ? (Guid?)null : existingShortcut.Id;
+
         void RefreshActions(KeyboardShortcutAction selected)
         {
             var mode = modes[Math.Max(0, (int)modePicker.IndexOfSelectedItem)];
-            actions = ActionsFor(mode).Select(action => new KeyboardShortcutActionViewModel(mode, action)).ToList();
+            actions = (accessibilityAction != KeyboardShortcutAction.None ? [accessibilityAction] : ActionsFor(mode))
+                .Select(action => new KeyboardShortcutActionViewModel(mode, action)).ToList();
             actionPicker.RemoveAllItems();
             actionPicker.AddItems(actions.Select(action => action.DisplayName).ToArray());
             var index = actions.FindIndex(action => action.Action == selected);
@@ -517,6 +525,13 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
             recorder.SetShortcut(existingShortcut.Key, existingShortcut.ModifierKeys);
         }
         RefreshActions(existingShortcut?.Action ?? KeyboardShortcutAction.None);
+        if (accessibilityAction != KeyboardShortcutAction.None)
+        {
+            modePicker.SelectItem(Array.IndexOf(modes, AccessibilityShortcuts.StorageMode));
+            modePicker.Enabled = false;
+            actionPicker.Enabled = false;
+            recorder.AccessibilityLabel = $"{actions[0].DisplayName}, {Translator.KeyboardShortcuts_KeyCombination}";
+        }
         modePicker.Activated += (_, _) => RefreshActions(KeyboardShortcutAction.None);
 
         var cancel = new NSButton { Title = Translator.Buttons_Cancel, BezelStyle = NSBezelStyle.Rounded, KeyEquivalent = "\u001b" };
@@ -548,7 +563,7 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
                 if (shortcuts is not null)
                 {
                     if (!shortcuts.IsShortcutAllowed(candidate)) { ShowError(Translator.KeyboardShortcuts_InvalidShortcut); return; }
-                    if (await shortcuts.IsKeyCombinationInUseAsync(mode, recorder.Key, recorder.Modifiers, existingShortcut?.Id)) { ShowError(Translator.KeyboardShortcuts_ShortcutInUse); return; }
+                    if (await shortcuts.IsKeyCombinationInUseAsync(mode, recorder.Key, recorder.Modifiers, existingId, actions[index].Action)) { ShowError(Translator.KeyboardShortcuts_ShortcutInUse); return; }
                 }
                 Finish(KeyboardShortcutDialogResult.Success(mode, recorder.Key, recorder.Modifiers, actions[index].Action));
             }
@@ -596,7 +611,8 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
             KeyboardShortcutAction.CreateTaskFromMail
         ],
         WinoApplicationMode.Calendar => [KeyboardShortcutAction.NewEvent, KeyboardShortcutAction.Delete],
-        _ => Enum.GetValues<KeyboardShortcutAction>().Where(action => action != KeyboardShortcutAction.None).ToArray()
+        _ => Enum.GetValues<KeyboardShortcutAction>()
+            .Where(action => action != KeyboardShortcutAction.None && !AccessibilityShortcuts.IsAccessibilityAction(action)).ToArray()
     };
 
     /// <summary>Focusable field that records one key combination using Mac modifier names.</summary>

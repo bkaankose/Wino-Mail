@@ -16,7 +16,7 @@ namespace Wino.Mail.MacOS.Infrastructure;
 ///
 /// Commands: snap NAME · snap2x NAME · seedmail · seedstore · mode Mail|Calendar|Contacts|Tasks · settings [WinoPage] ·
 /// page WinoPage · theme NAME|Default · appearance light|dark|system · iconstyle mono|color ·
-/// size WIDTH HEIGHT · sleep MS · front · windows
+/// size WIDTH HEIGHT · sleep MS · front · windows · switch WINDOW TITLE[|LABEL] · scroll WINDOW TITLE|top|bottom
 /// Feature code can add commands with <see cref="Register"/>.
 /// </summary>
 public static class MacDebugBridge
@@ -402,6 +402,52 @@ public static class MacDebugBridge
         // choose WINDOW TITLE|ITEM TITLE: selects an item of the first visible pop-up button in that window that has it, and
         // sends the pop-up's action as a selection does.
         Register("choose", args => Task.FromResult(Choose(string.Join(' ', args))));
+        // switch WINDOW TITLE|LABEL: clicks the visible switch with that accessibility label, as a click does.
+        // switch WINDOW TITLE: lists the window's visible switches as LABEL=on|off(enabled|disabled).
+        Register("switch", args => Task.FromResult(Switch(string.Join(' ', args))));
+        // scroll WINDOW TITLE|top|bottom: scrolls the window's widest vertical scroll view, for snapshots of long pages.
+        Register("scroll", args =>
+        {
+            var parts = string.Join(' ', args).Split('|', 2);
+            if (parts.Length != 2) return Task.FromResult("usage: scroll WINDOW TITLE|top|bottom");
+            var window = AllWindows().FirstOrDefault(item => item.IsVisible && item.Title == parts[0].Trim());
+            if (window?.ContentView is null) return Task.FromResult("no window");
+            var scrolls = new List<NSScrollView>();
+            void Collect(NSView view)
+            {
+                if (view is NSScrollView { HasVerticalScroller: true, DocumentView: not null } found) scrolls.Add(found);
+                foreach (var child in view.Subviews.Where(child => !child.Hidden)) Collect(child);
+            }
+            Collect(window.ContentView);
+            // The widest one is the page; a sidebar is a narrower scroll view.
+            if (scrolls.MaxBy(item => item.Frame.Width) is not { } scroll) return Task.FromResult("no scroll view");
+            var document = scroll.DocumentView!;
+            var y = parts[1].Trim() == "bottom" ? Math.Max(0, document.Frame.Height - scroll.ContentView.Bounds.Height) : 0;
+            scroll.ContentView.ScrollToPoint(new CoreGraphics.CGPoint(0, y));
+            scroll.ReflectScrolledClipView(scroll.ContentView);
+            return Task.FromResult($"y={y}");
+        });
+    }
+
+    private static string Switch(string spec)
+    {
+        var parts = spec.Split('|', 2);
+        var title = parts[0].Trim();
+        var switches = new List<NSSwitch>();
+        void Collect(NSView view)
+        {
+            if (view is NSSwitch item) switches.Add(item);
+            foreach (var child in view.Subviews.Where(child => !child.Hidden)) Collect(child);
+        }
+        foreach (var window in AllWindows().Where(item => item.IsVisible && item.ContentView is not null && (item.Title == title || title is "*")))
+            Collect(window.ContentView!);
+        if (parts.Length == 1)
+            return string.Join("; ", switches.Select(item => $"{item.AccessibilityLabel}={(item.State == 1 ? "on" : "off")}({(item.Enabled ? "enabled" : "disabled")})"));
+        var target = switches.FirstOrDefault(item => item.AccessibilityLabel == parts[1].Trim());
+        if (target is null) return "no switch " + parts[1].Trim();
+        if (!target.Enabled) return "disabled " + parts[1].Trim();
+        target.PerformClick(target);
+        return $"{target.AccessibilityLabel}={(target.State == 1 ? "on" : "off")}";
     }
 
     private static string Choose(string spec)

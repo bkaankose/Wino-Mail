@@ -52,6 +52,7 @@ public sealed partial class MacPageRegistry
         Register<ContactsPreferenceSettingsPageViewController>(WinoPage.ContactsPreferenceSettingsPage, MacPageHost.SettingsWindow);
         Register<ToDoPreferenceSettingsPageViewController>(WinoPage.ToDoPreferenceSettingsPage, MacPageHost.SettingsWindow);
         Register<StoragePageViewController>(WinoPage.StoragePage, MacPageHost.SettingsWindow);
+        Register<AccessibilityPageViewController>(WinoPage.AccessibilityPage, MacPageHost.SettingsWindow);
         Register<KeyboardShortcutsPageViewController>(WinoPage.KeyboardShortcutsPage, MacPageHost.SettingsWindow);
         Register<CalendarPreferenceSettingsPageViewController>(WinoPage.CalendarPreferenceSettingsPage, MacPageHost.SettingsWindow);
         Register<CalendarPreferenceSettingsPageViewController>(WinoPage.CalendarSettingsPage, MacPageHost.SettingsWindow);

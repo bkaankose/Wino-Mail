@@ -99,6 +99,8 @@ internal static class Composition
         services.AddSingleton<IExternalLauncher, MacExternalLauncher>();
         services.AddSingleton<IClipboardService, MacClipboardService>();
         services.AddSingleton<IShortcutPlatformService, MacShortcutPlatformService>();
+        services.AddSingleton<IScreenReaderDetector, MacScreenReaderDetector>();
+        services.AddSingleton<IScreenReaderAnnouncer, MacScreenReaderAnnouncer>();
         services.AddSingleton<IAttachmentPlatformService, MacAttachmentPlatformService>();
         services.AddSingleton<IReaderRuntimeService, AppleReaderRuntimeService>();
         // The native mail renderer: one engine per process over Core Text and Core Graphics, with the Mac's spell
@@ -157,6 +159,9 @@ internal static class Composition
             PointerHover: true, MailListDensity: true, PresentationDetection: true, ConfigurableSyncIntervals: true,
             BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
+            // The Settings page and the shared announcements. The focus, key and reading options are stored but not yet
+            // acted on by the AppKit views, and the screen reader offer has no Mac dialog yet (#1306).
+            AccessibilityMode: true,
 #if WINO_APPSTORE
             AppleAppStore: true
 #else

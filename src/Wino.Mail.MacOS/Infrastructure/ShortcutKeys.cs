@@ -1,5 +1,6 @@
 using AppKit;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Accessibility;
 
 namespace Wino.Mail.MacOS.Infrastructure;
 
@@ -61,6 +62,8 @@ internal static class ShortcutKeys
             case "RIGHT": return "→";
             case "UP": return "↑";
             case "DOWN": return "↓";
+            case AccessibilityShortcuts.OemCommaKey: return ",";
+            case AccessibilityShortcuts.OemPeriodKey: return ".";
         }
         if (key.Length == 7 && key.StartsWith("Number", StringComparison.OrdinalIgnoreCase)) return key[6..];
         return key.Length == 1 ? key.ToUpperInvariant() : key;
