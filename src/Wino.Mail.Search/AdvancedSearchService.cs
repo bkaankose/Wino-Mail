@@ -12,6 +12,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.AdvancedSearch;
+using Wino.Core.Domain.Models.MimeStorage;
 using Wino.Mail.Search.Indexing;
 using Wino.Mail.Search.Querying;
 using Wino.Mail.Search.Storage;

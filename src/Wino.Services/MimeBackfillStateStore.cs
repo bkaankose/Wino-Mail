@@ -8,7 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Serilog;
 using Wino.Core.Domain.Interfaces;
-using Wino.Core.Domain.Models.AdvancedSearch;
+using Wino.Core.Domain.Models.MimeStorage;
 using Wino.Services.Models.MimeBackfill;
 
 namespace Wino.Services;
