@@ -32,6 +32,17 @@ public sealed class StoragePageViewController(StoragePageViewModel viewModel, IP
         hero.BottomContent = summary;
         AddGroup(null, hero);
 
+        if (vm.IsBackfillVisible)
+        {
+            var pause = Bind.Button(vm.BackfillPauseButtonText, vm.ToggleBackfillPauseCommand);
+            Bind.Bind(vm, nameof(vm.BackfillPauseButtonText), s => s.BackfillPauseButtonText, text => pause.Title = text);
+            var backfill = Card(Translator.SettingsStorage_Backfill_Title, Translator.SettingsStorage_Backfill_Description, WinoIconGlyph.ArrowDownload, pause);
+            var status = Bind.Label(vm, nameof(vm.BackfillStatusText), s => s.BackfillStatusText, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
+            Bind.Visible(status, vm, nameof(vm.BackfillStatusText), s => !string.IsNullOrEmpty(s.BackfillStatusText));
+            backfill.BottomContent = status;
+            AddGroup(null, backfill);
+        }
+
         Add(_accounts);
         Bind.Collection(vm.AccountStorageItems, RebuildAccounts);
     }
