@@ -57,7 +57,7 @@ Each platform has a project file in the guidance map and a development guide. Re
 - **Android change** (Android head, `Wino.Platform.Android`, `controls/*.Android`, `AndroidManifest.xml`, Android resources and layouts, `build/Wino.Android.*`): read the [Android guide](docs/harness/development-android.md).
 - **Linux change** (Linux head, `Wino.Platform.Linux`, `controls/Wino.Presentation.Linux`, `controls/Wino.Mail.Controls.Linux`, the `.desktop` file, `build/Wino.Linux.*`, `scripts/development/linux`): read the [Linux guide](docs/harness/development-linux.md).
 - **Apple shared change** (`Wino.Platform.Apple`, `Wino.Core.Apple.Bindings`, `src/Wino.Mail.Rendering.Apple`): it affects the macOS and iOS applications. Read both Apple guides.
-- **Shared change** (shared projects above, translations, `Directory.Build.*`, `Directory.Packages.props`, `global.json`): it affects all four applications. Read every guide's verification section, and keep shared code free of platform UI references.
+- **Shared change** (shared projects above, translations, `Directory.Build.*`, `Directory.Packages.props`, `global.json`): it affects all five applications. Read every guide's verification section, and keep shared code free of platform UI references.
 
 ## Scope and completion
 
@@ -176,16 +176,15 @@ Mac F5 prepares the debugger, then runs a plain `dotnet build`. The iOS workspac
 | AppKit views, navigation, activation, or controls | Native Debug arm64 and x64 builds and manual checks on the Mac |
 | UIKit views, navigation, activation, or controls | iOS Debug Simulator build and manual checks on iPhone and iPad simulators |
 | Android views, navigation, activation, or controls | Android Debug build and manual checks on the phone and tablet emulators |
-| GTK views, navigation, activation, or the reader and composer on the native renderer | Linux Debug build, the Release build of the Linux projects, and manual checks in a GNOME Wayland session |
+| GTK views, navigation, activation, or the reader and composer on the native renderer | Linux Debug build and manual checks in a GNOME Wayland session |
 | Apple shared layer (`Wino.Platform.Apple`, `Wino.Core.Apple.Bindings`, `Wino.Mail.Rendering.Apple`) | Mac native Debug arm64 and x64 builds and the iOS Debug Simulator build |
 | Localization | English source only, generated output build, other locales untouched |
-| Windows package, trimming, or Native AOT | Windows Release build without launch |
 | macOS signing, entitlements, or release inputs | Native Release arm64 and x64 builds and bundle identity, signature, and entitlement checks |
 | iOS signing, entitlements, or `Info.plist` | Signed device build and bundle identity, signature, and entitlement checks |
 | Android release inputs (manifest, signing, trimming, ReadyToRun) | Release `android-arm64` build and the 16 KB page-size check |
-| Shared production code, dependencies, or build configuration | Windows Debug x64 build and Release x64 gate, the Android Debug build, and the macOS and iOS builds as a handoff when no Mac is available |
+| Shared production code, dependencies, or build configuration | Windows Debug x64 build, and the Android, macOS and iOS builds on a Mac, or as a handoff when no Mac is available (Android is never built on Windows) |
 
-Windows production changes always need the Release gate, run without launching or deploying. Its command, XAML formatting and the UI check commands are in [src/Wino.Mail.WinUI/AGENTS.md](src/Wino.Mail.WinUI/AGENTS.md).
+The Windows Release gate runs only when the apps are released to the stores, and the maintainer runs it then. Its command, XAML formatting and the UI check commands are in [src/Wino.Mail.WinUI/AGENTS.md](src/Wino.Mail.WinUI/AGENTS.md).
 Backend code is checked by running it from a scratchpad script; see "Running backend code without an app" above. The remote [mail lab](tools/lab/README.md) is the application testing environment for Wino organization members only. Outside contributors have no lab access: they test with their own accounts or local servers, never with lab credentials, and the pull request says what they tested, on which provider and platform, and what they could not test. For organization members, `scripts/lab/windows/lab.ps1 install-app` leases its accounts and puts them into the Windows Debug app. Agents lease accounts (`lab.ps1 lease` or `install-app`) instead of using the shared baseline accounts, and `lab.ps1 release` the lease when done. Before any lab test, check that the lab manifest `~/.wino-lab/fixtures.json` exists (on Windows `%USERPROFILE%\.wino-lab\fixtures.json`). If it does not exist, refuse the lab test: do not run it, do not fetch or create the manifest, and do not look for the lab password anywhere else; report that the lab is not set up on this machine and that the owner sets it up with `lab.ps1 manifest`. When the manifest exists, take the lab accounts, endpoints, password and control token from it or from a lease file, and never write the password or the token into the repository, a commit, a log, or a reply. On Windows, agents verify UI behavior themselves in the running Debug app with `winapp ui` (inspect, invoke, send-keys, screenshot, record) against the lab accounts (outside contributors use their own); see the Windows guide. Do not add UI test projects or scripts to the repository; each check is run ad hoc and reported with its screenshots.
 A passing build does not prove UI behavior. Report a UI check as done only when it was performed, by an agent through `winapp ui` or by a person, and say which.
 

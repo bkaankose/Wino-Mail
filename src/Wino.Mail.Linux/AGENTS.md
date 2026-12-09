@@ -85,8 +85,8 @@ public MailListView(MailListPageViewModel viewModel, WinoViewServices services, 
 
 ## Check your change
 
-- **On a Linux host:** the Debug build, the Release build (the gate), then checks in a GNOME Wayland session with the lab account (outside contributors: their own account) of a persistent development profile: Debug actions, AT-SPI, screenshots and `debug-live-objects` for leaks. Real keys, pointer, touch, portal pickers and OAuth sign-ins are owner checks. Commands, the keyring a development session needs and the profile workflow are in the Linux guide.
-- **On a Windows or Mac machine:** build the shared projects you touched and report "Linux Debug and Release builds and manual checks pending" with the list of changed files.
+- **On a Linux host:** the Debug build, then checks in a GNOME Wayland session with the lab account (outside contributors: their own account) of a persistent development profile: Debug actions, AT-SPI, screenshots and `debug-live-objects` for leaks. Real keys, pointer, touch, portal pickers and OAuth sign-ins are owner checks. Commands, the keyring a development session needs and the profile workflow are in the Linux guide.
+- **On a Windows or Mac machine:** build the shared projects you touched and report "Linux Debug build and manual checks pending" with the list of changed files.
 
 A build does not prove UI behavior.
 

@@ -256,7 +256,7 @@ Never overlap a publish with another Release build or publish on the same machin
 
 | Change | Required evidence |
 | --- | --- |
-| Any Linux project | Debug build and Release build with 0 warnings |
+| Any Linux project | Debug build with 0 warnings |
 | Views, navigation, the reader or editor session | Checks in a GNOME Wayland session with the leased lab account (outside contributors: their own account) of a persistent profile: the changed page in light and dark, at a wide and a narrow width, `debug-live-objects` back at its baseline after leaving the page, and the AT-SPI names of new widgets |
 | Secret Service, paths | A first start in an empty data folder, and a second start that reads the same data |
 | Desktop entry, activation, notifications | `desktop-file-validate`, `gio open wino://…` against a running instance, and a delivered lab message (`deliver` action of the control API) |

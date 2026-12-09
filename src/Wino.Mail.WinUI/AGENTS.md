@@ -25,7 +25,7 @@ The Windows app: WinUI 3 pages in XAML over the shared services and ViewModels, 
 - Every value that reaches `ItemsSource`, `MenuItemsSource`, `FooterMenuItemsSource`, `TabItemsSource` or `CollectionViewSource.Source` has a concrete static type: an array, `List<T>`, `ObservableCollection<T>` or a concrete collection class. An interface type there throws in Release. `WINOAOT001` fails the build; fix the type.
 - Release treats trim, AOT, single-file and CsWinRT warnings as errors. Fix the cause. The only allowed suppressions are the allowlist in `build/Wino.Windows.targets`; add nothing to `NoWarn`.
 - Fix CsWinRT1034 and CsWinRT1035 with `[WinRT.DynamicWindowsRuntimeCast(typeof(T))]`.
-- A shared type that WinUI receives must be listed with `[assembly: WinRT.GeneratedWinRTExposedExternalType(typeof(T))]`, or lists come up empty in Release. Types from `Wino.Mail.ViewModels` go in [WinRTExposedTypes.cs](WinRTExposedTypes.cs); types from `Wino.Mail.Controls.Core` go in `controls/Wino.Mail.Controls.WinUI/WinRTExposedTypes.cs`; a closed generic goes in the app that names its type argument. The portable projects carry no CsWinRT attribute, and they no longer generate anything themselves in Release. So list every shared type a view can receive: a list item that raises change notifications, a group header, and the concrete collection a bound property really holds (`List<T>`, `T[]`, `ReadOnlyCollection<T>`), each closed generic separately.
+- A shared type that WinUI receives must be listed with `[assembly: WinRT.GeneratedWinRTExposedExternalType(typeof(T))]`, or lists come up empty in Release. Types from `Wino.Mail.ViewModels` go in [WinRTExposedTypes.cs](WinRTExposedTypes.cs); types from `Wino.Mail.Controls.Core` go in `controls/Wino.Mail.Controls.WinUI/WinRTExposedTypes.cs`; a closed generic goes in the app that names its type argument. The portable projects carry no CsWinRT attribute, and they generate nothing themselves in Release. So list every shared type a view can receive: a list item that raises change notifications, a group header, and the concrete collection a bound property really holds (`List<T>`, `T[]`, `ReadOnlyCollection<T>`), each closed generic separately.
 - A runtime `{Binding}` must never pass through a shared type: it fails silently in Release. Use compiled `x:Bind`, or mirror the value onto a dependency property of the view, as `ApplicationThemeEditorPage` does.
 - A class in `Wino.Platform.Windows` that implements a WinRT interface or is handed to WinRT must be `partial`; CsWinRT reports `CsWinRT1028` in Release otherwise.
 
@@ -90,12 +90,13 @@ public abstract class AccountUnreadBadgePageAbstract : SettingsPageBase<AccountU
 - **On a Windows machine:**
   1. Debug build, x64.
   2. Behavior in the running Debug app with `winapp ui` (status, search, invoke, wait-for, screenshot, record) against leased lab accounts (outside contributors: their own accounts). The commands are under "Agent UI checks" in the Windows guide.
-  3. The Release gate, without launching or deploying:
+- **On any other machine:** this project does not build there, and XAML is not compiled. Build the shared projects you touched, follow the pattern above for the page, and report "Windows Debug build and UI check pending" with the list of changed files.
 
-     ```powershell
-     dotnet build src/Wino.Mail.WinUI/Wino.Mail.WinUI.csproj -c Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 -p:GenerateAppxPackageOnBuild=false
-     ```
-- **On any other machine:** this project does not build there, and XAML is not compiled. Build the shared projects you touched, follow the pattern above for the page, and report "Windows Debug build, Release gate and UI check pending" with the list of changed files.
+The Release gate runs only when the apps are released to the stores, and the maintainer runs it then, without launching or deploying:
+
+```powershell
+dotnet build src/Wino.Mail.WinUI/Wino.Mail.WinUI.csproj -c Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 -p:GenerateAppxPackageOnBuild=false
+```
 
 VS Code F5 uses the approved `scripts/development/windows/start-wino.ps1` helper to reuse unchanged Debug x64 output. It is the only development wrapper and input-hash cache; keep custom debug build targets out of the project.
 

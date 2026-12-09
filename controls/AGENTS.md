@@ -135,7 +135,7 @@ Match verification to the change:
 - Editor contracts (`Wino.Editor.Abstractions`): build the Windows app and check reading and composing in the running Debug app with `winapp ui` against the remote lab; hand off, or run, the builds of the other heads.
 - AppKit control: build the Mac head for arm64 and x64, then request manual verification in the Mac app. There is no AppKit playground.
 - UIKit control: build the iOS head for the Simulator, then request manual verification on iPhone and iPad simulators. There is no UIKit playground.
-- Android control or `WebView` session: build the Android head, then request manual verification on the phone and tablet emulators. A new XML-only view also needs a Release build check. There is no Android playground; the Debug `ControlsGallery` activity is a check aid.
+- Android control or `WebView` session: build the Android head, then request manual verification on the phone and tablet emulators. There is no Android playground; the Debug `ControlsGallery` activity is a check aid.
 - Shared Core change: verify the WinUI consumers above and hand off, or run, the Mac, iOS, and Android builds.
 - Public API change: search CodeGraph for consumers and build each affected project.
 
