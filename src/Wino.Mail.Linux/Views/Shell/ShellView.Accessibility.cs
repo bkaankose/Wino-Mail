@@ -110,23 +110,41 @@ internal sealed partial class ShellView
     private void NoteModeActivation() => _listFocusAfterModeSwitch = Accessibility.StartInMainList;
 
     /// <summary>
-    /// Enter on a sidebar row: the list of what it opened takes the focus once it has loaded. The row's navigation may
-    /// already have shown the new page (then it is handled now) or still be loading it (then when it has shown).
+    /// Enter on a sidebar row. Without "Focus the list after choosing a folder" the content pane takes the focus at once,
+    /// as it always did. With it, the list of what the row opened takes the focus once it has loaded, and an empty one
+    /// is announced instead. The row's navigation may already have shown the new page, may still be loading it, or may
+    /// open nothing new (the folder already shown); each is handled.
     /// </summary>
-    private void NoteKeyboardFolderChoice()
+    private void KeyboardFolderChosen()
     {
-        if (IsReleased || !Accessibility.FocusListAfterFolderChoice) return;
+        if (IsReleased) return;
+        if (!Accessibility.FocusListAfterFolderChoice)
+        {
+            MainLoop.Post(() => FocusPane(ShellPane.Content));
+            return;
+        }
         if (_contentShownAt != 0 && Stopwatch.GetElapsedTime(_contentShownAt).TotalMilliseconds < JustShownMilliseconds)
         {
-            MainLoop.Post(() =>
-            {
-                if (IsReleased) return;
-                if (_content is MailListView { IsEmptyForAccessibility: true }) Announcements.Announce(Translator.NoMessageEmptyFolder);
-                else FocusPane(ShellPane.Content);
-            });
+            MainLoop.Post(FocusChosenList);
             return;
         }
         _keyboardFolderChoiceAt = Stopwatch.GetTimestamp();
+        Observe(FocusWhenNothingNewOpensAsync(_contentVersion));
+    }
+
+    private async Task FocusWhenNothingNewOpensAsync(int version)
+    {
+        await Task.Delay(400);
+        if (IsReleased || _keyboardFolderChoiceAt == 0 || version != _contentVersion || !_navigation.PendingNavigation.IsCompleted) return;
+        _keyboardFolderChoiceAt = 0;
+        FocusChosenList();
+    }
+
+    private void FocusChosenList()
+    {
+        if (IsReleased) return;
+        if (_content is MailListView { IsEmptyForAccessibility: true }) Announcements.Announce(Translator.NoMessageEmptyFolder);
+        else FocusPane(ShellPane.Content);
     }
 
     /// <summary>
@@ -141,11 +159,12 @@ internal sealed partial class ShellView
         _keyboardFolderChoiceAt = 0;
         if (!afterModeSwitch && !afterFolderChoice) return false;
 
-        if (_content is MailListView { IsEmptyForAccessibility: true })
+        if (afterFolderChoice)
         {
-            if (afterFolderChoice) Announcements.Announce(Translator.NoMessageEmptyFolder);
-            return afterFolderChoice;
+            FocusChosenList();
+            return true;
         }
+        if (_content is MailListView { IsEmptyForAccessibility: true }) return false;
         FocusPane(ShellPane.Content);
         return true;
     }

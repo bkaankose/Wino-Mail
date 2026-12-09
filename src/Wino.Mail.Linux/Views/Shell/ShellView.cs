@@ -68,8 +68,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         _reading = new ShellReadingPane(_pane, _layout, page => DetailShown(page));
         _sidebar = new ShellSidebarView(ViewModel, Bind, serviceProvider.GetService<IPictureStorageService>(), ReportError);
         _sidebar.ItemInvoked += _layout.DismissOverlaySidebar;
-        _sidebar.KeyboardActivated += NoteKeyboardFolderChoice;
-        _sidebar.KeyboardActivated += () => MainLoop.Post(() => FocusPane(ShellPane.Content));
+        _sidebar.KeyboardActivated += KeyboardFolderChosen;
         _sidebar.ShownContent = () => ContentViewModel;
         SidebarMenuContext = new ShellSidebarMenuContext(MailClient, navigation, FixAccountAsync, ReportError);
         _sidebarMenus = new ShellSidebarMenuPresenter(_sidebar, SidebarMenuContext);

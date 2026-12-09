@@ -21,6 +21,7 @@ internal sealed partial class MailListView
     private uint? _accessibilityFocusPosition;
     private int _accessibilityFocusRowCount;
     private long _removalFocusAt;
+    private IDisposable? _removalRetry;
 
     private AccessibilityBehavior? Accessibility => _navigation.Shell?.Accessibility;
 
@@ -140,34 +141,35 @@ internal sealed partial class MailListView
     }
 
     /// <summary>
-    /// "Stay in place after delete": the focused row went away, so the row now at its place takes the focus, now or when
-    /// GTK has dropped the old row's widget (the shell then asks <see cref="FocusPrimary"/>).
+    /// "Stay in place after delete": the focused row went away, so the row now at its place takes the focus. GTK moves a
+    /// focus that it loses with a recycled row on its own, sometimes to the first row a moment later, so the place is
+    /// taken at once and checked again once GTK is done.
     /// </summary>
     private void KeepFocusAfterRemoval()
     {
         if (IsReleased || Accessibility?.KeepFocusAfterRemoval != true || _accessibilityFocusPosition is null) return;
         var removed = RowCount < _accessibilityFocusRowCount;
         _accessibilityFocusRowCount = RowCount;
-        if (!removed || List.GetRoot() is not Gtk.Window window) return;
-        // Focus that is elsewhere (the reader keeps its own) stays there.
-        var focus = window.GetFocus();
-        Serilog.Log.Debug("Accessibility: a row was removed; focused row was {Position}, focus is now {Focus} at {Now}.",
-            _accessibilityFocusPosition, focus?.GetType().Name ?? "-", FocusedPosition());
-        if (focus is not (null or Gtk.Paned) && !ContainsFocus(focus)) return;
+        if (!removed || RowCount == 0 || List.GetRoot() is not Gtk.Window window || !IsListFocusOrLost(window.GetFocus())) return;
+        _removalFocusAt = Stopwatch.GetTimestamp();
+        var target = (int)Math.Min(_accessibilityFocusPosition.Value, (uint)RowCount - 1);
+        FocusAt(target);
         _removalFocusAt = Stopwatch.GetTimestamp();
         var self = _self;
-        MainLoop.Post(() => self.Value?.ApplyRemovalFocus());
+        _removalRetry?.Dispose();
+        _removalRetry = MainLoop.Delay(150, () => self.Value?.ApplyRemovalFocus(target));
     }
 
-    private void ApplyRemovalFocus()
+    private void ApplyRemovalFocus(int target)
     {
-        if (IsReleased || List.GetRoot() is not Gtk.Window window) return;
-        var focus = window.GetFocus();
-        if (focus is not (null or Gtk.Paned) && !ContainsFocus(focus)) return;
-        if (PendingRemovalFocus() is { } target)
-        {
-            FocusAt((int)target);
-            Serilog.Log.Debug("Accessibility: focus kept at row {Position} after a removal.", target);
-        }
+        _removalRetry = null;
+        if (IsReleased || target >= RowCount || List.GetRoot() is not Gtk.Window window || !IsListFocusOrLost(window.GetFocus())) return;
+        if (FocusedPosition() != (uint)target) FocusAt(target);
+        _removalFocusAt = 0;
+        Serilog.Log.Debug("Accessibility: focus kept at row {Position} after a removal.", target);
     }
+
+    // A focus on a row widget GTK has taken out of the list counts as lost.
+    private bool IsListFocusOrLost(Gtk.Widget? focus)
+        => focus is null or Gtk.Paned || ContainsFocus(focus) || !focus.GetMapped();
 }
