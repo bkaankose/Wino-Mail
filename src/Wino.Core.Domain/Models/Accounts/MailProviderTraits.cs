@@ -120,6 +120,12 @@ public sealed record MailProviderTraits
     /// </summary>
     public bool SupportsSharedMailboxes { get; init; }
 
+    /// <summary>
+    /// How many messages a minute the background MIME download fetches from the server, one at a time; 0 leaves the
+    /// provider out of it.
+    /// </summary>
+    public int MimeBackfillPerMinute { get; init; }
+
     /// <summary>What delivers live mail updates on desktop.</summary>
     public LiveCoverageKind LiveCoverage { get; init; }
 }

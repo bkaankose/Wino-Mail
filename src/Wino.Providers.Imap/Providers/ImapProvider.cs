@@ -52,7 +52,8 @@ public sealed class ImapProviderModule(
         SupportsMailSynchronizationRangeChange = true,
         SendsReadReceipts = true,
         RunsLocalMailRules = true,
-        LiveCoverage = LiveCoverageKind.ImapIdle
+        LiveCoverage = LiveCoverageKind.ImapIdle,
+        MimeBackfillPerMinute = 60
     };
 
     public IAuthenticator CreateAuthenticator() => null;

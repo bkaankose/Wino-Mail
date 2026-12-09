@@ -33,4 +33,7 @@ public interface IMailProviderModule
 
     /// <summary>Whether an error from the provider's API means the granted permission was revoked or expired.</summary>
     bool IsAuthorizationFailure(Exception exception);
+
+    /// <summary>Whether an error from the provider's API means its rate limit refused the call, after the synchronizer's own retries.</summary>
+    bool IsThrottlingFailure(Exception exception) => false;
 }

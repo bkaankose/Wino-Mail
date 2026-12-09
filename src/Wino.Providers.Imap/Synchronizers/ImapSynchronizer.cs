@@ -726,9 +726,15 @@ IImapChangeProcessor imapChangeProcessor,
         }
     }
 
-    public override async Task DownloadMissingMimeMessageAsync(MailCopy mailItem,
-                                                           ITransferProgress transferProgress = null,
-                                                           CancellationToken cancellationToken = default)
+    public override Task DownloadMissingMimeMessageAsync(MailCopy mailItem,
+                                                     ITransferProgress transferProgress = null,
+                                                     CancellationToken cancellationToken = default)
+        => DownloadMimeAsync(mailItem, transferProgress, null, cancellationToken);
+
+    public override Task DownloadMissingMimeMessageWithinSizeAsync(MailCopy mailItem, long maximumBytes, CancellationToken cancellationToken = default)
+        => DownloadMimeAsync(mailItem, null, maximumBytes, cancellationToken);
+
+    private async Task DownloadMimeAsync(MailCopy mailItem, ITransferProgress transferProgress, long? maximumBytes, CancellationToken cancellationToken)
     {
         var folder = mailItem.AssignedFolder;
         var remoteFolderId = folder.RemoteFolderId;
@@ -745,6 +751,18 @@ IImapChangeProcessor imapChangeProcessor,
             await remoteFolder.OpenAsync(FolderAccess.ReadOnly, cancellationToken).ConfigureAwait(false);
 
             EnsureMessageUidValidity(remoteFolder, new[] { mailItem });
+
+            if (maximumBytes is long limit)
+            {
+                var summaries = await remoteFolder.FetchAsync(new[] { uniqueId }, new FetchRequest(MessageSummaryItems.Size), cancellationToken).ConfigureAwait(false);
+                if (summaries.Count > 0 && summaries[0].Size is uint size && size > limit)
+                {
+                    await client.CloseSelectedMailboxAsync(remoteFolder, _logger, cancellationToken).ConfigureAwait(false);
+                    faulted = false;
+                    throw new MimeMessageTooLargeException(size, limit);
+                }
+            }
+
             var message = (await remoteFolder.GetMessageAsync(uniqueId, cancellationToken, transferProgress).ConfigureAwait(false)).RecoverHeaderCharsets();
 
             await _imapChangeProcessor.SaveMimeFileAsync(mailItem.FileId, message, Account.Id, mailItem.Id).ConfigureAwait(false);

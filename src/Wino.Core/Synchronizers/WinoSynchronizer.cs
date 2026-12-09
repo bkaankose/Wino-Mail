@@ -1120,6 +1120,9 @@ public abstract class WinoSynchronizer<TBaseRequest, TMessageType, TCalendarEven
     /// <param name="cancellationToken">Cancellation token.</param>
     public virtual Task DownloadMissingMimeMessageAsync(MailCopy mailItem, ITransferProgress transferProgress = null, CancellationToken cancellationToken = default) => throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, this.GetType()));
 
+    public virtual Task DownloadMissingMimeMessageWithinSizeAsync(MailCopy mailItem, long maximumBytes, CancellationToken cancellationToken = default)
+        => DownloadMissingMimeMessageAsync(mailItem, null, cancellationToken);
+
     public virtual bool SupportsMailImport => false;
 
     public virtual bool SupportsOnlineSearch => true;

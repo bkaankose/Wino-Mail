@@ -73,6 +73,9 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
     private readonly IMessenger _messenger;
     private readonly RequestUiChangeCoordinator _uiChanges;
     private readonly IAppLockService _appLockService;
+    private readonly MimeDownloadCoordinator _mimeDownloads;
+    private readonly IMimeFileService _mimeFiles;
+    private readonly IMailProviderRegistry _providers;
 
     public SynchronizationManager(IMessenger messenger,
                                   RequestUiChangeCoordinator uiChanges,
@@ -89,6 +92,9 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
                                   IWinoLogger winoLogger,
                                   DraftUpdateRegistry draftUpdateRegistry,
                                   IFolderService folderService,
+                                  MimeDownloadCoordinator mimeDownloads,
+                                  IMimeFileService mimeFiles,
+                                  IMailProviderRegistry providers,
                                   IPlatformCapabilities platformCapabilities = null)
     {
         _messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
@@ -104,6 +110,9 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
         _draftMailService = mailService ?? throw new ArgumentNullException(nameof(mailService));
         _taskQuota = taskQuota ?? throw new ArgumentNullException(nameof(taskQuota));
         _folderService = folderService ?? throw new ArgumentNullException(nameof(folderService));
+        _mimeDownloads = mimeDownloads ?? throw new ArgumentNullException(nameof(mimeDownloads));
+        _mimeFiles = mimeFiles ?? throw new ArgumentNullException(nameof(mimeFiles));
+        _providers = providers ?? throw new ArgumentNullException(nameof(providers));
         _notificationsEnabled = platformCapabilities?.Notifications ?? true;
         _draftUpdateCoordinator = new DraftUpdateCoordinator(this, mailService, winoLogger, draftUpdateRegistry);
 
@@ -1373,29 +1382,115 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
             return null;
         }
 
-        var synchronizer = await GetOrCreateSynchronizerAsync(accountId);
-        if (synchronizer == null)
-        {
-            _logger.Error("Could not find or create synchronizer for account {AccountId} to download MIME", accountId);
-            return null;
-        }
-
-        _logger.Debug("Downloading MIME message for mail item {MailItemId}", mailItem.Id);
+        MimeDownloadOutcome outcome;
 
         try
         {
-            await synchronizer.DownloadMissingMimeMessageAsync(mailItem, null, cancellationToken);
-            return mailItem.Id.ToString(); // Return some identifier, actual implementation might be different
+            outcome = await _mimeDownloads.RunAsync(accountId, mailItem.FileId, MimeDownloadPriority.OnDemand,
+                token => DownloadMimeCoreAsync(mailItem, accountId, null, logProgress: true, token), cancellationToken).ConfigureAwait(false);
         }
-        catch (SynchronizerEntityNotFoundException)
-        {
-            _logger.Warning("MIME message for mail item {MailItemId} no longer exists on server. Removed locally.", mailItem.Id);
-            return null;
-        }
-        catch (Exception ex)
+        catch (OperationCanceledException ex)
         {
             _logger.Error(ex, "Failed to download MIME message for mail item {MailItemId}", mailItem.Id);
             return null;
+        }
+
+        switch (outcome.Result)
+        {
+            case MimeDownloadResult.Downloaded:
+            case MimeDownloadResult.AlreadyPresent:
+                return mailItem.Id.ToString();
+            case MimeDownloadResult.NotFound:
+                _logger.Warning("MIME message for mail item {MailItemId} no longer exists on server. Removed locally.", mailItem.Id);
+                return null;
+            default:
+                if (outcome.Error != null)
+                    _logger.Error(outcome.Error, "Failed to download MIME message for mail item {MailItemId}", mailItem.Id);
+                return null;
+        }
+    }
+
+    public async Task<MimeDownloadResult> TryDownloadMimeAsync(MailCopy mailItem, Guid accountId, MimeDownloadPriority priority,
+                                                               long? maximumBytes = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mailItem);
+
+        if (await _mimeFiles.IsMimeExistAsync(accountId, mailItem.FileId).ConfigureAwait(false))
+            return MimeDownloadResult.AlreadyPresent;
+
+        if (await IsSynchronizationBlockedByAttentionAsync(accountId, "MIME download").ConfigureAwait(false))
+            return MimeDownloadResult.Failed;
+
+        var outcome = await _mimeDownloads.RunAsync(accountId, mailItem.FileId, priority,
+            token => DownloadMimeCoreAsync(mailItem, accountId, maximumBytes, logProgress: priority == MimeDownloadPriority.OnDemand, token),
+            cancellationToken).ConfigureAwait(false);
+
+        // A provider can answer without content (Gmail without raw data, a refused local write); nothing was stored then.
+        if (outcome.Result == MimeDownloadResult.Downloaded
+            && !await _mimeFiles.IsMimeExistAsync(accountId, mailItem.FileId).ConfigureAwait(false))
+            return MimeDownloadResult.Failed;
+
+        return outcome.Result;
+    }
+
+    /// <summary>
+    /// Runs the provider download and classifies its end. Only cancellation of <paramref name="cancellationToken"/>
+    /// throws, so a caller that shares the download can tell it from a failure.
+    /// </summary>
+    private async Task<MimeDownloadOutcome> DownloadMimeCoreAsync(MailCopy mailItem, Guid accountId, long? maximumBytes, bool logProgress,
+                                                                  CancellationToken cancellationToken)
+    {
+        var synchronizer = await GetOrCreateSynchronizerAsync(accountId).ConfigureAwait(false);
+        if (synchronizer == null)
+        {
+            if (logProgress)
+                _logger.Error("Could not find or create synchronizer for account {AccountId} to download MIME", accountId);
+
+            return new MimeDownloadOutcome(MimeDownloadResult.Failed);
+        }
+
+        if (logProgress)
+            _logger.Debug("Downloading MIME message for mail item {MailItemId}", mailItem.Id);
+
+        try
+        {
+            if (maximumBytes is long limit)
+                await synchronizer.DownloadMissingMimeMessageWithinSizeAsync(mailItem, limit, cancellationToken).ConfigureAwait(false);
+            else
+                await synchronizer.DownloadMissingMimeMessageAsync(mailItem, null, cancellationToken).ConfigureAwait(false);
+
+            return new MimeDownloadOutcome(MimeDownloadResult.Downloaded);
+        }
+        catch (SynchronizerEntityNotFoundException ex)
+        {
+            return new MimeDownloadOutcome(MimeDownloadResult.NotFound, ex);
+        }
+        catch (MimeMessageTooLargeException ex)
+        {
+            return new MimeDownloadOutcome(MimeDownloadResult.TooLarge, ex);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return new MimeDownloadOutcome(await IsThrottlingFailureAsync(accountId, ex).ConfigureAwait(false)
+                ? MimeDownloadResult.Throttled
+                : MimeDownloadResult.Failed, ex);
+        }
+    }
+
+    private async Task<bool> IsThrottlingFailureAsync(Guid accountId, Exception exception)
+    {
+        try
+        {
+            var account = await _accountService.GetAccountAsync(accountId).ConfigureAwait(false);
+            return account != null && _providers.Find(account.ProviderType)?.IsThrottlingFailure(exception) == true;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 
@@ -1512,6 +1607,7 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
     /// <param name="accountId">Account ID to destroy synchronizer for</param>
     public async Task DestroySynchronizerAsync(Guid accountId)
     {
+        _mimeDownloads.CancelAccount(accountId);
         await _draftUpdateCoordinator.StopAccountAsync(accountId).ConfigureAwait(false);
         await CancelSynchronizationsAsync(accountId);
 

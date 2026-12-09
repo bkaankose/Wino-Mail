@@ -356,6 +356,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     bool IsDailyBriefingShowingIgnored { get; set; }
 
     /// <summary>
+    /// Setting: The background MIME download is paused by the user. Kept on this device only.
+    /// </summary>
+    bool IsMimeBackfillPaused { get; set; }
+
+    /// <summary>
     /// Setting: Offer the Agenda side pane in Mail. On by default; the pane also needs the Calendar mode to be available.
     /// </summary>
     bool IsAgendaPaneEnabled { get; set; }
