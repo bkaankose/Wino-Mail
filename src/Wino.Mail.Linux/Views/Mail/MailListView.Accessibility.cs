@@ -151,6 +151,8 @@ internal sealed partial class MailListView
         if (!removed || List.GetRoot() is not Gtk.Window window) return;
         // Focus that is elsewhere (the reader keeps its own) stays there.
         var focus = window.GetFocus();
+        Serilog.Log.Debug("Accessibility: a row was removed; focused row was {Position}, focus is now {Focus} at {Now}.",
+            _accessibilityFocusPosition, focus?.GetType().Name ?? "-", FocusedPosition());
         if (focus is not (null or Gtk.Paned) && !ContainsFocus(focus)) return;
         _removalFocusAt = Stopwatch.GetTimestamp();
         var self = _self;
@@ -162,6 +164,10 @@ internal sealed partial class MailListView
         if (IsReleased || List.GetRoot() is not Gtk.Window window) return;
         var focus = window.GetFocus();
         if (focus is not (null or Gtk.Paned) && !ContainsFocus(focus)) return;
-        if (PendingRemovalFocus() is { } target) FocusAt((int)target);
+        if (PendingRemovalFocus() is { } target)
+        {
+            FocusAt((int)target);
+            Serilog.Log.Debug("Accessibility: focus kept at row {Position} after a removal.", target);
+        }
     }
 }

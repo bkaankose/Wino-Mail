@@ -4,14 +4,32 @@ namespace Wino.Platform.Linux.Services;
 
 /// <summary>
 /// A screen reader is running when the AT-SPI status on the session bus says so (<c>org.a11y.Status.ScreenReaderEnabled</c>,
-/// which Orca and the desktops set), or when GNOME's screen reader switch is on. The answer is never stored or logged.
+/// which the desktops set when their screen reader switch is turned on), when GNOME's screen reader switch is on, or when
+/// Orca's bus name has an owner: Orca started by hand or from another desktop's settings sets neither of the first two.
+/// Only the standard <c>NameHasOwner</c> call is made; Orca's own interface is not used. The answer is never stored or logged.
 /// </summary>
 public sealed class LinuxScreenReaderDetector : IScreenReaderDetector
 {
     private const string GnomeApplicationsSchema = "org.gnome.desktop.a11y.applications";
     private const string GnomeScreenReaderKey = "screen-reader-enabled";
+    private const string OrcaBusName = "org.gnome.Orca.Service";
 
-    public bool IsScreenReaderActive() => ReadAtSpiStatus() || ReadGnomeSwitch();
+    public bool IsScreenReaderActive() => ReadAtSpiStatus() || ReadGnomeSwitch() || IsOrcaRunning();
+
+    private static bool IsOrcaRunning()
+    {
+        try
+        {
+            var connection = Gio.Functions.BusGetSync(Gio.BusType.Session, null);
+            var reply = connection.CallSync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner",
+                GLib.Variant.NewTuple([GLib.Variant.NewString(OrcaBusName)]), GLib.VariantType.New("(b)"), Gio.DBusCallFlags.None, 1000, null);
+            return reply.GetChildValue(0).GetBoolean();
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     private static bool ReadAtSpiStatus()
     {

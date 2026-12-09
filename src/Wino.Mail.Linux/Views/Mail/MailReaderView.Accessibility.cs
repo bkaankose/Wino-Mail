@@ -30,6 +30,8 @@ internal sealed partial class MailReaderView
     private bool IsShowing(Guid mailUniqueId)
         => !IsReleased
            && _currentItem?.MailCopy.UniqueId == mailUniqueId
+           && ViewModel.CurrentMailUniqueId == mailUniqueId
+           && ViewModel.IsMailContentReady
            && !ViewModel.IsLoadingMailContent
            && !_mailView.Controller.IsLoading
            && _reader?.HasMessage == true
