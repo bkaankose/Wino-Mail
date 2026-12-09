@@ -7,7 +7,6 @@ using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
-using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Settings;
 

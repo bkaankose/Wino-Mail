@@ -119,7 +119,7 @@ conversations and attachments, with results filtered by those facets.
 - Text is normalized in C# with one function used for both indexing and queries: case folding that handles
   Turkish İ/ı, and diacritics removed. Do not rely on the SQLite tokenizer's case folding.
 - A bare person name matches mail from, to or cc that person, with mail from them ranked first.
-  "from burak" and "to burak" narrow it. A name expands to every address the person uses.
+  `from:burak` and `to:burak` narrow it. A name expands to every address the person uses.
 - The parsed query shows as removable chips in the search box (Burak, From: Burak, Has attachment, File: pdf).
 
 ## Results

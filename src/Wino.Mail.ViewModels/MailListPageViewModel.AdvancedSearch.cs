@@ -143,9 +143,9 @@ public partial class MailListPageViewModel
     }
 
     /// <summary>
-    /// While Advanced Search is on, the keyword search of a query with operators searches its plain words only:
-    /// <c>from:</c> becomes the sender filter and <c>has:attachment</c> the attachment filter, unless the search
-    /// filters already set them. With the switch off the query is searched as typed.
+    /// Where the head has full-content search, the keyword search of a query with operators searches its plain words
+    /// only: <c>from:</c> becomes the sender filter and <c>has:attachment</c> the attachment filter, unless the search
+    /// filters already set them. Without full-content search the query is searched as typed.
     /// </summary>
     private MailListInitializationOptions ApplyAdvancedSearchOperators(MailListInitializationOptions options)
     {

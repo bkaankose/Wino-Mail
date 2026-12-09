@@ -15,6 +15,7 @@
     <Project Path="src/Wino.Providers.Dav/Wino.Providers.Dav.csproj" />
     <Project Path="src/Wino.Core.ML/Wino.Core.ML.csproj" />
     <Project Path="src/Wino.Services/Wino.Services.csproj" />
+    <Project Path="src/Wino.Mail.Search/Wino.Mail.Search.csproj" />
     <Project Path="src/Wino.Authentication/Wino.Authentication.csproj" />
     <Project Path="src/Wino.Mail.ViewModels/Wino.Mail.ViewModels.csproj" />
     <Project Path="src/Wino.SourceGenerators/Wino.SourceGenerators.csproj" />
