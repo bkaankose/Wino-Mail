@@ -39,7 +39,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     private readonly IConfigurationService _settings;
     private readonly IMessenger? _messenger;
     private readonly MainDatabaseReader _mainDatabase;
-    private readonly QueryParser _parser = new(QueryLexicon.Default);
+    private readonly QueryParser _parser = new();
 
     // Per account: MIME files stored since the last drain. Drained after the account's synchronization.
     private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, byte>> _storedQueues = new();
@@ -739,7 +739,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             lock (_readLock)
             {
                 var db = ReadConnection();
-                var parsed = _parser.Parse(text ?? "", db is null ? null : new IndexSearcher(db), DateTimeOffset.Now);
+                var parsed = _parser.Parse(text ?? "", db is null ? null : new IndexSearcher(db));
                 return new AdvancedSearchQuery(parsed.Text, parsed.Chips);
             }
         }
@@ -780,7 +780,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
                 using var interrupt = timeout.Token.Register(static state => ((SqliteDb)state!).Interrupt(), db);
                 var searcher = new IndexSearcher(db);
-                var parsed = _parser.Parse(request.Query ?? "", searcher, DateTimeOffset.Now);
+                var parsed = _parser.Parse(request.Query ?? "", searcher);
                 display = new AdvancedSearchQuery(parsed.Text, parsed.Chips);
                 if (parsed.IsEmpty)
                 {

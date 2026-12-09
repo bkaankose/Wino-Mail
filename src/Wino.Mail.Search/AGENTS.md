@@ -10,7 +10,7 @@ Advanced Search: a local full-text index and mail graph built from MIME already 
 - Index only MIME already on disk. Never download to fill the index.
 - Nothing here throws to the app. `IAdvancedSearchService` returns a status (`Disabled`, `Unavailable`, `Failed`), and the mail list then runs the keyword search alone. The notifier calls (`IAdvancedSearchIndexNotifier`) return at once and do nothing while the feature is off.
 - Turning the feature off stops work and keeps the index; only "Delete local data" deletes it. Turning it on runs the sweep first.
-- Query words, roles, Turkish suffixes, attachment types, concepts and date phrases are data in `Lexicon/lexicon.json`. Add a word there, not in code. `SearchText.Normalize` is the single normalization for indexing and queries; change it only together with `IndexSchema.Version`, which rebuilds every index.
+- The query parser uses no word lists in any language: a run of words that names someone in the index graph becomes a person chip, and every other word is searched as text. Dates, attachment types and other filters come from the search box filters, not from typed words. `SearchText.Normalize` is the single normalization for indexing and queries; change it only together with `IndexSchema.Version`, which rebuilds every index.
 
 ## Layout
 
@@ -18,7 +18,7 @@ Advanced Search: a local full-text index and mail graph built from MIME already 
 | --- | --- |
 | `Storage` | `SqliteDb` (raw SQLitePCL, no reflection), `IndexSchema` (FTS5 contentless table `doc_fts` plus graph tables), `SearchIndexStore` (the only writer), `MainDatabaseReader` |
 | `Indexing` | `DocumentBuilder`: one `MailExtract` to one `IndexDocument` (parties, attachments, keys, marker tokens) |
-| `Querying` | `QueryLexicon`, `QueryParser` (text to `ParsedQuery` and chips), `IndexSearcher` (SQL, bm25 ranking, person resolution, stem fallback) |
+| `Querying` | `QueryParser` (text to `ParsedQuery` and chips), `IndexSearcher` (SQL, bm25 ranking, person resolution, stem fallback) |
 | `Text` | `SearchText` (normalization, word splitting) |
 | `AdvancedSearchService.cs` | The switch, the per-account queue drained after sync (the `MailIntelligenceCoordinator` pattern), the single low-priority worker, deletes, the sweep, backfill newest first, and search with a timeout |
 

@@ -422,7 +422,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailListPage.xaml`, `src/Wino.Mail.MacOS/Views/Mail/MailListSearchFilterPopover.cs`
 
 ### Advanced Search (experimental)
-- **What:** A local index of the mail already downloaded to the device. It understands people, dates, attachment types and topics in English and Turkish ("invoice from burak", "last month pdf", "burak'tan fatura"). Its results come first in the local search, best match first; the keyword search then adds what the index does not have. Chips under the search box show what was understood ("Invoice", "Burak", "Last month", "PDF"); removing a chip searches again without that part. No AI, nothing leaves the device, and mail whose content was never downloaded is not indexed.
+- **What:** A local index of the mail already downloaded to the device. It searches the text, the people and the attachment names of each message, in any language, and a name finds every address that person uses. Its results come first in the local search, best match first; the keyword search then adds what the index does not have. Chips under the search box show the people and words it searched for ("Burak", "invoice"); removing a chip searches again without that part. No AI, nothing leaves the device, and mail whose content was never downloaded is not indexed.
 - **Where:**
   - Windows (Debug builds only): Settings > Mail > Advanced Search, with "Use Advanced Search", the index status, "Disk usage" and "Delete local data". Off by default. Turning it off keeps the index; "Delete local data" removes it.
   - Not on macOS, iPhone, iPad, Android or Linux.

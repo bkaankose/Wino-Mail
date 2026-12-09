@@ -6,13 +6,7 @@ namespace Wino.Core.Domain.Models.AdvancedSearch;
 
 public enum AdvancedSearchChipKind
 {
-    From,
-    To,
     Person,
-    Date,
-    AttachmentType,
-    HasAttachment,
-    Concept,
     Text,
 }
 

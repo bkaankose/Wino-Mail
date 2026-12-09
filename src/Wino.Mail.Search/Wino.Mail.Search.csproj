@@ -19,8 +19,5 @@
     <ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />
     <ProjectReference Include="..\Wino.SourceGenerators\Wino.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="PublishAot;PublishTrimmed;TrimMode;SelfContained" />
   </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Lexicon\lexicon.json" LogicalName="Wino.Mail.Search.lexicon.json" />
-  </ItemGroup>
   <Import Project="..\..\build\Wino.Tuval.Content.props" />
 </Project>
