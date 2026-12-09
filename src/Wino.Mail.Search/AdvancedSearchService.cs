@@ -44,7 +44,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     private readonly IMessenger? _messenger;
     private readonly Lazy<IAccountTraitsResolver?> _traitsResolver;
     private readonly ConcurrentDictionary<Guid, MailProviderTraits> _accountTraits = new();
-    private readonly MainDatabaseReader _mainDatabase;
+    private readonly IMainDatabaseMailReader _mainDatabase;
     private readonly QueryParser _parser = new();
 
     // Per account: MIME files stored and not yet written, each with the stamp of its latest save. Queues are never
@@ -80,14 +80,14 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     private int _suppressedFailures;
     private DateTime _failureWindowStartUtc;
 
-    public AdvancedSearchService(IApplicationConfiguration configuration, IConfigurationService settings, IMessenger? messenger = null, Func<IAccountTraitsResolver?>? traitsResolver = null)
+    public AdvancedSearchService(IApplicationConfiguration configuration, IConfigurationService settings, IMainDatabaseMailReader mainDatabase, IMessenger? messenger = null, Func<IAccountTraitsResolver?>? traitsResolver = null)
     {
         _configuration = configuration;
         _settings = settings;
         _messenger = messenger;
         // Resolved on first use: the resolver reaches the account service, which reaches the MIME store, which needs this service.
         _traitsResolver = new Lazy<IAccountTraitsResolver?>(traitsResolver ?? (static () => null), LazyThreadSafetyMode.PublicationOnly);
-        _mainDatabase = new MainDatabaseReader(configuration);
+        _mainDatabase = mainDatabase;
         _quietTimer = new Timer(static state => ((AdvancedSearchService)state!).OnQuietTimer(), this, Timeout.Infinite, Timeout.Infinite);
         _sweepNotBeforeUtc = DateTime.UtcNow + LaunchSweepDelay;
     }
@@ -312,7 +312,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     private void WorkerLoop()
     {
         SearchIndexStore? store = null;
-        List<MimeCandidate>? backfill = null;
+        List<StoredMailFile>? backfill = null;
         var backfillPosition = 0;
         try
         {
@@ -507,20 +507,20 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     /// whose account, mail or MIME file is gone. Returns the MIME on disk that the index has neither written nor failed
     /// on with the current extraction version, newest first. Missing MIME is never downloaded here.
     /// </summary>
-    private List<MimeCandidate> SweepAndPlan(SearchIndexStore store, bool sweep)
+    private List<StoredMailFile> SweepAndPlan(SearchIndexStore store, bool sweep)
     {
-        if (!_mainDatabase.Exists)
+        if (!_mainDatabase.DatabaseExists)
         {
             return [];
         }
 
         var watch = Stopwatch.StartNew();
-        var messages = _mainDatabase.ListMessages();
+        var messages = _mainDatabase.ListMailFiles();
         var onDisk = MimeFilesOnDisk();
 
         if (sweep)
         {
-            var accounts = _mainDatabase.AccountIds();
+            var accounts = _mainDatabase.ListAccountIds();
             var known = new HashSet<(Guid, Guid)>(messages.Select(m => (m.AccountId, m.FileId)));
             var removed = 0;
             store.Begin();
@@ -652,7 +652,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
             _indexing = true;
             var watch = Stopwatch.StartNew();
-            var candidates = entries.Select(e => new MimeCandidate(account, e.Key, DateTimeOffset.UtcNow)).ToList();
+            var candidates = entries.Select(e => new StoredMailFile(account, e.Key, DateTimeOffset.UtcNow)).ToList();
             if (IndexBatch(store, candidates))
             {
                 foreach (var entry in entries)
@@ -675,10 +675,10 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     }
 
     /// <summary>Extracts and writes one batch; false when the service stopped before the batch was written.</summary>
-    private bool IndexBatch(SearchIndexStore store, IReadOnlyList<MimeCandidate> batch)
+    private bool IndexBatch(SearchIndexStore store, IReadOnlyList<StoredMailFile> batch)
     {
         var documents = new List<IndexDocument>(batch.Count);
-        var failed = new List<MimeCandidate>();
+        var failed = new List<StoredMailFile>();
         foreach (var candidate in batch)
         {
             if (_stopping)
@@ -702,9 +702,9 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     }
 
     /// <summary>Reads one MIME file into a document; null when it is gone or Tuval could not read it.</summary>
-    public IndexDocument? Extract(MimeCandidate candidate) => TryExtract(candidate, out _);
+    public IndexDocument? Extract(StoredMailFile candidate) => TryExtract(candidate, out _);
 
-    private IndexDocument? TryExtract(MimeCandidate candidate, out bool failed)
+    private IndexDocument? TryExtract(StoredMailFile candidate, out bool failed)
     {
         failed = false;
         var path = MimeStoragePaths.GetMessagePath(_configuration, candidate.AccountId, candidate.FileId);
@@ -757,9 +757,9 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         }
     }
 
-    public void Write(SearchIndexStore store, IReadOnlyList<IndexDocument> documents) => Write(store, documents, Array.Empty<MimeCandidate>());
+    public void Write(SearchIndexStore store, IReadOnlyList<IndexDocument> documents) => Write(store, documents, Array.Empty<StoredMailFile>());
 
-    private void Write(SearchIndexStore store, IReadOnlyList<IndexDocument> documents, IReadOnlyList<MimeCandidate> failed)
+    private void Write(SearchIndexStore store, IReadOnlyList<IndexDocument> documents, IReadOnlyList<StoredMailFile> failed)
     {
         if (documents.Count == 0 && failed.Count == 0)
         {
@@ -828,7 +828,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
         using var store = SearchIndexStore.OpenForWrite(IndexPath);
         var plan = SweepAndPlan(store, sweep: false);
-        var failures = new ConcurrentBag<MimeCandidate>();
+        var failures = new ConcurrentBag<StoredMailFile>();
         var written = 0;
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, parallelism) };
         using var queue = new BlockingCollection<IndexDocument>(boundedCapacity: 256);
@@ -989,7 +989,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             {
                 if (copies.TryGetValue((candidate.AccountId, candidate.FileId), out var list) && list.Count > 0)
                 {
-                    hits.Add(new AdvancedSearchHit(candidate.AccountId, candidate.FileId, list.Select(c => c.UniqueId).ToList(), candidate.Score));
+                    hits.Add(new AdvancedSearchHit(candidate.AccountId, candidate.FileId, list, candidate.Score));
                     if (hits.Count >= request.MaxResults)
                     {
                         break;
@@ -1053,14 +1053,14 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
             return true;
         }
 
-        if (!_mainDatabase.Exists)
+        if (!_mainDatabase.DatabaseExists)
         {
             return false;
         }
 
         try
         {
-            db.Execute("ATTACH DATABASE ? AS " + IndexSearcher.MainDatabaseSchema, _mainDatabase.Path);
+            db.Execute("ATTACH DATABASE ? AS " + IndexSearcher.MainDatabaseSchema, _mainDatabase.DatabasePath);
             _readDbHasMainDatabase = true;
         }
         catch (SqliteException ex) when (!_attachFailureLogged)

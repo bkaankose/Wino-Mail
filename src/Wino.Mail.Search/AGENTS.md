@@ -4,7 +4,7 @@ Advanced Search: a local full-text index and mail graph built from MIME already 
 
 ## Hard stops
 
-- The index lives in its own SQLite file, `WinoAdvancedSearch.db`, next to `WinoMailIntelligence.db`. Never write to the main database. `MainDatabaseReader` opens `Wino210.db` read-only for folders, accounts and mail identity at query time; keep `MainDatabaseReader.MainDatabaseFileName` equal to `DatabaseService.CurrentDatabaseName` when the main database is renamed.
+- The index lives in its own SQLite file, `WinoAdvancedSearch.db`, next to `WinoMailIntelligence.db`. Never write to the main database. Folders, accounts and mail identity are read at query time through `IMainDatabaseMailReader` (`Wino.Core.Domain`, implemented by `MainDatabaseMailReader` in `Wino.Services` on read-only connections); its `DatabasePath` is also the file the search connection attaches. This project never names the main database file.
 - An entry is identified by account id + MIME file id. Nothing from the main database (folder, read state, flags) is copied into the index.
 - Tuval is the only extraction layer: `Wino.Tuval.Extraction` (`MailExtractor.Extract`) through `build/Wino.Tuval.Extraction.props`. Do not parse HTML, MIME structure, JSON-LD or dates here, and do not grow `Wino.Tuval.Mime`. Attachment contents are not indexed.
 - Index only MIME already on disk. `Wino.Mail.Search` never downloads; filling the device with MIME is the job of the backfill downloader in `Wino.Core`, whose saves reach the index through `MimeFileService` like every other save.
@@ -19,7 +19,7 @@ Advanced Search: a local full-text index and mail graph built from MIME already 
 
 | Folder | Holds |
 | --- | --- |
-| `Storage` | `SqliteDb` (raw SQLitePCL, no reflection), `IndexSchema` (FTS5 contentless table `doc_fts` plus graph tables), `SearchIndexStore` (the only writer), `MainDatabaseReader` |
+| `Storage` | `SqliteDb` (raw SQLitePCL, no reflection), `IndexSchema` (FTS5 contentless table `doc_fts` plus graph tables), `SearchIndexStore` (the only writer) |
 | `Indexing` | `DocumentBuilder`: one `MailExtract` to one `IndexDocument` (parties, attachments, keys, marker tokens, the trusted sender verification and the automation headers) |
 | `Querying` | `QueryParser` (text to `ParsedQuery` and chips), `IndexSearcher` (SQL, bm25 ranking, person resolution, stem fallback) |
 | `Text` | `SearchText` (normalization, word splitting) |
