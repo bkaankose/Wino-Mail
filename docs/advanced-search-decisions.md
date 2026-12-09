@@ -78,7 +78,9 @@ conversations and attachments, with results filtered by those facets.
 
 ## Coverage
 
-- Only mail whose MIME file is on the device is indexed. The library itself never downloads. Missing MIME is
+- Only mail whose MIME file is on the device is indexed. The library itself never downloads. An entry outlives
+  its file when the three-month cleanup in `Wino.Core` removes the MIME of old indexed mail (9 Dec 2026): the
+  message stays searchable, and opening it downloads it again (which indexes it again). Missing MIME is
   filled in by the MIME backfill downloader in `Wino.Core` (9 Dec 2026, replacing "no backfill"); its saves
   reach the index through `MimeFileService` like every other save.
 - The MIME already on disk is indexed newest first, resumable after a restart, throttled so it never competes
@@ -95,9 +97,10 @@ conversations and attachments, with results filtered by those facets.
 
 - Deleting a MIME file deletes its index entry and graph edges for that account and file:
   `MimeFileService.DeleteMimeMessageAsync`, `DeleteMimeStorageAsync`, `DeleteUserMimeCacheAsync`, and
-  account removal.
-- Indexing and deletions always run (9 Dec 2026: no switch). The launch sweep removes entries whose account,
-  mail or MIME file no longer exists.
+  account removal. The three-month cleanup (`MimeFileService.EvictMimeMessageAsync`) is the exception: it keeps
+  the entry (9 Dec 2026).
+- Indexing and deletions always run (9 Dec 2026: no switch). The launch sweep removes entries whose account or
+  mail no longer exists; a missing MIME file alone no longer removes an entry (9 Dec 2026).
 - Removing an account deletes its entries; removing the last account deletes the index file. There is no
   "Delete local data" (9 Dec 2026, replacing "only Delete local data deletes the index").
 
