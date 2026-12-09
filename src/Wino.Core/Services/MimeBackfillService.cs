@@ -123,19 +123,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
     public MimeBackfillStatus Status => ComputeStatus();
 
-    public Task SetPausedAsync(bool paused)
-    {
-        if (_preferences.IsMimeBackfillPaused != paused)
-            _preferences.IsMimeBackfillPaused = paused;
-
-        Wake();
-        PublishStatus(force: true);
-        return Task.CompletedTask;
-    }
-
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        if (!_capabilities.MimeBackfill)
+        if (!_capabilities.LocalSearch)
             return;
 
         if (Interlocked.Exchange(ref _isLoopRunning, 1) == 1)
@@ -289,7 +279,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
     public void Receive(PreferenceChangedMessage message)
     {
-        if (message.PropertyName != nameof(IPreferencesService.IsMimeBackfillPaused))
+        if (message.PropertyName != nameof(IPreferencesService.IsFullContentSearchEnabled))
             return;
 
         Wake();
@@ -302,9 +292,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (_preferences.IsMimeBackfillPaused)
+            if (!_preferences.IsFullContentSearchEnabled)
             {
-                NoteBlock("paused by the user");
+                NoteBlock("full-content search is off");
                 PublishStatus(force: false);
                 await WaitAsync(IdleWait, cancellationToken).ConfigureAwait(false);
                 continue;
@@ -896,7 +886,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
     private MimeBackfillStatus ComputeStatus()
     {
-        if (!_capabilities.MimeBackfill)
+        if (!_capabilities.LocalSearch || !_preferences.IsFullContentSearchEnabled)
             return MimeBackfillStatus.Disabled;
 
         lock (_gate)
@@ -904,9 +894,6 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             var runs = _runs.Values.ToList();
             var downloaded = runs.Sum(run => run.State.Downloaded);
             var total = downloaded + runs.Sum(run => run.Remaining);
-
-            if (_preferences.IsMimeBackfillPaused)
-                return new MimeBackfillStatus(MimeBackfillState.Paused, downloaded, total);
 
             if (!_isEvaluated || runs.Any(run => run.IsInitialSynchronizationCompleted && !run.IsCompleted))
                 return new MimeBackfillStatus(MimeBackfillState.Running, downloaded, total);

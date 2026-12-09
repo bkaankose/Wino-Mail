@@ -5,6 +5,5 @@ public enum MimeBackfillState
     Disabled,
     WaitingForInitialSync,
     Running,
-    Paused,
     Completed
 }

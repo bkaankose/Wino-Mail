@@ -32,28 +32,6 @@ public sealed class StoragePageViewController(StoragePageViewModel viewModel, IP
         hero.BottomContent = summary;
         AddGroup(null, hero);
 
-        if (vm.IsBackfillVisible)
-        {
-            var pause = Bind.Button(vm.BackfillPauseButtonText, vm.ToggleBackfillPauseCommand);
-            Bind.Bind(vm, nameof(vm.BackfillPauseButtonText), s => s.BackfillPauseButtonText, text => pause.Title = text);
-            Bind.Visible(pause, vm, nameof(vm.IsBackfillCompleted), s => !s.IsBackfillCompleted);
-            var backfill = Card(Translator.SettingsStorage_Backfill_Title, Translator.SettingsStorage_Backfill_Description, WinoIconGlyph.ArrowDownload, pause);
-            var status = Bind.Label(vm, nameof(vm.BackfillStatusText), s => s.BackfillStatusText, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-            var completed = new WinoIconView(WinoIconGlyph.CheckmarkCircleFilled, 14, WinoStyle.Success) { Colorful = false };
-            Bind.Visible(completed, vm, nameof(vm.IsBackfillCompleted), s => s.IsBackfillCompleted);
-            var statusRow = new NSStackView
-            {
-                Orientation = NSUserInterfaceLayoutOrientation.Horizontal,
-                Alignment = NSLayoutAttribute.CenterY,
-                Spacing = 6,
-            };
-            statusRow.AddArrangedSubview(completed);
-            statusRow.AddArrangedSubview(status);
-            Bind.Visible(statusRow, vm, nameof(vm.BackfillStatusText), s => !string.IsNullOrEmpty(s.BackfillStatusText));
-            backfill.BottomContent = statusRow;
-            AddGroup(null, backfill);
-        }
-
         Add(_accounts);
         Bind.Collection(vm.AccountStorageItems, RebuildAccounts);
     }

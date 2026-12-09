@@ -128,7 +128,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<BackupRestorePageViewModel>();
         services.AddTransient<CompanionSettingsPageViewModel>();
         services.AddTransient<StoragePageViewModel>();
-        services.AddTransient<AdvancedSearchPageViewModel>();
+        services.AddTransient<SearchSettingsPageViewModel>();
         services.AddTransient<AccountManagementViewModel>();
         services.AddTransient<AccountDetailsPageViewModel>();
         services.AddTransient<AccountAppChangeCoordinator>();

@@ -83,5 +83,5 @@ public enum WinoPage
     SharedMailboxesPage,
     VirtualFoldersPage,
     VirtualFolderEditorPage,
-    AdvancedSearchPage
+    SearchSettingsPage
 }

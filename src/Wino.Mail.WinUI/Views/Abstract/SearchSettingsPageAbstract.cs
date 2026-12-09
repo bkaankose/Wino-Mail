@@ -3,4 +3,4 @@ using Wino.Mail.WinUI;
 
 namespace Wino.Mail.WinUI.Views.Abstract;
 
-public abstract class AdvancedSearchPageAbstract : BasePage<AdvancedSearchPageViewModel> { }
+public abstract class SearchSettingsPageAbstract : BasePage<SearchSettingsPageViewModel> { }

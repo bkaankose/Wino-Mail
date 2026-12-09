@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Serilog;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.AdvancedSearch;
 using Wino.Mail.Search.Indexing;
@@ -15,27 +16,28 @@ using Wino.Mail.Search.Storage;
 namespace Wino.Mail.Search;
 
 /// <summary>
-/// Advanced Search: the switch, the contracts the app uses and the wiring between the indexing worker
+/// Full-content search: the switch, the contracts the app uses and the wiring between the indexing worker
 /// (<see cref="SearchIndexWorker"/>) and the query side (<see cref="SearchQueryEngine"/>), which share the index file.
-/// Indexing runs whenever the service is registered; the switch only decides whether the search box uses the index.
+/// The switch (<see cref="IPreferencesService.IsFullContentSearchEnabled"/>) decides whether the search box uses the
+/// index and whether anything is indexed; deletions are applied either way, and turning it off deletes nothing.
 /// Every failure is caught below: indexing logs and moves on, search returns a status and the caller keeps today's search.
 /// </summary>
 public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSearchIndexNotifier, IMailFactsReader, IStartupInitializer, IDisposable
 {
-    public const string EnabledKey = "AdvancedSearch.Enabled";
-
     private static readonly ILogger Logger = Log.ForContext<AdvancedSearchService>();
 
-    private readonly IConfigurationService _settings;
+    private readonly IPreferencesService _preferences;
+    private readonly IMainDatabaseMailReader _mainDatabase;
     private readonly IMessenger? _messenger;
     private readonly SearchQueryEngine _query;
     private readonly SearchIndexWorker _worker;
 
     private volatile bool _searchEnabled;
 
-    public AdvancedSearchService(IApplicationConfiguration configuration, IConfigurationService settings, IMainDatabaseMailReader mainDatabase, IMessenger? messenger = null, Func<IAccountTraitsResolver?>? traitsResolver = null)
+    public AdvancedSearchService(IApplicationConfiguration configuration, IPreferencesService preferences, IMainDatabaseMailReader mainDatabase, IMessenger? messenger = null, Func<IAccountTraitsResolver?>? traitsResolver = null)
     {
-        _settings = settings;
+        _preferences = preferences;
+        _mainDatabase = mainDatabase;
         _messenger = messenger;
         IndexPath = Path.Combine(configuration.ApplicationDataFolderPath, IndexSchema.FileName);
         _query = new SearchQueryEngine(IndexPath, mainDatabase, () => _worker.RequestRebuild());
@@ -62,7 +64,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     {
         try
         {
-            _searchEnabled = _settings.Get(EnabledKey, false);
+            Apply(_preferences.IsFullContentSearchEnabled);
             if (_messenger is not null)
             {
                 _messenger.Register<AccountSynchronizationCompleted>(this, static (recipient, message) =>
@@ -71,19 +73,62 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
                 {
                     if (message.Account is { } account)
                     {
+                        ((AdvancedSearchService)recipient).OnAccountRemoved(account.Id);
+                    }
+                });
+                _messenger.Register<PreferenceChangedMessage>(this, static (recipient, message) =>
+                {
+                    if (message.PropertyName == nameof(IPreferencesService.IsFullContentSearchEnabled))
+                    {
                         var service = (AdvancedSearchService)recipient;
-                        service._worker.ForgetAccount(account.Id);
-                        service._worker.AccountMimeDeleted(account.Id);
+                        service.Apply(service._preferences.IsFullContentSearchEnabled);
                     }
                 });
             }
         }
         catch (Exception ex)
         {
-            Logger.Warning(ex, "Advanced Search could not start; search continues without it.");
+            Logger.Warning(ex, "The search index could not start; search continues without it.");
         }
 
         return Task.CompletedTask;
+    }
+
+    // The account's entries go with it. The search database itself is deleted only when no account is left; the
+    // message comes after the account is gone from the main database.
+    private void OnAccountRemoved(Guid accountId)
+    {
+        _worker.ForgetAccount(accountId);
+        _worker.AccountMimeDeleted(accountId);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (!_mainDatabase.DatabaseExists || _mainDatabase.ListAccountIds().Count > 0)
+                {
+                    return;
+                }
+
+                await _worker.DeleteDataAsync(CancellationToken.None).ConfigureAwait(false);
+                Logger.Information("The last account was removed; the search index was deleted.");
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning(ex, "Could not delete the search index after the last account was removed.");
+            }
+        });
+    }
+
+    private void Apply(bool enabled)
+    {
+        var changed = _searchEnabled != enabled;
+        _searchEnabled = enabled;
+        _worker.SetIndexingEnabled(enabled);
+        if (changed)
+        {
+            Logger.Information("Full-content search turned {State}.", enabled ? "on" : "off");
+            RaiseStatusChanged();
+        }
     }
 
     /// <summary>Starts the indexing worker and lets it read the main database. Call only once the main database is ready.</summary>
@@ -93,27 +138,28 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     {
         try
         {
-            _settings.Set(EnabledKey, enabled);
+            if (_preferences.IsFullContentSearchEnabled != enabled)
+            {
+                _preferences.IsFullContentSearchEnabled = enabled;
+            }
         }
         catch (Exception ex)
         {
-            Logger.Warning(ex, "Could not store the Advanced Search switch.");
+            Logger.Warning(ex, "Could not store the search switch.");
         }
 
-        _searchEnabled = enabled;
+        Apply(enabled);
         StartIndexing();
-        Logger.Information("Advanced Search results in the search box turned {State}.", enabled ? "on" : "off");
-        RaiseStatusChanged();
         return Task.CompletedTask;
     }
 
     public Task<AdvancedSearchStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         StartIndexing();
-        var pending = _worker.PendingCount;
-        return Task.FromResult(new AdvancedSearchStatus(_searchEnabled, _worker.IsIndexing, _worker.IndexedCount, pending, SearchIndexStore.DiskBytes(IndexPath), _worker.LastError));
+        return Task.FromResult(new AdvancedSearchStatus(_searchEnabled, _searchEnabled && _worker.IsCatchingUp));
     }
 
+    /// <summary>Deletes the index file. For tools; the app deletes it only when the last account is removed.</summary>
     public Task DeleteLocalDataAsync(CancellationToken cancellationToken = default) => _worker.DeleteDataAsync(cancellationToken);
 
     public void MimeStored(Guid accountId, Guid fileId) => _worker.MimeStored(accountId, fileId);
@@ -166,7 +212,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         }
         catch (Exception ex)
         {
-            Logger.Warning(ex, "An Advanced Search status listener failed.");
+            Logger.Warning(ex, "A search index status listener failed.");
         }
     }
 

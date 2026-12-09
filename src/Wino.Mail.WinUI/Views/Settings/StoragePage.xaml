@@ -60,32 +60,6 @@
             </Grid>
         </Grid>
 
-        <controls:SettingsExpander
-            AutomationProperties.AutomationId="StoragePageBackfillExpander"
-            Description="{x:Bind domain:Translator.SettingsStorage_Backfill_Description}"
-            Header="{x:Bind domain:Translator.SettingsStorage_Backfill_Title}"
-            IsExpanded="True"
-            Visibility="{x:Bind ViewModel.IsBackfillVisible}">
-            <controls:SettingsExpander.HeaderIcon>
-                <coreControls:WinoFontIcon Icon="ArrowDownload" />
-            </controls:SettingsExpander.HeaderIcon>
-            <Button
-                AutomationProperties.AutomationId="StoragePageBackfillPauseButton"
-                Command="{x:Bind ViewModel.ToggleBackfillPauseCommand}"
-                Content="{x:Bind ViewModel.BackfillPauseButtonText, Mode=OneWay}"
-                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsBackfillCompleted), Mode=OneWay}" />
-            <controls:SettingsExpander.Items>
-                <controls:SettingsCard Header="{x:Bind ViewModel.BackfillStatusText, Mode=OneWay}">
-                    <controls:SettingsCard.HeaderIcon>
-                        <coreControls:WinoFontIcon
-                            Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                            Icon="CheckmarkCircleFilled"
-                            Visibility="{x:Bind ViewModel.IsBackfillCompleted, Mode=OneWay}" />
-                    </controls:SettingsCard.HeaderIcon>
-                </controls:SettingsCard>
-            </controls:SettingsExpander.Items>
-        </controls:SettingsExpander>
-
         <ItemsControl ItemsSource="{x:Bind ViewModel.AccountStorageItems, Mode=OneWay}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="mailData:AccountStorageItemViewModel">

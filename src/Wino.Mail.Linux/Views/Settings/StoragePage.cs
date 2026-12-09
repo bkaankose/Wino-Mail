@@ -12,8 +12,7 @@ using Wino.Presentation.Linux;
 namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
-/// Storage (Windows StoragePage): the scan card with its summary, the background download with Pause and Continue (Debug
-/// builds, <c>IPlatformCapabilities.MimeBackfill</c>), then per-account size and clean-up.
+/// Storage (Windows StoragePage): the scan card with its summary, then per-account size and clean-up.
 /// </summary>
 internal sealed class StoragePage(StoragePageViewModel viewModel, WinoViewServices services, IPictureStorageService pictures)
     : SettingsPageView<StoragePageViewModel>(viewModel, services)
@@ -42,19 +41,6 @@ internal sealed class StoragePage(StoragePageViewModel viewModel, WinoViewServic
             summaryRow.SetVisible(!string.IsNullOrEmpty(text));
         });
         AddGroup(null, scan, summaryRow);
-
-        if (vm.IsBackfillVisible)
-        {
-            var backfill = WinoSettingsRows.Action(Translator.SettingsStorage_Backfill_Title, null, WinoIconGlyph.ArrowDownload);
-            Settings.Subtitle(backfill, vm, nameof(vm.BackfillStatusText), static s => s.BackfillStatusText);
-            var pause = WinoSettingsRows.Suffix(backfill, Settings.Button(vm.BackfillPauseButtonText, vm.ToggleBackfillPauseCommand));
-            Settings.Bind(vm, nameof(vm.BackfillPauseButtonText), static s => s.BackfillPauseButtonText, pause.SetLabel);
-            Settings.Visible(pause, vm, nameof(vm.IsBackfillCompleted), static s => !s.IsBackfillCompleted);
-            var completed = new WinoIcon(WinoIconGlyph.CheckmarkCircleFilled, 16, WinoIconMode.Mono).Root;
-            completed.AddCssClass("success");
-            Settings.Visible(WinoSettingsRows.Suffix(backfill, completed), vm, nameof(vm.IsBackfillCompleted), static s => s.IsBackfillCompleted);
-            Page.AddGroup(null, Translator.SettingsStorage_Backfill_Description, backfill);
-        }
 
         _accounts = Page.AddGroup();
         Settings.Collection(vm.AccountStorageItems, RebuildAccounts);

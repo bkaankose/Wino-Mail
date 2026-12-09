@@ -6,12 +6,12 @@ namespace Wino.Mail.Search;
 
 public static class AdvancedSearchRegistration
 {
-    /// <summary>Registers Advanced Search once: the search contract, the MIME store's notifier, the facts reader and the startup hook share one instance.</summary>
+    /// <summary>Registers the search index once: the search contract, the MIME store's notifier, the facts reader and the startup hook share one instance.</summary>
     public static IServiceCollection AddAdvancedSearch(this IServiceCollection services)
     {
         services.AddSingleton(provider => new AdvancedSearchService(
             provider.GetRequiredService<IApplicationConfiguration>(),
-            provider.GetRequiredService<IConfigurationService>(),
+            provider.GetRequiredService<IPreferencesService>(),
             provider.GetRequiredService<IMainDatabaseMailReader>(),
             provider.GetService<IMessenger>(),
             () => provider.GetService<IAccountTraitsResolver>()));

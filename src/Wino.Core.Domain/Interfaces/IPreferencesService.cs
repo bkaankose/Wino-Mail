@@ -350,9 +350,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     bool IsDailyBriefingShowingIgnored { get; set; }
 
     /// <summary>
-    /// Setting: The background MIME download is paused by the user. Kept on this device only.
+    /// Setting: Search the full content of messages (Settings > Mail > Search). On by default. Off stops the background
+    /// MIME download and the search index and leaves the search box on the keyword search; nothing is deleted.
+    /// Kept on this device only.
     /// </summary>
-    bool IsMimeBackfillPaused { get; set; }
+    bool IsFullContentSearchEnabled { get; set; }
 
     /// <summary>
     /// Setting: Offer the Agenda side pane in Mail. On by default; the pane also needs the Calendar mode to be available.

@@ -1,8 +1,32 @@
 # Advanced Search: locked decisions
 
-Owner decisions of 8 Dec 2026 for local search and the mail graph ("Advanced Search"). The implementing
-agent works from this file; it is not an implementation plan. A change to any decision here goes back to
-the owner.
+Owner decisions of 8 Dec 2026 for local search and the mail graph ("Advanced Search"), changed by the owner on
+9 Dec 2026 into one "Search" feature (see "Product shape" below). The implementing agent works from this file; it
+is not an implementation plan. A change to any decision here goes back to the owner.
+
+## Product shape (9 Dec 2026)
+
+The separate background download and "Advanced Search" confused users: they picked a synchronization period,
+saw their mail, were told synchronization was done, and something still "downloaded". The owner replaced both
+with one feature:
+
+- Settings > Mail > Search replaces Settings > Mail > Advanced Search. The name "Advanced Search" is gone from
+  the UI. The page has one switch, "Search the full content of messages", on by default for new and existing
+  installs.
+- On: the background MIME download and the local index run, and the search box uses the index (index results
+  first, keyword results added, the operators always available). Off: the download and indexing stop and the
+  search box falls back to the keyword search. Turning it off deletes nothing; turning it on again catches up
+  from the MIME on disk and resumes the download. The old pause of the background download is gone.
+- Under the switch a status in words only: "Preparing search" while the download or the index catches up,
+  "Search is ready" when caught up, nothing while off. Never counts, disk usage or progress.
+- No "Delete local data" anywhere. The search database is deleted only when the last account is removed;
+  removing one account removes only its entries. Deleting downloaded content on the Storage page is the only way
+  to delete mail content, and those deletions reach the index.
+- Storage has no "Background download" card.
+- "Default search mode" is removed on every head. Search is always local first; online search stays the
+  on-demand "Try online search" in the mail list.
+- Windows, macOS and Linux ship it in every build (`IPlatformCapabilities.LocalSearch`); iOS and Android do not.
+  It is not a Pro feature for now.
 
 ## Goal
 
@@ -18,8 +42,7 @@ conversations and attachments, with results filtered by those facets.
   "receipt", "bill", schema.org Invoice and Order entities, and attachments named like invoices. There are
   no embeddings, no models and no AI calls. Embeddings were tried in Wino Intelligence and removed; do not
   bring them back here.
-- Planned as a Pro feature. No entitlement check during the experiment: the setting shows only in Debug
-  builds until Pro launches.
+- Planned as a Pro feature at first; since 9 Dec 2026 it ships in every desktop build with no entitlement check.
 
 ## Architecture
 
@@ -75,18 +98,20 @@ conversations and attachments, with results filtered by those facets.
 - Deleting a MIME file deletes its index entry and graph edges for that account and file:
   `MimeFileService.DeleteMimeMessageAsync`, `DeleteMimeStorageAsync`, `DeleteUserMimeCacheAsync`, and
   account removal.
-- Indexing, deletions included, runs whether the switch is on or off (9 Dec 2026). The launch sweep removes
-  entries whose account, mail or MIME file no longer exists.
-- Only "Delete local data" deletes the index.
+- Deletions are applied whether the switch is on or off. Indexing runs only while it is on (9 Dec 2026,
+  replacing "indexing runs whether the switch is on or off"). The launch sweep removes entries whose account,
+  mail or MIME file no longer exists.
+- Removing an account deletes its entries; removing the last account deletes the index file. There is no
+  "Delete local data" (9 Dec 2026, replacing "only Delete local data deletes the index").
 
 ## Settings
 
-- Settings → Advanced Search, a new page. Off by default.
-- A short description of what it does and how: everything stays on this device, it uses the mail
-  already downloaded, and no AI is involved.
-- One switch turns the index's results in the search box on or off; off, search behaves as today. It gates
-  search only: indexing runs either way, so the index is ready when the switch is turned on (9 Dec 2026).
-- Shows the disk the index uses and a "Delete local data" button.
+- Settings → Mail → Search (9 Dec 2026, replacing Settings → Advanced Search). On by default.
+- The switch's description says what it does and how: mail is downloaded and indexed on this device, nothing
+  leaves it, and no AI is involved.
+- One switch turns full-content search on or off: the index's results in the search box, indexing and the
+  background download. Off, search behaves as the keyword search.
+- A status in words only ("Preparing search", "Search is ready"); no disk usage and no delete button.
 - English strings only in `en_US/resources.json`.
 
 ## Query
@@ -98,7 +123,7 @@ conversations and attachments, with results filtered by those facets.
   name, an address or address words), `has:attachment` and `filename:`, as `key:value` or
   `key:"quoted value"`, keys case-insensitive. Unknown keys and other `has:` values stay text. Each operator
   is its own chip. The keyword search runs for the remaining words, with `from:` and `has:attachment` as its
-  sender and attachment filters. Operators apply only while the switch is on.
+  sender and attachment filters. Operators are always available while the switch is on.
 - Text is normalized in C# with one function used for both indexing and queries: case folding that handles
   Turkish İ/ı, and diacritics removed. Do not rely on the SQLite tokenizer's case folding.
 - A bare person name matches mail from, to or cc that person, with mail from them ranked first.
@@ -107,7 +132,7 @@ conversations and attachments, with results filtered by those facets.
 
 ## Results
 
-- Results appear in the existing mail list search box when the feature is on. No new search page in the
+- Results appear in the existing mail list search box when the switch is on. No new search page in the
   first build.
 - Index results come first, ranked. Today's search (the LIKE over subject, sender and preview) still runs
   for the same words and adds mail the index does not have, below the ranked results. **No mail appears
@@ -115,8 +140,7 @@ conversations and attachments, with results filtered by those facets.
 
 ## Platforms
 
-- Windows first: the shared library, the Windows settings page and the Windows search box. macOS, iOS,
-  Android and Linux follow after accuracy and performance are measured on Windows.
+- Windows, macOS and Linux (9 Dec 2026). iOS and Android stay off.
 
 ## To verify before building on it
 

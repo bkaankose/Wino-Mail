@@ -174,10 +174,10 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(IsDailyBriefingShowingIgnored), value);
     }
 
-    public bool IsMimeBackfillPaused
+    public bool IsFullContentSearchEnabled
     {
-        get => _configurationService.Get(nameof(IsMimeBackfillPaused), false);
-        set => SetPropertyAndSave(nameof(IsMimeBackfillPaused), value);
+        get => _configurationService.Get(nameof(IsFullContentSearchEnabled), true);
+        set => SetPropertyAndSave(nameof(IsFullContentSearchEnabled), value);
     }
 
     public bool IsAgendaPaneEnabled

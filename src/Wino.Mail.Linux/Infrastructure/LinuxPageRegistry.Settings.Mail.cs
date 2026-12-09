@@ -11,6 +11,6 @@ internal sealed partial class LinuxPageRegistry
         Register<ReaderActionsPage>(WinoPage.ReaderActionsPage, LinuxPageHost.Settings);
         Register<PrivacySecurityPage>(WinoPage.PrivacySecurityPage, LinuxPageHost.Settings);
         Register<RemoteContentRulesPage>(WinoPage.RemoteContentRulesPage, LinuxPageHost.Settings);
-        Register<AdvancedSearchPage>(WinoPage.AdvancedSearchPage, LinuxPageHost.Settings);
+        Register<SearchSettingsPage>(WinoPage.SearchSettingsPage, LinuxPageHost.Settings);
     }
 }
