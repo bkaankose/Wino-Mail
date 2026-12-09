@@ -101,7 +101,7 @@ The lab rules are in the [root guidance](../../AGENTS.md); the manifest `~/.wino
 | Calendar, Contacts, To Do | `debug-calendar`, `debug-contacts`, `debug-todo` (each takes verbs such as `details-*`, `compose-*`, `search-*`) |
 | Dialogs and pickers | `debug-dialog`, `debug-account-dialog`, `debug-category-dialog`, `debug-cert-dialog`, `debug-picker-*`, `debug-reminder-editor` |
 | Sign-in | `debug-signin-*`, `debug-outlook-*`, `debug-gmail-*`, `debug-embedded-signin` |
-| Platform | `debug-applock`, `debug-notify`, `debug-shortcut` (keys and panes, below) |
+| Platform | `debug-applock`, `debug-notify`, `debug-shortcut` (keys and panes, below), `debug-a11y` (Accessibility mode options, the screen reader detector, an announcement, the one-time offer) |
 | Desktop profile | `debug-desktop-style`, `debug-omarchy-source`, `debug-desktop-report` |
 | Wino Assistant | `debug-mic` (devices, level, capture to WAV, portal state, bind), `debug-voice-demo <state>` (the bubble with sample content in its own window), `debug-voice` (the running assistant, below) |
 | Leaks and performance | `debug-live-objects` (live views and cells per type), `debug-perf-apply`, `debug-perf-scroll`, `debug-perf-folder-switch` |
