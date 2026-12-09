@@ -64,7 +64,8 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     {
         try
         {
-            Apply(_preferences.IsFullContentSearchEnabled);
+            _searchEnabled = _preferences.IsFullContentSearchEnabled;
+            _worker.SetIndexingEnabled(_searchEnabled);
             if (_messenger is not null)
             {
                 _messenger.Register<AccountSynchronizationCompleted>(this, static (recipient, message) =>
