@@ -456,9 +456,11 @@ internal sealed class SearchIndexWorker : IDisposable
             store.Begin();
             try
             {
+                // An entry whose MIME file is gone stays: the three-month cleanup removes old files of indexed mail on
+                // purpose. Deletions the user makes reach the index through MimeFileService.
                 foreach (var (id, account, file) in store.AllDocuments())
                 {
-                    if (!accounts.Contains(account) || !known.Contains((account, file)) || !onDisk.Contains((account, file)))
+                    if (!accounts.Contains(account) || !known.Contains((account, file)))
                     {
                         store.DeleteById(id);
                         removed++;

@@ -844,6 +844,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
         if (isMimeExists)
         {
+            _mimeFileService.MarkMimeOpened(mailItemViewModel.MailCopy.AssignedAccount.Id, mailItemViewModel.MailCopy.FileId);
             _ = ShowSkeletonIfStillLoadingAsync(loadVersion);
         }
         else

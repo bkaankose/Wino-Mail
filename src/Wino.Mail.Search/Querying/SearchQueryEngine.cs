@@ -176,6 +176,32 @@ internal sealed class SearchQueryEngine : IDisposable
         }, cancellationToken);
     }
 
+    public Task<IReadOnlyCollection<Guid>> ReadIndexedAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken)
+    {
+        if (fileIds.Count == 0)
+        {
+            return Task.FromResult<IReadOnlyCollection<Guid>>(Array.Empty<Guid>());
+        }
+
+        return Task.Run<IReadOnlyCollection<Guid>>(() =>
+        {
+            try
+            {
+                lock (_readLock)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var db = ReadConnection();
+                    return db is null ? Array.Empty<Guid>() : SearchIndexStore.ReadIndexed(db, accountId, fileIds);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.Warning(ex, "Advanced Search could not read which messages are indexed.");
+                return Array.Empty<Guid>();
+            }
+        }, cancellationToken);
+    }
+
     private SqliteDb? ReadConnection()
     {
         if (_readDb is not null)

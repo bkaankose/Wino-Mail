@@ -100,4 +100,17 @@ public interface IMimeFileService
     /// Deletes the MIME folders of the given files for the account and returns how many folders were removed.
     /// </summary>
     Task<int> DeleteMimeStorageAsync(Guid accountId, IEnumerable<Guid> fileIds);
+
+    /// <summary>
+    /// Removes the stored MIME folder of an old, indexed message to free space. Unlike the deletions above it keeps the
+    /// message's search entry and attachment index row, so the message stays searchable and is downloaded again only
+    /// when someone opens it.
+    /// </summary>
+    Task<bool> EvictMimeMessageAsync(Guid accountId, Guid fileId);
+
+    /// <summary>When the stored MIME of the message was last written or opened; null when it is not stored.</summary>
+    DateTime? GetMimeLastWriteUtc(Guid accountId, Guid fileId);
+
+    /// <summary>Marks the stored MIME as just opened, so the three-month cleanup leaves mail that is read often.</summary>
+    void MarkMimeOpened(Guid accountId, Guid fileId);
 }

@@ -19,10 +19,14 @@ public interface IAdvancedSearchService
 
     /// <summary>Runs a query against the index and returns ranked mail of the given folders, best first.</summary>
     Task<AdvancedSearchResult> SearchAsync(AdvancedSearchRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Which of the account's files have an entry in the index; empty when the index cannot be read.</summary>
+    Task<IReadOnlyCollection<Guid>> GetIndexedFileIdsAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
-/// What the MIME store tells the search index. Calls return at once and never throw.
+/// What the MIME store tells the search index. Calls return at once and never throw. A MIME file removed by the
+/// three-month cleanup is not reported: its entry stays searchable.
 /// </summary>
 public interface IAdvancedSearchIndexNotifier
 {

@@ -107,6 +107,53 @@ public sealed class MimeBackfillStore : BaseDatabaseService, IMimeBackfillStore
             : Connection.ExecuteScalarAsync<int>($"SELECT COUNT(DISTINCT m.FileId) {CandidateFilterSql}", accountId);
     }
 
+    public async Task<List<Guid>> GetEvictionCandidatesAsync(Guid accountId, DateTime olderThanUtc, Guid? afterFileId, int limit,
+        CancellationToken cancellationToken = default)
+    {
+        if (limit <= 0)
+            return [];
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var parameters = new List<object> { accountId };
+        var cursorFilter = string.Empty;
+
+        if (afterFileId is Guid after)
+        {
+            cursorFilter = " AND m.FileId > ?";
+            parameters.Add(after);
+        }
+
+        parameters.Add(olderThanUtc);
+        parameters.Add(limit);
+
+        var rows = await Connection.QueryAsync<EvictionRow>(
+            $"""
+             SELECT m.FileId AS FileId
+             FROM MailCopy m
+             JOIN MailItemFolder f ON f.Id = m.FolderId
+             WHERE f.MailAccountId = ?{cursorFilter}
+               AND EXISTS (SELECT 1 FROM MailAttachmentIndexState s WHERE s.FileId = m.FileId)
+             GROUP BY m.FileId
+             HAVING MAX(m.CreationDate) < ?
+               AND MAX(m.IsFlagged) = 0
+               AND MAX(m.IsPinned) = 0
+               AND MAX(m.IsDraft) = 0
+               AND MAX(CASE WHEN f.SpecialFolderType = {(int)SpecialFolderType.Draft} THEN 1 ELSE 0 END) = 0
+               AND MAX(CASE WHEN m.DraftId IS NOT NULL AND substr(m.DraftId, 1, {Constants.LocalDraftStartPrefix.Length}) = '{Constants.LocalDraftStartPrefix}' THEN 1 ELSE 0 END) = 0
+             ORDER BY m.FileId
+             LIMIT ?
+             """,
+            parameters.ToArray()).ConfigureAwait(false);
+
+        return rows.Select(row => row.FileId).ToList();
+    }
+
+    private sealed class EvictionRow
+    {
+        public Guid FileId { get; set; }
+    }
+
     private sealed class CandidateRow
     {
         public Guid MailUniqueId { get; set; }

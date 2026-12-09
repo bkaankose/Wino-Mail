@@ -30,6 +30,11 @@ public sealed class MimeBackfillAccountState
     public DateTime? UserDeletionWatermarkUtc { get; set; }
 
     public int Downloaded { get; set; }
+
+    /// <summary>When the three-month cleanup last went through the account's downloaded mail.</summary>
+    public DateTime? LastEvictionUtc { get; set; }
+
+    public int Evicted { get; set; }
 }
 
 public sealed class MimeBackfillSkippedMessage

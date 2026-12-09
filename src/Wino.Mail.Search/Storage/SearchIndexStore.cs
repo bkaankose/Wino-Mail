@@ -77,6 +77,35 @@ public sealed class SearchIndexStore : IDisposable
     public static bool IsUnusable(Exception ex) => ex is SqliteException { IsCorruption: true } or InvalidDataException;
 
     /// <summary>The stored facts of the given MIME files of one account; files that are not indexed are left out.</summary>
+    public static HashSet<Guid> ReadIndexed(SqliteDb db, Guid account, IReadOnlyList<Guid> files)
+    {
+        const int Batch = 400;
+        var result = new HashSet<Guid>();
+        var accountText = account.ToString();
+        for (var offset = 0; offset < files.Count; offset += Batch)
+        {
+            var count = Math.Min(Batch, files.Count - offset);
+            var sql = new StringBuilder("SELECT file_id FROM doc WHERE account_id = ? AND file_id IN (");
+            var args = new object?[count + 1];
+            args[0] = accountText;
+            for (var k = 0; k < count; k++)
+            {
+                sql.Append(k == 0 ? "?" : ",?");
+                args[k + 1] = files[offset + k].ToString();
+            }
+
+            sql.Append(')');
+            using var s = db.PrepareOnce(sql.ToString());
+            s.Bind(args);
+            while (s.Step())
+            {
+                result.Add(s.GuidValue(0));
+            }
+        }
+
+        return result;
+    }
+
     public static List<MailFacts> ReadFacts(SqliteDb db, Guid account, IReadOnlyList<Guid> files)
     {
         const int Batch = 400;

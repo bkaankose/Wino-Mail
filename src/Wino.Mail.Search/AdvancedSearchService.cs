@@ -143,6 +143,9 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     public Task<IReadOnlyList<MailFacts>> GetAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
         => _query.ReadFactsAsync(accountId, fileIds, cancellationToken);
 
+    public Task<IReadOnlyCollection<Guid>> GetIndexedFileIdsAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
+        => _query.ReadIndexedAsync(accountId, fileIds, cancellationToken);
+
     public void Dispose()
     {
         _worker.Dispose();

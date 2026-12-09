@@ -46,6 +46,10 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     private static readonly TimeSpan OfflineRecheck = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ConnectionFailurePause = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AfterLoopError = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan EvictionInterval = TimeSpan.FromDays(1);
+    private static readonly TimeSpan EvictionFileQuietPeriod = TimeSpan.FromDays(7);
+    private const int EvictionMessageAgeMonths = 3;
+    private const int EvictionPageSize = 200;
     private const int FirstBackoffMinutes = 30;
     private const int MaximumBackoffMinutes = 6 * 60;
     private const int PageSize = 50;
@@ -71,6 +75,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     private readonly IMimeFileService _mimeFiles;
     private readonly IMailAttachmentIndexService _attachmentIndex;
     private readonly IApplicationConfiguration _configuration;
+    private readonly IAdvancedSearchService? _advancedSearch;
     private readonly TimeProvider _timeProvider;
 
     private List<MailAccount> _accounts = [];
@@ -91,7 +96,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         MimeBackfillStateStore stateStore,
         IMimeFileService mimeFiles,
         IMailAttachmentIndexService attachmentIndex,
-        IApplicationConfiguration configuration)
+        IApplicationConfiguration configuration,
+        IAdvancedSearchService? advancedSearch = null)
     {
         _messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
         _synchronizationManager = synchronizationManager ?? throw new ArgumentNullException(nameof(synchronizationManager));
@@ -106,6 +112,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         _mimeFiles = mimeFiles ?? throw new ArgumentNullException(nameof(mimeFiles));
         _attachmentIndex = attachmentIndex ?? throw new ArgumentNullException(nameof(attachmentIndex));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _advancedSearch = advancedSearch;
         _timeProvider = TimeProvider.System;
 
         _downloads.AccountDownloadsCancelled += AccountDownloadsCancelled;
@@ -374,6 +381,9 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
         if (chosen == null || chosenAccount == null)
         {
+            if (await EvictNextAccountAsync(accounts, now, cancellationToken).ConfigureAwait(false))
+                return;
+
             await WaitAsync(nextDue - now, cancellationToken).ConfigureAwait(false);
             return;
         }
@@ -392,6 +402,98 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         {
             chosen.Lock.Release();
         }
+    }
+
+    /// <summary>
+    /// The three-month cleanup of one account whose last cleanup is a day old, run only while nothing downloads. It
+    /// removes the MIME of mail older than three months whose file was not written or opened for a week, when the
+    /// message is in the search index. The index entry and the attachment index row stay, so the message stays
+    /// searchable and the background download does not fetch it again; opening it downloads it on demand. Returns
+    /// whether a cleanup ran.
+    /// </summary>
+    private async Task<bool> EvictNextAccountAsync(List<MailAccount> accounts, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (_advancedSearch == null || _downloads.IsOnDemandActive)
+            return false;
+
+        foreach (var account in accounts)
+        {
+            if (account.IsNetworkAccessBlocked() || _synchronizationManager.IsAccountSynchronizing(account.Id))
+                continue;
+
+            var run = GetOrCreateRun(account.Id, now);
+
+            if (run.IsAttentionBlocked || !await run.Lock.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+                continue;
+
+            try
+            {
+                await EnsureStateLoadedAsync(run, cancellationToken).ConfigureAwait(false);
+
+                if (run.State.LastEvictionUtc is DateTime last && now.UtcDateTime - last < EvictionInterval)
+                    continue;
+
+                var evicted = await EvictAccountAsync(account.Id, now.UtcDateTime, cancellationToken).ConfigureAwait(false);
+
+                run.State.LastEvictionUtc = now.UtcDateTime;
+                run.State.Evicted += evicted;
+                await SaveStateAsync(run).ConfigureAwait(false);
+
+                if (evicted > 0)
+                    _logger.Information("Removed the downloaded content of {Count} messages older than three months of account {AccountId}; they stay searchable.", evicted, account.Id);
+
+                return true;
+            }
+            finally
+            {
+                run.Lock.Release();
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<int> EvictAccountAsync(Guid accountId, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        if (_advancedSearch == null)
+            return 0;
+
+        var olderThan = nowUtc.AddMonths(-EvictionMessageAgeMonths);
+        var untouchedSince = nowUtc - EvictionFileQuietPeriod;
+        Guid? cursor = null;
+        var evicted = 0;
+
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (_downloads.IsOnDemandActive)
+                break;
+
+            var page = await _store.GetEvictionCandidatesAsync(accountId, olderThan, cursor, EvictionPageSize, cancellationToken).ConfigureAwait(false);
+
+            if (page.Count == 0)
+                break;
+
+            cursor = page[^1];
+
+            var stale = page
+                .Where(fileId => _mimeFiles.GetMimeLastWriteUtc(accountId, fileId) is DateTime written && written < untouchedSince)
+                .ToList();
+
+            if (stale.Count == 0)
+                continue;
+
+            var indexed = await _advancedSearch.GetIndexedFileIdsAsync(accountId, stale, cancellationToken).ConfigureAwait(false);
+
+            foreach (var fileId in stale)
+            {
+                if (indexed.Contains(fileId) && await _mimeFiles.EvictMimeMessageAsync(accountId, fileId).ConfigureAwait(false))
+                    evicted++;
+            }
+        }
+
+        return evicted;
     }
 
     /// <summary>When the account can take its next message, or null when it has nothing to do now.</summary>
