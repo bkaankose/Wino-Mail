@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Serilog;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.AdvancedSearch;
 using Wino.Mail.Search.Indexing;
@@ -24,7 +25,7 @@ namespace Wino.Mail.Search;
 /// and the queue is drained after the account's synchronization or after a quiet moment, for MIME saved outside one.
 /// Every failure is caught here: indexing logs and moves on, search returns a status and the caller keeps today's search.
 /// </summary>
-public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSearchIndexNotifier, IStartupInitializer, IDisposable
+public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSearchIndexNotifier, IMailFactsReader, IStartupInitializer, IDisposable
 {
     public const string EnabledKey = "AdvancedSearch.Enabled";
 
@@ -41,6 +42,8 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     private readonly IApplicationConfiguration _configuration;
     private readonly IConfigurationService _settings;
     private readonly IMessenger? _messenger;
+    private readonly Lazy<IAccountTraitsResolver?> _traitsResolver;
+    private readonly ConcurrentDictionary<Guid, MailProviderTraits> _accountTraits = new();
     private readonly MainDatabaseReader _mainDatabase;
     private readonly QueryParser _parser = new();
 
@@ -74,11 +77,13 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     private int _suppressedFailures;
     private DateTime _failureWindowStartUtc;
 
-    public AdvancedSearchService(IApplicationConfiguration configuration, IConfigurationService settings, IMessenger? messenger = null)
+    public AdvancedSearchService(IApplicationConfiguration configuration, IConfigurationService settings, IMessenger? messenger = null, Func<IAccountTraitsResolver?>? traitsResolver = null)
     {
         _configuration = configuration;
         _settings = settings;
         _messenger = messenger;
+        // Resolved on first use: the resolver reaches the account service, which reaches the MIME store, which needs this service.
+        _traitsResolver = new Lazy<IAccountTraitsResolver?>(traitsResolver ?? (static () => null), LazyThreadSafetyMode.PublicationOnly);
         _mainDatabase = new MainDatabaseReader(configuration);
         _quietTimer = new Timer(static state => ((AdvancedSearchService)state!).OnQuietTimer(), this, Timeout.Infinite, Timeout.Infinite);
         _sweepNotBeforeUtc = DateTime.UtcNow + LaunchSweepDelay;
@@ -109,7 +114,9 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
                 {
                     if (message.Account is { } account)
                     {
-                        ((AdvancedSearchService)recipient).AccountMimeDeleted(account.Id);
+                        var service = (AdvancedSearchService)recipient;
+                        service._accountTraits.TryRemove(account.Id, out _);
+                        service.AccountMimeDeleted(account.Id);
                     }
                 });
             }
@@ -677,13 +684,45 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
                 return null;
             }
 
-            return DocumentBuilder.Build(candidate.AccountId, candidate.FileId, path, candidate.Date, CancellationToken.None);
+            return DocumentBuilder.Build(candidate.AccountId, candidate.FileId, path, candidate.Date, TraitsOf(candidate.AccountId), CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             failed = ex is not IOException;
             LogExtractionFailure(ex, candidate.FileId);
             return null;
+        }
+    }
+
+    // Without the account's traits no Authentication-Results field is trusted. A failed lookup is not remembered, so the
+    // next message of the account asks again.
+    private MailProviderTraits TraitsOf(Guid accountId)
+    {
+        if (_accountTraits.TryGetValue(accountId, out var known))
+        {
+            return known;
+        }
+
+        try
+        {
+            if (_traitsResolver.Value is not { } resolver)
+            {
+                return MailProviderTraits.None;
+            }
+
+            var traits = resolver.GetTraitsAsync(accountId).GetAwaiter().GetResult();
+            if (traits is null)
+            {
+                return MailProviderTraits.None;
+            }
+
+            _accountTraits[accountId] = traits;
+            return traits;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(ex, "Advanced Search could not read the provider of account {AccountId}; its sender verification is not stored.", accountId);
+            return MailProviderTraits.None;
         }
     }
 
@@ -926,6 +965,32 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         }
 
         return hits;
+    }
+
+    public Task<IReadOnlyList<MailFacts>> GetAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
+    {
+        if (fileIds.Count == 0)
+        {
+            return Task.FromResult<IReadOnlyList<MailFacts>>(Array.Empty<MailFacts>());
+        }
+
+        return Task.Run<IReadOnlyList<MailFacts>>(() =>
+        {
+            try
+            {
+                lock (_readLock)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var db = ReadConnection();
+                    return db is null ? Array.Empty<MailFacts>() : SearchIndexStore.ReadFacts(db, accountId, fileIds);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.Warning(ex, "Advanced Search could not read stored mail facts.");
+                return Array.Empty<MailFacts>();
+            }
+        }, cancellationToken);
     }
 
     private SqliteDb? ReadConnection()
