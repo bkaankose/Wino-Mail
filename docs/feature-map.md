@@ -60,7 +60,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Block sender](feature-guide.md#block-sender) | Move a sender's new mail to Junk. | yes | yes | yes | yes | yes | yes |
 | [Focused Inbox](feature-guide.md#focused-inbox) | Split the Outlook Inbox into Focused and Other. | yes | yes | yes | yes | yes | yes |
 | [Search](feature-guide.md#search) | Local and online mail search with scope and filters. | yes | yes | yes | yes | yes | yes |
-| [Full-content search](feature-guide.md#full-content-search) | Downloads synchronized mail in the background and searches its full content on the device, with people matched across their addresses and `from:`, `to:`, `cc:`, `bcc:`, `has:attachment` and `filename:` operators. | yes | partial | no | no | no | partial |
+| [Full-content search](feature-guide.md#full-content-search) | Downloads synchronized mail in the background and searches its full content on the device, with people matched across their addresses and `from:`, `to:`, `cc:`, `bcc:`, `has:attachment` and `filename:` operators. | yes | yes | no | no | no | partial |
 | [Reading pane and reader](feature-guide.md#reading-pane-and-reader) | Shows the open message, attachments and unsubscribe. | yes | yes | partial | ? | partial | yes |
 | [Person hub](feature-guide.md#person-hub) | Everything with one person: overview, messages and files. | yes | yes | yes | yes | yes | yes |
 | [Reader actions](feature-guide.md#reader-actions) | Choose and reorder the buttons above an open message. | yes | yes | yes | yes | yes | yes |
