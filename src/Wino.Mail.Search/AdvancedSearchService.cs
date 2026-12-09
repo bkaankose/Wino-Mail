@@ -74,6 +74,8 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     private volatile string? _lastError;
     private DateTime _failedUntilUtc;
     private SqliteDb? _readDb;
+    private bool _readDbHasMainDatabase;
+    private bool _attachFailureLogged;
     private int _suppressedFailures;
     private DateTime _failureWindowStartUtc;
 
@@ -910,7 +912,8 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
                     return AdvancedSearchResult.Of(AdvancedSearchResultStatus.EmptyQuery, display);
                 }
 
-                candidates = searcher.Search(parsed, DateTimeOffset.Now);
+                var scope = request.FolderIds.Count > 0 && AttachMainDatabase(db) ? request.FolderIds : null;
+                candidates = searcher.Search(parsed, DateTimeOffset.Now, scope);
             }
 
             timeout.Token.ThrowIfCancellationRequested();
@@ -1006,7 +1009,39 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         }
 
         _readDb = SearchIndexStore.OpenForRead(IndexPath);
+        _readDbHasMainDatabase = false;
         return _readDb;
+    }
+
+    // The main database is attached to the search connection so a folder scope is applied in the same statement as the
+    // match, before the candidate cap. The connection is query_only, so the attached database is never written either.
+    private bool AttachMainDatabase(SqliteDb db)
+    {
+        if (_readDbHasMainDatabase)
+        {
+            return true;
+        }
+
+        if (!_mainDatabase.Exists)
+        {
+            return false;
+        }
+
+        try
+        {
+            db.Execute("ATTACH DATABASE ? AS " + IndexSearcher.MainDatabaseSchema, _mainDatabase.Path);
+            _readDbHasMainDatabase = true;
+        }
+        catch (SqliteException ex) when (!_attachFailureLogged)
+        {
+            _attachFailureLogged = true;
+            Logger.Warning(ex, "Advanced Search could not attach the mail database; a folder search is limited to the folder after the candidate cap.");
+        }
+        catch (SqliteException)
+        {
+        }
+
+        return _readDbHasMainDatabase;
     }
 
     private void CloseReadConnection()
@@ -1015,6 +1050,7 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
         {
             _readDb?.Dispose();
             _readDb = null;
+            _readDbHasMainDatabase = false;
         }
     }
 
