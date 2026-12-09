@@ -23,9 +23,9 @@ internal sealed partial class MailReaderView
         _mailView.Reader?.SelectText(0, 0);
         // The view is reused for the next message, so focus that is already in it raises no focus event, and selecting
         // the new row makes Orca follow the list; leaving the text for a main-loop turn makes it read the new message.
-        if (_mailView.FocusWidget.HasFocus)
+        if (_mailView.FocusWidget.HasFocus && _mailView.FocusWidget.GetRoot() is Gtk.Window window)
         {
-            _subject.GrabFocus();
+            window.SetFocus(null);
             await Task.Delay(120);
             if (IsReleased || _currentItem?.MailCopy.UniqueId != mailUniqueId) return false;
         }
