@@ -22,6 +22,12 @@ namespace Wino.Mail.WinUI;
 
 public static class CoreUWPContainerSetup
 {
+#if DEBUG
+    private const bool AdvancedSearchBuild = true;
+#else
+    private const bool AdvancedSearchBuild = false;
+#endif
+
     public static void RegisterCoreUWPServices(this IServiceCollection services)
     {
         services.AddSingleton<IApplicationResourceManager<ResourceDictionary>, ApplicationResourceManager>();
@@ -35,6 +41,10 @@ public static class CoreUWPContainerSetup
         services.AddSingleton<Wino.Mail.Rendering.IMailEngineBackendFactory, Rendering.WindowsMailEngineBackendFactory>();
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<IHtmlPrintPresenter, Rendering.EngineHtmlPrintPresenter>();
+#if DEBUG
+        // Advanced Search is an experiment: only Debug builds register it, so Release has no index, no hooks and no page.
+        Wino.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
+#endif
         // Capture the host UI dispatcher before background initialization resolves it.
         var platformDispatcher = DispatcherQueue.GetForCurrentThread();
         services.AddWindowsPlatformServices(new NativeAppService(
@@ -54,7 +64,7 @@ public static class CoreUWPContainerSetup
             ConfigurableSyncIntervals: true, BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, WidgetsAndLiveTiles: true,
             AttachmentSecurityCheck: true, VoiceControl: true, AppLock: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            VirtualFolderBlockSeparatorItem: true));
+            VirtualFolderBlockSeparatorItem: true, AdvancedSearch: AdvancedSearchBuild));
         // The desktop socket (Wino.PushRelay.Socket): the key is a DPAPI-protected file. ApplicationRuntimeInitialization
         // starts the socket after the relay registration in background startup.
         services.AddSingleton<IPushRelaySocketKeyStore, ProtectedFilePushRelaySocketKeyStore>();

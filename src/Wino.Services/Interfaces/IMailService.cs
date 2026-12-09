@@ -27,6 +27,9 @@ public interface IMailService
     /// Caution: This method is not safe. Use other overrides.
     /// </summary>
     Task<List<MailCopy>> GetMailItemsAsync(IEnumerable<string> mailCopyIds);
+
+    /// <summary>The mail copies with these unique ids, in the order given, without hydration; missing ids are skipped.</summary>
+    Task<List<MailCopy>> GetMailCopiesByUniqueIdsAsync(IReadOnlyList<Guid> uniqueIds);
     Task<MailFetchPage> FetchMailPageAsync(MailListInitializationOptions options, MailFetchCursor cursor = null, CancellationToken cancellationToken = default);
     Task<List<MailCopy>> FetchMailsAsync(MailListInitializationOptions options, CancellationToken cancellationToken = default);
     Task<int> CountMailsAsync(MailListInitializationOptions options, CancellationToken cancellationToken = default);

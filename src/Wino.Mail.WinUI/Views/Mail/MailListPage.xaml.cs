@@ -26,6 +26,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.AdvancedSearch;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Menus;
@@ -1257,6 +1258,22 @@ public sealed partial class MailListPage : MailListPageAbstract,
 
         ViewModel.SearchFilters = MailSearchFilterChip.Remove(ViewModel.SearchFilters, chip.Kind);
         await RunSearchOrCloseAsync(ViewModel.SearchCriteria.Query, GetCurrentSearchReach());
+    }
+
+    public event EventHandler? SearchTextReplaced;
+
+    public static string GetAdvancedSearchChipRemoveText(string label)
+        => string.Format(System.Globalization.CultureInfo.CurrentCulture, Translator.AdvancedSearch_RemoveChip, label);
+
+    private async void AdvancedSearchChipRemoveClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: AdvancedSearchChip chip })
+            return;
+
+        var query = ViewModel.GetQueryWithoutAdvancedSearchChip(chip);
+        ViewModel.SearchQuery = query;
+        SearchTextReplaced?.Invoke(this, EventArgs.Empty);
+        await RunSearchOrCloseAsync(query, GetCurrentSearchReach());
     }
 
     private async void SearchFilterClearAllClicked(object sender, RoutedEventArgs e)

@@ -3553,6 +3553,29 @@ SELECT EXISTS(
         return await HydrateMailCopiesAsync(mailCopies).ConfigureAwait(false);
     }
 
+    public async Task<List<MailCopy>> GetMailCopiesByUniqueIdsAsync(IReadOnlyList<Guid> uniqueIds)
+    {
+        if (uniqueIds == null || uniqueIds.Count == 0) return [];
+
+        var found = new Dictionary<Guid, MailCopy>();
+        foreach (var idChunk in SqliteVariableLimit.Batch(uniqueIds.Distinct()))
+        {
+            var placeholders = string.Join(",", idChunk.Select(_ => "?"));
+            var sql = $"SELECT MailCopy.* FROM MailCopy WHERE MailCopy.UniqueId IN ({placeholders})";
+            foreach (var mail in await Connection.QueryAsync<MailCopy>(sql, idChunk.Cast<object>().ToArray()).ConfigureAwait(false))
+                found[mail.UniqueId] = mail;
+        }
+
+        var ordered = new List<MailCopy>(found.Count);
+        foreach (var id in uniqueIds)
+        {
+            if (found.Remove(id, out var mail))
+                ordered.Add(mail);
+        }
+
+        return ordered;
+    }
+
     public async Task<List<string>> AreMailsExistsAsync(IEnumerable<string> mailCopyIds)
     {
         var idList = mailCopyIds?.ToList() ?? [];

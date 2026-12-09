@@ -105,4 +105,7 @@ public interface IPlatformCapabilities
     /// folders (Windows). The other heads place that separator themselves from the rows they show.
     /// </summary>
     bool VirtualFolderBlockSeparatorItem => false;
+
+    /// <summary>The head offers the experimental local Advanced Search index (its settings page and the search box integration).</summary>
+    bool AdvancedSearch => false;
 }

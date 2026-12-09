@@ -11,6 +11,7 @@ using Serilog;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.AdvancedSearch;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Services.Extensions;
@@ -29,13 +30,15 @@ public class MimeFileService : IMimeFileService
 
     private readonly DraftUpdateRegistry _draftUpdates;
     private readonly IMailAttachmentIndexService _attachmentIndex;
+    private readonly IAdvancedSearchIndexNotifier _advancedSearch;
     private readonly ThrottledLog _indexFailureLog = new(TimeSpan.FromMinutes(5));
     private readonly ConcurrentDictionary<(Guid, Guid), SemaphoreSlim> _writeLocks = new();
 
     public MimeFileService(IApplicationConfiguration applicationConfiguration, ISmimeCertificateService smimeCertificateService, DraftUpdateRegistry draftUpdates = null,
-        IMailAttachmentIndexService attachmentIndex = null)
+        IMailAttachmentIndexService attachmentIndex = null, IAdvancedSearchIndexNotifier advancedSearch = null)
     {
         _attachmentIndex = attachmentIndex;
+        _advancedSearch = advancedSearch;
         _applicationConfiguration = applicationConfiguration;
         _smimeCertificateService = smimeCertificateService ?? throw new ArgumentNullException(nameof(smimeCertificateService));
         _draftUpdates = draftUpdates;
@@ -92,6 +95,7 @@ public class MimeFileService : IMimeFileService
                 _draftUpdates?.IsStaleRemote(accountId, remoteId) == true || version != _draftUpdates?.FileVersion(accountId, fileId))) return true;
             File.Move(temporaryPath, completeFilePath, overwrite: true);
             await IndexSavedMimeAsync(accountId, fileId, mimeMessage).ConfigureAwait(false);
+            NotifyAdvancedSearch(n => n.MimeStored(accountId, fileId));
             return true;
         }
         catch (Exception)
@@ -127,10 +131,27 @@ public class MimeFileService : IMimeFileService
         }
     }
 
-    private static string GetEMLPath(string resourcePath) => Path.Combine(resourcePath, "mail.eml");
+    // Advanced Search keeps its own index of the MIME on disk; it must never fail a MIME operation.
+    private void NotifyAdvancedSearch(Action<IAdvancedSearchIndexNotifier> notify)
+    {
+        if (_advancedSearch == null)
+            return;
+
+        try
+        {
+            notify(_advancedSearch);
+        }
+        catch (Exception ex)
+        {
+            if (_indexFailureLog.ShouldWrite("advanced-search", out var suppressed))
+                _logger.Warning(ex, "Advanced Search was not told about a MIME change ({Suppressed} more in the last 5 minutes).", suppressed);
+        }
+    }
+
+    private static string GetEMLPath(string resourcePath) => Path.Combine(resourcePath, MimeStoragePaths.MessageFileName);
 
     private string GetMimeDirectoryPath(Guid accountId, Guid fileId)
-        => Path.Combine(_applicationConfiguration.MimeStorageFolderPath, accountId.ToString(), fileId.ToString());
+        => MimeStoragePaths.GetMessageDirectory(_applicationConfiguration, accountId, fileId);
 
     public Task<string> GetMimeResourcePathAsync(Guid accountId, Guid fileId)
     {
@@ -157,6 +178,7 @@ public class MimeFileService : IMimeFileService
             try
             {
                 File.Delete(completeFilePath);
+                NotifyAdvancedSearch(n => n.MimeDeleted(accountId, fileId));
 
                 _logger.Information("Mime file deleted for {FileId}", fileId);
 
@@ -247,6 +269,8 @@ public class MimeFileService : IMimeFileService
             Log.Error(ex, "Failed to remove user's mime cache folder.");
         }
 
+        NotifyAdvancedSearch(n => n.AccountMimeDeleted(accountId));
+
         return Task.CompletedTask;
     }
 
@@ -314,6 +338,7 @@ public class MimeFileService : IMimeFileService
     {
         var accountPath = Path.Combine(GetMimeRootPath(), accountId.ToString());
         int deletedFolderCount = 0;
+        var deletedFileIds = new List<Guid>();
 
         foreach (var fileId in fileIds.Distinct())
         {
@@ -326,12 +351,16 @@ public class MimeFileService : IMimeFileService
             {
                 Directory.Delete(mimeDirectory, true);
                 deletedFolderCount++;
+                deletedFileIds.Add(fileId);
             }
             catch (Exception ex)
             {
                 _logger.Warning(ex, "Failed to delete MIME directory {DirectoryPath}", mimeDirectory);
             }
         }
+
+        if (deletedFileIds.Count > 0)
+            NotifyAdvancedSearch(n => n.MimeDeleted(accountId, deletedFileIds));
 
         return Task.FromResult(deletedFolderCount);
     }
