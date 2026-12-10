@@ -47,9 +47,9 @@ internal static class SmartSuggestionDebugActions
                     var presenter = Presenter(arguments);
                     var (keyval, state) = Argument(arguments, 2) switch
                     {
-                        "escape" => (Gdk.Constants.KEY_Escape, (Gdk.ModifierType)0),
-                        "review" => (Gdk.Constants.KEY_period, Gdk.ModifierType.ControlMask),
-                        "altdown" => (Gdk.Constants.KEY_Down, Gdk.ModifierType.AltMask),
+                        "escape" => ((uint)Gdk.Constants.KEY_Escape, (Gdk.ModifierType)0),
+                        "review" => ((uint)Gdk.Constants.KEY_period, Gdk.ModifierType.ControlMask),
+                        "altdown" => ((uint)Gdk.Constants.KEY_Down, Gdk.ModifierType.AltMask),
                         var other => throw new ArgumentException($"Unknown key '{other}'."),
                     };
                     result = $"handled={presenter.HandleKey(keyval, state)}";
