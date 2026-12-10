@@ -151,6 +151,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [AI Features](feature-guide.md#ai-features) | Pro: one switch for Wino's own small models, built into the app, that run on the device and read all seven languages. | yes | yes | no | no | no | yes |
 | [Dates found in messages](feature-guide.md#dates-found-in-messages) | Dates the local model finds in a message are underlined, with Add to calendar, Create task and Copy. | yes | yes | no | no | no | yes |
 | [Checks when you send](feature-guide.md#checks-when-you-send) | Marked dates in your own text, a missing attachment, and a task for a promise you made. | yes | yes | no | no | no | yes |
+| [Suggestion pills](feature-guide.md#suggestion-pills) | Pills above To Do quick add and the quick event name show what the local model read; a clicked pill fills that detail. | yes | yes | no | no | no | yes |
 
 ## Notifications
 

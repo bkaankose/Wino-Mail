@@ -1029,7 +1029,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/AppPreferencesPage.cs`, `src/Wino.Mail.Rendering.Apple/MailEngineMemoryPressure.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.cs`, `src/Wino.Services/LocalAi/WinoAiServices.cs`, `src/Wino.Services/LocalAi/LocalAiAvailability.cs`, `src/Wino.Services/LocalAi/WinoAiRuntimeState.cs`, `src/Wino.Services/LocalAi/LocalAiService.cs`, `src/Wino.Mail.WinUI/App.LocalAi.cs`, the Wino.AI packages (repository Wino-AI)
 
 ### Dates found in messages
-- **What:** After a message is drawn, Wino's local model reads its text once, with the time the message was sent as "now" ("Friday" is the Friday after it was sent). Dates, times and ranges it is fairly sure of (50% or more) are underlined (Settings > Mail > Rendering > "Dates in messages"). A time written next to a day belongs to it ("Friday at 3pm"); a time written alone falls on the day the message was sent; "in 10 minutes" is not underlined. Clicking or right-clicking one shows the date ("Friday, December 11, 2026, 3:00 PM", a range "… – …", "(year taken from the message)" when no year was written) with "Add to calendar", "Create task" and "Copy". Add to calendar opens a new event: the whole days of a date or range, or the time with the written end, else one hour.
+- **What:** After a message is drawn, Wino's local model reads its text once, with the time the message was sent as "now" ("Friday" is the Friday after it was sent). Dates, times and ranges it is fairly sure of (50% or more) are underlined (Settings > Mail > Rendering > "Dates in messages"). A time written next to a day belongs to it and is underlined with it as one date ("Friday at 3pm"); a time written alone falls on the day the message was sent; "in 10 minutes" is not underlined. Clicking or right-clicking one shows the date ("Friday, December 11, 2026, 3:00 PM", a range "… – …") with "Add to calendar", "Create task" and "Copy". Add to calendar opens a new event: the whole days of a date or range, or the time with the written end, else one hour.
 - **Where:**
   - Windows: the reading pane and pop-out reader.
   - macOS (Apple silicon): the reading pane and pop-out reader.
@@ -1037,6 +1037,18 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad and Android: no (no local model; there is no rule-based fallback).
 - **Needs:** AI Features on (Pro), the local model on the device, and "Dates in messages" on.
 - **Code:** `src/Wino.Mail.Rendering/EngineMailMessageReader.Insights.cs`, `src/Wino.Mail.ViewModels/Helpers/DetectedDateMapping.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ActionCards.cs`, `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.Insights.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailRenderingPageViewController.ContextMenu.cs`, `src/Wino.Mail.Linux/Views/Mail/MailReaderView.ContextMenu.cs`
+
+### Suggestion pills
+- **What:** While you type, the local model reads the text and shows what it found as pills, about half a second after you stop typing. A pill is off until you click it; nothing changes on its own. A pill that is on shows a checkmark and a filled accent background; one that is off is an outline. New pills pop in as they appear; pills still found after more typing stay put.
+  - To Do quick add: the due date and time, the repeat, and Important. The pills that are on set the new task's due date (with its time as the reminder), repeat and priority, and their words leave the title ("Call the bank tomorrow at 8 PM every week important" becomes "Call the bank every week", Important, due tomorrow at 8:00 PM).
+  - Quick event popup: "When" (the day and time, a range or a length) and "Location". Clicking fills the popup's date, start and end time or Location; clicking again puts the earlier values back. The pill's words leave the title when you save or choose More details.
+- **Where:**
+  - Windows: To Do > above the "Add a task" box; Calendar > quick event popup, above "Event name". The pill colours come from the selected theme.
+  - macOS (Apple silicon): the same two places, in the accent colour.
+  - Linux: the same two places, in the accent colour.
+  - iPhone, iPad and Android: no.
+- **Needs:** AI Features on (Pro) and the local model on the device.
+- **Code:** `src/Wino.Mail.ViewModels/Suggestions/SuggestionPillSet.cs`, `src/Wino.Mail.ViewModels/ToDoPageViewModel.QuickAddPills.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarPageViewModel.QuickEventPills.cs`, `src/Wino.Mail.WinUI/Controls/SuggestionPillBar.xaml`, `src/Wino.Mail.WinUI/Styles/WinoPill.xaml`
 
 ### Checks when you send
 - **What:** In the mail composer the local model reads your own text (not the quoted message or the signature).
