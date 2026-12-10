@@ -1841,6 +1841,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
         await ResetAddOnStatesAsync().ConfigureAwait(false);
         await ResetIntelligenceDataAsync().ConfigureAwait(false);
+        // Store purchases count without a Wino Account, so the signed-out plan is loaded too.
+        await RefreshPlanAsync().ConfigureAwait(false);
     }
 
     private WinoAddOnItemViewModel CreateAddOnItem(WinoAddOnProductType productType)
