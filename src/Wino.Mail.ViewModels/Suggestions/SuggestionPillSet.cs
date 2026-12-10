@@ -46,7 +46,8 @@ public sealed partial class SuggestionPillSet(
         _pending?.Cancel();
         _pending = null;
 
-        if (string.IsNullOrWhiteSpace(text) || !IsAvailable)
+        // No IsAvailable check here: it stays false until the model has started once, and AnalyzeAsync starts it.
+        if (string.IsNullOrWhiteSpace(text) || localAi is null)
         {
             _ = runOnUiThread(Clear);
             return;
