@@ -68,7 +68,8 @@ public sealed class WinoPurchaseReconciliationService(
                 var confirmed = expectedProduct switch
                 {
                     WinoAddOnProductType.AI_PACK => billing.AiPack?.HasAccess == true,
-                    WinoAddOnProductType.UNLIMITED_ACCOUNTS => billing.IsUnlimitedAccountsEnabled && profile.Account.IsUnlimitedAccountsEnabled,
+                    WinoAddOnProductType.UNLIMITED_ACCOUNTS or WinoAddOnProductType.PLUS => billing.IsUnlimitedAccountsEnabled && profile.Account.IsUnlimitedAccountsEnabled,
+                    WinoAddOnProductType.PRO or WinoAddOnProductType.PLUS_UPGRADE => billing.IsProEnabled && profile.Account.IsProEnabled,
                     _ => true
                 };
                 latest = new(confirmed ? WinoPurchaseRefreshOutcome.Refreshed : WinoPurchaseRefreshOutcome.Pending,

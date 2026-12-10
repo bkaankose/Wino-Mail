@@ -25,6 +25,8 @@ public sealed class IOSMicrosoftStoreService(IConfigurationService configuration
 
     public bool HasAvailableUpdate => false;
     public Task<bool> HasProductAsync(WinoAddOnProductType productType) => Task.FromResult(false);
+    public Task<System.Collections.Generic.IReadOnlyList<Wino.Core.Domain.Models.Accounts.WinoOwnedStoreProduct>> GetOwnedProductsAsync()
+        => Task.FromResult<System.Collections.Generic.IReadOnlyList<Wino.Core.Domain.Models.Accounts.WinoOwnedStoreProduct>>(System.Array.Empty<Wino.Core.Domain.Models.Accounts.WinoOwnedStoreProduct>());
     public Task<StorePurchaseResult> PurchaseAsync(WinoAddOnProductType productType) => Task.FromException<StorePurchaseResult>(new PlatformNotSupportedException("Microsoft Store is not available on iOS."));
     public Task<string?> GetCustomerCollectionsIdAsync(string serviceTicket, string publisherUserId) => Task.FromResult<string?>(null);
     public Task<bool> RefreshAvailabilityAsync() => Task.FromResult(false);

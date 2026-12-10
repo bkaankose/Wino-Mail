@@ -10,6 +10,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Settings;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Translations;
+using Wino.Core.Domain.Messaging.Client.Navigation;
 
 namespace Wino.Mail.ViewModels;
 
@@ -76,6 +77,13 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
     public partial bool IsLocalAiFailed { get; set; }
 
     public bool CanChangeLocalAi => !IsLocalAiUnsupported && !IsLocalAiFailed;
+
+    /// <summary>AI Features is on but the plan has no Wino Pro, so nothing runs.</summary>
+    [ObservableProperty]
+    public partial bool IsLocalAiNotEntitled { get; set; }
+
+    [RelayCommand]
+    private void OpenPlans() => Messenger.Send(new SettingsRootNavigationRequested(WinoPage.WinoAccountManagementPage));
 
     [ObservableProperty]
     public partial List<string> CloseBehaviorModes { get; set; }
@@ -166,6 +174,7 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
     {
         IsLocalAiUnsupported = state == LocalAiState.Unsupported;
         IsLocalAiFailed = state == LocalAiState.RuntimeFailed;
+        IsLocalAiNotEntitled = state == LocalAiState.NotEntitled;
     }
 
     partial void OnSelectedLanguageChanged(AppLanguageModel value)

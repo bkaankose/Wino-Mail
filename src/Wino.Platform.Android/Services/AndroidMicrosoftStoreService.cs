@@ -12,6 +12,8 @@ public sealed class AndroidMicrosoftStoreService(string packageName, IExternalLa
 {
     public bool HasAvailableUpdate => false;
     public Task<bool> HasProductAsync(WinoAddOnProductType productType) => Task.FromResult(false);
+    public Task<System.Collections.Generic.IReadOnlyList<Wino.Core.Domain.Models.Accounts.WinoOwnedStoreProduct>> GetOwnedProductsAsync()
+        => Task.FromResult<System.Collections.Generic.IReadOnlyList<Wino.Core.Domain.Models.Accounts.WinoOwnedStoreProduct>>(System.Array.Empty<Wino.Core.Domain.Models.Accounts.WinoOwnedStoreProduct>());
     public Task<StorePurchaseResult> PurchaseAsync(WinoAddOnProductType productType) => Task.FromException<StorePurchaseResult>(new PlatformNotSupportedException("Microsoft Store is not available on Android."));
     public Task<string?> GetCustomerCollectionsIdAsync(string serviceTicket, string publisherUserId) => Task.FromResult<string?>(null);
     public Task<bool> RefreshAvailabilityAsync() => Task.FromResult(false);

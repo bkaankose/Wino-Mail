@@ -109,6 +109,7 @@ public sealed class WinoAccountProfileService : BaseDatabaseService, IWinoAccoun
         {
             PublishProfileUpdated(result.Account);
             ReportUIChange(new WinoAccountSignedInMessage(result.Account));
+            ReportUIChange(new ProEntitlementChanged());
         }
 
         return result;
@@ -150,7 +151,7 @@ public sealed class WinoAccountProfileService : BaseDatabaseService, IWinoAccoun
         await _sessions.CommitAsync(session, () =>
         {
             if (original is not null && !AreEquivalentProfiles(original, refreshed))
-                PublishProfileUpdated(refreshed);
+                PublishProfileUpdated(refreshed, original);
             return Task.CompletedTask;
         }, cancellationToken).ConfigureAwait(false);
         return WinoAccountOperationResult.Success(refreshed);
@@ -287,7 +288,7 @@ public sealed class WinoAccountProfileService : BaseDatabaseService, IWinoAccoun
                 await Connection.UpdateAsync(stored, typeof(WinoAccount)).ConfigureAwait(false);
                 await _credentialPersistence.DeleteSupersededSecretsAsync(refreshed.Id, previousReference, stored.AccessToken, CancellationToken.None).ConfigureAwait(false);
                 if (current.AvatarRevision != refreshed.AvatarRevision) ClearAvatarCache(refreshed.Id, refreshed.AvatarRevision);
-                PublishProfileUpdated(refreshed);
+                PublishProfileUpdated(refreshed, current);
             }
         }, cancellationToken).ConfigureAwait(false);
 
@@ -369,6 +370,7 @@ public sealed class WinoAccountProfileService : BaseDatabaseService, IWinoAccoun
 
             ReportUIChange(new WinoAccountProfileDeletedMessage(account));
             ReportUIChange(new WinoAccountSignedOutMessage(account));
+            ReportUIChange(new ProEntitlementChanged());
         }
 
         if (canRevokeRemoteToken && account != null && !string.IsNullOrWhiteSpace(account.RefreshToken))
@@ -452,8 +454,13 @@ public sealed class WinoAccountProfileService : BaseDatabaseService, IWinoAccoun
         }
     }
 
-    private void PublishProfileUpdated(WinoAccount account)
-        => ReportUIChange(new WinoAccountProfileUpdatedMessage(account));
+    private void PublishProfileUpdated(WinoAccount account, WinoAccount? previous = null)
+    {
+        ReportUIChange(new WinoAccountProfileUpdatedMessage(account));
+        if (previous is not null &&
+            (previous.IsProEnabled != account.IsProEnabled || previous.IsUnlimitedAccountsEnabled != account.IsUnlimitedAccountsEnabled))
+            ReportUIChange(new ProEntitlementChanged());
+    }
 
     private static string AvatarDirectory(Guid accountId)
         => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Wino", "AccountAvatars", accountId.ToString("N"));
@@ -541,6 +548,7 @@ public sealed class WinoAccountProfileService : BaseDatabaseService, IWinoAccoun
            left.HasAppleLogin == right.HasAppleLogin &&
            left.HasMicrosoftLogin == right.HasMicrosoftLogin &&
            left.IsUnlimitedAccountsEnabled == right.IsUnlimitedAccountsEnabled &&
+           left.IsProEnabled == right.IsProEnabled &&
            left.AcceptedAppPolicyVersion == right.AcceptedAppPolicyVersion;
 
     private static WinoAccount MergeAccountProfile(WinoAccount existingAccount, AuthUserDto profile)
@@ -557,6 +565,7 @@ public sealed class WinoAccountProfileService : BaseDatabaseService, IWinoAccoun
             HasAppleLogin = profile.HasAppleLogin,
             HasMicrosoftLogin = profile.HasMicrosoftLogin,
             IsUnlimitedAccountsEnabled = profile.IsUnlimitedAccountsEnabled,
+            IsProEnabled = profile.IsProEnabled,
             AcceptedAppPolicyVersion = profile.AcceptedAppPolicyVersion,
             AccessToken = existingAccount.AccessToken,
             AccessTokenExpiresAtUtc = existingAccount.AccessTokenExpiresAtUtc,
@@ -579,6 +588,7 @@ public sealed class WinoAccountProfileService : BaseDatabaseService, IWinoAccoun
             HasAppleLogin = result.User.HasAppleLogin,
             HasMicrosoftLogin = result.User.HasMicrosoftLogin,
             IsUnlimitedAccountsEnabled = result.User.IsUnlimitedAccountsEnabled,
+            IsProEnabled = result.User.IsProEnabled,
             AcceptedAppPolicyVersion = result.User.AcceptedAppPolicyVersion,
             AccessToken = result.AccessToken,
             AccessTokenExpiresAtUtc = result.AccessTokenExpiresAtUtc.UtcDateTime,

@@ -60,8 +60,7 @@ public static class ServicesContainerSetup
         services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IMailCategoryClassifier>());
         services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IContentTypeClassifier>());
         services.AddSingleton<ILocalAiRuntimeState, WinoAiRuntimeState>();
-        // Pro feature: the business plan maps this to IWinoBillingService.HasProAsync() when it merges.
-        services.AddSingleton<ILocalAiEntitlement, AllUsersLocalAiEntitlement>();
+        services.AddSingleton<ILocalAiEntitlement, ProLocalAiEntitlement>();
         services.AddSingleton<ILocalAiAvailability, LocalAiAvailability>();
         services.AddSingleton<ILocalAiService, LocalAiService>();
         services.AddSingleton<IContentTypeDetectionService, ContentTypeDetectionService>();

@@ -293,10 +293,10 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             WinoAccountApiJsonContext.Default.ApiEnvelopeStoreCollectionsIdTicketResultDto,
             cancellationToken);
 
-    public Task<ApiEnvelope<StorePurchaseRedeemResultDto>> RedeemStoreUnlimitedAccountsAsync(string storeIdKey, CancellationToken cancellationToken = default)
+    public Task<ApiEnvelope<StorePurchaseRedeemResultDto>> RedeemStorePurchasesAsync(string storeIdKey, CancellationToken cancellationToken = default)
         => SendAuthorizedRequestAsync(
             HttpMethod.Post,
-            "api/v1/store/unlimited-accounts/redeem",
+            "api/v1/store/purchases/redeem",
             new RedeemStorePurchaseRequest(storeIdKey),
             WinoAccountApiJsonContext.Default.RedeemStorePurchaseRequest,
             WinoAccountApiJsonContext.Default.ApiEnvelopeStorePurchaseRedeemResultDto,
@@ -1333,6 +1333,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             HasAppleLogin = result.User.HasAppleLogin,
             HasMicrosoftLogin = result.User.HasMicrosoftLogin,
             IsUnlimitedAccountsEnabled = result.User.IsUnlimitedAccountsEnabled,
+            IsProEnabled = result.User.IsProEnabled,
             AccessToken = result.AccessToken,
             AccessTokenExpiresAtUtc = result.AccessTokenExpiresAtUtc.UtcDateTime,
             RefreshToken = result.RefreshToken,

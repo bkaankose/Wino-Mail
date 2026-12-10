@@ -30,6 +30,9 @@ public class WinoAccount
 
     public bool IsUnlimitedAccountsEnabled { get; set; }
 
+    /// <summary>The Wino Account owns Pro: personally, or through an active Team or Business seat.</summary>
+    public bool IsProEnabled { get; set; }
+
     /// <summary>The highest app privacy policy version the account accepted on any device; null when none.</summary>
     public int? AcceptedAppPolicyVersion { get; set; }
 

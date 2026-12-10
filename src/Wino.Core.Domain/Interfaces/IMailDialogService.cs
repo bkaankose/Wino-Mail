@@ -213,6 +213,19 @@ public interface IMailDialogService : IDialogServiceBase
 
     Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync();
 
+    /// <summary>Asks where to buy <paramref name="productType"/>: the Microsoft Store or Stripe with the Wino Account.</summary>
+    Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
+        => ShowUnlimitedAccountsPurchaseChannelDialogAsync();
+
+    /// <summary>
+    /// The free account limit is reached: offers Plus and Pro. Returns the product the user chose, or null when they
+    /// closed the dialog. Heads without their own dialog offer Plus only.
+    /// </summary>
+    async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
+        => await ShowConfirmationDialogAsync(Translator.DialogMessage_AccountLimitMessage, Translator.DialogMessage_AccountLimitTitle, Translator.WinoPlan_GetPlus).ConfigureAwait(false)
+            ? WinoAddOnProductType.PLUS
+            : null;
+
     /// <summary>
     /// Shows where a link from a message goes before it opens.
     /// </summary>
