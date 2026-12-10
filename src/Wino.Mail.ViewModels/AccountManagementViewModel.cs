@@ -140,10 +140,10 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
     {
         if (IsAccountCreationBlocked)
         {
-            // Nothing is sold on this platform (Android v1): explain the limit without a purchase button.
+            // Nothing is sold on this platform (Android v1): explain the limit and where Plus and Pro are sold, without a purchase button.
             if (!PlatformCapabilities.Purchases)
             {
-                await DialogService.ShowMessageAsync(Translator.DialogMessage_AccountLimitMessage, Translator.DialogMessage_AccountLimitTitle, WinoCustomMessageDialogIcon.Warning);
+                await DialogService.ShowMessageAsync(string.Format(Translator.WinoPlan_AccountLimitMessage_NoPurchase, FREE_ACCOUNT_COUNT), Translator.DialogMessage_AccountLimitTitle, WinoCustomMessageDialogIcon.Warning);
                 return;
             }
 

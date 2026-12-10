@@ -8,8 +8,8 @@ using Wino.Presentation.Android;
 namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 
 /// <summary>
-/// Signed-in add-ons and management (design Wino Account page): the Add-ons group holds Wino Intelligence (its status as
-/// the value; the page opens the Wino Intelligence page), Unlimited Accounts (Unlocked or its usage), the Store redeem row
+/// Signed-in add-ons and management (design Wino Account page): the Plan and add-ons group holds the plan rows (see the
+/// Plan partial), Wino Intelligence (its status as the value; the page opens the Wino Intelligence page), the Store redeem row
 /// where the platform sells through a store (IPlatformCapabilities.MicrosoftStore or AppleAppStore; Android v1 has
 /// neither, so it is absent) and Refresh purchases. The management group holds Backup and restore where the platform
 /// routes it, then Delete Wino Account, which opens the website.
@@ -22,8 +22,8 @@ public sealed partial class WinoAccountManagementPageFragment
     {
         var vm = VM;
         var addOn = vm.AiPackAddOn;
-        var unlimited = vm.UnlimitedAccountsAddOn;
-        var group = new WinoSettingsGroup(Ctx, Translator.Mobile_WinoAccount_AddOns);
+        var group = new WinoSettingsGroup(Ctx, Translator.WinoAccount_Management_AddOnsSectionHeader);
+        AddPlanRows(group);
 
         var intelligence = CommandCard(Translator.WinoAddOn_AI_PACK_Name, null, WinoIconGlyph.None, vm.OpenIntelligencePageCommand);
         void UpdateIntelligence() => intelligence.Value = addOn.IsPurchased
@@ -34,13 +34,6 @@ public sealed partial class WinoAccountManagementPageFragment
         Bind.Bind(vm, nameof(vm.IsAiPackNotActive), s => s.IsAiPackNotActive, _ => UpdateIntelligence());
         UpdateIntelligence();
         group.Add(intelligence);
-
-        var unlimitedValue = Text(string.Empty, WinoTextStyle.Description, maxLines: 1);
-        void UpdateUnlimited() => unlimitedValue.Text = unlimited.IsPurchased ? Translator.WinoAccount_Management_Unlocked : vm.AccountUsageText;
-        Bind.Bind(unlimited, nameof(unlimited.IsPurchased), a => a.IsPurchased, _ => UpdateUnlimited());
-        Bind.Bind(vm, nameof(vm.AccountUsageText), s => s.AccountUsageText, _ => UpdateUnlimited());
-        UpdateUnlimited();
-        group.Add(Card(Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, null, WinoIconGlyph.None, unlimitedValue));
 
         if (SellsAddOns) group.Add(StoreRedeemCard());
         group.Add(ActionCard(Translator.WinoAccount_Management_RefreshPurchases, vm.RefreshPurchasesCommand));

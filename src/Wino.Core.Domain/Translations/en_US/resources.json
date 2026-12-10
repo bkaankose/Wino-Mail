@@ -7008,5 +7008,9 @@
   "WinoPlan_AccountLimit_ProButton": "Get Pro",
   "WinoPlan_LocalAiRequiresPro": "The AI features are part of Wino Pro.",
   "WinoPlan_SeePlans": "See plans",
-  "WinoPlan_Error_RedeemFirst": "Your Wino Plus was bought in a store and isn't part of your Wino Account yet. Redeem it on the Wino Account page first, or buy the Pro upgrade in the same store."
+  "WinoPlan_Error_RedeemFirst": "Your Wino Plus was bought in a store and isn't part of your Wino Account yet. Redeem it on the Wino Account page first, or buy the Pro upgrade in the same store.",
+  "WinoPlan_Title": "Plan",
+  "WinoPlan_NotOwned": "Not owned",
+  "WinoPlan_SoldOnWebsiteAndDesktop": "Wino Plus and Wino Pro are sold on the Wino Mail website and in Wino Mail for Windows and Mac. Sign in here with the same Wino Account to use them.",
+  "WinoPlan_AccountLimitMessage_NoPurchase": "You have reached the free limit of {0} mail accounts. To add more, you need Wino Plus or Wino Pro. Buy them on the Wino Mail website or in Wino Mail for Windows and Mac, then sign in here with the same Wino Account."
 }
