@@ -5,6 +5,7 @@
     xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
+    xmlns:local="using:Wino.Mail.WinUI.Controls.Suggestions"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     AutomationProperties.Name="{x:Bind domain:Translator.SmartSuggestion_StripName, Mode=OneTime}"
     IsTabStop="False"
@@ -15,14 +16,13 @@
 
     <!--
         What the local model found in the input next to this strip. It sits on the page, outside the input: the
-        proposed change in words, Apply and Dismiss while it is only proposed, Undo once it is applied.
+        proposed change in words, then Apply and Dismiss while it is only proposed, Undo once it is applied, right after
+        the words.
     -->
     <Grid ColumnSpacing="8">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
         <coreControls:WinoFontIcon
@@ -31,46 +31,44 @@
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
             Icon="Sparkle" />
 
-        <TextBlock
-            x:Name="MessageText"
-            Grid.Column="1"
-            VerticalAlignment="Center"
-            AutomationProperties.AutomationId="SuggestionStripMessage"
-            AutomationProperties.LiveSetting="Polite"
-            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Style="{StaticResource CaptionTextBlockStyle}"
-            Text="{x:Bind Source.Message, Mode=OneWay}"
-            TextWrapping="Wrap" />
+        <local:SuggestionStripPanel Grid.Column="1" Spacing="8">
+            <TextBlock
+                x:Name="MessageText"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="SuggestionStripMessage"
+                AutomationProperties.LiveSetting="Polite"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind Source.Message, Mode=OneWay}"
+                TextWrapping="Wrap" />
 
-        <Button
-            Grid.Column="2"
-            Padding="8,2"
-            VerticalAlignment="Center"
-            AutomationProperties.AutomationId="SuggestionStripApply"
-            Command="{x:Bind Source.ApplyCommand, Mode=OneWay}"
-            Content="{x:Bind domain:Translator.Buttons_Apply, Mode=OneTime}"
-            Visibility="{x:Bind Source.IsProposed, Mode=OneWay, FallbackValue=Collapsed}" />
+            <Button
+                Padding="8,2"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="SuggestionStripApply"
+                Command="{x:Bind Source.ApplyCommand, Mode=OneWay}"
+                Content="{x:Bind domain:Translator.Buttons_Apply, Mode=OneTime}"
+                Visibility="{x:Bind Source.IsProposed, Mode=OneWay, FallbackValue=Collapsed}" />
 
-        <Button
-            Grid.Column="2"
-            Padding="8,2"
-            VerticalAlignment="Center"
-            AutomationProperties.AutomationId="SuggestionStripUndo"
-            Command="{x:Bind Source.UndoCommand, Mode=OneWay}"
-            Content="{x:Bind domain:Translator.UndoActions_Button, Mode=OneTime}"
-            Visibility="{x:Bind Source.IsApplied, Mode=OneWay, FallbackValue=Collapsed}" />
+            <Button
+                Padding="8,2"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="SuggestionStripUndo"
+                Command="{x:Bind Source.UndoCommand, Mode=OneWay}"
+                Content="{x:Bind domain:Translator.UndoActions_Button, Mode=OneTime}"
+                Visibility="{x:Bind Source.IsApplied, Mode=OneWay, FallbackValue=Collapsed}" />
 
-        <Button
-            Grid.Column="3"
-            Padding="6"
-            VerticalAlignment="Center"
-            AutomationProperties.AutomationId="SuggestionStripDismiss"
-            AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Dismiss, Mode=OneTime}"
-            Command="{x:Bind Source.DismissCommand, Mode=OneWay}"
-            Style="{StaticResource TransparentActionButtonStyle}"
-            ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Dismiss, Mode=OneTime}"
-            Visibility="{x:Bind Source.IsProposed, Mode=OneWay, FallbackValue=Collapsed}">
-            <coreControls:WinoFontIcon FontSize="12" Icon="Dismiss" />
-        </Button>
+            <Button
+                Padding="6"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="SuggestionStripDismiss"
+                AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Dismiss, Mode=OneTime}"
+                Command="{x:Bind Source.DismissCommand, Mode=OneWay}"
+                Style="{StaticResource TransparentActionButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Dismiss, Mode=OneTime}"
+                Visibility="{x:Bind Source.IsProposed, Mode=OneWay, FallbackValue=Collapsed}">
+                <coreControls:WinoFontIcon FontSize="12" Icon="Dismiss" />
+            </Button>
+        </local:SuggestionStripPanel>
     </Grid>
 </UserControl>

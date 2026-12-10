@@ -1587,6 +1587,7 @@
   "ReaderSuggestion_Dismiss": "Hide suggestions for this message",
   "DraftCheck_MissingAttachmentTitle": "No attachment",
   "DraftCheck_MissingAttachmentDetail": "The message mentions an attachment, but nothing is attached.",
+  "DraftCheck_MissingAttachmentQuoteFormat": "You wrote “{0}” but nothing is attached.",
   "DraftCheckDialog_AttachFiles": "Attach files",
   "ComposeCommitment_Title": "Message sent",
   "ComposeCommitment_Message": "You said you would do something by then.",

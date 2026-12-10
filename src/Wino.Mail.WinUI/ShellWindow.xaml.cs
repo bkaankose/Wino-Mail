@@ -401,6 +401,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             _ = StartCalendarReminderServerAsync();
         }
 
+        if (ShellInfoBar.IsOpen && IsKeptUntilClosed(_shownInfoBarMessage) && _shownInfoBarMessage is { } kept)
+            CloseInfoBarMessage(kept.CloseKey);
+
         _isBackButtonVisibilityReady = true;
         ApplyTitleBarSearchHost();
         ApplyShellSynchronizationProvider();
@@ -1368,6 +1371,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             ShellInfoBar.IsOpen = false;
     }
 
+    /// <summary>A message with a close key stays until its owner closes it (next navigation or send) or the user does.</summary>
+    private static bool IsKeptUntilClosed(InfoBarMessageRequested? message) => !string.IsNullOrEmpty(message?.CloseKey);
+
     private void ShellInfoBar_Closed(InfoBar sender, InfoBarClosedEventArgs args)
     {
         if (!_isAppLocked && _pendingInfoBarMessages.TryDequeue(out var message))
@@ -1379,16 +1385,33 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         DispatcherQueue.TryEnqueue(() =>
         {
             // Messages can name accounts, folders or senders, so they wait for the unlock.
-            if (ShellInfoBar.IsOpen || _isAppLocked)
+            if (_isAppLocked)
             {
                 _pendingInfoBarMessages.Enqueue(message);
                 return;
             }
 
+            if (ShellInfoBar.IsOpen)
+            {
+                _pendingInfoBarMessages.Enqueue(message);
+
+                // A kept offer must not hold back every later message: it steps aside and comes back after them.
+                if (IsKeptUntilClosed(_shownInfoBarMessage) && _shownInfoBarMessage is { } kept)
+                {
+                    _pendingInfoBarMessages.Enqueue(kept);
+                    ShellInfoBar.IsOpen = false;
+                }
+
+                return;
+            }
+
+            var isKept = IsKeptUntilClosed(message);
+            ShellInfoBar.IsClosable = isKept;
+
             if (string.IsNullOrEmpty(message.ActionButtonTitle) || message.Action == null)
             {
                 ShellInfoBar.ActionButton = null;
-                ShellInfoBar.DismissInterval = InfoBarDismissSeconds;
+                ShellInfoBar.DismissInterval = isKept ? 0 : InfoBarDismissSeconds;
             }
             else
             {
@@ -1407,7 +1430,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
                 ShellInfoBar.ActionButton = actionButton;
 
                 // A bar with a button stays long enough to reach the button, as on iOS.
-                ShellInfoBar.DismissInterval = InfoBarWithActionDismissSeconds;
+                ShellInfoBar.DismissInterval = isKept ? 0 : InfoBarWithActionDismissSeconds;
             }
 
             AutomationProperties.SetName(ShellInfoBar, string.IsNullOrEmpty(message.Title) ? message.Message : message.Title);

@@ -10,11 +10,13 @@ using WinRT;
 namespace Wino.Mail.WinUI.Dialogs;
 
 /// <summary>One row of the checks dialog with its position, so a button can say which problem it acts on.</summary>
-internal sealed partial class DraftCheckIssueRow(int index, DraftCheckIssueItem item)
+internal sealed partial class DraftCheckIssueRow(int index, DraftCheckIssueItem item, Style actionStyle)
 {
     public int Index { get; } = index;
 
     public DraftCheckIssueItem Item { get; } = item;
+
+    public Style ActionStyle { get; } = actionStyle;
 }
 
 /// <summary>
@@ -29,9 +31,18 @@ public sealed partial class DraftCheckDialog : ContentDialog
 
     public DraftCheckDialog(IReadOnlyList<DraftCheckIssueItem> issues)
     {
-        Rows = issues.Select((issue, index) => new DraftCheckIssueRow(index, issue)).ToList();
+        // One accent button in the dialog: the first row's main action. The others keep the default look.
+        var resources = Application.Current.Resources;
+        var accent = (Style)resources["AccentButtonStyle"];
+        var standard = (Style)resources["DefaultButtonStyle"];
+        var accentIndex = issues.ToList().FindIndex(static issue => issue.CanAttach || issue.CanFix);
+
+        Rows = issues.Select((issue, index) => new DraftCheckIssueRow(index, issue, index == accentIndex ? accent : standard)).ToList();
 
         InitializeComponent();
+
+        if (accentIndex >= 0)
+            DefaultButton = ContentDialogButton.None;
 
         MessageText.Text = issues.Count == 1
             ? Translator.DraftCheckDialog_MessageOne

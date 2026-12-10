@@ -17,6 +17,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using Serilog;
 using Wino.Core.Domain;
@@ -513,6 +514,53 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     {
         if ((sender as FrameworkElement)?.DataContext is Wino.Mail.ViewModels.Suggestions.ReaderSuggestion suggestion)
             ViewModel.InvokeReaderSuggestionCommand.Execute(suggestion);
+    }
+
+    // The row sits above the message, so hiding it at once would jump the body up; it folds away instead.
+    private void ReaderSuggestionsDismiss_Click(object sender, RoutedEventArgs e)
+    {
+        var bar = ReaderSuggestionsBar;
+        var shown = ViewModel.ReaderSuggestions.FirstOrDefault();
+
+        if (bar is null || shown is null || bar.ActualHeight <= 0 || !new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
+        {
+            ViewModel.DismissReaderSuggestionsCommand.Execute(null);
+            return;
+        }
+
+        bar.IsHitTestVisible = false;
+
+        var height = new DoubleAnimation
+        {
+            From = bar.ActualHeight,
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(200),
+            EnableDependentAnimation = true,
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(height, bar);
+        Storyboard.SetTargetProperty(height, nameof(FrameworkElement.Height));
+
+        var opacity = new DoubleAnimation { To = 0, Duration = TimeSpan.FromMilliseconds(120) };
+        Storyboard.SetTarget(opacity, bar);
+        Storyboard.SetTargetProperty(opacity, nameof(UIElement.Opacity));
+
+        var storyboard = new Storyboard();
+        storyboard.Children.Add(height);
+        storyboard.Children.Add(opacity);
+        storyboard.Completed += (_, _) =>
+        {
+            // Another message may have replaced the row meanwhile; its suggestions are not the ones dismissed.
+            if (ReferenceEquals(ViewModel.ReaderSuggestions.FirstOrDefault(), shown))
+            {
+                ViewModel.DismissReaderSuggestionsCommand.Execute(null);
+                return;
+            }
+
+            storyboard.Stop();
+            bar.IsHitTestVisible = true;
+        };
+        storyboard.Begin();
     }
 
     public Visibility GetPrivacyIconVisibility(PrivacyButtonState state, PrivacyButtonState visibleState)

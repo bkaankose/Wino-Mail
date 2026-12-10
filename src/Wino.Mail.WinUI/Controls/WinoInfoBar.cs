@@ -60,8 +60,12 @@ public partial class WinoInfoBar : InfoBar
     {
         if (sender is WinoInfoBar control)
         {
-            // Message shown.
-            if (!control.IsOpen) return;
+            if (!control.IsOpen)
+            {
+                _dispatcherTimer.Stop();
+                _dispatcherTimer.Tick -= TimerTick;
+                return;
+            }
 
             Opacity = 1;
 
@@ -69,11 +73,14 @@ public partial class WinoInfoBar : InfoBar
                 InfoBarLiveAutomationPeer.AnnounceOpened(this);
 
             _dispatcherTimer.Stop();
-
             _dispatcherTimer.Tick -= TimerTick;
-            _dispatcherTimer.Tick += TimerTick;
 
-            _dispatcherTimer.Start();
+            // A zero interval keeps the bar until its owner or the user closes it.
+            if (DismissInterval > 0)
+            {
+                _dispatcherTimer.Tick += TimerTick;
+                _dispatcherTimer.Start();
+            }
 
             // Slide from right.
             if (AnimationType == InfoBarAnimationType.SlideFromRightToLeft)
