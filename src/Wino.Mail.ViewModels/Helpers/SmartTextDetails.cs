@@ -87,7 +87,6 @@ public static class SmartTextDetails
         TextAnalysis analysis,
         TaskCapabilities capabilities,
         AnalysisContext context,
-        AnalyzerProfile profile,
         bool includeDue,
         out QuickAddTaskFields fields)
     {
@@ -106,7 +105,7 @@ public static class SmartTextDetails
             // Without a written date the day comes from the recurrence ("every Monday at 7pm"), so its words are the source too.
             var day = parts.Date ?? (fields.Recurrence is not null ? parts.Recurrence : null);
             var used = new[] { day, parts.Time }.OfType<TextEntity>().OrderBy(static entity => entity.Start).ToList();
-            items.Add(Item(SuggestionField.When, Translator.ToDoPage_DueDate, due, SourceOf(text, used), used, profile));
+            items.Add(Item(SuggestionField.When, Translator.ToDoPage_DueDate, due, SourceOf(text, used), used));
         }
 
         if (fields.Recurrence is not null && parts.Recurrence is { } recurrence)
@@ -116,18 +115,17 @@ public static class SmartTextDetails
                 Translator.ToDoPage_Repeat,
                 TaskRecurrenceRule.Describe(fields.Recurrence, culture),
                 recurrence.Text,
-                [recurrence],
-                profile));
+                [recurrence]));
         }
 
         if (fields.IsImportant && parts.Priority is { } priority)
-            items.Add(Item(SuggestionField.Priority, Translator.SmartSuggestion_Priority, Translator.ToDoPage_Important, priority.Text, [priority], profile));
+            items.Add(Item(SuggestionField.Priority, Translator.SmartSuggestion_Priority, Translator.ToDoPage_Important, priority.Text, [priority]));
 
         if (items.Count == 0)
             return null;
 
         if (!string.Equals(fields.Title, (text ?? string.Empty).Trim(), StringComparison.Ordinal))
-            items.Add(new SuggestionItem(SuggestionField.Title, Translator.SmartSuggestion_Title, fields.Title, string.Empty, 1f, string.Empty));
+            items.Add(new SuggestionItem(SuggestionField.Title, Translator.SmartSuggestion_Title, fields.Title, string.Empty, 1f));
 
         return items;
     }
@@ -277,14 +275,13 @@ public static class SmartTextDetails
         }
     }
 
-    private static SuggestionItem Item(SuggestionField field, string label, string value, string source, List<TextEntity> entities, AnalyzerProfile profile)
+    private static SuggestionItem Item(SuggestionField field, string label, string value, string source, List<TextEntity> entities)
         => new(
             field,
             label,
             value,
             source,
-            entities.Count == 0 ? 1f : entities.Min(static entity => entity.Confidence),
-            SuggestionMuteStore.CreateKey(profile, field, source));
+            entities.Count == 0 ? 1f : entities.Min(static entity => entity.Confidence));
 
     /// <summary>The typed words a detail came from: one span when they sit close together ("8 PM tomorrow"), else each joined.</summary>
     public static string SourceOf(string text, List<TextEntity> entities)

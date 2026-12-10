@@ -31,7 +31,7 @@ public sealed record ReaderSuggestion(
 public static class ReaderSuggestionBuilder
 {
     /// <summary>A reader action creates something, so it takes only details the model is sure of.</summary>
-    public const float MinimumConfidence = SmartSuggestionSource.SureConfidence;
+    public const float MinimumConfidence = SuggestionConfidence.SureConfidence;
 
     /// <summary>A wrong code is worse than none.</summary>
     public const float MinimumCodeConfidence = 0.9f;

@@ -309,12 +309,8 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
                                              WinoRequestCoordinator requestCoordinator,
                                              IAttachmentFileService attachmentFileService = null,
                                              IRecipientSuggestionService recipientSuggestionService = null,
-                                             ICalendarCapabilityService calendarCapabilityService = null,
-                                             Wino.Services.Interfaces.ILocalAiService localAi = null,
-                                             Suggestions.SmartSuggestionOptions suggestionOptions = null) : base(messenger)
+                                             ICalendarCapabilityService calendarCapabilityService = null) : base(messenger)
     {
-        LocalAi = localAi;
-        TitleSuggestions = new Suggestions.SmartSuggestionSource(localAi, suggestionOptions, Wino.AI.AnalyzerProfile.QuickAdd, ProposeTitleDetailsAsync, ExecuteUIThread);
         _accountService = accountService;
         _calendarService = calendarService;
         _navigationService = navigationService;
@@ -418,7 +414,6 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
     {
         base.OnNavigatedTo(mode, parameters);
 
-        await ExecuteUIThread(DisarmTitleDetails);
         await LoadAvailableCalendarsAsync();
 
         var args = parameters as CalendarEventComposeNavigationArgs;
@@ -427,7 +422,6 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
         if (args?.EditCalendarItemId is Guid editCalendarItemId)
         {
             await LoadEditTargetAsync(editCalendarItemId);
-            await ExecuteUIThread(ArmTitleDetails);
             return;
         }
 
@@ -444,7 +438,6 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
 
         ApplyNavigationArgs(args);
         UpdateRecurrenceSummary();
-        await ExecuteUIThread(ArmTitleDetails);
     }
 
     private async Task LoadEditTargetAsync(Guid calendarItemId)
@@ -833,7 +826,6 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
             _lastEffectiveStart = GetEffectiveStartDateTime();
         }
 
-        NoteComposeTimesEdited();
         OnPropertyChanged(nameof(DateRangeErrorText));
         UpdateDateState();
     }
@@ -841,7 +833,6 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
     partial void OnStartDateChanged(DateTimeOffset value)
     {
         OnPropertyChanged(nameof(StartDateValue));
-        NoteComposeTimesEdited();
 
         if (IsWeeklyCustomRecurrence && WeekdayOptions.All(option => !option.IsSelected))
         {
@@ -855,7 +846,6 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
 
     partial void OnStartTimeChanged(TimeSpan value)
     {
-        NoteComposeTimesEdited();
         MoveEndWithStart();
         UpdateDateState();
     }
@@ -863,22 +853,15 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
     partial void OnEndDateChanged(DateTimeOffset value)
     {
         OnPropertyChanged(nameof(EndDateValue));
-        NoteComposeTimesEdited();
         UpdateDateState();
     }
 
-    partial void OnEndTimeChanged(TimeSpan value)
-    {
-        NoteComposeTimesEdited();
-        UpdateDateState();
-    }
+    partial void OnEndTimeChanged(TimeSpan value) => UpdateDateState();
 
     partial void OnSelectedTimeZoneOptionChanged(CalendarComposeTimeZoneOption value) => UpdateDateState();
 
     partial void OnSelectedRepeatOptionChanged(CalendarComposeRepeatOption oldValue, CalendarComposeRepeatOption newValue)
     {
-        NoteComposeRepeatEdited();
-
         // Custom starts from what the user already picked, so switching to it never loses the rule.
         if (!_isApplyingRecurrence &&
             newValue?.Kind == CalendarComposeRepeatKind.Custom &&
@@ -1390,8 +1373,6 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
             isImportedEvent: args?.RequireCalendarPickerWhenUnresolved == true);
     }
 
-    private void TurnOffRepeat() => ApplyImportedRecurrence(null);
-
     private void ApplyImportedRecurrence(CalendarEventRecurrenceDraft recurrence)
     {
         _isApplyingRecurrence = true;
@@ -1728,7 +1709,7 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
         {
             CalendarId = SelectedCalendar?.Id ?? Guid.Empty,
             AccountId = SelectedCalendar?.Account.Id ?? Guid.Empty,
-            Title = GetComposeTitle(),
+            Title = Title.Trim(),
             Location = Location?.Trim() ?? string.Empty,
             HtmlNotes = htmlNotes,
             StartDate = effectiveStart,

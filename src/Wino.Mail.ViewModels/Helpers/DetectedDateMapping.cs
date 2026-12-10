@@ -21,7 +21,7 @@ public static class DetectedDateMapping
     /// </summary>
     public static MailDetectedDate? ToMailDate(int index, string text, EntityValue? value, float confidence, EntityValue? neighbour, DateTime referenceLocal)
     {
-        if (confidence < SmartSuggestionSource.MinimumConfidence)
+        if (confidence < SuggestionConfidence.MinimumConfidence)
             return null;
 
         var referenceDay = DateOnly.FromDateTime(referenceLocal);

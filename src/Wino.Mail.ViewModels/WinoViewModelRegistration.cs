@@ -46,8 +46,6 @@ public static class WinoViewModelRegistration
 
         // Every mode pane shows the same expansion for an account group.
         services.AddSingleton<AccountGroupExpansionStore>();
-        services.AddSingleton<Suggestions.SuggestionMuteStore>();
-        services.AddSingleton<Suggestions.SmartSuggestionOptions>();
         services.AddSingleton<AccountTreeExpansionStore>();
 
         // Mode providers remain application services so background synchronization can keep

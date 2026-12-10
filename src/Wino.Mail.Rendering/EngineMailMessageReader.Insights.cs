@@ -31,11 +31,6 @@ public sealed partial class EngineMailMessageReader
     /// </summary>
     public event EventHandler<MailReaderInsights>? InsightsChanged;
 
-    /// <summary>
-    /// The page shows suggestions built from the local model's answer, so the text is analysed also when the user
-    /// turned off date underlines. Applies from the next load.
-    /// </summary>
-    public bool AnalyzeForSuggestions { get; set; }
 
     private InsightKinds ToInsightKinds(MailRenderingOptions? options)
     {
@@ -46,7 +41,7 @@ public sealed partial class EngineMailMessageReader
 
         _showDates = options?.FindDates == true;
 
-        if (_presentation.TextAnalyzer is not null && (_showDates || AnalyzeForSuggestions))
+        if (_presentation.TextAnalyzer is not null && _showDates)
             kinds |= InsightKinds.Dates;
 
         return kinds;
@@ -211,7 +206,7 @@ public sealed partial class EngineMailMessageReader
 
     /// <summary>
     /// The engine's analyser for one reader. It keeps the model's last whole answer, which the engine reduces to dates,
-    /// so the reader's suggestions need no second model run.
+    /// so a page that builds on the answer needs no second model run.
     /// </summary>
     private sealed class CapturingTextAnalyzer(ILocalAiService localAi) : ITextAnalyzer
     {

@@ -26,7 +26,6 @@ using Wino.Core.Requests;
 using Wino.Core.Requests.Tasks;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Helpers;
-using Wino.Mail.ViewModels.Suggestions;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Mail.ViewModels.Common.Data;
@@ -239,9 +238,6 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
             if (_selectedAccountId != value.MailAccountId)
                 _ = ChangeSelectedAccountAsync(value.MailAccountId, selectDefaultList: false);
         }
-
-        // Another list stores other fields (Google Tasks keeps no time), so the suggestion is built again.
-        QuickAddSuggestions.ValueChanged();
 
         OnPropertyChanged(nameof(CanCreateTask));
         OnPropertyChanged(nameof(IsQuickAddVisible));
@@ -543,12 +539,8 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         IMailShellClient mailShell = null,
         Links.ConnectedItemsCoordinator connectedItems = null,
         FlaggedMail.FlaggedMailListViewModel flaggedMail = null,
-        ITaskTransferService taskTransferService = null,
-        ILocalAiService localAi = null,
-        SmartSuggestionOptions suggestionOptions = null) : base(messenger)
+        ITaskTransferService taskTransferService = null) : base(messenger)
     {
-        LocalAi = localAi;
-        QuickAddSuggestions = new SmartSuggestionSource(localAi, suggestionOptions, Wino.AI.AnalyzerProfile.QuickAdd, ProposeQuickAddAsync, ExecuteUIThread);
         _connectedItems = connectedItems;
         _taskTransferService = taskTransferService;
         FlaggedMail = flaggedMail;
@@ -1561,49 +1553,6 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         }).ConfigureAwait(false);
     }
 
-    /// <summary>Wino's local models for the quick add box; null where the head composes none.</summary>
-    public ILocalAiService LocalAi { get; }
-
-    /// <summary>
-    /// What the local model found in the quick add text, for the page to show next to the box. The details reach the
-    /// new task only while this is applied: filled in automatically, or accepted by the user.
-    /// </summary>
-    public SmartSuggestionSource QuickAddSuggestions { get; }
-
-    partial void OnComposerTextChanged(string value) => QuickAddSuggestions.TextChanged(value);
-
-    partial void OnComposerDueDateChanged(DateTime? value) => QuickAddSuggestions.ValueChanged();
-
-    /// <summary>The quick add details the user let stand, for the text they were read from.</summary>
-    private QuickAddAppliedDetails _quickAddApplied;
-
-    private async ValueTask<SmartSuggestionProposal> ProposeQuickAddAsync(string text, Wino.AI.TextAnalysis analysis)
-    {
-        // The list is only a preview here: "ask each time" is answered at add, and the task takes that list's fields.
-        if (analysis.Entities.Count == 0 || LocalAi is null || (SelectedList ?? GetWritableDestinationList()) is not { } destination)
-            return null;
-
-        var capabilities = await _taskService.GetTaskCapabilitiesAsync(destination.Id).ConfigureAwait(false);
-        var context = LocalAi.CreateContext();
-        var items = SmartTextDetails.BuildTaskItems(
-            text, analysis, capabilities, context, Wino.AI.AnalyzerProfile.QuickAdd, includeDue: ComposerDueDate is null, out var fields);
-
-        if (items is null)
-            return null;
-
-        // The page has no fields to fill: the accepted details wait for the add, and the line shows them.
-        return SmartSuggestionProposal.Create(items, accepted =>
-        {
-            var applied = new QuickAddAppliedDetails(text, fields, accepted.ToHashSet());
-            _quickAddApplied = applied;
-            return () =>
-            {
-                if (ReferenceEquals(_quickAddApplied, applied))
-                    _quickAddApplied = null;
-            };
-        });
-    }
-
     [RelayCommand(CanExecute = nameof(CanCreateTask))]
     private async Task AddTaskAsync()
     {
@@ -1617,15 +1566,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         if (destination is null)
             return;
 
-        var composerText = ComposerText;
-        var title = string.IsNullOrWhiteSpace(composerText) ? Translator.ToDoPage_NewTask : composerText.Trim();
-
-        await QuickAddSuggestions.FlushAsync(composerText).ConfigureAwait(false);
-
-        // Recognized details apply only to the text they were found in, and only the fields the list's provider stores.
-        var fields = await ReadQuickAddFieldsAsync(composerText, destination).ConfigureAwait(false);
-        if (fields is not null && !string.IsNullOrWhiteSpace(fields.Title))
-            title = fields.Title;
+        var title = string.IsNullOrWhiteSpace(ComposerText) ? Translator.ToDoPage_NewTask : ComposerText.Trim();
 
         // A due date is not a My Day membership. Only the My Day surface itself pulls the
         // new task into today.
@@ -1635,24 +1576,15 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
             TaskListId = destination.Id,
             SourceKind = destination.SourceKind,
             Title = title,
-            DueDate = ComposerDueDate ?? fields?.DueDate ?? (SelectedList is null && SelectedView == TaskViewKind.Planned ? DateTime.Now.Date : null),
+            DueDate = ComposerDueDate ?? (SelectedList is null && SelectedView == TaskViewKind.Planned ? DateTime.Now.Date : null),
             IsImportant = SelectedList is null && SelectedView == TaskViewKind.Important,
             MyDayDateUtc = IsMyDaySelected ? MyDayCalendar.Today() : null
         };
-
-        if (fields?.IsImportant == true)
-            TaskFields.SetPriority(task, TaskPriority.High);
-
-        if (fields?.Recurrence is { } recurrence && task.DueDate is not null)
-            task.Recurrence = recurrence;
-
-        task.ReminderAtUtc = ComposerDueDate is null && fields?.DueTime is { } dueTime && task.DueDate is DateTime dueDate
-            ? dueDate.Date.Add(dueTime.ToTimeSpan()).ToUniversalTime()
-            : TaskFields.GetDefaultReminderUtc(
-                task.DueDate,
-                _preferencesService?.AreTaskRemindersEnabled == true,
-                _preferencesService?.TaskReminderTiming ?? TaskReminderTiming.AtDueTime,
-                DateTime.UtcNow);
+        task.ReminderAtUtc = TaskFields.GetDefaultReminderUtc(
+            task.DueDate,
+            _preferencesService?.AreTaskRemindersEnabled == true,
+            _preferencesService?.TaskReminderTiming ?? TaskReminderTiming.AtDueTime,
+            DateTime.UtcNow);
 
         if (!await QueueMutationAsync(new TaskActionRequest(
             task.MailAccountId,
@@ -1667,40 +1599,10 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
         await ExecuteUIThread(() =>
         {
-            if (fields is not null)
-            {
-                var details = QuickAddSuggestions.DescribeApplied();
-                QuickAddSuggestions.Announce(string.IsNullOrEmpty(details)
-                    ? Translator.SmartSuggestion_TaskAdded
-                    : string.Format(System.Globalization.CultureInfo.CurrentCulture, Translator.SmartSuggestion_TaskAddedFormat, details));
-            }
-
-            QuickAddSuggestions.Reset();
-            _quickAddApplied = null;
             ComposerText = string.Empty;
             ComposerDueDate = null;
         }).ConfigureAwait(false);
     }
-
-    /// <summary>
-    /// The accepted details of the text being added, limited to the destination's fields: the preview may have used
-    /// another list ("ask each time"), so the fields are read again for the list that receives the task.
-    /// </summary>
-    private async Task<QuickAddTaskFields> ReadQuickAddFieldsAsync(string composerText, AccountTaskList destination)
-    {
-        if (_quickAddApplied is not { } applied || !QuickAddSuggestions.IsApplied ||
-            !string.Equals(applied.Text, composerText, StringComparison.Ordinal) ||
-            QuickAddSuggestions.Analysis is not { } analysis)
-        {
-            return null;
-        }
-
-        var capabilities = await _taskService.GetTaskCapabilitiesAsync(destination.Id).ConfigureAwait(false);
-        var rawTitle = string.IsNullOrWhiteSpace(composerText) ? Translator.ToDoPage_NewTask : composerText.Trim();
-        return SmartTextDetails.ReadTaskFields(composerText, analysis, capabilities, DateTime.Now).Limit(applied.Accepted, rawTitle);
-    }
-
-    private sealed record QuickAddAppliedDetails(string Text, QuickAddTaskFields Fields, HashSet<SuggestionField> Accepted);
 
     [RelayCommand]
     private async Task ToggleTaskAsync(TaskItemViewModel item)

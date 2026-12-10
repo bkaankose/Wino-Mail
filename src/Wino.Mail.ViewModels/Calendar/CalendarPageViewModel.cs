@@ -21,7 +21,6 @@ using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Services;
-using Wino.Mail.ViewModels.Suggestions;
 using Wino.Mail.ViewModels.Requests;
 using Wino.Core.Domain.Messaging.Client.Calendar;
 using Wino.Core.Domain.Messaging.Client.Shell;
@@ -143,8 +142,6 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
 
         // The selection ends when the quick event is saved, handed to the composer or dismissed, so the
         // next one starts empty.
-        ForgetQuickEventDetails();
-        QuickEventSuggestions.Reset();
         SelectedQuickEventEndDate = null;
         EventName = string.Empty;
         Location = string.Empty;
@@ -165,7 +162,6 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         if (end <= start)
             throw new ArgumentOutOfRangeException(nameof(end));
 
-        ForgetQuickEventDetails();
         SelectedQuickEventDate = start;
 
         if (isAllDay)
@@ -179,8 +175,6 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
             SelectQuickEventTimeRange(start.TimeOfDay, end.TimeOfDay);
             SelectedQuickEventEndDate = end.Date;
         }
-
-        CaptureQuickEventBaseline();
     }
 
     public bool CanSaveQuickEvent
@@ -346,13 +340,8 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         Links.ConnectedItemsCoordinator connectedItems = null,
         CalendarDueTasksViewModel dueTasks = null,
         Printing.CalendarPrintService calendarPrintService = null,
-        IHtmlPrintPresenter htmlPrintPresenter = null,
-        ILocalAiService localAi = null,
-        SmartSuggestionOptions suggestionOptions = null) : base(messenger)
+        IHtmlPrintPresenter htmlPrintPresenter = null) : base(messenger)
     {
-        LocalAi = localAi;
-        QuickEventSuggestions = new SmartSuggestionSource(localAi, suggestionOptions, Wino.AI.AnalyzerProfile.QuickAdd, ProposeQuickEventAsync, ExecuteUIThread);
-        QuickEventTimeSuggestions = new SmartSuggestionSource(localAi, suggestionOptions, Wino.AI.AnalyzerProfile.QuickAdd, ProposeQuickEventTimeAsync, ExecuteUIThread);
         _connectedItems = connectedItems;
         _calendarPrintService = calendarPrintService;
         _htmlPrintPresenter = htmlPrintPresenter;
@@ -661,15 +650,13 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
             return;
         }
 
-        await QuickEventSuggestions.FlushAsync(EventName);
-
         var startDate = IsAllDay ? SelectedQuickEventDate.Value.Date : QuickEventStartTime;
         var endDate = IsAllDay ? GetQuickEventAllDayEnd() : QuickEventEndTime;
         var composeResult = new CalendarEventComposeResult
         {
             CalendarId = SelectedQuickEventAccountCalendar.Id,
             AccountId = SelectedQuickEventAccountCalendar.Account.Id,
-            Title = GetQuickEventTitle(),
+            Title = EventName,
             Location = Location ?? string.Empty,
             HtmlNotes = string.Empty,
             StartDate = startDate,
@@ -737,7 +724,7 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         {
             HasPendingInput = true,
             SelectedCalendarId = SelectedQuickEventAccountCalendar?.Id,
-            Title = GetQuickEventTitle(),
+            Title = EventName ?? string.Empty,
             Location = Location ?? string.Empty,
             IsAllDay = IsAllDay,
             StartDate = startDate,
@@ -2014,7 +2001,6 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
 
     partial void OnIsAllDayChanged(bool value)
     {
-        NoteQuickEventTimesEdited();
         if (value)
         {
             if (SelectedQuickEventDate is DateTime start &&
@@ -2039,7 +2025,6 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
 
     partial void OnSelectedStartTimeStringChanged(string oldValue, string newValue)
     {
-        NoteQuickEventTimesEdited();
         var parsedTime = CurrentSettings.GetTimeSpan(newValue);
 
         if (parsedTime == null)
@@ -2054,7 +2039,6 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
 
     partial void OnSelectedEndTimeStringChanged(string oldValue, string newValue)
     {
-        NoteQuickEventTimesEdited();
         var parsedTime = CurrentSettings.GetTimeSpan(newValue);
 
         if (parsedTime == null)

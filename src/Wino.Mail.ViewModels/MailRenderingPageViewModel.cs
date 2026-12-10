@@ -319,12 +319,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IMailProviderRegistry providerRegistry = null,
         IContextMenuItemService contextMenuItemService = null,
         IMailAttachmentIndexService attachmentIndex = null,
-        MailAttachmentActions attachmentActions = null,
-        ILocalAiService localAi = null,
-        Suggestions.SmartSuggestionOptions suggestionOptions = null) : base(messenger)
+        MailAttachmentActions attachmentActions = null) : base(messenger)
     {
-        _localAi = localAi;
-        _suggestionOptions = suggestionOptions;
         _attachmentIndex = attachmentIndex;
         _attachmentActions = attachmentActions;
         _connectedItems = connectedItems;

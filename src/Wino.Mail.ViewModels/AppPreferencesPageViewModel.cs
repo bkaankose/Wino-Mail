@@ -25,7 +25,6 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
     public IPlatformCapabilities PlatformCapabilities { get; }
     private readonly ITranslationService _translationService;
     private readonly ILocalAiAvailability _localAiAvailability;
-    private readonly Suggestions.SmartSuggestionOptions _suggestionOptions;
 
     private bool _isLanguageInitialized;
     private string _selectedCloseBehaviorMode;
@@ -37,10 +36,8 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
         IStartupIntegrationService startupIntegrationService,
         IPlatformCapabilities platformCapabilities,
         ITranslationService translationService,
-        ILocalAiAvailability localAiAvailability,
-        Suggestions.SmartSuggestionOptions suggestionOptions = null) : base(messenger)
+        ILocalAiAvailability localAiAvailability) : base(messenger)
     {
-        _suggestionOptions = suggestionOptions;
         _dialogService = dialogService;
         PreferencesService = preferencesService;
         _startupIntegrationService = startupIntegrationService;
@@ -61,20 +58,6 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
     }
 
     public IPreferencesService PreferencesService { get; }
-
-    /// <summary>
-    /// How pages show the local model's suggestions, as an index of <see cref="Suggestions.SuggestionPresentation"/>.
-    /// Not a preference: only Debug builds show it, to compare the designs, and it lasts until the app closes.
-    /// </summary>
-    public int SuggestionPresentationIndex
-    {
-        get => (int)(_suggestionOptions?.Presentation ?? Suggestions.SuggestionPresentation.Preview);
-        set
-        {
-            if (_suggestionOptions is not null && Enum.IsDefined((Suggestions.SuggestionPresentation)value))
-                _suggestionOptions.Presentation = (Suggestions.SuggestionPresentation)value;
-        }
-    }
 
     public bool IsLaunchAtSignInAvailable => SettingAvailability.IsAvailable(PlatformSetting.LaunchAtSignIn, PlatformCapabilities);
     public bool IsCloseBehaviorAvailable => SettingAvailability.IsAvailable(PlatformSetting.CloseBehavior, PlatformCapabilities);

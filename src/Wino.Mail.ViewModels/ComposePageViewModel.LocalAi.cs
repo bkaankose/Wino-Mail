@@ -68,7 +68,7 @@ public partial class ComposePageViewModel
 
         var today = DateOnly.FromDateTime(DateTime.Now);
         var days = analysis.Entities
-            .Where(static entity => entity.Confidence >= SmartSuggestionSource.SureConfidence)
+            .Where(static entity => entity.Confidence >= SuggestionConfidence.SureConfidence)
             .Select(static entity => entity.Value)
             .OfType<DateValue>()
             .Where(value => value.Date >= today)

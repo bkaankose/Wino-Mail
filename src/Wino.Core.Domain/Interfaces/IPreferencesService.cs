@@ -123,11 +123,6 @@ public interface IPreferencesService : INotifyPropertyChanged
     bool IsLocalAiEnabled { get; set; }
 
     /// <summary>
-    /// Setting: The details the user asked the local AI never to suggest again, one key per line (at most 200, oldest first).
-    /// </summary>
-    string SuggestionMuteKeys { get; set; }
-
-    /// <summary>
     /// Setting: Whether a voice plan runs as soon as it is planned, without Yes. Risky steps (large or permanent
     /// deletes, emptying a folder, large archives) still ask.
     /// </summary>
