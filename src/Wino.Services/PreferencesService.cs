@@ -1119,7 +1119,7 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public bool ShowTasksInCalendar
     {
-        get => _configurationService.Get(nameof(ShowTasksInCalendar), true);
+        get => _configurationService.Get(nameof(ShowTasksInCalendar), false);
         set => SetPropertyAndSave(nameof(ShowTasksInCalendar), value);
     }
 
