@@ -179,7 +179,7 @@ public partial class CalendarPageViewModel
         if (items.Count == 0)
             return ValueTask.FromResult<SmartSuggestionProposal?>(null);
 
-        var title = SmartTextDetails.ResolveTitle(text, analysis);
+        var title = SmartTextDetails.ResolveTitle(text, analysis, items.Exists(static item => item.Field == SuggestionField.Location));
         if (!string.Equals(title, text.Trim(), StringComparison.Ordinal))
             items.Add(new SuggestionItem(SuggestionField.Title, Translator.SmartSuggestion_Title, title, string.Empty, 1f, string.Empty));
 
@@ -432,7 +432,7 @@ public partial class CalendarPageViewModel
             QuickEventSuggestions.AppliedFields.Contains(SuggestionField.Title) &&
             string.Equals(QuickEventSuggestions.AnalyzedText, title, StringComparison.Ordinal))
         {
-            return SmartTextDetails.ResolveTitle(title, analysis);
+            return SmartTextDetails.ResolveTitle(title, analysis, QuickEventSuggestions.AppliedFields.Contains(SuggestionField.Location));
         }
 
         return title;

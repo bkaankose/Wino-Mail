@@ -99,7 +99,7 @@ public partial class CalendarEventComposePageViewModel
             TitleSuggestions.AppliedFields.Contains(SuggestionField.Title) &&
             string.Equals(TitleSuggestions.AnalyzedText, title, StringComparison.Ordinal))
         {
-            return SmartTextDetails.ResolveTitle(title, analysis).Trim();
+            return SmartTextDetails.ResolveTitle(title, analysis, TitleSuggestions.AppliedFields.Contains(SuggestionField.Location)).Trim();
         }
 
         return title.Trim();
@@ -180,7 +180,7 @@ public partial class CalendarEventComposePageViewModel
         if (items.Count == 0)
             return null;
 
-        var title = SmartTextDetails.ResolveTitle(text, analysis);
+        var title = SmartTextDetails.ResolveTitle(text, analysis, place is not null);
         if (!string.IsNullOrWhiteSpace(title) && !string.Equals(title, text.Trim(), StringComparison.Ordinal))
             items.Add(new SuggestionItem(SuggestionField.Title, Translator.SmartSuggestion_Title, title, string.Empty, isExisting ? ExistingEventConfidence : 1f, string.Empty));
 

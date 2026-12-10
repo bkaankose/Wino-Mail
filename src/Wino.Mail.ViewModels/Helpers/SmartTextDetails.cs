@@ -43,14 +43,19 @@ public static class SmartTextDetails
     /// <summary>
     /// The title to save: the model's clean title, or the text without the recognized dates, times, durations,
     /// recurrence and priority when a removed chip cleared it, or the raw text when nothing was recognized.
+    /// <paramref name="withoutLocation"/> also takes the place out, for events whose place moves to the location field.
     /// </summary>
-    public static string ResolveTitle(string text, TextAnalysis analysis)
+    public static string ResolveTitle(string text, TextAnalysis analysis, bool withoutLocation = false)
     {
         var raw = (text ?? string.Empty).Trim();
-        if (!string.IsNullOrWhiteSpace(analysis.CleanTitle))
+        var removesLocation = withoutLocation && analysis.Entities.Any(static entity => entity.Kind == EntityKind.Location);
+        if (!removesLocation && !string.IsNullOrWhiteSpace(analysis.CleanTitle))
             return analysis.CleanTitle.Trim();
 
-        var spans = analysis.Entities.Where(entity => TitleKinds.Contains(entity.Kind)).OrderByDescending(entity => entity.Start).ToList();
+        var spans = analysis.Entities
+            .Where(entity => TitleKinds.Contains(entity.Kind) || (removesLocation && entity.Kind == EntityKind.Location))
+            .OrderByDescending(entity => entity.Start)
+            .ToList();
         if (spans.Count == 0 || text is null)
             return raw;
 
