@@ -50,7 +50,6 @@ internal static partial class LinuxViewModelRegistration
         RegisterDesktop(services);
         RegisterShortcuts(services);
         RegisterWindows(services);
-        RegisterSuggestions(services);
         return services;
     }
 
@@ -69,5 +68,4 @@ internal static partial class LinuxViewModelRegistration
     static partial void RegisterDesktop(IServiceCollection services);
     static partial void RegisterShortcuts(IServiceCollection services);
     static partial void RegisterWindows(IServiceCollection services);
-    static partial void RegisterSuggestions(IServiceCollection services);
 }

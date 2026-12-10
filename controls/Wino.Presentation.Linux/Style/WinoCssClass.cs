@@ -200,7 +200,4 @@ public static class WinoCssClass
     public const string StepRow = "wino-step-row";
     public const string StepCompleted = "wino-step-completed";
     public const string TaskInsertLine = "wino-task-insert-line";
-    public const string SuggestionLine = "wino-suggestion-line";
-    public const string SuggestionReview = "wino-suggestion-review";
-    public const string SuggestionReaderRow = "wino-suggestion-reader-row";
 }

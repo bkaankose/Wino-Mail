@@ -613,9 +613,3 @@ entry.wino-voice-bubble-compose { min-height: 34px; padding: 0 4px; background: 
 .wino-voice-bubble-choices { border-radius: var(--wino-control-radius); background-color: alpha(currentColor, 0.03); }
 button.wino-voice-bubble-choice { padding: 4px 6px; min-height: 28px; font-weight: normal; border-radius: var(--wino-control-radius); }
 button.wino-voice-bubble-choice.wino-voice-bubble-choice-selected { background-color: alpha(@accent_bg_color, 0.14); }
-
-/* Local AI suggestions: the Preview line under an input, its review popover and the reader's action row */
-.wino-suggestion-line > box > button { min-height: 28px; padding: 2px 6px; }
-.wino-suggestion-line > box > button.circular { min-width: 28px; min-height: 28px; padding: 0; }
-.wino-suggestion-review checkbutton { padding: 4px 6px; }
-.wino-suggestion-reader-row button { min-height: 32px; padding: 2px 10px; }

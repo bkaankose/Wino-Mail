@@ -1,7 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Presentation;
 using Wino.Presentation.Bindings;
@@ -14,8 +13,7 @@ namespace Wino.Mail.Linux.Views.Calendar;
 /// <summary>
 /// The quick event popover over an empty slot or a dragged range (macOS QuickEventPopover, Windows quick event popup):
 /// a header in the calendar colour, event name and All day, start and end time, the range, location, More details and
-/// Save. Everything binds to the page ViewModel's quick event state. What the local model reads in the name (day and
-/// time, place, a shorter title) shows on one line under it, whose space is kept so the fields below never move.
+/// Save. Everything binds to the page ViewModel's quick event state.
 /// </summary>
 internal sealed class QuickEventPopover : IDisposable
 {
@@ -36,7 +34,6 @@ internal sealed class QuickEventPopover : IDisposable
     private readonly Gtk.Button _more = Gtk.Button.NewWithLabel(Translator.QuickEventDialogMoreDetailsButtonText);
     private readonly Gtk.Button _save = Gtk.Button.NewWithLabel(Translator.Buttons_Save);
     private readonly CommandBinding _saveBinding;
-    private readonly SuggestionPresenter _suggestions;
     private string? _headerFill;
     private bool _closedByUs;
     private bool _disposed;
@@ -125,11 +122,7 @@ internal sealed class QuickEventPopover : IDisposable
         form.SetMarginStart(12);
         form.SetMarginEnd(12);
         form.Append(_readOnlyNote);
-        _suggestions = new SuggestionPresenter("quickevent", viewModel.QuickEventSuggestions, _name, dispatcher, error) { ReserveSpace = true };
-        var nameBlock = Gtk.Box.New(Gtk.Orientation.Vertical, 2);
-        nameBlock.Append(nameRow);
-        nameBlock.Append(_suggestions.Root);
-        form.Append(nameBlock);
+        form.Append(nameRow);
         form.Append(_timeRow);
         form.Append(_range);
         form.Append(locationRow);
@@ -175,8 +168,6 @@ internal sealed class QuickEventPopover : IDisposable
     public bool IsOpen { get; private set; }
 
     internal Gtk.Popover Popover => _popover;
-
-    internal SuggestionPresenter Suggestions => _suggestions;
 
     public void Present(Gtk.Widget anchorWidget, Gdk.Rectangle anchor, Gtk.PositionType side)
     {
@@ -247,7 +238,6 @@ internal sealed class QuickEventPopover : IDisposable
         _disposed = true;
         IsOpen = false;
         _bindings.Dispose();
-        _suggestions.Dispose();
         SwapClass(_header, ref _headerFill, null);
         if (_popover.GetParent() is not null) _popover.Unparent();
         Closed = null;

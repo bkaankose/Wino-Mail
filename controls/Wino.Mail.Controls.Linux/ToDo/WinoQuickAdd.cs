@@ -6,14 +6,11 @@ namespace Wino.Mail.Controls.Linux.ToDo;
 
 /// <summary>
 /// The quick add card under the task list (Windows composer border, macOS WinoQuickAddView): an accent Add glyph, a
-/// frameless entry and the Add button, which shows while the composer is expanded. Enter submits. The page may put a
-/// line under the entry through <see cref="DetailSlot"/> (the local model's suggestion), never inside it.
+/// frameless entry and the Add button, which shows while the composer is expanded. Enter submits.
 /// </summary>
 public sealed class WinoQuickAdd : IDisposable
 {
-    private readonly Gtk.Box _root = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
-    private readonly Gtk.Box _row = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);
-    private readonly Adw.Bin _detail = Adw.Bin.New();
+    private readonly Gtk.Box _root = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);
     private readonly Gtk.Entry _entry = Gtk.Entry.New();
     private readonly Gtk.Button _add;
     private readonly List<IDisposable> _subscriptions = [];
@@ -28,20 +25,16 @@ public sealed class WinoQuickAdd : IDisposable
         var glyph = WinoIcons.Label(WinoIconGlyph.Add, 14);
         glyph.AddCssClass("accent");
         glyph.SetCanTarget(false);
-        _row.Append(glyph);
+        _root.Append(glyph);
         _entry.SetHasFrame(false);
         _entry.SetHexpand(true);
-        _row.Append(_entry);
+        _root.Append(_entry);
         _add = Gtk.Button.NewWithLabel(addTitle);
         _add.AddCssClass("suggested-action");
         _add.SetValign(Gtk.Align.Center);
         _add.SetVisible(false);
         WinoA11y.Rename(_add, addTitle);
-        _row.Append(_add);
-        _root.Append(_row);
-        // Under the entry's text: the glyph's 14 px, the row spacing and the entry's own padding.
-        _detail.SetMarginStart(26);
-        _root.Append(_detail);
+        _root.Append(_add);
 
         _subscriptions.Add(GtkSignals.Connect<Gtk.Entry>(h => _entry.OnActivate += h, h => _entry.OnActivate -= h, (_, _) => Submitted?.Invoke()));
         _subscriptions.Add(GtkSignals.OnClicked(_add, () => Submitted?.Invoke()));
@@ -60,9 +53,6 @@ public sealed class WinoQuickAdd : IDisposable
     public Gtk.Entry Entry => _entry;
 
     public Gtk.Button AddButton => _add;
-
-    /// <summary>A line under the entry.</summary>
-    public Adw.Bin DetailSlot => _detail;
 
     public string Text
     {

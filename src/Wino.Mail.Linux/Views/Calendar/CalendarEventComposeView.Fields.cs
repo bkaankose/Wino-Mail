@@ -2,7 +2,6 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.Linux.Calendar;
 using Wino.Mail.Linux.Infrastructure;
-using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.Calendar.Data;
 using Wino.Presentation.Bindings;
@@ -11,11 +10,7 @@ using Wino.Presentation.Linux.Input;
 
 namespace Wino.Mail.Linux.Views.Calendar;
 
-/// <summary>
-/// The command bar choices, the title, when (dates, times, all day, time zone), location and the attachments section. What
-/// the local model reads in the title shows on one line under it: a new event takes the details at once, an existing one
-/// is only offered them.
-/// </summary>
+/// <summary>The command bar choices, the title, when (dates, times, all day, time zone), location and the attachments section.</summary>
 internal sealed partial class CalendarEventComposeView
 {
     private readonly Gtk.Button _calendar = Gtk.Button.New();
@@ -46,9 +41,6 @@ internal sealed partial class CalendarEventComposeView
     private BindingScope? _attachmentScope;
     private FileDropTarget? _drop;
     private bool _applying;
-    private SuggestionPresenter? _titleSuggestions;
-
-    internal SuggestionPresenter? TitleSuggestions => _titleSuggestions;
 
     private void BuildCommandBar(Gtk.Box bar)
     {
@@ -95,9 +87,6 @@ internal sealed partial class CalendarEventComposeView
         _title.AddCssClass("wino-event-title");
         WinoA11y.Label(_title, Translator.CalendarEventCompose_Title);
         form.Append(_title);
-        var titleSuggestions = _titleSuggestions = Bindings.Own(new SuggestionPresenter("eventtitle", ViewModel.TitleSuggestions, _title, Dispatcher, ReportError));
-        titleSuggestions.ReserveSpace = true;
-        form.Append(titleSuggestions.Root);
 
         _startDate = new DateField(Translator.CalendarEventCompose_Starts);
         _endDate = new DateField(Translator.CalendarEventCompose_Ends);

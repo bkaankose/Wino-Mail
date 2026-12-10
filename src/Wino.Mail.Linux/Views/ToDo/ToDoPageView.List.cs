@@ -67,7 +67,6 @@ internal sealed partial class ToDoPageView
         }
     }
 
-    partial void BuildQuickAddSuggestions(WinoQuickAdd quickAdd);
     partial void TaskContextCellSetup(TaskCell cell);
     partial void TaskContextCellTeardown(TaskCell cell);
     partial void TaskDragCellSetup(TaskCell cell);
@@ -127,7 +126,6 @@ internal sealed partial class ToDoPageView
             if (self.Value is { } view) view.ViewModel.ComposerText = view._quickAdd.Text;
         };
         _quickAdd.FocusChanged += () => self.Value?.QuickAddFocusChanged();
-        BuildQuickAddSuggestions(_quickAdd);
 
         _reflow = Bindings.Own(new MainLoop.Coalescer(() => self.Value?.Flatten()));
         Bindings.Own(ListViews.KeepSelection(_model, _selection, item => self.Value?._sections.PositionOf(item)));

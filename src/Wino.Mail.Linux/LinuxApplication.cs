@@ -141,7 +141,6 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.ComposeDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.RecipientDebugActions.Register(application);
             Infrastructure.Diagnostics.SuggestionDebugActions.Register(application);
-            Infrastructure.Diagnostics.SmartSuggestionDebugActions.Register(application);
             Infrastructure.Diagnostics.ToolbarDebugActions.Register(application);
             Infrastructure.Diagnostics.InsertDebugActions.Register(application);
             Infrastructure.Diagnostics.CalendarDebugActions.Register(application, () => _services);
