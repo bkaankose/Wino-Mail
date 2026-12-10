@@ -39,7 +39,7 @@ public sealed partial class EngineMailEditorSession
             if (!_isTextAnalysisEnabled || await WhenIdleAsync(cancellationToken) is not { TextAnalyzer: not null } composer)
                 return TextAnalysis.Empty;
 
-            return await composer.AnalyzeOwnTextAsync(cancellationToken);
+            return DateTimeEntityMerge.Split(await composer.AnalyzeOwnTextAsync(cancellationToken));
         });
 
     public Task<string> GetOwnTextAsync(CancellationToken cancellationToken = default)
@@ -99,7 +99,10 @@ public sealed partial class EngineMailEditorSession
         return DetectedDateMapping.ToMailDate(index, entity.Text, entity.Value, entity.Confidence, neighbour, DateTime.Now);
     }
 
-    private ITextAnalyzer? ComposerTextAnalyzer => _isTextAnalysisEnabled ? _engineHost.LocalAi : null;
+    private DateTimeMergingTextAnalyzer? _mergingAnalyzer;
+
+    private ITextAnalyzer? ComposerTextAnalyzer
+        => _isTextAnalysisEnabled && _engineHost.LocalAi is { } localAi ? _mergingAnalyzer ??= new DateTimeMergingTextAnalyzer(localAi) : null;
 
     private Func<AnalysisContext>? ComposerAnalysisContextProvider
     {

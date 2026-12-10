@@ -28,6 +28,10 @@ public static class DetectedDateMapping
 
         switch (value)
         {
+            case PairedDateTimeValue pair:
+                return pair.First.Value is DateValue
+                    ? ToMailDate(index, text, pair.First.Value, confidence, pair.Second.Value, referenceLocal)
+                    : ToMailDate(index, text, pair.Second.Value, confidence, pair.First.Value, referenceLocal);
             case DateValue date:
                 {
                     var (time, endTime) = TimesOf(neighbour, hasDate: true, referenceLocal);

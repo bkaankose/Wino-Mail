@@ -224,7 +224,7 @@ public sealed partial class EngineMailMessageReader
             if (!cancellationToken.IsCancellationRequested)
                 Volatile.Write(ref _last, new CapturedAnalysis(analysis, request.Context.ReferenceLocal, cancellationToken));
 
-            return analysis;
+            return DateTimeEntityMerge.Merge(analysis, request.Text);
         }
     }
 
