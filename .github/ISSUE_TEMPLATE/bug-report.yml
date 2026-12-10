@@ -1,0 +1,151 @@
+name: Bug report
+description: Something in Wino Mail is not working as it should.
+labels: ["bug"]
+assignees: ["bkaankose"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please don't paste email addresses, message content or passwords here: this issue is public. If logs are needed, send them from the app and give us the Diagnostic ID instead.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Which app are you using?
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - iPhone or iPad
+        - Android
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: "You can find it in Settings > General > About."
+      placeholder: "2.2.19.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where did you install Wino Mail from?
+      options:
+        - Microsoft Store
+        - Download from winomail.app
+        - Mac App Store
+        - Linux package (.deb, Arch, Fedora RPM)
+        - Beta build
+        - Other
+    validations:
+      required: false
+
+  - type: dropdown
+    id: accounts
+    attributes:
+      label: Account types involved
+      description: Pick every account type where you see the problem.
+      multiple: true
+      options:
+        - Outlook.com or Hotmail
+        - Microsoft 365 (work or school)
+        - Gmail or Google Workspace
+        - iCloud
+        - Yahoo
+        - Other IMAP
+        - POP3
+        - Exchange (EWS or ActiveSync)
+        - CalDAV or CardDAV
+        - Not related to an account
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where in the app does it happen?
+      options:
+        - Mail list
+        - Reading mail
+        - Writing and sending mail
+        - Calendar
+        - To Do
+        - Contacts
+        - Adding an account or signing in
+        - Synchronization
+        - Notifications, badges, tray or widgets
+        - Settings and themes
+        - Wino Account or purchases
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: crash
+    attributes:
+      label: Does the app crash or freeze?
+      options:
+        - "No"
+        - It crashes (closes unexpectedly)
+        - It freezes or stops responding
+        - It does not start
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: false
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: false
+
+  - type: input
+    id: diagnostic-id
+    attributes:
+      label: Diagnostic ID
+      description: "Settings > General > About > Diagnostics: turn on \"Enable Logs\", reproduce the problem, then \"Upload Logs\" and paste the Diagnostic ID here. For sync or sign-in problems with one account, the account's Troubleshooting page can also record and upload protocol logs."
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here. Hide any email addresses or message content you don't want to make public.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this one is not reported yet.
+          required: true
+        - label: I'm using the latest version of Wino Mail.
+          required: true

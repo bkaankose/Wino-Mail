@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help
+    url: https://github.com/bkaankose/Wino-Mail/discussions/categories/q-a
+    about: Ask how to do something or ask about the project in GitHub Discussions.
+  - name: Chat with the community
+    url: https://discord.gg/windows-apps-hub-714581497222398064
+    about: Talk to other Wino Mail users on Discord.
+  - name: Wino Account, purchases and refunds
+    url: mailto:support@winomail.app
+    about: Write to support@winomail.app so your order details stay private.

@@ -1,0 +1,56 @@
+name: Feature proposal
+description: Suggest a new feature or a change to how Wino Mail works.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Platforms
+      description: Which apps should have it?
+      multiple: true
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - iPhone or iPad
+        - Android
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Tell us what you are trying to do and what gets in the way.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Wino Mail to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: other-apps
+    attributes:
+      label: How do other mail apps handle it?
+      description: If another app already does this well, tell us which one and how.
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or mockups
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this proposal is not there yet.
+          required: true
