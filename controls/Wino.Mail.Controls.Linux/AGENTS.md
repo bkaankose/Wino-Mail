@@ -32,6 +32,7 @@ GTK controls for the [Linux head](../../src/Wino.Mail.Linux/AGENTS.md): the twin
 - `Common/WinoChip` shows a text with an optional glyph or dot; colours come from `WinoTint.FillClassFor`. `MailList/WinoTileLine` puts chips (Medium, Spacious) or dots and badges (Compact) into the row's tile slots.
 - To Do controls (`ToDo/`) take the shared `WinoTaskRowModel`; the round check box is a button whose owner sets `Checked` after its command ran, so a click never selects the list row. A completed title is struck through with markup, because GTK does not re-shape a laid-out label when only its CSS `text-decoration` changes.
 - `Compose/WinoRecipientTokenBox` is a recipient field of `WinoRecipientChip`s and an entry; the head parses and validates through `Parse` and `Validate`, owns the recipients and builds the chip menu (`ChipMenuRequested`). Suggestions claim keys through `KeyFilter`, never a second key controller.
+- `Common/WinoPill` is the suggestion pill toggle and `Common/WinoPillBar` the wrapping row that shows an ordered list of pills; only pills new to the bar pop in (`wino-suggestion-pill-enter-N` in `wino.css`). The head's `Views/Common/SuggestionPillBar` binds it to a `SuggestionPillSet`.
 - `Common/WinoInfoBar` is the inline banner of pages and the card of the window info bar; its text is never markup.
 - `MailList/WinoMailRow` takes a `WinoMailRowModel`; the page maps and subscribes (`MailRowCell`). Later packages extend the row through `TileSlot`, `CompactTileSlot`, `AddOverlay` and `ContentBox`, not by changing its tree.
 

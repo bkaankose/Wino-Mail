@@ -8,7 +8,8 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 
 /// <summary>
 /// Task list verbs of <c>debug-todo</c>: rows, select i, select-many i j…, clear, add text (types into the quick add
-/// entry and submits it as the Add button does), toggle i, star i (through the card buttons), focus-add, scroll top|end|px.
+/// entry and submits it as the Add button does), type text (types without submitting), pills, pill i (presses a
+/// suggestion pill), submit-add (submits the typed text as Enter does), toggle i, star i (through the card buttons), focus-add, scroll top|end|px.
 /// </summary>
 internal static partial class ToDoDebugActions
 {
@@ -43,6 +44,22 @@ internal static partial class ToDoDebugActions
             page.SubmitQuickAdd();
             for (var attempt = 0; attempt < 50 && !string.IsNullOrEmpty(page.ViewModel.ComposerText); attempt++) await Task.Delay(100);
             return $"expanded={expanded} composer='{page.ViewModel.ComposerText}' entry='{page.QuickAdd.Text}' rows={page.RowCount}";
+        });
+        Verb("type", args =>
+        {
+            var page = Page;
+            page.QuickAdd.Focus();
+            page.QuickAdd.Entry.SetText(string.Join(' ', args));
+            return $"composer='{page.ViewModel.ComposerText}'";
+        });
+        Verb("pills", _ => Page.QuickAddPillBar.Describe());
+        Verb("pill", args => Page.QuickAddPillBar.Press((int)Index(args, 0)));
+        Verb("submit-add", async _ =>
+        {
+            var page = Page;
+            page.SubmitQuickAdd();
+            for (var attempt = 0; attempt < 50 && !string.IsNullOrEmpty(page.ViewModel.ComposerText); attempt++) await Task.Delay(100);
+            return $"composer='{page.ViewModel.ComposerText}' rows={page.RowCount}";
         });
         Verb("toggle", args => Press(args, static cell => cell.Card.CheckBox.Button));
         Verb("star", args => Press(args, static cell => cell.Card.Star));
