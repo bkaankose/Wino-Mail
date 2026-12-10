@@ -601,7 +601,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             ],
             Translator.WinoAccount_Management_Benefit_Unlimited_Cta,
             WinoIconGlyph.BenefitUnlimitedAccounts)
-        { CtaCommand = IsAppStoreAvailable ? PurchaseUnlimitedAccountsFromAppStoreCommand : SignInCommand });
+        { CtaCommand = IsAppStoreAvailable ? PurchasePlusFromOfferCommand : SignInCommand });
 
         SelectedBenefit = Benefits[0];
     }
@@ -938,9 +938,10 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         ? Translator.WinoAccount_Management_RestorePurchases
         : Translator.WinoAccount_Management_RefreshPurchases;
 
+    /// <summary>The Plus offer tile in App Store builds: the shared flow, which also offers the Wino Account where Apple allows it.</summary>
     [RelayCommand]
-    private Task PurchaseUnlimitedAccountsFromAppStoreAsync()
-        => IsCheckoutInProgress ? Task.CompletedTask : PurchaseFromAppStoreAsync(_plusAddOn);
+    private Task PurchasePlusFromOfferAsync()
+        => IsCheckoutInProgress ? Task.CompletedTask : PurchasePlanAsync(_plusAddOn);
 
     private async Task PurchaseFromAppStoreAsync(WinoAddOnItemViewModel addOn)
     {

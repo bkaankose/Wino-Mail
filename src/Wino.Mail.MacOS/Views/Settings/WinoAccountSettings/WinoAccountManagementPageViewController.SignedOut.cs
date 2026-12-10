@@ -4,7 +4,10 @@ using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Settings.WinoAccountSettings;
 
-/// <summary>Signed-out state: the account header, the offers grid and the selected offer's detail panel.</summary>
+/// <summary>
+/// Signed-out state: the account header, the plan with Plus and Pro (App Store purchases need no Wino Account), the
+/// offers grid and the selected offer's detail panel.
+/// </summary>
 public sealed partial class WinoAccountManagementPageViewController
 {
     private readonly List<WinoAccountBenefitTileView> _benefitTiles = [];
@@ -13,6 +16,10 @@ public sealed partial class WinoAccountManagementPageViewController
     {
         var panel = Panel();
         AddTo(panel, SignedOutHeader());
+        AddTo(panel, AddOnsSectionHeader());
+        AddTo(panel, PlanLine());
+        AddTo(panel, PlusCard());
+        AddTo(panel, ProCard());
         AddTo(panel, SectionHeader(Translator.WinoAccount_Management_BenefitsSectionHeader));
         AddTo(panel, BenefitsGrid());
         var detail = AddTo(panel, new WinoAccountBenefitDetailPanel());

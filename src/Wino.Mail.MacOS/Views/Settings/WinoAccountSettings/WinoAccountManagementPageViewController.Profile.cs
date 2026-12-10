@@ -20,12 +20,19 @@ public sealed partial class WinoAccountManagementPageViewController
     {
         var panel = Panel();
         AddTo(panel, ProfileCard());
-        AddTo(panel, SectionHeader(Translator.WinoAccount_Management_AddOnsSectionHeader,
-            LinkButton(ViewModel.RefreshPurchasesText, ViewModel.RefreshPurchasesCommand)));
+        AddTo(panel, AddOnsSectionHeader());
         foreach (var view in AddOnCards()) AddTo(panel, view);
         AddTo(panel, SectionHeader(Translator.WinoAccount_Management_ManagementSectionHeader));
         foreach (var view in SyncCards()) AddTo(panel, view);
         return panel;
+    }
+
+    private NSView AddOnsSectionHeader()
+    {
+        // A Wino Business work email account buys nothing, so it has nothing to refresh.
+        var refreshPurchases = Bind.Visible(LinkButton(ViewModel.RefreshPurchasesText, ViewModel.RefreshPurchasesCommand),
+            ViewModel, nameof(ViewModel.ShowsPurchaseOffers), static s => s.ShowsPurchaseOffers);
+        return SectionHeader(Translator.WinoAccount_Management_AddOnsSectionHeader, refreshPurchases);
     }
 
     /// <summary>
@@ -113,7 +120,10 @@ public sealed partial class WinoAccountManagementPageViewController
         Bind.Bind(vm, nameof(vm.IsProfileBusy), s => s.IsProfileBusy, _ => UpdateStatus());
 
         // In a narrow card the actions move under the address, so the name is not cut to a few letters beside them.
-        var compactActions = WinoLayout.HStack(8, Bind.Button(Translator.WinoAccount_ChangePassword_Title, vm.ChangePasswordCommand),
+        // A work email account signs in with a code and has no password; a personal one may switch to a work email.
+        var compactActions = WinoLayout.HStack(8,
+            Bind.Visible(Bind.Button(Translator.WinoAccount_ChangePassword_Title, vm.ChangePasswordCommand), vm, nameof(vm.ShowsChangePassword), static s => s.ShowsChangePassword),
+            Bind.Visible(Bind.Button(Translator.WinoAccount_SignInWithWorkEmail, vm.SignInWithWorkEmailCommand), vm, nameof(vm.ShowsWorkEmailSwitch), static s => s.ShowsWorkEmailSwitch),
             Bind.Button(Translator.WinoAccount_Management_SignOutTitle, vm.SignOutCommand), BusySpinner(vm, nameof(vm.IsBusy), s => s.IsBusy));
         compactActions.EdgeInsets = new NSEdgeInsets(8, 0, 0, 0);
         compactActions.Hidden = true;
@@ -128,7 +138,9 @@ public sealed partial class WinoAccountManagementPageViewController
         changePassword.SetValueForKey(new NSString("WinoAccountChangePasswordButton"), new NSString("accessibilityIdentifier"));
         var signOut = Bind.Button(Translator.WinoAccount_Management_SignOutTitle, vm.SignOutCommand);
         signOut.SetValueForKey(new NSString("WinoAccountSignOutButton"), new NSString("accessibilityIdentifier"));
-        var actions = WinoLayout.HStack(8, busyIndicator, changePassword, signOut);
+        Bind.Visible(changePassword, vm, nameof(vm.ShowsChangePassword), static s => s.ShowsChangePassword);
+        var workEmail = Bind.Visible(Bind.Button(Translator.WinoAccount_SignInWithWorkEmail, vm.SignInWithWorkEmailCommand), vm, nameof(vm.ShowsWorkEmailSwitch), static s => s.ShowsWorkEmailSwitch);
+        var actions = WinoLayout.HStack(8, busyIndicator, changePassword, workEmail, signOut);
         actions.SetCustomSpacing(16, busyIndicator);
         actions.SetHuggingPriority(751, NSLayoutConstraintOrientation.Horizontal);
 
