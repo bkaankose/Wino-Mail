@@ -119,7 +119,8 @@
     </ItemGroup>
     <Exec Command="if /usr/bin/codesign -dv &quot;%(_WinoSparkleHelper.FullPath)&quot; 2&gt;&amp;1 | /usr/bin/grep -q 'Signature=adhoc'; then /usr/bin/codesign $(_WinoSparkleSignOptions) &quot;%(_WinoSparkleHelper.FullPath)&quot;; fi" />
   </Target>
-  <!-- Wino.AI's bundled Magika model (Models/) and What's New (Assets/) are resolved beside the assemblies in MonoBundle. -->
+  <!-- Wino.AI's bundled models (Models/Magika and the all-language NLU model in Models/Nlu) and What's New (Assets/) are
+       resolved beside the assemblies in MonoBundle. -->
   <Target Name="WinoBundleModelAssets" BeforeTargets="_ComputePublishLocation">
     <ItemGroup>
       <ResolvedFileToPublish Update="@(ResolvedFileToPublish)"

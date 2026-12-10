@@ -43,8 +43,6 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(SuggestionItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<SuggestionItemViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(TypedTimeSuggestion))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(LocalAiLanguageOption))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(List<LocalAiLanguageOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ReaderSuggestion))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<ReaderSuggestion>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailClientImportItem))]

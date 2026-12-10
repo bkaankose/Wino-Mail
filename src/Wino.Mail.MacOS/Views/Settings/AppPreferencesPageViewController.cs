@@ -14,7 +14,7 @@ using Wino.Core.Apple.Bindings.Sparkle;
 namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
-/// General: display language, open at login, close behaviour, AI Features with its language and, in DMG builds,
+/// General: display language, open at login, close behaviour, AI Features and, in DMG builds,
 /// automatic updates (Windows AppPreferencesPage).
 /// </summary>
 public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
@@ -55,8 +55,8 @@ public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel
     }
 
     /// <summary>
-    /// AI Features (Windows AppPreferencesAiFeaturesSettingsCard): the one switch, a bar when the device cannot run the
-    /// models, and the language the models read text in, with a note while that language's pack is not on the Mac.
+    /// AI Features (Windows AppPreferencesAiFeaturesSettingsCard): the one switch and a bar when the device cannot run the
+    /// models. The model reads every supported language, so there is no language choice.
     /// </summary>
     private void AddLocalAiGroup(AppPreferencesPageViewModel vm)
     {
@@ -65,17 +65,6 @@ public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel
             (source, value) => source.IsLocalAiEnabled = value, Translator.SettingsAppPreferences_AiFeatures_Title);
         Bind.Enabled(aiSwitch, vm, nameof(vm.CanChangeLocalAi), source => source.CanChangeLocalAi);
 
-        var language = Bind.PopUp<AppPreferencesPageViewModel, LocalAiLanguageOption>(vm,
-            source => source.LocalAiLanguageOptions, item => item.DisplayName,
-            nameof(vm.SelectedLocalAiLanguage), source => source.SelectedLocalAiLanguage, (source, value) => source.SelectedLocalAiLanguage = value,
-            itemsProperty: nameof(vm.LocalAiLanguageOptions), width: 240);
-        WinoAccessibility.Label(language, Translator.SettingsAppPreferences_AiLanguage_Title);
-        var languageCard = Card(Translator.SettingsAppPreferences_AiLanguage_Title, Translator.SettingsAppPreferences_AiLanguage_Description, WinoIconGlyph.Translate, language);
-        Bind.Enabled(languageCard, preferences, nameof(preferences.IsLocalAiEnabled), source => source.IsLocalAiEnabled);
-
-        var missing = InfoBar(WinoInfoBarSeverity.Warning, null, Translator.SettingsAppPreferences_AiLanguage_Missing);
-        Bind.Visible(missing, vm, nameof(vm.IsLocalAiLanguageMissing), source => source.IsLocalAiLanguageMissing);
-
         var unsupported = InfoBar(WinoInfoBarSeverity.Warning, null, Translator.SettingsAppPreferences_AiFeatures_Unsupported);
         Bind.Visible(unsupported, vm, nameof(vm.IsLocalAiUnsupported), source => source.IsLocalAiUnsupported);
         var failed = InfoBar(WinoInfoBarSeverity.Error, null, Translator.SettingsAppPreferences_AiFeatures_Failed);
@@ -83,11 +72,7 @@ public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel
 
         Add(unsupported);
         Add(failed);
-        var aiFeatures = Expander(Translator.SettingsAppPreferences_AiFeatures_Title, Translator.SettingsAppPreferences_AiFeatures_Description, WinoIconGlyph.Sparkle, aiSwitch,
-            languageCard);
-        aiFeatures.IsExpanded = true;
-        AddGroup(null, aiFeatures);
-        Add(missing);
+        AddGroup(null, Card(Translator.SettingsAppPreferences_AiFeatures_Title, Translator.SettingsAppPreferences_AiFeatures_Description, WinoIconGlyph.Sparkle, aiSwitch));
     }
 
     // The shared titles say "tray"; a Mac shows the icon in the menu bar. Order follows AppCloseBehavior.

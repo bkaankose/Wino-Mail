@@ -1183,12 +1183,6 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(SuggestionMuteKeys), value);
     }
 
-    public string LocalAiLanguage
-    {
-        get => _configurationService.Get(nameof(LocalAiLanguage), string.Empty);
-        set => SetPropertyAndSave(nameof(LocalAiLanguage), value ?? string.Empty);
-    }
-
     public bool IsVoiceAutoConfirmEnabled
     {
         get => _configurationService.Get(nameof(IsVoiceAutoConfirmEnabled), false);

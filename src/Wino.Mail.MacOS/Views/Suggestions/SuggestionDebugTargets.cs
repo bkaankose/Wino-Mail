@@ -92,13 +92,7 @@ internal static class SuggestionDebugTargets
             var localAi = MacDebugBridge.Get<ILocalAiService>();
             var availability = MacDebugBridge.Get<ILocalAiAvailability>();
             var preferences = MacDebugBridge.Get<IPreferencesService>();
-            return $"available={localAi.IsAvailable} state={availability.State} enabled={preferences.IsLocalAiEnabled} language='{preferences.LocalAiLanguage}' arch={System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}";
-        }));
-        MacDebugBridge.Register("ai-language", args => OnMain(() =>
-        {
-            var preferences = MacDebugBridge.Get<IPreferencesService>();
-            preferences.LocalAiLanguage = args.Length > 0 ? args[0] : string.Empty;
-            return $"language='{preferences.LocalAiLanguage}'";
+            return $"available={localAi.IsAvailable} state={availability.State} enabled={preferences.IsLocalAiEnabled} arch={System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}";
         }));
         MacDebugBridge.Register("ai-type", args => OnMain(() =>
         {

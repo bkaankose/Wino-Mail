@@ -1018,17 +1018,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ## Local AI
 
 ### AI Features
-- **What:** One switch, "AI Features" ("Wino's own small language model ran on your machine to provide better user experience across the app"), on by default. It turns Wino's on-device models on or off; today it covers the attachment content check, the details recognized in the To Do quick add, calendar quick event and event editor title boxes, and the typed date or time in the snooze, send later and follow-up dialogs. The "Language" row under it picks the language pack (see [AI language](#ai-language)). Nothing is sent to a server and there is no consent dialog. When the device cannot run the models the card shows "AI Features aren't supported on this device." (warning) or "AI Features couldn't start on this device." (error), and the switch is disabled.
+- **What:** One switch, "AI Features" ("Wino's own small language model ran on your machine to provide better user experience across the app"), on by default. It turns Wino's on-device models on or off; today it covers the attachment content check, the details recognized in the To Do quick add, calendar quick event and event editor title boxes, and the typed date or time in the snooze, send later and follow-up dialogs. The text model is built into the app and reads all seven supported languages (English, Turkish, German, Russian, Spanish, French and Italian) at once, so there is no language choice and nothing is downloaded. Nothing is sent to a server and there is no consent dialog. When the device cannot run the models the card shows "AI Features aren't supported on this device." (warning) or "AI Features couldn't start on this device." (error), and the switch is disabled.
 - **Where:**
   - Windows: Settings > General > General > "AI Features".
-  - Linux (x64): Settings > General > "AI Features" (the switch and the "Language" row).
-  - macOS (Apple silicon): planned; the card is not built yet.
-  - macOS (Apple silicon): Settings > General > "AI Features", opened, with "Language" under it. Intel Macs have no card.
-  - Linux: planned; the card is not built yet.
+  - Linux (x64): Settings > General > "AI Features".
+  - macOS (Apple silicon): Settings > General > "AI Features". Intel Macs have no card.
   - iPhone and iPad: no switch; the device runs the attachment content check for Pro users.
   - Android: no.
-- **Needs:** Pro (every user is entitled until the business plan ships), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. Opening the page starts the runtime once, so a device that cannot run it shows the message right away. Turning the switch off unloads the models; Windows also unloads them when it reports high memory use, and macOS when the system reports memory pressure.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`, `src/Wino.Mail.Rendering.Apple/MailEngineMemoryPressure.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.cs`, `src/Wino.Services/LocalAi/LocalAiAvailability.cs`, `src/Wino.Services/LocalAi/WinoAiRuntimeState.cs`, `src/Wino.Services/LocalAi/LocalAiService.cs`, `src/Wino.Mail.WinUI/App.LocalAi.cs`, the Wino.AI packages (repository Wino-AI)
+- **Needs:** Pro (every user is entitled until the business plan ships), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. The models ship inside the app (`Models/Nlu` for the text model, about 37 MB, and `Models/Magika`); Android ships neither. Opening the page starts the runtime once, so a device that cannot run it shows the message right away. Turning the switch off unloads the models; Windows also unloads them when it reports high memory use, and macOS when the system reports memory pressure.
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/AppPreferencesPage.cs`, `src/Wino.Mail.Rendering.Apple/MailEngineMemoryPressure.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.cs`, `src/Wino.Services/LocalAi/WinoAiServices.cs`, `src/Wino.Services/LocalAi/LocalAiAvailability.cs`, `src/Wino.Services/LocalAi/WinoAiRuntimeState.cs`, `src/Wino.Services/LocalAi/LocalAiService.cs`, `src/Wino.Mail.WinUI/App.LocalAi.cs`, the Wino.AI packages (repository Wino-AI)
 
 ### Details found while typing
 - **What:** While you type a task in the To Do quick add box, Wino's local model reads the due date and time (one detail, such as "Tomorrow, 20:00"), the repeat and the importance, limited to what the list can store (Google Tasks: due day only). Sure details are used at once and shown on one quiet line under the box (sparkle, the values joined with " · ", a chevron and a cross). The text in the box never changes while you type; the recognized words leave the title only when the task is added. Unsure details are not used; the line asks "Did you mean …?". A bare hour is read as people mean it: 1 to 6 is afternoon, 7 to 11 morning unless it already passed today and no day or repeat was written, 12 noon.
@@ -1060,18 +1058,6 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad and Android: no.
 - **Needs:** AI Features on (Pro) and the local model on the device; without them the box is hidden.
 - **Code:** `src/Wino.Mail.ViewModels/Suggestions/TypedTimeSuggestion.cs`, `src/Wino.Mail.WinUI/Dialogs/SnoozeMailDialog.xaml`, `src/Wino.Mail.MacOS/Views/Dialogs/SnoozeMailSheet.cs`
-
-### AI language
-- **What:** Settings > General > AI Features > "Language": the language pack Wino's local models read text with. "Same as Wino (…)" (default) follows the display language and names the pack it uses; a display language without a pack uses English. The seven packs are English, Türkçe, Deutsch, Русский, Español, Français and Italiano; "All languages (uses more memory)" reads every one of them, for people who type in more than one. Changing it unloads the idle model, and the next analysis loads the new pack. While the chosen pack is not on the device the row says "This language isn't on this device yet." and Wino uses the all-languages pack if it is there.
-- **Where:**
-  - Windows: Settings > General > "AI Features" > "Language".
-  - Linux: Settings > General > "AI Features" > "Language" (a drop-down; the subtitle says when the pack is missing).
-  - macOS: planned.
-  - macOS (Apple silicon): Settings > General > "AI Features" > "Language"; the note is a warning bar under the card.
-  - Linux: planned.
-  - iPhone, iPad and Android: no.
-- **Needs:** AI Features (Pro).
-- **Code:** `src/Wino.Services/LocalAi/LocalAiLanguages.cs`, `src/Wino.Services/LocalAi/WinoAiServices.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.LocalAiLanguage.cs`, `IPreferencesService.LocalAiLanguage`, `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`
 
 ### Dates and suggestions in messages
 - **What:** After a message is drawn, Wino's local model reads its text once, with the time the message was sent as "now" ("Friday" is the Friday after it was sent).

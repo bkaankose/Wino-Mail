@@ -85,7 +85,7 @@
   <ItemGroup>
     <None Include="../Wino.Mail.WinUI/Assets/WhatsNew/*.json;../Wino.Mail.WinUI/Assets/WhatsNew/*.png" Link="Assets/WhatsNew/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- Wino.AI's bundled Magika model (Models/Magika, copied by the package's buildTransitive targets) and WhatsNewService
+  <!-- Wino.AI's bundled models (Models/Magika and Models/Nlu, copied by the package's buildTransitive targets) and WhatsNewService
        resolve their files beside the assemblies. In the flat iOS bundle the assemblies sit at the .app root, which is
        AppContext.BaseDirectory; keep Models/ and Assets/ there (the Mac WinoBundleModelAssets twin, where the
        assemblies live in MonoBundle). -->

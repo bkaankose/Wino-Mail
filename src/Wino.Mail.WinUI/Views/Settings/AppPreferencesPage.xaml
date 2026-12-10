@@ -8,7 +8,6 @@
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:translations="using:Wino.Core.Domain.Models.Translations"
-    xmlns:viewModels="using:Wino.Mail.ViewModels"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
     mc:Ignorable="d">
     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
@@ -83,13 +82,12 @@
             </controls:SettingsCard.HeaderIcon>
         </controls:SettingsCard>
 
-        <controls:SettingsExpander
+        <controls:SettingsCard
             AutomationProperties.AutomationId="AppPreferencesAiFeaturesSettingsCard"
             AutomationProperties.Name="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Title}"
             Description="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Description}"
-            IsExpanded="True"
             Visibility="{x:Bind ViewModel.IsLocalAiSettingAvailable, Mode=OneTime}">
-            <controls:SettingsExpander.Header>
+            <controls:SettingsCard.Header>
                 <StackPanel Spacing="8">
                     <TextBlock Text="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Title}" />
                     <InfoBar
@@ -107,52 +105,16 @@
                         Severity="Error"
                         Visibility="{x:Bind ViewModel.IsLocalAiFailed, Mode=OneWay}" />
                 </StackPanel>
-            </controls:SettingsExpander.Header>
-            <controls:SettingsExpander.HeaderIcon>
+            </controls:SettingsCard.Header>
+            <controls:SettingsCard.HeaderIcon>
                 <coreControls:WinoFontIcon Icon="Sparkle" />
-            </controls:SettingsExpander.HeaderIcon>
+            </controls:SettingsCard.HeaderIcon>
             <ToggleSwitch
                 AutomationProperties.AutomationId="AppPreferencesAiFeaturesToggleSwitch"
                 AutomationProperties.Name="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Title}"
                 IsEnabled="{x:Bind ViewModel.CanChangeLocalAi, Mode=OneWay}"
                 IsOn="{x:Bind ViewModel.PreferencesService.IsLocalAiEnabled, Mode=TwoWay}" />
-
-            <controls:SettingsExpander.Items>
-                <!--  The language pack the models read text with. The caption appears while that pack is not on the device.  -->
-                <controls:SettingsCard AutomationProperties.AutomationId="AppPreferencesAiLanguageSettingsCard" IsEnabled="{x:Bind ViewModel.PreferencesService.IsLocalAiEnabled, Mode=OneWay}">
-                    <controls:SettingsCard.Header>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="{x:Bind domain:Translator.SettingsAppPreferences_AiLanguage_Title}" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind domain:Translator.SettingsAppPreferences_AiLanguage_Description}"
-                                TextWrapping="Wrap" />
-                            <TextBlock
-                                AutomationProperties.AutomationId="AppPreferencesAiLanguageMissingText"
-                                AutomationProperties.LiveSetting="Polite"
-                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind domain:Translator.SettingsAppPreferences_AiLanguage_Missing}"
-                                TextWrapping="Wrap"
-                                Visibility="{x:Bind ViewModel.IsLocalAiLanguageMissing, Mode=OneWay}" />
-                        </StackPanel>
-                    </controls:SettingsCard.Header>
-                    <ComboBox
-                        MinWidth="200"
-                        AutomationProperties.AutomationId="AppPreferencesAiLanguageComboBox"
-                        AutomationProperties.Name="{x:Bind domain:Translator.SettingsAppPreferences_AiLanguage_Title}"
-                        ItemsSource="{x:Bind ViewModel.LocalAiLanguageOptions, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedLocalAiLanguage, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="viewModels:LocalAiLanguageOption">
-                                <TextBlock Text="{x:Bind DisplayName}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </controls:SettingsCard>
-            </controls:SettingsExpander.Items>
-        </controls:SettingsExpander>
+        </controls:SettingsCard>
 
         <!--
             Debug builds only, to compare the ways a page can show a suggestion; it is collapsed in Release and never

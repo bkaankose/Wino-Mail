@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.AI;
 using Wino.Core.Domain.Interfaces;
@@ -12,29 +11,22 @@ namespace Wino.Services.LocalAi;
 /// <summary>
 /// Wino.AI's services in a container of their own. <see cref="WinoAiOptions"/> needs the app data folder, which each host
 /// fills in only after registration, so the container is built on first use from <see cref="IApplicationConfiguration"/>.
-/// The language pack is read from <see cref="IPreferencesService.LocalAiLanguage"/> each time Wino.AI loads a model, so a
-/// changed setting or display language takes effect with the next analysis.
+/// The text analyzers run the all-language model bundled in the app (Models/Nlu, beside Magika), so Wino.AI gets no
+/// HttpClient and never fetches the model manifest or downloads a model.
 /// </summary>
 public sealed class WinoAiServices : IDisposable
 {
     public const string ModelsFolderName = "Models";
 
-    private readonly HttpClient _httpClient;
     private readonly ServiceProvider _provider;
 
-    public WinoAiServices(IApplicationConfiguration configuration, IPreferencesService preferencesService)
+    public WinoAiServices(IApplicationConfiguration configuration)
     {
-        _httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("WinoMail-AI");
-
         var options = new WinoAiOptions
         {
             ModelsFolder = Path.Combine(configuration.ApplicationDataFolderPath, ModelsFolderName),
-            HttpClient = _httpClient,
             Logger = new SerilogAiLogger(),
-            ManifestUrl = WinoAiOptions.DefaultManifestUrl,
-            ModelFolderOverrides = ReadModelFolderOverrides(),
-            LanguagePackProvider = () => LocalAiLanguages.Resolve(preferencesService.LocalAiLanguage, preferencesService.CurrentLanguage)
+            ModelFolderOverrides = ReadModelFolderOverrides()
         };
 
         _provider = new ServiceCollection().AddWinoAi(options).BuildServiceProvider();
@@ -42,15 +34,11 @@ public sealed class WinoAiServices : IDisposable
 
     public T Get<T>() where T : notnull => _provider.GetRequiredService<T>();
 
-    public void Dispose()
-    {
-        _provider.Dispose();
-        _httpClient.Dispose();
-    }
+    public void Dispose() => _provider.Dispose();
 
     /// <summary>
-    /// Debug builds read WINO_AI_MODEL_DIRS ("entities=C:\models\entities;search=...") to run pilot models from a folder
-    /// before they are published. Release builds download published models only.
+    /// Debug builds read WINO_AI_MODEL_DIRS ("nlu-all=C:\models\pilot") to run a pilot model from a folder instead of
+    /// the bundled one. Release builds use the bundled model only.
     /// </summary>
     private static Dictionary<string, string> ReadModelFolderOverrides()
     {

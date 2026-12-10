@@ -13,8 +13,8 @@ namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
 /// General: display language, launch at sign-in and close behaviour (Windows AppPreferencesPage), and in a packaged copy
-/// the update check (macOS AppPreferencesPageViewController), and AI Features: the switch and the language pack the local
-/// models read text with.
+/// the update check (macOS AppPreferencesPageViewController), and AI Features: the switch and its unsupported and failed
+/// notes.
 /// </summary>
 internal sealed class AppPreferencesPage(AppPreferencesPageViewModel viewModel, WinoViewServices services, LinuxUpdateService updates,
     LinuxUpdatePresenter updatePresenter)
@@ -58,25 +58,10 @@ internal sealed class AppPreferencesPage(AppPreferencesPageViewModel viewModel, 
         failed.RemoveCssClass("dim-label");
         failed.AddCssClass("error");
 
-        // The language pack; the subtitle also says when that pack is not on this device yet. A drop-down suffix keeps the
-        // whole choice readable ("All languages (uses more memory)"); a combo row ellipsized it beside the subtitle.
-        var language = WinoSettingsRows.Action(Translator.SettingsAppPreferences_AiLanguage_Title, null, WinoIconGlyph.Translate);
-        var languageChoice = WinoSettingsRows.Suffix(language, Settings.ChoiceSuffix<AppPreferencesPageViewModel, LocalAiLanguageOption>(vm,
-            Translator.SettingsAppPreferences_AiLanguage_Title,
-            static s => s.LocalAiLanguageOptions, static option => option.DisplayName,
-            nameof(vm.SelectedLocalAiLanguage), static s => s.SelectedLocalAiLanguage, static (s, value) => s.SelectedLocalAiLanguage = value,
-            itemsProperty: nameof(vm.LocalAiLanguageOptions)));
-        language.SetActivatableWidget(languageChoice);
-        Settings.Subtitle(language, vm, nameof(vm.IsLocalAiLanguageMissing), static s => s.IsLocalAiLanguageMissing
-            ? $"{Translator.SettingsAppPreferences_AiLanguage_Description} {Translator.SettingsAppPreferences_AiLanguage_Missing}"
-            : Translator.SettingsAppPreferences_AiLanguage_Description);
-        Settings.Enabled(language, preferences, nameof(IPreferencesService.IsLocalAiEnabled), static p => p.IsLocalAiEnabled);
-
         AddGroup(Translator.SettingsAppPreferences_AiFeatures_Title,
             enabled,
             Settings.Visible(WinoSettingsRows.Custom(unsupported), vm, nameof(vm.IsLocalAiUnsupported), static s => s.IsLocalAiUnsupported),
-            Settings.Visible(WinoSettingsRows.Custom(failed), vm, nameof(vm.IsLocalAiFailed), static s => s.IsLocalAiFailed),
-            language);
+            Settings.Visible(WinoSettingsRows.Custom(failed), vm, nameof(vm.IsLocalAiFailed), static s => s.IsLocalAiFailed));
     }
 
     private Adw.SwitchRow? UpdatesRow()

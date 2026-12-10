@@ -6,8 +6,9 @@
     Name the checkout with WINO_AI_ROOT (environment) or -p:WinoAiRoot. Unset, nothing changes. Set, a project that
     references the Wino.AI package gets a project reference to src\Wino.AI (which brings Wino.AI.Abstractions), and a
     project that references only Wino.AI.Abstractions gets src\Wino.AI.Abstractions. The package's buildTransitive
-    targets is not imported then; the Magika model reaches every consumer's output as Content of Wino.AI.csproj.
-    WinoAiBundleMagika=false (Android) does not hold back that Content.
+    targets is not imported then; the bundled models (Models\Magika\standard_v3_3 and the all-language NLU model in
+    Models\Nlu\pack-v2) reach every consumer's output as Content of Wino.AI.csproj. WinoAiBundleModels=false (Android)
+    does not hold back that Content.
   -->
   <PropertyGroup>
     <WinoAiRoot Condition="'$(WinoAiRoot)' == '' and '$(WINO_AI_ROOT)' != ''">$(WINO_AI_ROOT)</WinoAiRoot>

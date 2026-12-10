@@ -128,12 +128,6 @@ public interface IPreferencesService : INotifyPropertyChanged
     string SuggestionMuteKeys { get; set; }
 
     /// <summary>
-    /// Setting: The language pack the local AI reads text with: "en", "tr", "de", "ru", "es", "fr", "it", or "all" for
-    /// every language (more memory). Empty follows the display language, and English when that has no pack.
-    /// </summary>
-    string LocalAiLanguage { get; set; }
-
-    /// <summary>
     /// Setting: Whether a voice plan runs as soon as it is planned, without Yes. Risky steps (large or permanent
     /// deletes, emptying a folder, large archives) still ask.
     /// </summary>
