@@ -6401,7 +6401,6 @@
   "Reader_Date_AddToCalendar": "Add to calendar",
   "Reader_Date_CreateTask": "Create task",
   "Reader_Date_Copy": "Copy date",
-  "Reader_Date_NoYearFormat": "{0} (year taken from the message)",
   "Reader_ContextMenu_CopyTable": "Copy table",
   "Reader_ContextMenu_CopyTableAsCsv": "Copy table as CSV",
   "Reader_LinkTextMismatchFormat": "The link text says {0}, but it opens {1}",

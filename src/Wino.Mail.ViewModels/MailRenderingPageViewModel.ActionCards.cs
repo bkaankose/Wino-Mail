@@ -163,6 +163,6 @@ public partial class MailRenderingPageViewModel
                 : $"{start} – {endDay}, {endTime.ToString("t", culture)}";
         }
 
-        return date.HasYear ? text : string.Format(culture, Translator.Reader_Date_NoYearFormat, text);
+        return text;
     }
 }
