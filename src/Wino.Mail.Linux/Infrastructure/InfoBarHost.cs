@@ -133,8 +133,6 @@ internal sealed class InfoBarHost : IDisposable
         Bar.Title = message.Title;
         Bar.Message = message.Text;
         Bar.ActionTitle = message.ActionText;
-        // A keyed message stays until its owner closes it (the next navigation or send) or the user does.
-        Bar.AutoDismissInterval = message.CloseKey.Length == 0 ? DismissInterval : null;
         _card.SetVisible(true);
         Bar.IsOpen = true;
         Bar.Root.Announce($"{message.Title} {message.Text}".Trim(), Gtk.AccessibleAnnouncementPriority.Medium);
