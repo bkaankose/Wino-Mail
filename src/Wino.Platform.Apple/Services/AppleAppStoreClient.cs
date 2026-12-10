@@ -58,5 +58,5 @@ public sealed class AppleAppStoreClient : IAppStoreClient
 
     private static AppStoreTransactionInfo Map(StoreKit2Transaction transaction)
         => new(transaction.Id, transaction.OriginalId, transaction.ProductId, transaction.AppAccountToken, transaction.Jws,
-            transaction.RevocationDate is not null);
+            transaction.RevocationDate is not null, transaction.OriginalPurchaseDate);
 }
