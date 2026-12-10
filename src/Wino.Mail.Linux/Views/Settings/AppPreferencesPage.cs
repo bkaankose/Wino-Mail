@@ -58,13 +58,15 @@ internal sealed class AppPreferencesPage(AppPreferencesPageViewModel viewModel, 
         failed.RemoveCssClass("dim-label");
         failed.AddCssClass("error");
 
-        // The language pack; the subtitle also says when that pack is not on this device yet.
-        var language = Settings.Choice<AppPreferencesPageViewModel, LocalAiLanguageOption>(vm, Translator.SettingsAppPreferences_AiLanguage_Title,
-            Translator.SettingsAppPreferences_AiLanguage_Description, WinoIconGlyph.Translate,
+        // The language pack; the subtitle also says when that pack is not on this device yet. A drop-down suffix keeps the
+        // whole choice readable ("All languages (uses more memory)"); a combo row ellipsized it beside the subtitle.
+        var language = WinoSettingsRows.Action(Translator.SettingsAppPreferences_AiLanguage_Title, null, WinoIconGlyph.Translate);
+        var languageChoice = WinoSettingsRows.Suffix(language, Settings.ChoiceSuffix<AppPreferencesPageViewModel, LocalAiLanguageOption>(vm,
+            Translator.SettingsAppPreferences_AiLanguage_Title,
             static s => s.LocalAiLanguageOptions, static option => option.DisplayName,
             nameof(vm.SelectedLocalAiLanguage), static s => s.SelectedLocalAiLanguage, static (s, value) => s.SelectedLocalAiLanguage = value,
-            itemsProperty: nameof(vm.LocalAiLanguageOptions));
-        WinoA11y.Label(language, Translator.SettingsAppPreferences_AiLanguage_Title);
+            itemsProperty: nameof(vm.LocalAiLanguageOptions)));
+        language.SetActivatableWidget(languageChoice);
         Settings.Subtitle(language, vm, nameof(vm.IsLocalAiLanguageMissing), static s => s.IsLocalAiLanguageMissing
             ? $"{Translator.SettingsAppPreferences_AiLanguage_Description} {Translator.SettingsAppPreferences_AiLanguage_Missing}"
             : Translator.SettingsAppPreferences_AiLanguage_Description);
