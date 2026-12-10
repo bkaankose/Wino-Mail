@@ -12,7 +12,6 @@
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:rendering="using:Wino.Mail.WinUI.Rendering"
-    xmlns:suggestions="using:Wino.Mail.WinUI.Controls.Suggestions"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
     Style="{StaticResource PageStyle}"
@@ -297,36 +296,21 @@
                     Padding="32,24,32,32"
                     Spacing="20">
 
-                    <StackPanel>
-                        <TextBox
-                            x:Name="EventTitleBox"
-                            AutomationProperties.AutomationId="CalendarEventComposePageTextBox"
-                            AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_Title, Mode=OneTime}"
-                            FontSize="24"
-                            FontWeight="SemiBold"
-                            PlaceholderText="{x:Bind domain:Translator.CalendarEventCompose_TitlePlaceholder, Mode=OneTime}"
-                            PreviewKeyDown="EventTitleBox_PreviewKeyDown"
-                            Text="{x:Bind ViewModel.Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                            <TextBox.Style>
-                                <Style BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="TextBox">
-                                    <Setter Property="Background" Value="Transparent" />
-                                    <Setter Property="BorderThickness" Value="0,0,0,1" />
-                                    <Setter Property="Padding" Value="10,6,6,10" />
-                                </Style>
-                            </TextBox.Style>
-                        </TextBox>
-
-                        <!--
-                            What the local model read in a typed title (day and time, place, repeat). A new event gets sure
-                            details filled; an existing one only gets them offered. The space is kept so the form never moves.
-                        -->
-                        <suggestions:SuggestionPresenter
-                            x:Name="TitleSuggestionPresenter"
-                            AutomationProperties.AutomationId="CalendarEventComposeTitleSuggestion"
-                            ReserveSpace="True"
-                            Source="{x:Bind ViewModel.TitleSuggestions, Mode=OneTime}"
-                            Target="{x:Bind EventTitleBox}" />
-                    </StackPanel>
+                    <TextBox
+                        AutomationProperties.AutomationId="CalendarEventComposePageTextBox"
+                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_Title, Mode=OneTime}"
+                        FontSize="24"
+                        FontWeight="SemiBold"
+                        PlaceholderText="{x:Bind domain:Translator.CalendarEventCompose_TitlePlaceholder, Mode=OneTime}"
+                        Text="{x:Bind ViewModel.Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                        <TextBox.Style>
+                            <Style BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="TextBox">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                <Setter Property="Padding" Value="10,6,6,10" />
+                            </Style>
+                        </TextBox.Style>
+                    </TextBox>
 
                     <!--  When  -->
                     <Grid ColumnSpacing="12">
@@ -334,11 +318,6 @@
                             <ColumnDefinition Width="20" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-
-                        <suggestions:SuggestionFillHighlight
-                            x:Name="WhenHighlight"
-                            Grid.ColumnSpan="2"
-                            Margin="-6" />
 
                         <coreControls:WinoFontIcon Icon="Clock" Style="{StaticResource ComposeRowIconStyle}" />
 
@@ -478,11 +457,6 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <suggestions:SuggestionFillHighlight
-                            x:Name="RepeatHighlight"
-                            Grid.ColumnSpan="2"
-                            Margin="-6" />
-
                         <coreControls:WinoFontIcon
                             Height="32"
                             VerticalAlignment="Top"
@@ -620,11 +594,6 @@
                             <ColumnDefinition Width="20" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-
-                        <suggestions:SuggestionFillHighlight
-                            x:Name="LocationHighlight"
-                            Grid.ColumnSpan="2"
-                            Margin="-6" />
 
                         <coreControls:WinoFontIcon Icon="Location" Style="{StaticResource ComposeRowIconStyle}" />
 

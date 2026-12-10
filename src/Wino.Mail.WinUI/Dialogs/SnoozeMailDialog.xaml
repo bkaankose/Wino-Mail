@@ -7,7 +7,6 @@
     xmlns:dialogs="using:Wino.Mail.WinUI.Dialogs"
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:suggestions="using:Wino.Mail.WinUI.Controls.Suggestions"
     Title="{x:Bind DialogTitle, Mode=OneTime}"
     AutomationProperties.AutomationId="SnoozeMailDialog"
     CloseButtonText="{x:Bind domain:Translator.Buttons_Cancel, Mode=OneTime}"
@@ -66,56 +65,19 @@
 
         <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.ToDoPage_ReminderPickDateTime, Mode=OneTime}" />
 
-        <!--
-            With AI Features on, a typed date or time ("friday 9am") fills the pickers below at once; the pickers show the
-            result, so no line repeats it. An unsure reading is only offered, and a time that passed is never used.
-        -->
-        <StackPanel
-            x:Name="TypedTimePanel"
-            Spacing="4"
-            Visibility="Collapsed">
-            <TextBox
-                x:Name="TypedTimeBox"
-                AutomationProperties.AutomationId="SnoozeTypedTimeBox"
-                AutomationProperties.Name="{x:Bind domain:Translator.TypedTime_Header, Mode=OneTime}"
-                Header="{x:Bind domain:Translator.TypedTime_Header, Mode=OneTime}"
-                PlaceholderText="{x:Bind domain:Translator.TypedTime_Placeholder, Mode=OneTime}"
-                PreviewKeyDown="TypedTimeBox_PreviewKeyDown"
-                TextChanged="TypedTimeBox_TextChanged" />
-            <Grid MinHeight="24">
-                <HyperlinkButton
-                    Padding="0"
-                    AutomationProperties.AutomationId="SnoozeTypedTimeUnsure"
-                    Click="TypedTimeUnsure_Click"
-                    Content="{x:Bind TypedTime.Message, Mode=OneWay}"
-                    FontSize="12"
-                    Visibility="{x:Bind TypedTime.IsUnsure, Mode=OneWay}" />
-                <TextBlock
-                    AutomationProperties.AutomationId="SnoozeTypedTimePast"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind TypedTime.Message, Mode=OneWay}"
-                    TextWrapping="Wrap"
-                    Visibility="{x:Bind TypedTime.IsPast, Mode=OneWay}" />
-            </Grid>
+        <StackPanel Spacing="8">
+            <DatePicker
+                x:Name="SnoozeDatePicker"
+                AutomationProperties.AutomationId="SnoozeDatePicker"
+                AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_ReminderPickDateTime, Mode=OneTime}"
+                DateChanged="PickedDateChanged" />
+            <TimePicker
+                x:Name="SnoozeTimePicker"
+                AutomationProperties.AutomationId="SnoozeTimePicker"
+                AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_ReminderPickDateTime, Mode=OneTime}"
+                MinuteIncrement="5"
+                TimeChanged="PickedTimeChanged" />
         </StackPanel>
-
-        <Grid>
-            <suggestions:SuggestionFillHighlight x:Name="PickersHighlight" Margin="-6" />
-            <StackPanel Spacing="8">
-                <DatePicker
-                    x:Name="SnoozeDatePicker"
-                    AutomationProperties.AutomationId="SnoozeDatePicker"
-                    AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_ReminderPickDateTime, Mode=OneTime}"
-                    DateChanged="PickedDateChanged" />
-                <TimePicker
-                    x:Name="SnoozeTimePicker"
-                    AutomationProperties.AutomationId="SnoozeTimePicker"
-                    AutomationProperties.Name="{x:Bind domain:Translator.ToDoPage_ReminderPickDateTime, Mode=OneTime}"
-                    MinuteIncrement="5"
-                    TimeChanged="PickedTimeChanged" />
-            </StackPanel>
-        </Grid>
 
         <TextBlock
             x:Name="PastTimeErrorText"

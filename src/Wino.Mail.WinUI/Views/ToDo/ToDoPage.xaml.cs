@@ -612,12 +612,6 @@ public sealed partial class ToDoPage : ToDoPageAbstract, ITitleBarSearchHost
             ViewModel.IsComposerExpanded = false;
     }
 
-    private void ComposerTextBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (QuickAddSuggestionPresenter.HandleInputKey(e))
-            e.Handled = true;
-    }
-
     private async void ComposerTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key != Windows.System.VirtualKey.Enter || string.IsNullOrWhiteSpace(ViewModel.ComposerText))

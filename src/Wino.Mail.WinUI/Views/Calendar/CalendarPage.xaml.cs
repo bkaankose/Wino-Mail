@@ -42,7 +42,6 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     private long _calendarTypeSelectorChangedToken;
     private long _calendarWeekViewTypeChangedToken;
     private bool _suppressSelectionResetOnPopupClose;
-    private bool _isEscapeTakenBySuggestion;
     private bool _hasAttachedNavigationLifetimeEvents;
     private UIElement? _quickEventDismissRoot;
     private double _quickEventHorizontalShift;
@@ -342,14 +341,6 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
 
     private void QuickEventPopupContentKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == Windows.System.VirtualKey.Escape && _isEscapeTakenBySuggestion)
-        {
-            // The suggestion took this Esc back (or closed its popup); the next one closes the popup.
-            _isEscapeTakenBySuggestion = false;
-            e.Handled = true;
-            return;
-        }
-
         if (e.Key == Windows.System.VirtualKey.Escape)
         {
             e.Handled = true;
@@ -398,56 +389,10 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     }
 
     private void StartTimeDurationSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args)
-    {
-        QuickEventTimeSuggestionPresenter.Target = sender;
-
-        // Text that is not a time goes to the local model; handled, so the box does not take it as its value.
-        if (ViewModel.SubmitQuickEventTimeText(args.Text, isStart: true))
-            args.Handled = true;
-        else
-            ViewModel.SelectedStartTimeString = args.Text;
-    }
+        => ViewModel.SelectedStartTimeString = args.Text;
 
     private void EndTimeDurationSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args)
-    {
-        QuickEventTimeSuggestionPresenter.Target = sender;
-
-        if (ViewModel.SubmitQuickEventTimeText(args.Text, isStart: false))
-            args.Handled = true;
-        else
-            ViewModel.SelectedEndTimeString = args.Text;
-    }
-
-    private void QuickEventTitleBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
-        => HandleSuggestionKey(QuickEventSuggestionPresenter, e);
-
-    private void QuickEventTimeBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
-        => HandleSuggestionKey(QuickEventTimeSuggestionPresenter, e);
-
-    // The popup's own Esc handler listens to handled keys too, so it is told that this Esc belonged to the suggestion.
-    private void HandleSuggestionKey(Controls.Suggestions.SuggestionPresenter presenter, KeyRoutedEventArgs e)
-    {
-        _isEscapeTakenBySuggestion = false;
-
-        if (!presenter.HandleInputKey(e))
-            return;
-
-        e.Handled = true;
-        _isEscapeTakenBySuggestion = e.Key == Windows.System.VirtualKey.Escape;
-    }
-
-    private void ViewModelQuickEventFilled(object? sender, EventArgs e)
-    {
-        if (sender is not Wino.Mail.ViewModels.Suggestions.SmartSuggestionSource source)
-            return;
-
-        var fields = source.AppliedFields;
-        if (fields.Contains(Wino.Mail.ViewModels.Suggestions.SuggestionField.When))
-            QuickEventTimesHighlight.Play();
-
-        if (fields.Contains(Wino.Mail.ViewModels.Suggestions.SuggestionField.Location))
-            QuickEventLocationHighlight.Play();
-    }
+        => ViewModel.SelectedEndTimeString = args.Text;
 
     private void CalendarTypeSelectorSelectedTypeChanged(DependencyObject sender, DependencyProperty dp)
     {
@@ -614,8 +559,6 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         CalendarYearSurface.MonthInvoked += CalendarYearSurfaceMonthInvoked;
         CalendarSurface.EmptyAreaContextRequested += CalendarSurfaceEmptyAreaContextRequested;
         ViewModel.QuickEventCancellationRequested += ViewModelQuickEventCancellationRequested;
-        ViewModel.QuickEventSuggestions.Filled += ViewModelQuickEventFilled;
-        ViewModel.QuickEventTimeSuggestions.Filled += ViewModelQuickEventFilled;
         CalendarSurface.ViewportPeriodChanged += CalendarSurfaceViewportPeriodChanged;
         ViewModel.PropertyChanged += ViewModelPropertyChanged;
         CalendarShellClient.PropertyChanged += CalendarShellClientPropertyChanged;
@@ -643,8 +586,6 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         CalendarYearSurface.MonthInvoked -= CalendarYearSurfaceMonthInvoked;
         CalendarSurface.EmptyAreaContextRequested -= CalendarSurfaceEmptyAreaContextRequested;
         ViewModel.QuickEventCancellationRequested -= ViewModelQuickEventCancellationRequested;
-        ViewModel.QuickEventSuggestions.Filled -= ViewModelQuickEventFilled;
-        ViewModel.QuickEventTimeSuggestions.Filled -= ViewModelQuickEventFilled;
         CalendarSurface.ViewportPeriodChanged -= CalendarSurfaceViewportPeriodChanged;
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
         CalendarShellClient.PropertyChanged -= CalendarShellClientPropertyChanged;

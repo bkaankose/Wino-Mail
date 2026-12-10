@@ -23,7 +23,6 @@ using Wino.Mail.ViewModels.FlaggedMail;
 using Wino.Mail.ViewModels.Intelligence;
 using Wino.Mail.ViewModels.Links;
 using Wino.Mail.ViewModels.Search;
-using Wino.Mail.ViewModels.Suggestions;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.Calendar.Data;
 using Wino.Mail.ViewModels.Calendar.Services;
@@ -39,12 +38,6 @@ using WinRT;
 // Wino.Mail.Controls.Core types are listed in Wino.Mail.Controls.WinUI, which both apps load.
 
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarViewModel))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(SmartSuggestionSource))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(SuggestionItemViewModel))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<SuggestionItemViewModel>))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(TypedTimeSuggestion))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(ReaderSuggestion))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<ReaderSuggestion>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailClientImportItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailClientImportItem>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(GroupedAccountCalendarViewModel))]

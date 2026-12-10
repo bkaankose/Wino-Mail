@@ -7,7 +7,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using EmailValidation;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using Serilog;
 using Windows.ApplicationModel.DataTransfer;
@@ -23,7 +22,6 @@ using Wino.Mail.WinUI.Helpers;
 using Wino.Mail.WinUI.Views.Abstract;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Mail.ViewModels.Calendar.Data;
-using Wino.Mail.ViewModels.Suggestions;
 using WinRT;
 
 namespace Wino.Mail.WinUI.Views.Calendar;
@@ -60,8 +58,6 @@ public sealed partial class CalendarEventComposePage : CalendarEventComposePageA
         base.OnNavigatedTo(e);
 
         _disposables.Add(GetSuggestionBoxDisposable(InviteBox));
-        ViewModel.TitleSuggestions.Filled -= TitleSuggestionsFilled;
-        ViewModel.TitleSuggestions.Filled += TitleSuggestionsFilled;
 
         var args = e.Parameter as CalendarEventComposeNavigationArgs;
         var session = NotesEditor.Session;
@@ -104,29 +100,9 @@ public sealed partial class CalendarEventComposePage : CalendarEventComposePageA
         }
     }
 
-    private void EventTitleBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (TitleSuggestionPresenter.HandleInputKey(e))
-            e.Handled = true;
-    }
-
-    private void TitleSuggestionsFilled(object? sender, EventArgs e)
-    {
-        var fields = ViewModel.TitleSuggestions.AppliedFields;
-        if (fields.Contains(SuggestionField.When))
-            WhenHighlight.Play();
-
-        if (fields.Contains(SuggestionField.Repeat))
-            RepeatHighlight.Play();
-
-        if (fields.Contains(SuggestionField.Location))
-            LocationHighlight.Play();
-    }
-
     protected override async void OnNavigatingFrom(NavigatingCancelEventArgs e)
     {
         base.OnNavigatingFrom(e);
-        ViewModel.TitleSuggestions.Filled -= TitleSuggestionsFilled;
 
         foreach (var disposable in _disposables)
         {

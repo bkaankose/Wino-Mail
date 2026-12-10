@@ -7,7 +7,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:suggestions="using:Wino.Mail.WinUI.Controls.Suggestions"
     xmlns:viewModelData="using:Wino.Mail.ViewModels.Data"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
     xmlns:winoControls="using:Wino.Mail.WinUI.Controls"
@@ -248,32 +247,16 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <!--  The brief tint of the fields a suggestion just filled. The line under the title says the same in words.  -->
-                        <suggestions:SuggestionFillHighlight
-                            x:Name="QuickEventTimesHighlight"
-                            Grid.Row="1"
-                            Margin="-6" />
-                        <suggestions:SuggestionFillHighlight
-                            x:Name="QuickEventLocationHighlight"
-                            Grid.Row="2"
-                            Margin="-6" />
-
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
 
                             <TextBox
-                                x:Name="QuickEventTitleBox"
                                 AutomationProperties.AutomationId="CalendarPageTextBox"
                                 FontSize="16"
                                 PlaceholderText="{x:Bind domain:Translator.QuickEventDialog_EventName}"
-                                PreviewKeyDown="QuickEventTitleBox_PreviewKeyDown"
                                 Text="{x:Bind ViewModel.EventName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                             <CheckBox
@@ -282,19 +265,6 @@
                                 AutomationProperties.AutomationId="CalendarPageCheckBox"
                                 Content="{x:Bind domain:Translator.QuickEventDialog_IsAllDay}"
                                 IsChecked="{x:Bind ViewModel.IsAllDay, Mode=TwoWay}" />
-
-                            <!--
-                                What the local model read in the title (day and time, place, the shorter title), shown by the
-                                popup under the box, never inside it. The space is kept so the fields below never move.
-                            -->
-                            <suggestions:SuggestionPresenter
-                                x:Name="QuickEventSuggestionPresenter"
-                                Grid.Row="1"
-                                Grid.ColumnSpan="2"
-                                AutomationProperties.AutomationId="CalendarQuickEventSuggestion"
-                                ReserveSpace="True"
-                                Source="{x:Bind ViewModel.QuickEventSuggestions, Mode=OneTime}"
-                                Target="{x:Bind QuickEventTitleBox}" />
                         </Grid>
 
                         <StackPanel Grid.Row="1" Spacing="6">
@@ -310,13 +280,11 @@
                                 </Grid.ColumnDefinitions>
 
                                 <ComboBox
-                                    x:Name="QuickEventStartTimeBox"
                                     AutomationProperties.AutomationId="CalendarPageComboBox"
                                     AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_StartTime}"
                                     IsEditable="True"
                                     IsEnabled="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsAllDay), Mode=OneWay}"
                                     ItemsSource="{x:Bind ViewModel.HourSelectionStrings, Mode=OneWay}"
-                                    PreviewKeyDown="QuickEventTimeBox_PreviewKeyDown"
                                     SelectedItem="{x:Bind ViewModel.SelectedStartTimeString, Mode=TwoWay}"
                                     TextSubmitted="StartTimeDurationSubmitted" />
 
@@ -326,24 +294,15 @@
                                     Text="-" />
 
                                 <ComboBox
-                                    x:Name="QuickEventEndTimeBox"
                                     Grid.Column="2"
                                     AutomationProperties.AutomationId="CalendarPageComboBox2"
                                     AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_EndTime}"
                                     IsEditable="True"
                                     IsEnabled="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsAllDay), Mode=OneWay}"
                                     ItemsSource="{x:Bind ViewModel.HourSelectionStrings, Mode=OneWay}"
-                                    PreviewKeyDown="QuickEventTimeBox_PreviewKeyDown"
                                     SelectedItem="{x:Bind ViewModel.SelectedEndTimeString, Mode=TwoWay}"
                                     TextSubmitted="EndTimeDurationSubmitted" />
                             </Grid>
-
-                            <!--  What text submitted in a time box means ("8pm", "2 to 4", "1 hour").  -->
-                            <suggestions:SuggestionPresenter
-                                x:Name="QuickEventTimeSuggestionPresenter"
-                                AutomationProperties.AutomationId="CalendarQuickEventTimeSuggestion"
-                                Source="{x:Bind ViewModel.QuickEventTimeSuggestions, Mode=OneTime}"
-                                Target="{x:Bind QuickEventStartTimeBox}" />
 
                         </StackPanel>
                         <TextBox

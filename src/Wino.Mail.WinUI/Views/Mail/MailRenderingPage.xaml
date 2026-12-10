@@ -17,7 +17,6 @@
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:primitives="using:Wino.Mail.Controls.Primitives"
     xmlns:shimmer="using:Wino.Mail.Controls.Shimmer"
-    xmlns:suggestions="using:Wino.Mail.ViewModels.Suggestions"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:viewModelData="using:Wino.Mail.ViewModels.Data"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
@@ -887,84 +886,6 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-
-            <!--
-                What the local model is sure it found in the shown message: a meeting to add, a deadline to track, a
-                code to copy. Nothing is created until a button is invoked, and the close button hides the row for this
-                message. The row never takes focus; it is announced once per message. Its top gap is padding, so the
-                close animation folds it away with the row.
-            -->
-            <Grid
-                x:Name="ReaderSuggestionsBar"
-                Padding="0,8,0,0"
-                x:Load="{x:Bind ViewModel.HasReaderSuggestions, Mode=OneWay}"
-                AutomationProperties.AutomationId="MailReaderSuggestions"
-                AutomationProperties.LandmarkType="Custom"
-                AutomationProperties.LocalizedLandmarkType="{x:Bind domain:Translator.ReaderSuggestion_Header, Mode=OneTime}"
-                AutomationProperties.Name="{x:Bind domain:Translator.ReaderSuggestion_Header, Mode=OneTime}"
-                ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <coreControls:WinoFontIcon
-                    Height="32"
-                    VerticalAlignment="Top"
-                    AutomationProperties.AccessibilityView="Raw"
-                    FontSize="14"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Icon="Sparkle" />
-                <ItemsControl
-                    Grid.Column="1"
-                    IsTabStop="False"
-                    ItemsSource="{x:Bind ViewModel.ReaderSuggestions, Mode=OneTime}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <coreControls:CustomWrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="suggestions:ReaderSuggestion">
-                            <Button
-                                MinHeight="32"
-                                Margin="0,0,8,8"
-                                Padding="10,4"
-                                AutomationProperties.AutomationId="MailReaderSuggestionAction"
-                                AutomationProperties.Name="{x:Bind Label}"
-                                Click="ReaderSuggestion_Click"
-                                ToolTipService.ToolTip="{x:Bind Label}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <coreControls:WinoFontIcon
-                                        VerticalAlignment="Center"
-                                        AutomationProperties.AccessibilityView="Raw"
-                                        FontFamily="{ThemeResource WinoIconFontFamily}"
-                                        FontSize="14"
-                                        Icon="{x:Bind Glyph}" />
-                                    <TextBlock
-                                        MaxWidth="320"
-                                        VerticalAlignment="Center"
-                                        Text="{x:Bind Label}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Button
-                    Grid.Column="2"
-                    Width="32"
-                    Height="32"
-                    Padding="0"
-                    VerticalAlignment="Top"
-                    AutomationProperties.AutomationId="MailReaderSuggestionsDismiss"
-                    AutomationProperties.Name="{x:Bind domain:Translator.ReaderSuggestion_Dismiss, Mode=OneTime}"
-                    Click="ReaderSuggestionsDismiss_Click"
-                    Style="{StaticResource TransparentActionButtonStyle}"
-                    ToolTipService.ToolTip="{x:Bind domain:Translator.ReaderSuggestion_Dismiss, Mode=OneTime}">
-                    <coreControls:WinoFontIcon FontSize="12" Icon="Dismiss" />
-                </Button>
-            </Grid>
 
             <!--
                 Built from the schema.org data the sender put in the message, after the message is drawn. The data is

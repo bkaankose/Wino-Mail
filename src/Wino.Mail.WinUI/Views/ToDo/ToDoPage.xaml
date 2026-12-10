@@ -11,7 +11,6 @@
     xmlns:links="using:Wino.Mail.ViewModels.Links"
     xmlns:listview="using:Wino.Mail.WinUI.Controls.ListView"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:suggestions="using:Wino.Mail.WinUI.Controls.Suggestions"
     xmlns:toolkitExt="using:CommunityToolkit.WinUI"
     xmlns:viewModels="using:Wino.Mail.ViewModels.Data"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
@@ -1007,10 +1006,6 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
                     <coreControls:WinoFontIcon
                         Grid.Column="0"
                         VerticalAlignment="Center"
@@ -1028,24 +1023,7 @@
                         KeyDown="ComposerTextBox_KeyDown"
                         LostFocus="ComposerTextBox_LostFocus"
                         PlaceholderText="{x:Bind ViewModel.ComposerPlaceholder, Mode=OneWay}"
-                        PreviewKeyDown="ComposerTextBox_PreviewKeyDown"
                         Text="{x:Bind ViewModel.ComposerText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                    <!--
-                        What the local model read in the text (due date and time, repeat, importance), shown by the page
-                        under the box, never inside it. Declared before the Add button so it is the next tab stop.
-                    -->
-                    <suggestions:SuggestionPresenter
-                        x:Name="QuickAddSuggestionPresenter"
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        Grid.ColumnSpan="2"
-                        Margin="4,0,0,0"
-                        AutomationProperties.AutomationId="ToDoQuickAddSuggestion"
-                        ReserveSpace="{x:Bind ViewModel.IsComposerExpanded, Mode=OneWay}"
-                        Source="{x:Bind ViewModel.QuickAddSuggestions, Mode=OneTime}"
-                        Target="{x:Bind ComposerTextBox}" />
-
                     <Button
                         Grid.Column="2"
                         VerticalAlignment="Center"
@@ -1054,7 +1032,6 @@
                         Content="{x:Bind domain:Translator.ToDoPage_AddTask, Mode=OneTime}"
                         Style="{StaticResource AccentButtonStyle}"
                         Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.IsComposerExpanded), Mode=OneWay}" />
-
                 </Grid>
             </Border>
         </Grid>
