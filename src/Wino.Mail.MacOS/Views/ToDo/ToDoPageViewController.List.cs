@@ -50,6 +50,7 @@ public sealed partial class ToDoPageViewController
     private WinoIconView _emptyIcon = null!;
     private NSTextField _emptyBody = null!;
     private WinoQuickAddView _quickAdd = null!;
+    private Suggestions.SuggestionPresenter _quickAddSuggestions = null!;
     private NSPopover? _suggestionsPopover;
     private NSPopover? _dueDatePopover;
     private bool _reloadScheduled;
@@ -132,6 +133,13 @@ public sealed partial class ToDoPageViewController
             if (_quickAdd.IsFocused) ViewModel.IsComposerExpanded = true;
             else if (string.IsNullOrWhiteSpace(ViewModel.ComposerText)) ViewModel.IsComposerExpanded = false;
         };
+
+        // What the local model read in the text (due date and time, repeat, importance), shown by the page under the
+        // text, never inside the field. The line keeps its room while the composer is in use, so nothing moves.
+        _quickAddSuggestions = Bindings.Own(new Suggestions.SuggestionPresenter(ViewModel.QuickAddSuggestions, _quickAdd.InputField));
+        _quickAdd.SetAccessory(_quickAddSuggestions.Line);
+        _quickAdd.CommandHandler = _quickAddSuggestions.HandleCommand;
+        Suggestions.SuggestionDebugTargets.Register("todo", _quickAddSuggestions, _quickAdd.InputField);
 
         surface.AddSubview(header);
         surface.AddSubview(_scroll);
@@ -279,6 +287,7 @@ public sealed partial class ToDoPageViewController
         Bind(nameof(ViewModel.ComposerPlaceholder), static vm => vm.ComposerPlaceholder, value => _quickAdd.Placeholder = value ?? string.Empty);
         Bind(nameof(ViewModel.ComposerText), static vm => vm.ComposerText, value => _quickAdd.Text = value ?? string.Empty);
         Bind(nameof(ViewModel.CanCreateTask), static vm => vm.CanCreateTask, value => _quickAdd.Enabled = value);
+        Bind(nameof(ViewModel.IsComposerExpanded), static vm => vm.IsComposerExpanded, value => _quickAddSuggestions.ReserveSpace = value);
         Bindings.Own(new CommandBinding(ViewModel.AddTaskCommand, () => null, _ => { }, Dispatcher, ReportError));
 
         ViewModel.TaskComposerFocusRequested += ComposerFocusRequested;

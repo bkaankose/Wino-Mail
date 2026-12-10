@@ -166,7 +166,7 @@ public sealed partial class SmartSuggestionSource : ObservableObject
     public string LineAutomationName => State switch
     {
         SmartSuggestionState.None => string.Empty,
-        SmartSuggestionState.Proposed when IsUnsure => string.Format(CultureInfo.CurrentCulture, Translator.SmartSuggestion_AnnounceUnsure, Summary),
+        SmartSuggestionState.Proposed when IsUnsure => string.Format(CultureInfo.CurrentCulture, AnnounceUnsureFormat, Summary),
         _ => string.Format(CultureInfo.CurrentCulture, Translator.SmartSuggestion_LineNameFormat, LineText)
     };
 
@@ -775,12 +775,20 @@ public sealed partial class SmartSuggestionSource : ObservableObject
         {
             return string.Format(
                 CultureInfo.CurrentCulture,
-                IsUnsure ? Translator.SmartSuggestion_AnnounceUnsure : Translator.SmartSuggestion_AnnounceReview,
+                IsUnsure ? AnnounceUnsureFormat : AnnounceReviewFormat,
                 Summary);
         }
 
         return string.Empty;
     }
+
+    private string AnnounceUnsureFormat => _options is { ReviewUsesCommandKey: true }
+        ? Translator.SmartSuggestion_AnnounceUnsure_MacOS
+        : Translator.SmartSuggestion_AnnounceUnsure;
+
+    private string AnnounceReviewFormat => _options is { ReviewUsesCommandKey: true }
+        ? Translator.SmartSuggestion_AnnounceReview_MacOS
+        : Translator.SmartSuggestion_AnnounceReview;
 
     private static string DescribeItems(IEnumerable<SuggestionItemViewModel> items)
         => string.Join("; ", items.Select(static item =>

@@ -1021,11 +1021,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** One switch, "AI Features" ("Wino's own small language model ran on your machine to provide better user experience across the app"), on by default. It turns Wino's on-device models on or off; today it covers the attachment content check, the details recognized in the To Do quick add, calendar quick event and event editor title boxes, and the typed date or time in the snooze, send later and follow-up dialogs. The "Language" row under it picks the language pack (see [AI language](#ai-language)). Nothing is sent to a server and there is no consent dialog. When the device cannot run the models the card shows "AI Features aren't supported on this device." (warning) or "AI Features couldn't start on this device." (error), and the switch is disabled.
 - **Where:**
   - Windows: Settings > General > General > "AI Features".
-  - macOS (Apple silicon) and Linux: planned; the card is not built yet.
+  - macOS (Apple silicon): Settings > General > "AI Features", opened, with "Language" under it. Intel Macs have no card.
+  - Linux: planned; the card is not built yet.
   - iPhone and iPad: no switch; the device runs the attachment content check for Pro users.
   - Android: no.
-- **Needs:** Pro (every user is entitled until the business plan ships), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. Opening the page starts the runtime once, so a device that cannot run it shows the message right away. Turning the switch off unloads the models; Windows also unloads them when it reports high memory use.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.cs`, `src/Wino.Services/LocalAi/LocalAiAvailability.cs`, `src/Wino.Services/LocalAi/WinoAiRuntimeState.cs`, `src/Wino.Services/LocalAi/LocalAiService.cs`, `src/Wino.Mail.WinUI/App.LocalAi.cs`, the Wino.AI packages (repository Wino-AI)
+- **Needs:** Pro (every user is entitled until the business plan ships), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. Opening the page starts the runtime once, so a device that cannot run it shows the message right away. Turning the switch off unloads the models; Windows also unloads them when it reports high memory use, and macOS when the system reports memory pressure.
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`, `src/Wino.Mail.Rendering.Apple/MailEngineMemoryPressure.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.cs`, `src/Wino.Services/LocalAi/LocalAiAvailability.cs`, `src/Wino.Services/LocalAi/WinoAiRuntimeState.cs`, `src/Wino.Services/LocalAi/LocalAiService.cs`, `src/Wino.Mail.WinUI/App.LocalAi.cs`, the Wino.AI packages (repository Wino-AI)
 
 ### Details found while typing
 - **What:** While you type a task in the To Do quick add box, Wino's local model reads the due date and time (one detail, such as "Tomorrow, 20:00"), the repeat and the importance, limited to what the list can store (Google Tasks: due day only). Sure details are used at once and shown on one quiet line under the box (sparkle, the values joined with " · ", a chevron and a cross). The text in the box never changes while you type; the recognized words leave the title only when the task is added. Unsure details are not used; the line asks "Did you mean …?". A bare hour is read as people mean it: 1 to 6 is afternoon, 7 to 11 morning unless it already passed today and no day or repeat was written, 12 noon.
@@ -1037,28 +1038,31 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Windows: Calendar > the quick event popup. The title gives the day and time (one detail), the place and the shorter title; the line sits under the title box. Text submitted in the start or end time box that the box does not know as a time ("8pm", "2 to 4", "1 hour") is read the same way, with its own line under the time boxes. "Every monday" without a day starts on the next Monday.
   - Windows: Calendar > New event (the event editor). For a new event the title fills the start and end, location and repeat; for an existing event the details are only offered ("Did you mean …?") and nothing changes until a row is checked in "Found details". Only text typed on the page is read, not the title the page opened with.
   - Filled fields get a short accent tint (1.5 s, shown without motion when animations are off). A field you changed by hand (times, location, repeat) is never filled.
-  - macOS and Linux: planned.
+  - macOS: the same three places (To Do quick add, Calendar > the quick event popover, New event). Command-period opens "Found details" (a popover; Up, Down, Space, Return, Esc); clicking the line does too. VoiceOver hears the same announcements, naming Command period. The quick event's start and end are pop-up menus, so there is no typed-time line under them.
+  - Linux: planned.
   - iPhone, iPad and Android: no.
 - **Needs:** AI Features on (Pro) and the local model on the device. Debug builds of Windows can switch the style in Settings > General > "Suggestion style": Strip, Tip, Auto-fill, Review (a popup after a pause, nothing used until Done) or Preview (the default, this line).
-- **Code:** `src/Wino.Mail.ViewModels/Suggestions/` (`SmartSuggestionSource`, `SuggestionItem`, `SuggestionItemViewModel`, `SuggestionMuteStore`), `src/Wino.Mail.ViewModels/Helpers/SmartTextDetails.cs`, `src/Wino.Mail.ViewModels/ToDoPageViewModel.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarPageViewModel.QuickEventDetails.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarEventComposePageViewModel.TitleDetails.cs`, `src/Wino.Mail.WinUI/Controls/Suggestions/` (`SuggestionPresenter`, `SuggestionPreviewLine`, `SuggestionReviewFlyout`, `SuggestionFillHighlight`), `src/Wino.Mail.WinUI/Views/ToDo/ToDoPage.xaml`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarPage.xaml`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarEventComposePage.xaml`
+- **Code:** `src/Wino.Mail.ViewModels/Suggestions/` (`SmartSuggestionSource`, `SuggestionItem`, `SuggestionItemViewModel`, `SuggestionMuteStore`), `src/Wino.Mail.ViewModels/Helpers/SmartTextDetails.cs`, `src/Wino.Mail.ViewModels/ToDoPageViewModel.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarPageViewModel.QuickEventDetails.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarEventComposePageViewModel.TitleDetails.cs`, `src/Wino.Mail.WinUI/Controls/Suggestions/` (`SuggestionPresenter`, `SuggestionPreviewLine`, `SuggestionReviewFlyout`, `SuggestionFillHighlight`), `src/Wino.Mail.WinUI/Views/ToDo/ToDoPage.xaml`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarPage.xaml`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarEventComposePage.xaml`, `src/Wino.Mail.MacOS/Views/Suggestions/` (`SuggestionPresenter`, `SuggestionPreviewLine`, `SuggestionReviewPopover`), `src/Wino.Mail.MacOS/Views/ToDo/ToDoPageViewController.List.cs`, `src/Wino.Mail.MacOS/Views/Calendar/QuickEventPopover.cs`, `src/Wino.Mail.MacOS/Views/Calendar/CalendarEventComposePageViewController.cs`
 
 ### Typed date or time
 - **What:** A "Type a date or time" box above the date and time pickers of the snooze, send later and follow-up dialogs. A sure reading ("friday 9am", "tomorrow", "in 2 hours", "yarın akşam 8'de") fills the pickers at once with a short tint; no extra line repeats it. An unsure reading is only offered as a link ("Did you mean Tomorrow, 09:00?"); a time that has passed is never used ("… has already passed."). A day without a time keeps the time in the picker. Enter with a sure time confirms the dialog; Esc takes a filled time back and keeps the text, a second Esc closes the dialog. Screen readers hear "Set to …. Escape takes it back."
 - **Where:**
   - Windows: Snooze, Send later and Follow-up dialogs (one dialog, `SnoozeMailDialog`).
-  - macOS and Linux: planned.
+  - macOS: the Snooze, Send later and Follow-up sheets (`SnoozeMailSheet`), above the date picker.
+  - Linux: planned.
   - iPhone, iPad and Android: no.
 - **Needs:** AI Features on (Pro) and the local model on the device; without them the box is hidden.
-- **Code:** `src/Wino.Mail.ViewModels/Suggestions/TypedTimeSuggestion.cs`, `src/Wino.Mail.WinUI/Dialogs/SnoozeMailDialog.xaml`
+- **Code:** `src/Wino.Mail.ViewModels/Suggestions/TypedTimeSuggestion.cs`, `src/Wino.Mail.WinUI/Dialogs/SnoozeMailDialog.xaml`, `src/Wino.Mail.MacOS/Views/Dialogs/SnoozeMailSheet.cs`
 
 ### AI language
 - **What:** Settings > General > AI Features > "Language": the language pack Wino's local models read text with. "Same as Wino (…)" (default) follows the display language and names the pack it uses; a display language without a pack uses English. The seven packs are English, Türkçe, Deutsch, Русский, Español, Français and Italiano; "All languages (uses more memory)" reads every one of them, for people who type in more than one. Changing it unloads the idle model, and the next analysis loads the new pack. While the chosen pack is not on the device the row says "This language isn't on this device yet." and Wino uses the all-languages pack if it is there.
 - **Where:**
   - Windows: Settings > General > "AI Features" > "Language".
-  - macOS and Linux: planned.
+  - macOS (Apple silicon): Settings > General > "AI Features" > "Language"; the note is a warning bar under the card.
+  - Linux: planned.
   - iPhone, iPad and Android: no.
 - **Needs:** AI Features (Pro).
-- **Code:** `src/Wino.Services/LocalAi/LocalAiLanguages.cs`, `src/Wino.Services/LocalAi/WinoAiServices.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.LocalAiLanguage.cs`, `IPreferencesService.LocalAiLanguage`, `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`
+- **Code:** `src/Wino.Services/LocalAi/LocalAiLanguages.cs`, `src/Wino.Services/LocalAi/WinoAiServices.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.LocalAiLanguage.cs`, `IPreferencesService.LocalAiLanguage`, `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`
 
 ### Dates and suggestions in messages
 - **What:** After a message is drawn, Wino's local model reads its text once, with the time the message was sent as "now" ("Friday" is the Friday after it was sent).
@@ -1066,19 +1070,20 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - A row above the message, under the sparkle, offers what the model is sure of (80% or more; codes 90%): "Add to calendar: Fri, December 11, 3:00 PM" for a meeting request, "Create task due Thu, December 10" for a deadline (or a promise in a message you sent), "Copy code 482913" for a one-time code. Past days offer nothing, and an invitation keeps its own card. The cross ("Hide suggestions for this message") hides the row for that message until Wino closes. Screen readers hear "2 suggestions for this message" once per message; focus never moves.
 - **Where:**
   - Windows: the reading pane and pop-out reader.
-  - macOS and Linux: underlines and their menus come from the same shared code where the local model runs; the row is planned. Not verified yet.
+  - macOS (Apple silicon): the reading pane and pop-out reader, with the same row and menus. Messages opened from a file (.eml) have no row.
+  - Linux: underlines and their menus come from the same shared code where the local model runs; the row is planned. Not verified yet.
   - iPhone, iPad and Android: no (no local model; there is no rule-based fallback).
 - **Needs:** AI Features on (Pro) and the local model on the device. The row shows also when "Dates in messages" is off; the underlines do not.
-- **Code:** `src/Wino.Mail.Rendering/EngineMailMessageReader.Insights.cs`, `src/Wino.Mail.ViewModels/Helpers/DetectedDateMapping.cs`, `src/Wino.Mail.ViewModels/Suggestions/ReaderSuggestion.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.Suggestions.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ActionCards.cs`, `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.Insights.cs`
+- **Code:** `src/Wino.Mail.Rendering/EngineMailMessageReader.Insights.cs`, `src/Wino.Mail.ViewModels/Helpers/DetectedDateMapping.cs`, `src/Wino.Mail.ViewModels/Suggestions/ReaderSuggestion.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.Suggestions.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ActionCards.cs`, `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.Insights.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailRenderingPageViewController.Suggestions.cs`
 
 ### Checks when you send
 - **What:** In the mail composer the local model reads your own text (not the quoted message or the signature).
   - Dates and times you write get a dotted underline about half a second after you stop typing. Right-clicking one shows the date with "Add to calendar" (a new event with the subject; the draft is saved first) and "Create task".
   - At Send, when the text mentions an attachment and nothing is attached (pictures in the text do not count), "Check before sending" lists "No attachment" ("The message mentions an attachment, but nothing is attached.") with "Attach files"; "Send anyway" sends.
   - After Send, when the text promises something by a day ("I'll send the report by Monday"), an info bar "Message sent" offers "Create task due Mon, December 14". It closes after a few seconds, when you open another message or composer, or at the next Send.
-- **Where:** Windows: the composer. macOS, Linux, iPhone, iPad and Android: no.
+- **Where:** Windows and macOS (Apple silicon): the composer. On macOS the offer is the inline bar at the top right of the window. Linux, iPhone, iPad and Android: no.
 - **Needs:** AI Features on (Pro) and the local model on the device. The attachment check also needs Settings > Mail > Rendering > "Check before sending"; the task offer does not.
-- **Code:** `src/Wino.Mail.Rendering/EngineMailEditorSession.Analysis.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.LocalAi.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.DraftChecks.cs`, `src/Wino.Mail.WinUI/Rendering/EngineMailEditorView.ContextMenu.cs`, `src/Wino.Mail.WinUI/Dialogs/DraftCheckDialog.xaml`, `src/Wino.Mail.WinUI/ShellWindow.xaml.cs` (keyed info bar)
+- **Code:** `src/Wino.Mail.Rendering/EngineMailEditorSession.Analysis.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.LocalAi.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.DraftChecks.cs`, `src/Wino.Mail.WinUI/Rendering/EngineMailEditorView.ContextMenu.cs`, `src/Wino.Mail.WinUI/Dialogs/DraftCheckDialog.xaml`, `src/Wino.Mail.WinUI/ShellWindow.xaml.cs` (keyed info bar), `src/Wino.Mail.MacOS/Views/Mail/Compose/MacEngineEditor.ContextMenu.cs`, `src/Wino.Mail.MacOS/Infrastructure/AppKitDialogService.Rendering.cs`, `src/Wino.Mail.MacOS/Infrastructure/MacInfoBarMessageRelay.cs`, `src/Wino.Mail.MacOS/Infrastructure/InlineInfoBarPresenter.cs`
 
 ---
 

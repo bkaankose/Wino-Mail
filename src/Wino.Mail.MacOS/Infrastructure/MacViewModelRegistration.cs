@@ -14,6 +14,15 @@ public static partial class MacViewModelRegistration
     public static IServiceCollection RegisterMacViewModels(this IServiceCollection services)
     {
         services.RegisterWinoViewModels();
+
+        // This head draws the local model's suggestions (Views/Suggestions); registered after the shared default, so it
+        // replaces it.
+        services.AddSingleton(provider => new Wino.Mail.ViewModels.Suggestions.SmartSuggestionOptions(
+            provider.GetService<Wino.Mail.ViewModels.Suggestions.SuggestionMuteStore>())
+        {
+            HasPresenter = true,
+            ReviewUsesCommandKey = true
+        });
         services.AddTransient<WelcomePageV2ViewController>();
         services.AddTransient<ProviderSelectionPageViewController>();
         services.AddTransient<AccountSetupPageViewController>();

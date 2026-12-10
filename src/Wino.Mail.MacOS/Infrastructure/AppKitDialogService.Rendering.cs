@@ -79,7 +79,8 @@ public sealed partial class AppKitDialogService
             var describe = DraftCheckButton(Translator.DraftCheckDialog_Describe, issue.CanDescribe, () => Choose(new(DraftCheckDialogChoice.IssueAction, row, DraftCheckIssueAction.Describe)));
             var notNeeded = DraftCheckButton(Translator.DraftCheckDialog_NotNeeded, issue.CanMarkNotNeeded, () => Choose(new(DraftCheckDialogChoice.IssueAction, row, DraftCheckIssueAction.NotNeeded)));
             var fix = DraftCheckButton(Translator.DraftCheckDialog_Fix, issue.CanFix, () => Choose(new(DraftCheckDialogChoice.IssueAction, row, DraftCheckIssueAction.Fix)));
-            var actions = WinoLayout.HStack(6, show, describe, notNeeded, fix);
+            var attach = DraftCheckButton(Translator.DraftCheckDialog_AttachFiles, issue.CanAttach, () => Choose(new(DraftCheckDialogChoice.IssueAction, row, DraftCheckIssueAction.Attach)));
+            var actions = WinoLayout.HStack(6, show, describe, notNeeded, attach, fix);
 
             var box = WinoLayout.HStack(12, text, WinoLayout.Spacer(), actions);
             box.EdgeInsets = new NSEdgeInsets(10, 12, 10, 12);

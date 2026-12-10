@@ -5,7 +5,9 @@ using System.Threading.Tasks;
 using AppKit;
 using CoreGraphics;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Models.Reader;
 using Wino.Editor;
+using Wino.Mail.ViewModels;
 using Wino.Tuval;
 using Wino.Tuval.Editing;
 using Wino.Tuval.Selection;
@@ -22,10 +24,36 @@ public sealed partial class MacEngineEditor
 
     private bool _isDarkEditor;
 
+    /// <summary>
+    /// Raised when the user picks Add to calendar or Create task on a date the local model marked in their text. Without
+    /// a handler the menu offers neither.
+    /// </summary>
+    public event EventHandler<(MailDetectedDate Date, bool IsTask)>? DateActionRequested;
+
+    private void AddDateItems(NSMenu menu, ContextMenuRequest request)
+    {
+        if (DateActionRequested is null)
+            return;
+
+        foreach (var target in request.Targets)
+        {
+            if (target.Kind != ContextTargetKind.Entity || Engine.GetEntityDate(target.Index) is not { } date)
+                continue;
+
+            menu.AddItem(MenuItem(MailRenderingPageViewModel.FormatDetectedDate(date), null));
+            menu.AddItem(MenuItem(Translator.Reader_Date_AddToCalendar, () => DateActionRequested?.Invoke(this, (date, false))));
+            menu.AddItem(MenuItem(Translator.Reader_Date_CreateTask, () => DateActionRequested?.Invoke(this, (date, true))));
+            menu.AddItem(NSMenuItem.SeparatorItem);
+            return;
+        }
+    }
+
     private void View_ContextMenuRequested(object? sender, ContextMenuRequest request)
     {
         var menu = new NSMenu { AutoEnablesItems = false };
         menu.Appearance = NSAppearance.GetAppearance(_isDarkEditor ? NSAppearance.NameDarkAqua : NSAppearance.NameAqua);
+
+        AddDateItems(menu, request);
 
         if (request.IsEditable && request.MisspelledWord is not null)
         {

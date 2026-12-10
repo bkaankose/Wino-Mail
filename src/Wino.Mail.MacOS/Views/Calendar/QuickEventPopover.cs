@@ -7,6 +7,9 @@ using Wino.Mail.Controls.AppKit.Calendar;
 using Wino.Presentation.AppKit;
 using Wino.Presentation.Bindings;
 using Wino.Mail.ViewModels.Calendar;
+using Wino.Mail.ViewModels.Suggestions;
+using Wino.Mail.MacOS.Infrastructure;
+using Wino.Mail.MacOS.Views.Suggestions;
 
 namespace Wino.Mail.MacOS.Views.Calendar;
 
@@ -30,6 +33,9 @@ internal sealed class QuickEventPopover : NSPopover
     private readonly NSTextField _calendarName;
     private readonly NSTextField _accountName;
     private readonly NSStackView _readOnlyNote;
+    private readonly SuggestionPresenter _suggestions;
+    private readonly NSStackView _timeRow;
+    private readonly NSStackView _locationRow;
     private bool _closedByUs;
 
     public QuickEventPopover(CalendarPageViewModel viewModel, IDispatcher dispatcher, Action<Exception> error)
@@ -53,18 +59,28 @@ internal sealed class QuickEventPopover : NSPopover
         var nameRow = WinoLayout.HStack(12, _name, _allDay);
         _name.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
 
+        // What the local model read in the name (day and time, place, the shorter title), on a line under the box, never
+        // inside it. Its room is kept, so the fields below never move.
+        _suggestions = new SuggestionPresenter(_viewModel.QuickEventSuggestions, _name, reserveSpace: true);
+        _bindings.Own(_suggestions);
+        _name.DoCommandBySelector = (_, _, selector) => _suggestions.HandleCommand(selector.Name);
+        SuggestionDebugTargets.Register("quickevent", _suggestions, _name);
+        var nameBlock = WinoLayout.VStack(2, nameRow, _suggestions.Line);
+        nameBlock.Alignment = NSLayoutAttribute.Leading;
+        nameRow.WidthAnchor.ConstraintEqualTo(nameBlock.WidthAnchor).Active = true;
+
         _start = new NSPopUpButton { TranslatesAutoresizingMaskIntoConstraints = false };
         _end = new NSPopUpButton { TranslatesAutoresizingMaskIntoConstraints = false };
         foreach (var hour in _viewModel.HourSelectionStrings) { _start.AddItem(hour); _end.AddItem(hour); }
         _start.Activated += (_, _) => _viewModel.SelectedStartTimeString = _start.SelectedItem?.Title ?? string.Empty;
         _end.Activated += (_, _) => _viewModel.SelectedEndTimeString = _end.SelectedItem?.Title ?? string.Empty;
         var dash = WinoStyle.Label("–", WinoStyle.Body, WinoStyle.SecondaryText);
-        var timeRow = WinoLayout.HStack(8, _start, dash, _end);
+        var timeRow = _timeRow = WinoLayout.HStack(8, _start, dash, _end);
         _range = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
 
         _location = new NSTextField { PlaceholderString = Translator.QuickEventDialog_Location, TranslatesAutoresizingMaskIntoConstraints = false };
         _location.Changed += (_, _) => _viewModel.Location = _location.StringValue;
-        var locationRow = WinoLayout.HStack(8, new WinoIconView(Wino.Core.Domain.Enums.WinoIconGlyph.Location, 16, WinoStyle.SecondaryText), _location);
+        var locationRow = _locationRow = WinoLayout.HStack(8, new WinoIconView(Wino.Core.Domain.Enums.WinoIconGlyph.Location, 16, WinoStyle.SecondaryText), _location);
 
         _save = new NSButton { Title = Translator.Buttons_Save, BezelStyle = NSBezelStyle.Rounded, KeyEquivalent = "\r", TranslatesAutoresizingMaskIntoConstraints = false };
         var saveBinding = _bindings.Own(new CommandBinding(_viewModel.SaveQuickEventCommand, () => null, enabled => _save.Enabled = enabled, dispatcher, error));
@@ -81,10 +97,10 @@ internal sealed class QuickEventPopover : NSPopover
         _readOnlyNote.Alignment = NSLayoutAttribute.Top;
         _readOnlyNote.Hidden = true;
 
-        var form = WinoLayout.VStack(12, _readOnlyNote, nameRow, timeRow, _range, locationRow, buttons);
+        var form = WinoLayout.VStack(12, _readOnlyNote, nameBlock, timeRow, _range, locationRow, buttons);
         form.DetachesHiddenViews = true;
         form.EdgeInsets = new NSEdgeInsets(12, 12, 12, 12);
-        foreach (var view in new NSView[] { _readOnlyNote, nameRow, timeRow, locationRow, buttons })
+        foreach (var view in new NSView[] { _readOnlyNote, nameBlock, timeRow, locationRow, buttons })
             view.WidthAnchor.ConstraintEqualTo(form.WidthAnchor, 1, -24).Active = true;
         _location.WidthAnchor.ConstraintGreaterThanOrEqualTo(200).Active = true;
 
@@ -99,12 +115,35 @@ internal sealed class QuickEventPopover : NSPopover
         Bind(nameof(_viewModel.EventName), vm => vm.EventName, value => { if (_name.StringValue != value) _name.StringValue = value ?? string.Empty; }, dispatcher, error);
         Bind(nameof(_viewModel.Location), vm => vm.Location, value => { if (_location.StringValue != value) _location.StringValue = value ?? string.Empty; }, dispatcher, error);
         Bind(nameof(_viewModel.IsAllDay), vm => vm.IsAllDay, value => { _allDay.State = value ? NSCellStateValue.On : NSCellStateValue.Off; timeRow.Hidden = value; }, dispatcher, error);
-        Bind(nameof(_viewModel.SelectedStartTimeString), vm => vm.SelectedStartTimeString, value => _start.SelectItem(value), dispatcher, error);
-        Bind(nameof(_viewModel.SelectedEndTimeString), vm => vm.SelectedEndTimeString, value => _end.SelectItem(value), dispatcher, error);
+        Bind(nameof(_viewModel.SelectedStartTimeString), vm => vm.SelectedStartTimeString, value => SelectTime(_start, value), dispatcher, error);
+        Bind(nameof(_viewModel.SelectedEndTimeString), vm => vm.SelectedEndTimeString, value => SelectTime(_end, value), dispatcher, error);
         Bind(nameof(_viewModel.QuickEventDateRangeText), vm => vm.QuickEventDateRangeText, value => _range.StringValue = value ?? string.Empty, dispatcher, error);
         Bind(nameof(_viewModel.SelectedQuickEventAccountCalendar), vm => vm.SelectedQuickEventAccountCalendar, _ => ApplyCalendar(), dispatcher, error);
         Bind(nameof(_viewModel.SelectedQuickEventDate), vm => vm.SelectedQuickEventDate, value => { if (value is null && Shown) { _closedByUs = true; Close(); } }, dispatcher, error);
         Delegate = new CloseDelegate(this);
+
+        _viewModel.QuickEventSuggestions.Filled += SuggestionsFilled;
+        _bindings.Own(new ActionDisposable(() => _viewModel.QuickEventSuggestions.Filled -= SuggestionsFilled));
+    }
+
+    /// <summary>The name box, for the debug bridge.</summary>
+    internal NSTextField NameField => _name;
+
+    internal SuggestionPresenter NameSuggestions => _suggestions;
+
+    /// <summary>A suggested time can fall between the list's steps; it is added so the menu shows it.</summary>
+    private static void SelectTime(NSPopUpButton popUp, string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return;
+        if (popUp.ItemWithTitle(value) is null) popUp.AddItem(value);
+        popUp.SelectItem(value);
+    }
+
+    private void SuggestionsFilled(object? sender, EventArgs e)
+    {
+        var fields = _viewModel.QuickEventSuggestions.AppliedFields;
+        if (fields.Contains(SuggestionField.When)) SuggestionPresenter.Flash(_timeRow);
+        if (fields.Contains(SuggestionField.Location)) SuggestionPresenter.Flash(_locationRow);
     }
 
     private void HandleClosed()
