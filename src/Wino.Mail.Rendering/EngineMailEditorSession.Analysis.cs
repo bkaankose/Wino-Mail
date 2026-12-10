@@ -1,10 +1,13 @@
 using System;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Wino.AI;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.ViewModels.Helpers;
 using Wino.Tuval;
+using Wino.Tuval.Extraction;
 
 namespace Wino.Mail.Rendering;
 
@@ -38,6 +41,28 @@ public sealed partial class EngineMailEditorSession
 
             return await composer.AnalyzeOwnTextAsync(cancellationToken);
         });
+
+    public Task<string> GetOwnTextAsync(CancellationToken cancellationToken = default)
+        => RunAsync(async () =>
+        {
+            if (await WhenIdleAsync(cancellationToken) is not { } composer)
+                return string.Empty;
+
+            var parts = composer.GetTextParts(new TextPartOptions
+            {
+                Scope = TextPartScope.Document,
+                Sections = ContentSections.CurrentMessage,
+                Skip = TextPartSkip.None
+            });
+
+            return string.Join('\n', parts.Parts.Select(static part => InlineMarker().Replace(AtomMarker().Replace(part.Text, " "), string.Empty)));
+        });
+
+    [GeneratedRegex(@"\u27E6p\d+\u27E7")]
+    private static partial Regex AtomMarker();
+
+    [GeneratedRegex(@"\u27E6/?i\d+\u27E7")]
+    private static partial Regex InlineMarker();
 
     /// <summary>
     /// The date a composer menu target names by its index in the marked entities, with the time written next to it.

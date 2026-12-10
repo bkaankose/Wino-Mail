@@ -47,4 +47,7 @@ public interface IComposeDraftChecks
     /// <see cref="TextAnalysis.Empty"/> when the composer has no local model or it cannot run.
     /// </summary>
     Task<TextAnalysis> AnalyzeOwnTextAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The user's own text, without quoted messages and the signature. Empty when the composer cannot give it.</summary>
+    Task<string> GetOwnTextAsync(CancellationToken cancellationToken = default) => Task.FromResult(string.Empty);
 }

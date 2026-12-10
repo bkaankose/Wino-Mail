@@ -78,14 +78,14 @@
                                 AutomationProperties.AutomationId="DraftCheckAttach"
                                 Click="AttachClicked"
                                 Content="{x:Bind domain:Translator.DraftCheckDialog_AttachFiles}"
-                                Style="{ThemeResource AccentButtonStyle}"
+                                Style="{x:Bind ActionStyle}"
                                 Tag="{x:Bind}"
                                 Visibility="{x:Bind Item.CanAttach}" />
                             <Button
                                 AutomationProperties.AutomationId="DraftCheckFix"
                                 Click="FixClicked"
                                 Content="{x:Bind domain:Translator.DraftCheckDialog_Fix}"
-                                Style="{ThemeResource AccentButtonStyle}"
+                                Style="{x:Bind ActionStyle}"
                                 Tag="{x:Bind}"
                                 Visibility="{x:Bind Item.CanFix}" />
                         </StackPanel>
