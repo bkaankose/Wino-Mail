@@ -258,6 +258,15 @@ public sealed partial class ToDoPageViewController : WinoViewController<ToDoPage
         });
         RegisterSearchDebugCommands();
         RegisterReorderDebugCommands();
+        MacDebugBridge.Register("todo-type", args =>
+        {
+            _quickAdd.Focus();
+            _quickAdd.Text = string.Join(' ', args);
+            ViewModel.ComposerText = _quickAdd.Text;
+            return Task.FromResult("ok");
+        });
+        MacDebugBridge.Register("todo-pills", args => Task.FromResult(_quickAddPills.DebugPills(args)));
+        MacDebugBridge.Register("todo-submit", _ => { SubmitQuickAdd(); return Task.FromResult("ok"); });
         MacDebugBridge.Register("todo-preview", _ => { ShowPreview(); return Task.FromResult("ok " + _entries.Count); });
         MacDebugBridge.Register("todo-clear", _ => { ViewModel.CloseDetailCommand.Execute(null); return Task.FromResult("ok"); });
         MacDebugBridge.Register("todo-state", _ => Task.FromResult(

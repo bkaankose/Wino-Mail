@@ -689,6 +689,10 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
             SurfaceSlotClicked(this, new CalendarSlotClickedEventArgs(start, new CGRect(WinoCalendarSurfaceView.HourColumnWidth, 200, 120, 26), month, end));
             return Task.FromResult($"quick={ViewModel.SelectedQuickEventDate:g} {ViewModel.SelectedStartTimeString}–{ViewModel.SelectedEndTimeString} end={ViewModel.QuickEventSelectionEnd:g} allDay={ViewModel.IsAllDay} highlight={_surface.SelectionRange?.Start:g}..{_surface.SelectionRange?.End:g}");
         });
+        MacDebugBridge.Register("quick-type", args => Task.FromResult(_quickEvent?.DebugType(string.Join(' ', args)) ?? "no quick event"));
+        MacDebugBridge.Register("quick-pills", args => Task.FromResult(_quickEvent?.DebugPills(args) ?? "no quick event"));
+        MacDebugBridge.Register("quick-state", _ => Task.FromResult(_quickEvent?.DebugState() ?? "no quick event"));
+        MacDebugBridge.Register("quick-close", _ => { CloseQuickEvent(); return Task.FromResult("ok"); });
         MacDebugBridge.Register("calslot", _ =>
         {
             var date = ViewModel.CurrentVisibleRange?.Dates.FirstOrDefault() ?? _dateContext.GetToday();
