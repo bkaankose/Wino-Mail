@@ -2796,6 +2796,10 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         {
             case ToDoStartView.Planned:
                 SelectedView = TaskViewKind.Planned;
+        // With one list there is nothing to ask.
+        if (writableLists.Count == 1)
+            return writableLists[0];
+
                 break;
             case ToDoStartView.AllTasks:
                 SelectedView = TaskViewKind.All;
