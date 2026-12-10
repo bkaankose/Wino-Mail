@@ -213,6 +213,9 @@ public sealed class WinoAppStorePurchaseService(
     public async Task<bool> HasRedeemCandidateAsync(CancellationToken cancellationToken = default)
         => await GetRedeemCandidateAsync(cancellationToken).ConfigureAwait(false) is not null;
 
+    public async Task<WinoAddOnProductType?> GetRedeemCandidateProductAsync(CancellationToken cancellationToken = default)
+        => await GetRedeemCandidateAsync(cancellationToken).ConfigureAwait(false) is { } candidate ? GetProductType(candidate.ProductId) : null;
+
     public async Task<WinoStorePurchaseRedeemOutcome> RedeemAsync(CancellationToken cancellationToken = default)
     {
         if (!IsAvailable) return WinoStorePurchaseRedeemOutcome.Unavailable;

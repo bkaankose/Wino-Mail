@@ -1634,12 +1634,12 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
     private async Task RefreshAppStoreRedeemCandidateAsync(IWinoAppStorePurchaseService appStorePurchases, WinoAccountSession? session)
     {
-        var hasCandidate = false;
+        WinoAddOnProductType? candidate = null;
         try
         {
             var cancellationToken = session?.CancellationToken ?? default;
             await appStorePurchases.SyncOwnedPurchasesAsync(cancellationToken).ConfigureAwait(false);
-            hasCandidate = await appStorePurchases.HasRedeemCandidateAsync(cancellationToken).ConfigureAwait(false);
+            candidate = await appStorePurchases.GetRedeemCandidateProductAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { return; }
         catch (Exception exception)
@@ -1647,7 +1647,13 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             _logger?.CaptureException(exception, nameof(RefreshAppStoreRedeemCandidateAsync));
         }
 
-        await ApplySessionUIAsync(session, () => ShowStoreRedeemCard = IsSignedIn && hasCandidate);
+        await ApplySessionUIAsync(session, () =>
+        {
+            ShowStoreRedeemCard = IsSignedIn && candidate is not null;
+            StoreRedeemDescriptionText = candidate is { } product
+                ? string.Format(Translator.WinoPlan_AppStoreRedeemProducts, GetProductName(product))
+                : Translator.WinoAccount_AppStoreRedeem_Description;
+        });
     }
 
     private bool CanRedeemStorePurchase()

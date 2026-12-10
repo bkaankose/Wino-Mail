@@ -49,6 +49,9 @@ public interface IWinoAppStorePurchaseService
     /// </summary>
     Task<bool> HasRedeemCandidateAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The product of the purchase <see cref="HasRedeemCandidateAsync"/> finds, or null when there is none.</summary>
+    Task<WinoAddOnProductType?> GetRedeemCandidateProductAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Links the redeemable purchase to the signed-in Wino Account. Only cancellation throws.</summary>
     Task<WinoStorePurchaseRedeemOutcome> RedeemAsync(CancellationToken cancellationToken = default);
 
