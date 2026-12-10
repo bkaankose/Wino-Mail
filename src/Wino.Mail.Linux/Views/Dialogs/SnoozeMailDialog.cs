@@ -67,6 +67,11 @@ internal static class SnoozeMailDialog
         }
         form.Add(presets);
 
+        // The typed date or time box sits above the pickers it fills; it is built with them below.
+        var typedSlot = Adw.Bin.New();
+        typedSlot.SetVisible(false);
+        form.Add(typedSlot);
+
         var pickCaption = Gtk.Label.New(Translator.ToDoPage_ReminderPickDateTime);
         pickCaption.SetXalign(0);
         pickCaption.AddCssClass("heading");
@@ -149,7 +154,8 @@ internal static class SnoozeMailDialog
             typedBox.Append(typedHeader);
             typedBox.Append(typedEntry);
             typedBox.Append(typedCaption);
-            form.Add(typedBox);
+            typedSlot.SetChild(typedBox);
+            typedSlot.SetVisible(true);
 
             EventHandler<TypedTime> resolved = (_, time) =>
             {
