@@ -8,6 +8,8 @@ body:
       value: |
         Thanks for reporting a bug. Please don't paste email addresses, message content or passwords here: this issue is public. If logs are needed, send them from the app and give us the Diagnostic ID instead.
 
+        For problems with your Wino Account, purchases or refunds, write to **support@winomail.app** instead, so your order details stay private.
+
   - type: dropdown
     id: platform
     attributes:
