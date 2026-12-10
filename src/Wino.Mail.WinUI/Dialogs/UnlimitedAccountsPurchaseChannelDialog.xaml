@@ -20,7 +20,7 @@
     <StackPanel Spacing="16">
         <TextBlock
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="{x:Bind domain:Translator.UnlimitedAccountsPurchaseDialog_Description, Mode=OneTime}"
+            Text="{x:Bind Description, Mode=OneTime}"
             TextWrapping="Wrap" />
 
         <StackPanel Spacing="8">

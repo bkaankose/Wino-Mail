@@ -12,11 +12,17 @@ public sealed partial class UnlimitedAccountsPurchaseChannelDialog : ContentDial
         ? Translator.UnlimitedAccountsPurchaseDialog_WinoAccountDescription
         : Translator.UnlimitedAccountsPurchaseDialog_WinoAccountSignInRequired;
 
+    /// <summary>Names the product being bought, so the user knows which account will own it.</summary>
+    public string Description { get; }
+
     public UnlimitedAccountsPurchaseChannel? Result { get; private set; }
 
-    public UnlimitedAccountsPurchaseChannelDialog(bool isWinoAccountAvailable)
+    public UnlimitedAccountsPurchaseChannelDialog(bool isWinoAccountAvailable, string? productName = null)
     {
         IsWinoAccountAvailable = isWinoAccountAvailable;
+        Description = productName is null
+            ? Translator.UnlimitedAccountsPurchaseDialog_Description
+            : string.Format(Translator.WinoPlan_PurchaseChannelDescription, productName);
 
         InitializeComponent();
     }

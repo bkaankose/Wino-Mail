@@ -606,11 +606,35 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.Result;
     }
 
-    public async Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
+    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
+        => ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS);
+
+    public async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
+    {
+        var dialog = new AccountLimitDialog
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        return await HandleDialogPresentationAsync(dialog) switch
+        {
+            ContentDialogResult.Primary => WinoAddOnProductType.PLUS,
+            ContentDialogResult.Secondary => WinoAddOnProductType.PRO,
+            _ => null
+        };
+    }
+
+    public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {
         var isWinoAccountAvailable = await _winoAccountProfileService.HasSignedInAccountAsync();
+        var productName = productType switch
+        {
+            WinoAddOnProductType.PRO => Translator.WinoAddOn_PRO_Name,
+            WinoAddOnProductType.PLUS_UPGRADE => Translator.WinoAddOn_PLUS_UPGRADE_Name,
+            _ => Translator.WinoAddOn_PLUS_Name
+        };
 
-        var dialog = new UnlimitedAccountsPurchaseChannelDialog(isWinoAccountAvailable)
+        var dialog = new UnlimitedAccountsPurchaseChannelDialog(isWinoAccountAvailable, productName)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };

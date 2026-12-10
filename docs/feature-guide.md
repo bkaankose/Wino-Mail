@@ -72,7 +72,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - All platforms: Welcome screen > "Get started by adding an account", or Settings > Manage Accounts > "Add Account". On Android the Add Account action is the “+” button in the Manage Accounts app bar.
   - The address-first page ("Where is your mailbox?") has "Choose the provider", "Set up manually" and "Advanced setup".
-- **Needs:** Free use allows 3 mail accounts. More need the Unlimited Accounts add-on (see Wino Account).
+- **Needs:** Free use allows 3 mail accounts. More need Wino Plus or Wino Pro (see Free vs paid).
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountSetupPage.xaml`, `src/Wino.Mail.ViewModels/Data/AccountSetupNavigation.cs`, `src/Wino.Core.Domain/Constants.cs` (`FreeAccountLimit = 3`)
 
 ### Supported providers
@@ -145,25 +145,29 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Change password".
   - "Sign out".
   - "Delete Wino Account".
-  - See and buy add-ons under "Wino Add-Ons".
+  - See your plan and buy Plus, Pro or Wino Intelligence under "Plan and add-ons".
   - Use "Refresh purchases".
 - **Where:** All platforms: Settings > Wino Account.
 - **Needs:** Signed in.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/WinoAccountManagementPage.xaml`
 
 ### Free vs paid
-- **What:** Wino Mail is free with up to 3 mail accounts, plus Mail, Calendar, Contacts and To Do. There are two optional add-ons:
-  - **Unlimited Accounts:** a one-time purchase that removes the 3-account limit.
+- **What:** Wino Mail is free with up to 3 mail accounts, plus Mail, Calendar, Contacts and To Do. Two one-time plans and one subscription are optional:
+  - **Wino Plus:** removes the 3-account limit.
+  - **Wino Pro:** everything in Plus, and Pro features: today Wino's on-device AI Features (see [AI Features](#ai-features)); plugins later.
+  - **Wino Pro Upgrade:** turns Plus into Pro for Plus owners; it is offered instead of Pro once Plus is owned.
   - **Wino Intelligence:** a monthly subscription. Daily briefing, smart labels, summaries, translations, rewrites, and Wino Assistant on Windows, Mac and Linux.
-  - Add-ons bought with a Wino Account follow you to every device where you sign in.
-- **Where:** Settings > Wino Account > "Wino Add-Ons". Settings > Wino Intelligence. Settings > Manage Accounts shows "Upgrade to Unlimited Accounts" when the limit is reached. Buying works per platform as follows:
-  - Windows: Microsoft Store or Wino Account web checkout. A Store purchase can be redeemed into the Wino Account ("Microsoft Store purchase found" > "Redeem").
-  - macOS: "Choose where to buy": App Store builds offer the Apple App Store; there is also Wino Account checkout. "Restore Purchases" and "App Store purchase found" are available.
-  - iPhone and iPad: Apple App Store or "Stripe with Wino Account"; "App Store purchase found" redeem.
-  - Android: nothing is sold (no Google Play Billing yet). Add-on status shows, and "Refresh purchases" works.
-  - Linux: Wino Account web checkout only.
+  - The earlier Unlimited Accounts add-on is no longer sold. Bought before the Pro launch it counts as Pro, on or after it as Plus (the date the store or the Wino Account reports; a store purchase with no date counts as Plus).
+  - A Team or Business seat includes Pro; the plan cards show "Included with your … seat" and offer nothing to buy.
+  - Plans bought with a Wino Account follow you to every device where you sign in. A store purchase works without a Wino Account; it belongs to the store account until it is redeemed.
+- **Where:** Settings > Wino Account > "Plan and add-ons": the plan line ("Free · 2 of 3 mail accounts", "Wino Plus", "Wino Pro", or "Wino Pro · included with your Business seat"), then the Wino Plus card ("Get Plus"), the Wino Pro card ("Get Pro", or "Upgrade to Pro" for Plus owners), the Wino Intelligence card, and "Microsoft Store purchase found" > "Redeem" while a store purchase isn't in the Wino Account yet. Adding a 4th mail account shows "Account Limit Reached" with "Get Plus" and "Get Pro" (heads without that dialog offer Plus). Settings > Manage Accounts sells Plus when the limit is reached. Settings > General > "AI Features" says "The AI features are part of Wino Pro." with "See plans" when the plan has no Pro. Buying works per platform as follows:
+  - Windows: "Choose where to buy" between the Microsoft Store and Wino Account web checkout. A Store purchase can be redeemed into the Wino Account. Checkout answers "already owned", "use the upgrade", "upgrade not available" (redeem the store Plus first) and "no longer sold" with their own messages.
+  - macOS: "Choose where to buy": App Store builds offer the Apple App Store; there is also Wino Account checkout. "Restore Purchases" and "App Store purchase found" are available. The plan cards are not ported yet (the Unlimited Accounts card sells Plus).
+  - iPhone and iPad: Apple App Store or "Stripe with Wino Account"; "App Store purchase found" redeem. The plan cards are not ported yet.
+  - Android: nothing is sold (no Google Play Billing yet). Plan status shows, and "Refresh purchases" works.
+  - Linux: Wino Account web checkout only. The plan cards are not ported yet (the Unlimited Accounts card sells Plus).
 - **Needs:** Website purchases need a free Wino Account. Store purchases belong to the store account until redeemed.
-- **Code:** `src/Wino.Core.Domain/Constants.cs`, `src/Wino.Mail.ViewModels/Common/AccountManagementPageViewModelBase.cs`, `src/Wino.Mail.WinUI/Dialogs/UnlimitedAccountsPurchaseChannelDialog.xaml`
+- **Code:** `src/Wino.Core.Domain/Models/Accounts/WinoPlanRules.cs`, `src/Wino.Core.Domain/WinoLaunch.cs`, `src/Wino.Services/WinoBillingService.cs` (`GetPlanAsync`), `src/Wino.Services/LocalAi/ProLocalAiEntitlement.cs`, `src/Wino.Mail.ViewModels/Common/WinoPlanPurchase.cs`, `src/Wino.Mail.ViewModels/Common/WinoAccountManagementPageViewModel.cs`, `src/Wino.Platform.Windows/Services/MicrosoftStoreService.cs`, `src/Wino.Mail.WinUI/Dialogs/AccountLimitDialog.xaml`, `src/Wino.Mail.WinUI/Dialogs/UnlimitedAccountsPurchaseChannelDialog.xaml`
 
 ### Move to a new device
 - **What:** One click sends your whole Wino setup to your Wino Account; one click brings it back on the next device ("Move to a new PC in one click").
@@ -1018,14 +1022,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ## Local AI
 
 ### AI Features
-- **What:** One switch, "AI Features" ("Wino's own small language model ran on your machine to provide better user experience across the app"), on by default. It turns Wino's on-device models on or off; today it covers the attachment content check, the dates found in messages and the checks when you send. The text model is built into the app and reads all seven supported languages (English, Turkish, German, Russian, Spanish, French and Italian) at once, so there is no language choice and nothing is downloaded. Nothing is sent to a server and there is no consent dialog. When the device cannot run the models the card shows "AI Features aren't supported on this device." (warning) or "AI Features couldn't start on this device." (error), and the switch is disabled.
+- **What:** One switch, "AI Features" ("Wino's own small language model ran on your machine to provide better user experience across the app"), on by default. It turns Wino's on-device models on or off; today it covers the attachment content check, the dates found in messages and the checks when you send. The text model is built into the app and reads all seven supported languages (English, Turkish, German, Russian, Spanish, French and Italian) at once, so there is no language choice and nothing is downloaded. Nothing is sent to a server and there is no consent dialog. When the device cannot run the models the card shows "AI Features aren't supported on this device." (warning) or "AI Features couldn't start on this device." (error), and the switch is disabled. Without Pro, Windows shows "The AI features are part of Wino Pro." with "See plans".
 - **Where:**
   - Windows: Settings > General > General > "AI Features".
   - Linux (x64): Settings > General > "AI Features".
   - macOS (Apple silicon): Settings > General > "AI Features". Intel Macs have no card.
   - iPhone and iPad: no switch; the device runs the attachment content check for Pro users.
   - Android: no.
-- **Needs:** Pro (every user is entitled until the business plan ships), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. The models ship inside the app (`Models/Nlu` for the text model, about 37 MB, and `Models/Magika`); Android ships neither. Opening the page starts the runtime once, so a device that cannot run it shows the message right away. Turning the switch off unloads the models; Windows also unloads them when it reports high memory use, and macOS when the system reports memory pressure.
+- **Needs:** Wino Pro (bought, the Pro upgrade, Unlimited Accounts bought before the Pro launch, or a Team or Business seat), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. The models ship inside the app (`Models/Nlu` for the text model, about 37 MB, and `Models/Magika`); Android ships neither. Opening the page starts the runtime once, so a device that cannot run it shows the message right away. Turning the switch off unloads the models; Windows also unloads them when it reports high memory use, and macOS when the system reports memory pressure.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/AppPreferencesPage.cs`, `src/Wino.Mail.Rendering.Apple/MailEngineMemoryPressure.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.cs`, `src/Wino.Services/LocalAi/WinoAiServices.cs`, `src/Wino.Services/LocalAi/LocalAiAvailability.cs`, `src/Wino.Services/LocalAi/WinoAiRuntimeState.cs`, `src/Wino.Services/LocalAi/LocalAiService.cs`, `src/Wino.Mail.WinUI/App.LocalAi.cs`, the Wino.AI packages (repository Wino-AI)
 
 ### Dates found in messages

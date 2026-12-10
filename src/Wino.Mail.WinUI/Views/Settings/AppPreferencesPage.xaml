@@ -104,6 +104,20 @@
                         Message="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Failed}"
                         Severity="Error"
                         Visibility="{x:Bind ViewModel.IsLocalAiFailed, Mode=OneWay}" />
+                    <InfoBar
+                        AutomationProperties.AutomationId="AppPreferencesAiFeaturesProInfoBar"
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.IsLocalAiNotEntitled, Mode=OneWay}"
+                        Message="{x:Bind domain:Translator.WinoPlan_LocalAiRequiresPro}"
+                        Severity="Informational"
+                        Visibility="{x:Bind ViewModel.IsLocalAiNotEntitled, Mode=OneWay}">
+                        <InfoBar.ActionButton>
+                            <HyperlinkButton
+                                AutomationProperties.AutomationId="AppPreferencesAiFeaturesSeePlansButton"
+                                Command="{x:Bind ViewModel.OpenPlansCommand}"
+                                Content="{x:Bind domain:Translator.WinoPlan_SeePlans}" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
                 </StackPanel>
             </controls:SettingsCard.Header>
             <controls:SettingsCard.HeaderIcon>
