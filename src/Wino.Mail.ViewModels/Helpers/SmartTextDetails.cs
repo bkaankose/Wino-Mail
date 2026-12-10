@@ -98,7 +98,9 @@ public static class SmartTextDetails
             if (fields.DueTime is TimeOnly dueTime)
                 due = $"{due}, {FormatTime(dueTime, context, culture)}";
 
-            var used = new[] { parts.Date, parts.Time }.OfType<TextEntity>().ToList();
+            // Without a written date the day comes from the recurrence ("every Monday at 7pm"), so its words are the source too.
+            var day = parts.Date ?? (fields.Recurrence is not null ? parts.Recurrence : null);
+            var used = new[] { day, parts.Time }.OfType<TextEntity>().OrderBy(static entity => entity.Start).ToList();
             items.Add(Item(SuggestionField.When, Translator.ToDoPage_DueDate, due, SourceOf(text, used), used, profile));
         }
 
