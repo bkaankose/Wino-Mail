@@ -19,6 +19,9 @@ public sealed class SmartSuggestionOptions
 
     public bool HasPresenter { get; init; }
 
+    /// <summary>The head opens the review popup with Command-period (macOS), so announcements name that key.</summary>
+    public bool ReviewUsesCommandKey { get; init; }
+
     public SuggestionPresentation Presentation { get; set; } = SuggestionPresentation.Preview;
 
     /// <summary>The details the user muted; null in a host that keeps none.</summary>

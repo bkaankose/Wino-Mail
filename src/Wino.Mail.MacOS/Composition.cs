@@ -107,6 +107,7 @@ internal static class Composition
             new Wino.Mail.Rendering.Apple.AppleMailEngineBackendFactory(() => Wino.Tuval.AppKit.AppKitBackend.Create()));
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
+        services.AddSingleton<MacInfoBarMessageRelay>();
         services.AddSingleton<IHtmlPrintPresenter, MacEngineHtmlPrintPresenter>();
         Wino.Mail.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
         services.AddSingleton<IStartupIntegrationService, MacStartupIntegrationService>();
@@ -198,6 +199,7 @@ internal static class Composition
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         // The engine gives its decoded images back when the system runs short of memory.
         provider.GetRequiredService<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
+        provider.GetRequiredService<MacInfoBarMessageRelay>();
         return provider;
     }
 

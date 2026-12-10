@@ -125,7 +125,7 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
         _runtimeStarted = true;
 #if DEBUG
         // First, so a hook below that fails still leaves the bridge to look at it.
-        if (_services is { } debugServices) _dispatcher.ExecuteOnUIThread(() => MacDebugBridge.Start(debugServices));
+        if (_services is { } debugServices) _dispatcher.ExecuteOnUIThread(() => { MacDebugBridge.Start(debugServices); Views.Suggestions.SuggestionDebugTargets.Start(); });
 #endif
         ActivationServicesReady();
         NotificationsServicesReady();

@@ -38,6 +38,10 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
     private NSButton _onlineMeeting = null!;
     private NSButton _save = null!;
     private NSTextField _title = null!;
+    private Suggestions.SuggestionPresenter _titleSuggestions = null!;
+    private NSView _whenRow = null!;
+    private NSView _repeatRow = null!;
+    private NSView _locationRow = null!;
     private NSDatePicker _startDate = null!;
     private NSDatePicker _startTime = null!;
     private NSDatePicker _endDate = null!;
@@ -141,7 +145,13 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         };
         _title.Changed += (_, _) => ViewModel.Title = _title.StringValue;
         var titleRule = new WinoSeparator();
-        var titleBlock = WinoLayout.VStack(6, _title, titleRule);
+        // What the local model read in a typed title (day and time, place, repeat). A new event gets sure details filled;
+        // an existing one only gets them offered. The line's room is kept, so the form never moves.
+        _titleSuggestions = Bindings.Own(new Suggestions.SuggestionPresenter(ViewModel.TitleSuggestions, _title, reserveSpace: true));
+        _title.DoCommandBySelector = (_, _, selector) => _titleSuggestions.HandleCommand(selector.Name);
+        Suggestions.SuggestionDebugTargets.Register("eventtitle", _titleSuggestions, _title);
+        var titleBlock = WinoLayout.VStack(6, _title, titleRule, _titleSuggestions.Line);
+        titleBlock.SetCustomSpacing(2, titleRule);
 
         _startDate = DatePicker(NSDatePickerElementFlags.YearMonthDateDay);
         _startTime = DatePicker(NSDatePickerElementFlags.HourMinute);
@@ -170,6 +180,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         var whenColumn = WinoLayout.VStack(8, startsRow, endsRow, _rangeError, timeZoneRow, _localTimeHint);
         whenColumn.DetachesHiddenViews = true;
         var whenRow = Row(WinoIconGlyph.Clock, whenColumn);
+        _whenRow = whenRow;
 
         _repeat = Popup(Translator.CalendarEventCompose_Repeat);
         _repeat.Activated += (_, _) => Select(ViewModel.RepeatOptions, _repeat, option => ViewModel.SelectedRepeatOption = option);
@@ -177,10 +188,12 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         var repeatColumn = WinoLayout.VStack(8, _repeat, BuildCustomRecurrence(), BuildRecurrenceEnd(), _recurrenceSummary);
         repeatColumn.DetachesHiddenViews = true;
         var repeatRow = Row(WinoIconGlyph.CalendarEventRepeat, repeatColumn);
+        _repeatRow = repeatRow;
 
         _location = new NSTextField { PlaceholderString = Translator.CalendarEventCompose_LocationPlaceholder, TranslatesAutoresizingMaskIntoConstraints = false };
         _location.Changed += (_, _) => ViewModel.Location = _location.StringValue;
         var locationRow = Row(WinoIconGlyph.Location, _location);
+        _locationRow = locationRow;
 
         // Rich-text notes (Windows WinoMailEditor): untouched notes are saved exactly as they arrived.
         _notesEditor = new WinoRichTextEditorView(new WinoRichTextEditorOptions(), Translator.CalendarEventCompose_Notes, launcher, preferences, ReportError);
@@ -276,14 +289,14 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         Bind(nameof(ViewModel.LocalTimeHintText), vm => vm.LocalTimeHintText, text => { _localTimeHint.StringValue = text ?? string.Empty; _localTimeHint.Hidden = string.IsNullOrEmpty(text); });
         Bind(nameof(ViewModel.IsPrivate), vm => vm.IsPrivate, value => _private.State = value ? NSCellStateValue.On : NSCellStateValue.Off);
         Bind(nameof(ViewModel.IsOnlineMeeting), vm => vm.IsOnlineMeeting, value => _onlineMeeting.State = value ? NSCellStateValue.On : NSCellStateValue.Off);
-        Bind(nameof(ViewModel.StartDate), vm => vm.StartDate, _ => PullDates());
+        Bind(nameof(ViewModel.StartDate), vm => vm.StartDate, _ => { PullDates(); RefreshRepeatItems(); });
         Bind(nameof(ViewModel.StartTime), vm => vm.StartTime, _ => PullDates());
         Bind(nameof(ViewModel.EndDate), vm => vm.EndDate, _ => PullDates());
         Bind(nameof(ViewModel.EndTime), vm => vm.EndTime, _ => PullDates());
         Bind(nameof(ViewModel.DurationText), vm => vm.DurationText, _ => ApplyDuration());
         Bind(nameof(ViewModel.IsDateRangeValid), vm => vm.IsDateRangeValid, _ => ApplyDuration());
         Bind(nameof(ViewModel.RecurrenceSummary), vm => vm.RecurrenceSummary, value => _recurrenceSummary.StringValue = value ?? string.Empty);
-        Bind(nameof(ViewModel.SelectedRepeatOption), vm => vm.SelectedRepeatOption, option => { if (option is not null) _repeat.SelectItem(option.DisplayText); });
+        Bind(nameof(ViewModel.SelectedRepeatOption), vm => vm.SelectedRepeatOption, _ => RefreshRepeatItems());
         Bind(nameof(ViewModel.SelectedShowAsOption), vm => vm.SelectedShowAsOption, option => { if (option is not null) _showAs.SelectItem(option.DisplayText); });
         Bind(nameof(ViewModel.ReminderSummary), vm => vm.ReminderSummary, _ => RebuildReminderMenu());
         Bind(nameof(ViewModel.SelectedCalendar), vm => vm.SelectedCalendar, _ => ApplyCalendar());
@@ -294,6 +307,8 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         Bind(nameof(ViewModel.LastCreatedResult), vm => vm.LastCreatedResult, result => { if (result is not null) { _closing = true; CloseRequested?.Invoke(this, EventArgs.Empty); } });
         BindRecurrence();
         FillPopups();
+        ViewModel.TitleSuggestions.Filled += TitleSuggestionsFilled;
+        Bindings.Own(new ActionDisposable(() => ViewModel.TitleSuggestions.Filled -= TitleSuggestionsFilled));
         View.Window?.MakeFirstResponder(_title);
         _ = Dispatcher.ExecuteOnUIThread(() => Observe(LoadNotesAsync()));
 #if DEBUG
@@ -311,6 +326,14 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         try { await _notesEditor.DisposeAsync(); }
         catch (Exception exception) { ReportError(exception); }
         await base.DeactivateAsync();
+    }
+
+    private void TitleSuggestionsFilled(object? sender, EventArgs e)
+    {
+        var fields = ViewModel.TitleSuggestions.AppliedFields;
+        if (fields.Contains(Wino.Mail.ViewModels.Suggestions.SuggestionField.When)) Suggestions.SuggestionPresenter.Flash(_whenRow);
+        if (fields.Contains(Wino.Mail.ViewModels.Suggestions.SuggestionField.Repeat)) Suggestions.SuggestionPresenter.Flash(_repeatRow);
+        if (fields.Contains(Wino.Mail.ViewModels.Suggestions.SuggestionField.Location)) Suggestions.SuggestionPresenter.Flash(_locationRow);
     }
 
     protected override void Dispose(bool disposing)
@@ -418,6 +441,31 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         if (option is null) return;
         foreach (var item in _timeZone.Menu!.Items)
             if (item.RepresentedObject is TimeZoneChoice choice && ReferenceEquals(choice.Option, option)) { _timeZone.SelectItem(item); return; }
+    }
+
+    /// <summary>
+    /// The repeat titles name the start day ("Every week on Monday"), so they change with the start date; the item is
+    /// selected by its place in the list, not by a title that may be old.
+    /// </summary>
+    private void RefreshRepeatItems()
+    {
+        var options = ViewModel.RepeatOptions;
+        if (_repeat.ItemCount != options.Count)
+        {
+            _repeat.RemoveAllItems();
+            foreach (var option in options) _repeat.AddItem(option.DisplayText);
+        }
+        else
+        {
+            for (var index = 0; index < options.Count; index++)
+            {
+                if (_repeat.ItemAtIndex(index) is { } item && item.Title != options[index].DisplayText)
+                    item.Title = options[index].DisplayText;
+            }
+        }
+
+        if (ViewModel.SelectedRepeatOption is { } selected && options.IndexOf(selected) is >= 0 and var position)
+            _repeat.SelectItem(position);
     }
 
     private void Bind<TValue>(string property, Func<CalendarEventComposePageViewModel, TValue> read, Action<TValue> apply)

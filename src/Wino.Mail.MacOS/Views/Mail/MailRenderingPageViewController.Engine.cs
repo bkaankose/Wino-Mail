@@ -40,6 +40,8 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
         // The engine needs the primary press and release itself: a click recognizer that delays them swallows a click on a reply row.
         _mailView.AddGestureRecognizer(new NSClickGestureRecognizer(MailView_Clicked) { DelaysPrimaryMouseButtonEvents = false });
         _reader.FoldRowTemplate = AppKitFoldRowTemplate.Instance;
+        // The reader hands the local model's reading of the message to the suggestion row.
+        _reader.AnalyzeForSuggestions = true;
         _reader.InsightsChanged += Reader_InsightsChanged;
         _reader.TrackersChanged += Reader_TrackersChanged;
         _reader.Attach();
