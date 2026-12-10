@@ -26,9 +26,6 @@
   <Import Project="build/Wino.Android.targets" Condition="'$(WinoTargetPlatform)' == 'Android' or $(TargetFramework.Contains('-android'))" />
   <Import Project="build/Wino.Linux.targets" Condition="'$(WinoTargetPlatform)' == 'Linux'" />
 
-  <!-- Temporary: a Wino-AI checkout in place of the Wino.AI packages. -->
-  <Import Project="build/Wino.AI.Local.targets" />
-
   <Target Name="WinoValidateTargetPlatform">
     <Error Condition="'$(WinoTargetPlatform)' != '' and '$(WinoTargetPlatform)' != 'Windows' and '$(WinoTargetPlatform)' != 'MacOS' and '$(WinoTargetPlatform)' != 'iOS' and '$(WinoTargetPlatform)' != 'Android' and '$(WinoTargetPlatform)' != 'Linux'"
            Text="WinoTargetPlatform must be Windows, MacOS, iOS, Android, or Linux, not '$(WinoTargetPlatform)'." />

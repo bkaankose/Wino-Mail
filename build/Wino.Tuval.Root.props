@@ -13,11 +13,6 @@
     <WinoRendererDirectory Condition="'$(WinoRendererSource)' == 'Project' and '$(WinoRendererRoot)' != ''">$([MSBuild]::EnsureTrailingSlash('$(WinoRendererRoot)'))</WinoRendererDirectory>
   </PropertyGroup>
 
-  <!-- TEMPORARY (feature/wino-ai-tuval, 10 Dec 2026): the reader and composer use Tuval API that no package has yet. Remove when a Tuval package with the analyser hooks is referenced. -->
-  <Target Name="WinoRendererCheckoutRequiredOnThisBranch" BeforeTargets="ResolveProjectReferences;_CheckForInvalidConfigurationAndPlatform" Condition="'$(WinoRendererSource)' == 'Package'">
-    <Error Text="This branch needs the Tuval checkout of feature/wino-ai: set WINO_RENDERER_ROOT or pass -p:WinoRendererRoot=&lt;path to the Wino-Tuval checkout&gt;." />
-  </Target>
-
   <Target Name="WinoRendererRootRequired" BeforeTargets="ResolveProjectReferences;_CheckForInvalidConfigurationAndPlatform" Condition="'$(WinoRendererSource)' == 'Project' and '$(WinoRendererRoot)' == ''">
     <Error Text="The native mail renderer checkout is not set. Set the WINO_RENDERER_ROOT environment variable or pass -p:WinoRendererRoot=&lt;path to the Wino-Tuval checkout&gt;." />
   </Target>
