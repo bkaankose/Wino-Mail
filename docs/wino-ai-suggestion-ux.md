@@ -1,5 +1,7 @@
 # Local AI suggestions: UX research and decision
 
+> The suggestion UI this document describes was removed on 10 Dec 2026 on every head (see "Local AI suggestions and the bundled model" in `docs/decisions.md`); it is kept as research for the per-page suggestions the owner designs later.
+
 Status: research for the overnight plan of 10 Dec 2026 (package E). Sources checked online on **10 Dec 2026**.
 The coordinator decides; this document changes no code.
 

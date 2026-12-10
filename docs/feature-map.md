@@ -149,9 +149,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [AI Features](feature-guide.md#ai-features) | Pro: one switch for Wino's own small models, built into the app, that run on the device and read all seven languages. | yes | yes | no | no | no | yes |
-| [Details found while typing](feature-guide.md#details-found-while-typing) | To Do quick add, the calendar quick event and the event editor fill the day, time, place and repeat they read, shown on one line you can review or take back. | yes | yes | no | no | no | yes |
-| [Typed date or time](feature-guide.md#typed-date-or-time) | Type "friday 9am" in the snooze, send later or follow-up dialog and the date and time pickers fill. | yes | yes | no | no | no | yes |
-| [Dates and suggestions in messages](feature-guide.md#dates-and-suggestions-in-messages) | Dates the local model finds are underlined; a row offers Add to calendar, Create task or Copy code. | yes | yes | no | no | no | yes |
+| [Dates found in messages](feature-guide.md#dates-found-in-messages) | Dates the local model finds in a message are underlined, with Add to calendar, Create task and Copy. | yes | yes | no | no | no | yes |
 | [Checks when you send](feature-guide.md#checks-when-you-send) | Marked dates in your own text, a missing attachment, and a task for a promise you made. | yes | yes | no | no | no | yes |
 
 ## Notifications
