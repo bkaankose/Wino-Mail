@@ -2630,7 +2630,7 @@
   "UnlimitedAccountsPurchaseDialog_Title": "Choose where to buy",
   "UnlimitedAccountsPurchaseDialog_Description": "Choose the account that will own your Unlimited Accounts purchase. You will need that account to restore the add-on later.",
   "UnlimitedAccountsPurchaseDialog_MicrosoftStoreTitle": "Microsoft Store",
-  "UnlimitedAccountsPurchaseDialog_MicrosoftStoreDescription": "The purchase is connected to the Microsoft Store account signed in on this device.",
+  "UnlimitedAccountsPurchaseDialog_MicrosoftStoreDescription": "The purchase is connected to the Microsoft Store account signed in on this device. You can always connect it to a Wino Account later.",
   "UnlimitedAccountsPurchaseDialog_WinoAccountTitle": "Stripe with Wino Account",
   "UnlimitedAccountsPurchaseDialog_WinoAccountDescription": "Stripe processes the payment, and the purchase is connected to your signed-in Wino Account.",
   "UnlimitedAccountsPurchaseDialog_WinoAccountSignInRequired": "Sign in to a Wino Account before you can choose this option.",
