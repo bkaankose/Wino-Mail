@@ -160,7 +160,7 @@ public partial class CalendarEventComposePageViewModel
             items.Add(new SuggestionItem(
                 SuggestionField.Location,
                 Translator.SmartSuggestion_Location,
-                place.Text.Trim(),
+                (place.Normalized ?? place.Text).Trim(),
                 place.Text.Trim(),
                 Cap(place.Confidence, isExisting),
                 SuggestionMuteStore.CreateKey(AnalyzerProfile.QuickAdd, SuggestionField.Location, place.Text)));
@@ -184,7 +184,7 @@ public partial class CalendarEventComposePageViewModel
         if (!string.IsNullOrWhiteSpace(title) && !string.Equals(title, text.Trim(), StringComparison.Ordinal))
             items.Add(new SuggestionItem(SuggestionField.Title, Translator.SmartSuggestion_Title, title, string.Empty, isExisting ? ExistingEventConfidence : 1f, string.Empty));
 
-        var location = place?.Text.Trim();
+        var location = place is null ? null : (place.Normalized ?? place.Text).Trim();
         var draft = recurrenceRule is null
             ? null
             : new CalendarEventRecurrenceDraft

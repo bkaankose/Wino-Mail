@@ -170,7 +170,7 @@ public partial class CalendarPageViewModel
             items.Add(new SuggestionItem(
                 SuggestionField.Location,
                 Translator.QuickEventDialog_Location,
-                place.Text,
+                place.Normalized ?? place.Text,
                 place.Text,
                 place.Confidence,
                 SuggestionMuteStore.CreateKey(AnalyzerProfile.QuickAdd, SuggestionField.Location, place.Text)));
@@ -300,7 +300,7 @@ public partial class CalendarPageViewModel
         var time = usesWhen ? ReadQuickEventTime(analysis, date is not null) : null;
         var duration = usesWhen ? SmartTextDetails.First<DurationValue>(analysis)?.Duration : null;
         var location = fields.Contains(SuggestionField.Location)
-            ? analysis.Entities.FirstOrDefault(entity => entity.Kind == EntityKind.Location)?.Text
+            ? analysis.Entities.FirstOrDefault(entity => entity.Kind == EntityKind.Location) is { } placeEntity ? placeEntity.Normalized ?? placeEntity.Text : null
             : null;
 
         _isApplyingQuickEventDetails = true;
