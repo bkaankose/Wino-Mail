@@ -1,4 +1,8 @@
 #nullable enable
+using System;
+using System.Collections.Generic;
+using Wino.AI;
+
 namespace Wino.Mail.ViewModels.Suggestions;
 
 /// <summary>The field of a page that one detected detail fills. Date and time are always one <see cref="When"/>.</summary>
@@ -45,4 +49,7 @@ public sealed record SuggestionItem(
     float Confidence)
 {
     public SuggestionConfidenceBand Band => SuggestionConfidence.GetBand(Confidence);
+
+    /// <summary>The recognized words this detail was read from, which leave the title when it is used.</summary>
+    public IReadOnlyList<TextEntity> Entities { get; init; } = Array.Empty<TextEntity>();
 }

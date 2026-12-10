@@ -235,3 +235,5 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<PersonHubFileRowViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(PersonHubMeetingRowViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<PersonHubMeetingRowViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Suggestions.SuggestionPillViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Suggestions.SuggestionPillViewModel>))]

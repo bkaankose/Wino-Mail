@@ -1546,6 +1546,7 @@
   "SettingsAppPreferences_AiFeatures_Failed": "AI Features couldn't start on this device.",
   "SmartSuggestion_LabeledFormat": "{0}: {1}",
   "SmartSuggestion_Title": "Title",
+  "SmartSuggestion_When": "When",
   "SmartSuggestion_Priority": "Priority",
   "ReaderSuggestion_AddToCalendarFormat": "Add to calendar: {0}",
   "ReaderSuggestion_CreateTaskFormat": "Create task due {0}",

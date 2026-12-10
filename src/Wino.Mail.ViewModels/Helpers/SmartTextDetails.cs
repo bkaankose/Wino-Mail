@@ -281,7 +281,43 @@ public static class SmartTextDetails
             label,
             value,
             source,
-            entities.Count == 0 ? 1f : entities.Min(static entity => entity.Confidence));
+            entities.Count == 0 ? 1f : entities.Min(static entity => entity.Confidence))
+        {
+            Entities = entities
+        };
+
+    /// <summary>
+    /// The text without the given recognized words, with the spaces and punctuation they leave tidied; the text itself
+    /// when that would leave nothing.
+    /// </summary>
+    public static string RemoveSpans(string text, IEnumerable<TextEntity> entities)
+    {
+        var raw = (text ?? string.Empty).Trim();
+        if (text is null)
+            return raw;
+
+        // Words written next to each other leave together with what stands between them ("tomorrow at 8 PM").
+        var spans = new List<(int Start, int End)>();
+        foreach (var entity in entities.Where(entity => entity.Start >= 0 && entity.End <= text.Length && entity.End > entity.Start).OrderBy(static entity => entity.Start))
+        {
+            if (spans.Count > 0 && DetectedDateMapping.AreAdjacent(spans[^1].End, entity.Start) && !text.AsSpan(spans[^1].End, entity.Start - spans[^1].End).ContainsAny('\n', '\r'))
+                spans[^1] = (spans[^1].Start, Math.Max(spans[^1].End, entity.End));
+            else if (spans.Count > 0 && entity.Start < spans[^1].End)
+                spans[^1] = (spans[^1].Start, Math.Max(spans[^1].End, entity.End));
+            else
+                spans.Add((entity.Start, entity.End));
+        }
+
+        if (spans.Count == 0)
+            return raw;
+
+        var builder = new StringBuilder(text);
+        for (var i = spans.Count - 1; i >= 0; i--)
+            builder.Remove(spans[i].Start, spans[i].End - spans[i].Start);
+
+        var title = string.Join(' ', builder.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Trim(' ', ',', ';', ':', '-', '.');
+        return string.IsNullOrWhiteSpace(title) ? raw : title;
+    }
 
     /// <summary>The typed words a detail came from: one span when they sit close together ("8 PM tomorrow"), else each joined.</summary>
     public static string SourceOf(string text, List<TextEntity> entities)
