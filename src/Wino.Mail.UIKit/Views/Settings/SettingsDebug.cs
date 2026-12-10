@@ -233,7 +233,9 @@ internal static class SettingsDebug
                 "secret" => dialogs.ShowWinoAccountSyncSecretDialogAsync(new SyncSnapshotSecretRequest(true, false, true)),
                 "certificate" => dialogs.ShowServerCertificateTrustDialogAsync(SampleCertificatePrompt(dangerous: false)),
                 "certificate-dangerous" => dialogs.ShowServerCertificateTrustDialogAsync(SampleCertificatePrompt(dangerous: true)),
-                "purchase" => dialogs.ShowUnlimitedAccountsPurchaseChannelDialogAsync(),
+                "purchase" => dialogs.ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS),
+                "purchase-pro" => dialogs.ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PRO),
+                "limit" => dialogs.ShowAccountLimitDialogAsync(),
                 "shortcut" => dialogs.ShowKeyboardShortcutDialogAsync(),
                 "text" => dialogs.ShowTextInputDialogAsync(string.Empty, "Rename", "Debug text input", "Save"),
                 _ => null
