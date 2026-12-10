@@ -166,7 +166,7 @@ internal sealed partial class WinoAccountPage(WinoAccountManagementPageViewModel
         var vm = ViewModel;
         var groups = string.Join(",", _content.Select(static g => g.Root.GetVisible() ? "1" : "0"));
         return $"signedIn={vm.IsSignedIn} busy={vm.IsBusy} revealed={_revealed} purchaseAvailable={vm.IsPurchaseAvailable} purchaseStatus='{vm.PurchaseStatusMessage}' "
-            + $"aiPack='{vm.AiPackStatusText}' unlimited='{vm.UnlimitedAccountsSubtitleText}' usage='{vm.AccountUsageText}' selected={vm.SelectedBenefit?.Type} "
+            + $"aiPack='{vm.AiPackStatusText}' plan='{vm.PlanText}' plus='{vm.PlusSubtitleText}' pro='{vm.ProSubtitleText}' showPlus={vm.ShowPlusPurchase} showPro={vm.ShowProPurchase} showUpgrade={vm.ShowProUpgrade} plusOwned={vm.ShowPlusOwned} proOwned={vm.ShowProOwned} usage='{vm.AccountUsageText}' selected={vm.SelectedBenefit?.Type} "
             + $"tiles={DescribeTiles()} groups={groups}";
     }
 #endif

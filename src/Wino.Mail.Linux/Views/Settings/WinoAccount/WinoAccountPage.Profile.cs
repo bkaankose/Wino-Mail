@@ -26,6 +26,7 @@ internal sealed partial class WinoAccountPage
         refresh.AddCssClass("flat");
         WinoA11y.Rename(refresh, ViewModel.RefreshPurchasesText);
         addOns.HeaderSuffix = refresh;
+        Settings.Bind(ViewModel, nameof(ViewModel.PlanText), static s => s.PlanText, text => addOns.Description = text);
         foreach (var row in AddOnRows()) addOns.Add(row);
         yield return addOns;
 

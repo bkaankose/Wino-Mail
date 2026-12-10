@@ -7,15 +7,16 @@ using Wino.Presentation.Linux;
 namespace Wino.Mail.Linux.Views.Settings.WinoAccount;
 
 /// <summary>
-/// Wino add-ons: Wino Intelligence at a glance and Unlimited Accounts with its usage meter. Buy buttons exist only where
-/// the platform can purchase (<c>IsPurchaseAvailable</c>); the store redeem card only where a store exists.
+/// Plan and add-ons: Wino Plus with the usage meter, Wino Pro (or the upgrade for Plus owners) and Wino Intelligence at a
+/// glance. The ViewModel's Show* flags decide every buy button; the store redeem card exists only where a store exists.
 /// </summary>
 internal sealed partial class WinoAccountPage
 {
     private IEnumerable<Gtk.Widget> AddOnRows()
     {
+        yield return PlusRow();
+        yield return ProRow();
         yield return IntelligenceRow();
-        yield return UnlimitedAccountsRow();
         if (_capabilities.MicrosoftStore || _capabilities.AppleAppStore) yield return StoreRedeemRow();
     }
 
@@ -36,10 +37,12 @@ internal sealed partial class WinoAccountPage
         var purchasable = vm.IsPurchaseAvailable;
         var get = Settings.Button(Translator.WinoAccount_Management_AiPackGetButton, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, suggested: true);
         WinoA11y.Rename(get, Translator.WinoAccount_Management_AiPackGetButton);
-        Settings.Visible(get, vm, nameof(vm.IsAiPackNotActive), s => s.IsAiPackNotActive && purchasable);
+        Settings.Visible(get, vm, nameof(vm.IsAiPackNotActive), s => s.ShowAiPackPurchase && purchasable);
+        Settings.Visible(get, vm, nameof(vm.ShowAiPackPurchase), s => s.ShowAiPackPurchase && purchasable);
         var renew = Settings.Button(Translator.WinoAccount_Management_Renew, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, suggested: true);
         WinoA11y.Rename(renew, Translator.WinoAccount_Management_Renew);
-        Settings.Visible(renew, vm, nameof(vm.IsAiPackEnded), s => s.IsAiPackEnded && purchasable);
+        Settings.Visible(renew, vm, nameof(vm.IsAiPackEnded), s => s.ShowAiPackRenew && purchasable);
+        Settings.Visible(renew, vm, nameof(vm.ShowAiPackRenew), s => s.ShowAiPackRenew && purchasable);
         var checkout = CheckoutSpinner(addOn);
         foreach (var widget in (Gtk.Widget[])[loading, checkout, active, ended, included, get, renew])
         {
@@ -49,12 +52,26 @@ internal sealed partial class WinoAccountPage
         return row;
     }
 
-    private Adw.ActionRow UnlimitedAccountsRow()
+    /// <summary>An organization provides Wino Intelligence while the member still pays for a personal AI Pack.</summary>
+    private Adw.ActionRow UnusedPersonalPackRow()
     {
         var vm = ViewModel;
-        var addOn = vm.UnlimitedAccountsAddOn;
-        var row = WinoSettingsRows.Action(Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, null, WinoIconGlyph.People);
-        Settings.Subtitle(row, vm, nameof(vm.UnlimitedAccountsSubtitleText), static s => s.UnlimitedAccountsSubtitleText);
+        var row = WinoSettingsRows.Action(string.Empty, null, WinoIconGlyph.Info);
+        Settings.Bind(vm, nameof(vm.UnusedPersonalPackText), static s => s.UnusedPersonalPackText, text => row.SetTitle(text ?? string.Empty));
+        Settings.Subtitle(row, vm, nameof(vm.UnusedPersonalPackHint), static s => s.UnusedPersonalPackHint);
+        var manage = Settings.Button(Translator.WinoIntelligence_ManageSubscription, vm.ManagePersonalSubscriptionCommand);
+        WinoA11y.Rename(manage, Translator.WinoIntelligence_ManageSubscription);
+        Settings.Visible(manage, vm, nameof(vm.CanManagePersonalSubscription), static s => s.CanManagePersonalSubscription);
+        WinoSettingsRows.Suffix(row, manage);
+        return Settings.Visible(row, vm, nameof(vm.HasUnusedPersonalPack), static s => s.HasUnusedPersonalPack);
+    }
+
+    private Adw.ActionRow PlusRow()
+    {
+        var vm = ViewModel;
+        var addOn = vm.PlusAddOn;
+        var row = WinoSettingsRows.Action(Translator.WinoAddOn_PLUS_Name, null, WinoIconGlyph.People);
+        Settings.Subtitle(row, vm, nameof(vm.PlusSubtitleText), static s => s.PlusSubtitleText);
 
         var usageText = Gtk.Label.New(string.Empty);
         usageText.AddCssClass("caption");
@@ -76,13 +93,37 @@ internal sealed partial class WinoAccountPage
         Settings.Visible(usage, addOn, nameof(addOn.IsPurchased), static a => a.IsNotPurchased);
 
         var loading = Settings.Visible(Adw.Spinner.New(), addOn, nameof(addOn.IsLoading), static a => a.IsLoading);
-        var purchasable = vm.IsPurchaseAvailable;
-        var purchase = Settings.Button(Translator.Buttons_Purchase, vm.PurchaseAddOnCommand, () => vm.UnlimitedAccountsAddOn, suggested: true);
-        WinoA11y.Rename(purchase, Translator.Buttons_Purchase);
-        Settings.Visible(purchase, addOn, nameof(addOn.ShowPurchaseState), a => a.ShowPurchaseState && purchasable);
-        var unlocked = Settings.Visible(Pill(Translator.WinoAccount_Management_Unlocked, success: true), addOn, nameof(addOn.IsPurchased), static a => a.IsPurchased);
+        var get = Settings.Button(Translator.WinoPlan_GetPlus, vm.PurchaseAddOnCommand, () => vm.PlusAddOn);
+        WinoA11y.Rename(get, Translator.WinoPlan_GetPlus);
+        Settings.Visible(get, vm, nameof(vm.ShowPlusPurchase), static s => s.ShowPlusPurchase);
+        var unlocked = Settings.Visible(Pill(Translator.WinoAccount_Management_Unlocked, success: true), vm, nameof(vm.ShowPlusOwned), static s => s.ShowPlusOwned);
         var checkout = CheckoutSpinner(addOn);
-        foreach (var widget in (Gtk.Widget[])[usage, loading, checkout, purchase, unlocked])
+        foreach (var widget in (Gtk.Widget[])[usage, loading, checkout, get, unlocked])
+        {
+            widget.SetValign(Gtk.Align.Center);
+            WinoSettingsRows.Suffix(row, widget);
+        }
+        return row;
+    }
+
+    /// <summary>Pro, or the upgrade for Plus owners; a seat holder sees it included and nothing to buy.</summary>
+    private Adw.ActionRow ProRow()
+    {
+        var vm = ViewModel;
+        var addOn = vm.ProAddOn;
+        var upgrade = vm.ProUpgradeAddOn;
+        var row = WinoSettingsRows.Action(Translator.WinoAddOn_PRO_Name, null, WinoIconGlyph.Sparkle);
+        Settings.Subtitle(row, vm, nameof(vm.ProSubtitleText), static s => s.ProSubtitleText);
+
+        var loading = Settings.Visible(Adw.Spinner.New(), addOn, nameof(addOn.IsLoading), static a => a.IsLoading);
+        var get = Settings.Button(Translator.WinoPlan_GetPro, vm.PurchaseAddOnCommand, () => vm.ProAddOn, suggested: true);
+        WinoA11y.Rename(get, Translator.WinoPlan_GetPro);
+        Settings.Visible(get, vm, nameof(vm.ShowProPurchase), static s => s.ShowProPurchase);
+        var upgradeButton = Settings.Button(Translator.WinoPlan_UpgradeToPro, vm.PurchaseAddOnCommand, () => vm.ProUpgradeAddOn, suggested: true);
+        WinoA11y.Rename(upgradeButton, Translator.WinoPlan_UpgradeToPro);
+        Settings.Visible(upgradeButton, vm, nameof(vm.ShowProUpgrade), static s => s.ShowProUpgrade);
+        var unlocked = Settings.Visible(Pill(Translator.WinoAccount_Management_Unlocked, success: true), vm, nameof(vm.ShowProOwned), static s => s.ShowProOwned);
+        foreach (var widget in (Gtk.Widget[])[loading, CheckoutSpinner(addOn), CheckoutSpinner(upgrade), get, upgradeButton, unlocked])
         {
             widget.SetValign(Gtk.Align.Center);
             WinoSettingsRows.Suffix(row, widget);
@@ -97,13 +138,15 @@ internal sealed partial class WinoAccountPage
     private Adw.ActionRow StoreRedeemRow()
     {
         var vm = ViewModel;
-        var row = WinoSettingsRows.Action(Translator.WinoAccount_StoreRedeem_Title, Translator.WinoAccount_StoreRedeem_Description, WinoIconGlyph.MicrosoftStore);
+        var row = WinoSettingsRows.Action(Translator.WinoAccount_StoreRedeem_Title, null, WinoIconGlyph.MicrosoftStore);
+        Settings.Subtitle(row, vm, nameof(vm.StoreRedeemDescriptionText), static s => s.StoreRedeemDescriptionText);
         var busy = Settings.Visible(Adw.Spinner.New(), vm, nameof(vm.IsStoreRedeemInProgress), static s => s.IsStoreRedeemInProgress);
         var redeem = Settings.Button(Translator.WinoAccount_StoreRedeem_Button, vm.RedeemStorePurchaseCommand, suggested: true);
         busy.SetValign(Gtk.Align.Center);
         redeem.SetValign(Gtk.Align.Center);
         WinoSettingsRows.Suffix(row, busy);
         WinoSettingsRows.Suffix(row, redeem);
-        return Settings.Visible(row, vm, nameof(vm.ShowStoreRedeemCard), static s => s.ShowStoreRedeemCard);
+        Settings.Visible(row, vm, nameof(vm.ShowStoreRedeemCard), static s => s.ShowsStoreRedeemOffer);
+        return Settings.Visible(row, vm, nameof(vm.ShowsStoreRedeemOffer), static s => s.ShowsStoreRedeemOffer);
     }
 }
