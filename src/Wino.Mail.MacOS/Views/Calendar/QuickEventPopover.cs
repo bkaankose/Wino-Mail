@@ -52,6 +52,7 @@ internal sealed class QuickEventPopover : NSPopover
         WinoLayout.Size(_header, -1, 36);
 
         _name = new NSTextField { PlaceholderString = Translator.QuickEventDialog_EventName, Font = NSFont.SystemFontOfSize(16), TranslatesAutoresizingMaskIntoConstraints = false };
+        MakeSingleLine(_name);
         _name.Changed += (_, _) => _viewModel.EventName = _name.StringValue;
         _allDay = WinoCheckbox.Create(Translator.QuickEventDialog_IsAllDay, () => { });
         _allDay.Activated += (_, _) => _viewModel.IsAllDay = _allDay.State == NSCellStateValue.On;
@@ -79,6 +80,7 @@ internal sealed class QuickEventPopover : NSPopover
         _range = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
 
         _location = new NSTextField { PlaceholderString = Translator.QuickEventDialog_Location, TranslatesAutoresizingMaskIntoConstraints = false };
+        MakeSingleLine(_location);
         _location.Changed += (_, _) => _viewModel.Location = _location.StringValue;
         var locationRow = _locationRow = WinoLayout.HStack(8, new WinoIconView(Wino.Core.Domain.Enums.WinoIconGlyph.Location, 16, WinoStyle.SecondaryText), _location);
 
@@ -128,6 +130,15 @@ internal sealed class QuickEventPopover : NSPopover
 
     /// <summary>The name box, for the debug bridge.</summary>
     internal NSTextField NameField => _name;
+
+    // A plain NSTextField wraps, so a long name broke onto a second line that the one-line box clipped.
+    private static void MakeSingleLine(NSTextField field)
+    {
+        field.UsesSingleLineMode = true;
+        field.Cell.Wraps = false;
+        field.Cell.Scrollable = true;
+        field.LineBreakMode = NSLineBreakMode.Clipping;
+    }
 
     internal SuggestionPresenter NameSuggestions => _suggestions;
 
