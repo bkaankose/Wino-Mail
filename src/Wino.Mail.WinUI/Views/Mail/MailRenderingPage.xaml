@@ -891,11 +891,12 @@
             <!--
                 What the local model is sure it found in the shown message: a meeting to add, a deadline to track, a
                 code to copy. Nothing is created until a button is invoked, and the close button hides the row for this
-                message. The row never takes focus; it is announced once per message.
+                message. The row never takes focus; it is announced once per message. Its top gap is padding, so the
+                close animation folds it away with the row.
             -->
             <Grid
                 x:Name="ReaderSuggestionsBar"
-                Margin="0,8,0,0"
+                Padding="0,8,0,0"
                 x:Load="{x:Bind ViewModel.HasReaderSuggestions, Mode=OneWay}"
                 AutomationProperties.AutomationId="MailReaderSuggestions"
                 AutomationProperties.LandmarkType="Custom"
@@ -958,7 +959,7 @@
                     VerticalAlignment="Top"
                     AutomationProperties.AutomationId="MailReaderSuggestionsDismiss"
                     AutomationProperties.Name="{x:Bind domain:Translator.ReaderSuggestion_Dismiss, Mode=OneTime}"
-                    Command="{x:Bind ViewModel.DismissReaderSuggestionsCommand}"
+                    Click="ReaderSuggestionsDismiss_Click"
                     Style="{StaticResource TransparentActionButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.ReaderSuggestion_Dismiss, Mode=OneTime}">
                     <coreControls:WinoFontIcon FontSize="12" Icon="Dismiss" />
