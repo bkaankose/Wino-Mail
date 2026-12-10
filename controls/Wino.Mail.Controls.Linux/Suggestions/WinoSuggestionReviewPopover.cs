@@ -54,7 +54,6 @@ public sealed class WinoSuggestionReviewPopover : IDisposable
         _hint.SetXalign(0);
         _hint.SetVisible(false);
 
-        WinoA11y.Label(_rows, Translator.SmartSuggestion_ReviewTitle);
         _done.SetHalign(Gtk.Align.End);
 
         var column = Gtk.Box.New(Gtk.Orientation.Vertical, 10);

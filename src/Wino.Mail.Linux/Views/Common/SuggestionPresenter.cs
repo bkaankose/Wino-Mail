@@ -35,7 +35,6 @@ internal sealed class SuggestionPresenter : IDisposable
         Name = name;
         _source = source;
         _target = target;
-        WinoA11y.Label(_line.Root, Translator.SmartSuggestion_ReviewTitle);
 
         var bind = new GtkBinder<SmartSuggestionSource>(source, _scope, dispatcher, error);
         bind.BindAny(static s => (s.IsLineVisible, s.LineText, s.IsApplied, s.IsUnsure, s.LineAutomationName), _ => UpdateLine());
