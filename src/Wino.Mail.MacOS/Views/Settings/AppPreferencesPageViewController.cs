@@ -55,8 +55,8 @@ public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel
     }
 
     /// <summary>
-    /// AI Features (Windows AppPreferencesAiFeaturesSettingsCard): the one switch and a bar when the device cannot run the
-    /// models. The model reads every supported language, so there is no language choice.
+    /// AI Features (Windows AppPreferencesAiFeaturesSettingsCard): the one switch, a bar when the device cannot run the
+    /// models, and one that points to the plans when the plan has no Wino Pro. The model reads every supported language, so there is no language choice.
     /// </summary>
     private void AddLocalAiGroup(AppPreferencesPageViewModel vm)
     {
@@ -70,8 +70,15 @@ public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel
         var failed = InfoBar(WinoInfoBarSeverity.Error, null, Translator.SettingsAppPreferences_AiFeatures_Failed);
         Bind.Visible(failed, vm, nameof(vm.IsLocalAiFailed), source => source.IsLocalAiFailed);
 
+        var notEntitled = InfoBar(WinoInfoBarSeverity.Informational, null, Translator.WinoPlan_LocalAiRequiresPro);
+        notEntitled.AccessibilityIdentifier = "AppPreferencesAiFeaturesProInfoBar";
+        notEntitled.ActionTitle = Translator.WinoPlan_SeePlans;
+        notEntitled.ActionInvoked += (_, _) => { if (vm.OpenPlansCommand.CanExecute(null)) vm.OpenPlansCommand.Execute(null); };
+        Bind.Visible(notEntitled, vm, nameof(vm.IsLocalAiNotEntitled), source => source.IsLocalAiNotEntitled);
+
         Add(unsupported);
         Add(failed);
+        Add(notEntitled);
         AddGroup(null, Card(Translator.SettingsAppPreferences_AiFeatures_Title, Translator.SettingsAppPreferences_AiFeatures_Description, WinoIconGlyph.Sparkle, aiSwitch));
     }
 

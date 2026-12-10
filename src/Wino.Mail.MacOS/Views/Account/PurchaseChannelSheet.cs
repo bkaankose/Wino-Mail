@@ -6,7 +6,7 @@ using Wino.Presentation.AppKit;
 namespace Wino.Mail.MacOS.Views.Account;
 
 /// <summary>
-/// Where to buy Unlimited Accounts (port of UnlimitedAccountsPurchaseChannelDialog). App Store builds
+/// Where to buy Wino Plus, Wino Pro or the Pro upgrade (port of UnlimitedAccountsPurchaseChannelDialog); the description names the product. App Store builds
 /// list the Apple App Store first; they show this sheet only in the United States storefront, where
 /// Apple allows other channels. Wino Account (Stripe) needs a signed-in Wino Account; the Microsoft
 /// Store appears when the platform sells through it. Continue returns the selected channel, Cancel null.
@@ -15,11 +15,13 @@ internal sealed class PurchaseChannelSheet : WinoAccountSheet<UnlimitedAccountsP
 {
     private readonly List<(UnlimitedAccountsPurchaseChannel Channel, NSButton Radio)> _options = [];
 
-    public PurchaseChannelSheet(bool isWinoAccountAvailable, bool microsoftStore, bool appleAppStore) : base(480)
+    public PurchaseChannelSheet(bool isWinoAccountAvailable, bool microsoftStore, bool appleAppStore, string? productName = null) : base(480)
     {
         Sheet.Title = Translator.UnlimitedAccountsPurchaseDialog_Title;
         var heading = WinoStyle.Label(Translator.UnlimitedAccountsPurchaseDialog_Title, WinoStyle.Heading, WinoStyle.PrimaryText, 0);
-        var description = WinoStyle.Label(Translator.UnlimitedAccountsPurchaseDialog_Description, WinoStyle.Body, WinoStyle.SecondaryText, 0);
+        var description = WinoStyle.Label(productName is null
+            ? Translator.UnlimitedAccountsPurchaseDialog_Description
+            : string.Format(Translator.WinoPlan_PurchaseChannelDescription, productName), WinoStyle.Body, WinoStyle.SecondaryText, 0);
         description.PreferredMaxLayoutWidth = 432;
         var header = WinoLayout.VStack(8, heading, description);
         header.Alignment = NSLayoutAttribute.Leading;
@@ -54,6 +56,13 @@ internal sealed class PurchaseChannelSheet : WinoAccountSheet<UnlimitedAccountsP
         if (first.Radio is not null) Select(first.Radio);
         Primary.Enabled = CanSubmit;
     }
+
+    public static string ProductName(WinoAddOnProductType productType) => productType switch
+    {
+        WinoAddOnProductType.PRO => Translator.WinoAddOn_PRO_Name,
+        WinoAddOnProductType.PLUS_UPGRADE => Translator.WinoAddOn_PLUS_UPGRADE_Name,
+        _ => Translator.WinoAddOn_PLUS_Name
+    };
 
     protected override NSView? InitialResponder => _options.FirstOrDefault(option => option.Radio.Enabled).Radio;
     protected override bool CanSubmit => _options.Any(option => option.Radio.Enabled && option.Radio.State == NSCellStateValue.On);
