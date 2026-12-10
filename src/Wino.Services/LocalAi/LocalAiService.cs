@@ -16,7 +16,6 @@ namespace Wino.Services.LocalAi;
 public sealed class LocalAiService(
     ILocalAiAvailability availability,
     ITextAnalyzer textAnalyzer,
-    ISearchQueryAnalyzer searchQueryAnalyzer,
     IMailCategoryClassifier categoryClassifier,
     IPreferencesService preferences) : ILocalAiService
 {
@@ -44,14 +43,6 @@ public sealed class LocalAiService(
             return TextAnalysis.Empty;
 
         return await textAnalyzer.AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
-    }
-
-    public async ValueTask<SearchAnalysis?> AnalyzeSearchAsync(string query, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(query) || !await IsAvailableNowAsync(cancellationToken).ConfigureAwait(false))
-            return null;
-
-        return await searchQueryAnalyzer.AnalyzeAsync(query, CreateContext(), cancellationToken).ConfigureAwait(false);
     }
 
     public async ValueTask<IReadOnlyList<(MailCategory Category, float Confidence)>> ClassifyAsync(

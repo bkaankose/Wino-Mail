@@ -21,8 +21,6 @@ public interface ILocalAiService : ITextAnalyzer
 
     ValueTask<TextAnalysis> AnalyzeAsync(string text, AnalyzerProfile profile, CancellationToken cancellationToken = default);
 
-    ValueTask<SearchAnalysis?> AnalyzeSearchAsync(string query, CancellationToken cancellationToken = default);
-
     ValueTask<IReadOnlyList<(MailCategory Category, float Confidence)>> ClassifyAsync(
         IReadOnlyList<(string Subject, string Body)> messages,
         CancellationToken cancellationToken = default);
