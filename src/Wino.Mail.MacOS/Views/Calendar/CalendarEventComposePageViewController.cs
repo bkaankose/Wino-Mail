@@ -38,10 +38,6 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
     private NSButton _onlineMeeting = null!;
     private NSButton _save = null!;
     private NSTextField _title = null!;
-    private Suggestions.SuggestionPresenter _titleSuggestions = null!;
-    private NSView _whenRow = null!;
-    private NSView _repeatRow = null!;
-    private NSView _locationRow = null!;
     private NSDatePicker _startDate = null!;
     private NSDatePicker _startTime = null!;
     private NSDatePicker _endDate = null!;
@@ -145,13 +141,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         };
         _title.Changed += (_, _) => ViewModel.Title = _title.StringValue;
         var titleRule = new WinoSeparator();
-        // What the local model read in a typed title (day and time, place, repeat). A new event gets sure details filled;
-        // an existing one only gets them offered. The line's room is kept, so the form never moves.
-        _titleSuggestions = Bindings.Own(new Suggestions.SuggestionPresenter(ViewModel.TitleSuggestions, _title, reserveSpace: true));
-        _title.DoCommandBySelector = (_, _, selector) => _titleSuggestions.HandleCommand(selector.Name);
-        Suggestions.SuggestionDebugTargets.Register("eventtitle", _titleSuggestions, _title);
-        var titleBlock = WinoLayout.VStack(6, _title, titleRule, _titleSuggestions.Line);
-        titleBlock.SetCustomSpacing(2, titleRule);
+        var titleBlock = WinoLayout.VStack(6, _title, titleRule);
 
         _startDate = DatePicker(NSDatePickerElementFlags.YearMonthDateDay);
         _startTime = DatePicker(NSDatePickerElementFlags.HourMinute);
@@ -180,7 +170,6 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         var whenColumn = WinoLayout.VStack(8, startsRow, endsRow, _rangeError, timeZoneRow, _localTimeHint);
         whenColumn.DetachesHiddenViews = true;
         var whenRow = Row(WinoIconGlyph.Clock, whenColumn);
-        _whenRow = whenRow;
 
         _repeat = Popup(Translator.CalendarEventCompose_Repeat);
         _repeat.Activated += (_, _) => Select(ViewModel.RepeatOptions, _repeat, option => ViewModel.SelectedRepeatOption = option);
@@ -188,12 +177,10 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         var repeatColumn = WinoLayout.VStack(8, _repeat, BuildCustomRecurrence(), BuildRecurrenceEnd(), _recurrenceSummary);
         repeatColumn.DetachesHiddenViews = true;
         var repeatRow = Row(WinoIconGlyph.CalendarEventRepeat, repeatColumn);
-        _repeatRow = repeatRow;
 
         _location = new NSTextField { PlaceholderString = Translator.CalendarEventCompose_LocationPlaceholder, TranslatesAutoresizingMaskIntoConstraints = false };
         _location.Changed += (_, _) => ViewModel.Location = _location.StringValue;
         var locationRow = Row(WinoIconGlyph.Location, _location);
-        _locationRow = locationRow;
 
         // Rich-text notes (Windows WinoMailEditor): untouched notes are saved exactly as they arrived.
         _notesEditor = new WinoRichTextEditorView(new WinoRichTextEditorOptions(), Translator.CalendarEventCompose_Notes, launcher, preferences, ReportError);
@@ -307,8 +294,6 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         Bind(nameof(ViewModel.LastCreatedResult), vm => vm.LastCreatedResult, result => { if (result is not null) { _closing = true; CloseRequested?.Invoke(this, EventArgs.Empty); } });
         BindRecurrence();
         FillPopups();
-        ViewModel.TitleSuggestions.Filled += TitleSuggestionsFilled;
-        Bindings.Own(new ActionDisposable(() => ViewModel.TitleSuggestions.Filled -= TitleSuggestionsFilled));
         View.Window?.MakeFirstResponder(_title);
         _ = Dispatcher.ExecuteOnUIThread(() => Observe(LoadNotesAsync()));
 #if DEBUG
@@ -326,14 +311,6 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         try { await _notesEditor.DisposeAsync(); }
         catch (Exception exception) { ReportError(exception); }
         await base.DeactivateAsync();
-    }
-
-    private void TitleSuggestionsFilled(object? sender, EventArgs e)
-    {
-        var fields = ViewModel.TitleSuggestions.AppliedFields;
-        if (fields.Contains(Wino.Mail.ViewModels.Suggestions.SuggestionField.When)) Suggestions.SuggestionPresenter.Flash(_whenRow);
-        if (fields.Contains(Wino.Mail.ViewModels.Suggestions.SuggestionField.Repeat)) Suggestions.SuggestionPresenter.Flash(_repeatRow);
-        if (fields.Contains(Wino.Mail.ViewModels.Suggestions.SuggestionField.Location)) Suggestions.SuggestionPresenter.Flash(_locationRow);
     }
 
     protected override void Dispose(bool disposing)

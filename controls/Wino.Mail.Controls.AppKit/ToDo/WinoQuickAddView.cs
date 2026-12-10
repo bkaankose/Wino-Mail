@@ -16,7 +16,6 @@ public sealed class WinoQuickAddView : NSView
     private readonly WinoIconView _icon = new(WinoIconGlyph.Add, 16, WinoStyle.Accent);
     private readonly NSTextField _field = new();
     private readonly NSButton _button;
-    private readonly NSStackView _column;
     private bool _focused;
 
     public WinoQuickAddView(string addTitle)
@@ -39,17 +38,13 @@ public sealed class WinoQuickAddView : NSView
         _field.EditingEnded += (_, _) => { _focused = false; FocusChanged?.Invoke(this, EventArgs.Empty); };
         // Return sends the field's action; the owner runs the add command.
         _field.Activated += (_, _) => { if (!string.IsNullOrWhiteSpace(_field.StringValue)) Submitted?.Invoke(this, EventArgs.Empty); };
-        _field.DoCommandBySelector = (_, _, selector) => CommandHandler?.Invoke(selector.Name) ?? false;
 
         _button = WinoToDoStyle.AccentButton(addTitle);
         _button.Activated += (_, _) => Submitted?.Invoke(this, EventArgs.Empty);
 
         var row = WinoLayout.HStack(10, _icon, _field, _button);
         row.EdgeInsets = new NSEdgeInsets(8, 12, 8, 12);
-        _column = WinoLayout.VStack(0, row);
-        _column.Alignment = NSLayoutAttribute.Leading;
-        row.WidthAnchor.ConstraintEqualTo(_column.WidthAnchor).Active = true;
-        WinoLayout.Fill(_column, _card);
+        WinoLayout.Fill(row, _card);
         WinoStyle.AccentWatchers.Add(this, static view => view.AccentChanged(null, EventArgs.Empty));
     }
 
@@ -58,30 +53,6 @@ public sealed class WinoQuickAddView : NSView
     public event EventHandler? FocusChanged;
 
     public bool IsFocused => _focused;
-
-    /// <summary>The text field, for an owner that anchors a popover at it or returns focus to it.</summary>
-    public NSTextField InputField => _field;
-
-    /// <summary>
-    /// Key commands of the field while it edits (<c>cancelOperation:</c> for Esc and Command-period). Return true when
-    /// handled; false keeps the field's own behaviour.
-    /// </summary>
-    public Func<string, bool>? CommandHandler { get; set; }
-
-    /// <summary>
-    /// A view under the text inside the card, aligned with the text (the found-details line of the To Do page). It
-    /// sizes itself; a zero height takes no room.
-    /// </summary>
-    public void SetAccessory(NSView accessory)
-    {
-        accessory.TranslatesAutoresizingMaskIntoConstraints = false;
-        _column.AddArrangedSubview(accessory);
-        NSLayoutConstraint.ActivateConstraints(
-        [
-            accessory.LeadingAnchor.ConstraintEqualTo(_field.LeadingAnchor, -4),
-            accessory.TrailingAnchor.ConstraintLessThanOrEqualTo(_column.TrailingAnchor, -12)
-        ]);
-    }
 
     public string Text
     {
