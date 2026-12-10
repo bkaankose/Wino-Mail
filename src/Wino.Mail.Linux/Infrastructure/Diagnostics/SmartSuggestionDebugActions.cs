@@ -11,7 +11,8 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// presenter is named <c>todo</c>, <c>quickevent</c> or <c>eventtitle</c>: <c>['type', name, text]</c> sets the input's
 /// text (the real text-changed path runs); <c>['key', name, 'escape'|'review'|'altdown']</c> runs the input's key path;
 /// <c>['line', name]</c> clicks the line; <c>['remove', name]</c> clicks its remove button; <c>['toggle', name, index]</c>
-/// and <c>['done', name]</c> drive the review popover; <c>['state', name, path]</c> writes the state. The snooze, send later
+/// and <c>['done', name]</c> drive the review popover; <c>['review-shot', name, path]</c> captures it (a popover is a surface of
+/// its own, which the window screenshot leaves out); <c>['state', name, path]</c> writes the state. The snooze, send later
 /// and follow-up dialog's box: <c>['typed', text]</c>, <c>['typed-escape']</c>, <c>['typed-enter']</c>. The reader's row:
 /// <c>['reader-invoke', index]</c>, <c>['reader-dismiss']</c>. Results go to the log.
 /// </summary>
@@ -70,6 +71,10 @@ internal static class SmartSuggestionDebugActions
                 case "done":
                     Presenter(arguments).DebugReview.DebugDone();
                     result = "done";
+                    break;
+                case "review-shot":
+                    PopoverDebug.Capture(Presenter(arguments).DebugReview.DebugPopover, Argument(arguments, 2));
+                    result = "captured";
                     break;
                 case "state":
                     result = Presenter(arguments).Describe();

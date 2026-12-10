@@ -156,6 +156,8 @@ public sealed class WinoSuggestionReviewPopover : IDisposable
     }
 
     public void DebugDone() => Done?.Invoke();
+
+    public Gtk.Popover DebugPopover => _popover;
 #endif
 
     public void Dispose()
