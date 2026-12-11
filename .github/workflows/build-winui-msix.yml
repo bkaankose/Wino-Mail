@@ -1,0 +1,142 @@
+name: Build Wino WinUI MSIX
+
+# Compiles the Windows (WinUI 3) head and publishes the signed MSIX as a GitHub Release.
+#
+# Trigger it manually from the Actions tab (Run workflow), or by pushing a tag like v1.0.0.
+# Sign-in/OAuth will NOT work in this build (the package identity is a custom reskin id),
+# which is expected for a personal sideload build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Build configuration (Release = Native AOT, slower but optimized; Debug = faster/more reliable on CI)"
+        type: choice
+        options: [Release, Debug]
+        default: Release
+      platform:
+        description: "Target architecture"
+        type: choice
+        options: [x64, arm64, x86]
+        default: x64
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write   # needed to create the release
+
+jobs:
+  build:
+    runs-on: windows-2025   # has recent Windows SDKs + VS build tools
+    env:
+      CONFIG: ${{ github.event.inputs.configuration || 'Release' }}
+      PLATFORM: ${{ github.event.inputs.platform || 'x64' }}
+      CERT_PWD: "WinoReskinCI!2024"   # throwaway dev-signing password, not a real secret
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Map platform to runtime identifier
+        id: rid
+        shell: pwsh
+        run: |
+          $rid = switch ($env:PLATFORM) { "x64" {"win-x64"} "arm64" {"win-arm64"} "x86" {"win-x86"} }
+          "rid=$rid" >> $env:GITHUB_OUTPUT
+          Write-Host "Configuration=$env:CONFIG Platform=$env:PLATFORM RID=$rid"
+
+      - name: Install .NET SDK (from global.json)
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Create self-signed signing certificate
+        shell: pwsh
+        run: |
+          # Subject MUST match the manifest <Identity Publisher="..."> value exactly.
+          $subject = "CN=51FBDAF3-E212-4149-89A2-A2636B3BC911"
+          $cert = New-SelfSignedCertificate `
+            -Type Custom -Subject $subject -KeyUsage DigitalSignature `
+            -FriendlyName "Wino Reskin CI" -CertStoreLocation "Cert:\CurrentUser\My" `
+            -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}false")
+          $pwd = ConvertTo-SecureString -String $env:CERT_PWD -Force -AsPlainText
+          Export-PfxCertificate -Cert $cert -FilePath "$env:GITHUB_WORKSPACE\WinoReskin.pfx" -Password $pwd | Out-Null
+          Export-Certificate  -Cert $cert -FilePath "$env:GITHUB_WORKSPACE\WinoReskin.cer" | Out-Null
+          Write-Host "Certificate thumbprint: $($cert.Thumbprint)"
+
+      - name: Build & package MSIX
+        shell: pwsh
+        run: |
+          msbuild src/Wino.Mail.WinUI/Wino.Mail.WinUI.csproj `
+            /restore `
+            /p:Configuration=$env:CONFIG `
+            /p:Platform=$env:PLATFORM `
+            /p:RuntimeIdentifier=${{ steps.rid.outputs.rid }} `
+            /p:GenerateAppxPackageOnBuild=true `
+            /p:AppxBundle=Never `
+            /p:UapAppxPackageBuildMode=SideloadOnly `
+            /p:AppxPackageSigningEnabled=true `
+            /p:PackageCertificateKeyFile="$env:GITHUB_WORKSPACE\WinoReskin.pfx" `
+            /p:PackageCertificatePassword=$env:CERT_PWD `
+            /p:AppxPackageTestDir="$env:GITHUB_WORKSPACE\artifacts\msix\" `
+            /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { throw "msbuild failed with exit code $LASTEXITCODE" }
+
+      - name: Collect the .msix
+        id: collect
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem -Path "$env:GITHUB_WORKSPACE" -Recurse -Include *.msix, *.msixbundle `
+                 | Sort-Object Length -Descending | Select-Object -First 1
+          if (-not $pkg) { throw "No .msix produced — check the build log." }
+          Write-Host "Found package: $($pkg.FullName) ($([math]::Round($pkg.Length/1MB,1)) MB)"
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\release" | Out-Null
+          Copy-Item $pkg.FullName "$env:GITHUB_WORKSPACE\release\"
+          Copy-Item "$env:GITHUB_WORKSPACE\WinoReskin.cer" "$env:GITHUB_WORKSPACE\release\"
+          "msix_name=$($pkg.Name)" >> $env:GITHUB_OUTPUT
+
+      - name: Write install instructions
+        shell: pwsh
+        run: |
+          @"
+          Wino WinUI (reskin) - sideload install
+          ======================================
+          This build is signed with a self-signed certificate, so Windows needs to
+          trust it once before the package will install.
+
+          1. Right-click WinoReskin.cer -> Install Certificate.
+          2. Choose "Local Machine" -> Next (accept the admin prompt).
+          3. "Place all certificates in the following store" -> Browse ->
+             "Trusted People" -> OK -> Next -> Finish.
+          4. Double-click the .msix and click Install, OR run in PowerShell:
+                 Add-AppxPackage ".\$($env:MSIX_NAME)"
+
+          Sign-in / email will not work (the package uses a custom reskin identity,
+          so the OAuth redirect URIs no longer match). This build is for the icons,
+          names and UI only.
+          "@ | Out-File -Encoding utf8 "$env:GITHUB_WORKSPACE\release\INSTALL.txt"
+        env:
+          MSIX_NAME: ${{ steps.collect.outputs.msix_name }}
+
+      - name: Upload build artifact (always)
+        uses: actions/upload-artifact@v4
+        with:
+          name: wino-winui-${{ env.CONFIG }}-${{ env.PLATFORM }}
+          path: release/*
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('winui-build-{0}', github.run_number) }}
+          name: Wino WinUI ${{ env.CONFIG }} (${{ env.PLATFORM }}) - build ${{ github.run_number }}
+          body: |
+            Automated WinUI MSIX build (${{ env.CONFIG }} / ${{ env.PLATFORM }}).
+            Install the `WinoReskin.cer` into **Trusted People (Local Machine)** first, then install the `.msix`. See `INSTALL.txt`.
+            Sign-in/email is disabled by design (custom package identity).
+          files: release/*
+          draft: false
+          prerelease: false

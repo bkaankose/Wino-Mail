@@ -29,14 +29,14 @@
 	</Extensions>
 	
   <Identity
-    Name="58272BurakKSE.WinoMailPreview"
+    Name="58272BurakKSE.WinoMailReskin"
     Publisher="CN=51FBDAF3-E212-4149-89A2-A2636B3BC911"
-    Version="2.2.19.0" />
+    Version="2.2.18.0" />
 
   <mp:PhoneIdentity PhoneProductId="7b7e90e9-cc55-4409-9769-99b4b5ed6e9b" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
-    <DisplayName>Wino Mail</DisplayName>
+    <DisplayName>Mail</DisplayName>
     <PublisherDisplayName>Burak KÖSE</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -56,7 +56,7 @@
       EntryPoint="$targetentrypoint$"
       uap10:Parameters="--wino-mail">
       <uap:VisualElements
-        DisplayName="Wino Mail"
+        DisplayName="Mail"
         Description="Wino.Mail.WinUI"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\AppEntries\MailAssets\Square150x150Logo.png"
@@ -156,7 +156,7 @@
 				</com:ComServer>
 			</com:Extension>
 			<uap3:Extension Category="windows.appExtension">
-				<uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Wino Mail" Id="WinoWidgets" PublicFolder="Assets\AppEntries\MailAssets">
+				<uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Mail" Id="WinoWidgets" PublicFolder="Assets\AppEntries\MailAssets">
 					<uap3:Properties>
 						<WidgetProvider>
 							<ProviderIcons>
@@ -166,7 +166,7 @@
 								<CreateInstance ClassId="976b4902-858b-44d2-af92-de5a1b20ee3d" />
 							</Activation>
 							<Definitions>
-								<Definition Id="Wino_Mail" DisplayName="Wino Mail" Description="Your newest unread mail" AllowMultiple="false" IsCustomizable="false">
+								<Definition Id="Wino_Mail" DisplayName="Mail" Description="Your newest unread mail" AllowMultiple="false" IsCustomizable="false">
 									<Capabilities>
 										<Capability>
 											<Size Name="small" />
@@ -189,7 +189,7 @@
 										<LightMode />
 									</ThemeResources>
 								</Definition>
-								<Definition Id="Wino_Calendar" DisplayName="Wino Calendar" Description="Your upcoming events" AllowMultiple="false" IsCustomizable="false">
+								<Definition Id="Wino_Calendar" DisplayName="Calendar" Description="Your upcoming events" AllowMultiple="false" IsCustomizable="false">
 									<Capabilities>
 										<Capability>
 											<Size Name="small" />
@@ -212,7 +212,7 @@
 										<LightMode />
 									</ThemeResources>
 								</Definition>
-								<Definition Id="Wino_ToDo" DisplayName="Wino To Do" Description="Your My Day tasks" AllowMultiple="false" IsCustomizable="false">
+								<Definition Id="Wino_ToDo" DisplayName="To Do" Description="Your My Day tasks" AllowMultiple="false" IsCustomizable="false">
 									<Capabilities>
 										<Capability>
 											<Size Name="small" />
@@ -235,7 +235,7 @@
 										<LightMode />
 									</ThemeResources>
 								</Definition>
-								<Definition Id="Wino_People" DisplayName="Wino People" Description="Your favorite people" AllowMultiple="false" IsCustomizable="false">
+								<Definition Id="Wino_People" DisplayName="Persoane" Description="Your favorite people" AllowMultiple="false" IsCustomizable="false">
 									<Capabilities>
 										<Capability>
 											<Size Name="small" />
@@ -271,7 +271,7 @@
       EntryPoint="$targetentrypoint$"
       uap10:Parameters="--wino-calendar">
       <uap:VisualElements
-        DisplayName="Wino Calendar"
+        DisplayName="Calendar"
         Description="Wino.Mail.WinUI.Calendar"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\AppEntries\CalendarAssets\Square150x150Logo.png"
@@ -325,7 +325,7 @@
       EntryPoint="$targetentrypoint$"
       uap10:Parameters="--wino-contacts">
       <uap:VisualElements
-        DisplayName="Wino People"
+        DisplayName="Persoane"
         Description="Wino.Mail.WinUI.Contacts"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\AppEntries\PeopleAssets\Square150x150Logo.png"
@@ -358,7 +358,7 @@
       EntryPoint="$targetentrypoint$"
       uap10:Parameters="--wino-todo">
       <uap:VisualElements
-        DisplayName="Wino To Do"
+        DisplayName="To Do"
         Description="Wino.Mail.WinUI.ToDo"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\AppEntries\ToDoAssets\Square150x150Logo.png"
