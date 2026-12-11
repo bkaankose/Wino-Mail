@@ -16,10 +16,10 @@ namespace Wino.Services.LocalAi;
 public sealed class LocalAiService(
     ILocalAiAvailability availability,
     ITextAnalyzer textAnalyzer,
-    IMailCategoryClassifier categoryClassifier,
+    IMailLabelClassifier labelClassifier,
     IPreferencesService preferences) : ILocalAiService
 {
-    private static readonly (MailCategory Category, float Confidence)[] NoCategories = [];
+    private static readonly MailLabelResult[] NoLabels = [];
 
     public bool IsAvailable => availability.IsAvailable;
 
@@ -45,14 +45,14 @@ public sealed class LocalAiService(
         return await textAnalyzer.AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
-    public async ValueTask<IReadOnlyList<(MailCategory Category, float Confidence)>> ClassifyAsync(
-        IReadOnlyList<(string Subject, string Body)> messages,
+    public async ValueTask<IReadOnlyList<MailLabelResult>> ClassifyMailLabelsAsync(
+        IReadOnlyList<MailLabelInput> messages,
         CancellationToken cancellationToken = default)
     {
         if (messages is null || messages.Count == 0 || !await IsAvailableNowAsync(cancellationToken).ConfigureAwait(false))
-            return NoCategories;
+            return NoLabels;
 
-        return await categoryClassifier.ClassifyAsync(messages, cancellationToken).ConfigureAwait(false);
+        return await labelClassifier.ClassifyAsync(messages, cancellationToken).ConfigureAwait(false);
     }
 
     private async ValueTask<bool> IsAvailableNowAsync(CancellationToken cancellationToken)

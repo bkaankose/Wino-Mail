@@ -57,7 +57,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<WinoAiServices>();
         services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IAiRuntime>());
         services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<ITextAnalyzer>());
-        services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IMailCategoryClassifier>());
+        services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IMailLabelClassifier>());
         services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IContentTypeClassifier>());
         services.AddSingleton<ILocalAiRuntimeState, WinoAiRuntimeState>();
         services.AddSingleton<ILocalAiEntitlement, ProLocalAiEntitlement>();

@@ -21,7 +21,11 @@ public interface ILocalAiService : ITextAnalyzer
 
     ValueTask<TextAnalysis> AnalyzeAsync(string text, AnalyzerProfile profile, CancellationToken cancellationToken = default);
 
-    ValueTask<IReadOnlyList<(MailCategory Category, float Confidence)>> ClassifyAsync(
-        IReadOnlyList<(string Subject, string Body)> messages,
+    /// <summary>
+    /// Local mail labels, one result per message. Map them with <see cref="Wino.Services.LocalAi.LocalMailLabels"/>: the bundled model
+    /// either has the multi-label head aligned with Wino Intelligence (pack-v10 and later) or the older single category.
+    /// </summary>
+    ValueTask<IReadOnlyList<MailLabelResult>> ClassifyMailLabelsAsync(
+        IReadOnlyList<MailLabelInput> messages,
         CancellationToken cancellationToken = default);
 }
