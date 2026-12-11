@@ -964,8 +964,14 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
             if (response == null)
                 return;
             var unknown = await ApplyPageAsync(state, response, downloaded, cancellationToken).ConfigureAwait(false);
-            await SaveKeyAsync(state, response).ConfigureAwait(false);
-            await FetchUnknownAsync(state, unknown, downloaded, cancellationToken).ConfigureAwait(false);
+            await CompletePageAsync(state, response, unknown, downloaded, cancellationToken).ConfigureAwait(false);
+            if (state.SyncKey == "0")
+            {
+                if (recovered || !await HandshakeAsync(state, cancellationToken).ConfigureAwait(false))
+                    return;
+                recovered = true;
+                continue;
+            }
             if (response.Element(sync + "MoreAvailable") != null)
             {
                 emptyPages = response.Element(sync + "Commands")?.HasElements == true ? 0 : emptyPages + 1;
@@ -990,6 +996,27 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
     }
 
     private const int DefaultWindowSize = 100;
+
+    private async Task CompletePageAsync(EasCollection state, XElement response, List<string> unknown, List<MailCopy> downloaded, CancellationToken cancellationToken)
+    {
+        if (_client.IsWwebsvr14 && !state.IsMail && unknown.Count != 0)
+        {
+            // A crash during ItemOperations must resume from a snapshot: the server may already have consumed the delta key.
+            var incremental = string.IsNullOrEmpty(state.Generation);
+            if (incremental)
+            {
+                state.SyncKey = "0";
+                await SaveSyncStateAsync(state).ConfigureAwait(false);
+            }
+            var complete = await FetchUnknownItemsAsync(state, unknown, downloaded, cancellationToken).ConfigureAwait(false);
+            if (!complete && incremental)
+                return;
+            await SaveKeyAsync(state, response).ConfigureAwait(false);
+            return;
+        }
+        await SaveKeyAsync(state, response).ConfigureAwait(false);
+        await FetchUnknownAsync(state, unknown, downloaded, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Sync key 0 for the collection. Items already stored are marked with a new generation: those the server sends
@@ -1039,6 +1066,9 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
     private async Task<XElement?> SendCommandsAsync(EasCollection state, XElement commands, CancellationToken cancellationToken,
         bool getChanges = true, bool deletesAsMoves = true, IReadOnlyList<EasCommandEffect>? effects = null)
     {
+        // Fetch server changes on the next read pass, where a missing item's full collection can be recovered.
+        if (_client.IsWwebsvr14 && !state.IsMail)
+            getChanges = false;
         try
         {
             return await SyncWithRecoveryAsync(state, state.SyncKey, commands, cancellationToken, getChanges: getChanges, deletesAsMoves: deletesAsMoves, effects: effects).ConfigureAwait(false);
@@ -1183,8 +1213,7 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
 
         var unknown = await ApplyPageAsync(state, response, downloaded, cancellationToken).ConfigureAwait(false);
         await ApplyReplayedCommandsAsync(state, commands, effects, response, downloaded, cancellationToken).ConfigureAwait(false);
-        await SaveKeyAsync(state, response).ConfigureAwait(false);
-        await FetchUnknownAsync(state, unknown, downloaded, cancellationToken).ConfigureAwait(false);
+        await CompletePageAsync(state, response, unknown, downloaded, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task ApplyReplayedCommandsAsync(EasCollection state, XElement commands, IReadOnlyList<EasCommandEffect> effects, XElement response,
@@ -1419,22 +1448,32 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
     /// not found) leaves the item out, and the server's Delete follows; any other item status is reported as that
     /// item's failure.
     /// </summary>
-    private async Task FetchUnknownItemsAsync(EasCollection state, List<string> remoteIds, List<MailCopy> downloaded, CancellationToken cancellationToken)
+    private async Task<bool> FetchUnknownItemsAsync(EasCollection state, List<string> remoteIds, List<MailCopy> downloaded, CancellationToken cancellationToken)
     {
         XNamespace items = "ItemOperations:";
         var sync = EasDataMapper.Sync;
-        foreach (var chunk in remoteIds.Distinct(StringComparer.Ordinal).Chunk(MutationBatchSize))
+        var complete = true;
+        foreach (var chunk in remoteIds.Distinct(StringComparer.Ordinal).Chunk(_client.IsWwebsvr14 ? 1 : MutationBatchSize))
         {
             var request = new XElement(items + "ItemOperations", chunk.Select(id => new XElement(items + "Fetch",
                 new XElement(items + "Store", "Mailbox"), new XElement(sync + "CollectionId", state.ServerId), new XElement(sync + "ServerId", id),
                 new XElement(items + "Options", new XElement(EasDataMapper.Body + "BodyPreference", new XElement(EasDataMapper.Body + "Type", EasClient.NonMailBodyType(ItemClass(state.Type))))))));
-            var response = await _client.CommandAsync("ItemOperations", request, cancellationToken).ConfigureAwait(false)
-                ?? throw new InvalidDataException("The EAS ItemOperations response is empty.");
+            var response = await _client.CommandAsync("ItemOperations", request, cancellationToken).ConfigureAwait(false);
+            if (response == null)
+            {
+                if (!_client.IsWwebsvr14)
+                    throw new InvalidDataException("The EAS ItemOperations response is empty.");
+                complete = false;
+                continue;
+            }
             EasClient.RequireSuccess(response);
-            foreach (var fetch in response.Element(items + "Response")?.Elements(items + "Fetch") ?? Enumerable.Empty<XElement>())
+            var fetches = response.Element(items + "Response")?.Elements(items + "Fetch") ?? Enumerable.Empty<XElement>();
+            if (_client.IsWwebsvr14 && !fetches.Any(fetch => (string?)fetch.Element(sync + "ServerId") == chunk[0]))
+                complete = false;
+            foreach (var fetch in fetches)
             {
                 var remoteId = fetch.Element(sync + "ServerId")?.Value;
-                if (string.IsNullOrEmpty(remoteId))
+                if (string.IsNullOrEmpty(remoteId) || !chunk.Contains(remoteId, StringComparer.Ordinal))
                     continue;
                 var status = StatusOf(fetch);
                 if (status == "6")
@@ -1448,10 +1487,17 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
                     _itemFailed(state, remoteId, new EasCommandException("ItemOperations", status ?? "missing"));
                     continue;
                 }
-                await StoreFetchedAsync(state, remoteId, new XElement(sync + "ApplicationData", fetch.Element(items + "Properties")?.Elements() ?? Enumerable.Empty<XElement>()),
+                var properties = fetch.Element(items + "Properties");
+                if (_client.IsWwebsvr14 && properties?.HasElements != true)
+                {
+                    complete = false;
+                    continue;
+                }
+                await StoreFetchedAsync(state, remoteId, new XElement(sync + "ApplicationData", properties?.Elements() ?? Enumerable.Empty<XElement>()),
                     downloaded, cancellationToken).ConfigureAwait(false);
             }
         }
+        return complete;
     }
 
     private async Task StoreFetchedAsync(EasCollection state, string remoteId, XElement applicationData, List<MailCopy> downloaded, CancellationToken cancellationToken)
@@ -1786,7 +1832,7 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
         return folders;
     }
 
-    internal Task<XElement> PingAsync(XElement request, TimeSpan timeout, CancellationToken cancellationToken)
+    internal Task<XElement?> PingAsync(XElement request, TimeSpan timeout, CancellationToken cancellationToken)
         => _client.PingAsync(request, timeout, cancellationToken);
 
     internal Task<XElement> GetUserInformationAsync(CancellationToken cancellationToken) => _client.GetUserInformationAsync(cancellationToken);
