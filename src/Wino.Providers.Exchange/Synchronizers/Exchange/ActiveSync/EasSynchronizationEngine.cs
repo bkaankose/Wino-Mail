@@ -999,7 +999,7 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
 
     private async Task CompletePageAsync(EasCollection state, XElement response, List<string> unknown, List<MailCopy> downloaded, CancellationToken cancellationToken)
     {
-        if (_client.IsWeCom14 && !state.IsMail && unknown.Count != 0)
+        if (_client.IsWwebsvr14 && !state.IsMail && unknown.Count != 0)
         {
             // A crash during ItemOperations must resume from a snapshot: the server may already have consumed the delta key.
             var incremental = string.IsNullOrEmpty(state.Generation);
@@ -1067,7 +1067,7 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
         bool getChanges = true, bool deletesAsMoves = true, IReadOnlyList<EasCommandEffect>? effects = null)
     {
         // Fetch server changes on the next read pass, where a missing item's full collection can be recovered.
-        if (_client.IsWeCom14 && !state.IsMail)
+        if (_client.IsWwebsvr14 && !state.IsMail)
             getChanges = false;
         try
         {
@@ -1453,7 +1453,7 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
         XNamespace items = "ItemOperations:";
         var sync = EasDataMapper.Sync;
         var complete = true;
-        foreach (var chunk in remoteIds.Distinct(StringComparer.Ordinal).Chunk(_client.IsWeCom14 ? 1 : MutationBatchSize))
+        foreach (var chunk in remoteIds.Distinct(StringComparer.Ordinal).Chunk(_client.IsWwebsvr14 ? 1 : MutationBatchSize))
         {
             var request = new XElement(items + "ItemOperations", chunk.Select(id => new XElement(items + "Fetch",
                 new XElement(items + "Store", "Mailbox"), new XElement(sync + "CollectionId", state.ServerId), new XElement(sync + "ServerId", id),
@@ -1461,14 +1461,14 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
             var response = await _client.CommandAsync("ItemOperations", request, cancellationToken).ConfigureAwait(false);
             if (response == null)
             {
-                if (!_client.IsWeCom14)
+                if (!_client.IsWwebsvr14)
                     throw new InvalidDataException("The EAS ItemOperations response is empty.");
                 complete = false;
                 continue;
             }
             EasClient.RequireSuccess(response);
             var fetches = response.Element(items + "Response")?.Elements(items + "Fetch") ?? Enumerable.Empty<XElement>();
-            if (_client.IsWeCom14 && !fetches.Any(fetch => (string?)fetch.Element(sync + "ServerId") == chunk[0]))
+            if (_client.IsWwebsvr14 && !fetches.Any(fetch => (string?)fetch.Element(sync + "ServerId") == chunk[0]))
                 complete = false;
             foreach (var fetch in fetches)
             {
@@ -1488,7 +1488,7 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
                     continue;
                 }
                 var properties = fetch.Element(items + "Properties");
-                if (_client.IsWeCom14 && properties?.HasElements != true)
+                if (_client.IsWwebsvr14 && properties?.HasElements != true)
                 {
                     complete = false;
                     continue;

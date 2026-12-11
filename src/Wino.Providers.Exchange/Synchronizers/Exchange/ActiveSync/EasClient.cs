@@ -30,6 +30,7 @@ internal sealed class EasClient : IDisposable
     private static readonly ILogger Logger = Log.ForContext<EasClient>();
     private readonly HttpClient _http;
     private readonly Lazy<HttpClient> _longPoll;
+    private readonly Lazy<HttpClient> _wwebsvrLongPoll;
     private readonly MailAccount _account;
     private readonly Uri _configuredEndpoint;
     private readonly string _user;
@@ -41,6 +42,7 @@ internal sealed class EasClient : IDisposable
     private EasAccountState? _state;
     private Uri _endpoint;
     private string? _version;
+    private Uri? _wwebsvr14Endpoint;
 
     /// <param name="store">Persists the device partnership; null keeps it in memory, as a connection probe does.</param>
     /// <param name="accountData">Carries out what the server asks of the local data; null for a connection check, which has none.</param>
@@ -69,23 +71,25 @@ internal sealed class EasClient : IDisposable
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("WinoMail/2.0");
 
         // Ping holds a request open for minutes; its own client keeps it off the connections that synchronization uses.
-        var authorization = _http.DefaultRequestHeaders.Authorization;
-        _longPoll = new Lazy<HttpClient>(() =>
-        {
-            HttpMessageHandler transport = IsWeCom14
-                ? new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(30) }
-                : new HttpClientHandler { AllowAutoRedirect = false };
-            var client = new HttpClient(transport) { Timeout = Timeout.InfiniteTimeSpan };
-            client.DefaultRequestHeaders.Authorization = authorization;
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("WinoMail/2.0");
-            return client;
-        }, LazyThreadSafetyMode.ExecutionAndPublication);
+        _longPoll = new(() => CreateLongPollClient(new HttpClientHandler { AllowAutoRedirect = false }));
+        _wwebsvrLongPoll = new(() => CreateLongPollClient(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(30) }));
+    }
+
+    private HttpClient CreateLongPollClient(HttpMessageHandler handler)
+    {
+        var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        client.DefaultRequestHeaders.Authorization = _http.DefaultRequestHeaders.Authorization;
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("WinoMail/2.0");
+        return client;
     }
 
     /// <summary>The negotiated MS-ASProtocolVersion, or null before the first request.</summary>
     internal string? ProtocolVersion => _version;
 
-    internal bool IsWeCom14 => _version == "14.0" && _endpoint.IdnHost.Equals("wecom.work", StringComparison.OrdinalIgnoreCase);
+    internal bool IsWwebsvr14 => _version == "14.0" && _wwebsvr14Endpoint == _endpoint;
+
+    private static bool IsWwebsvr14Server(string version, HttpResponseHeaders headers)
+        => version == "14.0" && headers.Server.Any(entry => string.Equals(entry.Product?.Name, "Wwebsvr", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The negotiated version, else the one stored by an earlier session, so the check needs no request.</summary>
     internal async Task<string?> GetKnownVersionAsync()
@@ -116,6 +120,7 @@ internal sealed class EasClient : IDisposable
     private async Task ConnectAsync(CancellationToken cancellationToken, bool allowRedirect)
     {
         var state = await EnsureStateAsync().ConfigureAwait(false);
+        _wwebsvr14Endpoint = null;
         using var request = new HttpRequestMessage(HttpMethod.Options, _endpoint);
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         if (allowRedirect && await TryFollowMailboxRedirectAsync(response).ConfigureAwait(false))
@@ -131,6 +136,8 @@ internal sealed class EasClient : IDisposable
         var versions = advertised.SelectMany(value => value.Split(',')).Select(value => value.Trim()).ToHashSet(StringComparer.Ordinal);
         _version = SupportedVersions.FirstOrDefault(versions.Contains)
             ?? throw new NotSupportedException(string.Format(Translator.ExchangeSetup_ActiveSyncVersionUnsupported, string.Join(", ", versions)));
+
+        _wwebsvr14Endpoint = IsWwebsvr14Server(_version, response.Headers) ? request.RequestUri : null;
 
         var versionChanged = !string.IsNullOrEmpty(state.ProtocolVersion) && state.ProtocolVersion != _version;
         if (state.ProtocolVersion != _version)
@@ -166,6 +173,8 @@ internal sealed class EasClient : IDisposable
         var version = SupportedVersions.FirstOrDefault(versions.Contains)
             ?? throw new NotSupportedException(string.Format(Translator.ExchangeSetup_ActiveSyncVersionUnsupported, string.Join(", ", versions)));
         Logger.Information("The EAS server asked account {AccountId} to synchronize again (X-MS-RP); version {Previous} -> {Version}.", _account.Id, _version, version);
+        if (_version != version)
+            _wwebsvr14Endpoint = null;
         _version = version;
         state.ProtocolVersion = version;
         await SaveStateAsync().ConfigureAwait(false);
@@ -192,14 +201,25 @@ internal sealed class EasClient : IDisposable
         var response = await PostAsync("Settings", EasWbxml.Encode(new XElement(settings + "Settings",
             new XElement(settings + "DeviceInformation", DeviceInformationSet()))), "application/vnd.ms-sync.wbxml", cancellationToken).ConfigureAwait(false)
             ?? throw InvalidResponse("Settings");
-        RequireSuccess(response);
-        var information = response.Element(settings + "DeviceInformation");
-        if (information == null && IsWeCom14 && response.Name == settings + "Settings" &&
-            response.Elements().Select(element => element.Name).SequenceEqual(new[] { settings + "Status", settings + "UserInformation" }))
-            information = response.Element(settings + "UserInformation");
-        RequireSuccess(information ?? throw InvalidResponse("Settings/DeviceInformation"));
+        ValidateDeviceInformation(response, _version);
         state.IsDeviceInformationSent = true;
         await SaveStateAsync().ConfigureAwait(false);
+    }
+
+    private static void ValidateDeviceInformation(XElement response, string? version)
+    {
+        XNamespace settings = "Settings:";
+        RequireSuccess(response);
+        var information = response.Element(settings + "DeviceInformation");
+        if (information == null && version == "14.0" && response.Name == settings + "Settings" &&
+            response.Elements().Select(element => element.Name).SequenceEqual(new[] { settings + "Status", settings + "UserInformation" }))
+        {
+            var status = (string?)response.Element(settings + "UserInformation")?.Element(settings + "Status");
+            if (status != "1")
+                throw new EasCommandException("UserInformation", status ?? "missing");
+            return;
+        }
+        RequireSuccess(information ?? throw InvalidResponse("Settings/DeviceInformation"));
     }
 
     /// <summary>The device properties for Settings or Provision; UserAgent exists from 12.1.</summary>
@@ -265,10 +285,10 @@ internal sealed class EasClient : IDisposable
         deadline.CancelAfter(timeout);
         try
         {
-            return await PostAsync("Ping", EasWbxml.Encode(request), "application/vnd.ms-sync.wbxml", deadline.Token, http: _longPoll.Value).ConfigureAwait(false)
+            return await PostAsync("Ping", EasWbxml.Encode(request), "application/vnd.ms-sync.wbxml", deadline.Token).ConfigureAwait(false)
                 ?? throw InvalidResponse("Ping");
         }
-        catch (OperationCanceledException) when (IsWeCom14 && deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (IsWwebsvr14 && deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             // This endpoint holds an idle Ping past its heartbeat. Renew it once the client's deadline expires.
             return null;
@@ -317,21 +337,22 @@ internal sealed class EasClient : IDisposable
     }
 
     private async Task<XElement?> PostAsync(string command, byte[] bytes, string contentType, CancellationToken cancellationToken,
-        bool allowProvision = true, bool allowRedirect = true, HttpClient? http = null, string? policyKey = null, bool initializesState = false)
+        bool allowProvision = true, bool allowRedirect = true, string? policyKey = null, bool initializesState = false)
     {
         var state = await EnsureStateAsync().ConfigureAwait(false);
         var sentPolicyKey = policyKey ?? state.PolicyKey;
         using var request = CreateRequest(command, bytes, contentType, state.DeviceId, sentPolicyKey);
-        using var response = await (http ?? _http).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        var http = command == "Ping" ? (IsWwebsvr14 ? _wwebsvrLongPoll : _longPoll).Value : _http;
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         if (allowRedirect && await TryFollowMailboxRedirectAsync(response).ConfigureAwait(false))
-            return await PostAsync(command, bytes, contentType, cancellationToken, allowProvision, false, http, policyKey, initializesState).ConfigureAwait(false);
+            return await PostAsync(command, bytes, contentType, cancellationToken, allowProvision, false, policyKey, initializesState).ConfigureAwait(false);
 
         if ((int)response.StatusCode == 449)
         {
             if (!allowProvision)
                 throw new EasPolicyException(Translator.ExchangeSetup_ActiveSyncProvisioningLoop, "449");
             await ProvisionAsync(sentPolicyKey, cancellationToken).ConfigureAwait(false);
-            return await PostAsync(command, bytes, contentType, cancellationToken, false, allowRedirect, http, initializesState: initializesState).ConfigureAwait(false);
+            return await PostAsync(command, bytes, contentType, cancellationToken, false, allowRedirect, initializesState: initializesState).ConfigureAwait(false);
         }
 
         EnsureHttpSuccess(response);
@@ -371,7 +392,7 @@ internal sealed class EasClient : IDisposable
             if (!allowProvision)
                 throw new EasPolicyException(Translator.ExchangeSetup_ActiveSyncProvisioningLoop, status);
             await ProvisionAsync(sentPolicyKey, cancellationToken).ConfigureAwait(false);
-            return await PostAsync(command, bytes, contentType, cancellationToken, false, allowRedirect, http, initializesState: initializesState).ConfigureAwait(false);
+            return await PostAsync(command, bytes, contentType, cancellationToken, false, allowRedirect, initializesState: initializesState).ConfigureAwait(false);
         }
 
         ThrowOnAccountStatus(status);
@@ -634,6 +655,7 @@ internal sealed class EasClient : IDisposable
             throw new HttpRequestException(Translator.ExchangeSetup_ActiveSyncMailboxMovedWithoutEndpoint, null, response.StatusCode);
 
         Logger.Information("EAS mailbox for account {AccountId} moved to {Host}.", _account.Id, target.Host);
+        _wwebsvr14Endpoint = null;
         _endpoint = target;
         var state = await EnsureStateAsync().ConfigureAwait(false);
         state.ConfiguredEndpoint = _configuredEndpoint.AbsoluteUri;
@@ -911,6 +933,8 @@ internal sealed class EasClient : IDisposable
     public void Dispose()
     {
         _http.Dispose();
+        if (_wwebsvrLongPoll.IsValueCreated)
+            _wwebsvrLongPoll.Value.Dispose();
         if (_longPoll.IsValueCreated)
             _longPoll.Value.Dispose();
         _stateGate.Dispose();
