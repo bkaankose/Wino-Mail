@@ -11,11 +11,29 @@ internal sealed class SerilogAiLogger : ILogger
 {
     private const string OriginalFormatKey = "{OriginalFormat}";
 
-    private readonly Serilog.ILogger _logger = Serilog.Log.ForContext(Serilog.Core.Constants.SourceContextPropertyName, "Wino.AI");
+    private Serilog.ILogger? _root;
+    private Serilog.ILogger? _contextLogger;
+
+    // Follows Serilog.Log.Logger instead of capturing it once: a head can build Wino.AI's services before WinoLogger
+    // configures Serilog (macOS does), and a logger taken then would stay the silent default for the whole run.
+    private Serilog.ILogger Logger
+    {
+        get
+        {
+            var root = Serilog.Log.Logger;
+            if (!ReferenceEquals(root, _root) || _contextLogger is null)
+            {
+                _contextLogger = root.ForContext(Serilog.Core.Constants.SourceContextPropertyName, "Wino.AI");
+                _root = root;
+            }
+
+            return _contextLogger;
+        }
+    }
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
-    public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None && _logger.IsEnabled(ToSerilog(logLevel));
+    public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None && Logger.IsEnabled(ToSerilog(logLevel));
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
     {
@@ -37,12 +55,12 @@ internal sealed class SerilogAiLogger : ILogger
 
             if (template is not null)
             {
-                _logger.Write(level, exception, template, arguments.ToArray());
+                Logger.Write(level, exception, template, arguments.ToArray());
                 return;
             }
         }
 
-        _logger.Write(level, exception, "{Message}", formatter(state, exception));
+        Logger.Write(level, exception, "{Message}", formatter(state, exception));
     }
 
     private static LogEventLevel ToSerilog(LogLevel level) => level switch
