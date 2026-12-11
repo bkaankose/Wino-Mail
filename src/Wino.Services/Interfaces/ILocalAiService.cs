@@ -22,10 +22,15 @@ public interface ILocalAiService : ITextAnalyzer
     ValueTask<TextAnalysis> AnalyzeAsync(string text, AnalyzerProfile profile, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Local mail labels, one result per message. Map them with <see cref="Wino.Services.LocalAi.LocalMailLabels"/>: the bundled model
-    /// either has the multi-label head aligned with Wino Intelligence (pack-v10 and later) or the older single category.
+    /// Labels and insights of whole mails, one result per message, in order; empty when the AI Features are not available.
+    /// Map the labels with <see cref="Wino.Services.LocalAi.LocalMailLabels"/>. <paramref name="unloadWhenDone"/> drops the
+    /// model after this call unless a typing feature used it in the last 30 seconds.
     /// </summary>
-    ValueTask<IReadOnlyList<MailLabelResult>> ClassifyMailLabelsAsync(
-        IReadOnlyList<MailLabelInput> messages,
+    ValueTask<IReadOnlyList<MailAnalysis>> AnalyzeMailAsync(
+        IReadOnlyList<MailAnalysisInput> messages,
+        bool unloadWhenDone,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Loads the model ahead of a typing feature; does nothing when the AI Features are not available.</summary>
+    ValueTask WarmUpAsync(CancellationToken cancellationToken = default);
 }

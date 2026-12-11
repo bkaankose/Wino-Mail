@@ -59,7 +59,7 @@ public sealed partial class EngineMailMessageReader
             return;
         }
 
-        _textAnalyzer ??= new CapturingTextAnalyzer(localAi);
+        _textAnalyzer ??= new CapturingTextAnalyzer(localAi, _engineHost.LocalMailAnalysis);
         _analysisContextFactory ??= sent =>
         {
             // "Friday" in a message means the Friday after it was sent.
@@ -208,17 +208,34 @@ public sealed partial class EngineMailMessageReader
     /// The engine's analyser for one reader. It keeps the model's last whole answer, which the engine reduces to dates,
     /// so a page that builds on the answer needs no second model run.
     /// </summary>
-    private sealed class CapturingTextAnalyzer(ILocalAiService localAi) : ITextAnalyzer
+    private sealed class CapturingTextAnalyzer(ILocalAiService localAi, ILocalMailAnalysisService? localMailAnalysis) : ITextAnalyzer
     {
         private CapturedAnalysis? _last;
+        private StoredMail? _source;
 
         public CapturedAnalysis? Last => Volatile.Read(ref _last);
 
         public void Forget() => Volatile.Write(ref _last, null);
 
+        /// <summary>The stored mail the next passes read; null for a message opened from a file.</summary>
+        public void SetSource(Guid? accountId, Guid? fileId)
+            => Volatile.Write(ref _source, accountId is { } account && fileId is { } file ? new StoredMail(account, file) : null);
+
         public async ValueTask<TextAnalysis> AnalyzeAsync(TextAnalysisRequest request, CancellationToken cancellationToken = default)
         {
-            var analysis = await localAi.AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
+            // A stored mail is read by the model once; its insights are placed into the shown text instead of a new run.
+            TextAnalysis analysis;
+            try
+            {
+                analysis = Volatile.Read(ref _source) is { } source && localMailAnalysis is not null &&
+                           await localMailAnalysis.GetInsightsAsync(source.AccountId, source.FileId, cancellationToken).ConfigureAwait(false) is { } stored
+                    ? StoredInsightPlacement.Place(stored, request.Text)
+                    : await localAi.AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return TextAnalysis.Empty;
+            }
 
             // A pass the engine cancelled belongs to a message that is no longer shown.
             if (!cancellationToken.IsCancellationRequested)
@@ -229,4 +246,6 @@ public sealed partial class EngineMailMessageReader
     }
 
     private sealed record CapturedAnalysis(TextAnalysis Analysis, DateTime ReferenceLocal, CancellationToken Token);
+
+    private sealed record StoredMail(Guid AccountId, Guid FileId);
 }

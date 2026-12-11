@@ -16,10 +16,11 @@ namespace Wino.Services.LocalAi;
 public sealed class LocalAiService(
     ILocalAiAvailability availability,
     ITextAnalyzer textAnalyzer,
-    IMailLabelClassifier labelClassifier,
+    IMailAnalyzer mailAnalyzer,
+    IAiRuntime runtime,
     IPreferencesService preferences) : ILocalAiService
 {
-    private static readonly MailLabelResult[] NoLabels = [];
+    private static readonly MailAnalysis[] NoAnalysis = [];
 
     public bool IsAvailable => availability.IsAvailable;
 
@@ -45,14 +46,29 @@ public sealed class LocalAiService(
         return await textAnalyzer.AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
-    public async ValueTask<IReadOnlyList<MailLabelResult>> ClassifyMailLabelsAsync(
-        IReadOnlyList<MailLabelInput> messages,
+    public async ValueTask<IReadOnlyList<MailAnalysis>> AnalyzeMailAsync(
+        IReadOnlyList<MailAnalysisInput> messages,
+        bool unloadWhenDone,
         CancellationToken cancellationToken = default)
     {
         if (messages is null || messages.Count == 0 || !await IsAvailableNowAsync(cancellationToken).ConfigureAwait(false))
-            return NoLabels;
+            return NoAnalysis;
 
-        return await labelClassifier.ClassifyAsync(messages, cancellationToken).ConfigureAwait(false);
+        return await mailAnalyzer.AnalyzeAsync(messages, unloadWhenDone, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async ValueTask WarmUpAsync(CancellationToken cancellationToken = default)
+    {
+        if (!await IsAvailableNowAsync(cancellationToken).ConfigureAwait(false))
+            return;
+
+        try
+        {
+            await runtime.WarmUpAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private async ValueTask<bool> IsAvailableNowAsync(CancellationToken cancellationToken)

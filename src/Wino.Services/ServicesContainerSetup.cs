@@ -57,12 +57,17 @@ public static class ServicesContainerSetup
         services.AddSingleton<WinoAiServices>();
         services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IAiRuntime>());
         services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<ITextAnalyzer>());
-        services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IMailLabelClassifier>());
+        services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IMailAnalyzer>());
         services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IContentTypeClassifier>());
         services.AddSingleton<ILocalAiRuntimeState, WinoAiRuntimeState>();
         services.AddSingleton<ILocalAiEntitlement, ProLocalAiEntitlement>();
         services.AddSingleton<ILocalAiAvailability, LocalAiAvailability>();
         services.AddSingleton<ILocalAiService, LocalAiService>();
+        services.AddSingleton<LocalMailAnalysisService>();
+        services.AddSingleton<ILocalMailAnalysisService>(provider => provider.GetRequiredService<LocalMailAnalysisService>());
+        services.AddSingleton<IStartupInitializer>(provider => provider.GetRequiredService<LocalMailAnalysisService>());
+        // Lazy: the MIME store tells the analysis about saved mail, and the analysis reads the MIME store.
+        services.AddSingleton<Func<ILocalMailAnalysisService>>(provider => () => provider.GetService<ILocalMailAnalysisService>());
         services.AddSingleton<IContentTypeDetectionService, ContentTypeDetectionService>();
         services.AddSingleton<IAttachmentFileService, AttachmentFileService>();
         services.AddSingleton<ICalendarIcsFileService, CalendarIcsFileService>();

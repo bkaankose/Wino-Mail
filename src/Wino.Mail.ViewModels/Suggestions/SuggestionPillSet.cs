@@ -26,6 +26,7 @@ public sealed partial class SuggestionPillSet(
     private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(350);
 
     private CancellationTokenSource? _pending;
+    private CancellationTokenSource? _warmUp;
 
     public ObservableCollection<SuggestionPillViewModel> Pills { get; } = [];
 
@@ -56,6 +57,42 @@ public sealed partial class SuggestionPillSet(
         var cancel = new CancellationTokenSource();
         _pending = cancel;
         _ = ReadAsync(text, cancel.Token);
+    }
+
+    /// <summary>
+    /// The input got focus: loads the model now, so the first pills do not wait for it. Nothing loads at page navigation
+    /// or app start; <see cref="InputLostFocus"/> cancels a load that has not started.
+    /// </summary>
+    public void InputFocused()
+    {
+        if (localAi is null || _warmUp is not null)
+            return;
+
+        var cancel = new CancellationTokenSource();
+        _warmUp = cancel;
+        _ = WarmUpAsync(cancel.Token);
+    }
+
+    public void InputLostFocus()
+    {
+        _warmUp?.Cancel();
+        _warmUp = null;
+    }
+
+    private async Task WarmUpAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (localAi is not null)
+                await localAi.WarmUpAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warning(ex, "Loading the local model for suggestions failed.");
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     /// <summary>Reads the current text again, for a change outside the text that changes what can be offered.</summary>

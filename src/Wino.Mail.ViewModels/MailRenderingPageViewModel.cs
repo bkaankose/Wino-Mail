@@ -982,7 +982,11 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
         if (messageReader != null)
         {
-            var request = new MailMessageRenderRequest(message, messagePath, renderingOptions, IsReaderViewEnabled);
+            var storedMail = mailCopy is { IsDraft: false, AssignedAccount: { } owner } && mailCopy.FileId != Guid.Empty
+                ? (AccountId: (Guid?)owner.Id, FileId: (Guid?)mailCopy.FileId)
+                : (AccountId: null, FileId: null);
+            var request = new MailMessageRenderRequest(
+                message, messagePath, renderingOptions, IsReaderViewEnabled, storedMail.AccountId, storedMail.FileId);
             MailRenderModel? readerModel = null;
 
             await ExecuteUIThreadAsync(async () => readerModel = await messageReader.RenderAsync(request, cancellationToken))

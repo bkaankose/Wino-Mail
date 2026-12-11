@@ -100,6 +100,20 @@ public sealed partial class EngineMailEditorSession
     }
 
     private DateTimeMergingTextAnalyzer? _mergingAnalyzer;
+    private bool _isWarmUpRequested;
+
+    /// <summary>
+    /// The engine reports no focus of its own, so the first caret or edit change in an analysed composer stands for the
+    /// body getting focus: the model loads then, not when the composer opens.
+    /// </summary>
+    private void WarmUpTextAnalysis()
+    {
+        if (_isWarmUpRequested || !_isTextAnalysisEnabled || _disposed || _engineHost.LocalAi is not { } localAi)
+            return;
+
+        _isWarmUpRequested = true;
+        _ = localAi.WarmUpAsync(_attachCancellation.Token).AsTask();
+    }
 
     private ITextAnalyzer? ComposerTextAnalyzer
         => _isTextAnalysisEnabled && _engineHost.LocalAi is { } localAi ? _mergingAnalyzer ??= new DateTimeMergingTextAnalyzer(localAi) : null;

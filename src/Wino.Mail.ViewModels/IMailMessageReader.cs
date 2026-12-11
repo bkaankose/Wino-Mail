@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using MimeKit;
@@ -12,7 +13,14 @@ namespace Wino.Mail.ViewModels;
 /// </summary>
 /// <param name="MimePath">The folder or file the message was read from, or null when it has none.</param>
 /// <param name="Options">The user's rendering options; <see cref="MailRenderingOptions.RemoteContent"/> already holds the effective mode for this message.</param>
-public sealed record MailMessageRenderRequest(MimeMessage Message, string? MimePath, MailRenderingOptions Options, bool IsReaderView);
+/// <param name="AccountId">With <paramref name="FileId"/>, the stored mail being shown; null for a message opened from a file.</param>
+public sealed record MailMessageRenderRequest(
+    MimeMessage Message,
+    string? MimePath,
+    MailRenderingOptions Options,
+    bool IsReaderView,
+    Guid? AccountId = null,
+    Guid? FileId = null);
 
 /// <summary>
 /// A reader that takes the parsed message instead of prepared HTML. A head sets it on

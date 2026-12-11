@@ -19,22 +19,44 @@ public sealed partial class MailContentProcessor
 
     private readonly MailTextTools _textTools = new();
 
-    public PreparedMailContent Prepare(IReadOnlyList<MailAddress> from, string subject, MailBodyContent body, MailContentProfile profile)
-    {
-        ArgumentNullException.ThrowIfNull(from);
-        ArgumentNullException.ThrowIfNull(body);
-        ArgumentNullException.ThrowIfNull(profile);
-        profile.Validate();
+    /// <summary>The longest current-message text the on-device model reads, in characters (Wino.AI's own cap).</summary>
+    public const int MaxLocalBodyLength = 64_000;
 
-        var sender = string.Join(", ", from.Select(FormatAddress).Where(static address => address.Length > 0));
-        var normalizedSubject = MailTextNormalizer.NormalizeHeader(subject);
+    public PreparedMailContent Prepare(IReadOnlyList<MailAddress> from, string subject, MailBodyContent body, MailContentProfile profile)
+        => Prepare(from, subject, GetBodyText(body), profile);
+
+    /// <summary>
+    /// The content Wino Intelligence would receive, with its unchanged hash, and the whole current-message text (links
+    /// removed, normalized, at most <see cref="MaxLocalBodyLength"/> characters) for the on-device model.
+    /// </summary>
+    public (PreparedMailContent Prepared, string FullBody) PrepareForLocalAnalysis(
+        IReadOnlyList<MailAddress> from, string subject, MailBodyContent body, MailContentProfile profile)
+    {
+        var bodyText = GetBodyText(body);
+        var prepared = Prepare(from, subject, bodyText, profile);
+        return (prepared, bodyText.Length > MaxLocalBodyLength ? bodyText[..MaxLocalBodyLength].TrimEnd() : bodyText);
+    }
+
+    private string GetBodyText(MailBodyContent body)
+    {
+        ArgumentNullException.ThrowIfNull(body);
         var content = body.Content ?? string.Empty;
         var bodyText = _textTools.GetCurrentMessageText(body.Format == MailBodyFormat.Html
             ? HtmlMailContent.FromHtml(content)
             : HtmlMailContent.FromPlainText(content));
 
         // The classifier was trained on bodies without links; addresses carry no meaning for it.
-        bodyText = MailTextNormalizer.Normalize(Url().Replace(MailTextNormalizer.Normalize(bodyText), string.Empty));
+        return MailTextNormalizer.Normalize(Url().Replace(MailTextNormalizer.Normalize(bodyText), string.Empty));
+    }
+
+    private static PreparedMailContent Prepare(IReadOnlyList<MailAddress> from, string subject, string bodyText, MailContentProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(profile);
+        profile.Validate();
+
+        var sender = string.Join(", ", from.Select(FormatAddress).Where(static address => address.Length > 0));
+        var normalizedSubject = MailTextNormalizer.NormalizeHeader(subject);
 
         var prefix = $"From: {sender}\nSubject: {normalizedSubject}\nBody: ";
         var prefixBytes = Encoding.UTF8.GetByteCount(prefix);

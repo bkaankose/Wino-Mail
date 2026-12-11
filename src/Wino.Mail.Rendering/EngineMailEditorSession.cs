@@ -532,7 +532,11 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         }
     }
 
-    private void View_EditStateChanged(object? sender, EventArgs e) => RaiseStateChanged();
+    private void View_EditStateChanged(object? sender, EventArgs e)
+    {
+        WarmUpTextAnalysis();
+        RaiseStateChanged();
+    }
 
     private void View_LinkActivated(object? sender, LinkEventArgs e)
     {

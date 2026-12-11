@@ -31,12 +31,15 @@ public class MimeFileService : IMimeFileService
     private readonly DraftUpdateRegistry _draftUpdates;
     private readonly IMailAttachmentIndexService _attachmentIndex;
     private readonly IAdvancedSearchIndexNotifier _advancedSearch;
+    private readonly Func<ILocalMailAnalysisService> _localMailAnalysis;
     private readonly ThrottledLog _indexFailureLog = new(TimeSpan.FromMinutes(5));
     private readonly ConcurrentDictionary<(Guid, Guid), SemaphoreSlim> _writeLocks = new();
 
     public MimeFileService(IApplicationConfiguration applicationConfiguration, ISmimeCertificateService smimeCertificateService, DraftUpdateRegistry draftUpdates = null,
-        IMailAttachmentIndexService attachmentIndex = null, IAdvancedSearchIndexNotifier advancedSearch = null)
+        IMailAttachmentIndexService attachmentIndex = null, IAdvancedSearchIndexNotifier advancedSearch = null,
+        Func<ILocalMailAnalysisService> localMailAnalysis = null)
     {
+        _localMailAnalysis = localMailAnalysis;
         _attachmentIndex = attachmentIndex;
         _advancedSearch = advancedSearch;
         _applicationConfiguration = applicationConfiguration;
@@ -96,6 +99,8 @@ public class MimeFileService : IMimeFileService
             File.Move(temporaryPath, completeFilePath, overwrite: true);
             await IndexSavedMimeAsync(accountId, fileId, mimeMessage).ConfigureAwait(false);
             NotifyAdvancedSearch(n => n.MimeStored(accountId, fileId));
+            if (!localSave)
+                NotifyLocalMailAnalysis(accountId, fileId);
             return true;
         }
         catch (Exception)
@@ -145,6 +150,19 @@ public class MimeFileService : IMimeFileService
         {
             if (_indexFailureLog.ShouldWrite("advanced-search", out var suppressed))
                 _logger.Warning(ex, "Advanced Search was not told about a MIME change ({Suppressed} more in the last 5 minutes).", suppressed);
+        }
+    }
+
+    private void NotifyLocalMailAnalysis(Guid accountId, Guid fileId)
+    {
+        try
+        {
+            _localMailAnalysis?.Invoke()?.MimeStored(accountId, fileId);
+        }
+        catch (Exception ex)
+        {
+            if (_indexFailureLog.ShouldWrite("local-analysis", out var suppressed))
+                _logger.Warning(ex, "Local mail analysis was not told about a saved MIME ({Suppressed} more in the last 5 minutes).", suppressed);
         }
     }
 
