@@ -146,7 +146,8 @@ internal sealed partial class ActiveSyncExchangeSynchronizer : IExchangeSynchron
                         SetNotificationStatus(ExchangeNotificationState.Listening, "ActiveSync Ping");
                     }, cancellationToken).ConfigureAwait(false);
 
-                    await HandlePingResponseAsync(response, watched, cancellationToken).ConfigureAwait(false);
+                    if (response != null)
+                        await HandlePingResponseAsync(response, watched, cancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -189,7 +190,7 @@ internal sealed partial class ActiveSyncExchangeSynchronizer : IExchangeSynchron
     }
 
     /// <summary>Sends one Ping and reports the channel as listening once the server has held it open or answered normally.</summary>
-    private async Task<XElement> PingOnceAsync(IReadOnlyList<EasPingFolder> watched, Action listening, CancellationToken cancellationToken)
+    private async Task<XElement?> PingOnceAsync(IReadOnlyList<EasPingFolder> watched, Action listening, CancellationToken cancellationToken)
     {
         var heartbeat = _heartbeatSeconds;
         var request = new XElement(PingNamespace + "Ping",
@@ -203,7 +204,7 @@ internal sealed partial class ActiveSyncExchangeSynchronizer : IExchangeSynchron
             listening();
 
         var response = await ping.ConfigureAwait(false);
-        if (EasStatus(response) is "1" or "2")
+        if (response != null && EasStatus(response) is "1" or "2")
             listening();
 
         return response;
