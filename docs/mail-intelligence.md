@@ -75,7 +75,9 @@ The on-device model writes into the same file (`LocalMailAnalysisService`, `Mail
   look old or new).
 - `LocalInsightArtifact` holds the model's insights (dates, people, places, signals) as Wino.AI analysis JSON, one row
   per message, and only when it found something; the mail list never reads it. `LocalAnalysisState` holds, per
-  account, the model pack whose catch-up sweep finished.
+  account, the model pack whose catch-up sweep finished. Mail saved while the AI Features are off or unavailable is
+  not queued; the account's value is cleared instead, so the next sweep (when they are available again, or at the next
+  start) analyses it.
 - `GetProcessedMessageIdsAsync` and the per-message "processed" state count server rows only, so local rows never stop
   mail from being sent to Intelligence. Local-only chips show while the AI Features are available, also without the
   Intelligence add-on; turning them off hides those chips without deleting anything.

@@ -53,6 +53,7 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
     private readonly List<(Guid AccountId, Guid FileId)> _queue = [];
     private readonly HashSet<(Guid AccountId, Guid FileId)> _queued = [];
     private readonly ConcurrentDictionary<(Guid AccountId, Guid FileId), Task<TextAnalysis?>> _onDemand = new();
+    private readonly HashSet<Guid> _missedAccounts = [];
 
     private Task? _worker;
     private Task? _sweep;
@@ -101,8 +102,14 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
 
     public void MimeStored(Guid accountId, Guid fileId)
     {
-        if (!AnalysesStoredMail || _lifetime.IsCancellationRequested || _availability.State != LocalAiState.Available)
+        if (!AnalysesStoredMail || _lifetime.IsCancellationRequested)
             return;
+
+        if (_availability.State != LocalAiState.Available)
+        {
+            MarkMissed(accountId);
+            return;
+        }
 
         lock (_gate)
         {
@@ -219,6 +226,9 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                 if (_availability.State != LocalAiState.Available)
                 {
                     // The sweep finds these mails once the AI Features are available again.
+                    foreach (var missed in _queue.Select(static item => item.AccountId).Distinct().ToList())
+                        MarkMissed(missed);
+
                     _queue.Clear();
                     _queued.Clear();
                     return;
@@ -454,7 +464,11 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                     continue;
 
                 if (await SweepAccountAsync(account.Id, account.ProviderType).ConfigureAwait(false))
+                {
                     await _store.SetSweptPackVersionAsync(account.Id, PackVersion, _lifetime.Token).ConfigureAwait(false);
+                    lock (_gate)
+                        _missedAccounts.Remove(account.Id);
+                }
             }
         }
         catch (OperationCanceledException)
@@ -516,6 +530,43 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
         _logger.Information("Local mail analysis: sweep finished for account {AccountId}, {Count} mails in {Seconds:0} s.",
             accountId, pending.Count, clock.Elapsed.TotalSeconds);
         return true;
+    }
+
+    /// <summary>
+    /// Mail saved while the model could not run was never queued. Clearing the account's swept pack version makes the
+    /// next sweep (when the AI Features are available again, or at the next start) offer it to the model. Only an
+    /// account that was swept before is touched, so nothing creates the intelligence database for it.
+    /// </summary>
+    private void MarkMissed(Guid accountId)
+    {
+        lock (_gate)
+        {
+            if (!_missedAccounts.Add(accountId))
+                return;
+        }
+
+        _ = ClearSweptPackVersionAsync(accountId);
+    }
+
+    private async Task ClearSweptPackVersionAsync(Guid accountId)
+    {
+        try
+        {
+            if (!_store.DatabaseExists)
+                return;
+
+            if (string.IsNullOrEmpty(await _store.GetSweptPackVersionAsync(accountId, _lifetime.Token).ConfigureAwait(false)))
+                return;
+
+            await _store.SetSweptPackVersionAsync(accountId, string.Empty, _lifetime.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            LogFailure("missed", ex);
+        }
     }
 
     // ---- mail identity -------------------------------------------------------------
