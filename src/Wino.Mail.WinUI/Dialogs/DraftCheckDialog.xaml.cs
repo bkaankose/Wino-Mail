@@ -29,6 +29,7 @@ public sealed partial class DraftCheckDialog : ContentDialog
 
     public DraftCheckDialogResult Result { get; private set; } = new(DraftCheckDialogChoice.GoBack);
 
+    [DynamicWindowsRuntimeCast(typeof(Style))]
     public DraftCheckDialog(IReadOnlyList<DraftCheckIssueItem> issues)
     {
         // One accent button in the dialog: the first row's main action. The others keep the default look.
