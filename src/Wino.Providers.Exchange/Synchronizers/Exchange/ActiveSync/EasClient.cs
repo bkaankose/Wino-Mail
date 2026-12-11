@@ -72,7 +72,10 @@ internal sealed class EasClient : IDisposable
         var authorization = _http.DefaultRequestHeaders.Authorization;
         _longPoll = new Lazy<HttpClient>(() =>
         {
-            var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
+            HttpMessageHandler transport = IsWeCom14
+                ? new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(30) }
+                : new HttpClientHandler { AllowAutoRedirect = false };
+            var client = new HttpClient(transport) { Timeout = Timeout.InfiniteTimeSpan };
             client.DefaultRequestHeaders.Authorization = authorization;
             client.DefaultRequestHeaders.UserAgent.ParseAdd("WinoMail/2.0");
             return client;
@@ -81,6 +84,8 @@ internal sealed class EasClient : IDisposable
 
     /// <summary>The negotiated MS-ASProtocolVersion, or null before the first request.</summary>
     internal string? ProtocolVersion => _version;
+
+    internal bool IsWeCom14 => _version == "14.0" && _endpoint.IdnHost.Equals("wecom.work", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The negotiated version, else the one stored by an earlier session, so the check needs no request.</summary>
     internal async Task<string?> GetKnownVersionAsync()
@@ -188,7 +193,11 @@ internal sealed class EasClient : IDisposable
             new XElement(settings + "DeviceInformation", DeviceInformationSet()))), "application/vnd.ms-sync.wbxml", cancellationToken).ConfigureAwait(false)
             ?? throw InvalidResponse("Settings");
         RequireSuccess(response);
-        RequireSuccess(response.Element(settings + "DeviceInformation") ?? throw InvalidResponse("Settings/DeviceInformation"));
+        var information = response.Element(settings + "DeviceInformation");
+        if (information == null && IsWeCom14 && response.Name == settings + "Settings" &&
+            response.Elements().Select(element => element.Name).SequenceEqual(new[] { settings + "Status", settings + "UserInformation" }))
+            information = response.Element(settings + "UserInformation");
+        RequireSuccess(information ?? throw InvalidResponse("Settings/DeviceInformation"));
         state.IsDeviceInformationSent = true;
         await SaveStateAsync().ConfigureAwait(false);
     }
@@ -247,7 +256,7 @@ internal sealed class EasClient : IDisposable
     /// One Ping (MS-ASCMD 2.2.1.13) on the long-poll client. The server answers when a folder changes or the heartbeat
     /// ends; <paramref name="timeout"/> bounds the wait beyond that, for a connection that silently died.
     /// </summary>
-    internal async Task<XElement> PingAsync(XElement request, TimeSpan timeout, CancellationToken cancellationToken)
+    internal async Task<XElement?> PingAsync(XElement request, TimeSpan timeout, CancellationToken cancellationToken)
     {
         if (_version == null)
             await ConnectAsync(cancellationToken).ConfigureAwait(false);
@@ -258,6 +267,11 @@ internal sealed class EasClient : IDisposable
         {
             return await PostAsync("Ping", EasWbxml.Encode(request), "application/vnd.ms-sync.wbxml", deadline.Token, http: _longPoll.Value).ConfigureAwait(false)
                 ?? throw InvalidResponse("Ping");
+        }
+        catch (OperationCanceledException) when (IsWeCom14 && deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            // This endpoint holds an idle Ping past its heartbeat. Renew it once the client's deadline expires.
+            return null;
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
