@@ -70,7 +70,7 @@ public static class LocalMailLabels
         return labels.Count == 0 && !junk ? LocalMailLabelSet.Empty : new LocalMailLabelSet(labels, junk);
     }
 
-    /// <summary>pack-v10 labels carry Intelligence's names; important and action are never local.</summary>
+    /// <summary>The bundled pack's labels carry Intelligence's names; important and action are never local.</summary>
     private static MailSmartLabel? FromLabel(string name) => name switch
     {
         MailLabelNames.Finance => MailSmartLabel.Finance,
