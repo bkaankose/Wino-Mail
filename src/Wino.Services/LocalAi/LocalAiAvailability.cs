@@ -134,6 +134,11 @@ public sealed class LocalAiAvailability : ILocalAiAvailability, IDisposable
         lock (_gate)
             entitled = _entitled == true;
 
+#if DEBUG
+        // Debug builds skip the Pro check so the local models can be tested without an entitled account.
+        entitled = true;
+#endif
+
         return entitled ? LocalAiState.Available : LocalAiState.NotEntitled;
     }
 
