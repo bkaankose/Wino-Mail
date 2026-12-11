@@ -11,9 +11,13 @@ public enum IntelligenceMetadataChangeScope
     DatabaseReset,
 }
 
-/// <summary>Notifies visible mail surfaces after committed local intelligence changes.</summary>
+/// <summary>
+/// Notifies visible mail surfaces after committed local intelligence changes. <paramref name="IsLocalOnly"/> marks a batch
+/// of the on-device model: it never changes the daily briefing, so briefing surfaces ignore it.
+/// </summary>
 public sealed record IntelligenceMetadataChanged(
     Guid? LocalAccountId,
     IReadOnlySet<string> RemoteMessageIds,
-    IntelligenceMetadataChangeScope Scope)
+    IntelligenceMetadataChangeScope Scope,
+    bool IsLocalOnly = false)
     : UIMessageBase<IntelligenceMetadataChanged>;

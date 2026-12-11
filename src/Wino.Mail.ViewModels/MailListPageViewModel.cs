@@ -85,6 +85,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
     public MailListStore MailCollection { get; } = new();
     private readonly IWinoAccountIntelligenceSnapshotService? _entitlementService;
+    private readonly ILocalAiAvailability? _localAiAvailability;
+    private bool _canAccessIntelligence;
 
     [ObservableProperty]
     public partial MailListProjectionOptions MailListOptions { get; set; } = new();
@@ -284,13 +286,24 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     private async Task<IReadOnlyList<IMailItemFolder>> LoadSearchAccountFoldersAsync(Guid accountId)
         => (await _folderService.GetFoldersAsync(accountId).ConfigureAwait(false)).Cast<IMailItemFolder>().ToList();
 
+    /// <summary>
+    /// <paramref name="canAccess"/> is the Wino Intelligence entitlement. Smart label chips the on-device model wrote show
+    /// without it while the AI Features are available.
+    /// </summary>
     public Task ApplyIntelligenceEntitlementAsync(bool canAccess)
     {
+        _canAccessIntelligence = canAccess;
+        var canShow = CanShowIntelligenceTiles();
         foreach (var item in MailCollection.Items)
-            item.CanShowIntelligence = canAccess;
+            item.CanShowIntelligence = canShow;
 
         return Task.CompletedTask;
     }
+
+    private bool CanShowIntelligenceTiles()
+        => _canAccessIntelligence ||
+           _entitlementService?.CurrentEntitlement.CanAccessSurfaces == true ||
+           _localAiAvailability?.IsAvailable == true;
 
     [ObservableProperty]
     public partial FilterOption SelectedFilterOption { get; set; }
@@ -420,8 +433,14 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  ISenderBlockService senderBlocks = null,
                                  IScheduledSendService scheduledSends = null,
                                  IMailFollowUpService followUps = null,
-                                 IAdvancedSearchService advancedSearch = null) : base(messenger)
+                                 IOrganizationPolicyProvider organizationPolicy = null,
+                                 IAdvancedSearchService advancedSearch = null,
+                                 ILocalAiAvailability localAiAvailability = null) : base(messenger)
     {
+        _localAiAvailability = localAiAvailability;
+        _organizationPolicy = organizationPolicy;
+        if (_organizationPolicy != null)
+            RebuildSenderWarnings(_organizationPolicy.Current);
         _virtualFolderService = virtualFolderService;
         _advancedSearch = advancedSearch;
         _followUps = followUps;
@@ -487,7 +506,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     {
         var item = new MailItemViewModel(mailCopy, CurrentAccountNicknamePosition)
         {
-            CanShowIntelligence = _entitlementService?.CurrentEntitlement.CanAccessSurfaces == true
+            CanShowIntelligence = CanShowIntelligenceTiles()
         };
 
         ApplySnoozeState(item);
@@ -495,6 +514,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         ApplyFollowUpState(item);
         item.IsIgnoredThread = _ignoredThreads?.IsIgnored(mailCopy) == true;
         ApplyViewedFolderScope(item);
+        ApplySenderWarning(item);
         return item;
     }
 
@@ -4113,7 +4133,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 return;
             }
 
-            if (message.Scope == IntelligenceMetadataChangeScope.Messages)
+            // A local-only reset means the AI Features were turned on or off: read every row again.
+            if (message.Scope == IntelligenceMetadataChangeScope.Messages || message.IsLocalOnly)
             {
                 await _mailService.HydrateIntelligenceMetadataAsync(visibleMails).ConfigureAwait(false);
             }
@@ -4129,6 +4150,16 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 visibleMails,
                 EntityUpdateSource.Server,
                 MailCopyChangeFlags.IntelligenceMetadata).ConfigureAwait(false);
+
+            if (message.IsLocalOnly && message.Scope != IntelligenceMetadataChangeScope.Messages)
+            {
+                await ExecuteUIThread(() =>
+                {
+                    var canShow = CanShowIntelligenceTiles();
+                    foreach (var item in MailCollection.Items)
+                        item.CanShowIntelligence = canShow;
+                });
+            }
         }
         catch (Exception exception)
         {
@@ -4195,6 +4226,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Register<MailSnoozeChanged>(this);
         Messenger.Register<ScheduledSendChanged>(this);
         Messenger.Register<MailFollowUpChanged>(this);
+        Messenger.Register<OrganizationStateChangedMessage>(this);
         Messenger.Register<IgnoredThreadChanged>(this);
     }
 
@@ -4222,6 +4254,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Unregister<MailSnoozeChanged>(this);
         Messenger.Unregister<ScheduledSendChanged>(this);
         Messenger.Unregister<MailFollowUpChanged>(this);
+        Messenger.Unregister<OrganizationStateChangedMessage>(this);
         Messenger.Unregister<IgnoredThreadChanged>(this);
     }
 

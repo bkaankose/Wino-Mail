@@ -49,8 +49,27 @@ public interface IMailIntelligenceStore : IInitializeAsync
     Task<IReadOnlyDictionary<string, EnrichmentArtifact>> GetEnrichmentArtifactsAsync(
         Guid localAccountId, IReadOnlyCollection<string> remoteMessageIds, CancellationToken cancellationToken = default);
 
+    /// <summary>The messages that have a server artifact. Rows only the on-device model wrote do not count.</summary>
     Task<IReadOnlySet<string>> GetProcessedMessageIdsAsync(
         Guid localAccountId, IReadOnlyCollection<string> remoteMessageIds, CancellationToken cancellationToken = default);
+
+    // On-device analysis.
+
+    /// <summary>
+    /// Stores what the on-device model found, in one transaction. A message without a row gets a local-only row; a
+    /// server row keeps its labels and only takes the local scores and pack version.
+    /// </summary>
+    Task SaveLocalAnalysisAsync(Guid localAccountId, IReadOnlyList<LocalAnalysisWrite> writes, CancellationToken cancellationToken = default);
+
+    /// <summary>The messages the on-device model already analysed with <paramref name="packVersion"/>.</summary>
+    Task<IReadOnlySet<string>> GetLocallyAnalysedIdsAsync(
+        Guid localAccountId, IReadOnlyCollection<string> remoteMessageIds, string packVersion, CancellationToken cancellationToken = default);
+
+    /// <summary>Null when the on-device model never analysed the message.</summary>
+    Task<LocalStoredInsights?> GetLocalInsightsAsync(Guid localAccountId, string remoteMessageId, CancellationToken cancellationToken = default);
+
+    Task<string?> GetSweptPackVersionAsync(Guid localAccountId, CancellationToken cancellationToken = default);
+    Task SetSweptPackVersionAsync(Guid localAccountId, string packVersion, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ClassificationArtifact>> GetBriefingCandidatesAsync(Guid localAccountId, CancellationToken cancellationToken = default);
 

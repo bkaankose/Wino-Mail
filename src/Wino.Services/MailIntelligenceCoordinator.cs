@@ -977,7 +977,7 @@ public sealed class MailIntelligenceCoordinator(
         var artifacts = await store
             .GetClassificationArtifactsAsync(localMailAccountId, [candidate.RemoteMessageId], cancellationToken)
             .ConfigureAwait(false);
-        if (artifacts.ContainsKey(candidate.RemoteMessageId))
+        if (artifacts.TryGetValue(candidate.RemoteMessageId, out var artifact) && !artifact.IsLocalOnly)
         {
             return MailMessageIntelligenceState.Processed;
         }

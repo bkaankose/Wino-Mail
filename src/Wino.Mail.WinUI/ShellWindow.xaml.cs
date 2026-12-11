@@ -508,7 +508,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     }
 
     /// <summary>Freshly imported artifacts can make the briefing unseen again, so the badge is re-evaluated.</summary>
-    public async void Receive(IntelligenceMetadataChanged message) => await RefreshDailyBriefingStateAsync();
+    public async void Receive(IntelligenceMetadataChanged message)
+    {
+        if (!message.IsLocalOnly)
+            await RefreshDailyBriefingStateAsync();
+    }
 
     public async void Receive(WinoIntelligenceAccessChanged message) => await RefreshDailyBriefingStateAsync();
 
