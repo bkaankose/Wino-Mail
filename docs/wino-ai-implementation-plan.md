@@ -541,6 +541,31 @@ there is confirmedly none.
 - Tuval: `docs/contracts/` for the reader analyzer and composer annotator; `docs/architecture.md` project table
   for the new package reference (`wr deps` enforces it).
 
+### 7.7 Local mail analysis (11 Dec 2026)
+
+Every stored MIME is analysed once; see "Local mail analysis" in [decisions](decisions.md) and "Local store" in
+[mail intelligence](mail-intelligence.md).
+
+- **Wino.AI API (0.1.0-preview.7):** `IMailAnalyzer.AnalyzeAsync(IReadOnlyList<MailAnalysisInput>, bool unloadWhenDone)`
+  returns `MailAnalysis(Labels, Insights)` per message from one model pass per window ("mail windows v1": header +
+  body chunk); insight offsets point into `MailAnalysisInput.Body`. `TextAnalysisJson` stores a `TextAnalysis`;
+  `IAiRuntime.WarmUpAsync` loads the model for a typing feature. The pool drops a session 30 s after its last use and
+  everything (tokenizer, lexicons) when none is left.
+- **App:** `ILocalAiService.AnalyzeMailAsync` and `WarmUpAsync` (behind the availability check) replace
+  `ClassifyMailLabelsAsync`. `LocalMailAnalysisService` (`Wino.Services/LocalAi`, registered for every head) is told
+  about every non-draft MIME save by `MimeFileService`, drains its queue 10 s after the last save (at most 60 s after
+  the first) in calls of 16 mails with the model unloaded after the last call, and runs a catch-up sweep 3 minutes
+  after start and when the AI Features become available, per account whose `SweptPackVersion` differs from the
+  bundled pack, newest first in pages of 200 with a pause as long as the page took. The body is the whole current
+  message from `MailContentProcessor.PrepareForLocalAnalysis` (Intelligence's hash unchanged), the reference date the
+  message's own. One run per file id, one row per copy. Only Windows, macOS and Linux (`IPlatformCapabilities.LocalSearch`)
+  queue and sweep.
+- **Reader:** `MailMessageRenderRequest` carries the account and file id of stored mail; the engine's analyser asks
+  `GetInsightsAsync` (stored, or analysed now and stored) and places the stored entities into the shown text by text
+  search (`StoredInsightPlacement`). A message opened from a file keeps the live analysis.
+- **Typing features:** `SuggestionPillSet.InputFocused`/`InputLostFocus` (To Do quick add, quick event popup) and the
+  composer's first caret or edit change call `WarmUpAsync`.
+
 ## 8. Order of work and milestones
 
 | # | Milestone | Repository | Depends on | Done when |
