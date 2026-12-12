@@ -57,8 +57,7 @@ public sealed partial class EngineMailMessageReader
         if (ReferenceEquals(reader, _watchedReader))
             return;
 
-        _watchedReader?.InsightsChanged -= Reader_InsightsChanged;
-        _watchedReader?.TrackersChanged -= Reader_TrackersChanged;
+        StopWatchingInsights();
         _watchedReader = reader;
 
         if (reader is null)
@@ -70,6 +69,13 @@ public sealed partial class EngineMailMessageReader
         // The pass may have finished before the session was watched.
         if (reader.Insights is not null)
             Reader_InsightsChanged(reader, EventArgs.Empty);
+    }
+
+    private void StopWatchingInsights()
+    {
+        _watchedReader?.InsightsChanged -= Reader_InsightsChanged;
+        _watchedReader?.TrackersChanged -= Reader_TrackersChanged;
+        _watchedReader = null;
     }
 
     private void Reader_InsightsChanged(object? sender, EventArgs e)

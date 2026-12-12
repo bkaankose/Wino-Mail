@@ -92,6 +92,7 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
     {
         Interlocked.Increment(ref _loadVersion);
         _view.Engine = null;
+        StopWatchingInsights();
         ReleaseContent();
     }
 
