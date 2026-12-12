@@ -227,6 +227,7 @@
         -->
 
         <Border
+            x:Name="ReaderHeaderCard"
             Background="{ThemeResource ReadingPaneBackgroundColorBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"

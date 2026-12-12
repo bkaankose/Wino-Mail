@@ -77,6 +77,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     private string _currentRenderedHtml = string.Empty;
     private bool _isReaderViewEnabled;
     private bool _isPoppedOut;
+    private bool _areRetainedResourcesReleased;
 
     public bool SupportsPopOut => ViewModel.PlatformCapabilities.AdditionalWindows && !_isPoppedOut;
     public bool IsReaderViewEnabled
@@ -168,8 +169,39 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     public void OnPopoutStateChanged(bool isPoppedOut)
     {
         _isPoppedOut = isPoppedOut;
-        Bindings.Update();
+
+        // A closed pop-out window hands the page back only for it to be discarded.
+        if (isPoppedOut)
+            RestoreRetainedResources();
+        else
+            ReleaseRetainedResources();
+
         RendererCommandBar.InvalidateCommands();
+    }
+
+    // The header binds the singleton preferences, whose listener would otherwise keep every
+    // discarded reader page, its ViewModel and its message alive. The header card's shadow keeps
+    // its GPU surfaces after the page is discarded unless it is detached first.
+    private void ReleaseRetainedResources()
+    {
+        Bindings.StopTracking();
+        ReaderHeaderCard.Shadow = null;
+        _areRetainedResourcesReleased = true;
+    }
+
+    private void RestoreRetainedResources()
+    {
+        Bindings.Update();
+        ReaderHeaderCard.Shadow ??= new ThemeShadow();
+        _areRetainedResourcesReleased = false;
+    }
+
+    protected override void ReleasePageResources()
+    {
+        base.ReleasePageResources();
+
+        if (!_isPoppedOut)
+            ReleaseRetainedResources();
     }
 
     private IMailPrintPresenter CreatePrintPresenter()
@@ -642,6 +674,9 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         RendererCommandBar.PopOutClicked += RendererCommandBar_PopOutClicked;
 
         base.OnNavigatedTo(e);
+
+        if (_areRetainedResourcesReleased)
+            RestoreRetainedResources();
 
         ApplyRenderingDesignShift();
     }

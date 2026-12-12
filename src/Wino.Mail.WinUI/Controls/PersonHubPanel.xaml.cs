@@ -28,8 +28,10 @@ public sealed partial class PersonHubPanel : UserControl
         ViewModel.CloseRequested += ViewModelCloseRequested;
     }
 
+    // Created outside the container: the root provider keeps every disposable transient it resolves until the
+    // process ends, so every panel's view model and its services would otherwise live as long as the app.
     public PersonHubViewModel ViewModel { get; } =
-        WinoApplication.Current.Services.GetRequiredService<PersonHubViewModel>();
+        ActivatorUtilities.CreateInstance<PersonHubViewModel>(WinoApplication.Current.Services);
 
     /// <summary>Raised before a command navigates away, so the host closes its flyout.</summary>
     public event EventHandler? CloseRequested;
