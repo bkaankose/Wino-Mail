@@ -218,14 +218,18 @@ public sealed partial class EngineMailMessageReader
     {
         private CapturedAnalysis? _last;
         private StoredMail? _source;
+        private string? _subject;
 
         public CapturedAnalysis? Last => Volatile.Read(ref _last);
 
         public void Forget() => Volatile.Write(ref _last, null);
 
-        /// <summary>The stored mail the next passes read; null for a message opened from a file.</summary>
-        public void SetSource(Guid? accountId, Guid? fileId)
-            => Volatile.Write(ref _source, accountId is { } account && fileId is { } file ? new StoredMail(account, file) : null);
+        /// <summary>The stored mail the next passes read (null for a message opened from a file), and its subject.</summary>
+        public void SetSource(Guid? accountId, Guid? fileId, string? subject)
+        {
+            Volatile.Write(ref _subject, string.IsNullOrWhiteSpace(subject) ? null : subject);
+            Volatile.Write(ref _source, accountId is { } account && fileId is { } file ? new StoredMail(account, file) : null);
+        }
 
         public async ValueTask<TextAnalysis> AnalyzeAsync(TextAnalysisRequest request, CancellationToken cancellationToken = default)
         {
@@ -236,7 +240,7 @@ public sealed partial class EngineMailMessageReader
                 analysis = Volatile.Read(ref _source) is { } source && localMailAnalysis is not null &&
                            await localMailAnalysis.GetInsightsAsync(source.AccountId, source.FileId, cancellationToken).ConfigureAwait(false) is { } stored
                     ? StoredInsightPlacement.Place(stored, request.Text)
-                    : await localAi.AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
+                    : await localAi.AnalyzeAsync(WithSubject(request), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -249,6 +253,11 @@ public sealed partial class EngineMailMessageReader
 
             return DateTimeEntityMerge.Merge(analysis, request.Text);
         }
+
+        private TextAnalysisRequest WithSubject(TextAnalysisRequest request)
+            => request.Subject is null && Volatile.Read(ref _subject) is { } subject
+                ? request with { Subject = subject }
+                : request;
     }
 
     private sealed record CapturedAnalysis(TextAnalysis Analysis, DateTime ReferenceLocal, CancellationToken Token);

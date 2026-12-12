@@ -1,17 +1,21 @@
 using System;
 using System.Collections.Generic;
+using Wino.AI;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Mail.Controls.Core.IntelligenceTileBar;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Contracts.Intelligence;
+using Wino.Services.LocalAi;
 
 namespace Wino.Mail.ViewModels.Data;
 
 /// <summary>
 /// Builds the indicator tiles shown on a mail row.
 /// Only priority and smart labels remain: deadlines, needs-reply and the briefing-fact
-/// category all came from inferences the decision model cannot make.
+/// category all came from inferences the decision model cannot make. On rows only the device labelled, the local
+/// model's verdict adds two things: the action label reads as the action's verb, and potential junk replaces every
+/// other chip.
 /// </summary>
 public static class MailIntelligenceTileFactory
 {
@@ -19,6 +23,8 @@ public static class MailIntelligenceTileFactory
 
     /// <summary>Glyph used for a smart label that has no recognizable icon of its own.</summary>
     public static readonly string FallbackSmartLabelGlyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.Flag);
+
+    public static readonly string PotentialJunkGlyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.ShieldError);
 
     public static IReadOnlyList<WinoIntelligenceTile> Create(MailIntelligenceMetadata metadata)
         => Create(metadata, excludedIndicatorIds: null);
@@ -30,6 +36,17 @@ public static class MailIntelligenceTileFactory
         if (metadata is null)
         {
             return [];
+        }
+
+        var localAction = LocalMailAction.Parse(metadata.LocalAction);
+        if (localAction is { IsPotentialJunk: true })
+        {
+            // Junk shows nothing else, so a scam never carries a reassuring category or a call to act.
+            if (IsExcluded(IntelligenceIndicatorId.PotentialJunk, excludedIndicatorIds))
+                return [];
+
+            var junk = Translator.IntelligenceTile_LabelPotentialJunk;
+            return new WinoIntelligenceTile[] { new(WinoIntelligenceTileKind.SmartLabel, PotentialJunkGlyph, junk, junk, isWarning: true) };
         }
 
         var tiles = new List<WinoIntelligenceTile>();
@@ -55,6 +72,12 @@ public static class MailIntelligenceTileFactory
                 continue;
             }
 
+            if (label == MailSmartLabel.Action && localAction is { NeedsAction: true } action)
+            {
+                tiles.Add(CreateActionTile(action));
+                continue;
+            }
+
             var text = GetSmartLabelText(label);
             tiles.Add(new(
                 WinoIntelligenceTileKind.SmartLabel,
@@ -66,6 +89,44 @@ public static class MailIntelligenceTileFactory
 
         return tiles;
     }
+
+    private static WinoIntelligenceTile CreateActionTile(LocalMailAction action)
+    {
+        var verb = GetActionVerb(action.Type);
+        return new(
+            WinoIntelligenceTileKind.SmartLabel,
+            GetSmartLabelGlyph(MailSmartLabel.Action),
+            verb ?? Translator.IntelligenceTile_LabelActionRequired,
+            verb is null ? Translator.IntelligenceTile_LabelActionRequired : string.Format(Translator.IntelligenceTile_ActionRequiredFormat, verb),
+            isWarning: action.Status == MailActionStatus.Required);
+    }
+
+    /// <summary>The chip text for an action type, a short verb; null for <see cref="MailActionType.None"/>.</summary>
+    public static string GetActionVerb(MailActionType type) => type switch
+    {
+        MailActionType.Reply => Translator.IntelligenceTile_ActionReply,
+        MailActionType.Pay => Translator.IntelligenceTile_ActionPay,
+        MailActionType.Submit => Translator.IntelligenceTile_ActionSubmit,
+        MailActionType.Sign => Translator.IntelligenceTile_ActionSign,
+        MailActionType.Approve => Translator.IntelligenceTile_ActionApprove,
+        MailActionType.Verify => Translator.IntelligenceTile_ActionVerify,
+        MailActionType.Confirm => Translator.IntelligenceTile_ActionConfirm,
+        MailActionType.Upload => Translator.IntelligenceTile_ActionUpload,
+        MailActionType.Download => Translator.IntelligenceTile_ActionDownload,
+        MailActionType.ProvideInformation => Translator.IntelligenceTile_ActionProvideInformation,
+        MailActionType.SelectOption => Translator.IntelligenceTile_ActionSelectOption,
+        MailActionType.Schedule => Translator.IntelligenceTile_ActionSchedule,
+        MailActionType.Attend => Translator.IntelligenceTile_ActionAttend,
+        MailActionType.Collect => Translator.IntelligenceTile_ActionCollect,
+        MailActionType.Renew => Translator.IntelligenceTile_ActionRenew,
+        MailActionType.UpdateInformation => Translator.IntelligenceTile_ActionUpdateInformation,
+        MailActionType.ResolveIssue => Translator.IntelligenceTile_ActionResolveIssue,
+        MailActionType.ReviewDocument => Translator.IntelligenceTile_ActionReviewDocument,
+        MailActionType.ContactSupport => Translator.IntelligenceTile_ActionContactSupport,
+        MailActionType.Cancel => Translator.IntelligenceTile_ActionCancel,
+        MailActionType.ReturnItem => Translator.IntelligenceTile_ActionReturnItem,
+        _ => null
+    };
 
     private static bool IsExcluded(string indicatorId, IReadOnlySet<string> excludedIndicatorIds)
         => !IntelligenceVisibilityPolicy.IsVisible(

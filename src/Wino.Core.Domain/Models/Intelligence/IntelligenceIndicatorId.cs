@@ -13,6 +13,9 @@ public enum IntelligenceFactKind
     Priority,
     Headline,
     Briefing,
+
+    /// <summary>The on-device model's potential junk chip.</summary>
+    PotentialJunk,
 }
 
 /// <summary>Identifies the namespace used by a stable intelligence indicator id.</summary>
@@ -32,10 +35,12 @@ public readonly record struct IntelligenceIndicatorId
     public const string FactPriority = "fact:priority";
     public const string FactHeadline = "fact:headline";
     public const string FactBriefing = "fact:briefing";
+    public const string FactPotentialJunk = "fact:junk";
 
     public const string Priority = FactPriority;
     public const string Headline = FactHeadline;
     public const string Briefing = FactBriefing;
+    public const string PotentialJunk = FactPotentialJunk;
 
     public const string FactPrefix = "fact:";
     public const string SmartLabelPrefix = "label:";
@@ -62,10 +67,11 @@ public readonly record struct IntelligenceIndicatorId
             FactPriority => IntelligenceFactKind.Priority,
             FactHeadline => IntelligenceFactKind.Headline,
             FactBriefing => IntelligenceFactKind.Briefing,
+            FactPotentialJunk => IntelligenceFactKind.PotentialJunk,
             _ => default,
         };
 
-        return Value is FactPriority or FactHeadline or FactBriefing;
+        return Value is FactPriority or FactHeadline or FactBriefing or FactPotentialJunk;
     }
 
     public bool TryGetSmartLabel(out MailSmartLabel label)
@@ -92,6 +98,7 @@ public readonly record struct IntelligenceIndicatorId
         IntelligenceFactKind.Priority => new(FactPriority),
         IntelligenceFactKind.Headline => new(FactHeadline),
         IntelligenceFactKind.Briefing => new(FactBriefing),
+        IntelligenceFactKind.PotentialJunk => new(FactPotentialJunk),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -112,7 +119,8 @@ public readonly record struct IntelligenceIndicatorId
         var candidate = value.Trim();
         if (candidate.Equals(FactPriority, StringComparison.Ordinal) ||
             candidate.Equals(FactHeadline, StringComparison.Ordinal) ||
-            candidate.Equals(FactBriefing, StringComparison.Ordinal))
+            candidate.Equals(FactBriefing, StringComparison.Ordinal) ||
+            candidate.Equals(FactPotentialJunk, StringComparison.Ordinal))
         {
             id = new(candidate);
             return true;
@@ -142,6 +150,7 @@ public readonly record struct IntelligenceIndicatorId
             new(FactPriority),
             new(FactHeadline),
             new(FactBriefing),
+            new(FactPotentialJunk),
             .. Enum.GetValues<MailSmartLabel>().Select(ForSmartLabel),
         ];
 

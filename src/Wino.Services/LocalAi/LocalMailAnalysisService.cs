@@ -346,15 +346,18 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                 {
                     var (fileId, contentHash) = readable[i];
                     var result = results[i];
-                    var labels = LocalMailLabels.Map(result.Labels).LabelNames;
+                    var labelSet = LocalMailLabels.Map(result.Labels);
+                    var action = result.Insights.Action;
+                    var labels = labelSet.WithAction(action).LabelNames;
+                    var localAction = LocalMailAction.Format(action, labelSet.IsPotentialJunk);
                     var scores = result.Labels.Scores.Select(static score => score.Probability).ToArray();
-                    var json = result.Insights.Entities.Count == 0 && result.Insights.Signals.Count == 0
+                    var json = result.Insights.Entities.Count == 0 && result.Insights.Signals.Count == 0 && action is not { Status: not MailActionStatus.None }
                         ? null
                         : TextAnalysisJson.Serialize(result.Insights);
 
                     foreach (var copy in files.First(file => file.Key == fileId))
                         writes.Add(new LocalAnalysisWrite(copy.RemoteMessageId, contentHash, labels, scores, PackVersion, json,
-                            SaveLabels: !labelFree.Contains(copy.RemoteMessageId)));
+                            SaveLabels: !labelFree.Contains(copy.RemoteMessageId), LocalAction: localAction));
 
                     insights[fileId] = result.Insights;
                 }

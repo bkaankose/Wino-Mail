@@ -164,7 +164,7 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
 
         Attach();
         PrepareTextAnalysis();
-        _textAnalyzer?.SetSource(request.AccountId, request.FileId);
+        _textAnalyzer?.SetSource(request.AccountId, request.FileId, message.Subject);
         _presentation.Insights = ToInsightKinds(options);
         _presentation.ApplyTo(_view);
         BeginTrackerReport();

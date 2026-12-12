@@ -16,6 +16,7 @@ public static class IntelligenceIndicatorIds
 {
     public const string Priority = IntelligenceIndicatorId.FactPriority;
     public const string Briefing = IntelligenceIndicatorId.FactBriefing;
+    public const string PotentialJunk = IntelligenceIndicatorId.FactPotentialJunk;
 
     public static string ForSmartLabel(MailSmartLabel label) => IntelligenceIndicatorId.ForSmartLabel(label).Value;
 
@@ -72,6 +73,7 @@ public static class IntelligenceIndicatorSettingsCatalog
     [
         (IntelligenceIndicatorIds.Priority, Translator.IntelligenceSettings_Priority, MailIntelligenceTileFactory.PriorityGlyph),
         (IntelligenceIndicatorIds.Briefing, Translator.IntelligenceSettings_BriefingFact, DailyBriefingIcons.Information),
+        (IntelligenceIndicatorIds.PotentialJunk, Translator.IntelligenceTile_LabelPotentialJunk, MailIntelligenceTileFactory.PotentialJunkGlyph),
     ];
 
     public static ObservableCollection<IntelligenceIndicatorSettingsItem> Create(

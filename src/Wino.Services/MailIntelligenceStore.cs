@@ -195,6 +195,7 @@ public sealed class MailIntelligenceStore(
                     IsLocalOnly = false,
                     LocalScores = current?.LocalScores,
                     LocalPackVersion = current?.LocalPackVersion,
+                    LocalAction = current?.LocalAction,
                 }, typeof(ClassificationArtifactRow));
             }
         }).ConfigureAwait(false);
@@ -376,8 +377,8 @@ public sealed class MailIntelligenceStore(
                 if (existing.TryGetValue(write.RemoteMessageId, out var current) && !current.IsLocalOnly)
                 {
                     connection.Execute(
-                        "UPDATE ClassificationArtifact SET LocalScores = ?, LocalPackVersion = ? WHERE Key = ?",
-                        scores, write.PackVersion, key);
+                        "UPDATE ClassificationArtifact SET LocalScores = ?, LocalPackVersion = ?, LocalAction = ? WHERE Key = ?",
+                        scores, write.PackVersion, write.LocalAction, key);
                 }
                 else if (write.SaveLabels)
                 {
@@ -396,6 +397,7 @@ public sealed class MailIntelligenceStore(
                         IsLocalOnly = true,
                         LocalScores = scores,
                         LocalPackVersion = write.PackVersion,
+                        LocalAction = write.LocalAction,
                     }, typeof(ClassificationArtifactRow));
                 }
 
@@ -802,7 +804,8 @@ public sealed class MailIntelligenceStore(
         SplitList(row.Hints),
         row.IncludeInBriefing,
         row.CompletedUtc,
-        row.IsLocalOnly);
+        row.IsLocalOnly,
+        row.LocalAction);
 
     private static EnrichmentArtifact Map(EnrichmentArtifactRow row) => new(
         new MailArtifactKey(row.RemoteMessageId, row.ContentHash),

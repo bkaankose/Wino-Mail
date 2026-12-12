@@ -57,6 +57,12 @@ public sealed class ClassificationArtifactRow
     /// <summary>The model pack that analysed the message on this device; null when it was never analysed locally.</summary>
     public string? LocalPackVersion { get; set; }
 
+    /// <summary>
+    /// The local model's action or junk verdict ("required:pay", "conditional", "optional:download", "junk"); null when
+    /// it saw none or never analysed the message. Kept when a server result replaces the row, like the other local columns.
+    /// </summary>
+    public string? LocalAction { get; set; }
+
     public static string BuildKey(Guid localAccountId, string remoteMessageId)
         => $"{localAccountId:D}|{remoteMessageId}";
 }

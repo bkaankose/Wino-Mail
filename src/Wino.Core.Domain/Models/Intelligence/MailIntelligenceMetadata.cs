@@ -9,8 +9,9 @@ namespace Wino.Core.Domain.Models.Intelligence;
 /// What this device knows about one message after processing.
 /// Classification supplies the labels, the priority and the briefing decision; Enrichment supplies the
 /// headline and summary, and only for messages Classification included. There is deliberately no
-/// deadline, due date, action or status here: those were the least reliable outputs of
-/// the previous design and the decision model cannot produce them.
+/// deadline, due date or status from Intelligence here: those were the least reliable outputs of
+/// the previous design and the decision model cannot produce them. <paramref name="LocalAction"/> is the on-device
+/// model's action or junk verdict, carried only for rows the device labelled (never over Intelligence's labels).
 /// </summary>
 public sealed record MailIntelligenceMetadata(
     string RemoteMessageId,
@@ -18,7 +19,8 @@ public sealed record MailIntelligenceMetadata(
     string Priority,
     bool IncludeInBriefing,
     string Headline = "",
-    string Summary = "")
+    string Summary = "",
+    string? LocalAction = null)
 {
     public static MailIntelligenceMetadata Empty { get; } = new(string.Empty, [], "normal", false);
 
@@ -36,7 +38,8 @@ public sealed record MailIntelligenceMetadata(
         classification.Priority,
         classification.IncludeInBriefing,
         enrichment?.Headline ?? string.Empty,
-        enrichment?.Summary ?? string.Empty);
+        enrichment?.Summary ?? string.Empty,
+        classification.IsLocalOnly ? classification.LocalAction : null);
 
     /// <summary>Labels remaining after the user's per-account indicator settings.</summary>
     public IReadOnlyList<string> VisibleLabels(IReadOnlySet<string>? enabledLabels)
