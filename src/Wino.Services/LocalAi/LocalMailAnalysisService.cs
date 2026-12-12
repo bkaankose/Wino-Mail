@@ -372,7 +372,10 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
 
             // "Friday" in a message means the Friday after it was sent, as in the reader.
             var sent = message.Date == DateTimeOffset.MinValue ? (DateTime?)null : message.Date.LocalDateTime;
-            var input = new MailAnalysisInput(prepared.From, prepared.Subject, body, _localAi.CreateContext(sent));
+            var input = new MailAnalysisInput(prepared.From, prepared.Subject, body, _localAi.CreateContext(sent))
+            {
+                HasListUnsubscribe = message.Headers.Contains(MimeKit.HeaderId.ListUnsubscribe)
+            };
             return (input, prepared.ContentHash);
         }
         catch (OperationCanceledException)
