@@ -10,7 +10,8 @@ public enum DraftCheckIssueAction
     Show,
     Fix,
     Describe,
-    NotNeeded
+    NotNeeded,
+    Attach
 }
 
 public enum DraftCheckDialogChoice
@@ -21,7 +22,7 @@ public enum DraftCheckDialogChoice
 }
 
 /// <summary>One row of the checks dialog. The flags say which buttons the row offers.</summary>
-public sealed record DraftCheckIssueItem(string Title, string Detail, bool CanShow, bool CanFix, bool CanDescribe, bool CanMarkNotNeeded);
+public sealed record DraftCheckIssueItem(string Title, string Detail, bool CanShow, bool CanFix, bool CanDescribe, bool CanMarkNotNeeded, bool CanAttach = false);
 
 /// <summary>
 /// The user's choice in the checks dialog. With <see cref="DraftCheckDialogChoice.IssueAction"/>, <see cref="IssueIndex"/>

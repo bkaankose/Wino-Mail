@@ -55,7 +55,7 @@ public static class CoreUWPContainerSetup
             ConfigurableSyncIntervals: true, BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, WidgetsAndLiveTiles: true,
             AttachmentSecurityCheck: true, VoiceControl: true, AppLock: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            VirtualFolderBlockSeparatorItem: true, LocalSearch: true));
+            VirtualFolderBlockSeparatorItem: true, LocalSearch: true, LocalAi: true));
         // The desktop socket (Wino.PushRelay.Socket): the key is a DPAPI-protected file. ApplicationRuntimeInitialization
         // starts the socket after the relay registration in background startup.
         services.AddSingleton<IPushRelaySocketKeyStore, ProtectedFilePushRelaySocketKeyStore>();

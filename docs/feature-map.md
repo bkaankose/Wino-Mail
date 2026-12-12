@@ -144,6 +144,15 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Wino Assistant](feature-guide.md#wino-assistant) | Type or speak requests that Wino carries out. | yes | yes | no | no | no | partial |
 | [What Wino remembers](feature-guide.md#what-wino-remembers) | Review and forget what the assistant remembers. | yes | yes | no | no | no | yes |
 
+## Local AI
+
+| Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [AI Features](feature-guide.md#ai-features) | Pro: one switch for Wino's own small models, built into the app, that run on the device and read all seven languages. | yes | yes | no | no | no | yes |
+| [Dates found in messages](feature-guide.md#dates-found-in-messages) | Dates the local model finds in a message are underlined, with Add to calendar, Create task and Copy. | yes | yes | no | no | no | yes |
+| [Checks when you send](feature-guide.md#checks-when-you-send) | Marked dates in your own text, a missing attachment, and a task for a promise you made. | yes | yes | no | no | no | yes |
+| [Suggestion pills](feature-guide.md#suggestion-pills) | Pills above To Do quick add and the quick event name show what the local model read; a clicked pill fills that detail. | yes | yes | no | no | no | yes |
+
 ## Notifications
 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
@@ -176,6 +185,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [App lock](feature-guide.md#app-lock) | Unlock Wino with Windows Hello or a PIN. | yes | no | no | no | no | partial |
 | [Attachment safety (Windows)](feature-guide.md#attachment-safety-windows) | Scan attachments and warn about runnable files. | yes | no | no | no | no | no |
+| [Attachment content check](feature-guide.md#attachment-content-check) | Pro: warn when an attachment's content does not match its file type. | yes | partial | partial | partial | no | no |
 | [Privacy & security page](feature-guide.md#privacy--security-page) | Privacy and security settings in one page. | yes | yes | yes | yes | yes | yes |
 | [Credential storage](feature-guide.md#credential-storage) | Passwords and tokens kept in the system's secure storage. | yes | yes | yes | yes | ? | yes |
 

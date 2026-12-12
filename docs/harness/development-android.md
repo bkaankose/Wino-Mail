@@ -55,13 +55,13 @@ Install the same SDK, workload, and JDK. Use `x86_64` system images instead of `
 
 ## Platform selection
 
-Android builds pass `-p:WinoTargetPlatform=Android` on every command. The host never selects it: a Mac host resolves `MacOS` and a Windows host `Windows`. The head and the Android libraries also set it in their project files, but portable references such as `Wino.Core.ML` see only the global property, so a command without it builds those for the host platform.
+Android builds pass `-p:WinoTargetPlatform=Android` on every command. The host never selects it: a Mac host resolves `MacOS` and a Windows host `Windows`. The head and the Android libraries also set it in their project files, but portable references such as `Wino.Services` see only the global property, so a command without it builds those for the host platform.
 `Directory.Build.targets` imports [build/Wino.Android.targets](../../build/Wino.Android.targets) when `WinoTargetPlatform` is `Android` or the target framework contains `-android`. That file:
 
 - sets `IsAotCompatible=false` and `PublishAot=false` for `-android` targets. The app runs on CoreCLR: JIT in Debug, and in Release the workload's ReadyToRun defaults with the JIT for the rest, plus full trimming (`TrimMode=full`) for apps (the condition tests `AndroidApplication`, because the SDK turns an app's `OutputType` `Exe` into `Library`). The Mono AOT properties (`RunAOTCompilation`, `AndroidEnableProfiledAot`, `EnableLLVM`) no longer apply and are not set; `RunAOTCompilation=false` is error XA1044. R8 is not enabled (`AndroidLinkTool` unset), so Java code is neither shrunk nor obfuscated. Native AOT for Android is experimental in .NET 11 and stays off. `-android` projects are exempt from the shared Release gate; portable libraries keep their Native AOT and trimming gates.
 - defaults `SupportedOSPlatformVersion` to 24 (Android 7.0), the minimum for Play automatic protection. The head targets SDK 36.
 
-With `WinoTargetPlatform=Android`, `Wino.Core.ML` defines `WINO_ML_UNSUPPORTED` and leaves out ONNX Runtime and the Magika model: Android has no content-type classification, and attachments open through the system.
+With `WinoTargetPlatform=Android`, `build/Wino.Android.targets` sets `WinoAiBundleMagika=false`, so the Magika model of the `Wino.AI` package is left out, and no Android project references the native ONNX Runtime. `IPlatformCapabilities.LocalAi` is false: Android has no content-type classification, and attachments open through the system.
 
 Runtime identifiers: Debug builds of the head use `android-arm64` (the Apple silicon emulator ABI); pass `-r android-x64` on Windows and Intel hosts. Release is `android-arm64` only. There are no 32-bit builds.
 

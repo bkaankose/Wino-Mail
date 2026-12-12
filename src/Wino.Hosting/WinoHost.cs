@@ -191,7 +191,8 @@ public sealed partial class WinoHost : IAsyncDisposable
 
         // No relay device info, push token or attestation is registered, so live notifications report an unsupported
         // platform and never contact the relay. Notifications are on so the backend builds them and the host records them.
-        services.AddSingleton<IPlatformCapabilities>(new PlatformCapabilities(Notifications: true, OAuthLoopbackRedirect: false));
+        // Local AI is on so scripts run the same models as the desktop apps; the runtime probe still decides.
+        services.AddSingleton<IPlatformCapabilities>(new PlatformCapabilities(Notifications: true, OAuthLoopbackRedirect: false, LocalAi: true));
     }
 
     private static void AddHostHead(IServiceCollection services)

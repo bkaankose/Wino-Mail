@@ -16,7 +16,6 @@ src/Wino.Providers.Gmail   Gmail synchronizer and hand-written Google REST clien
 src/Wino.Providers.Imap    IMAP and POP3 synchronizers
 src/Wino.Providers.Exchange  EWS and MAPI over HTTP synchronizers, MAPI protocol layer
 src/Wino.Providers.Dav     CalDAV and CardDAV engines
-src/Wino.Core.ML           On-device ONNX content-type model
 src/Wino.Agent.Runtime     Wino Assistant runtime
 src/Wino.PushRelay.Socket  Push relay socket client
 src/Wino.SourceGenerators  Translator generator and repository analyzers

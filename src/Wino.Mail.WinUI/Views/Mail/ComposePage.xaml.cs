@@ -43,6 +43,7 @@ using Wino.Mail.WinUI.Extensions;
 using Wino.Mail.WinUI.Helpers;
 using Wino.Mail.WinUI.Interfaces;
 using Wino.Mail.WinUI.Models;
+using Wino.Mail.WinUI.Rendering;
 using Wino.Mail.Rendering;
 using Wino.Core.Domain.Messaging.Client.Mails;
 using Wino.Core.Domain.Messaging.Client.Shell;
@@ -474,6 +475,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
         var editorLifecycleToken = _editorLifecycleCancellationSource.Token;
         ViewModel.BodyWriter = EditorSession;
         ViewModel.DraftChecks = EditorSession;
+        _ = EditorSession.EnableTextAnalysisAsync();
         ViewModel.RenderDraftAsyncFunc = request => RenderComposeDraftAsync(request, editorLifecycleToken);
         ViewModel.GetHTMLBodyFunction = GetEditorHtmlBodyAsync;
         ViewModel.RenderHtmlBodyAsyncFunc = html => RenderComposeHtmlAsync(html, editorLifecycleToken);
@@ -1584,6 +1586,14 @@ public sealed partial class ComposePage : ComposePageAbstract,
     }
 
     private void EditorLinkOpenRequested(object? sender, Uri uri) => EditorLinkLauncher.Open(uri);
+
+    private void ComposeEditor_DateActionRequested(object? sender, EditorDateActionRequestedEventArgs e)
+    {
+        if (e.IsTask)
+            ViewModel.CreateTaskForDateCommand.Execute(e.Date);
+        else
+            ViewModel.AddDateToCalendarCommand.Execute(e.Date);
+    }
 
     /// <summary>
     /// Files dropped or pasted straight into the editor. The editor keeps the images and hands over the rest.

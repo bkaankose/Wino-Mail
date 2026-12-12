@@ -517,7 +517,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** In messages you get:
   - "Booking and order cards" with action buttons (for example Check in or Track package).
   - "Copy code" for verification codes.
-  - Underlined "Dates in messages", which you can add to Calendar or To Do.
+  - Underlined "Dates in messages", which you can add to Calendar or To Do. Dates come from the local model (see [Dates found in messages](#dates-found-in-messages)); without it, on iPhone, iPad and Android, no dates are underlined.
   - "Make web addresses clickable".
   - Copy menus for links, images and tables (tables also as CSV on Mac).
 - **Where:**
@@ -778,7 +778,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Calendar settings
 - **What:** Three places:
-  - Preferences: "Overlapping events", "Calendar sync interval", "Show tasks on the calendar", "Agenda in the title bar", "Week number" (off by default), "Group calendar accounts", "Startup account", "New Event button behavior".
+  - Preferences: "Overlapping events", "Calendar sync interval", "Show tasks on the calendar" (off by default), "Agenda in the title bar", "Week number" (off by default), "Group calendar accounts", "Startup account", "New Event button behavior".
   - Rendering: "First day of week", "Working days", "Highlight working hours", "Hour height", "Current time line", "Clock format", day header format.
   - Per calendar ("Calendar Account Settings"): "Account Color", "Enable Synchronization", "Default Show As Status", "Default reminder", and the account's "Primary Calendar".
 - **Where:**
@@ -1015,6 +1015,52 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ---
 
+## Local AI
+
+### AI Features
+- **What:** One switch, "AI Features" ("Wino's own small language model ran on your machine to provide better user experience across the app"), on by default. It turns Wino's on-device models on or off; today it covers the attachment content check, the dates found in messages and the checks when you send. The text model is built into the app and reads all seven supported languages (English, Turkish, German, Russian, Spanish, French and Italian) at once, so there is no language choice and nothing is downloaded. Nothing is sent to a server and there is no consent dialog. When the device cannot run the models the card shows "AI Features aren't supported on this device." (warning) or "AI Features couldn't start on this device." (error), and the switch is disabled.
+- **Where:**
+  - Windows: Settings > General > General > "AI Features".
+  - Linux (x64): Settings > General > "AI Features".
+  - macOS (Apple silicon): Settings > General > "AI Features". Intel Macs have no card.
+  - iPhone and iPad: no switch; the device runs the attachment content check for Pro users.
+  - Android: no.
+- **Needs:** Pro (every user is entitled until the business plan ships), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. The models ship inside the app (`Models/Nlu` for the text model, about 37 MB, and `Models/Magika`); Android ships neither. Opening the page starts the runtime once, so a device that cannot run it shows the message right away. Turning the switch off unloads the models; Windows also unloads them when it reports high memory use, and macOS when the system reports memory pressure.
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/AppPreferencesPage.cs`, `src/Wino.Mail.Rendering.Apple/MailEngineMemoryPressure.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.cs`, `src/Wino.Services/LocalAi/WinoAiServices.cs`, `src/Wino.Services/LocalAi/LocalAiAvailability.cs`, `src/Wino.Services/LocalAi/WinoAiRuntimeState.cs`, `src/Wino.Services/LocalAi/LocalAiService.cs`, `src/Wino.Mail.WinUI/App.LocalAi.cs`, the Wino.AI packages (repository Wino-AI)
+
+### Dates found in messages
+- **What:** After a message is drawn, Wino's local model reads its text once, with the time the message was sent as "now" ("Friday" is the Friday after it was sent). Dates, times and ranges it is fairly sure of (50% or more) are underlined (Settings > Mail > Rendering > "Dates in messages"). A time written next to a day belongs to it and is underlined with it as one date ("Friday at 3pm"); a time written alone falls on the day the message was sent; "in 10 minutes" is not underlined. Clicking or right-clicking one shows the date ("Friday, December 11, 2026, 3:00 PM", a range "… – …") with "Add to calendar", "Create task" and "Copy". Add to calendar opens a new event: the whole days of a date or range, or the time with the written end, else one hour.
+- **Where:**
+  - Windows: the reading pane and pop-out reader.
+  - macOS (Apple silicon): the reading pane and pop-out reader.
+  - Linux: the reading pane and pop-out reader.
+  - iPhone, iPad and Android: no (no local model; there is no rule-based fallback).
+- **Needs:** AI Features on (Pro), the local model on the device, and "Dates in messages" on.
+- **Code:** `src/Wino.Mail.Rendering/EngineMailMessageReader.Insights.cs`, `src/Wino.Mail.ViewModels/Helpers/DetectedDateMapping.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ActionCards.cs`, `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.Insights.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailRenderingPageViewController.ContextMenu.cs`, `src/Wino.Mail.Linux/Views/Mail/MailReaderView.ContextMenu.cs`
+
+### Suggestion pills
+- **What:** While you type, the local model reads the text and shows what it found as pills, about half a second after you stop typing. A pill is off until you click it; nothing changes on its own. A pill that is on shows a checkmark and a filled accent background; one that is off is an outline. New pills pop in as they appear; pills still found after more typing stay put.
+  - To Do quick add: the due date and time, the repeat, and Important. The pills that are on set the new task's due date (with its time as the reminder), repeat and priority, and their words leave the title ("Call the bank tomorrow at 8 PM every week important" becomes "Call the bank every week", Important, due tomorrow at 8:00 PM).
+  - Quick event popup: "When" (the day and time, a range or a length) and "Location". Clicking fills the popup's date, start and end time or Location; clicking again puts the earlier values back. The pill's words leave the title when you save or choose More details.
+- **Where:**
+  - Windows: To Do > above the "Add a task" box; Calendar > quick event popup, above "Event name". The pill colours come from the selected theme.
+  - macOS (Apple silicon): the same two places, in the accent colour.
+  - Linux: the same two places, in the accent colour.
+  - iPhone, iPad and Android: no.
+- **Needs:** AI Features on (Pro) and the local model on the device.
+- **Code:** `src/Wino.Mail.ViewModels/Suggestions/SuggestionPillSet.cs`, `src/Wino.Mail.ViewModels/ToDoPageViewModel.QuickAddPills.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarPageViewModel.QuickEventPills.cs`, `src/Wino.Mail.WinUI/Controls/SuggestionPillBar.xaml`, `src/Wino.Mail.WinUI/Styles/WinoPill.xaml`
+
+### Checks when you send
+- **What:** In the mail composer the local model reads your own text (not the quoted message or the signature).
+  - Dates and times you write get a dotted underline about half a second after you stop typing. Right-clicking one shows the date with "Add to calendar" (a new event with the subject; the draft is saved first) and "Create task".
+  - At Send, when the text mentions an attachment and nothing is attached (pictures in the text do not count), "Check before sending" lists "No attachment" ("The message mentions an attachment, but nothing is attached.") with "Attach files"; "Send anyway" sends.
+  - After Send, when the text promises something by a day ("I'll send the report by Monday"), an info bar "Message sent" offers "Create task due Mon, December 14". It closes after a few seconds, when you open another message or composer, or at the next Send.
+- **Where:** Windows, macOS (Apple silicon) and Linux: the composer. On macOS the offer is the inline bar at the top right of the window. iPhone, iPad and Android: no.
+- **Needs:** AI Features on (Pro) and the local model on the device. The attachment check also needs Settings > Mail > Rendering > "Check before sending"; the task offer does not.
+- **Code:** `src/Wino.Mail.Rendering/EngineMailEditorSession.Analysis.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.LocalAi.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.DraftChecks.cs`, `src/Wino.Mail.WinUI/Rendering/EngineMailEditorView.ContextMenu.cs`, `src/Wino.Mail.WinUI/Dialogs/DraftCheckDialog.xaml`, `src/Wino.Mail.WinUI/ShellWindow.xaml.cs` (keyed info bar), `src/Wino.Mail.MacOS/Views/Mail/Compose/MacEngineEditor.ContextMenu.cs`, `src/Wino.Mail.MacOS/Infrastructure/AppKitDialogService.Rendering.cs`, `src/Wino.Mail.MacOS/Infrastructure/MacInfoBarMessageRelay.cs`, `src/Wino.Mail.MacOS/Infrastructure/InlineInfoBarPresenter.cs`
+
+---
+
 ## Notifications
 
 ### Mail, calendar and To Do notifications
@@ -1150,6 +1196,16 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** Windows only: Settings > Mail > Privacy & security > "Attachments".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/PrivacySecurityPage.xaml`
+
+### Attachment content check
+- **What:** Wino checks what an attachment really contains (Magika, on the device). When the content does not match the file's extension, the attachment shows a warning and opening it asks first ("File type doesn't match"). When the check is not available nothing is shown.
+- **Where:**
+  - Windows: the reading pane, compose, and calendar event details and compose.
+  - macOS: compose only, on Apple silicon.
+  - iPhone and iPad: compose only.
+  - Android and Linux: no.
+- **Needs:** Pro, and AI Features on where the switch exists (Settings > General > General on Windows). Without Pro there is no check on any platform.
+- **Code:** `src/Wino.Services/ContentTypeDetectionService.cs` (Magika from the Wino.AI package), `src/Wino.Services/AttachmentFileService.cs`, `src/Wino.Mail.ViewModels/Common/Attachments/AttachmentViewModelBase.cs`
 
 ### Privacy & security page
 - **What:** Remote content, sender rules, links, sender address display, read receipts and attachments in one place. There are also links to "Notification content", "Signatures & encryption" and Wino Intelligence privacy.

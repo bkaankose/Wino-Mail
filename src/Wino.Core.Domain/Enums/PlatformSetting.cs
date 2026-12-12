@@ -34,5 +34,8 @@ public enum PlatformSetting
     BadgeLaunchNavigation,
 
     /// <summary>The app-wide choice between timer-based and relay-based sync. Mobile always uses the relay.</summary>
-    SyncMethod
+    SyncMethod,
+
+    /// <summary>The AI Features switch (Wino's local models).</summary>
+    LocalAi
 }

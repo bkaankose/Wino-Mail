@@ -1138,6 +1138,7 @@
                 <rendering:EngineMailEditorView
                     x:Name="ComposeEditor"
                     AutomationProperties.AutomationId="ComposeMailEditor"
+                    DateActionRequested="ComposeEditor_DateActionRequested"
                     FilesReceived="ComposeEditor_FilesReceived"
                     LinkOpenRequested="EditorLinkOpenRequested"
                     LostFocus="ComposeEditor_LostFocus" />

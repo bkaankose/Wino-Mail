@@ -111,4 +111,10 @@ public interface IPlatformCapabilities
     /// and the index results and operators in the search box. There is no setting.
     /// </summary>
     bool LocalSearch => false;
+
+    /// <summary>
+    /// The device can run Wino's local AI models and Magika (ONNX Runtime on the CPU): Windows, macOS on Apple silicon,
+    /// Linux and iOS; never Android. Heads with a Settings > General page show the AI Features switch there.
+    /// </summary>
+    bool LocalAi => false;
 }

@@ -13,7 +13,8 @@ namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
 /// General: display language, launch at sign-in and close behaviour (Windows AppPreferencesPage), and in a packaged copy
-/// the update check (macOS AppPreferencesPageViewController).
+/// the update check (macOS AppPreferencesPageViewController), and AI Features: the switch and its unsupported and failed
+/// notes.
 /// </summary>
 internal sealed class AppPreferencesPage(AppPreferencesPageViewModel viewModel, WinoViewServices services, LinuxUpdateService updates,
     LinuxUpdatePresenter updatePresenter)
@@ -39,6 +40,28 @@ internal sealed class AppPreferencesPage(AppPreferencesPageViewModel viewModel, 
                     itemsProperty: nameof(vm.CloseBehaviorModes))
                 : BackgroundRow(vm.PreferencesService),
             UpdatesRow());
+
+        if (vm.IsLocalAiSettingAvailable) BuildAiFeatures(vm);
+    }
+
+    private void BuildAiFeatures(AppPreferencesPageViewModel vm)
+    {
+        var preferences = vm.PreferencesService;
+        var enabled = Settings.Switch(preferences, Translator.SettingsAppPreferences_AiFeatures_Title, Translator.SettingsAppPreferences_AiFeatures_Description,
+            WinoIconGlyph.Sparkle, nameof(IPreferencesService.IsLocalAiEnabled), static p => p.IsLocalAiEnabled, static (p, value) => p.IsLocalAiEnabled = value);
+        Settings.Enabled(enabled, vm, nameof(vm.CanChangeLocalAi), static s => s.CanChangeLocalAi);
+
+        var unsupported = WinoSettingsRows.Caption(Translator.SettingsAppPreferences_AiFeatures_Unsupported);
+        unsupported.RemoveCssClass("dim-label");
+        unsupported.AddCssClass("warning");
+        var failed = WinoSettingsRows.Caption(Translator.SettingsAppPreferences_AiFeatures_Failed);
+        failed.RemoveCssClass("dim-label");
+        failed.AddCssClass("error");
+
+        AddGroup(Translator.SettingsAppPreferences_AiFeatures_Title,
+            enabled,
+            Settings.Visible(WinoSettingsRows.Custom(unsupported), vm, nameof(vm.IsLocalAiUnsupported), static s => s.IsLocalAiUnsupported),
+            Settings.Visible(WinoSettingsRows.Custom(failed), vm, nameof(vm.IsLocalAiFailed), static s => s.IsLocalAiFailed));
     }
 
     private Adw.SwitchRow? UpdatesRow()

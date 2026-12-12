@@ -118,6 +118,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     bool IsVoiceControlEnabled { get; set; }
 
     /// <summary>
+    /// Setting: Whether Wino's local AI features (on-device models, attachment content checks) are on. Default on.
+    /// </summary>
+    bool IsLocalAiEnabled { get; set; }
+
+    /// <summary>
     /// Setting: Whether a voice plan runs as soon as it is planned, without Yes. Risky steps (large or permanent
     /// deletes, emptying a folder, large archives) still ask.
     /// </summary>

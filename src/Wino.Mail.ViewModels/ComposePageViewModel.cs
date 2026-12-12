@@ -261,8 +261,12 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                                 ISignatureService signatureService = null,
                                 IMailProviderRegistry providerRegistry = null,
                                 IScheduledSendService scheduledSendService = null,
-                                IMailFollowUpService followUpService = null) : base(messenger)
+                                IMailFollowUpService followUpService = null,
+                                ILocalAiService localAi = null,
+                                Links.ConnectedItemsCoordinator connectedItems = null) : base(messenger)
     {
+        _localAi = localAi;
+        _connectedItems = connectedItems;
         _followUpService = followUpService;
         _scheduledSendService = scheduledSendService;
         _signatureService = signatureService;
@@ -464,6 +468,8 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     [RelayCommand(CanExecute = nameof(canSendWithRequestedSmime))]
     private async Task SendAsync()
     {
+        CloseCommitmentOffer();
+
         if (!await ValidateBeforeSendAsync()) return;
 
         await SendCoreAsync(null);
@@ -618,6 +624,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
             await ApplyOutgoingFollowUpAsync(assignedAccount.Id, CurrentMailDraftItem.MailCopy.ThreadId, deferredSendUtc ?? DateTime.UtcNow);
             await _worker.ExecuteAsync(draftSendPreparationRequest);
+            OfferCommitmentTask(CurrentMailDraftItem.MailCopy);
             return true;
         }
         catch (Exception ex)
@@ -927,6 +934,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     public async Task InitializeNavigationAsync(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
+        CloseCommitmentOffer();
 
         if (parameters != null && parameters is MailItemViewModel mailItem)
         {

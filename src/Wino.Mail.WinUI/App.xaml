@@ -20,6 +20,7 @@
                 <ResourceDictionary Source="/Styles/Converters.xaml" />
                 <ResourceDictionary Source="/Styles/WinoInfoBar.xaml" />
                 <ResourceDictionary Source="/Styles/SharedStyles.xaml" />
+                <ResourceDictionary Source="/Styles/WinoPill.xaml" />
                 <ResourceDictionary Source="/Styles/IconTemplates.xaml" />
                 <mailStyles:MailListItemTemplates />
                 <coreStyles:OperationCommandBarResources />

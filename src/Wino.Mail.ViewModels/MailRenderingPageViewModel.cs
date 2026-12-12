@@ -892,6 +892,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             return;
         }
 
+        if (initializedMailItemViewModel?.MailCopy?.UniqueId != mailItemViewModel.MailCopy.UniqueId)
+            Messenger.Send(new InfoBarCloseRequested(ComposePageViewModel.CommitmentInfoBarKey));
+
         initializedMailItemViewModel = mailItemViewModel;
 
         // The invitation load reads the card's version, so the reset has to land before it starts.

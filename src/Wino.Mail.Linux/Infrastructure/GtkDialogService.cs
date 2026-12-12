@@ -29,6 +29,17 @@ internal sealed partial class GtkDialogService(IDispatcher dispatcher, Func<View
     public void InfoBarMessage(string title, string message, InfoBarMessageType messageType, string actionButtonText, Action action)
         => _ = dispatcher.ExecuteOnUIThread(() => MessageSurface()?.ShowMessage(title, message, messageType, actionButtonText, action));
 
+    /// <summary>A message that <see cref="CloseInfoBar"/> closes by its key; it shows in the main window, where the composer is.</summary>
+    public void InfoBarMessage(string title, string message, InfoBarMessageType messageType, string? actionButtonText, Action? action, string closeKey)
+        => _ = dispatcher.ExecuteOnUIThread(() =>
+        {
+            if (window() is { } main) main.InfoBars.Show(title, message, messageType, actionButtonText, action, closeKey);
+            else MessageSurface()?.ShowMessage(title, message, messageType, actionButtonText, action);
+        });
+
+    public void CloseInfoBar(string closeKey)
+        => _ = dispatcher.ExecuteOnUIThread(() => window()?.InfoBars.Close(closeKey));
+
     private IDialogSurface? MessageSurface() => _surface ?? window();
 
     public async Task<bool> ShowServerCertificateTrustDialogAsync(ServerCertificateTrustPrompt prompt)

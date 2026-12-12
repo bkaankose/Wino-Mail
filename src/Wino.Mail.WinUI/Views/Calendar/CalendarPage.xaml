@@ -143,6 +143,7 @@
                     MaxWidth="520"
                     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
                     BorderBrush="{x:Bind winuiHelpers:XamlHelpers.GetSolidColorBrushFromHex(ViewModel.SelectedQuickEventAccountCalendar.BackgroundColorHex), Mode=OneWay, TargetNullValue='LightGray'}"
+                    BackgroundSizing="InnerBorderEdge"
                     BorderThickness="1"
                     CornerRadius="8"
                     RowSpacing="12"
@@ -160,7 +161,9 @@
                         AutomationProperties.AutomationId="CalendarPageButton"
                         AutomationProperties.Name="{x:Bind ViewModel.SelectedQuickEventAccountCalendarName, Mode=OneWay}"
                         Background="{x:Bind winuiHelpers:XamlHelpers.GetSolidColorBrushFromHex(ViewModel.SelectedQuickEventAccountCalendar.BackgroundColorHex), Mode=OneWay, TargetNullValue='LightGray'}"
-                        CornerRadius="8,8,0,0">
+                        BackgroundSizing="OuterBorderEdge"
+                        BorderThickness="0"
+                        CornerRadius="7,7,0,0">
                         <Button.Content>
                             <Grid
                                 Height="36"
@@ -247,25 +250,33 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="8">
+                            <!--  What the local model read in the title. A pill fills its fields; a second click puts them back.  -->
+                            <winoControls:SuggestionPillBar AutomationProperties.AutomationId="CalendarQuickEventSuggestionPills" Source="{x:Bind ViewModel.QuickEventPills, Mode=OneTime}" />
 
-                            <TextBox
-                                AutomationProperties.AutomationId="CalendarPageTextBox"
-                                FontSize="16"
-                                PlaceholderText="{x:Bind domain:Translator.QuickEventDialog_EventName}"
-                                Text="{x:Bind ViewModel.EventName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                            <CheckBox
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                AutomationProperties.AutomationId="CalendarPageCheckBox"
-                                Content="{x:Bind domain:Translator.QuickEventDialog_IsAllDay}"
-                                IsChecked="{x:Bind ViewModel.IsAllDay, Mode=TwoWay}" />
-                        </Grid>
+                                <TextBox
+                                    AutomationProperties.AutomationId="CalendarPageTextBox"
+                                    FontSize="16"
+                                    PlaceholderText="{x:Bind domain:Translator.QuickEventDialog_EventName}"
+                                    Text="{x:Bind ViewModel.EventName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                <CheckBox
+                                    Grid.Column="1"
+                                    MinWidth="0"
+                                    Margin="0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="CalendarPageCheckBox"
+                                    Content="{x:Bind domain:Translator.QuickEventDialog_IsAllDay}"
+                                    IsChecked="{x:Bind ViewModel.IsAllDay, Mode=TwoWay}" />
+                            </Grid>
+                        </StackPanel>
 
                         <StackPanel Grid.Row="1" Spacing="6">
                             <TextBlock
@@ -280,6 +291,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <ComboBox
+                                    HorizontalAlignment="Stretch"
                                     AutomationProperties.AutomationId="CalendarPageComboBox"
                                     AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_StartTime}"
                                     IsEditable="True"
@@ -295,6 +307,7 @@
 
                                 <ComboBox
                                     Grid.Column="2"
+                                    HorizontalAlignment="Stretch"
                                     AutomationProperties.AutomationId="CalendarPageComboBox2"
                                     AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_EndTime}"
                                     IsEditable="True"

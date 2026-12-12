@@ -24,13 +24,19 @@ public sealed record MailStructuredItem(string Type, IReadOnlyList<MailStructure
 public sealed record MailStructuredProperty(string Name, MailStructuredValue Value);
 
 /// <summary>
-/// A date found in the shown text. <paramref name="Index"/> identifies it within the analysis that found it.
-/// Without a year in the text, <paramref name="HasYear"/> is false and the year is taken from the message's date.
+/// A date, time or range the local model found in the shown text. <paramref name="Index"/> identifies it within the
+/// analysis that found it. <paramref name="Date"/> to <paramref name="EndDate"/> are the days, both inclusive;
+/// <paramref name="Time"/> and <paramref name="EndTime"/> are null for whole days. A time written next to a date belongs
+/// to it, and a time written alone falls on the day the message was sent. Without a year in the text,
+/// <paramref name="HasYear"/> is false and the year is the one the model inferred.
 /// </summary>
-public sealed record MailDetectedDate(int Index, DateOnly Date, TimeOnly? Time, bool HasYear, string Text);
+public sealed record MailDetectedDate(int Index, string Text, DateOnly Date, TimeOnly? Time, DateOnly EndDate, TimeOnly? EndTime, bool HasYear, float Confidence)
+{
+    public bool IsRange => EndDate != Date || EndTime is not null;
+}
 
 /// <summary>What the reader found in a shown message after it was drawn.</summary>
-public sealed record MailReaderInsights(IReadOnlyList<MailStructuredItem> StructuredData, IReadOnlyList<MailDetectedDate> Dates)
+public record MailReaderInsights(IReadOnlyList<MailStructuredItem> StructuredData, IReadOnlyList<MailDetectedDate> Dates)
 {
     public static MailReaderInsights Empty { get; } = new(Array.Empty<MailStructuredItem>(), Array.Empty<MailDetectedDate>());
 }

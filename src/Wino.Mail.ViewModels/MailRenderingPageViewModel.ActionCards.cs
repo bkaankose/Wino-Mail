@@ -109,9 +109,8 @@ public partial class MailRenderingPageViewModel
         if (date is null || initializedMailItemViewModel?.MailCopy is not { } mail || _connectedItems is null)
             return Task.CompletedTask;
 
-        var start = date.Date.ToDateTime(date.Time ?? TimeOnly.MinValue);
-
-        return _connectedItems.CreateEventFromMailAsync(mail, start, date.Time is null ? start.AddDays(1) : start.AddHours(1), date.Time is null);
+        var (start, end, isAllDay) = GetEventTimes(date);
+        return _connectedItems.CreateEventFromMailAsync(mail, start, end, isAllDay);
     }
 
     /// <summary>Creates a task due on a date found in the message.</summary>
@@ -124,16 +123,46 @@ public partial class MailRenderingPageViewModel
         return _connectedItems.CreateTaskFromMailAsync(mail, date.Date.ToDateTime(TimeOnly.MinValue));
     }
 
-    /// <summary>A date as the user's culture writes it, for the date menu and for copying.</summary>
+    /// <summary>
+    /// The event a found date opens: its days as an all-day event, or its time with the written end, or one hour.
+    /// </summary>
+    public static (DateTime Start, DateTime End, bool IsAllDay) GetEventTimes(MailDetectedDate date)
+    {
+        ArgumentNullException.ThrowIfNull(date);
+
+        if (date.Time is not { } time)
+        {
+            var day = date.Date.ToDateTime(TimeOnly.MinValue);
+            return (day, date.EndDate.AddDays(1).ToDateTime(TimeOnly.MinValue), true);
+        }
+
+        var start = date.Date.ToDateTime(time);
+        var end = date.EndTime is { } endTime ? date.EndDate.ToDateTime(endTime) : start.AddHours(1);
+        return (start, end > start ? end : start.AddHours(1), false);
+    }
+
+    /// <summary>A date, time or range as the user's culture writes it, for the date menu and for copying.</summary>
     public static string FormatDetectedDate(MailDetectedDate date)
     {
         ArgumentNullException.ThrowIfNull(date);
 
-        var value = date.Date.ToDateTime(date.Time ?? TimeOnly.MinValue);
-        var text = date.Time is null
-            ? value.ToString("D", CultureInfo.CurrentCulture)
-            : $"{value.ToString("D", CultureInfo.CurrentCulture)}, {value.ToString("t", CultureInfo.CurrentCulture)}";
+        var culture = CultureInfo.CurrentCulture;
+        var startDay = date.Date.ToDateTime(TimeOnly.MinValue).ToString("D", culture);
+        var endDay = date.EndDate.ToDateTime(TimeOnly.MinValue).ToString("D", culture);
+        string text;
 
-        return date.HasYear ? text : string.Format(CultureInfo.CurrentCulture, Translator.Reader_Date_NoYearFormat, text);
+        if (date.Time is not { } time)
+        {
+            text = date.EndDate == date.Date ? startDay : $"{startDay} – {endDay}";
+        }
+        else
+        {
+            var start = $"{startDay}, {time.ToString("t", culture)}";
+            text = date.EndTime is not { } endTime ? start
+                : date.EndDate == date.Date ? $"{start} – {endTime.ToString("t", culture)}"
+                : $"{start} – {endDay}, {endTime.ToString("t", culture)}";
+        }
+
+        return text;
     }
 }

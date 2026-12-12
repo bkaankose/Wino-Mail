@@ -145,6 +145,7 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         SelectedQuickEventEndDate = null;
         EventName = string.Empty;
         Location = string.Empty;
+        QuickEventPills.Clear();
     }
 
     public static readonly TimeSpan QuickEventDefaultDuration = TimeSpan.FromMinutes(30);
@@ -340,8 +341,10 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         Links.ConnectedItemsCoordinator connectedItems = null,
         CalendarDueTasksViewModel dueTasks = null,
         Printing.CalendarPrintService calendarPrintService = null,
-        IHtmlPrintPresenter htmlPrintPresenter = null) : base(messenger)
+        IHtmlPrintPresenter htmlPrintPresenter = null,
+        ILocalAiService localAi = null) : base(messenger)
     {
+        _localAi = localAi;
         _connectedItems = connectedItems;
         _calendarPrintService = calendarPrintService;
         _htmlPrintPresenter = htmlPrintPresenter;
@@ -656,7 +659,7 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         {
             CalendarId = SelectedQuickEventAccountCalendar.Id,
             AccountId = SelectedQuickEventAccountCalendar.Account.Id,
-            Title = EventName,
+            Title = GetQuickEventTitle(),
             Location = Location ?? string.Empty,
             HtmlNotes = string.Empty,
             StartDate = startDate,
@@ -724,7 +727,7 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         {
             HasPendingInput = true,
             SelectedCalendarId = SelectedQuickEventAccountCalendar?.Id,
-            Title = EventName ?? string.Empty,
+            Title = GetQuickEventTitle(),
             Location = Location ?? string.Empty,
             IsAllDay = IsAllDay,
             StartDate = startDate,

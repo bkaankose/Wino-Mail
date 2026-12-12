@@ -1,8 +1,14 @@
 <Project>
   <!-- Android build policy, imported by Directory.Build.targets when WinoTargetPlatform is Android
        or the project targets an -android framework. Android builds pass -p:WinoTargetPlatform=Android
-       explicitly so the shared projects (for example Wino.Core.ML) see the platform; the host never
-       selects Android. -->
+       explicitly so the shared projects see the platform; the host never selects Android. -->
+
+  <!-- Android ships no ONNX Runtime and no Magika (owner decision, 14 Oct 2026; IPlatformCapabilities.LocalAi is false):
+       leave out the Magika and all-language NLU models that Wino.AI's build targets copy into every consumer. -->
+  <PropertyGroup>
+    <WinoAiBundleModels Condition="'$(WinoAiBundleModels)' == ''">false</WinoAiBundleModels>
+    <WinoAiBundleMagika Condition="'$(WinoAiBundleMagika)' == ''">false</WinoAiBundleMagika>
+  </PropertyGroup>
 
   <!-- The Android head and its libraries use the CoreCLR runtime (JIT in Debug, the workload's ReadyToRun defaults
        in Release), not Native AOT, which is still experimental for Android in .NET 11.

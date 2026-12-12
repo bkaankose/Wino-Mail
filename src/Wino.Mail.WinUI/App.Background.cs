@@ -62,6 +62,7 @@ public partial class App :
         messenger.Register<ContactSynchronizationCompleted>(this);
 
         _widgetsAndTiles.RequestUpdate();
+        StartLocalAiMemoryWatch();
     }
 
     /// <summary>Called by every change the widgets and the Live Tile show, including account changes.</summary>

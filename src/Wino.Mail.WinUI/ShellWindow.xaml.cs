@@ -46,6 +46,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     IWinoFrameProvider,
     IRecipient<ApplicationThemeChanged>,
     IRecipient<InfoBarMessageRequested>,
+    IRecipient<InfoBarCloseRequested>,
     IRecipient<TitleBarShellContentUpdated>,
     IRecipient<WinoAccountProfileUpdatedMessage>,
     IRecipient<WinoAccountProfileDeletedMessage>,
@@ -400,6 +401,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             _ = StartCalendarReminderServerAsync();
         }
 
+        if (ShellInfoBar.IsOpen && IsKeptUntilClosed(_shownInfoBarMessage) && _shownInfoBarMessage is { } kept)
+            CloseInfoBarMessage(kept.CloseKey);
+
         _isBackButtonVisibilityReady = true;
         ApplyTitleBarSearchHost();
         ApplyShellSynchronizationProvider();
@@ -468,6 +472,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     public void Receive(InfoBarMessageRequested message)
     {
         DispatcherQueue.TryEnqueue(() => ShowInfoBarMessage(message));
+    }
+
+    public void Receive(InfoBarCloseRequested message)
+    {
+        DispatcherQueue.TryEnqueue(() => CloseInfoBarMessage(message.CloseKey));
     }
 
     public void Receive(WinoAccountProfileUpdatedMessage message)
@@ -1302,6 +1311,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         WeakReferenceMessenger.Default.Register<TitleBarShellContentUpdated>(this);
         WeakReferenceMessenger.Default.Register<ApplicationThemeChanged>(this);
         WeakReferenceMessenger.Default.Register<InfoBarMessageRequested>(this);
+        WeakReferenceMessenger.Default.Register<InfoBarCloseRequested>(this);
         WeakReferenceMessenger.Default.Register<WinoAccountProfileUpdatedMessage>(this);
         WeakReferenceMessenger.Default.Register<WinoAccountProfileDeletedMessage>(this);
         WeakReferenceMessenger.Default.Register<DailyBriefingStateChanged>(this);
@@ -1320,6 +1330,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         WeakReferenceMessenger.Default.Unregister<TitleBarShellContentUpdated>(this);
         WeakReferenceMessenger.Default.Unregister<ApplicationThemeChanged>(this);
         WeakReferenceMessenger.Default.Unregister<InfoBarMessageRequested>(this);
+        WeakReferenceMessenger.Default.Unregister<InfoBarCloseRequested>(this);
         WeakReferenceMessenger.Default.Unregister<WinoAccountProfileUpdatedMessage>(this);
         WeakReferenceMessenger.Default.Unregister<WinoAccountProfileDeletedMessage>(this);
         WeakReferenceMessenger.Default.Unregister<DailyBriefingStateChanged>(this);
@@ -1338,6 +1349,31 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     private readonly Queue<InfoBarMessageRequested> _pendingInfoBarMessages = new();
 
+    // Sending closes the composer, which can open the next message by itself; that is not the user's next navigation.
+    private static readonly TimeSpan InfoBarCloseGrace = TimeSpan.FromSeconds(2);
+    private InfoBarMessageRequested? _shownInfoBarMessage;
+    private DateTime _shownInfoBarMessageAt;
+
+    private void CloseInfoBarMessage(string closeKey)
+    {
+        if (string.IsNullOrEmpty(closeKey))
+            return;
+
+        if (_pendingInfoBarMessages.Any(pending => pending.CloseKey == closeKey))
+        {
+            var kept = _pendingInfoBarMessages.Where(pending => pending.CloseKey != closeKey).ToList();
+            _pendingInfoBarMessages.Clear();
+            foreach (var pending in kept)
+                _pendingInfoBarMessages.Enqueue(pending);
+        }
+
+        if (ShellInfoBar.IsOpen && _shownInfoBarMessage?.CloseKey == closeKey && DateTime.UtcNow - _shownInfoBarMessageAt >= InfoBarCloseGrace)
+            ShellInfoBar.IsOpen = false;
+    }
+
+    /// <summary>A message with a close key stays until its owner closes it (next navigation or send) or the user does.</summary>
+    private static bool IsKeptUntilClosed(InfoBarMessageRequested? message) => !string.IsNullOrEmpty(message?.CloseKey);
+
     private void ShellInfoBar_Closed(InfoBar sender, InfoBarClosedEventArgs args)
     {
         if (!_isAppLocked && _pendingInfoBarMessages.TryDequeue(out var message))
@@ -1349,16 +1385,33 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         DispatcherQueue.TryEnqueue(() =>
         {
             // Messages can name accounts, folders or senders, so they wait for the unlock.
-            if (ShellInfoBar.IsOpen || _isAppLocked)
+            if (_isAppLocked)
             {
                 _pendingInfoBarMessages.Enqueue(message);
                 return;
             }
 
+            if (ShellInfoBar.IsOpen)
+            {
+                _pendingInfoBarMessages.Enqueue(message);
+
+                // A kept offer must not hold back every later message: it steps aside and comes back after them.
+                if (IsKeptUntilClosed(_shownInfoBarMessage) && _shownInfoBarMessage is { } kept)
+                {
+                    _pendingInfoBarMessages.Enqueue(kept);
+                    ShellInfoBar.IsOpen = false;
+                }
+
+                return;
+            }
+
+            var isKept = IsKeptUntilClosed(message);
+            ShellInfoBar.IsClosable = isKept;
+
             if (string.IsNullOrEmpty(message.ActionButtonTitle) || message.Action == null)
             {
                 ShellInfoBar.ActionButton = null;
-                ShellInfoBar.DismissInterval = InfoBarDismissSeconds;
+                ShellInfoBar.DismissInterval = isKept ? 0 : InfoBarDismissSeconds;
             }
             else
             {
@@ -1377,7 +1430,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
                 ShellInfoBar.ActionButton = actionButton;
 
                 // A bar with a button stays long enough to reach the button, as on iOS.
-                ShellInfoBar.DismissInterval = InfoBarWithActionDismissSeconds;
+                ShellInfoBar.DismissInterval = isKept ? 0 : InfoBarWithActionDismissSeconds;
             }
 
             AutomationProperties.SetName(ShellInfoBar, string.IsNullOrEmpty(message.Title) ? message.Message : message.Title);
@@ -1385,6 +1438,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             ShellInfoBar.Message = message.Message;
             ShellInfoBar.Title = message.Title;
             ShellInfoBar.Severity = message.Severity.AsMUXCInfoBarSeverity();
+            _shownInfoBarMessage = message;
+            _shownInfoBarMessageAt = DateTime.UtcNow;
             ShellInfoBar.IsOpen = true;
         });
     }

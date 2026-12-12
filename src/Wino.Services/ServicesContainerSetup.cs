@@ -11,7 +11,8 @@ using Wino.Services.CardDav;
 using Wino.Services.Dav;
 using Wino.Services.Exchange;
 using Wino.Services.Security;
-using Wino.Core.ML;
+using Wino.AI;
+using Wino.Services.LocalAi;
 using Wino.Services.Activation;
 using Wino.Services.Interfaces;
 using Wino.Mail.Contracts.Envelope;
@@ -53,7 +54,16 @@ public static class ServicesContainerSetup
         services.AddTransient<IPersonHubStore, PersonHubStore>();
         services.AddTransient<IMimeBackfillStore, MimeBackfillStore>();
         services.AddSingleton<MimeBackfillStateStore>();
-        services.AddSingleton<IContentTypeClassificationModel, MagikaContentTypeClassificationModel>();
+        services.AddSingleton<WinoAiServices>();
+        services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IAiRuntime>());
+        services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<ITextAnalyzer>());
+        services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IMailCategoryClassifier>());
+        services.AddSingleton(provider => provider.GetRequiredService<WinoAiServices>().Get<IContentTypeClassifier>());
+        services.AddSingleton<ILocalAiRuntimeState, WinoAiRuntimeState>();
+        // Pro feature: the business plan maps this to IWinoBillingService.HasProAsync() when it merges.
+        services.AddSingleton<ILocalAiEntitlement, AllUsersLocalAiEntitlement>();
+        services.AddSingleton<ILocalAiAvailability, LocalAiAvailability>();
+        services.AddSingleton<ILocalAiService, LocalAiService>();
         services.AddSingleton<IContentTypeDetectionService, ContentTypeDetectionService>();
         services.AddSingleton<IAttachmentFileService, AttachmentFileService>();
         services.AddSingleton<ICalendarIcsFileService, CalendarIcsFileService>();

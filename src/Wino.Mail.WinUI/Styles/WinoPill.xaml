@@ -1,0 +1,125 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Wino.Mail.WinUI.Controls">
+
+    <!--
+        The default pill. Every brush is a SuggestionPill* resource of the selected app theme (AppThemes/*.xaml), so a
+        theme decides how its pills look in light, dark and high contrast. A pill with another look gets its own style.
+    -->
+    <Style x:Key="DefaultWinoPillStyle" TargetType="controls:WinoPill">
+        <Setter Property="Background" Value="{ThemeResource SuggestionPillBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource SuggestionPillForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SuggestionPillBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="10,0,10,1" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="UseSystemFocusVisuals" Value="{StaticResource UseSystemFocusVisuals}" />
+        <Setter Property="FocusVisualMargin" Value="-3" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:WinoPill">
+                    <!--  The fill reaches under the border, so the rounded ends have no seam between fill and border.  -->
+                    <Border
+                        x:Name="PillBorder"
+                        MinHeight="{TemplateBinding MinHeight}"
+                        BackgroundSizing="OuterBorderEdge"
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                        <StackPanel
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <!--  The checkmark says "on" without relying on color.  -->
+                            <FontIcon
+                                x:Name="CheckGlyph"
+                                VerticalAlignment="Center"
+                                FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                FontSize="10"
+                                Foreground="{ThemeResource SuggestionPillCheckedForegroundBrush}"
+                                Glyph="&#xE73E;"
+                                Visibility="Collapsed" />
+                            <ContentPresenter
+                                x:Name="ContentPresenter"
+                                VerticalAlignment="Center"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                FontSize="{TemplateBinding FontSize}"
+                                Foreground="{TemplateBinding Foreground}"
+                                TextWrapping="NoWrap" />
+                        </StackPanel>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="PillBorder.Background" Value="{ThemeResource SuggestionPillBackgroundPointerOverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="PillBorder.Background" Value="{ThemeResource SuggestionPillBackgroundPointerOverBrush}" />
+                                        <Setter Target="ContentPresenter.Opacity" Value="0.8" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="PillBorder.Opacity" Value="0.5" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="CheckGlyph.Visibility" Value="Visible" />
+                                        <Setter Target="PillBorder.Background" Value="{ThemeResource SuggestionPillCheckedBackgroundBrush}" />
+                                        <Setter Target="PillBorder.BorderBrush" Value="{ThemeResource SuggestionPillCheckedBackgroundBrush}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource SuggestionPillCheckedForegroundBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="CheckGlyph.Visibility" Value="Visible" />
+                                        <Setter Target="PillBorder.Background" Value="{ThemeResource SuggestionPillCheckedBackgroundPointerOverBrush}" />
+                                        <Setter Target="PillBorder.BorderBrush" Value="{ThemeResource SuggestionPillCheckedBackgroundPointerOverBrush}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource SuggestionPillCheckedForegroundBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="CheckGlyph.Visibility" Value="Visible" />
+                                        <Setter Target="PillBorder.Background" Value="{ThemeResource SuggestionPillCheckedBackgroundPointerOverBrush}" />
+                                        <Setter Target="PillBorder.BorderBrush" Value="{ThemeResource SuggestionPillCheckedBackgroundPointerOverBrush}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource SuggestionPillCheckedForegroundBrush}" />
+                                        <Setter Target="ContentPresenter.Opacity" Value="0.8" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="CheckGlyph.Visibility" Value="Visible" />
+                                        <Setter Target="PillBorder.Background" Value="{ThemeResource SuggestionPillCheckedBackgroundBrush}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource SuggestionPillCheckedForegroundBrush}" />
+                                        <Setter Target="PillBorder.Opacity" Value="0.5" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Indeterminate" />
+                                <VisualState x:Name="IndeterminatePointerOver" />
+                                <VisualState x:Name="IndeterminatePressed" />
+                                <VisualState x:Name="IndeterminateDisabled" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style BasedOn="{StaticResource DefaultWinoPillStyle}" TargetType="controls:WinoPill" />
+</ResourceDictionary>

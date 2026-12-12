@@ -1119,7 +1119,7 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public bool ShowTasksInCalendar
     {
-        get => _configurationService.Get(nameof(ShowTasksInCalendar), true);
+        get => _configurationService.Get(nameof(ShowTasksInCalendar), false);
         set => SetPropertyAndSave(nameof(ShowTasksInCalendar), value);
     }
 
@@ -1169,6 +1169,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
     {
         get => _configurationService.Get(nameof(IsVoiceControlEnabled), true);
         set => SetPropertyAndSave(nameof(IsVoiceControlEnabled), value);
+    }
+
+    public bool IsLocalAiEnabled
+    {
+        get => _configurationService.Get(nameof(IsLocalAiEnabled), true);
+        set => SetPropertyAndSave(nameof(IsLocalAiEnabled), value);
     }
 
     public bool IsVoiceAutoConfirmEnabled

@@ -23,6 +23,7 @@ public static class SettingAvailability
         PlatformSetting.SyncIntervals => capabilities.ConfigurableSyncIntervals,
         PlatformSetting.BadgeLaunchNavigation => capabilities.BadgeLaunchNavigation,
         PlatformSetting.SyncMethod => capabilities.ConfigurableSyncIntervals,
+        PlatformSetting.LocalAi => capabilities.LocalAi,
         _ => true
     };
 }

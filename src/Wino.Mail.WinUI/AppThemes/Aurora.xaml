@@ -32,6 +32,14 @@
             <SolidColorBrush x:Key="CompanionSecondaryTextBrush">#3F5A5C</SolidColorBrush>
             <SolidColorBrush x:Key="CompanionTertiaryTextBrush">#557072</SolidColorBrush>
             <SolidColorBrush x:Key="CompanionDividerBrush">#A6BFC0</SolidColorBrush>
+            <!--  Suggestion pills (Styles/WinoPill.xaml): an outline when off, a solid fill with a checkmark when on.  -->
+            <SolidColorBrush x:Key="SuggestionPillBackgroundBrush">#0000CEC9</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillBackgroundPointerOverBrush">#1A00CEC9</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillBorderBrush">#B3005C5B</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillForegroundBrush">#005C5B</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillCheckedBackgroundBrush">#007C79</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillCheckedBackgroundPointerOverBrush">#006D6A</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillCheckedForegroundBrush">#FFFFFF</SolidColorBrush>
         </ResourceDictionary>
         <ResourceDictionary x:Name="Dark">
             <SolidColorBrush x:Key="WinoIllustrationSurfaceBrush">#2C3A45</SolidColorBrush>
@@ -51,6 +59,14 @@
             <SolidColorBrush x:Key="CompanionSecondaryTextBrush">#C2D6DA</SolidColorBrush>
             <SolidColorBrush x:Key="CompanionTertiaryTextBrush">#A3BCC2</SolidColorBrush>
             <SolidColorBrush x:Key="CompanionDividerBrush">#3E5764</SolidColorBrush>
+            <!--  Suggestion pills (Styles/WinoPill.xaml): an outline when off, a solid fill with a checkmark when on.  -->
+            <SolidColorBrush x:Key="SuggestionPillBackgroundBrush">#0000CEC9</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillBackgroundPointerOverBrush">#2600CEC9</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillBorderBrush">#B340DAD6</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillForegroundBrush">#40DAD6</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillCheckedBackgroundBrush">#00CEC9</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillCheckedBackgroundPointerOverBrush">#1FD4CF</SolidColorBrush>
+            <SolidColorBrush x:Key="SuggestionPillCheckedForegroundBrush">#000000</SolidColorBrush>
         </ResourceDictionary>
         <ResourceDictionary x:Name="HighContrast">
             <StaticResource x:Key="CalendarDefaultHourBackgroundBrush" ResourceKey="SystemColorWindowBrush" />
@@ -69,6 +85,14 @@
             <StaticResource x:Key="CompanionSecondaryTextBrush" ResourceKey="SystemColorWindowTextBrush" />
             <StaticResource x:Key="CompanionTertiaryTextBrush" ResourceKey="SystemColorWindowTextBrush" />
             <StaticResource x:Key="CompanionDividerBrush" ResourceKey="SystemColorWindowTextBrush" />
+            <!--  Suggestion pills (Styles/WinoPill.xaml)  -->
+            <StaticResource x:Key="SuggestionPillBackgroundBrush" ResourceKey="SystemColorButtonFaceBrush" />
+            <StaticResource x:Key="SuggestionPillBackgroundPointerOverBrush" ResourceKey="SystemColorHighlightBrush" />
+            <StaticResource x:Key="SuggestionPillBorderBrush" ResourceKey="SystemColorButtonTextBrush" />
+            <StaticResource x:Key="SuggestionPillForegroundBrush" ResourceKey="SystemColorButtonTextBrush" />
+            <StaticResource x:Key="SuggestionPillCheckedBackgroundBrush" ResourceKey="SystemColorHighlightBrush" />
+            <StaticResource x:Key="SuggestionPillCheckedBackgroundPointerOverBrush" ResourceKey="SystemColorHighlightBrush" />
+            <StaticResource x:Key="SuggestionPillCheckedForegroundBrush" ResourceKey="SystemColorHighlightTextBrush" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>
