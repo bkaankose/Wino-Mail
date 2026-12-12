@@ -3077,16 +3077,20 @@ public partial class MailService : BaseDatabaseService, IMailService
             var quotedHtml = ReadQuotedHtml(referenceMessage);
 
             htmlMimeInfo += $"""
-                <div id="divRplyFwdMsg" dir="ltr">
-                  <font face="Calibri, sans-serif" style="font-size: 11pt;" color="#000000">
-                    <b>From:</b> {ParticipantsToHtml(referenceMessage.From)}<br>
-                    <b>Sent:</b> {referenceMessage.Date.ToLocalTime()}<br>
-                    <b>To:</b> {ParticipantsToHtml(referenceMessage.To)}<br>
-                    {(referenceMessage.Cc.Count > 0 ? $"<b>Cc:</b> {ParticipantsToHtml(referenceMessage.Cc)}<br>" : string.Empty)}
-                    <b>Subject:</b> {System.Net.WebUtility.HtmlEncode(referenceMessage.Subject ?? string.Empty)}
-                  </font>
+                <div id="divRplyFwdMsg">
+                  <div dir="ltr">
+                    <font face="Calibri, sans-serif" style="font-size: 11pt;" color="#000000">
+                      <b>From:</b> {ParticipantsToHtml(referenceMessage.From)}<br>
+                      <b>Sent:</b> {referenceMessage.Date.ToLocalTime()}<br>
+                      <b>To:</b> {ParticipantsToHtml(referenceMessage.To)}<br>
+                      {(referenceMessage.Cc.Count > 0 ? $"<b>Cc:</b> {ParticipantsToHtml(referenceMessage.Cc)}<br>" : string.Empty)}
+                      <b>Subject:</b> {System.Net.WebUtility.HtmlEncode(referenceMessage.Subject ?? string.Empty)}
+                    </font>
+                  </div>
                   <div>&nbsp;</div>
+                  <div dir="auto">
                   {quotedHtml}
+                  </div>
                 </div>
                 """;
 
@@ -3115,8 +3119,8 @@ public partial class MailService : BaseDatabaseService, IMailService
 
             return $"""
                 <div id="divRplyFwdMsg">
-                  <div dir="ltr">{attribution}</div>
-                  <blockquote type="cite" style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">
+                  <div dir="auto">{attribution}</div>
+                  <blockquote type="cite" dir="auto" style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">
                   {quotedHtml}
                   </blockquote>
                 </div>
