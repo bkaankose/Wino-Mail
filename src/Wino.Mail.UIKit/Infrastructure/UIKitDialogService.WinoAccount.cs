@@ -11,7 +11,7 @@ namespace Wino.Mail.UIKit.Infrastructure;
 
 /// <summary>
 /// Wino Account sheets: sign-in (with forgot password and the email confirmation follow-up), registration, the sync
-/// secret, server certificate trust and the purchase channel (the Mac AppKitDialogService.WinoAccount). Each sheet is
+/// secret, server certificate trust, the account limit and the purchase channel (the Mac AppKitDialogService.WinoAccount). Each sheet is
 /// presented from the top-most controller, so a certificate prompt during IMAP setup stacks on the progress sheet.
 /// </summary>
 public sealed partial class UIKitDialogService
@@ -34,7 +34,26 @@ public sealed partial class UIKitDialogService
     public Task<string?> ShowWinoAccountSyncSecretDialogAsync(SyncSnapshotSecretRequest request)
         => PresentAsync(presenter => new SyncSecretSheet(request).PresentAsync(presenter), null);
 
-    public async Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
+    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
+        => ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS);
+
+    /// <summary>The free account limit is reached (Windows AccountLimitDialog): an alert offering Plus or Pro.</summary>
+    public async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
+    {
+        var message = string.Join("\n\n",
+            Translator.DialogMessage_AccountLimitMessage,
+            $"{Translator.WinoAddOn_PLUS_Name}: {string.Format(Translator.WinoPlan_PlusUnownedSubtitle, Constants.FreeAccountLimit)}\n" +
+            $"{Translator.WinoAddOn_PRO_Name}: {Translator.WinoPlan_ProUnownedSubtitle}");
+        return await AlertAsync(Translator.DialogMessage_AccountLimitTitle, message,
+            [Translator.WinoPlan_GetPlus, Translator.WinoPlan_AccountLimit_ProButton], Translator.Buttons_Cancel) switch
+        {
+            0 => WinoAddOnProductType.PLUS,
+            1 => WinoAddOnProductType.PRO,
+            _ => null
+        };
+    }
+
+    public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {
         var capabilities = services.GetService<IPlatformCapabilities>();
         var isWinoAccountAvailable = false;
@@ -50,7 +69,7 @@ public sealed partial class UIKitDialogService
         }
 
         return await PresentAsync(presenter => new PurchaseChannelSheet(isWinoAccountAvailable,
-            capabilities?.MicrosoftStore == true, capabilities?.AppleAppStore == true).PresentAsync(presenter), null);
+            capabilities?.MicrosoftStore == true, capabilities?.AppleAppStore == true, PurchaseChannelSheet.ProductName(productType)).PresentAsync(presenter), null);
     }
 
     /// <summary>
@@ -72,6 +91,7 @@ public sealed partial class UIKitDialogService
         if (Profile() is not { } profile) return null;
         var externalSignIn = services.GetService<IWinoAccountExternalSignInService>();
         var outcome = await PresentAsync(presenter => new WinoAccountLoginSheet(profile, externalSignIn).PresentAsync(presenter), null);
+        if (outcome is { IsBusinessSignInRequested: true }) return await ShowBusinessSignInDialogAsync();
         if (outcome is { ConfirmationDetails: { } details, PendingConfirmationEmail: { Length: > 0 } pending })
         {
             if (await PresentAsync(presenter => new WinoAccountEmailConfirmationSheet(profile, pending, details).PresentAsync(presenter), false))

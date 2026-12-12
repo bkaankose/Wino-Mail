@@ -6,12 +6,15 @@ using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.ToDo;
 using Wino.Mail.MacOS.Infrastructure;
+using Wino.Mail.MacOS.Views.Suggestions;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
 using Wino.Presentation.Bindings;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.Controls.Core.ToDo;
 using Wino.Core.Domain.Helpers;
 
@@ -48,8 +51,10 @@ public sealed partial class ToDoPageViewController
     private NSStackView _emptyState = null!;
     private NSTextField _emptyTitle = null!;
     private WinoIconView _emptyIcon = null!;
+    private WinoIllustrationView _emptyIllustration = null!;
     private NSTextField _emptyBody = null!;
     private WinoQuickAddView _quickAdd = null!;
+    private SuggestionPillBar _quickAddPills = null!;
     private NSPopover? _suggestionsPopover;
     private NSPopover? _dueDatePopover;
     private bool _reloadScheduled;
@@ -118,8 +123,10 @@ public sealed partial class ToDoPageViewController
         _emptyBody = WinoStyle.Label(string.Empty, WinoStyle.Body, WinoStyle.SecondaryText, 0);
         _emptyBody.Alignment = NSTextAlignment.Center;
         _emptyIcon = new WinoIconView(WinoIconGlyph.CheckmarkCircle, 48, WinoStyle.TertiaryText);
-        _emptyState = WinoLayout.VStack(6, _emptyIcon, _emptyTitle, _emptyBody);
+        _emptyIllustration = new WinoIllustrationView(WinoIllustrations.FocusOnYourDay, 112) { Hidden = true };
+        _emptyState = WinoLayout.VStack(6, _emptyIcon, _emptyIllustration, _emptyTitle, _emptyBody);
         _emptyState.SetCustomSpacing(10, _emptyIcon);
+        _emptyState.SetCustomSpacing(10, _emptyIllustration);
         _emptyState.Alignment = NSLayoutAttribute.CenterX;
         _emptyState.Hidden = true;
 
@@ -132,6 +139,7 @@ public sealed partial class ToDoPageViewController
             if (_quickAdd.IsFocused) ViewModel.IsComposerExpanded = true;
             else if (string.IsNullOrWhiteSpace(ViewModel.ComposerText)) ViewModel.IsComposerExpanded = false;
         };
+        _quickAddPills = new SuggestionPillBar { Insets = new NSEdgeInsets(0, 0, 6, 0) };
 
         surface.AddSubview(header);
         surface.AddSubview(_scroll);
@@ -139,6 +147,7 @@ public sealed partial class ToDoPageViewController
         _flaggedSurface = BuildFlaggedMailSurface();
         surface.AddSubview(_flaggedSurface);
         surface.AddSubview(_quickAdd);
+        surface.AddSubview(_quickAddPills);
         var bars = BuildBars();
         surface.AddSubview(bars);
         NSLayoutConstraint.ActivateConstraints(
@@ -152,7 +161,10 @@ public sealed partial class ToDoPageViewController
             _scroll.BottomAnchor.ConstraintEqualTo(bars.TopAnchor, -4),
             bars.LeadingAnchor.ConstraintEqualTo(surface.LeadingAnchor, 20),
             bars.TrailingAnchor.ConstraintEqualTo(surface.TrailingAnchor, -20),
-            bars.BottomAnchor.ConstraintEqualTo(_quickAdd.TopAnchor, -8),
+            bars.BottomAnchor.ConstraintEqualTo(_quickAddPills.TopAnchor, -8),
+            _quickAddPills.LeadingAnchor.ConstraintEqualTo(_quickAdd.LeadingAnchor),
+            _quickAddPills.TrailingAnchor.ConstraintEqualTo(_quickAdd.TrailingAnchor),
+            _quickAddPills.BottomAnchor.ConstraintEqualTo(_quickAdd.TopAnchor),
             _emptyState.CenterXAnchor.ConstraintEqualTo(_scroll.CenterXAnchor),
             _emptyState.CenterYAnchor.ConstraintEqualTo(_scroll.CenterYAnchor),
             _emptyState.WidthAnchor.ConstraintLessThanOrEqualTo(320),
@@ -266,16 +278,17 @@ public sealed partial class ToDoPageViewController
         Bind(nameof(ViewModel.IsCompactLayout), static vm => vm.IsCompactLayout, value => { _expandedFilters.Hidden = value; _compactFilterChip.Hidden = !value; });
         Bind(nameof(ViewModel.IsEmpty), static vm => vm.IsEmpty, value =>
         {
-            _emptyIcon.Icon = EmptyStateGlyph();
+            ApplyEmptyStatePicture();
             _emptyState.Hidden = !value || _previewGroups is not null || ViewModel.IsFlaggedMailSelected;
         });
         Bind(nameof(ViewModel.EmptyStateTitle), static vm => vm.EmptyStateTitle, value =>
         {
             _emptyTitle.StringValue = value ?? string.Empty;
-            _emptyIcon.Icon = EmptyStateGlyph();
+            ApplyEmptyStatePicture();
         });
         Bind(nameof(ViewModel.EmptyStateBody), static vm => vm.EmptyStateBody, value => _emptyBody.StringValue = value ?? string.Empty);
-        Bind(nameof(ViewModel.IsQuickAddVisible), static vm => vm.IsQuickAddVisible, value => _quickAdd.Hidden = !value);
+        Bind(nameof(ViewModel.IsQuickAddVisible), static vm => vm.IsQuickAddVisible, value => { _quickAdd.Hidden = !value; _quickAddPills.IsCollapsed = !value; });
+        _quickAddPills.Source = ViewModel.QuickAddPills;
         Bind(nameof(ViewModel.ComposerPlaceholder), static vm => vm.ComposerPlaceholder, value => _quickAdd.Placeholder = value ?? string.Empty);
         Bind(nameof(ViewModel.ComposerText), static vm => vm.ComposerText, value => _quickAdd.Text = value ?? string.Empty);
         Bind(nameof(ViewModel.CanCreateTask), static vm => vm.CanCreateTask, value => _quickAdd.Enabled = value);
@@ -298,6 +311,7 @@ public sealed partial class ToDoPageViewController
         ViewModel.TaskComposerFocusRequested -= ComposerFocusRequested;
         ViewModel.TaskSelectionRestored -= SelectionRestored;
         ReleaseFlaggedMail();
+        _quickAddPills.Source = null;
         ((INotifyCollectionChanged)ViewModel.TaskGroups).CollectionChanged -= GroupsChanged;
         WinoStyle.AccentChanged -= AccentChanged;
         foreach (var group in _observedGroups) { group.CollectionChanged -= GroupChanged; ((INotifyPropertyChanged)group).PropertyChanged -= GroupPropertyChanged; }
@@ -685,12 +699,21 @@ public sealed partial class ToDoPageViewController
         }
     }
 
+    private void ApplyEmptyStatePicture()
+    {
+        var glyph = EmptyStateGlyph();
+        _emptyIcon.Hidden = glyph == WinoIconGlyph.None;
+        _emptyIllustration.Hidden = glyph != WinoIconGlyph.None;
+        if (glyph != WinoIconGlyph.None) _emptyIcon.Icon = glyph;
+    }
+
+    /// <summary>None for My Day, which shows the illustration.</summary>
     private WinoIconGlyph EmptyStateGlyph()
     {
         if (ViewModel.IsEmptyAccountSelected || ViewModel.SelectedList is not null) return WinoIconGlyph.TaskList;
         return ViewModel.SelectedView switch
         {
-            TaskViewKind.MyDay => WinoIconGlyph.WeatherSunny,
+            TaskViewKind.MyDay => WinoIconGlyph.None,
             TaskViewKind.Important => WinoIconGlyph.Star,
             _ => WinoIconGlyph.CheckmarkCircle
         };

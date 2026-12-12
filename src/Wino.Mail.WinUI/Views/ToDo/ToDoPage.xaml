@@ -944,8 +944,7 @@
                 Spacing="6"
                 Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.IsTaskEmptyStateVisible), Mode=OneWay}">
                 <controlsIllustrations:WinoFocusOnYourDayIllustration
-                    Width="120"
-                    Height="120"
+                    Width="112"
                     Margin="0,0,0,10"
                     HorizontalAlignment="Center" />
                 <TextBlock
@@ -992,48 +991,56 @@
             </StackPanel>
 
             <!--  Quick add. Enter submits from the text box; the pointer action stays on the same row.  -->
-            <Border
+            <StackPanel
                 Grid.Row="2"
                 Margin="20,4,20,20"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="6"
+                Spacing="6"
                 Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.IsQuickAddVisible), Mode=OneWay}">
-                <Grid Padding="12,8" ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <coreControls:WinoFontIcon
-                        Grid.Column="0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                        Icon="Add" />
-                    <TextBox
-                        x:Name="ComposerTextBox"
-                        Grid.Column="1"
-                        AutomationProperties.AutomationId="ToDoNewTaskTextBox"
-                        AutomationProperties.Name="{x:Bind ViewModel.ComposerPlaceholder, Mode=OneWay}"
-                        BorderThickness="0"
-                        GotFocus="ComposerTextBox_GotFocus"
-                        IsEnabled="{x:Bind ViewModel.CanCreateTask, Mode=OneWay}"
-                        KeyDown="ComposerTextBox_KeyDown"
-                        LostFocus="ComposerTextBox_LostFocus"
-                        PlaceholderText="{x:Bind ViewModel.ComposerPlaceholder, Mode=OneWay}"
-                        Text="{x:Bind ViewModel.ComposerText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button
-                        Grid.Column="2"
-                        VerticalAlignment="Center"
-                        AutomationProperties.AutomationId="ToDoNewTaskButton"
-                        Command="{x:Bind ViewModel.AddTaskCommand}"
-                        Content="{x:Bind domain:Translator.ToDoPage_AddTask, Mode=OneTime}"
-                        Style="{StaticResource AccentButtonStyle}"
-                        Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.IsComposerExpanded), Mode=OneWay}" />
-                </Grid>
-            </Border>
+                <!--  What the local model read in the text, above the box. Only the pills turned on reach the new task.  -->
+                <coreControls:SuggestionPillBar
+                    Margin="2,0,0,0"
+                    AutomationProperties.AutomationId="ToDoQuickAddSuggestionPills"
+                    Source="{x:Bind ViewModel.QuickAddPills, Mode=OneTime}" />
+                <Border
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6">
+                    <Grid Padding="12,8" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <coreControls:WinoFontIcon
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Icon="Add" />
+                        <TextBox
+                            x:Name="ComposerTextBox"
+                            Grid.Column="1"
+                            AutomationProperties.AutomationId="ToDoNewTaskTextBox"
+                            AutomationProperties.Name="{x:Bind ViewModel.ComposerPlaceholder, Mode=OneWay}"
+                            BorderThickness="0"
+                            GotFocus="ComposerTextBox_GotFocus"
+                            IsEnabled="{x:Bind ViewModel.CanCreateTask, Mode=OneWay}"
+                            KeyDown="ComposerTextBox_KeyDown"
+                            LostFocus="ComposerTextBox_LostFocus"
+                            PlaceholderText="{x:Bind ViewModel.ComposerPlaceholder, Mode=OneWay}"
+                            Text="{x:Bind ViewModel.ComposerText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="ToDoNewTaskButton"
+                            Command="{x:Bind ViewModel.AddTaskCommand}"
+                            Content="{x:Bind domain:Translator.ToDoPage_AddTask, Mode=OneTime}"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.IsComposerExpanded), Mode=OneWay}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
         </Grid>
 
         <!--  ============ Detail drawer ============  -->

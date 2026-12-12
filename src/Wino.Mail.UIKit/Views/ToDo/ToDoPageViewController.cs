@@ -4,6 +4,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.Controls.UIKit.Extras;
 using Wino.Mail.Controls.UIKit.ToDo;
 using Wino.Mail.UIKit.Infrastructure;
@@ -184,6 +185,8 @@ public abstract partial class ToDoPageViewController : WinoViewController<ToDoPa
         rest.Active = true;
 
         _empty.UserInteractionEnabled = false;
+        _empty.UseIllustration(WinoIllustrations.FocusOnYourDay, 112);
+        _empty.ShowsIllustration = ViewModel.IsMyDaySelected;
         content.InsertSubviewBelow(_empty, _quickAdd);
         _empty.TranslatesAutoresizingMaskIntoConstraints = false;
         var emptyFoot = _empty.BottomAnchor.ConstraintEqualTo(table.BottomAnchor);
@@ -235,7 +238,11 @@ public abstract partial class ToDoPageViewController : WinoViewController<ToDoPa
         });
         Bind(nameof(ViewModel.SelectedSurfaceSubtitle), static vm => vm.SelectedSurfaceSubtitle, value => _subtitle.Text = value ?? string.Empty);
         Bind(nameof(ViewModel.HasSurfaceSubtitle), static vm => vm.HasSurfaceSubtitle, value => _subtitle.Hidden = !value || CombinesBarMenus);
-        Bind(nameof(ViewModel.IsMyDaySelected), static vm => vm.IsMyDaySelected, _ => ApplyCombinedBarItems());
+        Bind(nameof(ViewModel.IsMyDaySelected), static vm => vm.IsMyDaySelected, value =>
+        {
+            _empty.ShowsIllustration = value;
+            ApplyCombinedBarItems();
+        });
         Bind(nameof(ViewModel.IsEmpty), static vm => vm.IsEmpty, value => _empty.Hidden = !value);
         Bind(nameof(ViewModel.EmptyStateTitle), static vm => vm.EmptyStateTitle, value => _empty.Title.Text = value ?? string.Empty);
         Bind(nameof(ViewModel.EmptyStateBody), static vm => vm.EmptyStateBody, value => _empty.Caption.Text = value ?? string.Empty);

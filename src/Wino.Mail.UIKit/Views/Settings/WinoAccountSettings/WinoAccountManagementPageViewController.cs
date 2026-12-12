@@ -57,8 +57,10 @@ public sealed partial class WinoAccountManagementPageViewController(WinoAccountM
         AddContent(updating);
 
         // Windows: the purchase status bar is not closable; the cached refresh error bar is.
-        AddContent(CommandBar(WinoInfoBarSeverity.Informational, nameof(vm.PurchaseStatusMessage), s => s.PurchaseStatusMessage,
+        var purchaseStatus = AddContent(CommandBar(WinoInfoBarSeverity.Informational, nameof(vm.PurchaseStatusMessage), s => s.PurchaseStatusMessage,
             vm.RefreshPurchasesText, vm.RefreshPurchasesCommand));
+        // A work email account buys nothing, so it gets no Refresh purchases.
+        Bind.Bind(vm, nameof(vm.ShowsPurchaseOffers), s => s.ShowsPurchaseOffers, show => purchaseStatus.ActionTitle = show ? vm.RefreshPurchasesText : null);
         var refreshError = CommandBar(WinoInfoBarSeverity.Warning, nameof(vm.IntelligenceRefreshError), s => s.IntelligenceRefreshError,
             Translator.Buttons_Retry, vm.RetryIntelligenceRefreshCommand);
         refreshError.IsClosable = true;

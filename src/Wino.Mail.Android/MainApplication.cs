@@ -15,7 +15,11 @@ namespace Wino.Mail.Android;
 /// comes to the foreground (<see cref="AndroidForegroundLifecycle"/>). The logger and Sentry are set up by the first
 /// step of the startup order (<see cref="ApplicationLifecycleCoordinator"/>).
 /// </summary>
+#if DEBUG
+[Application(NetworkSecurityConfig = "@xml/wino_debug_network")]
+#else
 [Application]
+#endif
 public sealed class MainApplication : global::Android.App.Application
 {
     private readonly AndroidActivityTracker _activities = new();

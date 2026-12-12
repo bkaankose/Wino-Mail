@@ -58,6 +58,7 @@ public static partial class UIKitViewRegistration
         services.AddTransient<WinoAccountManagementPageViewController>();
         services.AddTransient<WinoIntelligenceManagementPageViewController>();
         services.AddTransient<WinoIntelligencePageViewController>();
+        services.AddTransient<BusinessPageViewController>();
         services.AddTransient<VirtualFoldersPageViewController>();
         services.AddTransient<VirtualFolderEditorPageViewController>();
     }

@@ -995,7 +995,7 @@ WHERE SortKey IS NULL OR SortKey = ''").ConfigureAwait(false);
     private async Task EnsureWinoAccountSchemaAsync()
     {
         var columns = await Connection.GetTableInfoAsync(nameof(WinoAccount)).ConfigureAwait(false);
-        foreach (var column in new[] { nameof(WinoAccount.IsUnlimitedAccountsEnabled), nameof(WinoAccount.HasAppleLogin), nameof(WinoAccount.HasMicrosoftLogin) })
+        foreach (var column in new[] { nameof(WinoAccount.IsUnlimitedAccountsEnabled), nameof(WinoAccount.IsProEnabled), nameof(WinoAccount.HasAppleLogin), nameof(WinoAccount.HasMicrosoftLogin) })
         {
             if (columns.Any(c => c.Name == column)) continue;
 
@@ -1090,6 +1090,7 @@ SET {nameof(KeyboardShortcut.Action)} =
         await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_MailCopy_FolderId_Pop3Uidl ON MailCopy(FolderId, Pop3Uidl)").ConfigureAwait(false);
         await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_MailCopy_ThreadId ON MailCopy(ThreadId)").ConfigureAwait(false);
         await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_MailCopy_MessageId ON MailCopy(MessageId)").ConfigureAwait(false);
+        await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_MailCopy_FromAddress ON MailCopy(FromAddress COLLATE NOCASE)").ConfigureAwait(false);
         await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_MailCopy_FolderId_IsRead ON MailCopy(FolderId, IsRead)").ConfigureAwait(false);
         await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_MailCopy_FromAddress_CreationDate ON MailCopy(FromAddress COLLATE NOCASE, CreationDate DESC)").ConfigureAwait(false);
         await Connection.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_MailCopy_FileId ON MailCopy(FileId)").ConfigureAwait(false);

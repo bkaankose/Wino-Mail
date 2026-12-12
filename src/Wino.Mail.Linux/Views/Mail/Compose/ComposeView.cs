@@ -147,10 +147,14 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     partial void DeactivateSecurity();
     partial void InitializeSendLater();
     partial void DeactivateSendLater();
+    partial void InitializeOrganizationFooter();
+    partial void DeactivateOrganizationFooter();
     partial void InitializeFollowUp();
     partial void DeactivateFollowUp();
     partial void InitializeMentions();
     partial void DeactivateMentions();
+    partial void InitializeLocalAi();
+    partial void DeactivateLocalAi();
     partial void ClosePopOutWindow();
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -186,8 +190,10 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         InitializeRewrite();
         InitializeSecurity();
         InitializeSendLater();
+        InitializeOrganizationFooter();
         InitializeFollowUp();
         InitializeMentions();
+        InitializeLocalAi();
 
         await editor.InitializeAsync();
         if (IsReleased) return;
@@ -201,8 +207,10 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
 
     protected override async Task DeactivateAsync()
     {
+        DeactivateLocalAi();
         DeactivateMentions();
         DeactivateFollowUp();
+        DeactivateOrganizationFooter();
         DeactivateSendLater();
         DeactivateSecurity();
         DeactivateRewrite();

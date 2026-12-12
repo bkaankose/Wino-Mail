@@ -29,6 +29,12 @@ public partial class AccountContactViewModel : ObservableObject, IMailItemDispla
     public bool IsEditable { get; }
     public bool CanEdit => IsEditable;
     public bool CanDelete => IsEditable;
+
+    /// <summary>Wino Business: a read-only colleague from the organization's directory, held in memory only.</summary>
+    public bool IsDirectoryEntry { get; }
+
+    /// <summary>Favorites, lists and categories need a saved contact, so directory entries can't be organized.</summary>
+    public bool CanOrganize => !IsDirectoryEntry;
     public bool CanSendMail => !string.IsNullOrWhiteSpace(SourceContact.PrimaryEmailAddress);
     public string FavoriteActionText => IsFavorite ? Translator.ContactAction_Unfavorite : Translator.ContactAction_Favorite;
 
@@ -105,7 +111,9 @@ public partial class AccountContactViewModel : ObservableObject, IMailItemDispla
 
     public AccountContactViewModel(AccountContact contact, string accountName = null, bool isAuthorized = true,
         ContactNameDisplayFormat displayFormat = ContactNameDisplayFormat.ProviderDisplayName,
-        ContactSortOrder sortOrder = ContactSortOrder.ProviderDisplayName)
+        ContactSortOrder sortOrder = ContactSortOrder.ProviderDisplayName,
+        bool isDirectoryEntry = false,
+        string sourceLabel = null)
     {
         _displayFormat = displayFormat;
         _sortOrder = sortOrder;
@@ -116,8 +124,10 @@ public partial class AccountContactViewModel : ObservableObject, IMailItemDispla
         IsRootContact = contact.IsRootContact;
         IsOverridden = contact.IsOverridden;
         var sourceName = SourceDisplayName(contact.SourceKind);
-        SourceLabel = string.IsNullOrWhiteSpace(accountName) ? sourceName : $"{accountName} · {sourceName}";
-        IsEditable = contact.SourceKind == ContactSourceKind.Local || isAuthorized;
+        SourceLabel = !string.IsNullOrWhiteSpace(sourceLabel) ? sourceLabel
+            : string.IsNullOrWhiteSpace(accountName) ? sourceName : $"{accountName} · {sourceName}";
+        IsDirectoryEntry = isDirectoryEntry;
+        IsEditable = !isDirectoryEntry && (contact.SourceKind == ContactSourceKind.Local || isAuthorized);
     }
 
     /// <summary>The contact source as people read it ("CardDAV", not the enum's "CardDav").</summary>
@@ -222,6 +232,8 @@ public partial class AccountContactViewModel : ObservableObject, IMailItemDispla
     public bool IsLocalDraft => false;
     public bool IsDraftSyncFailed => false;
     public bool ShouldShowDraftSyncWarning => false;
+    public bool HasSenderWarning => false;
+    public string SenderWarningText => string.Empty;
     public string DraftSyncTooltip => string.Empty;
     public bool HasAttachments => false;
     public bool IsCalendarEvent => false;

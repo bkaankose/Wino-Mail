@@ -7,6 +7,7 @@ using Windows.ApplicationModel;
 using Windows.Services.Store;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Accounts;
 using Wino.Platform.Windows;
 using Wino.Platform.Windows.Interfaces;
 using Wino.Platform.Windows.Models;
@@ -26,14 +27,21 @@ public sealed class MicrosoftStoreService : IMicrosoftStoreService
     private const string LatestAskedKey = "LatestAskedKey";
     private const string StoreReviewUri = "ms-windows-store://review/?ProductId=9NCRCVJC50WL";
 
+    // Partner Center product IDs (the licenses' InAppOfferToken). They are permanent and cannot be renamed.
     private static readonly Dictionary<WinoAddOnProductType, string> ProductIds = new()
     {
-        { WinoAddOnProductType.UNLIMITED_ACCOUNTS, "UnlimitedAccounts" }
+        { WinoAddOnProductType.UNLIMITED_ACCOUNTS, "UnlimitedAccounts" },
+        { WinoAddOnProductType.PLUS, "Wino Mail Plus" },
+        { WinoAddOnProductType.PRO, "Wino Mail Pro" },
+        { WinoAddOnProductType.PLUS_UPGRADE, "Wino Mail Pro Upgrade" }
     };
 
     private static readonly Dictionary<WinoAddOnProductType, string> SkuIds = new()
     {
-        { WinoAddOnProductType.UNLIMITED_ACCOUNTS, "9P02MXZ42GSM" }
+        { WinoAddOnProductType.UNLIMITED_ACCOUNTS, "9P02MXZ42GSM" },
+        { WinoAddOnProductType.PLUS, "9NZDKSP32NWJ" },
+        { WinoAddOnProductType.PRO, "9PG3176J9XTQ" },
+        { WinoAddOnProductType.PLUS_UPGRADE, "9PCP838CD6XJ" }
     };
 
     private readonly IConfigurationService _configurationService;
@@ -88,6 +96,83 @@ public sealed class MicrosoftStoreService : IMicrosoftStoreService
         }
 
         return false;
+    }
+
+    public async Task<IReadOnlyList<WinoOwnedStoreProduct>> GetOwnedProductsAsync()
+    {
+        var owned = new List<WinoOwnedStoreProduct>();
+        try
+        {
+            var appLicense = await GetContext().GetAppLicenseAsync();
+            if (appLicense == null)
+                return owned;
+
+            Dictionary<string, DateTimeOffset>? acquiredDates = null;
+            foreach (var license in appLicense.AddOnLicenses.Values)
+            {
+                if (!license.IsActive || FindProductType(license.InAppOfferToken) is not { } productType)
+                    continue;
+
+                acquiredDates ??= await GetAcquiredDatesAsync();
+                var storeId = SkuIds[productType];
+                owned.Add(new WinoOwnedStoreProduct(productType, acquiredDates.TryGetValue(storeId, out var acquired) ? acquired : null));
+            }
+        }
+        catch (Exception ex) when (IsExpectedStoreUnavailableError(ex))
+        {
+            Serilog.Log.Warning("Store licenses are unavailable (HRESULT 0x{HResult:X8}).", ex.HResult);
+        }
+        catch (Exception ex)
+        {
+            _logger.CaptureException(ex, nameof(GetOwnedProductsAsync));
+        }
+
+        return owned;
+    }
+
+    /// <summary>
+    /// The acquisition date of each durable add-on in the user's Store collection, keyed by Store ID. Licenses carry no
+    /// purchase date, so the collection is read once for the add-ons a license reports.
+    /// </summary>
+    private async Task<Dictionary<string, DateTimeOffset>> GetAcquiredDatesAsync()
+    {
+        var dates = new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var result = await GetContext().GetUserCollectionAsync(new[] { "Durable" });
+            if (result.ExtendedError != null)
+                Serilog.Log.Warning("Store collection could not be read (HRESULT 0x{HResult:X8}).", result.ExtendedError.HResult);
+
+            foreach (var product in result.Products.Values)
+            {
+                foreach (var sku in product.Skus)
+                {
+                    if (!sku.IsInUserCollection || sku.CollectionData == null)
+                        continue;
+
+                    var acquired = sku.CollectionData.AcquiredDate;
+                    if (!dates.TryGetValue(product.StoreId, out var known) || acquired < known)
+                        dates[product.StoreId] = acquired;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Store collection could not be read.");
+        }
+
+        return dates;
+    }
+
+    private static WinoAddOnProductType? FindProductType(string inAppOfferToken)
+    {
+        foreach (var pair in ProductIds)
+        {
+            if (pair.Value == inAppOfferToken)
+                return pair.Key;
+        }
+
+        return null;
     }
 
     public async Task<WinoStorePurchaseResult> PurchaseAsync(WinoAddOnProductType productType)

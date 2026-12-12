@@ -1040,6 +1040,7 @@ public partial class EventDetailsPageViewModel : CalendarBaseViewModel,
     private async Task SaveAttachmentAsync(CalendarAttachmentViewModel attachmentViewModel)
     {
         if (attachmentViewModel == null) return;
+        if (!await EnsureExecutableAttachmentSaveAllowedAsync(_preferencesService, _dialogService, attachmentViewModel.FileName)) return;
 
         try
         {

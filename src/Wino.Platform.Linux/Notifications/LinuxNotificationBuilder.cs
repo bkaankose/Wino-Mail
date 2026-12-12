@@ -51,11 +51,13 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
     private readonly INotificationPolicyService _policy;
     private readonly IAppLockService _appLock;
     private readonly LinuxNotificationSounds _sounds;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
 
     public LinuxNotificationBuilder(IDispatcher dispatcher, IPreferencesService preferences, IAccountService accountService, IMailService mailService,
         IThumbnailService thumbnailService, IPictureStorageService pictureStorageService, INotificationPolicyService policy, IAppLockService appLock,
-        LinuxNotificationSounds sounds)
+        LinuxNotificationSounds sounds, IOrganizationPolicyProvider? organizationPolicy = null)
     {
+        _organizationPolicy = organizationPolicy;
         _dispatcher = dispatcher;
         _preferences = preferences;
         _accountService = accountService;
@@ -277,16 +279,17 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
         }
 
         var text = hidesContent ? NotificationContentRules.ComposeHiddenMail(1) : NotificationContentRules.ComposeMailText(mailItem, settings.Content);
+        var flaggedSenderLine = NotificationContentRules.FlaggedSenderLine(mailItem, settings.Content, hidesContent, _organizationPolicy?.Current);
 
-        // Reply, Reply all and Forward open the message, so a hidden notification drops them; read-only notifications
-        // (app lock) offer no action that works without unlocking.
+        // Reply, Reply all and Forward open the message, so a hidden notification, and one from a sender the organization
+        // flagged, drops them; read-only notifications (app lock) offer no action that works without unlocking.
         var (first, second) = NotificationContentRules.ResolveMailActions(_preferences.FirstMailNotificationAction, _preferences.SecondMailNotificationAction);
         MailOperation[] operations = _appLock.AreNotificationsReadOnly ? [] : [first, second];
-        var buttons = operations.Where(operation => !hidesContent || !NotificationContentRules.IsReplyAction(operation))
+        var buttons = operations.Where(operation => !(hidesContent || flaggedSenderLine is not null) || !NotificationContentRules.IsReplyAction(operation))
             .Select(operation => new LinuxNotificationButton(NotificationContentRules.MailActionTitle(operation), NotificationActionIdentifiers.MailAction(operation)))
             .Append(Dismiss()).ToArray();
 
-        await ShowAsync(new LinuxNotificationRequest(MailId(mailItem.UniqueId), text.Title, Join(attribution, Join(text.Subtitle, text.Body)), imagePath, Gio.NotificationPriority.Normal,
+        await ShowAsync(new LinuxNotificationRequest(MailId(mailItem.UniqueId), text.Title, Join(flaggedSenderLine, Join(attribution, Join(text.Subtitle, text.Body))), imagePath, Gio.NotificationPriority.Normal,
             hidesContent ? MailHiddenCategory : MailCategory, buttons,
             new Dictionary<string, string>
             {

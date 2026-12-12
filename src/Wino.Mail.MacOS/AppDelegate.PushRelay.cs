@@ -28,6 +28,7 @@ public sealed partial class AppDelegate
     {
         // The coordinator decides whether a stalled relay deserves a retry now, and throttles repeated activations.
         if (_runtimeStarted) _services?.GetService<ISyncCoordinator>()?.RequestRelayRetry(RelayRetryTrigger.Foreground);
+        OrganizationDidBecomeActive();
     }
 
 #if DEBUG

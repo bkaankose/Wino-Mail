@@ -18,6 +18,7 @@ using Wino.Agent.Runtime.Plan;
 using Wino.Agent.Runtime.Session;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Models.Intelligence;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.Voice;
 using Wino.Core.Services.Assistant;
 using Wino.Mail.Api.Contracts.Assistant;
@@ -63,6 +64,7 @@ public sealed partial class VoiceBubbleController : IDisposable
     private readonly IAccountService _accountService;
     private readonly ICalendarService _calendarService;
     private readonly IAppLockService? _appLock;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
     private const string DoneChoiceKey = "done";
     private const string NewAddressPrefix = "new:";
     private readonly int _defaultSuccessDismissMilliseconds;
@@ -107,6 +109,9 @@ public sealed partial class VoiceBubbleController : IDisposable
 
     // The spoken requests of this period are used up: voice opens as text, with a note, until a plan reports more.
     private bool _voiceExhausted;
+
+    /// <summary>Why spoken requests are refused while <see cref="_voiceExhausted"/>: the personal allowance or an organization limit.</summary>
+    private string _voiceExhaustedNotice = Translator.VoiceBubble_VoiceQuotaUsed;
     private double _micLevel;
     private bool _heardSpeech;
     private double _quietSeconds;
@@ -131,6 +136,7 @@ public sealed partial class VoiceBubbleController : IDisposable
         _accountService = services.GetRequiredService<IAccountService>();
         _calendarService = services.GetRequiredService<ICalendarService>();
         _appLock = services.GetService<IAppLockService>();
+        _organizationPolicy = services.GetService<IOrganizationPolicyProvider>();
         if (planHost is not null)
             _executor.Host = planHost;
         _hasAccess = _entitlementService.CurrentEntitlement.CanAccessSurfaces;
@@ -204,7 +210,7 @@ public sealed partial class VoiceBubbleController : IDisposable
         if (mode == VoiceBubbleInputMode.Text)
             StartComposing(string.Empty, null);
         else if (_voiceExhausted)
-            StartComposing(string.Empty, Translator.VoiceBubble_VoiceQuotaUsed);
+            StartComposing(string.Empty, _voiceExhaustedNotice);
         else
             StartListening();
 
@@ -224,6 +230,10 @@ public sealed partial class VoiceBubbleController : IDisposable
             if (refreshed?.Snapshot.Usage?.Find(IntelligenceUsage.VoiceBucket) is not { IsExhausted: false })
                 return;
 
+            // The usage doesn't show an organization limit; its reason stays known until the period or the organization changes.
+            if (_entitlementService.CurrentEntitlement.OrganizationLimitReason is not null)
+                return;
+
             _host.Post(() =>
             {
                 if (_disposed || !_voiceExhausted)
@@ -232,7 +242,7 @@ public sealed partial class VoiceBubbleController : IDisposable
                 _voiceExhausted = false;
                 var bubble = _host.Bubble;
                 bubble.CanSwitchToVoice = true;
-                if (bubble.InputNotice == Translator.VoiceBubble_VoiceQuotaUsed)
+                if (bubble.InputNotice == _voiceExhaustedNotice)
                     bubble.InputNotice = null;
             });
         }
@@ -461,7 +471,7 @@ public sealed partial class VoiceBubbleController : IDisposable
 
         if (_voiceExhausted)
         {
-            _host.Bubble.InputNotice = Translator.VoiceBubble_VoiceQuotaUsed;
+            _host.Bubble.InputNotice = _voiceExhaustedNotice;
             return;
         }
 
@@ -519,7 +529,7 @@ public sealed partial class VoiceBubbleController : IDisposable
             _requestText = text;
             var turn = await session.HandleAsync(new AgentRequest(text, AgentInputKind.Typed, selection, selection?.AccountId), token);
             if (_reader.LastMetrics?.VoiceRemaining is int voiceRemaining)
-                _voiceExhausted = voiceRemaining <= 0;
+                SetVoiceUsedUp(IsVoiceUsedUp(voiceRemaining));
 
             await ShowTurnAsync(turn, cancellation);
         }
@@ -529,7 +539,7 @@ public sealed partial class VoiceBubbleController : IDisposable
         catch (AssistantReadException ex)
         {
             if (!IsStale(cancellation))
-                Fail(GetErrorMessage(ex.Code), CanRetry(ex.Code));
+                Fail(GetErrorMessage(ex.Code, ex.Message), CanRetry(ex.Code));
         }
         catch (Exception ex)
         {
@@ -615,7 +625,7 @@ public sealed partial class VoiceBubbleController : IDisposable
 
             if (start.Session is not { } session)
             {
-                Fail(GetErrorMessage(start.ErrorCode), CanRetry(start.ErrorCode));
+                Fail(GetErrorMessage(start.ErrorCode, start.ErrorReason), CanRetry(start.ErrorCode));
                 return;
             }
 
@@ -641,7 +651,7 @@ public sealed partial class VoiceBubbleController : IDisposable
         catch (AssistantReadException ex)
         {
             if (!IsStale(cancellation))
-                Fail(GetErrorMessage(ex.Code), CanRetry(ex.Code));
+                Fail(GetErrorMessage(ex.Code, ex.Message), CanRetry(ex.Code));
         }
         catch (Exception ex)
         {
@@ -707,7 +717,7 @@ public sealed partial class VoiceBubbleController : IDisposable
                 StopRendering();
                 StopCapture();
                 if (frame.Metrics?.VoiceRemaining is int voiceRemaining)
-                    _voiceExhausted = voiceRemaining <= 0;
+                    SetVoiceUsedUp(IsVoiceUsedUp(voiceRemaining));
 
                 // The session's own socket is done; the runtime resolves the reading on the device.
                 EndSession();
@@ -724,12 +734,19 @@ public sealed partial class VoiceBubbleController : IDisposable
                 else if (frame.Code == AssistantErrorCodes.VoiceQuotaExceeded)
                 {
                     // The request can still be typed: keep what was typed and heard, and switch to typing.
-                    _voiceExhausted = true;
-                    StartComposing(JoinTyped(_typedPrefix, _heard), Translator.VoiceBubble_VoiceQuotaUsed);
+                    SetVoiceUsedUp(true);
+                    StartComposing(JoinTyped(_typedPrefix, _heard), _voiceExhaustedNotice);
+                }
+                else if (OrganizationIntelligenceTexts.IsLimitReached(frame.Code))
+                {
+                    // The assistant request was allowed before the socket opened; only the spoken one hit the limit,
+                    // so like a used-up personal allowance the request can still be typed.
+                    SetVoiceUsedUp(true, DescribeOrganizationLimit(frame.Message));
+                    StartComposing(JoinTyped(_typedPrefix, _heard), _voiceExhaustedNotice);
                 }
                 else
                 {
-                    Fail(GetErrorMessage(frame.Code), CanRetry(frame.Code));
+                    Fail(GetErrorMessage(frame.Code, frame.Message), CanRetry(frame.Code));
                 }
                 break;
         }
@@ -1581,10 +1598,22 @@ public sealed partial class VoiceBubbleController : IDisposable
         ApiErrorCodes.IntelligenceConsentVersionOutdated or
         ApiErrorCodes.AiQuotaExceeded or
         AssistantErrorCodes.QuotaExceeded or
+        OrganizationApiErrorCodes.AiOrganizationLimitReached or
         VoiceClientErrorCodes.AccessDenied);
 
-    private static string GetErrorMessage(string? code) => code switch
+    private void SetVoiceUsedUp(bool usedUp, string? notice = null)
     {
+        _voiceExhausted = usedUp;
+        if (usedUp)
+            _voiceExhaustedNotice = notice ?? Translator.VoiceBubble_VoiceQuotaUsed;
+    }
+
+    private static bool IsVoiceUsedUp(int remaining) => remaining <= 0;
+
+    /// <param name="message">The service's message, which names an organization seat's limit reason.</param>
+    private string GetErrorMessage(string? code, string? message = null) => code switch
+    {
+        OrganizationApiErrorCodes.AiOrganizationLimitReached => DescribeOrganizationLimit(message),
         WinoAccountClientErrorCodes.SignInRequired or ApiErrorCodes.SessionInvalid => Translator.VoiceBubble_Error_SignIn,
         ApiErrorCodes.AiPackRequired => Translator.VoiceBubble_Error_IntelligenceRequired,
         ApiErrorCodes.IntelligenceConsentRequired or ApiErrorCodes.IntelligenceConsentVersionOutdated => Translator.VoiceBubble_Error_Consent,
@@ -1596,6 +1625,14 @@ public sealed partial class VoiceBubbleController : IDisposable
         AssistantErrorCodes.Timeout => Translator.VoiceBubble_Error_Timeout,
         _ => Translator.VoiceBubble_Error_Unavailable
     };
+
+    /// <summary>Also keeps the reason for Settings, which the usage status doesn't report.</summary>
+    private string DescribeOrganizationLimit(string? message)
+    {
+        var reason = OrganizationIntelligenceTexts.ParseReason(message);
+        _entitlementService.ReportOrganizationLimit(reason);
+        return OrganizationIntelligenceTexts.AllowanceUsedUp(_organizationPolicy?.Current.IntelligenceAllowanceResetsUtc);
+    }
 
     private static string GetMicrophoneMessage(MicrophoneAccess access) => access switch
     {

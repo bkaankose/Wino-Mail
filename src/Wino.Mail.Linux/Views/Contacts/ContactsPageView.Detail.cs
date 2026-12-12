@@ -36,6 +36,7 @@ internal sealed partial class ContactsPageView
     private WinoCategoryChipRow? _detailChips;
     private Gtk.Button? _sendMail;
     private Gtk.Button? _editContact;
+    private Gtk.Button? _saveDirectoryEntry;
     private Gtk.Button? _removeFromList;
     private Gtk.Button? _deleteContact;
     private Gtk.Box? _detailCards;
@@ -107,6 +108,9 @@ internal sealed partial class ContactsPageView
         _sendMail.AddCssClass("suggested-action");
         WinoA11y.Label(_sendMail, Translator.ContactAction_SendMail);
         actions.Append(_sendMail);
+        _saveDirectoryEntry = ActionButton(WinoIconGlyph.PersonAdd, Translator.Business_People_SaveToContacts);
+        _saveDirectoryEntry.SetVisible(false);
+        actions.Append(_saveDirectoryEntry);
         _editContact = ActionButton(WinoIconGlyph.Edit, Translator.ContactAction_Edit);
         actions.Append(_editContact);
         _removeFromList = ActionButton(WinoIconGlyph.List, Translator.ContactAction_RemoveFromList);
@@ -144,6 +148,11 @@ internal sealed partial class ContactsPageView
             if (view.ViewModel.ComposeToContactCommand.CanExecute(contact)) view.ComposeTo([contact]);
         })));
         Bindings.Own(GtkSignals.OnClicked(_editContact, () => self.Value?.RunDetail(static (view, contact) => view.ViewModel.EditContactCommand.Execute(contact))));
+        if (_saveDirectoryEntry is { } save)
+        {
+            Bindings.Own(GtkSignals.OnClicked(save, () => self.Value?.RunDetail(static (view, contact) =>
+                view.Observe(view.ViewModel.SaveDirectoryEntryCommand.ExecuteAsync(contact)))));
+        }
         Bindings.Own(GtkSignals.OnClicked(_removeFromList, () => self.Value?.RunDetail(static (view, contact) =>
             view.Observe(view.ViewModel.RemoveFromCurrentListCommand.ExecuteAsync(contact)))));
         Bindings.Own(GtkSignals.OnClicked(_deleteContact, () => self.Value?.RunDetail(static (view, contact) =>
@@ -248,6 +257,8 @@ internal sealed partial class ContactsPageView
     {
         if (_detailStar is null || _detailStarGlyph is null || _detailPicture is null || _detailName is null || _detailJob is null
             || _detailSource is null || _detailChips is null || _sendMail is null || _editContact is null || _deleteContact is null || _detailCards is null) return;
+        _detailStar.SetVisible(contact.CanOrganize);
+        _saveDirectoryEntry?.SetVisible(contact.IsDirectoryEntry);
         var favorite = contact.IsFavorite;
         WinoIcons.SetGlyph(_detailStarGlyph, WinoIcons.Glyph(favorite ? WinoIconGlyph.StarFilled : WinoIconGlyph.Star));
         if (favorite) _detailStar.AddCssClass(WinoCssClass.FavoriteOn);
@@ -307,7 +318,7 @@ internal sealed partial class ContactsPageView
         return $"name={_detailName?.GetText()} job={_detailJob?.GetText()} source={_detailSource?.GetText()} chips={_detailChips?.Count} "
             + $"cards=[{string.Join(", ", cards)}] sendMail={_sendMail?.GetSensitive()} edit={_editContact?.GetSensitive()} "
             + $"removeFromList={_removeFromList?.GetVisible()} delete={_deleteContact?.GetSensitive()} back={_detailBack?.GetVisible()} "
-            + $"star={(contact.IsFavorite ? "on" : "off")} shown={_detailStack?.GetVisibleChildName()}";
+            + $"star={(contact.IsFavorite ? "on" : "off")} starShown={_detailStar?.GetVisible()} saveToContacts={_saveDirectoryEntry?.GetVisible()} shown={_detailStack?.GetVisibleChildName()}";
     }
 
     private static Gtk.Label CenteredLabel(string cssClass)

@@ -79,6 +79,18 @@ public sealed class ContactCardFragment : WinoFragment
             WinoMaterialAccent.Tint(edit, filled: false);
             edit.Click += (_, _) => Edit();
         }
+        // An organization directory entry is read-only: "Save to my contacts" opens the editor prefilled from it.
+        if (view.FindViewById<MaterialButton>(Resource.Id.contact_card_save_directory) is { } save)
+        {
+            save.Text = Translator.Business_People_SaveToContacts;
+            save.Icon = WinoIcons.Drawable(context, WinoIconGlyph.Add, WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph_small), WinoColors.AccentText(context));
+            WinoMaterialAccent.Tint(save, filled: false);
+            save.Click += (_, _) =>
+            {
+                if (_contact is { IsDirectoryEntry: true } contact && _viewModel.SaveDirectoryEntryCommand.CanExecute(contact))
+                    _viewModel.SaveDirectoryEntryCommand.Execute(contact);
+            };
+        }
         if (view.FindViewById<MaterialButton>(Resource.Id.contact_card_person) is { } person)
         {
             person.Text = Translator.PersonHub_ShowPerson;
@@ -184,6 +196,7 @@ public sealed class ContactCardFragment : WinoFragment
             }
             _toolbar.Menu.FindItem(MenuEdit)?.SetVisible(contact.IsEditable);
             _toolbar.Menu.FindItem(MenuDelete)?.SetVisible(contact.CanDelete);
+            _toolbar.Menu.FindItem(MenuFavorite)?.SetVisible(contact.CanOrganize);
         }
         if (view.FindViewById<WinoContactPicture>(Resource.Id.contact_card_avatar) is { } avatar)
         {
@@ -211,6 +224,7 @@ public sealed class ContactCardFragment : WinoFragment
         }
         if (view.FindViewById<MaterialButton>(Resource.Id.contact_card_send) is { } send) send.Enabled = viewModel.ComposeToContactCommand.CanExecute(contact);
         if (view.FindViewById<MaterialButton>(Resource.Id.contact_card_edit) is { } edit) edit.Visibility = contact.IsEditable ? ViewStates.Visible : ViewStates.Gone;
+        if (view.FindViewById<MaterialButton>(Resource.Id.contact_card_save_directory) is { } save) save.Visibility = contact.IsDirectoryEntry ? ViewStates.Visible : ViewStates.Gone;
         if (view.FindViewById<MaterialButton>(Resource.Id.contact_card_remove_from_list) is { } remove)
             remove.Visibility = viewModel.SelectedFilter?.IsList == true ? ViewStates.Visible : ViewStates.Gone;
         if (view.FindViewById<LinearLayout>(Resource.Id.contact_card_sections) is { } sections) ApplySections(context, sections, source);

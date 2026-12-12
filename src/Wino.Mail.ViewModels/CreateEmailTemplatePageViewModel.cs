@@ -6,14 +6,35 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Organizations;
 
 namespace Wino.Mail.ViewModels;
 
 public partial class CreateEmailTemplatePageViewModel(IMessenger messenger, 
     IEmailTemplateService emailTemplateService,
     IMailDialogService dialogService,
-    INavigationService navigationService) : MailBaseViewModel(messenger)
+    INavigationService navigationService,
+    IOrganizationPolicyProvider organizationPolicy = null) : MailBaseViewModel(messenger)
 {
+    /// <summary>The template is one of the organization's shared templates; it is replaced at the next refresh, so it is read-only.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEditTemplate))]
+    public partial bool IsOrganizationTemplate { get; set; }
+
+    public bool CanEditTemplate => !IsOrganizationTemplate;
+
+    public string OrganizationTemplateText
+        => string.Format(Translator.Business_TemplateReadOnly, organizationPolicy?.Current.OrganizationName ?? string.Empty);
+
+    private bool RefuseOrganizationTemplateChange()
+    {
+        if (_editingTemplate == null || !OrganizationTemplateId.IsOrganizationTemplate(_editingTemplate.Id))
+            return false;
+
+        _dialogService.InfoBarMessage(_editingTemplate.Name, OrganizationTemplateText, InfoBarMessageType.Warning);
+        return true;
+    }
+
     private readonly IEmailTemplateService _emailTemplateService = emailTemplateService;
     private readonly IMailDialogService _dialogService = dialogService;
 
@@ -54,6 +75,7 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
 
         await ExecuteUIThread(() =>
         {
+            IsOrganizationTemplate = template != null && OrganizationTemplateId.IsOrganizationTemplate(template.Id);
             IsExistingTemplate = template != null;
             TemplateName = template?.Name ?? string.Empty;
             TemplateDescription = template?.Description ?? string.Empty;
@@ -69,6 +91,8 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
     public async Task SaveAsync(string htmlContent)
     {
         LastSaveSucceeded = false;
+        if (RefuseOrganizationTemplateChange()) return;
+
         var trimmedName = TemplateName?.Trim() ?? string.Empty;
 
         if (string.IsNullOrWhiteSpace(trimmedName))
@@ -107,6 +131,7 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
     public async Task DeleteAsync()
     {
         LastDeleteSucceeded = false;
+        if (RefuseOrganizationTemplateChange()) return;
         if (_editingTemplate == null)
             return;
 

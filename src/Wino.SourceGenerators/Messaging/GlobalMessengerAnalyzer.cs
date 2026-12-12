@@ -38,8 +38,7 @@ public sealed class GlobalMessengerAnalyzer : DiagnosticAnalyzer
         "Wino.Providers.Dav",
         "Wino.Mail.ViewModels",
         "Wino.Hosting",
-        "Wino.Agent.Runtime",
-        "Wino.Core.ML");
+        "Wino.Agent.Runtime");
 
     private const string RegistrationFileName = "ServicesContainerSetup.cs";
 

@@ -24,7 +24,8 @@ namespace Wino.Mail.ViewModels;
 /// </summary>
 public partial class BackupRestorePageViewModel : CoreBaseViewModel,
     IRecipient<WinoAccountProfileUpdatedMessage>,
-    IRecipient<WinoAccountProfileDeletedMessage>
+    IRecipient<WinoAccountProfileDeletedMessage>,
+    IRecipient<OrganizationStateChangedMessage>
 {
 
     private readonly IMailDialogService _dialogService;
@@ -32,13 +33,16 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
     private readonly AppearanceSnapshotService _appearance;
     private readonly IWinoAccountProfileService _profileService;
     private readonly IAppLockService _appLockService;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
 
     public BackupRestorePageViewModel(IMessenger messenger, IMailDialogService dialogService,
                                       IWinoAccountDataSyncService syncService,
                                       AppearanceSnapshotService appearance,
                                       IWinoAccountProfileService profileService,
-                                      IAppLockService appLockService) : base(messenger)
+                                      IAppLockService appLockService,
+                                      IOrganizationPolicyProvider? organizationPolicy = null) : base(messenger)
     {
+        _organizationPolicy = organizationPolicy;
         _dialogService = dialogService;
         _syncService = syncService;
         _appearance = appearance;
@@ -64,10 +68,31 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
     [NotifyCanExecuteChangedFor(nameof(ImportFromWinoAccountCommand))]
     public partial bool IsWinoAccountSignedIn { get; set; }
 
+    /// <summary>The user's organization turned off backup to the Wino Account. Restoring and file backups still work.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportToWinoAccountCommand))]
+    public partial bool IsCloudBackupBlocked { get; set; }
+
+    [ObservableProperty]
+    public partial string CloudBackupBlockedText { get; set; } = string.Empty;
+
+    private void ApplyOrganizationPolicy()
+    {
+        var organization = _organizationPolicy?.Current;
+        IsCloudBackupBlocked = organization?.BlockCloudBackup == true;
+        CloudBackupBlockedText = IsCloudBackupBlocked
+            ? string.Format(Translator.Business_Backup_Blocked, organization!.OrganizationName)
+            : string.Empty;
+    }
+
+    public void Receive(OrganizationStateChangedMessage message)
+        => _ = ExecuteUIThread(ApplyOrganizationPolicy);
+
     public override void OnNavigatedTo(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
 
+        ApplyOrganizationPolicy();
         _ = LoadWinoAccountStateAsync();
     }
 
@@ -77,6 +102,7 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
 
         Messenger.Register<WinoAccountProfileUpdatedMessage>(this);
         Messenger.Register<WinoAccountProfileDeletedMessage>(this);
+        Messenger.Register<OrganizationStateChangedMessage>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -85,6 +111,7 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
 
         Messenger.Unregister<WinoAccountProfileUpdatedMessage>(this);
         Messenger.Unregister<WinoAccountProfileDeletedMessage>(this);
+        Messenger.Unregister<OrganizationStateChangedMessage>(this);
     }
 
     public void Receive(WinoAccountProfileUpdatedMessage message)
@@ -113,7 +140,7 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
     private void OpenWinoAccountManagement()
         => Messenger.Send(new SettingsRootNavigationRequested(WinoPage.WinoAccountManagementPage));
 
-    [RelayCommand(CanExecute = nameof(CanTransferWinoAccountData))]
+    [RelayCommand(CanExecute = nameof(CanExportToWinoAccount))]
     private async Task ExportToWinoAccountAsync()
     {
         if (!await ExecuteUIThreadAsync(_appLockService.RequestVerificationAsync).ConfigureAwait(false))
@@ -197,6 +224,8 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
     }
 
     private bool CanTransferWinoAccountData() => IsWinoAccountSignedIn && !IsDataTransferInProgress;
+
+    private bool CanExportToWinoAccount() => CanTransferWinoAccountData() && !IsCloudBackupBlocked;
 
     [RelayCommand(CanExecute = nameof(CanTransferLocalData))]
     private async Task ExportLocalDataAsync()
@@ -347,6 +376,13 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
         if (result.SkippedDuplicateMailboxCount > 0)
         {
             parts.Add(string.Format(Translator.WinoAccount_Management_ImportDuplicateAccountsSkipped_Device, result.SkippedDuplicateMailboxCount));
+        }
+
+        if (result.SkippedByOrganizationMailboxCount > 0)
+        {
+            parts.Add(result.SkippedByOrganizationMailboxCount == 1
+                ? string.Format(Translator.Business_AccountDomain_RestoreSkippedOne, result.SkippedByOrganizationName)
+                : string.Format(Translator.Business_AccountDomain_RestoreSkipped, result.SkippedByOrganizationMailboxCount, result.SkippedByOrganizationName));
         }
 
         if (result.AppliedAccountDataCount > 0)

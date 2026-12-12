@@ -65,6 +65,7 @@ public sealed partial class MailListFragment : WinoFragment<MailListPageViewMode
     private TextView? _emptyTitle;
     private TextView? _emptyDescription;
     private WinoIconView? _emptyGlyph;
+    private WinoIllustrationView? _emptyIllustration;
     private CircularProgressIndicator? _loading;
     private MaterialButton? _onlineSearch;
     private bool _syncBarDismissed;

@@ -875,9 +875,29 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     /// Window title and subtitle in the unified toolbar: in Mail the selected folder, then its account
     /// and unread count; in the other modes the mode title and whatever the page reports.
     /// </summary>
+    /// <summary>While the app lock covers the window, its title names no folder, account or count.</summary>
+    internal bool IsAppLocked
+    {
+        get => _isAppLocked;
+        set
+        {
+            if (_isAppLocked == value) return;
+            _isAppLocked = value;
+            UpdateTitle();
+        }
+    }
+
+    private bool _isAppLocked;
+
     private void UpdateTitle()
     {
         if (View.Window is not { } window) return;
+        if (_isAppLocked)
+        {
+            window.Title = "Wino Mail";
+            window.Subtitle = string.Empty;
+            return;
+        }
         string title;
         string subtitle = string.Empty;
         if (_modes.ActiveMode is WinoApplicationMode.Mail or null && ViewModel.SelectedMenuItem is IBaseFolderMenuItem folder)

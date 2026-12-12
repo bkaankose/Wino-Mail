@@ -26,6 +26,7 @@ internal sealed class AndroidForegroundLifecycle
     private readonly IServiceProvider _services;
     private readonly ApplicationLifecycleCoordinator _coordinator;
     private readonly AndroidApplicationLifecycleHost _host;
+    private readonly OrganizationLifecycleHook _organization;
     private Task? _startup;
     private CancellationTokenSource? _pendingStop;
     private bool _stopping;
@@ -36,6 +37,7 @@ internal sealed class AndroidForegroundLifecycle
         _services = services;
         _coordinator = coordinator;
         _host = host;
+        _organization = new OrganizationLifecycleHook(services, activities);
         activities.ForegroundChanged += (_, foreground) =>
         {
             if (foreground) EnterForeground();
@@ -51,12 +53,14 @@ internal sealed class AndroidForegroundLifecycle
         _pendingStop?.Cancel();
         _pendingStop = null;
         if (_stopping) return;
+        _organization.EnterForeground();
         _startup ??= StartAsync();
     }
 
     private void EnterBackground()
     {
         if (_startup is null || _stopping) return;
+        _organization.EnterBackground();
         _pendingStop?.Cancel();
         var pending = new CancellationTokenSource();
         _pendingStop = pending;
@@ -97,6 +101,8 @@ internal sealed class AndroidForegroundLifecycle
             // main thread that held the first frame for about 300 ms. The host marshals its UI steps through the dispatcher.
             var target = await Task.Run(() => _coordinator.StartAsync(_host));
             Serilog.Log.Information("Wino Mail Android started: {Target}", target);
+            // Wino Team and Wino Business: the first organization read, then the foreground refreshes and notices.
+            if (_coordinator.RuntimeStarted) _organization.Start();
         }
         catch (Exception error)
         {

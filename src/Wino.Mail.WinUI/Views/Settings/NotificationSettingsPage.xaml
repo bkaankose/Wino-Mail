@@ -55,6 +55,12 @@
                     Visibility="{x:Bind ViewModel.IsPushRelayToggleVisible, Mode=OneTime}" />
             </controls:SettingsCard>
             <InfoBar
+                AutomationProperties.AutomationId="NotificationSettingsInstantPushManagedInfoBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsPushRelayManaged, Mode=OneWay}"
+                Message="{x:Bind ViewModel.PushRelayManagedText, Mode=OneWay}"
+                Severity="Informational" />
+            <InfoBar
                 AutomationProperties.AutomationId="NotificationSettingsInstantPushSignInInfoBar"
                 IsClosable="False"
                 IsOpen="{x:Bind ViewModel.IsPushRelaySignInRequired, Mode=OneWay}"
@@ -263,14 +269,27 @@
                     </StackPanel>
                 </controls:SettingsCard>
 
+                <InfoBar
+                    AutomationProperties.AutomationId="NotificationSettingsContentManagedInfoBar"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.IsNotificationContentManaged, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.NotificationContentManagedText, Mode=OneWay}"
+                    Severity="Informational">
+                    <!--  A settings expander styles every item it hosts as a settings card unless the item has its own style.  -->
+                    <InfoBar.Style>
+                        <Style TargetType="InfoBar" />
+                    </InfoBar.Style>
+                </InfoBar>
+
                 <controls:SettingsCard
                     AutomationProperties.AutomationId="NotificationSettingsMailContentCard"
                     Description="{x:Bind domain:Translator.NotificationSettings_Mail_Content_Description, Mode=OneTime}"
-                    Header="{x:Bind domain:Translator.NotificationSettings_Mail_Content_Title, Mode=OneTime}">
+                    Header="{x:Bind domain:Translator.NotificationSettings_Mail_Content_Title, Mode=OneTime}"
+                    IsEnabled="{x:Bind ViewModel.CanChangeNotificationContent, Mode=OneWay}">
                     <ComboBox
                         AutomationProperties.AutomationId="NotificationSettingsMailContentComboBox"
                         AutomationProperties.Name="{x:Bind domain:Translator.NotificationSettings_Mail_Content_Title, Mode=OneTime}"
-                        ItemsSource="{x:Bind ViewModel.ContentOptions, Mode=OneTime}"
+                        ItemsSource="{x:Bind ViewModel.AllowedContentOptions, Mode=OneWay}"
                         SelectedItem="{x:Bind ViewModel.SelectedMailContent, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="data:MailNotificationContentOption">
@@ -589,7 +608,7 @@
                                 <ComboBox
                                     AutomationProperties.AutomationId="NotificationSettingsPageComboBox2"
                                     AutomationProperties.Name="{x:Bind domain:Translator.NotificationSettings_Mail_Content_Title, Mode=OneTime}"
-                                    ItemsSource="{x:Bind ContentOptions}"
+                                    ItemsSource="{x:Bind AllowedContentOptions, Mode=OneWay}"
                                     SelectedItem="{x:Bind SelectedContent, Mode=TwoWay}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="data:MailNotificationContentOption">

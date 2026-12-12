@@ -50,7 +50,8 @@ public class NavigationService : INavigationService
     /// whichever caller asks for a mode or a page.
     /// </summary>
     private bool IsShowingAppLock(Frame? shellFrame)
-        => shellFrame?.Content is AppLockScreenPage && _appLockService.IsLocked;
+        => (shellFrame?.Content is AppLockScreenPage && _appLockService.IsLocked)
+           || shellFrame?.Content is AppLockRequiredPage { IsReleased: false };
 
     public Type? GetPageType(WinoPage winoPage) => NavigationRouteTable.GetPageType(winoPage);
 
@@ -141,7 +142,7 @@ public class NavigationService : INavigationService
         if (coreFrame == null)
             return false;
 
-        if (coreFrame.Content is IdlePage or AppLockScreenPage)
+        if (coreFrame.Content is IdlePage or AppLockScreenPage or AppLockRequiredPage)
             return true;
 
         _pendingInnerShellTransition = null;

@@ -99,7 +99,8 @@
 
             <!--
                 Sign in with Microsoft, Google and Apple under an "or" rule, Microsoft first on Windows. All run the
-                API browser flow; the wino://auth-complete protocol activation completes them. Hidden in forgot-password mode.
+                API browser flow; the wino://auth-complete protocol activation completes them. The work email sign-in follows
+                them. Hidden in forgot-password mode.
             -->
             <StackPanel x:Name="ExternalSignInPanel" Spacing="12">
                 <Grid ColumnSpacing="12">
@@ -177,6 +178,22 @@
                             FontSize="16"
                             Icon="Apple" />
                         <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.WinoAccount_SignInWithApple, Mode=OneTime}" />
+                    </StackPanel>
+                </Button>
+
+                <!--  A Wino Business member signs in with a code sent to the work email; that dialog opens after this one closes.  -->
+                <Button
+                    x:Name="WorkEmailSignInButton"
+                    AutomationProperties.AutomationId="WorkEmailSignInButton"
+                    AutomationProperties.Name="{x:Bind domain:Translator.WinoAccount_SignInWithWorkEmail, Mode=OneTime}"
+                    Click="WorkEmailSignInButton_Click"
+                    Style="{StaticResource SocialSignInButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <coreControls:WinoFontIcon
+                            VerticalAlignment="Center"
+                            FontSize="16"
+                            Icon="Briefcase" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.WinoAccount_SignInWithWorkEmail, Mode=OneTime}" />
                     </StackPanel>
                 </Button>
             </StackPanel>

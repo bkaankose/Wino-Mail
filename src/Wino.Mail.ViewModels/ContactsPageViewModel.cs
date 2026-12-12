@@ -40,6 +40,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     IRecipient<AccountUpdatedMessage>,
     IRecipient<AccountLayoutChanged>,
     IRecipient<PreferenceChangedMessage>,
+    IRecipient<OrganizationDirectoryChangedMessage>,
     IRecipient<ContactShowRequested>,
     IBackNavigationAware,
     IShellMenuOwner,
@@ -170,8 +171,10 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         IMailCategoryService mailCategoryService = null,
         IAppLockService appLockService = null,
         IMailProviderRegistry providers = null,
-        IFolderService folderService = null) : base(messenger)
+        IFolderService folderService = null,
+        IOrganizationDirectory organizationDirectory = null) : base(messenger)
     {
+        _organizationDirectory = organizationDirectory;
         Readiness = new ModeReadinessViewModel(
             WinoApplicationMode.Contacts,
             appModeReadinessService,
@@ -194,6 +197,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         _addressBookFilterGroup = [];
         _listFilterGroup = [];
         _categoryFilterGroup = [];
+        _organizationFilterGroup = [];
         _mailCategoryService = mailCategoryService;
         _categoryEditor = mailCategoryService is null || providers is null
             ? null
@@ -428,12 +432,14 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
                 var previousBookId = SelectedFilter?.AddressBookId;
                 var previousListId = SelectedFilter?.ListId;
                 var previousCategoryId = SelectedFilter?.CategoryId;
+                var previousDirectoryGroupId = SelectedFilter?.DirectoryGroupId;
 
                 ReconcilePrimaryFilters(favoritesCount);
                 ReconcileAccountFilters(books);
                 ReconcileAddressBookFilters(books);
                 ReconcileListFilters(lists, listCounts);
                 ReconcileCategoryFilters(categories);
+                ReconcileOrganizationFilters();
                 ReconcileFilterGroups();
 
                 var all = FilterGroups.SelectMany(group => group).ToList();
@@ -444,6 +450,8 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
                     ContactFilterKind.AddressBook => all.FirstOrDefault(item => item.AddressBookId == previousBookId),
                     ContactFilterKind.List => all.FirstOrDefault(item => item.ListId == previousListId),
                     ContactFilterKind.Category => all.FirstOrDefault(item => item.IsCategory && item.CategoryId == previousCategoryId),
+                    ContactFilterKind.Directory => all.FirstOrDefault(item => item.Kind == ContactFilterKind.Directory),
+                    ContactFilterKind.DirectoryGroup => all.FirstOrDefault(item => item.Kind == ContactFilterKind.DirectoryGroup && item.DirectoryGroupId == previousDirectoryGroupId),
                     _ => null
                 } ?? all.FirstOrDefault();
             });
@@ -639,6 +647,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     /// </summary>
     public async Task ToggleContactCategoryAsync(MailCategory category, IReadOnlyList<AccountContactViewModel> contacts)
     {
+        contacts = contacts.Where(contact => contact.CanOrganize).ToList();
         if (category is null || contacts.Count == 0)
             return;
 
@@ -706,6 +715,9 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     private void ReconcileFilterGroups()
     {
         var desired = new List<ContactFilterGroup> { _primaryFilterGroup };
+
+        if (_organizationFilterGroup.Count > 0)
+            desired.Add(_organizationFilterGroup);
 
         if (_accountFilterGroup.Count > 0)
             desired.Add(_accountFilterGroup);
@@ -834,6 +846,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         Messenger.Register<AccountUpdatedMessage>(this);
         Messenger.Register<AccountLayoutChanged>(this);
         Messenger.Register<PreferenceChangedMessage>(this);
+        Messenger.Register<OrganizationDirectoryChangedMessage>(this);
         Messenger.Register<ContactShowRequested>(this);
     }
 
@@ -849,6 +862,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         Messenger.Unregister<AccountUpdatedMessage>(this);
         Messenger.Unregister<AccountLayoutChanged>(this);
         Messenger.Unregister<PreferenceChangedMessage>(this);
+        Messenger.Unregister<OrganizationDirectoryChangedMessage>(this);
         Messenger.Unregister<ContactShowRequested>(this);
     }
 
@@ -1010,6 +1024,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
             ContactFilterKind.AddressBook => SelectedFilter.AddressBookId == contact.AddressBookId,
             ContactFilterKind.List => false,
             ContactFilterKind.Category => contact.Categories?.Any(category => category.Id == SelectedFilter.CategoryId) == true,
+            ContactFilterKind.Directory or ContactFilterKind.DirectoryGroup => false,
             _ => true
         };
 
@@ -1169,7 +1184,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
                 var filter = SelectedFilter?.ToQueryFilter(null)
                     ?? new ContactQueryFilter(ExcludeRootContacts: true);
 
-                var page = await _contactService.GetContactsPageAsync(filter, _currentOffset, ContactPageSize, _preferencesService?.ContactSortOrder ?? ContactSortOrder.ProviderDisplayName).ConfigureAwait(false);
+                var page = await GetContactsPageAsync(filter, _currentOffset, ContactPageSize).ConfigureAwait(false);
 
                 if (queryVersion != _currentQueryVersion)
                     return;
@@ -1219,7 +1234,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
 
         var filter = SelectedFilter?.ToQueryFilter(search)
             ?? new ContactQueryFilter(SearchQuery: search, ExcludeRootContacts: true);
-        var page = await _contactService.GetContactsPageAsync(filter, 0, Math.Max(1, limit), _preferencesService?.ContactSortOrder ?? ContactSortOrder.ProviderDisplayName).ConfigureAwait(false);
+        var page = await GetContactsPageAsync(filter, 0, Math.Max(1, limit)).ConfigureAwait(false);
 
         return page.Contacts.Select(contact =>
         {
@@ -1378,7 +1393,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
 
     public async Task FavoriteContactsAsync(IEnumerable<AccountContactViewModel> targets)
     {
-        var contacts = targets.DistinctBy(item => item.Id).ToList();
+        var contacts = targets.Where(item => item.CanOrganize).DistinctBy(item => item.Id).ToList();
         if (contacts.Count == 0) return;
 
         // Mixed selections become fully favorited rather than toggling item by item.
@@ -1623,7 +1638,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     {
         if (list is null) return;
 
-        var ids = SelectedContacts.Select(item => item.Id).Distinct().ToList();
+        var ids = SelectedContacts.Where(item => item.CanOrganize).Select(item => item.Id).Distinct().ToList();
         await AssignContactsToListAsync(list, ids).ConfigureAwait(false);
     }
 
@@ -1667,7 +1682,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
 
     public async Task AssignContactsToListAsync(ContactList list, IEnumerable<Guid> contactIds)
     {
-        if (list is null)
+        if (list is null || SelectedFilter?.IsDirectory == true)
             return;
 
         var ids = contactIds?.Where(id => id != Guid.Empty).Distinct().ToList() ?? [];
@@ -1880,7 +1895,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
             var filter = SelectedFilter?.ToQueryFilter(null)
                 ?? new ContactQueryFilter(ExcludeRootContacts: true);
             var pageSize = Math.Max(ContactPageSize, Contacts.Count);
-            var page = await _contactService.GetContactsPageAsync(filter, 0, pageSize, _preferencesService?.ContactSortOrder ?? ContactSortOrder.ProviderDisplayName).ConfigureAwait(false);
+            var page = await GetContactsPageAsync(filter, 0, pageSize).ConfigureAwait(false);
 
             if (queryVersion != _currentQueryVersion)
                 return;
@@ -1903,6 +1918,9 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
 
     private AccountContactViewModel CreateContactViewModel(AccountContact contact)
     {
+        if (IsDirectoryContact(contact))
+            return CreateDirectoryContactViewModel(contact);
+
         _accounts.TryGetValue(contact.MailAccountId, out var account);
         return new AccountContactViewModel(
             contact,

@@ -39,6 +39,29 @@ public sealed class DebugCommandActivity : Activity
             var navigation = services.GetRequiredService<AndroidNavigationService>();
             switch (command)
             {
+                case "orgnotice":
+                    // Two sample notices: one opens Settings > Team and Business, one a web address.
+                    OrganizationLifecycleHook.Current?.DebugShow(
+                        new Wino.Core.Domain.Models.Organizations.OrganizationNotice(InfoBarMessageType.Information, "Sample notice", "Opens Settings > Team and Business.", "View", null),
+                        new Wino.Core.Domain.Models.Organizations.OrganizationNotice(InfoBarMessageType.Warning, "Second notice", "Opens a web address.", "Open", new Uri("https://example.com/")));
+                    break;
+                case "reportdialog":
+                    // The Business Report to IT dialog with sample rows; the choice goes to the log.
+                    var choice = await services.GetRequiredService<Wino.Core.Domain.Interfaces.IMailDialogService>().ShowReportToOrganizationDialogAsync(
+                        new Wino.Core.Domain.Models.Organizations.ReportToOrganizationDialogModel("Northwind Traders", "Mia Tanaka <mia@litware.example>",
+                            "Trip itinerary for Lisbon", "12/4/2026 9:29 AM", "SPF pass, DKIM none, DMARC fail", ["litware.example", "contoso-login.example"],
+                            ["itinerary.pdf"], "security@dovecot.test", ["Look-alike domain"], HasPracticeLink: false));
+                    Serilog.Log.Information("Debug command reportdialog: {Choice}", choice?.ToString() ?? "cancelled");
+                    break;
+                case "linkwarning":
+                    var open = await services.GetRequiredService<Wino.Core.Domain.Interfaces.IMailDialogService>().ShowOpenLinkConfirmationAsync(
+                        "northwind.example/login", new Uri("https://contoso-login.example/signin"), new Uri("https://contoso-login.example/signin"), 0, null,
+                        string.Format(Wino.Core.Domain.Translator.Business_LinkWarning_Mismatch, "northwind.example", "contoso-login.example"));
+                    Serilog.Log.Information("Debug command linkwarning: {Open}", open);
+                    break;
+                case "organization":
+                    Serilog.Log.Information("Debug command organization: {State}", await DebugOrganization.DescribeAsync(services, kind == "refresh"));
+                    break;
                 case "seedmail":
                     var result = await Wino.Mail.ViewModels.Diagnostics.MailDebugSeed.SeedAsync(services);
                     Serilog.Log.Information("Debug command seedmail: {Result}", result);

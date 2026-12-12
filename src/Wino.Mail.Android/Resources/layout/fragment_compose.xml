@@ -114,6 +114,14 @@
               android:layout_height="wrap_content"
               android:visibility="gone" />
 
+          <!-- Wino Team and Wino Business: the organization's footer is added when the message is sent. -->
+          <com.winomail.controls.WinoInfoBar
+              android:id="@+id/compose_organization_footer"
+              style="@style/Widget.Wino.Compose.InfoBar"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:visibility="gone" />
+
           <LinearLayout
               android:id="@+id/compose_from_row"
               style="@style/Widget.Wino.Compose.FieldRow.WithButton">

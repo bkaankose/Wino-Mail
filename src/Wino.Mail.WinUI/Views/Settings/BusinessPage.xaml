@@ -1,0 +1,713 @@
+﻿<viewsAbstract:BusinessPageAbstract
+    x:Class="Wino.Mail.WinUI.Views.Settings.BusinessPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:helpers="using:Wino.Mail.WinUI.Helpers"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
+    mc:Ignorable="d">
+
+    <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+        <InfoBar
+            Title="{x:Bind domain:Translator.Business_SessionExpired_Title, Mode=OneTime}"
+            AutomationProperties.AutomationId="BusinessSessionExpiredInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsSessionExpired, Mode=OneWay}"
+            Message="{x:Bind domain:Translator.Business_SessionExpired_Message, Mode=OneTime}"
+            Severity="Warning">
+            <InfoBar.ActionButton>
+                <Button
+                    AutomationProperties.AutomationId="BusinessSessionExpiredSignInButton"
+                    Command="{x:Bind ViewModel.SignInCommand}"
+                    Content="{x:Bind domain:Translator.WinoAccount_LoginButton_Title, Mode=OneTime}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <!--  After leaving an organization: offer to remove the mail accounts on its domains  -->
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="BusinessOffboardingCard"
+            Description="{x:Bind ViewModel.OffboardingAccountsText, Mode=OneWay}"
+            Header="{x:Bind ViewModel.OffboardingTitle, Mode=OneWay}"
+            IsExpanded="True"
+            Visibility="{x:Bind ViewModel.HasOffboarding, Mode=OneWay}">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Briefcase" />
+            </controls:SettingsExpander.HeaderIcon>
+            <controls:SettingsExpander.Items>
+                <controls:SettingsCard
+                    AutomationProperties.AutomationId="BusinessOffboardingManualCard"
+                    Description="{x:Bind ViewModel.OffboardingManualText, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.HasOffboardingManualAccounts, Mode=OneWay}" />
+                <controls:SettingsCard>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            AutomationProperties.AutomationId="BusinessOffboardingRemoveButton"
+                            Command="{x:Bind ViewModel.RemoveCompanyAccountsCommand}"
+                            Content="{x:Bind domain:Translator.Business_Offboarding_Remove, Mode=OneTime}"
+                            Visibility="{x:Bind ViewModel.HasOffboardingAccounts, Mode=OneWay}" />
+                        <Button
+                            AutomationProperties.AutomationId="BusinessOffboardingKeepButton"
+                            Command="{x:Bind ViewModel.KeepCompanyAccountsCommand}"
+                            Content="{x:Bind domain:Translator.Business_Offboarding_Keep, Mode=OneTime}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+            </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
+        <InfoBar
+            AutomationProperties.AutomationId="BusinessRefreshFailedInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsRefreshFailed, Mode=OneWay}"
+            Message="{x:Bind domain:Translator.Business_RefreshFailed, Mode=OneTime}"
+            Severity="Warning" />
+
+        <InfoBar
+            AutomationProperties.AutomationId="BusinessInactiveInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsInactive, Mode=OneWay}"
+            Message="{x:Bind domain:Translator.Business_Inactive, Mode=OneTime}"
+            Severity="Warning" />
+
+        <InfoBar
+            Title="{x:Bind domain:Translator.Business_AccessDisabled_Title, Mode=OneTime}"
+            AutomationProperties.AutomationId="BusinessAccessDisabledInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasAccessDisabled, Mode=OneWay}"
+            Message="{x:Bind ViewModel.AccessDisabledText, Mode=OneWay}"
+            Severity="Warning" />
+
+        <InfoBar
+            Title="{x:Bind domain:Translator.Business_Billing_OverdueTitle, Mode=OneTime}"
+            AutomationProperties.AutomationId="BusinessOverdueInvoiceInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasOverdueInvoice, Mode=OneWay}"
+            Message="{x:Bind ViewModel.OverdueInvoiceText, Mode=OneWay}"
+            Severity="Warning">
+            <InfoBar.ActionButton>
+                <Button
+                    AutomationProperties.AutomationId="BusinessOverdueInvoiceButton"
+                    Command="{x:Bind ViewModel.OpenOverdueInvoiceCommand}"
+                    Content="{x:Bind ViewModel.OverdueInvoiceActionText, Mode=OneWay}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <InfoBar
+            AutomationProperties.AutomationId="BusinessPendingInvitesInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasPendingInvites, Mode=OneWay}"
+            Message="{x:Bind ViewModel.PendingInvitesText, Mode=OneWay}"
+            Severity="Informational">
+            <InfoBar.ActionButton>
+                <Button
+                    AutomationProperties.AutomationId="BusinessPendingInvitesButton"
+                    Command="{x:Bind ViewModel.OpenJoinCommand}"
+                    Content="{x:Bind domain:Translator.Business_PendingInvites_View, Mode=OneTime}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <!--  Signed out  -->
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="BusinessSignedOutCard"
+            Description="{x:Bind domain:Translator.Business_SignInHint, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.Business_NoOrganizationTitle, Mode=OneTime}"
+            Visibility="{x:Bind ViewModel.IsSignedOut, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Briefcase" />
+            </controls:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    AutomationProperties.AutomationId="BusinessWorkEmailSignInButton"
+                    Command="{x:Bind ViewModel.SignInWithWorkEmailCommand}"
+                    Content="{x:Bind domain:Translator.WinoAccount_SignInWithWorkEmail, Mode=OneTime}" />
+                <Button
+                    AutomationProperties.AutomationId="BusinessSignInButton"
+                    Command="{x:Bind ViewModel.SignInCommand}"
+                    Content="{x:Bind domain:Translator.WinoAccount_LoginButton_Title, Mode=OneTime}"
+                    Style="{ThemeResource AccentButtonStyle}" />
+            </StackPanel>
+        </controls:SettingsCard>
+
+        <!--  Signed in, offered an organization by the verified domain of the Wino Account address  -->
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="BusinessJoinOfferCard"
+            Description="{x:Bind ViewModel.JoinOfferText, Mode=OneWay}"
+            Header="{x:Bind ViewModel.JoinOfferTitle, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.HasJoinOffer, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="PersonAdd" />
+            </controls:SettingsCard.HeaderIcon>
+            <Button
+                AutomationProperties.AutomationId="BusinessJoinButton"
+                Command="{x:Bind ViewModel.OpenJoinCommand}"
+                Content="{x:Bind ViewModel.JoinOfferButtonText, Mode=OneWay}"
+                Style="{ThemeResource AccentButtonStyle}" />
+        </controls:SettingsCard>
+
+        <!--  Signed in, in no organization  -->
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="BusinessNoOrganizationCard"
+            Description="{x:Bind ViewModel.NoOrganizationDescription, Mode=OneWay}"
+            Header="{x:Bind domain:Translator.Business_NoOrganizationTitle, Mode=OneTime}"
+            Visibility="{x:Bind ViewModel.IsWithoutOrganization, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Briefcase" />
+            </controls:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    AutomationProperties.AutomationId="BusinessSwitchToWorkEmailButton"
+                    Command="{x:Bind ViewModel.SignInWithWorkEmailCommand}"
+                    Content="{x:Bind domain:Translator.WinoAccount_SignInWithWorkEmail, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.ShowsWorkEmailSwitch, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="BusinessLearnMoreButton"
+                    Command="{x:Bind ViewModel.LearnMoreCommand}"
+                    Content="{x:Bind domain:Translator.Business_LearnMore, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.ShowsPlanOffers, Mode=OneWay}" />
+            </StackPanel>
+        </controls:SettingsCard>
+
+        <!--  In an organization  -->
+        <StackPanel Spacing="{StaticResource SettingsCardSpacing}" Visibility="{x:Bind ViewModel.HasOrganization, Mode=OneWay}">
+            <InfoBar
+                Title="{x:Bind ViewModel.OrganizationName, Mode=OneWay}"
+                AutomationProperties.AutomationId="BusinessAnnouncementInfoBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasAnnouncement, Mode=OneWay}"
+                Message="{x:Bind ViewModel.AnnouncementText, Mode=OneWay}"
+                Severity="Informational">
+                <InfoBar.ActionButton>
+                    <Button
+                        AutomationProperties.AutomationId="BusinessAnnouncementLinkButton"
+                        Command="{x:Bind ViewModel.OpenAnnouncementCommand}"
+                        Content="{x:Bind domain:Translator.Business_Announcement_Open, Mode=OneTime}"
+                        Visibility="{x:Bind ViewModel.HasAnnouncementLink, Mode=OneWay}" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <!--  For 30 days after joining: the welcome message and the first steps  -->
+            <controls:SettingsExpander
+                AutomationProperties.AutomationId="BusinessGetStartedCard"
+                Description="{x:Bind ViewModel.WelcomeText, Mode=OneWay}"
+                Header="{x:Bind ViewModel.WelcomeTitle, Mode=OneWay}"
+                IsExpanded="True"
+                Visibility="{x:Bind ViewModel.HasGetStarted, Mode=OneWay}">
+                <controls:SettingsExpander.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="PersonAdd" />
+                </controls:SettingsExpander.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button
+                        AutomationProperties.AutomationId="BusinessWelcomeLinkButton"
+                        Command="{x:Bind ViewModel.OpenWelcomeLinkCommand}"
+                        Content="{x:Bind domain:Translator.Business_GetStarted_OpenLink, Mode=OneTime}"
+                        Visibility="{x:Bind ViewModel.HasWelcomeLink, Mode=OneWay}" />
+                    <Button
+                        AutomationProperties.AutomationId="BusinessGetStartedHideButton"
+                        Command="{x:Bind ViewModel.HideGetStartedCommand}"
+                        Content="{x:Bind domain:Translator.Business_GetStarted_Hide, Mode=OneTime}" />
+                </StackPanel>
+                <controls:SettingsExpander.Items>
+                    <controls:SettingsCard
+                        AutomationProperties.AutomationId="BusinessGetStartedAccountStep"
+                        Header="{x:Bind ViewModel.AccountStepText, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsAccountStepVisible, Mode=OneWay}">
+                        <Button
+                            AutomationProperties.AutomationId="BusinessGetStartedAccountButton"
+                            Command="{x:Bind ViewModel.AddWorkAccountCommand}"
+                            Content="{x:Bind domain:Translator.Business_GetStarted_AccountButton, Mode=OneTime}"
+                            Visibility="{x:Bind helpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsAccountStepDone), Mode=OneWay}" />
+                    </controls:SettingsCard>
+                    <controls:SettingsCard
+                        AutomationProperties.AutomationId="BusinessGetStartedAppLockStep"
+                        Header="{x:Bind ViewModel.AppLockStepText, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsAppLockStepVisible, Mode=OneWay}">
+                        <Button
+                            AutomationProperties.AutomationId="BusinessGetStartedAppLockButton"
+                            Command="{x:Bind ViewModel.OpenAppLockCommand}"
+                            Content="{x:Bind domain:Translator.Business_Policy_AppLock, Mode=OneTime}"
+                            Visibility="{x:Bind helpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsAppLockStepDone), Mode=OneWay}" />
+                    </controls:SettingsCard>
+                    <controls:SettingsCard
+                        AutomationProperties.AutomationId="BusinessGetStartedSignatureStep"
+                        Header="{x:Bind domain:Translator.Business_GetStarted_Signature, Mode=OneTime}"
+                        Visibility="{x:Bind ViewModel.IsSignatureStepVisible, Mode=OneWay}">
+                        <Button
+                            AutomationProperties.AutomationId="BusinessGetStartedSignatureButton"
+                            Command="{x:Bind ViewModel.ApplyCompanySignatureCommand}"
+                            Content="{x:Bind domain:Translator.Business_UseCompanySignature, Mode=OneTime}" />
+                    </controls:SettingsCard>
+                    <controls:SettingsCard AutomationProperties.AutomationId="BusinessGetStartedDetailsStep" Header="{x:Bind ViewModel.DetailsStepText, Mode=OneWay}">
+                        <Button
+                            AutomationProperties.AutomationId="BusinessGetStartedDetailsButton"
+                            Command="{x:Bind ViewModel.OpenMyDetailsCommand}"
+                            Content="{x:Bind domain:Translator.Business_GetStarted_DetailsButton, Mode=OneTime}"
+                            Visibility="{x:Bind helpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsDetailsStepDone), Mode=OneWay}" />
+                    </controls:SettingsCard>
+                </controls:SettingsExpander.Items>
+            </controls:SettingsExpander>
+
+            <InfoBar
+                AutomationProperties.AutomationId="BusinessDisallowedAccountsInfoBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasDisallowedAccounts, Mode=OneWay}"
+                Message="{x:Bind ViewModel.DisallowedAccountsText, Mode=OneWay}"
+                Severity="Warning" />
+
+            <TextBlock
+                Margin="0,12,0,4"
+                Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+                Text="{x:Bind domain:Translator.Business_OrganizationHeader, Mode=OneTime}" />
+
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="BusinessOrganizationCard"
+                Description="{x:Bind ViewModel.ManagedByText, Mode=OneWay}"
+                Header="{x:Bind ViewModel.OrganizationName, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Briefcase" />
+                </controls:SettingsCard.HeaderIcon>
+                <Button
+                    AutomationProperties.AutomationId="BusinessManageButton"
+                    Command="{x:Bind ViewModel.OpenManagementCommand}"
+                    Content="{x:Bind domain:Translator.Business_ManageOnWebsite, Mode=OneTime}"
+                    Style="{ThemeResource AccentButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.Business_ManageOnWebsiteDescription, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.IsAdmin, Mode=OneWay}" />
+            </controls:SettingsCard>
+
+            <controls:SettingsCard AutomationProperties.AutomationId="BusinessRoleCard" Header="{x:Bind domain:Translator.Business_RoleHeader, Mode=OneTime}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Person" />
+                </controls:SettingsCard.HeaderIcon>
+                <TextBlock
+                    AutomationProperties.AutomationId="BusinessRoleText"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.RoleText, Mode=OneWay}" />
+            </controls:SettingsCard>
+
+            <controls:SettingsCard AutomationProperties.AutomationId="BusinessSeatsCard" Header="{x:Bind ViewModel.SeatHeaderText, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="People" />
+                </controls:SettingsCard.HeaderIcon>
+                <TextBlock
+                    AutomationProperties.AutomationId="BusinessSeatsText"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.SeatText, Mode=OneWay}" />
+            </controls:SettingsCard>
+
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="BusinessSupportCard"
+                Description="{x:Bind ViewModel.SupportDescription, Mode=OneWay}"
+                Header="{x:Bind domain:Translator.Business_Support_Header, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasSupportContact, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="QuestionCircle" />
+                </controls:SettingsCard.HeaderIcon>
+                <StackPanel
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="BusinessSupportPhoneText"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind ViewModel.SupportPhone, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.HasSupportPhone, Mode=OneWay}" />
+                    <Button
+                        AutomationProperties.AutomationId="BusinessSupportEmailButton"
+                        Command="{x:Bind ViewModel.ContactSupportCommand}"
+                        Content="{x:Bind domain:Translator.Business_Support_Email, Mode=OneTime}"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.SupportEmail, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.HasSupportEmail, Mode=OneWay}" />
+                    <Button
+                        AutomationProperties.AutomationId="BusinessSupportLinkButton"
+                        Command="{x:Bind ViewModel.OpenSupportLinkCommand}"
+                        Content="{x:Bind domain:Translator.Business_Support_Link, Mode=OneTime}"
+                        Visibility="{x:Bind ViewModel.HasSupportLink, Mode=OneWay}" />
+                </StackPanel>
+            </controls:SettingsCard>
+
+            <TextBlock
+                AutomationProperties.AutomationId="BusinessReportAddressText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                IsTextSelectionEnabled="True"
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{x:Bind ViewModel.ReportAddressText, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.HasReportAddress, Mode=OneWay}" />
+
+            <TextBlock
+                AutomationProperties.AutomationId="BusinessPracticeNoticeText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{x:Bind ViewModel.PracticeNoticeText, Mode=OneWay}"
+                TextWrapping="WrapWholeWords"
+                Visibility="{x:Bind ViewModel.HasPracticeNotice, Mode=OneWay}" />
+
+            <controls:SettingsCard
+                x:Name="ReportsCard"
+                x:Load="{x:Bind ViewModel.HasReportsCard, Mode=OneWay}"
+                AutomationProperties.AutomationId="BusinessReportsCard"
+                Description="{x:Bind ViewModel.ReportsDescription, Mode=OneWay}"
+                Header="{x:Bind domain:Translator.Business_Reports_Title, Mode=OneTime}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Flag" />
+                </controls:SettingsCard.HeaderIcon>
+            </controls:SettingsCard>
+
+            <TextBlock
+                x:Name="ReportsListText"
+                Margin="16,0,16,0"
+                x:Load="{x:Bind ViewModel.HasReportsCard, Mode=OneWay}"
+                AutomationProperties.AutomationId="BusinessReportsList"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                IsTextSelectionEnabled="True"
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{x:Bind ViewModel.ReportsText, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.HasReports, Mode=OneWay}" />
+
+            <TextBlock
+                x:Name="ReportsEmptyText"
+                Margin="16,0,16,0"
+                x:Load="{x:Bind ViewModel.HasReportsCard, Mode=OneWay}"
+                AutomationProperties.AutomationId="BusinessReportsEmpty"
+                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{x:Bind ViewModel.ReportsEmptyText, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.HasReports, Mode=OneWay, Converter={StaticResource ReverseBooleanToVisibilityConverter}}" />
+
+            <TextBlock
+                Margin="0,12,0,4"
+                Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+                Text="{x:Bind domain:Translator.Business_Section_Managed, Mode=OneTime}" />
+
+            <TextBlock
+                x:Name="PolicyGroupsTextBlock"
+                Margin="0,0,0,4"
+                x:Load="{x:Bind ViewModel.HasPolicyGroups, Mode=OneWay}"
+                AutomationProperties.AutomationId="BusinessPolicyGroupsText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{x:Bind ViewModel.PolicyGroupsText, Mode=OneWay}" />
+
+            <TextBlock
+                x:Name="LastPolicyChangeTextBlock"
+                Margin="0,0,0,4"
+                x:Load="{x:Bind ViewModel.HasLastPolicyChange, Mode=OneWay}"
+                AutomationProperties.AutomationId="BusinessLastPolicyChangeText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{x:Bind ViewModel.LastPolicyChangeText, Mode=OneWay}" />
+
+            <coreControls:WinoSettingsCard
+                AutomationProperties.AutomationId="BusinessManagedIntelligenceCard"
+                Command="{x:Bind ViewModel.OpenManagedPageCommand}"
+                CommandParameter="Intelligence"
+                Header="{x:Bind domain:Translator.Business_Managed_Area_Intelligence, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.HasIntelligenceManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="WinoIntelligence" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedIntelligenceText"
+                        Text="{x:Bind ViewModel.IntelligenceManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </coreControls:WinoSettingsCard>
+
+            <coreControls:WinoSettingsCard
+                AutomationProperties.AutomationId="BusinessManagedAppLockCard"
+                Command="{x:Bind ViewModel.OpenManagedPageCommand}"
+                CommandParameter="AppLock"
+                Header="{x:Bind domain:Translator.Business_Policy_AppLock, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.HasAppLockManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="LockClosed" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedAppLockText"
+                        Text="{x:Bind ViewModel.AppLockManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </coreControls:WinoSettingsCard>
+
+            <coreControls:WinoSettingsCard
+                AutomationProperties.AutomationId="BusinessManagedPrivacyCard"
+                Command="{x:Bind ViewModel.OpenManagedPageCommand}"
+                CommandParameter="Privacy"
+                Header="{x:Bind domain:Translator.Business_Managed_Area_Privacy, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.HasPrivacyManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Shield" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedPrivacyText"
+                        Text="{x:Bind ViewModel.PrivacyManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </coreControls:WinoSettingsCard>
+
+            <coreControls:WinoSettingsCard
+                AutomationProperties.AutomationId="BusinessManagedNotificationsCard"
+                Command="{x:Bind ViewModel.OpenManagedPageCommand}"
+                CommandParameter="Notifications"
+                Header="{x:Bind domain:Translator.Business_Managed_Area_Notifications, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.HasNotificationsManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Alert" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedNotificationsText"
+                        Text="{x:Bind ViewModel.NotificationsManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </coreControls:WinoSettingsCard>
+
+            <coreControls:WinoSettingsCard
+                AutomationProperties.AutomationId="BusinessManagedAccountsCard"
+                Command="{x:Bind ViewModel.OpenManagedPageCommand}"
+                CommandParameter="Accounts"
+                Header="{x:Bind domain:Translator.Business_Managed_Area_Accounts, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.HasAccountsManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Mail" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedAccountsText"
+                        Text="{x:Bind ViewModel.AccountsManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </coreControls:WinoSettingsCard>
+
+            <coreControls:WinoSettingsCard
+                AutomationProperties.AutomationId="BusinessManagedBackupCard"
+                Command="{x:Bind ViewModel.OpenManagedPageCommand}"
+                CommandParameter="Backup"
+                Header="{x:Bind domain:Translator.Business_Policy_Backup, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.HasBackupManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Cloud" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedBackupText"
+                        Text="{x:Bind ViewModel.BackupManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </coreControls:WinoSettingsCard>
+
+            <coreControls:WinoSettingsCard
+                AutomationProperties.AutomationId="BusinessManagedSignatureCard"
+                Command="{x:Bind ViewModel.OpenManagedPageCommand}"
+                CommandParameter="Signature"
+                Header="{x:Bind domain:Translator.Business_CompanySignatureHeader, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.HasSignatureManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Signature" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedSignatureText"
+                        Text="{x:Bind ViewModel.SignatureManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </coreControls:WinoSettingsCard>
+
+            <coreControls:WinoSettingsCard
+                AutomationProperties.AutomationId="BusinessManagedMessageListCard"
+                Command="{x:Bind ViewModel.OpenManagedPageCommand}"
+                CommandParameter="MessageList"
+                Header="{x:Bind domain:Translator.Business_Managed_Area_MessageList, Mode=OneTime}"
+                IsClickEnabled="True"
+                Visibility="{x:Bind ViewModel.HasMessageListManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Inbox" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedMessageListText"
+                        Text="{x:Bind ViewModel.MessageListManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </coreControls:WinoSettingsCard>
+
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="BusinessManagedOutgoingCard"
+                Header="{x:Bind domain:Translator.Business_Managed_Area_Outgoing, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasOutgoingManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Send" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedOutgoingText"
+                        Text="{x:Bind ViewModel.OutgoingManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </controls:SettingsCard>
+
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="BusinessFooterCard"
+                Header="{x:Bind domain:Translator.Business_Footer_Header, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasFooter, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Mail" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessFooterText"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind ViewModel.FooterText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </controls:SettingsCard>
+
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="BusinessManagedIncomingCard"
+                Header="{x:Bind domain:Translator.Business_Managed_Area_Incoming, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasIncomingManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Inbox" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedIncomingText"
+                        Text="{x:Bind ViewModel.IncomingManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </controls:SettingsCard>
+
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="BusinessManagedDirectoryCard"
+                Header="{x:Bind domain:Translator.Business_Policy_Directory, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasDirectoryManaged, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="PeopleTeam" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.AutomationId="BusinessManagedDirectoryText"
+                        Text="{x:Bind ViewModel.DirectoryManagedText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </controls:SettingsCard.Description>
+            </controls:SettingsCard>
+
+            <TextBlock
+                AutomationProperties.AutomationId="BusinessNothingManagedText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{x:Bind ViewModel.NothingManagedText, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasNothingManaged, Mode=OneWay}" />
+
+            <TextBlock
+                Margin="0,12,0,4"
+                Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+                Text="{x:Bind domain:Translator.Business_Section_Device, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasDeviceCompliance, Mode=OneWay}" />
+
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="BusinessDeviceCard"
+                Header="{x:Bind ViewModel.DeviceStatusText, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.HasDeviceCompliance, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Desktop" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Description>
+                    <StackPanel Spacing="4">
+                        <TextBlock
+                            AutomationProperties.AutomationId="BusinessDeviceSummaryText"
+                            Text="{x:Bind ViewModel.DeviceSummaryText, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            AutomationProperties.AutomationId="BusinessDeviceReportedText"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind ViewModel.DeviceReportedText, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </controls:SettingsCard.Description>
+            </controls:SettingsCard>
+
+            <InfoBar
+                AutomationProperties.AutomationId="BusinessDeviceAttentionBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsDeviceAttention, Mode=OneWay}"
+                Message="{x:Bind ViewModel.DeviceStatusText, Mode=OneWay}"
+                Severity="Warning" />
+
+            <TextBlock
+                Margin="0,12,0,4"
+                Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+                Text="{x:Bind domain:Translator.Business_CompanySignatureHeader, Mode=OneTime}" />
+
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="BusinessCompanySignatureCard"
+                Description="{x:Bind domain:Translator.Business_CompanySignatureDescription, Mode=OneTime}"
+                Header="{x:Bind domain:Translator.Business_CompanySignatureName, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasCompanySignature, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Signature" />
+                </controls:SettingsCard.HeaderIcon>
+                <Button
+                    AutomationProperties.AutomationId="BusinessApplySignatureButton"
+                    Command="{x:Bind ViewModel.ApplyCompanySignatureCommand}"
+                    Content="{x:Bind domain:Translator.Business_UseCompanySignature, Mode=OneTime}" />
+            </controls:SettingsCard>
+
+            <TextBlock
+                AutomationProperties.AutomationId="BusinessSignatureGroupText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{x:Bind ViewModel.SignatureGroupText, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.HasSignatureGroup, Mode=OneWay}" />
+
+            <TextBlock
+                AutomationProperties.AutomationId="BusinessNoSignatureText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{x:Bind domain:Translator.Business_CompanySignatureNone, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.HasNoCompanySignature, Mode=OneWay}" />
+
+            <TextBlock
+                Margin="0,12,0,0"
+                AutomationProperties.AutomationId="BusinessAdminVisibilityText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource CaptionTextBlockStyle}"
+                Text="{x:Bind ViewModel.AdminVisibilityText, Mode=OneWay}"
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel
+            Margin="0,8,0,0"
+            Orientation="Horizontal"
+            Spacing="12"
+            Visibility="{x:Bind ViewModel.IsSignedIn, Mode=OneWay}">
+            <Button
+                AutomationProperties.AutomationId="BusinessRefreshButton"
+                Command="{x:Bind ViewModel.RefreshCommand}"
+                Content="{x:Bind domain:Translator.Business_Refresh, Mode=OneTime}" />
+            <TextBlock
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="BusinessLastCheckedText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource CaptionTextBlockStyle}"
+                Text="{x:Bind ViewModel.LastCheckedText, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.HasLastChecked, Mode=OneWay}" />
+        </StackPanel>
+    </StackPanel>
+</viewsAbstract:BusinessPageAbstract>

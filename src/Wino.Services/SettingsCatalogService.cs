@@ -2,18 +2,42 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CommunityToolkit.Mvvm.Messaging;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Settings;
 
 namespace Wino.Services;
 
-public sealed class SettingsCatalogService(IPlatformCapabilities capabilities, IWinoAccountIntelligenceSnapshotService entitlement) : ISettingsCatalog
+public sealed class SettingsCatalogService : ISettingsCatalog, IRecipient<OrganizationStateChangedMessage>
 {
-    public IPlatformCapabilities Capabilities { get; } = capabilities;
+    private readonly IWinoAccountIntelligenceSnapshotService _entitlement;
+    private readonly IOrganizationPolicyProvider _organization;
 
-    public bool CanAccessIntelligence => entitlement.CurrentEntitlement.CanAccessSurfaces;
+    public SettingsCatalogService(
+        IPlatformCapabilities capabilities,
+        IWinoAccountIntelligenceSnapshotService entitlement,
+        IOrganizationPolicyProvider organization,
+        IMessenger messenger)
+    {
+        Capabilities = capabilities;
+        _entitlement = entitlement;
+        _organization = organization;
+
+        if (capabilities.OrganizationSettings)
+            messenger.Register<OrganizationStateChangedMessage>(this);
+    }
+
+    public IPlatformCapabilities Capabilities { get; }
+
+    public event EventHandler? Changed;
+
+    public bool CanAccessIntelligence => _entitlement.CurrentEntitlement.CanAccessSurfaces;
+
+    // "Team and Business" on heads without the Business page, so a cached plan name never shows there.
+    private string BusinessTitle => Capabilities.OrganizationSettings ? _organization.Current.SettingsTitle : Translator.Business_SettingsTitle;
 
     public bool IsVisible(WinoPage page)
         => page is not (WinoPage.SettingOptionsPage or WinoPage.SettingsPage)
@@ -33,7 +57,7 @@ public sealed class SettingsCatalogService(IPlatformCapabilities capabilities, I
     public List<SettingsCatalogSection> GetSections()
     {
         var sections = new List<SettingsCatalogSection> { new(null, []) };
-        foreach (var item in SettingsNavigationInfoProvider.GetNavigationItems())
+        foreach (var item in SettingsNavigationInfoProvider.GetNavigationItems(businessTitle: BusinessTitle))
         {
             if (item.IsSeparator)
             {
@@ -47,10 +71,17 @@ public sealed class SettingsCatalogService(IPlatformCapabilities capabilities, I
     }
 
     public List<SettingsCatalogEntry> Search(string query)
-        => SettingsNavigationInfoProvider.Search(query ?? string.Empty)
+        => SettingsNavigationInfoProvider.Search(query ?? string.Empty, string.Empty, Array.Empty<SettingsNavigationItemInfo>(), BusinessTitle)
             .Where(item => item.PageType is { } page && IsVisible(page))
             .Select(item => Entry(item, item.PageType ?? SettingsCatalog.DefaultPage))
             .ToList();
+
+    public string Title(WinoPage page)
+        => page == WinoPage.BusinessPage
+            ? SettingsNavigationInfoProvider.GetPageTitle(page, BusinessTitle)
+            : SettingsCatalog.Title(page);
+
+    public void Receive(OrganizationStateChangedMessage message) => Changed?.Invoke(this, EventArgs.Empty);
 
     public string RootDescription(WinoPage rootPage)
     {
@@ -82,6 +113,7 @@ public sealed class SettingsCatalogService(IPlatformCapabilities capabilities, I
     private string? PlatformDescription(WinoPage page) => page switch
     {
         WinoPage.AppPreferencesPage when !Capabilities.StartupIntegration && !Capabilities.Tray => Translator.SettingsLanguage_Description,
+        WinoPage.AppLockPage when !Capabilities.AppLockSystemUnlock => Translator.Linux_AppLock_Description,
         _ => null
     };
 }

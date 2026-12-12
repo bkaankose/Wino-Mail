@@ -22,6 +22,7 @@ using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.Synchronization;
@@ -550,6 +551,9 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
 
         var result = await HandleDialogPresentationAsync(dialog);
 
+        if (dialog.IsBusinessSignInRequested)
+            return await ShowBusinessSignInDialogAsync();
+
         if (dialog.EmailConfirmationRequiredDetails != null && !string.IsNullOrWhiteSpace(dialog.PendingConfirmationEmailAddress))
         {
             var confirmationDialog = new WinoAccountEmailConfirmationRequiredDialog(
@@ -584,6 +588,18 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.Result;
     }
 
+    public async Task<WinoAccount?> ShowBusinessSignInDialogAsync(bool openAtJoinStep = false)
+    {
+        var dialog = new BusinessSignInDialog(WinoApplication.Current.Services.GetRequiredService<BusinessSignInViewModel>(), openAtJoinStep)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.ViewModel.SignedInAccount;
+    }
+
     public async Task<bool> ShowWinoAccountExportDialogAsync()
     {
         var dialog = new WinoAccountSyncExportDialog
@@ -606,11 +622,35 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.Result;
     }
 
-    public async Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
+    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
+        => ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS);
+
+    public async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
+    {
+        var dialog = new AccountLimitDialog
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        return await HandleDialogPresentationAsync(dialog) switch
+        {
+            ContentDialogResult.Primary => WinoAddOnProductType.PLUS,
+            ContentDialogResult.Secondary => WinoAddOnProductType.PRO,
+            _ => null
+        };
+    }
+
+    public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {
         var isWinoAccountAvailable = await _winoAccountProfileService.HasSignedInAccountAsync();
+        var productName = productType switch
+        {
+            WinoAddOnProductType.PRO => Translator.WinoAddOn_PRO_Name,
+            WinoAddOnProductType.PLUS_UPGRADE => Translator.WinoAddOn_PLUS_UPGRADE_Name,
+            _ => Translator.WinoAddOn_PLUS_Name
+        };
 
-        var dialog = new UnlimitedAccountsPurchaseChannelDialog(isWinoAccountAvailable)
+        var dialog = new UnlimitedAccountsPurchaseChannelDialog(isWinoAccountAvailable, productName)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
@@ -620,14 +660,27 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.Result;
     }
 
-    public async Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName)
+    public Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName)
+        => ShowOpenLinkConfirmationAsync(linkText, originalUri, cleanedUri, removedParameterCount, browserName, null);
+
+    public async Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName, string? warning)
     {
-        var dialog = new OpenLinkConfirmationDialog(linkText, originalUri, cleanedUri, removedParameterCount, browserName)
+        var dialog = new OpenLinkConfirmationDialog(linkText, originalUri, cleanedUri, removedParameterCount, browserName, warning)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
 
         return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
+    }
+
+    public async Task<ReportToOrganizationChoice?> ShowReportToOrganizationDialogAsync(ReportToOrganizationDialogModel model)
+    {
+        var dialog = new ReportToOrganizationDialog(model)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary ? dialog.Choice : null;
     }
 
     public async Task<ActionCardOpenConfirmation> ShowActionCardOpenConfirmationAsync(string actionName, string senderName, Uri address)

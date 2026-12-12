@@ -57,6 +57,7 @@ public partial class MailService : BaseDatabaseService, IMailService
     private readonly IMailIntelligenceStore _localIntelligenceStore;
     private readonly IRecipientHistoryService _recipientHistoryService;
     private readonly IMailAttachmentIndexService _attachmentIndex;
+    private readonly ILocalAiAvailability _localAiAvailability;
 
     private readonly ILogger _logger = Log.ForContext<MailService>();
 
@@ -77,8 +78,10 @@ public partial class MailService : BaseDatabaseService, IMailService
                        IMailSnoozeService mailSnoozeService = null,
                        IScheduledSendService scheduledSends = null,
                        IMailFollowUpService followUps = null,
-                       IMailAttachmentIndexService attachmentIndex = null) : base(databaseService, messenger)
+                       IMailAttachmentIndexService attachmentIndex = null,
+                       ILocalAiAvailability localAiAvailability = null) : base(databaseService, messenger)
     {
+        _localAiAvailability = localAiAvailability;
         _attachmentIndex = attachmentIndex;
         _followUps = followUps;
         _scheduledSends = scheduledSends;
@@ -194,6 +197,26 @@ public partial class MailService : BaseDatabaseService, IMailService
         => Connection.QueryAsync<MailCopy>(
             "SELECT Id, UniqueId, FolderId, ImapUid, ImapUidValidity, IsRead, IsFlagged, IsDraft, DraftId FROM MailCopy WHERE FolderId = ?",
             folderId);
+
+    public async Task<(bool HasOtherMail, bool HasEnoughMail)> GetSenderHistoryAsync(Guid accountId, string address, Guid excludeUniqueId, string? excludeMailId, string? excludeMessageId, int minimumMailCount)
+    {
+        if (string.IsNullOrWhiteSpace(address))
+            return (false, false);
+
+        var mailId = string.IsNullOrWhiteSpace(excludeMailId) ? string.Empty : excludeMailId;
+        var messageId = string.IsNullOrWhiteSpace(excludeMessageId) ? string.Empty : excludeMessageId.Trim();
+        var otherMail = await Connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM (SELECT 1 FROM MailCopy m JOIN MailItemFolder f ON f.Id = m.FolderId " +
+            "WHERE m.FromAddress = ? COLLATE NOCASE AND f.MailAccountId = ? AND m.UniqueId <> ? AND m.IsDraft = 0 " +
+            "AND (? = '' OR m.Id IS NULL OR m.Id <> ?) AND (? = '' OR m.MessageId IS NULL OR m.MessageId <> ?) LIMIT 1)",
+            address.Trim(), accountId, excludeUniqueId, mailId, mailId, messageId, messageId).ConfigureAwait(false);
+
+        var mailCount = await Connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM (SELECT 1 FROM MailCopy m JOIN MailItemFolder f ON f.Id = m.FolderId WHERE f.MailAccountId = ? LIMIT ?)",
+            accountId, Math.Max(1, minimumMailCount)).ConfigureAwait(false);
+
+        return (otherMail > 0, mailCount >= minimumMailCount);
+    }
 
     public async Task<bool> HasAccountAnyDraftAsync(Guid accountId)
     {
@@ -1336,14 +1359,28 @@ public partial class MailService : BaseDatabaseService, IMailService
         CancellationToken cancellationToken = default)
     {
         if (mailCopies is null || mailCopies.Count == 0 ||
-            _localIntelligenceStore is null || _winoAccountProfileService is null ||
+            _localIntelligenceStore is null ||
             !_localIntelligenceStore.DatabaseExists)
         {
             return;
         }
 
-        if (!await _winoAccountProfileService.HasActiveAccountAsync().ConfigureAwait(false))
+        // Rows only the on-device model wrote count while the AI Features are available, so turning them off or losing
+        // Pro hides those chips without deleting anything.
+        var includeLocalOnly = _localAiAvailability is not null &&
+            await _localAiAvailability.GetStateAsync(cancellationToken).ConfigureAwait(false) == LocalAiState.Available;
+        var hasWinoAccount = _winoAccountProfileService is not null &&
+            await _winoAccountProfileService.HasActiveAccountAsync().ConfigureAwait(false);
+        if (!includeLocalOnly && !hasWinoAccount)
+        {
+            foreach (var mail in mailCopies)
+            {
+                if (mail is not null)
+                    mail.IntelligenceMetadata = null;
+            }
+
             return;
+        }
 
         foreach (var accountGroup in mailCopies
                      .Where(static mail => mail?.AssignedAccount is not null)
@@ -1369,7 +1406,7 @@ public partial class MailService : BaseDatabaseService, IMailService
 
             foreach (var (remoteId, matchingMails) in mailsByRemoteId)
             {
-                var metadata = CreateIntelligenceMetadata(remoteId, classificationByRemoteId, enrichmentByRemoteId);
+                var metadata = CreateIntelligenceMetadata(remoteId, classificationByRemoteId, enrichmentByRemoteId, includeLocalOnly);
                 foreach (var mail in matchingMails)
                     mail.IntelligenceMetadata = metadata;
             }
@@ -1379,9 +1416,11 @@ public partial class MailService : BaseDatabaseService, IMailService
     internal static MailIntelligenceMetadata CreateIntelligenceMetadata(
         string remoteMessageId,
         IReadOnlyDictionary<string, ClassificationArtifact> classificationArtifacts,
-        IReadOnlyDictionary<string, EnrichmentArtifact> enrichmentArtifacts)
+        IReadOnlyDictionary<string, EnrichmentArtifact> enrichmentArtifacts,
+        bool includeLocalOnly = true)
     {
-        if (!classificationArtifacts.TryGetValue(remoteMessageId, out var classification))
+        if (!classificationArtifacts.TryGetValue(remoteMessageId, out var classification) ||
+            (classification.IsLocalOnly && !includeLocalOnly))
         {
             return null;
         }

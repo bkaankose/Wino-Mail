@@ -22,6 +22,7 @@ public sealed class SettingsLifecycleHook(IServiceProvider services) : IApplicat
         SettingsDebug.Register(services);
         Onboarding.OnboardingDiagnostics.Register(services);
         WinoIntelligenceDebug.Register(services);
+        BusinessDebug.Register(services);
 #endif
         return Task.CompletedTask;
     }

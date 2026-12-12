@@ -14,7 +14,8 @@ internal sealed record WinoAccountLoginOutcome(
     WinoAccount? Account,
     string? PendingConfirmationEmail = null,
     EmailConfirmationRequiredDetailsDto? ConfirmationDetails = null,
-    string? PasswordResetEmail = null);
+    string? PasswordResetEmail = null,
+    bool IsBusinessSignInRequested = false);
 
 /// <summary>
 /// Sign in to Wino Account (port of WinoAccountLoginDialog): email, then password, and a forgot-password mode that
@@ -77,6 +78,12 @@ internal sealed class WinoAccountLoginSheet : WinoAccountSheet<WinoAccountLoginO
             microsoft.PrimaryActionTriggered += async (_, _) => await SignInExternallyAsync(token => externalSignIn.SignInWithMicrosoftAsync(token));
             buttons.Add(microsoft);
         }
+        // A Wino Business member signs in with a code sent to the work email; that sheet opens after this one closes.
+        var workEmail = OutlinedProviderButton(Translator.WinoAccount_SignInWithWorkEmail, WinoIconGlyph.Briefcase);
+        workEmail.Configuration!.Image = WinoIcons.TemplateImage(WinoIconGlyph.Briefcase, 18, Translator.WinoAccount_SignInWithWorkEmail);
+        workEmail.AccessibilityIdentifier = "WorkEmailSignInButton";
+        workEmail.PrimaryActionTriggered += (_, _) => { if (!IsBusy) Finish(new WinoAccountLoginOutcome(null, IsBusinessSignInRequested: true)); };
+        buttons.Add(workEmail);
         if (buttons.Count > 0)
         {
             _externalRow = WinoLayout.VStack(10, [OrRule(), .. buttons]);

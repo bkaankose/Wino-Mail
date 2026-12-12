@@ -50,6 +50,7 @@ internal static class MailRowMapper
                 ? content.SnoozeText
                 : leaves.FirstOrDefault(static leaf => leaf.IsSendScheduled)?.ScheduledSendIndicatorText ?? string.Empty,
             IsIgnored = leaves.Any(static leaf => leaf.IsIgnoredThread),
+            SenderWarningText = content.HasSenderWarning ? content.SenderWarningText : string.Empty,
             AccountColorHex = showAccountColor ? content.AccountColorHex : null,
             AccountNickname = content.AccountNickname,
             NicknameNamesFolder = leaves.Length > 0 && leaves[0].VirtualFolderLabel.Length > 0,

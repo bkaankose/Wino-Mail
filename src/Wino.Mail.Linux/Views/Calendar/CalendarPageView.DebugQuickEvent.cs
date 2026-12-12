@@ -7,6 +7,7 @@ namespace Wino.Mail.Linux.Views.Calendar;
 
 /// <summary>
 /// Debug verbs of the quick event: <c>quick yyyy-MM-dd HH:mm HH:mm|allday</c> (the slot path), <c>quick-set name=t|location=t|allday=on|off</c>,
+/// <c>quick-pills</c>, <c>quick-pill index</c> (presses a suggestion pill),
 /// <c>quick-save</c>, <c>quick-more</c>, <c>quick-close</c>, <c>quick-state [png]</c>, <c>quick-readonly on|off</c>, <c>selection</c>,
 /// <c>select-range day HH:mm day HH:mm [hold]</c> (days are indexes of the visible period; drives the press router), <c>select-cancel</c>.
 /// </summary>
@@ -40,6 +41,13 @@ internal sealed partial class CalendarPageView
                 }
             }
             return QuickState();
+        }));
+        Bindings.Own(CalendarDebugActions.AddVerb("quick-pills", _ => _quickEvent is { } popover ? popover.Pills.Describe() + "\n" + QuickState() : "no quick event"));
+        Bindings.Own(CalendarDebugActions.AddVerb("quick-pill", args =>
+        {
+            if (_quickEvent is not { } popover) return "no quick event";
+            if (args.Length < 1 || !int.TryParse(args[0], out var index)) return "usage: quick-pill index";
+            return popover.Pills.Press(index) + "\n" + QuickState();
         }));
         Bindings.Own(CalendarDebugActions.AddVerb("quick-save", _ =>
         {

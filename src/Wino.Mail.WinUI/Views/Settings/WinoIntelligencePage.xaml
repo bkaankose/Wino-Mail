@@ -72,6 +72,12 @@
                     <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.WinoIntelligence_Updating, Mode=OneTime}" />
                 </StackPanel>
                 <InfoBar
+                    AutomationProperties.AutomationId="WinoIntelligenceOrganizationAiInfoBar"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.IsAiDisabledByOrganization, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.OrganizationAiNoticeText, Mode=OneWay}"
+                    Severity="Informational" />
+                <InfoBar
                     AutomationProperties.AutomationId="WinoIntelligencePurchaseStatus"
                     IsClosable="False"
                     IsOpen="{x:Bind ViewModel.HasPurchaseStatus, Mode=OneWay}"
@@ -191,7 +197,8 @@
                                         Command="{x:Bind ViewModel.PurchaseAddOnCommand}"
                                         CommandParameter="{x:Bind ViewModel.AiPackAddOn}"
                                         Content="{x:Bind ViewModel.HeroSubscribeButtonText, Mode=OneWay}"
-                                        Style="{StaticResource AccentButtonStyle}" />
+                                        Style="{StaticResource AccentButtonStyle}"
+                                        Visibility="{x:Bind ViewModel.CanPurchaseAiPack, Mode=OneWay}" />
                                     <HyperlinkButton
                                         AutomationProperties.AutomationId="WinoIntelligenceLearnMoreButton"
                                         Content="{x:Bind domain:Translator.Buttons_LearnMore, Mode=OneTime}"
@@ -208,7 +215,8 @@
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Style="{StaticResource CaptionTextBlockStyle}"
                                     Text="{x:Bind ViewModel.IntelligenceHeroTermsText, Mode=OneWay}"
-                                    TextWrapping="WrapWholeWords" />
+                                    TextWrapping="WrapWholeWords"
+                                    Visibility="{x:Bind ViewModel.CanPurchaseAiPack, Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                     </Border>

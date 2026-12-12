@@ -62,8 +62,8 @@
     <ProjectReference Include="../Wino.Mail.iOS.NotificationService/Wino.Mail.iOS.NotificationService.csproj" IsAppExtension="true" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Serilog.Extensions.Logging" />
-    <!-- Wino.Core.ML uses ONNX Runtime; its iOS xcframework comes from the package's build targets, which do not flow
-         through project references, so the app references the package itself. -->
+    <!-- Wino.AI (Magika) uses the managed ONNX Runtime API; the native iOS xcframework comes from this package's build
+         targets, which do not flow through project references, so the app references the package itself. -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime" />
     <!-- ONNX Runtime's managed library has a __Internal P/Invoke for the onnxruntime-extensions entry point, which its
          xcframework does not define and Wino never calls; the CoreCLR build would force it with -u and fail to link. -->
@@ -85,9 +85,10 @@
   <ItemGroup>
     <None Include="../Wino.Mail.WinUI/Assets/WhatsNew/*.json;../Wino.Mail.WinUI/Assets/WhatsNew/*.png" Link="Assets/WhatsNew/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- The shared model loader (Wino.Core.ML) and WhatsNewService resolve their files beside the assemblies. In the
-       flat iOS bundle the assemblies sit at the .app root, which is AppContext.BaseDirectory; keep Models/ and Assets/
-       there (the Mac WinoBundleModelAssets twin, where the assemblies live in MonoBundle). -->
+  <!-- Wino.AI's bundled models (Models/Magika and Models/Nlu, copied by the package's buildTransitive targets) and WhatsNewService
+       resolve their files beside the assemblies. In the flat iOS bundle the assemblies sit at the .app root, which is
+       AppContext.BaseDirectory; keep Models/ and Assets/ there (the Mac WinoBundleModelAssets twin, where the
+       assemblies live in MonoBundle). -->
   <Target Name="WinoBundleModelAssets" BeforeTargets="_ComputePublishLocation">
     <ItemGroup>
       <ResolvedFileToPublish Update="@(ResolvedFileToPublish)"

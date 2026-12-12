@@ -17,6 +17,9 @@ internal sealed class BackupRestorePage(BackupRestorePageViewModel viewModel, Wi
     protected override void BuildPage()
     {
         var vm = ViewModel;
+        var blocked = Page.AddBanner();
+        Settings.Bind(vm, nameof(vm.CloudBackupBlockedText), static s => s.CloudBackupBlockedText, text => blocked.SetTitle(text ?? string.Empty));
+        Settings.Bind(vm, nameof(vm.IsCloudBackupBlocked), static s => s.IsCloudBackupBlocked, blocked.SetRevealed);
 
         var backup = Page.AddGroup(Translator.SettingsBackupRestore_BackupHeader, Translator.SettingsBackupRestore_BackupDescription);
         backup.AddRange(

@@ -672,30 +672,56 @@ public sealed partial class WinoIntelligenceHeader : Control
         return true;
     }
 
-    /// <summary>Marks the matching feature request as failed.</summary>
+    /// <summary>
+    /// Marks the matching feature request as failed and closes its panel, which has nothing to show; the host reports
+    /// the error itself.
+    /// </summary>
     /// <returns><see langword="true"/> when <paramref name="requestId"/> matches an active request.</returns>
     public bool FailRequest(Guid requestId)
     {
+        WinoIntelligenceFeature feature;
+        FrameworkElement? panel;
+        Button? returnFocus;
         if (_summaryRequestId == requestId)
         {
             _summaryRequestId = null;
             SummaryState = WinoIntelligenceFeatureState.Idle;
+            (feature, panel, returnFocus) = (WinoIntelligenceFeature.Summary, _summaryPanel, _summaryParts?.MainButton);
         }
         else if (_repliesRequestId == requestId)
         {
             _repliesRequestId = null;
             SuggestedRepliesState = WinoIntelligenceFeatureState.Idle;
+            (feature, panel, returnFocus) = (WinoIntelligenceFeature.SuggestedReplies, _repliesPanel, _repliesParts?.MainButton);
         }
         else if (_similarRequestId == requestId)
         {
             _similarRequestId = null;
             SimilarMailState = WinoIntelligenceFeatureState.Idle;
+            (feature, panel, returnFocus) = (WinoIntelligenceFeature.FindSimilarMail, _similarPanel, _similarParts?.MainButton);
         }
         else return false;
 
+        // Focus goes back to the chip only when it was inside the closing panel; the user may have moved on meanwhile.
+        var hadFocus = IsFocusWithin(panel);
+        if (_openPanel == feature) _openPanel = null;
         SyncFeatureVisuals();
+        if (hadFocus) DispatcherQueue.TryEnqueue(() => returnFocus?.Focus(FocusState.Programmatic));
         Announce(UnavailableSubtitleText);
         return true;
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(DependencyObject))]
+    private bool IsFocusWithin(FrameworkElement? element)
+    {
+        if (element is null || XamlRoot is null) return false;
+
+        for (var current = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, element)) return true;
+        }
+
+        return false;
     }
 
     /// <summary>Clears correlated requests, results, open panels, and expansion state.</summary>

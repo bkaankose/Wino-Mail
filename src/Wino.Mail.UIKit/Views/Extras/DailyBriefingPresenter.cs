@@ -124,7 +124,11 @@ public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisp
     }
 
     public void Receive(DailyBriefingStateChanged message) => _ = RefreshStateAsync();
-    public void Receive(IntelligenceMetadataChanged message) => _ = RefreshStateAsync();
+    public void Receive(IntelligenceMetadataChanged message)
+    {
+        if (!message.IsLocalOnly)
+            _ = RefreshStateAsync();
+    }
     public void Receive(WinoIntelligenceAccessChanged message) => _ = RefreshStateAsync();
     public void Receive(WinoAccountProfileUpdatedMessage message) => _ = RefreshStateAsync();
     public void Receive(WinoAccountProfileDeletedMessage message) => _ = RefreshStateAsync();

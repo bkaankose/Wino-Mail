@@ -39,6 +39,9 @@ public sealed record WinoMailRowModel
     /// <summary>The conversation is ignored: its replies are archived and marked as read.</summary>
     public bool IsIgnored { get; init; }
 
+    /// <summary>Why the organization warns about the sender ("Flagged by your organization"); empty hides the warning glyph.</summary>
+    public string SenderWarningText { get; init; } = string.Empty;
+
     /// <summary>Null outside a merged view.</summary>
     public string? AccountColorHex { get; init; }
     public string? AccountNickname { get; init; }

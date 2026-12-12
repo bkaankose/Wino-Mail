@@ -48,7 +48,12 @@ public sealed partial class SignatureManagementPageViewController(SignatureManag
         Add(subtitleHost);
 
         var enabled = Bind.Switch(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v, Translator.SettingsSignature_Title);
-        Add(Card(Translator.SettingsSignature_Title, Translator.SettingsSignature_EnableDescription, WinoIconGlyph.Signature, enabled));
+        var managed = InfoBar(Wino.Mail.Controls.AppKit.Common.WinoInfoBarSeverity.Informational, null, string.Empty);
+        managed.IsClosable = false;
+        Bind.Bind(vm, nameof(vm.SignatureManagedText), static s => s.SignatureManagedText, text => managed.Message = text);
+        Add(Bind.Visible(managed, vm, nameof(vm.IsSignatureManaged), static s => s.IsSignatureManaged));
+        Add(Bind.Enabled(Card(Translator.SettingsSignature_Title, Translator.SettingsSignature_EnableDescription, WinoIconGlyph.Signature, enabled),
+            vm, nameof(vm.CanToggleSignature), static s => s.CanToggleSignature));
 
         // Windows binds both defaults to the full list, including the "None" entry, and disables them while signatures are off.
         var forNew = Bind.PopUp(vm, s => s.Signatures, signature => signature.Name ?? string.Empty,
@@ -62,7 +67,8 @@ public sealed partial class SignatureManagementPageViewController(SignatureManag
 
         var newCard = Card(Translator.SettingsSignature_ForNewMessages_Title, Translator.SettingsSignature_ForNewMessages_Description, WinoIconGlyph.NewMail, forNew);
         var followingCard = Card(Translator.SettingsSignature_ForFollowingMessages_Title, Translator.SettingsSignature_ForFollowingMessages_Description, WinoIconGlyph.Reply, forFollowing);
-        Bind.Bind(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, on => { newCard.IsEnabled = on; followingCard.IsEnabled = on; });
+        // The organization's company signature is the default while it manages signatures (CanChangeSignatureDefaults).
+        Bind.Bind(vm, nameof(vm.CanChangeSignatureDefaults), s => s.CanChangeSignatureDefaults, on => { newCard.IsEnabled = on; followingCard.IsEnabled = on; });
         AddGroup(Translator.SettingsSignature_SignatureDefaults, newCard, followingCard);
 
         // Section header with the accent Add button on its trailing edge.

@@ -79,6 +79,9 @@ public interface IPlatformCapabilities
     /// <summary>The platform has secure storage and a lock prompt, so the app lock can be turned on (the App lock settings page).</summary>
     bool AppLock { get; }
 
+    /// <summary>The app lock can unlock with the operating system's own sign-in (Windows Hello), not only the app's PIN.</summary>
+    bool AppLockSystemUnlock => false;
+
     /// <summary>The To Do page shows the Flagged mail view. A head turns it on once it renders that view.</summary>
     bool FlaggedMailTaskView => false;
 
@@ -97,6 +100,13 @@ public interface IPlatformCapabilities
     /// <summary>The head has the Shared mailboxes page of an account's mail settings. A head turns it on once it has the page.</summary>
     bool SharedMailboxSettings => false;
 
+    /// <summary>
+    /// The head shows the Business settings page and applies the policies of the user's Wino Business organization
+    /// (app lock, remote content and the company signature). Heads without it still get the entitlements and the AI
+    /// switch, which the API enforces.
+    /// </summary>
+    bool OrganizationSettings => false;
+
     /// <summary>The head shows virtual folders in the folder list and has their Settings pages. A head turns it on once it has them.</summary>
     bool VirtualFolders => false;
 
@@ -111,4 +121,10 @@ public interface IPlatformCapabilities
     /// and the index results and operators in the search box. There is no setting.
     /// </summary>
     bool LocalSearch => false;
+
+    /// <summary>
+    /// The device can run Wino's local AI models and Magika (ONNX Runtime on the CPU): Windows, macOS on Apple silicon,
+    /// Linux and iOS; never Android. Heads with a Settings > General page show the AI Features switch there.
+    /// </summary>
+    bool LocalAi => false;
 }

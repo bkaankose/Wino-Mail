@@ -23,38 +23,48 @@ internal sealed class PrivacySecurityPage(PrivacySecurityPageViewModel viewModel
 
         AddGroup(null, Hero());
 
+        ManagedNote(nameof(vm.IsRemoteContentManaged), static s => s.IsRemoteContentManaged, nameof(vm.RemoteContentManagedText), static s => s.RemoteContentManagedText);
         Page.AddGroup(Translator.PrivacySecurity_RemoteContentHeader, null,
-            ModePicker(),
+            Settings.Enabled(ModePicker(), vm, nameof(vm.CanChangeRemoteContent), static s => s.CanChangeRemoteContent),
             WinoSettingsRows.Custom(WinoSettingsRows.Caption(Translator.PrivacySecurity_JunkInfo)));
 
         var rules = WinoSettingsRows.Expander(Translator.PrivacySecurity_SenderRules_Title, Translator.PrivacySecurity_SenderRules_Description, WinoIconGlyph.People, false,
-            Settings.Switch(p, Translator.PrivacySecurity_Contacts_Title, Translator.PrivacySecurity_Contacts_Description, WinoIconGlyph.None,
+            Managed(Settings.Switch(p, Translator.PrivacySecurity_Contacts_Title, Translator.PrivacySecurity_Contacts_Description, WinoIconGlyph.None,
                 nameof(p.LoadRemoteContentFromContacts), static s => s.LoadRemoteContentFromContacts, static (s, v) => s.LoadRemoteContentFromContacts = v),
-            Settings.Switch(p, Translator.PrivacySecurity_Recipients_Title, Translator.PrivacySecurity_Recipients_Description, WinoIconGlyph.None,
-                nameof(p.LoadRemoteContentFromRecipients), static s => s.LoadRemoteContentFromRecipients, static (s, v) => s.LoadRemoteContentFromRecipients = v));
+                nameof(vm.CanChangeRemoteContent), static s => s.CanChangeRemoteContent),
+            Managed(Settings.Switch(p, Translator.PrivacySecurity_Recipients_Title, Translator.PrivacySecurity_Recipients_Description, WinoIconGlyph.None,
+                nameof(p.LoadRemoteContentFromRecipients), static s => s.LoadRemoteContentFromRecipients, static (s, v) => s.LoadRemoteContentFromRecipients = v),
+                nameof(vm.CanChangeRemoteContent), static s => s.CanChangeRemoteContent));
         WinoSettingsRows.Suffix(rules, Settings.LabelSuffix(vm, nameof(vm.RuleCountText), static s => s.RuleCountText));
         WinoSettingsRows.Suffix(rules, Settings.Button(Translator.PrivacySecurity_SenderRules_Manage, vm.OpenSenderRulesCommand));
         Page.AddGroup(Translator.PrivacySecurity_ExceptionsHeader, null, rules);
 
+        ManagedNote(nameof(vm.IsSecurityBaselineManaged), static s => s.IsSecurityBaselineManaged, nameof(vm.SecurityBaselineManagedText), static s => s.SecurityBaselineManagedText);
         Page.AddGroup(Translator.PrivacySecurity_LinksHeader, null,
-            Settings.Switch(p, Translator.PrivacySecurity_StripLinks_Title, Translator.PrivacySecurity_StripLinks_Description, WinoIconGlyph.LinkDismiss,
+            Managed(Settings.Switch(p, Translator.PrivacySecurity_StripLinks_Title, Translator.PrivacySecurity_StripLinks_Description, WinoIconGlyph.LinkDismiss,
                 nameof(p.StripLinkTrackingParameters), static s => s.StripLinkTrackingParameters, static (s, v) => s.StripLinkTrackingParameters = v),
-            Settings.Switch(p, Translator.PrivacySecurity_ConfirmLinks_Title, Translator.PrivacySecurity_ConfirmLinks_Description, WinoIconGlyph.Link,
+                nameof(vm.CanChangeStripLinks), static s => s.CanChangeStripLinks),
+            Managed(Settings.Switch(p, Translator.PrivacySecurity_ConfirmLinks_Title, Translator.PrivacySecurity_ConfirmLinks_Description, WinoIconGlyph.Link,
                 nameof(p.ConfirmBeforeOpeningLinks), static s => s.ConfirmBeforeOpeningLinks, static (s, v) => s.ConfirmBeforeOpeningLinks = v),
+                nameof(vm.CanChangeConfirmLinks), static s => s.CanChangeConfirmLinks),
             vm.IsLinkBrowserSupported ? LinkBrowser(vm) : null);
 
+        ManagedNote(nameof(vm.IsReadReceiptManaged), static s => s.IsReadReceiptManaged, nameof(vm.ReadReceiptManagedText), static s => s.ReadReceiptManagedText);
         Page.AddGroup(Translator.PrivacySecurity_SendersHeader, null,
-            Settings.Switch(p, Translator.PrivacySecurity_ShowSenderAddress_Title, Translator.PrivacySecurity_ShowSenderAddress_Description, WinoIconGlyph.Person,
+            Managed(Settings.Switch(p, Translator.PrivacySecurity_ShowSenderAddress_Title, Translator.PrivacySecurity_ShowSenderAddress_Description, WinoIconGlyph.Person,
                 nameof(p.AlwaysShowSenderAddress), static s => s.AlwaysShowSenderAddress, static (s, v) => s.AlwaysShowSenderAddress = v),
-            ReadReceiptsRow(vm));
+                nameof(vm.CanChangeSenderAddress), static s => s.CanChangeSenderAddress),
+            Managed(ReadReceiptsRow(vm), nameof(vm.CanChangeReadReceipts), static s => s.CanChangeReadReceipts));
 
         Page.AddGroup(Translator.PrivacySecurity_AttachmentsHeader, null,
             vm.IsAttachmentSecurityCheckAvailable
-                ? Settings.Switch(p, Translator.PrivacySecurity_PlatformSecurity_Title, Translator.PrivacySecurity_PlatformSecurity_Description, WinoIconGlyph.Shield,
-                    nameof(p.CheckAttachmentsWithPlatformSecurity), static s => s.CheckAttachmentsWithPlatformSecurity, static (s, v) => s.CheckAttachmentsWithPlatformSecurity = v)
+                ? Managed(Settings.Switch(p, Translator.PrivacySecurity_PlatformSecurity_Title, Translator.PrivacySecurity_PlatformSecurity_Description, WinoIconGlyph.Shield,
+                    nameof(p.CheckAttachmentsWithPlatformSecurity), static s => s.CheckAttachmentsWithPlatformSecurity, static (s, v) => s.CheckAttachmentsWithPlatformSecurity = v),
+                    nameof(vm.CanChangeAttachmentSafety), static s => s.CanChangeAttachmentSafety)
                 : null,
-            Settings.Switch(p, Translator.PrivacySecurity_ExecutableWarning_Title, Translator.PrivacySecurity_ExecutableWarning_Description, WinoIconGlyph.Attachment,
-                nameof(p.WarnBeforeOpeningExecutableAttachments), static s => s.WarnBeforeOpeningExecutableAttachments, static (s, v) => s.WarnBeforeOpeningExecutableAttachments = v));
+            Managed(Settings.Switch(p, Translator.PrivacySecurity_ExecutableWarning_Title, Translator.PrivacySecurity_ExecutableWarning_Description, WinoIconGlyph.Attachment,
+                nameof(p.WarnBeforeOpeningExecutableAttachments), static s => s.WarnBeforeOpeningExecutableAttachments, static (s, v) => s.WarnBeforeOpeningExecutableAttachments = v),
+                nameof(vm.CanChangeAttachmentSafety), static s => s.CanChangeAttachmentSafety));
 
         Adw.ActionRow? notifications = null;
         if (vm.IsNotificationsLinkAvailable)
@@ -71,6 +81,9 @@ internal sealed class PrivacySecurityPage(PrivacySecurityPageViewModel viewModel
                 ? Settings.Command(Translator.PrivacySecurity_RelatedIntelligence_Title, Translator.PrivacySecurity_RelatedIntelligence_Description, WinoIconGlyph.Sparkle, vm.OpenWinoIntelligencePrivacyCommand)
                 : null);
     }
+
+    private TWidget Managed<TWidget>(TWidget row, string property, Func<PrivacySecurityPageViewModel, bool> canChange) where TWidget : Gtk.Widget
+        => Settings.Enabled(row, ViewModel, property, canChange);
 
     private Adw.PreferencesRow Hero()
     {

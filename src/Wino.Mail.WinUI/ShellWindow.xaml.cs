@@ -18,6 +18,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Launch;
 using Wino.Core.Domain.Models.Navigation;
@@ -46,6 +47,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     IWinoFrameProvider,
     IRecipient<ApplicationThemeChanged>,
     IRecipient<InfoBarMessageRequested>,
+    IRecipient<InfoBarCloseRequested>,
     IRecipient<TitleBarShellContentUpdated>,
     IRecipient<WinoAccountProfileUpdatedMessage>,
     IRecipient<WinoAccountProfileDeletedMessage>,
@@ -67,6 +69,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     private IMailDialogService MailDialogService { get; } = WinoApplication.Current.Services.GetRequiredService<IMailDialogService>();
     private IWinoAccountProfileService WinoAccountProfileService { get; } = WinoApplication.Current.Services.GetRequiredService<IWinoAccountProfileService>();
     private IWinoAccountIntelligenceSnapshotService EntitlementService { get; } = WinoApplication.Current.Services.GetRequiredService<IWinoAccountIntelligenceSnapshotService>();
+    private IOrganizationShellCoordinator OrganizationShell { get; } = WinoApplication.Current.Services.GetRequiredService<IOrganizationShellCoordinator>();
+    private bool _isOrganizationAppLockPromptShown;
     private ILocalIntelligenceService LocalIntelligenceService { get; } = WinoApplication.Current.Services.GetRequiredService<ILocalIntelligenceService>();
     private IWhatsNewService WhatsNewService { get; } = WinoApplication.Current.Services.GetRequiredService<IWhatsNewService>();
     private IWinoWindowManager WindowManager { get; } = WinoApplication.Current.Services.GetRequiredService<IWinoWindowManager>();
@@ -74,6 +78,10 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     private IAppLockService AppLockService { get; }
 
     private bool _isAppLocked;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _organizationRefreshTimer;
+
+    // A Wino Business organization keeps this window closed until the app lock is set. Decided once, when the window opens.
+    private bool _isAppLockSetupRequired;
     private Action? _pendingUnlockContinuation;
     private TaskCompletionSource? _pendingUnlockCompletion;
     private bool _isDailyBriefingOpenPending;
@@ -111,6 +119,12 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         // A lock session lasts as long as this window. Decided before any shell content can load.
         _isAppLocked = AppLockService.IsLocked;
+        if (!_isAppLocked && OrganizationShell.IsAppLockSetupRequired)
+        {
+            _isAppLocked = true;
+            _isAppLockSetupRequired = true;
+        }
+
         AppLockService.StateChanged += AppLockServiceStateChanged;
 
         MinWidth = 420;
@@ -121,7 +135,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         ApplyTitleBarSearchHost();
         ApplyShellSynchronizationProvider();
 
-        if (_isAppLocked)
+        if (_isAppLockSetupRequired)
+            ShowAppLockSetup();
+        else if (_isAppLocked)
             ShowAppLock();
 
         _ = RefreshDailyBriefingStateAsync();
@@ -130,6 +146,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             _ = ShowRelayIntroductionTipIfPendingAsync();
         AttachRelayFallbackIndicator();
         _ = EntitlementService.RefreshEntitlementAsync();
+        OrganizationShell.StateChanged += OrganizationShellStateChanged;
+        _ = OrganizationShell.StartAsync();
+        StartOrganizationRefreshTimer();
 
         // Handle window closing event for terminate vs background/tray behavior.
         Closed += OnWindowClosed;
@@ -274,6 +293,35 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             lockScreen.AppLockService = AppLockService;
     }
 
+    private void ShowAppLockSetup()
+    {
+        ApplyAppLockChrome();
+        WindowCleanupHelper.ClearNavigationStack(MainShellFrame);
+        MainShellFrame.Navigate(typeof(AppLockRequiredPage), null, new Microsoft.UI.Xaml.Media.Animation.SuppressNavigationTransitionInfo());
+
+        if (MainShellFrame.Content is AppLockRequiredPage setupPage)
+        {
+            var organization = OrganizationShell.Current;
+            setupPage.AppLockService = AppLockService;
+            setupPage.OrganizationName = organization.OrganizationName;
+            setupPage.SupportContact = organization.SupportContactText;
+            setupPage.SignOutAsync = OrganizationShell.SignOutFromAppLockSetupAsync;
+        }
+    }
+
+    /// <summary>Opens the shell once the organization's app lock requirement is met or lifted.</summary>
+    private void TryReleaseAppLockSetup()
+    {
+        if (!_isAppLockSetupRequired || _isPreparedForClose || OrganizationShell.IsAppLockSetupRequired)
+            return;
+
+        _isAppLockSetupRequired = false;
+        if (MainShellFrame.Content is AppLockRequiredPage setupPage)
+            setupPage.IsReleased = true;
+
+        CompleteAppUnlock();
+    }
+
     /// <summary>
     /// While locked, the title bar keeps only the window title and caption buttons: no search, synchronization,
     /// account, briefing or What's New entries, and no subtitle that could name a folder or an account.
@@ -305,6 +353,12 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     private void AppLockServiceStateChanged(object? sender, EventArgs e)
         => DispatcherQueue.TryEnqueue(() =>
         {
+            if (_isAppLockSetupRequired)
+            {
+                TryReleaseAppLockSetup();
+                return;
+            }
+
             if (_isAppLocked && !_isPreparedForClose && !AppLockService.IsLocked)
                 CompleteAppUnlock();
         });
@@ -400,6 +454,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             _ = StartCalendarReminderServerAsync();
         }
 
+        if (ShellInfoBar.IsOpen && IsKeptUntilClosed(_shownInfoBarMessage) && _shownInfoBarMessage is { } kept)
+            CloseInfoBarMessage(kept.CloseKey);
+
         _isBackButtonVisibilityReady = true;
         ApplyTitleBarSearchHost();
         ApplyShellSynchronizationProvider();
@@ -470,6 +527,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         DispatcherQueue.TryEnqueue(() => ShowInfoBarMessage(message));
     }
 
+    public void Receive(InfoBarCloseRequested message)
+    {
+        DispatcherQueue.TryEnqueue(() => CloseInfoBarMessage(message.CloseKey));
+    }
+
     public void Receive(WinoAccountProfileUpdatedMessage message)
     {
         DispatcherQueue.TryEnqueue(() => UpdateWinoAccountState(message.Account));
@@ -499,7 +561,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     }
 
     /// <summary>Freshly imported artifacts can make the briefing unseen again, so the badge is re-evaluated.</summary>
-    public async void Receive(IntelligenceMetadataChanged message) => await RefreshDailyBriefingStateAsync();
+    public async void Receive(IntelligenceMetadataChanged message)
+    {
+        if (!message.IsLocalOnly)
+            await RefreshDailyBriefingStateAsync();
+    }
 
     public async void Receive(WinoIntelligenceAccessChanged message) => await RefreshDailyBriefingStateAsync();
 
@@ -604,6 +670,115 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             return;
 
         WinoApplication.Current.Services.GetService<ISyncCoordinator>()?.RequestRelayRetry(Wino.Core.Domain.Enums.RelayRetryTrigger.Foreground);
+        OrganizationShell.OnForeground();
+    }
+
+    /// <summary>
+    /// Keeps the website's "within 15 minutes" true for a window left in the foreground. The coordinator decides on each
+    /// tick whether a refresh is due.
+    /// </summary>
+    private void StartOrganizationRefreshTimer()
+    {
+        if (!OrganizationShell.IsEnabled)
+            return;
+
+        _organizationRefreshTimer = DispatcherQueue.CreateTimer();
+        _organizationRefreshTimer.Interval = OrganizationShell.RefreshTimerInterval;
+        _organizationRefreshTimer.IsRepeating = true;
+        _organizationRefreshTimer.Tick += OnOrganizationRefreshTimerTick;
+        _organizationRefreshTimer.Start();
+    }
+
+    private void OnOrganizationRefreshTimerTick(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
+        => OrganizationShell.OnRefreshTimerTick();
+
+    private void StopOrganizationRefreshTimer()
+    {
+        if (_organizationRefreshTimer is null)
+            return;
+
+        _organizationRefreshTimer.Stop();
+        _organizationRefreshTimer.Tick -= OnOrganizationRefreshTimerTick;
+        _organizationRefreshTimer = null;
+    }
+
+    private void OrganizationShellStateChanged(object? sender, EventArgs e)
+    {
+        TryReleaseAppLockSetup();
+        _ = PromptThenShowOrganizationNoticesAsync();
+    }
+
+    private Task? _organizationAppLockPromptTask;
+
+    // A notice shown under the app lock prompt would time out unseen, so it waits for the prompt to close.
+    private async Task PromptThenShowOrganizationNoticesAsync()
+    {
+        _organizationAppLockPromptTask = _organizationAppLockPromptTask is { IsCompleted: false } running
+            ? running
+            : PromptForRequiredAppLockAsync();
+
+        await _organizationAppLockPromptTask;
+        await Task.Delay(OrganizationShell.NoticeDelay);
+        DispatcherQueue.TryEnqueue(ShowOrganizationNoticesOnce);
+    }
+
+    private void ShowOrganizationNoticesOnce()
+    {
+        if (_isPreparedForClose)
+            return;
+
+        foreach (var notice in OrganizationShell.TakeDueNotices())
+        {
+            ShowInfoBarMessage(new InfoBarMessageRequested(
+                notice.Type,
+                notice.Title,
+                notice.Message,
+                notice.ActionText,
+                () =>
+                {
+                    if (notice.Target is { } target)
+                        _ = WinoApplication.Current.Services.GetRequiredService<IExternalLauncher>().LaunchUriAsync(target);
+                    else
+                        OpenBusinessSettings();
+                }));
+        }
+    }
+
+    private void OpenBusinessSettings()
+        => NavigationService.Navigate(WinoPage.SettingsPage, new SettingsPageActivationContext(WinoPage.BusinessPage));
+
+    /// <summary>
+    /// A Wino Business organization that requires the app lock asks once per window to set it up. It is not a hard block:
+    /// the App lock page then refuses to turn the lock off.
+    /// </summary>
+    private async Task PromptForRequiredAppLockAsync()
+    {
+        if (_isOrganizationAppLockPromptShown || _isAppLocked || _isPreparedForClose)
+            return;
+
+        if (!OrganizationShell.ShouldPromptForAppLock)
+            return;
+
+        _isOrganizationAppLockPromptShown = true;
+
+        // At startup the organization refresh can finish before this window's content has a XamlRoot, and a dialog
+        // shown then throws and is lost.
+        for (var attempt = 0; attempt < 40 && (Content?.XamlRoot is null || !Visible) && !_isPreparedForClose; attempt++)
+            await Task.Delay(250);
+
+        if (Content?.XamlRoot is null || !Visible || _isPreparedForClose || _isAppLocked || AppLockService.IsEnabled)
+        {
+            _isOrganizationAppLockPromptShown = false;
+            return;
+        }
+
+        var confirmed = await MailDialogService.ShowConfirmationDialogAsync(
+            string.Format(Translator.Business_AppLockRequiredMessage, OrganizationShell.Current.OrganizationName),
+            Translator.Business_AppLockRequiredTitle,
+            Translator.Business_AppLockRequiredButton);
+
+        if (confirmed)
+            NavigationService.Navigate(WinoPage.SettingsPage, new SettingsPageActivationContext(WinoPage.AppLockPage));
     }
 
     private void AttachRelayFallbackIndicator()
@@ -1273,6 +1448,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         Closed -= OnWindowClosed;
         AppWindow.Closing -= OnAppWindowClosing;
+        StopOrganizationRefreshTimer();
         if (RelayHealth is not null)
             RelayHealth.Changed -= RelayHealthChanged;
 
@@ -1302,6 +1478,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         WeakReferenceMessenger.Default.Register<TitleBarShellContentUpdated>(this);
         WeakReferenceMessenger.Default.Register<ApplicationThemeChanged>(this);
         WeakReferenceMessenger.Default.Register<InfoBarMessageRequested>(this);
+        WeakReferenceMessenger.Default.Register<InfoBarCloseRequested>(this);
         WeakReferenceMessenger.Default.Register<WinoAccountProfileUpdatedMessage>(this);
         WeakReferenceMessenger.Default.Register<WinoAccountProfileDeletedMessage>(this);
         WeakReferenceMessenger.Default.Register<DailyBriefingStateChanged>(this);
@@ -1320,6 +1497,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         WeakReferenceMessenger.Default.Unregister<TitleBarShellContentUpdated>(this);
         WeakReferenceMessenger.Default.Unregister<ApplicationThemeChanged>(this);
         WeakReferenceMessenger.Default.Unregister<InfoBarMessageRequested>(this);
+        WeakReferenceMessenger.Default.Unregister<InfoBarCloseRequested>(this);
         WeakReferenceMessenger.Default.Unregister<WinoAccountProfileUpdatedMessage>(this);
         WeakReferenceMessenger.Default.Unregister<WinoAccountProfileDeletedMessage>(this);
         WeakReferenceMessenger.Default.Unregister<DailyBriefingStateChanged>(this);
@@ -1331,12 +1509,38 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         WeakReferenceMessenger.Default.Unregister<WhatsNewOpenRequested>(this);
         WeakReferenceMessenger.Default.Unregister<AccountSynchronizationProgressUpdatedMessage>(this);
         WeakReferenceMessenger.Default.Unregister<LanguageChanged>(this);
+        OrganizationShell.StateChanged -= OrganizationShellStateChanged;
     }
 
     private const int InfoBarDismissSeconds = 5;
     private const int InfoBarWithActionDismissSeconds = 10;
 
     private readonly Queue<InfoBarMessageRequested> _pendingInfoBarMessages = new();
+
+    // Sending closes the composer, which can open the next message by itself; that is not the user's next navigation.
+    private static readonly TimeSpan InfoBarCloseGrace = TimeSpan.FromSeconds(2);
+    private InfoBarMessageRequested? _shownInfoBarMessage;
+    private DateTime _shownInfoBarMessageAt;
+
+    private void CloseInfoBarMessage(string closeKey)
+    {
+        if (string.IsNullOrEmpty(closeKey))
+            return;
+
+        if (_pendingInfoBarMessages.Any(pending => pending.CloseKey == closeKey))
+        {
+            var kept = _pendingInfoBarMessages.Where(pending => pending.CloseKey != closeKey).ToList();
+            _pendingInfoBarMessages.Clear();
+            foreach (var pending in kept)
+                _pendingInfoBarMessages.Enqueue(pending);
+        }
+
+        if (ShellInfoBar.IsOpen && _shownInfoBarMessage?.CloseKey == closeKey && DateTime.UtcNow - _shownInfoBarMessageAt >= InfoBarCloseGrace)
+            ShellInfoBar.IsOpen = false;
+    }
+
+    /// <summary>A message with a close key stays until its owner closes it (next navigation or send) or the user does.</summary>
+    private static bool IsKeptUntilClosed(InfoBarMessageRequested? message) => !string.IsNullOrEmpty(message?.CloseKey);
 
     private void ShellInfoBar_Closed(InfoBar sender, InfoBarClosedEventArgs args)
     {
@@ -1349,16 +1553,33 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         DispatcherQueue.TryEnqueue(() =>
         {
             // Messages can name accounts, folders or senders, so they wait for the unlock.
-            if (ShellInfoBar.IsOpen || _isAppLocked)
+            if (_isAppLocked)
             {
                 _pendingInfoBarMessages.Enqueue(message);
                 return;
             }
 
+            if (ShellInfoBar.IsOpen)
+            {
+                _pendingInfoBarMessages.Enqueue(message);
+
+                // A kept offer must not hold back every later message: it steps aside and comes back after them.
+                if (IsKeptUntilClosed(_shownInfoBarMessage) && _shownInfoBarMessage is { } kept)
+                {
+                    _pendingInfoBarMessages.Enqueue(kept);
+                    ShellInfoBar.IsOpen = false;
+                }
+
+                return;
+            }
+
+            var isKept = IsKeptUntilClosed(message);
+            ShellInfoBar.IsClosable = isKept;
+
             if (string.IsNullOrEmpty(message.ActionButtonTitle) || message.Action == null)
             {
                 ShellInfoBar.ActionButton = null;
-                ShellInfoBar.DismissInterval = InfoBarDismissSeconds;
+                ShellInfoBar.DismissInterval = isKept ? 0 : InfoBarDismissSeconds;
             }
             else
             {
@@ -1377,7 +1598,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
                 ShellInfoBar.ActionButton = actionButton;
 
                 // A bar with a button stays long enough to reach the button, as on iOS.
-                ShellInfoBar.DismissInterval = InfoBarWithActionDismissSeconds;
+                ShellInfoBar.DismissInterval = isKept ? 0 : InfoBarWithActionDismissSeconds;
             }
 
             AutomationProperties.SetName(ShellInfoBar, string.IsNullOrEmpty(message.Title) ? message.Message : message.Title);
@@ -1385,6 +1606,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             ShellInfoBar.Message = message.Message;
             ShellInfoBar.Title = message.Title;
             ShellInfoBar.Severity = message.Severity.AsMUXCInfoBarSeverity();
+            _shownInfoBarMessage = message;
+            _shownInfoBarMessageAt = DateTime.UtcNow;
             ShellInfoBar.IsOpen = true;
         });
     }

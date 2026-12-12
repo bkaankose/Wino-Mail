@@ -5,6 +5,7 @@ using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Extensions;
+using Wino.Core.Domain.Models.Organizations;
 
 namespace Wino.Core.Domain.Models.Notifications;
 
@@ -92,6 +93,18 @@ public static class NotificationContentRules
         if (second == first) second = supported.First(action => action != first);
         return (first, second);
     }
+
+    /// <summary>
+    /// The warning line of a mail from a sender the organization flagged, or null. A notification with the line offers
+    /// no reply actions (<see cref="IsReplyAction"/>); the organization still blocks nothing.
+    /// </summary>
+    public static string? FlaggedSenderLine(MailCopy mailItem, MailNotificationContent content, bool hidesContent, OrganizationState? organization)
+        => !hidesContent
+            && content != MailNotificationContent.Nothing
+            && organization is { IsActive: true }
+            && organization.IsFlaggedSender(mailItem.FromAddress)
+                ? string.Format(Translator.Business_FlaggedSender_ListTooltip, organization.OrganizationName)
+                : null;
 
     /// <summary>Actions that need the message's content; a hidden-content notification offers none of them.</summary>
     public static bool IsReplyAction(MailOperation operation)

@@ -118,6 +118,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     bool IsVoiceControlEnabled { get; set; }
 
     /// <summary>
+    /// Setting: Whether Wino's local AI features (on-device models, attachment content checks) are on. Default on.
+    /// </summary>
+    bool IsLocalAiEnabled { get; set; }
+
+    /// <summary>
     /// Setting: Whether a voice plan runs as soon as it is planned, without Yes. Risky steps (large or permanent
     /// deletes, emptying a folder, large archives) still ask.
     /// </summary>
@@ -228,6 +233,39 @@ public interface IPreferencesService : INotifyPropertyChanged
     /// Setting: How much of a message is shown on its notification.
     /// </summary>
     MailNotificationContent MailNotificationContent { get; set; }
+
+    /// <summary>
+    /// The most detail any mail notification may show, or null for no limit. A Wino Business organization that hides
+    /// notification content sets it to <see cref="MailNotificationContent.SenderOnly"/>; account overrides cannot exceed it.
+    /// </summary>
+    MailNotificationContent? MailNotificationContentLimit => null;
+
+    /// <summary>True while a Wino Business organization turns WinoRelay off; <see cref="SyncMethod"/> then reads the timer.</summary>
+    bool IsSyncMethodManaged => false;
+
+    /// <summary>True while a Wino Business organization never sends read receipts.</summary>
+    bool IsReadReceiptManaged => false;
+
+    /// <summary>True while a Wino Business organization blocks sender-picture lookups at Gravatar and the favicon service.</summary>
+    bool AreSenderPictureLookupsBlocked => false;
+
+    /// <summary>True while a Wino Business organization blocks opening attachments that can run programs.</summary>
+    bool AreExecutableAttachmentsBlocked => false;
+
+    /// <summary>
+    /// True while a Wino Business organization keeps undo send on; <see cref="IsUndoSendingDraftsEnabled"/> then reads
+    /// true and <see cref="UndoSendingDraftsIntervalInSeconds"/> reads 10, and the stored choice is kept.
+    /// </summary>
+    bool IsUndoSendManaged => false;
+
+    /// <summary>True while a Wino Business organization's safety tips are on: web pages and macro documents ask before opening.</summary>
+    bool WarnBeforeOpeningRiskyAttachments => false;
+
+    /// <summary>
+    /// Raises change notifications for preferences a Wino Business data control overrides, when that control changed.
+    /// Call on the UI thread: some <see cref="INotifyPropertyChanged"/> listeners update UI.
+    /// </summary>
+    void RefreshManagedPreferences() { }
 
     /// <summary>
     /// Setting: Whether calendar events raise reminder notifications.

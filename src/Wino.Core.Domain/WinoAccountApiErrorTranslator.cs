@@ -1,3 +1,5 @@
+#nullable enable
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Mail.Api.Contracts.Common;
 
 namespace Wino.Core.Domain;
@@ -17,9 +19,13 @@ public static class WinoAccountApiErrorTranslator
     /// User-facing text for a failed Wino Account operation. API failures are translated by their error code.
     /// </summary>
     public static string Describe(System.Exception exception)
+        => Describe(exception, null);
+
+    /// <param name="allowanceResetsUtc">When an organization seat's used-up monthly allowance starts again.</param>
+    public static string Describe(System.Exception exception, System.DateTimeOffset? allowanceResetsUtc)
         => exception switch
         {
-            Exceptions.WinoAccountApiException apiException => Translate(apiException.ErrorCode),
+            Exceptions.WinoAccountApiException apiException => Translate(apiException.ErrorCode, allowanceResetsUtc),
             Exceptions.SyncSnapshotDecryptionException => Translator.WinoAccount_Sync_WrongSecret,
             Exceptions.SyncSnapshotInvalidFileException => Translator.WinoAccount_Management_LocalDataInvalidFile,
             Exceptions.SyncSnapshotKeyRequiredException => Translator.WinoAccount_Sync_KeyRequired,
@@ -27,10 +33,19 @@ public static class WinoAccountApiErrorTranslator
         };
 
     public static string Translate(string? errorCode)
+        => Translate(errorCode, null);
+
+    /// <param name="allowanceResetsUtc">When an organization seat's used-up monthly allowance starts again.</param>
+    public static string Translate(string? errorCode, System.DateTimeOffset? allowanceResetsUtc)
     {
         if (string.IsNullOrWhiteSpace(errorCode))
         {
             return Translator.GeneralTitle_Error;
+        }
+
+        if (OrganizationIntelligenceTexts.IsLimitReached(errorCode))
+        {
+            return OrganizationIntelligenceTexts.AllowanceUsedUp(allowanceResetsUtc);
         }
 
         return errorCode switch

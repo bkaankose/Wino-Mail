@@ -7,6 +7,7 @@
 		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
 		<TreatWarningsAsErrors>false</TreatWarningsAsErrors>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<DefineConstants Condition="'$(WinoTestPro)' == 'true'">$(DefineConstants);WINO_TEST_PRO</DefineConstants>
 	</PropertyGroup>
 	<ItemGroup>
 	  <Compile Remove="Misc\**" />
@@ -33,7 +34,7 @@
 		<ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />
 		<ProjectReference Include="..\Wino.Agent.Runtime\Wino.Agent.Runtime.csproj" />
 		<PackageReference Include="Wino.Mail.Contracts" />
-		<ProjectReference Include="..\Wino.Core.ML\Wino.Core.ML.csproj" />
+		<PackageReference Include="Wino.AI" />
 		<ProjectReference Include="..\Wino.SourceGenerators\Wino.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="PublishAot;PublishTrimmed;TrimMode;SelfContained" />
 	</ItemGroup>
 	<ItemGroup>

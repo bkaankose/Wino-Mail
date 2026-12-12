@@ -10,6 +10,7 @@ using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.MailList;
 using Wino.Mail.Controls.Core;
 using Wino.Mail.Controls.Core.HoverActions;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
@@ -49,6 +50,7 @@ public sealed partial class MailListPageViewController
     private NSTextField _emptyLabel = null!;
     private NSTextField _emptyDescription = null!;
     private WinoIconView _emptyIcon = null!;
+    private WinoIllustrationView _emptyIllustration = null!;
     private NSStackView _emptyState = null!;
     private NSProgressIndicator _listProgress = null!;
     private static readonly TimeSpan ProjectionThrottle = TimeSpan.FromMilliseconds(120);
@@ -162,14 +164,15 @@ public sealed partial class MailListPageViewController
         _scroll.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Vertical);
         _scroll.ContentView.PostsBoundsChangedNotifications = true;
 
-        _emptyIcon = new WinoIconView(WinoIconGlyph.Inbox, 48, WinoStyle.TertiaryText);
+        _emptyIcon = new WinoIconView(WinoIconGlyph.Find, 48, WinoStyle.TertiaryText) { Hidden = true };
+        _emptyIllustration = new WinoIllustrationView(WinoIllustrations.EmptyFolder, 112);
         _emptyLabel = WinoStyle.Label(Translator.NoMessageEmptyFolder, WinoStyle.BodyStrong, maximumLines: 0);
         _emptyLabel.Alignment = NSTextAlignment.Center;
         _emptyDescription = WinoStyle.Label(Translator.MailSnooze_EmptyDescription, WinoStyle.Description, WinoStyle.SecondaryText, 0);
         _emptyDescription.Alignment = NSTextAlignment.Center;
         _emptyDescription.Hidden = true;
         _emptyDescription.PreferredMaxLayoutWidth = 280;
-        _emptyState = WinoLayout.VStack(10, _emptyIcon, _emptyLabel, _emptyDescription, BuildVirtualEmptyButtons());
+        _emptyState = WinoLayout.VStack(10, _emptyIcon, _emptyIllustration, _emptyLabel, _emptyDescription, BuildVirtualEmptyButtons());
         _emptyState.Alignment = NSLayoutAttribute.CenterX;
         _emptyState.Hidden = true;
         _listProgress = new NSProgressIndicator { Style = NSProgressIndicatorStyle.Spinning, TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
@@ -456,7 +459,10 @@ public sealed partial class MailListPageViewController
         else _listProgress.StopAnimation(null);
         bool searching = ViewModel.IsInSearchMode;
         _emptyLabel.StringValue = searching ? Translator.NoMessageCrieteria : ViewModel.EmptyFolderText;
-        _emptyIcon.Icon = searching ? WinoIconGlyph.Find : ViewModel.IsSnoozedView ? WinoIconGlyph.Clock : WinoIconGlyph.Inbox;
+        bool glyph = searching || ViewModel.IsSnoozedView;
+        if (glyph) _emptyIcon.Icon = searching ? WinoIconGlyph.Find : WinoIconGlyph.Clock;
+        _emptyIcon.Hidden = !glyph;
+        _emptyIllustration.Hidden = glyph;
         bool virtualEmpty = !searching && ViewModel.IsVirtualFolderView;
         _emptyDescription.StringValue = virtualEmpty
             ? $"{ViewModel.VirtualFolderDescription}\n\n{Translator.VirtualFolderList_LocalOnly}"

@@ -212,6 +212,12 @@ public sealed class PushRelayRegistrationService : IPushRelayRegistrationService
         if (!IsPlatformSupported)
             return;
 
+        if (enabled && _preferences?.IsSyncMethodManaged == true)
+        {
+            _logger.Information("WinoRelay stays off: the organization turned it off.");
+            return;
+        }
+
         // The switch is the app-wide sync method; the preference change event queues the pass.
         var method = enabled ? SyncMethod.Relay : SyncMethod.Timer;
         if (_preferences is { } preferences && preferences.SyncMethod != method)

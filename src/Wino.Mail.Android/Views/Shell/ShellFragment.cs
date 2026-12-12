@@ -13,7 +13,9 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Android.Infrastructure;
+using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.Controls.Android.Shell;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Android;
 using Wino.Presentation.Controls;
@@ -76,6 +78,8 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
     private LinearLayout? _modeCard;
     private IPreferencesService? _preferences;
     private View? _readerIdle;
+    private WinoIllustrationView? _readerIdleMail;
+    private WinoIllustrationView? _readerIdleContact;
     private bool _readerPane;
 
     protected override int LayoutResource => Resource.Layout.fragment_shell;
@@ -99,6 +103,14 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
         {
             idleGlyph.GlyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_glyph_display);
             idleGlyph.Icon = WinoIconGlyph.MailFilled;
+            if (idleGlyph.Parent is ViewGroup idleStack)
+            {
+                _readerIdleMail = new WinoIllustrationView(context, WinoIllustrations.NoMailSelected, 120) { Visibility = ViewStates.Gone };
+                _readerIdleContact = new WinoIllustrationView(context, WinoIllustrations.NoContactSelected, 150) { Visibility = ViewStates.Gone };
+                int index = idleStack.IndexOfChild(idleGlyph) + 1;
+                idleStack.AddView(_readerIdleMail, index);
+                idleStack.AddView(_readerIdleContact, index + 1);
+            }
         }
         ApplyInsets(view);
 
@@ -530,16 +542,27 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
     }
 
     /// <summary>
-    /// The empty reader pane: the mode glyph with a short hint. While the list pane shows the mode placeholder it stays an
-    /// empty zone, so the window never shows two empty states side by side.
+    /// The empty reader pane: the mode's illustration (Mail, Contacts) or glyph with a short hint. While the list pane shows
+    /// the mode placeholder it stays an empty zone, so the window never shows two empty states side by side.
     /// </summary>
     private void ApplyReaderIdle(WinoApplicationMode mode)
     {
         if (_readerIdle?.FindViewById(Resource.Id.shell_reader_idle_content) is not { } content) return;
         bool listEmpty = _navigation?.ShellContentEntry is null;
         content.Visibility = listEmpty ? ViewStates.Invisible : ViewStates.Visible;
+        var illustration = mode switch
+        {
+            WinoApplicationMode.Mail => _readerIdleMail,
+            WinoApplicationMode.Contacts => _readerIdleContact,
+            _ => null
+        };
+        if (_readerIdleMail is not null) _readerIdleMail.Visibility = illustration == _readerIdleMail ? ViewStates.Visible : ViewStates.Gone;
+        if (_readerIdleContact is not null) _readerIdleContact.Visibility = illustration == _readerIdleContact ? ViewStates.Visible : ViewStates.Gone;
         if (_readerIdle.FindViewById<WinoIconView>(Resource.Id.shell_reader_idle_glyph) is { } idle)
+        {
             idle.Icon = _segments.FirstOrDefault(segment => segment.Mode == mode)?.Filled ?? WinoIconGlyph.MailFilled;
+            idle.Visibility = illustration is null ? ViewStates.Visible : ViewStates.Gone;
+        }
         if (_readerIdle.FindViewById<TextView>(Resource.Id.shell_reader_idle_text) is { } text)
         {
             text.Text = mode switch

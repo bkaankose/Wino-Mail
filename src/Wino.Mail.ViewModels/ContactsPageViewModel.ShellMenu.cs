@@ -237,6 +237,9 @@ public partial class ContactsPageViewModel
 
         desired.AddRange(_primaryFilterGroup);
 
+        if (_organizationHeader is not null)
+            AddSection(desired, _organizationHeader, _organizationFilterGroup);
+
         if (_accountFilterGroup.Count > 0)
         {
             desired.Add(_accountSeparator);

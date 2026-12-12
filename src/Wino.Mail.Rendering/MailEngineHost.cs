@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Serilog;
+using Wino.Services.Interfaces;
 using Wino.Tuval;
 using Wino.Tuval.Platform;
 using Wino.Tuval.Primitives;
@@ -19,10 +20,18 @@ public sealed partial class MailEngineHost : IDisposable
     private MailEngine? _engine;
     private bool _disposed;
 
-    public MailEngineHost(IMailEngineBackendFactory backendFactory)
+    public MailEngineHost(IMailEngineBackendFactory backendFactory, ILocalAiService? localAi = null, ILocalMailAnalysisService? localMailAnalysis = null)
     {
         _backendFactory = backendFactory;
+        LocalAi = localAi;
+        LocalMailAnalysis = localMailAnalysis;
     }
+
+    /// <summary>The local model the readers and the composer read dates with; null in a host without one.</summary>
+    public ILocalAiService? LocalAi { get; }
+
+    /// <summary>The stored analysis of mail the local model already read; null in a host without one.</summary>
+    public ILocalMailAnalysisService? LocalMailAnalysis { get; }
 
     public MailEngine Engine
     {

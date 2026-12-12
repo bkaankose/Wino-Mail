@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
@@ -19,11 +20,12 @@ namespace Wino.Mail.ViewModels;
 /// turns the lock on or off and changes the PIN. Every change while the lock is on asks the user to verify with the
 /// current method first. Nothing here touches preferences or the database.
 /// </summary>
-public partial class AppLockPageViewModel : CoreBaseViewModel
+public partial class AppLockPageViewModel : CoreBaseViewModel, IRecipient<OrganizationStateChangedMessage>
 {
     private readonly IAppLockService _appLockService;
     private readonly IAppLockPlatform _appLockPlatform;
     private readonly IMailDialogService _dialogService;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
 
     private bool _isSyncingNotificationToggle;
 
@@ -62,7 +64,15 @@ public partial class AppLockPageViewModel : CoreBaseViewModel
 
     public bool CanApply => IsSupported && !IsBusy;
 
-    public bool CanTurnOff => CurrentMethod is not null && !IsBusy;
+    public bool CanTurnOff => CurrentMethod is not null && !IsBusy && !IsRequiredByOrganization;
+
+    /// <summary>A Wino Business organization requires the lock, so it cannot be turned off.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanTurnOff))]
+    public partial bool IsRequiredByOrganization { get; set; }
+
+    [ObservableProperty]
+    public partial string RequiredByOrganizationText { get; set; } = string.Empty;
 
     public string ApplyText => CurrentMethod switch
     {
@@ -89,9 +99,11 @@ public partial class AppLockPageViewModel : CoreBaseViewModel
     [ObservableProperty]
     public partial bool AreNotificationsReadOnly { get; set; }
 
-    public AppLockPageViewModel(IMessenger messenger, IAppLockService appLockService, IMailDialogService dialogService, IAppLockPlatform appLockPlatform)
+    public AppLockPageViewModel(IMessenger messenger, IAppLockService appLockService, IMailDialogService dialogService, IAppLockPlatform appLockPlatform,
+        IOrganizationPolicyProvider? organizationPolicy = null)
         : base(messenger)
     {
+        _organizationPolicy = organizationPolicy;
         _dialogService = dialogService;
         _appLockService = appLockService;
         _appLockPlatform = appLockPlatform;
@@ -116,6 +128,7 @@ public partial class AppLockPageViewModel : CoreBaseViewModel
         }
 
         SyncState(resetSelection: true);
+        SyncOrganizationPolicy();
         _ = LoadBiometricAvailabilityAsync();
     }
 
@@ -131,6 +144,34 @@ public partial class AppLockPageViewModel : CoreBaseViewModel
 
         ClearPins();
         ClearMessages();
+    }
+
+    protected override void RegisterRecipients()
+    {
+        base.RegisterRecipients();
+        Messenger.Register<OrganizationStateChangedMessage>(this);
+    }
+
+    protected override void UnregisterRecipients()
+    {
+        base.UnregisterRecipients();
+        Messenger.Unregister<OrganizationStateChangedMessage>(this);
+    }
+
+    public void Receive(OrganizationStateChangedMessage message)
+        => _ = ExecuteUIThread(() =>
+        {
+            SyncOrganizationPolicy();
+            SyncState(resetSelection: false);
+        });
+
+    private void SyncOrganizationPolicy()
+    {
+        var organization = _organizationPolicy?.Current;
+        IsRequiredByOrganization = organization?.RequireAppLock == true;
+        RequiredByOrganizationText = IsRequiredByOrganization
+            ? string.Format(Translator.Business_AppLockRequiredInfo, organization!.OrganizationName)
+            : string.Empty;
     }
 
     private void AppLockStateChanged(object? sender, EventArgs e) => _ = ExecuteUIThread(() => SyncState(resetSelection: false));

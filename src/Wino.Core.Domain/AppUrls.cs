@@ -13,5 +13,6 @@ public static class AppUrls
     public const string PrivacyPolicyEmbedded = "https://www.winomail.app/privacy/plain";
     /// <summary>Website page that deletes the Wino Account after sign-in (App Store guideline 5.1.1(v)).</summary>
     public const string WinoAccountDeletion = "https://www.winomail.app/account/delete";
+    public const string Business = "https://www.winomail.app/business";
     public const string Paypal = "https://paypal.me/bkaankose?country.x=PL&locale.x=en_US";
 }

@@ -24,6 +24,9 @@ public class WinoAccountApiException : InvalidOperationException
     /// <summary>How long the service asked the client to wait (the Retry-After header), when it said.</summary>
     public TimeSpan? RetryAfter { get; init; }
 
+    /// <summary>Why the service refused, from the <c>X-Wino-Error-Reason</c> header, when it said.</summary>
+    public string? ErrorReason { get; init; }
+
     /// <summary>The service could not be reached or answered with something other than the API.</summary>
     public bool IsServiceUnavailable => WinoAccountClientErrorCodes.IsServiceFailure(ErrorCode);
 

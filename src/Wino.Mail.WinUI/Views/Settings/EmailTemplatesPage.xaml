@@ -10,6 +10,7 @@
     xmlns:entities="using:Wino.Core.Domain.Entities.Mail"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
+    xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
     mc:Ignorable="d">
 
     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
@@ -40,6 +41,12 @@
                         <controls:SettingsCard.HeaderIcon>
                             <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Edit" />
                         </controls:SettingsCard.HeaderIcon>
+                        <TextBlock
+                            AutomationProperties.AutomationId="EmailTemplatesOrganizationLabel"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind winuiHelpers:XamlHelpers.OrganizationTemplateLabel(Id)}"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.OrganizationTemplateLabelVisibility(Id)}" />
                     </accessibilityControls:WinoSettingsCard>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

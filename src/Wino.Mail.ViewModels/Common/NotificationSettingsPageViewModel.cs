@@ -18,6 +18,7 @@ using Wino.Core.Domain.Translations;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Mail.ViewModels.Common.Data;
 using CommunityToolkit.Mvvm.Messaging;
+using Wino.Core.Domain.Messaging.UI;
 
 namespace Wino.Mail.ViewModels.Common;
 
@@ -26,7 +27,8 @@ namespace Wino.Mail.ViewModels.Common;
 /// the quiet hours schedule, the per-type defaults and the per-account overrides.
 /// </summary>
 public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
-    IRecipient<PreferenceChangedMessage>
+    IRecipient<PreferenceChangedMessage>,
+    IRecipient<OrganizationStateChangedMessage>
 {
     /// <summary>
     /// Actions offered as mail notification buttons. Kept narrow on purpose: a toast fits two.
@@ -85,8 +87,10 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         IPlatformCapabilities capabilities,
         IRelayIntroductionService? introduction = null,
         ISyncCoordinator? syncCoordinator = null,
-        INotificationSoundProvider? soundProvider = null) : base(messenger)
+        INotificationSoundProvider? soundProvider = null,
+        IOrganizationPolicyProvider? organizationPolicy = null) : base(messenger)
     {
+        _organizationPolicy = organizationPolicy;
         PreferencesService = preferencesService;
         _soundProvider = soundProvider;
         _pushRelay = pushRelay;
@@ -117,6 +121,8 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
             new(MailNotificationContent.SenderOnly, Translator.MailNotificationContent_SenderOnly),
             new(MailNotificationContent.Nothing, Translator.MailNotificationContent_Nothing)
         ];
+
+        AllowedContentOptions = ContentOptions;
 
         SoundOptions = Enum.GetValues<NotificationSoundEvent>()
             .Select(soundEvent => new NotificationSoundOption(soundEvent, GetNotificationSoundDisplayText(soundEvent)))
@@ -164,6 +170,28 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
     public IReadOnlyList<SnoozePresetOption> SnoozePresets { get; }
     public MailNotificationScopeOption[] ScopeOptions { get; }
     public MailNotificationContentOption[] ContentOptions { get; }
+
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
+
+    /// <summary>A Wino Business organization limits message content in notifications; only stricter choices stay available.</summary>
+    [ObservableProperty]
+    public partial bool IsNotificationContentManaged { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChangeNotificationContent))]
+    public partial MailNotificationContentOption[] AllowedContentOptions { get; set; }
+
+    public bool CanChangeNotificationContent => AllowedContentOptions.Length > 1;
+
+    [ObservableProperty]
+    public partial string NotificationContentManagedText { get; set; } = string.Empty;
+
+    /// <summary>A Wino Business organization turned WinoRelay off; the switch is locked.</summary>
+    [ObservableProperty]
+    public partial bool IsPushRelayManaged { get; set; }
+
+    [ObservableProperty]
+    public partial string PushRelayManagedText { get; set; } = string.Empty;
     public NotificationSoundOption[] SoundOptions { get; }
     public AccountQuietHoursStanceOption[] QuietHoursStanceOptions { get; }
     public TaskReminderTimingOption[] TaskReminderTimingOptions { get; }
@@ -469,8 +497,9 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
             var availability = snapshot.Availability;
             IsPushRelayEnabled = IsPushRelayToggleVisible ? snapshot.IsUserOptedIn : availability == PushRelayAvailability.Enabled;
             // Signed out, the switch can still be turned off, but not on.
-            IsPushRelayToggleEnabled = availability is not (PushRelayAvailability.UnsupportedPlatform or PushRelayAvailability.SignInRequired)
-                || (availability == PushRelayAvailability.SignInRequired && snapshot.IsUserOptedIn);
+            IsPushRelayToggleEnabled = !PreferencesService.IsSyncMethodManaged
+                && (availability is not (PushRelayAvailability.UnsupportedPlatform or PushRelayAvailability.SignInRequired)
+                    || (availability == PushRelayAvailability.SignInRequired && snapshot.IsUserOptedIn));
             IsPushRelaySignInRequired = availability == PushRelayAvailability.SignInRequired;
             IsPushTestVisible = _capabilities.RemoteNotifications && availability == PushRelayAvailability.Enabled && snapshot.DeviceId is not null;
             PushRelayStatusText = GetPushRelayStatusText(snapshot);
@@ -606,13 +635,18 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         base.RegisterRecipients();
 
         Messenger.Register<PreferenceChangedMessage>(this);
+        Messenger.Register<OrganizationStateChangedMessage>(this);
     }
+
+    public void Receive(OrganizationStateChangedMessage message)
+        => _ = ExecuteUIThread(LoadSelections);
 
     protected override void UnregisterRecipients()
     {
         base.UnregisterRecipients();
 
         Messenger.Unregister<PreferenceChangedMessage>(this);
+        Messenger.Unregister<OrganizationStateChangedMessage>(this);
     }
 
     /// <summary>
@@ -798,13 +832,15 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
                 if (!account.IsMailAccessGranted || account.Preferences == null)
                     continue;
 
-                Accounts.Add(new AccountNotificationSettingsViewModel(
+                var accountViewModel = new AccountNotificationSettingsViewModel(
                     account,
                     ScopeOptions,
                     ContentOptions,
                     SoundOptions,
                     QuietHoursStanceOptions,
-                    SaveAccountAsync));
+                    SaveAccountAsync);
+                accountViewModel.ApplyContentLimit(PreferencesService.MailNotificationContentLimit);
+                Accounts.Add(accountViewModel);
             }
         });
     }
@@ -822,20 +858,39 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         account.Preferences.AreCalendarRemindersEnabled = accountViewModel.AreCalendarRemindersEnabled;
         account.Preferences.NotificationScope = accountViewModel.SelectedScope?.Value ?? MailNotificationScope.InboxOnly;
         account.Preferences.ExcludeSharedMailboxNotifications = !accountViewModel.IncludeSharedMailboxes;
-        account.Preferences.NotificationContent = accountViewModel.SelectedContent?.Value ?? MailNotificationContent.SenderSubjectPreview;
+        account.Preferences.NotificationContent = accountViewModel.ContentToStore;
         account.Preferences.AccountNotificationSoundEvent = accountViewModel.SelectedSound?.Value ?? NotificationSoundEvent.Mail;
         account.Preferences.QuietHoursStance = accountViewModel.SelectedQuietHoursStance?.Value ?? AccountQuietHoursStance.Follow;
 
         await _accountService.UpdateAccountAsync(account);
     }
 
+    internal static MailNotificationContentOption[] AllowedContentFor(MailNotificationContentOption[] options, MailNotificationContent? limit)
+        => limit is { } floor ? options.Where(option => option.Value >= floor).ToArray() : options;
+
     private void LoadSelections()
     {
         _isLoaded = false;
 
+        IsPushRelayManaged = PreferencesService.IsSyncMethodManaged;
+        PushRelayManagedText = IsPushRelayManaged && _organizationPolicy is not null
+            ? string.Format(Translator.Business_ManagedSettingInfo, _organizationPolicy.Current.OrganizationName)
+            : string.Empty;
+        if (IsPushRelayToggleVisible)
+            ApplyPushRelaySnapshot(_pushRelay.Snapshot);
+
+        var contentLimit = PreferencesService.MailNotificationContentLimit;
+        IsNotificationContentManaged = contentLimit is not null;
+        AllowedContentOptions = AllowedContentFor(ContentOptions, contentLimit);
+        foreach (var account in Accounts)
+            account.ApplyContentLimit(contentLimit);
+        NotificationContentManagedText = IsNotificationContentManaged && _organizationPolicy is not null
+            ? string.Format(Translator.Business_ManagedSettingInfo, _organizationPolicy.Current.OrganizationName)
+            : string.Empty;
+
         SelectedMailScope = NotificationOptionLookup.Find(ScopeOptions, PreferencesService.MailNotificationScope, option => option.Value);
         IncludeSharedMailboxNotifications = PreferencesService.MailNotificationIncludeSharedMailboxes;
-        SelectedMailContent = NotificationOptionLookup.Find(ContentOptions, PreferencesService.MailNotificationContent, option => option.Value);
+        SelectedMailContent = NotificationOptionLookup.Find(AllowedContentOptions, PreferencesService.MailNotificationContent, option => option.Value);
         SelectedMailSound = NotificationOptionLookup.Find(SoundOptions, PreferencesService.MailNotificationSoundEvent, option => option.Value);
 
         var firstAction = ResolveSupportedAction(PreferencesService.FirstMailNotificationAction, MailOperation.MarkAsRead);
@@ -910,7 +965,8 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
 
     partial void OnSelectedMailContentChanged(MailNotificationContentOption value)
     {
-        if (_isLoaded && value is not null)
+        // The effective value is the stored one clamped to the organization's limit; re-selecting it must not overwrite the stored choice.
+        if (_isLoaded && value is not null && value.Value != PreferencesService.MailNotificationContent)
         {
             PreferencesService.MailNotificationContent = value.Value;
         }

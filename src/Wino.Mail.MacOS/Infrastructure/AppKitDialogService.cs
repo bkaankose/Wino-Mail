@@ -184,6 +184,25 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
         catch (Exception exception) { error(exception); }
     }
 
+    /// <summary>A message the shared code sent through the messenger; a keyed one stays until closed (MacInfoBarMessageRelay).</summary>
+    internal async void ShowRequestedInfoBar(Wino.Core.Domain.Messaging.Client.Shell.InfoBarMessageRequested message)
+    {
+        try
+        {
+            var title = message.Title ?? string.Empty;
+            var text = message.Message ?? string.Empty;
+            var action = !string.IsNullOrEmpty(message.ActionButtonTitle) ? message.Action : null;
+            bool shown = false;
+            await dispatcher.ExecuteOnUIThread(() => shown = InlineInfoBarPresenter.TryShow(InfoBarWindow(), title, text, message.Severity,
+                action is null ? null : message.ActionButtonTitle, action, message.CloseKey));
+            if (shown) return;
+
+            if (action is not null) { if (await ShowConfirmationDialogAsync(text, title, message.ActionButtonTitle)) action(); }
+            else await AlertAsync(title, text, [Translator.Buttons_OK], style: message.Severity is InfoBarMessageType.Error or InfoBarMessageType.Warning ? NSAlertStyle.Warning : NSAlertStyle.Informational);
+        }
+        catch (Exception exception) { error(exception); }
+    }
+
     /// <summary>The key window, or the window a sheet hangs from, else the main window.</summary>
     private NSWindow? InfoBarWindow()
     {
@@ -710,6 +729,7 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
         var profile = services!.GetRequiredService<IWinoAccountProfileService>();
         var externalSignIn = services.GetService<IWinoAccountExternalSignInService>();
         var outcome = await PresentAsync(window => new Views.Account.WinoAccountLoginSheet(profile, externalSignIn).PresentAsync(window));
+        if (outcome is { IsBusinessSignInRequested: true }) return await ShowBusinessSignInDialogAsync();
         if (outcome is { ConfirmationDetails: { } details, PendingConfirmationEmail: { Length: > 0 } pending })
         {
             if (await PresentAsync(window => new Views.Account.WinoAccountEmailConfirmationSheet(profile, pending, details).PresentAsync(window)))

@@ -19,6 +19,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.AppLock;
 using Wino.Core.Domain.Models.Platform;
 using Wino.Core.Domain.Models;
@@ -39,6 +40,7 @@ using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
 using Wino.Services.Models.Reader;
+using Wino.Mail.Api.Contracts.Common;
 
 namespace Wino.Mail.ViewModels;
 
@@ -48,6 +50,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     IRecipient<RemoteContentRulesChangedMessage>,
     IRecipient<BlockedSendersChanged>,
     IRecipient<IgnoredThreadChanged>,
+    IRecipient<OrganizationStateChangedMessage>,
     ITransferProgress // For listening IMAP message download progress.
 {
     private const int AttachmentPreviewLimit = 5;
@@ -165,6 +168,53 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     [ObservableProperty]
     public partial string FromName { get; set; }
 
+    /// <summary>The sender is outside every company domain of the user's Wino Business organization.</summary>
+    [ObservableProperty]
+    public partial bool IsExternalSender { get; set; }
+
+    [ObservableProperty]
+    public partial string ExternalSenderText { get; set; } = string.Empty;
+
+    /// <summary>The user's Wino Business organization flagged the sender or its domain.</summary>
+    [ObservableProperty]
+    public partial bool IsFlaggedSender { get; set; }
+
+    /// <summary>The flagged-sender bar offers the existing Block sender action; the user still confirms it.</summary>
+    [ObservableProperty]
+    public partial bool CanBlockFlaggedSender { get; set; }
+
+    partial void OnIsFlaggedSenderChanged(bool value) => UpdateCanBlockFlaggedSender();
+
+    [ObservableProperty]
+    public partial string FlaggedSenderText { get; set; } = string.Empty;
+
+    /// <summary>The organization's safety tips found something about the sender; at most one tip shows.</summary>
+    [ObservableProperty]
+    public partial bool HasSafetyTip { get; set; }
+
+    [ObservableProperty]
+    public partial string SafetyTipText { get; set; } = string.Empty;
+
+    /// <summary>Accounts with fewer synced messages get no first-contact tip, so a new account is not a wall of warnings.</summary>
+    private const int FirstContactMinimumMailCount = 50;
+
+    private SenderSafetyResult _senderSafety = SenderSafetyResult.Empty;
+    private SenderAuthenticationResults _senderAuthentication = SenderAuthenticationResults.None;
+    private int _senderSafetyVersion;
+    private readonly IOrganizationDirectory _organizationDirectory;
+    private List<string>? _savedContactDomains;
+
+    private readonly IOrganizationPolicyProvider _organizationPolicy;
+    private readonly IActivationStateService _activationStateService;
+    private readonly IWinoAccountApiClient _winoAccountApiClient;
+
+    /// <summary>Largest message "Report to IT" attaches; bigger ones are forwarded by hand.</summary>
+    private const long MaxReportedMessageBytes = 20L * 1024 * 1024;
+
+    /// <summary>The user's organization takes reports of suspicious mail and a received message is open.</summary>
+    [ObservableProperty]
+    public partial bool CanReportToOrganization { get; set; }
+
     [ObservableProperty]
     public partial IMailItemDisplayInformation CurrentMailItemDisplayInformation { get; set; }
 
@@ -227,16 +277,38 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         ArgumentNullException.ThrowIfNull(link);
 
         var uri = link.Address;
+        var warning = GetLinkWarningText(link);
 
-        if (PreferencesService.ConfirmBeforeOpeningLinks)
+        // A sender the organization flagged, or a link the safety tips distrust, always asks first, whatever the user's
+        // own setting.
+        if (PreferencesService.ConfirmBeforeOpeningLinks || IsFlaggedSender || warning is not null)
         {
-            var confirmed = await _dialogService.ShowOpenLinkConfirmationAsync(link.LinkText, link.OriginalAddress ?? uri, uri, link.RemovedTrackingParameterCount, GetLinkBrowserName());
+            var confirmed = await _dialogService.ShowOpenLinkConfirmationAsync(link.LinkText, link.OriginalAddress ?? uri, uri, link.RemovedTrackingParameterCount, GetLinkBrowserName(), warning);
 
             if (!confirmed)
                 return new PlatformOperationResult(PlatformOperationStatus.Succeeded);
         }
 
         return await (_linkBrowserService?.OpenLinkAsync(uri, CurrentMailAccountId) ?? ExternalLauncher.LaunchUriAsync(uri));
+    }
+
+    /// <summary>The warning line for a link whose text names another site, or whose host imitates a company domain; null otherwise.</summary>
+    private string? GetLinkWarningText(ResolvedMailLink link)
+    {
+        var organization = _organizationPolicy?.Current;
+        if (organization is not { SafetyTips: true })
+            return null;
+
+        // Address is where the link really goes: the renderer already unwrapped Safe Links and other redirect wrappers,
+        // which OriginalAddress still holds.
+        var warning = LinkSafetyCheck.Evaluate(link.LinkText, link.Address, organization.InternalDomains);
+        return warning.Kind switch
+        {
+            LinkSafetyWarningKind.Mismatch => string.Format(Translator.Business_LinkWarning_Mismatch, warning.Shown, warning.Actual),
+            LinkSafetyWarningKind.Lookalike => string.Format(Translator.Business_LinkWarning_Lookalike, warning.Shown, warning.Actual),
+            LinkSafetyWarningKind.Unusual => string.Format(Translator.Business_LinkWarning_Unusual, warning.Actual),
+            _ => null
+        };
     }
 
     private string? GetLinkBrowserName()
@@ -318,9 +390,17 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IReadReceiptResponseService readReceiptResponseService = null,
         IMailProviderRegistry providerRegistry = null,
         IContextMenuItemService contextMenuItemService = null,
+        IOrganizationPolicyProvider organizationPolicy = null,
+        IActivationStateService activationStateService = null,
+        IOrganizationDirectory organizationDirectory = null,
+        IWinoAccountApiClient winoAccountApiClient = null,
         IMailAttachmentIndexService attachmentIndex = null,
         MailAttachmentActions attachmentActions = null) : base(messenger)
     {
+        _organizationPolicy = organizationPolicy;
+        _organizationDirectory = organizationDirectory;
+        _winoAccountApiClient = winoAccountApiClient;
+        _activationStateService = activationStateService;
         _attachmentIndex = attachmentIndex;
         _attachmentActions = attachmentActions;
         _connectedItems = connectedItems;
@@ -530,6 +610,10 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
                 }
 
             }
+            else if (operation == MailOperation.ReportToOrganization)
+            {
+                await ReportToOrganizationAsync();
+            }
             else if (operation == MailOperation.ViewMessageSource)
             {
                 await _dialogService.ShowMessageSourceDialogAsync(initializedMimeMessageInformation.MimeMessage.ToString());
@@ -682,6 +766,16 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Subject = string.Empty;
         FromName = string.Empty;
         FromAddress = string.Empty;
+        IsExternalSender = false;
+        _externalCheckOwnAddresses = null;
+        ExternalSenderText = string.Empty;
+        IsFlaggedSender = false;
+        FlaggedSenderText = string.Empty;
+        HasSafetyTip = false;
+        SafetyTipText = string.Empty;
+        _senderSafety = SenderSafetyResult.Empty;
+        _senderAuthentication = SenderAuthenticationResults.None;
+        Interlocked.Increment(ref _senderSafetyVersion);
         CreationDate = default;
 
         // The recipient and attachment collections are deliberately left alone: RenderAsync clears
@@ -892,6 +986,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             return;
         }
 
+        if (initializedMailItemViewModel?.MailCopy?.UniqueId != mailItemViewModel.MailCopy.UniqueId)
+            Messenger.Send(new InfoBarCloseRequested(ComposePageViewModel.CommitmentInfoBarKey));
+
         initializedMailItemViewModel = mailItemViewModel;
 
         // The invitation load reads the card's version, so the reset has to land before it starts.
@@ -972,6 +1069,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             // TODO: FromName and FromAddress is probably not correct here for mail lists.
             FromAddress = message.From.Mailboxes.FirstOrDefault()?.Address ?? Translator.UnknownAddress;
             FromName = message.From.Mailboxes.FirstOrDefault()?.Name ?? Translator.UnknownSender;
+            UpdateExternalSender(message.From.Mailboxes.FirstOrDefault()?.Address, ownAddresses);
+            _senderAuthentication = SenderAuthenticationResults.Parse(message.Headers[HeaderId.AuthenticationResults]);
+            _ = UpdateSenderSafetyAsync(message.From.Mailboxes.FirstOrDefault(), mailCopy, ownAddresses);
 
             // Use the received date from MailCopy if available, otherwise fall back to the sent date from MIME message
             CreationDate = initializedMailItemViewModel?.MailCopy.CreationDate ?? message.Date.UtcDateTime;
@@ -979,7 +1079,11 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
         if (messageReader != null)
         {
-            var request = new MailMessageRenderRequest(message, messagePath, renderingOptions, IsReaderViewEnabled);
+            var storedMail = mailCopy is { IsDraft: false, AssignedAccount: { } owner } && mailCopy.FileId != Guid.Empty
+                ? (AccountId: (Guid?)owner.Id, FileId: (Guid?)mailCopy.FileId)
+                : (AccountId: null, FileId: null);
+            var request = new MailMessageRenderRequest(
+                message, messagePath, renderingOptions, IsReaderViewEnabled, storedMail.AccountId, storedMail.FileId);
             MailRenderModel? readerModel = null;
 
             await ExecuteUIThreadAsync(async () => readerModel = await messageReader.RenderAsync(request, cancellationToken))
@@ -1050,6 +1154,450 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         RefreshDisplayedAttachments();
 
         StatePersistenceService.IsReadingMail = true;
+    }
+
+    private string? _externalCheckSender;
+    private HashSet<string>? _externalCheckOwnAddresses;
+
+    public void Receive(OrganizationStateChangedMessage message)
+    {
+        if (_externalCheckOwnAddresses is { } ownAddresses)
+        {
+            _ = ExecuteUIThread(() => UpdateExternalSender(_externalCheckSender, ownAddresses));
+
+            var sender = initializedMimeMessageInformation?.MimeMessage?.From.Mailboxes.FirstOrDefault();
+            _ = UpdateSenderSafetyAsync(sender, initializedMailItemViewModel?.MailCopy, ownAddresses);
+        }
+
+        _ = ExecuteUIThread(InitializeCommandBarItems);
+    }
+
+    [RelayCommand]
+    private Task ReportToOrganization() => HandleMailOperationAsync(MailOperation.ReportToOrganization);
+
+    [RelayCommand]
+    private Task BlockFlaggedSender() => CanBlockFlaggedSender ? HandleMailOperationAsync(MailOperation.BlockSender) : Task.CompletedTask;
+
+    private void UpdateCanBlockFlaggedSender()
+        => CanBlockFlaggedSender = IsFlaggedSender
+            && initializedMailItemViewModel != null
+            && MenuItems.OfType<MailOperationMenuItem>().Any(item => item.Operation == MailOperation.BlockSender && item.IsEnabled);
+
+    /// <summary>
+    /// Report to IT. With the organization's reported-mail portal on, shows what will be sent (metadata only, never the
+    /// message text), files the report and only then runs the chosen follow-ups. Without it, opens the email to IT.
+    /// </summary>
+    private async Task ReportToOrganizationAsync()
+    {
+        var organization = _organizationPolicy?.Current;
+        var mailItem = initializedMailItemViewModel;
+        var mimeMessage = initializedMimeMessageInformation?.MimeMessage;
+        if (organization is null || mailItem == null || mimeMessage == null)
+            return;
+
+        if (!organization.IsReportPortalOn || _winoAccountApiClient == null)
+        {
+            await OpenReportDraftAsync();
+            return;
+        }
+
+        var reportAddress = organization.ReportAddress;
+        var sender = mimeMessage.From.Mailboxes.FirstOrDefault();
+        var senderAddress = sender?.Address?.Trim() ?? string.Empty;
+        var subject = mimeMessage.Subject?.Trim() ?? string.Empty;
+        var received = mailItem.MailCopy.CreationDate == default
+            ? mimeMessage.Date.ToUniversalTime()
+            : new DateTimeOffset(DateTime.SpecifyKind(mailItem.MailCopy.CreationDate, DateTimeKind.Utc));
+
+        // POP3 keeps the sender's own Date header, which can lie about the future; the organization refuses those times.
+        if (received > DateTimeOffset.UtcNow)
+            received = DateTimeOffset.UtcNow;
+
+        if (string.IsNullOrWhiteSpace(senderAddress))
+        {
+            await ShowCannotReportAsync(Translator.Business_Report_NoSender, reportAddress);
+            return;
+        }
+
+        var links = ReportMetadata.FindLinks(mimeMessage.HtmlBody, mimeMessage.TextBody);
+        var linkDomains = ReportMetadata.LinkDomains(links);
+        var attachmentNames = mimeMessage.Attachments
+            .Select(part => part is MimePart mimePart ? mimePart.FileName : part.ContentType?.Name)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name!.Trim())
+            .Take(ReportMetadata.MaxAttachmentNames)
+            .ToList();
+
+        var signals = _senderSafety.Signals.ToList();
+        if (IsFlaggedSender)
+            signals.Add(SenderSafetySignals.Flagged);
+        signals = signals.Distinct().Take(10).ToList();
+
+        var simulationToken = ReportMetadata.FindSimulationToken(links, organization.SimulationLinkPrefix);
+
+        var model = new ReportToOrganizationDialogModel(
+            organization.OrganizationName,
+            string.IsNullOrWhiteSpace(sender?.Name) ? senderAddress : $"{sender!.Name} <{senderAddress}>",
+            string.IsNullOrWhiteSpace(subject) ? Translator.MailItemNoSubject : subject,
+            received.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture),
+            DescribeVerification(_senderAuthentication),
+            linkDomains,
+            attachmentNames,
+            reportAddress,
+            signals.Select(DescribeSignal).ToList(),
+            simulationToken is not null);
+
+        var choice = await _dialogService.ShowReportToOrganizationDialogAsync(model);
+        if (choice == null)
+            return;
+
+        // Only a message the email to IT can carry counts as emailed; whether the member then sends the draft is theirs.
+        var emailsFullMessage = choice.AlsoEmailFullMessage && reportAddress is not null
+            && await GetMessageLengthAsync(mimeMessage) <= MaxReportedMessageBytes;
+
+        var request = new OrganizationReportRequest
+        {
+            MessageKey = ReportMetadata.MessageKey(mimeMessage.MessageId, senderAddress, received, subject),
+            SenderAddress = senderAddress,
+            SenderName = sender?.Name,
+            Subject = subject,
+            ReceivedUtc = received.ToUniversalTime(),
+            Spf = _senderAuthentication.Spf,
+            Dkim = _senderAuthentication.Dkim,
+            Dmarc = _senderAuthentication.Dmarc,
+            LinkDomains = linkDomains,
+            AttachmentNames = attachmentNames,
+            Signals = signals,
+            Reason = choice.Reason,
+            FullMessageEmailed = emailsFullMessage,
+            SimulationToken = simulationToken
+        };
+
+        ApiEnvelope<OrganizationReportResultDto> envelope;
+        try
+        {
+            // Stay on the UI thread: the follow-up dialogs below are created here.
+            envelope = await _winoAccountApiClient.PostOrganizationReportAsync(request);
+        }
+        catch (Exception ex) when (ex is not AppLockedException)
+        {
+            Log.Warning(ex, "Filing the report failed.");
+            envelope = ApiEnvelope<OrganizationReportResultDto>.Failure(null);
+        }
+
+        if (!envelope.IsSuccess || envelope.Result == null)
+        {
+            var reason = envelope.ErrorCode is "ORGANIZATION_REPORT_LIMIT" or "RATE_LIMITED"
+                ? Translator.Business_Report_LimitReached
+                : Translator.Business_Report_TryAgain;
+
+            if (reportAddress is null)
+            {
+                await _dialogService.ShowMessageAsync(string.Format(Translator.Business_Report_CouldNotSend, reason),
+                    Translator.Business_Report_CouldNotSendTitle, WinoCustomMessageDialogIcon.Warning);
+                return;
+            }
+
+            var emailInstead = await _dialogService.ShowWinoCustomMessageDialogAsync(
+                Translator.Business_Report_CouldNotSendTitle,
+                string.Format(Translator.Business_Report_CouldNotSend, reason),
+                Translator.Business_Report_EmailInstead,
+                WinoCustomMessageDialogIcon.Warning,
+                Translator.Buttons_Cancel);
+
+            if (emailInstead)
+                await OpenReportDraftAsync();
+
+            return;
+        }
+
+        var result = envelope.Result;
+
+        if (result.Simulation)
+        {
+            await _dialogService.ShowMessageAsync(
+                string.Format(Translator.Business_Report_Practice_Message, organization.OrganizationName),
+                Translator.Business_Report_Practice_Title,
+                WinoCustomMessageDialogIcon.Information);
+        }
+        else
+        {
+            if (choice.AlsoEmailFullMessage && reportAddress is not null && !result.Duplicate)
+                await OpenReportDraftAsync();
+
+            _dialogService.InfoBarMessage(
+                result.Duplicate ? Translator.Business_Report_Duplicate : string.Format(Translator.Business_Report_Sent, organization.OrganizationName),
+                string.Empty,
+                InfoBarMessageType.Success);
+        }
+
+        if (choice.MoveToJunk && mailItem.MailCopy.AssignedFolder?.SpecialFolderType != SpecialFolderType.Junk)
+            await HandleMailOperationAsync(MailOperation.MoveToJunk);
+    }
+
+    private static string DescribeSignal(string signal) => signal switch
+    {
+        SenderSafetySignals.Impersonation => Translator.Business_Report_Warning_Impersonation,
+        SenderSafetySignals.Lookalike => Translator.Business_Report_Warning_Lookalike,
+        SenderSafetySignals.Unverified => Translator.Business_Report_Warning_Unverified,
+        SenderSafetySignals.FirstContact => Translator.Business_Report_Warning_FirstContact,
+        SenderSafetySignals.External => Translator.Business_Report_Warning_External,
+        SenderSafetySignals.Flagged => Translator.Business_Report_Warning_Flagged,
+        _ => signal
+    };
+
+    private async Task ShowCannotReportAsync(string message, string? reportAddress)
+    {
+        if (string.IsNullOrWhiteSpace(reportAddress))
+        {
+            await _dialogService.ShowMessageAsync(message, Translator.Business_Report_CouldNotSendTitle, WinoCustomMessageDialogIcon.Warning);
+            return;
+        }
+
+        var emailInstead = await _dialogService.ShowWinoCustomMessageDialogAsync(
+            Translator.Business_Report_CouldNotSendTitle,
+            message,
+            Translator.Business_Report_EmailInstead,
+            WinoCustomMessageDialogIcon.Warning,
+            Translator.Buttons_Cancel);
+
+        if (emailInstead)
+            await OpenReportDraftAsync();
+    }
+
+    private static async Task<long> GetMessageLengthAsync(MimeMessage message)
+    {
+        using var measure = new MimeKit.IO.MeasuringStream();
+        await message.WriteToAsync(measure);
+        return measure.Length;
+    }
+
+    private static string DescribeVerification(SenderAuthenticationResults results)
+    {
+        if (!results.HasAny)
+            return Translator.Business_Report_VerificationUnknown;
+
+        var parts = new List<string>(3);
+        if (results.Spf is not null)
+            parts.Add($"SPF {results.Spf}");
+        if (results.Dkim is not null)
+            parts.Add($"DKIM {results.Dkim}");
+        if (results.Dmarc is not null)
+            parts.Add($"DMARC {results.Dmarc}");
+
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>
+    /// Opens a new message to the organization's report address with the open message attached as an .eml file. Nothing
+    /// is sent until the user presses Send, and the original message is left as it is.
+    /// </summary>
+    private async Task OpenReportDraftAsync()
+    {
+        var reportAddress = _organizationPolicy?.Current.ReportAddress;
+        var mailItem = initializedMailItemViewModel;
+        var mimeMessage = initializedMimeMessageInformation?.MimeMessage;
+        if (string.IsNullOrWhiteSpace(reportAddress) || mailItem == null || mimeMessage == null || _activationStateService == null)
+            return;
+
+        try
+        {
+            long messageLength;
+            using (var measure = new MimeKit.IO.MeasuringStream())
+            {
+                await mimeMessage.WriteToAsync(measure).ConfigureAwait(false);
+                messageLength = measure.Length;
+            }
+
+            if (messageLength > MaxReportedMessageBytes)
+            {
+                _dialogService.InfoBarMessage(Translator.Business_Report_TooLargeTitle,
+                    string.Format(Translator.Business_Report_TooLargeMessage, reportAddress), InfoBarMessageType.Warning);
+                return;
+            }
+
+            byte[] messageBytes;
+            using (var buffer = new MemoryStream((int)messageLength))
+            {
+                await mimeMessage.WriteToAsync(buffer).ConfigureAwait(false);
+                messageBytes = buffer.ToArray();
+            }
+
+            var subject = string.IsNullOrWhiteSpace(mimeMessage.Subject) ? Translator.MailItemNoSubject : mimeMessage.Subject.Trim();
+            var sender = mimeMessage.From.Mailboxes.FirstOrDefault()?.Address ?? Translator.UnknownAddress;
+            var received = (mailItem.MailCopy.CreationDate == default ? mimeMessage.Date.LocalDateTime : mailItem.MailCopy.CreationDate.ToLocalTime())
+                .ToString("g", System.Globalization.CultureInfo.CurrentCulture);
+
+            // An empty draft takes its body from the mailto body as HTML, so the text is encoded here.
+            var body = System.Net.WebUtility.HtmlEncode(string.Format(Translator.Business_Report_Body, sender, received));
+            var draftOptions = new DraftCreationOptions
+            {
+                Reason = DraftCreationReason.Empty,
+                MailToUri = new Wino.Core.Domain.Models.Launch.MailToUri(
+                    $"mailto:{Uri.EscapeDataString(reportAddress.Trim())}?subject={Uri.EscapeDataString(string.Format(Translator.Business_Report_Subject, subject))}&body={Uri.EscapeDataString(body)}")
+            };
+
+            var account = mailItem.MailCopy.AssignedAccount;
+            var (draftMailCopy, draftBase64MimeMessage) = await _mailService.CreateDraftAsync(account.Id, draftOptions).ConfigureAwait(false);
+
+            var attachmentName = $"{SanitizeFileNamePart(subject)}.eml";
+            _activationStateService.StagePendingComposeShareRequest(draftMailCopy.UniqueId,
+                new Wino.Core.Domain.Models.Launch.MailShareRequest([new Wino.Core.Domain.Models.Common.SharedFile(attachmentName, messageBytes)]));
+
+            var draftPreparationRequest = new DraftPreparationRequest(account, draftMailCopy, draftBase64MimeMessage, draftOptions.Reason);
+            await _requestDelegator.ExecuteAsync(draftPreparationRequest).ConfigureAwait(false);
+            await ExecuteUIThread(() => ComposeRequested?.Invoke(this, new ComposeDraftRequestedEventArgs(draftMailCopy.UniqueId)));
+        }
+        catch (AppLockedException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to create the report message.");
+            _dialogService.InfoBarMessage(Translator.Business_Report_Failed, ex.Message, InfoBarMessageType.Error);
+        }
+    }
+
+    private void UpdateExternalSender(string? senderAddress, HashSet<string> ownAddresses)
+    {
+        _externalCheckSender = senderAddress;
+        _externalCheckOwnAddresses = ownAddresses;
+        var organization = _organizationPolicy?.Current;
+
+        if (organization is not null && organization.IsFlaggedSender(senderAddress))
+        {
+            FlaggedSenderText = string.Format(Translator.Business_FlaggedSender_Message, organization.OrganizationName, senderAddress?.Trim());
+            IsFlaggedSender = true;
+            IsExternalSender = false;
+            ExternalSenderText = string.Empty;
+            return;
+        }
+
+        IsFlaggedSender = false;
+        FlaggedSenderText = string.Empty;
+
+        if (organization is not { TagExternalSenders: true } || !organization.IsExternalAddress(senderAddress, ownAddresses))
+        {
+            IsExternalSender = false;
+            ExternalSenderText = string.Empty;
+            return;
+        }
+
+        ExternalSenderText = string.Format(Translator.Business_ExternalSenderMessage, OrganizationState.DomainOf(senderAddress), organization.OrganizationName);
+        IsExternalSender = true;
+
+        // The safety tip, when one applies, carries the external line itself.
+        if (HasSafetyTip)
+            ApplySenderSafety(_senderSafety, organization);
+    }
+
+    /// <summary>
+    /// Works out the organization's safety tip for the open message on the device: a colleague's name on an outside
+    /// address, a look-alike domain, mail the server could not verify, or a first-time sender. Nothing is sent anywhere.
+    /// </summary>
+    private async Task UpdateSenderSafetyAsync(MailboxAddress? sender, MailCopy? mailCopy, HashSet<string> ownAddresses)
+    {
+        var version = Interlocked.Increment(ref _senderSafetyVersion);
+        var organization = _organizationPolicy?.Current;
+        var address = sender?.Address;
+        var result = SenderSafetyResult.Empty;
+
+        try
+        {
+            var folderType = mailCopy?.AssignedFolder?.SpecialFolderType;
+            if (organization is { SafetyTips: true }
+                && !string.IsNullOrWhiteSpace(address)
+                && mailCopy is { IsDraft: false }
+                && folderType is not (SpecialFolderType.Sent or SpecialFolderType.Draft))
+            {
+                var directoryEntries = _organizationDirectory?.Entries ?? Array.Empty<OrganizationDirectoryEntryDto>();
+                var firstContact = false;
+
+                if (organization.InternalDomains.Count > 0
+                    && organization.IsExternalAddress(address, ownAddresses)
+                    && mailCopy.AssignedAccount is { } account
+                    && !directoryEntries.Any(entry => string.Equals(entry.Email?.Trim(), address.Trim(), StringComparison.OrdinalIgnoreCase)))
+                {
+                    var contact = await _contactService.GetContactByAddressAsync(account.Id, address).ConfigureAwait(false);
+                    if (contact is null)
+                    {
+                        var history = await _mailService.GetSenderHistoryAsync(account.Id, address, mailCopy.UniqueId, mailCopy.Id, mailCopy.MessageId, FirstContactMinimumMailCount).ConfigureAwait(false);
+                        firstContact = !history.HasOtherMail && history.HasEnoughMail;
+                    }
+                }
+
+                _savedContactDomains ??= await _contactService.GetSavedContactDomainsAsync(500).ConfigureAwait(false);
+
+                var colleagueNames = directoryEntries
+                    .Select(entry => entry.DisplayName)
+                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                    .Select(name => name!)
+                    .ToList();
+
+                result = SenderSafetyCheck.Evaluate(organization, new SenderSafetyInput(
+                    sender!.Name,
+                    address,
+                    ownAddresses,
+                    colleagueNames,
+                    _savedContactDomains,
+                    _senderAuthentication,
+                    firstContact));
+            }
+        }
+        catch (Exception ex) when (ex is not AppLockedException)
+        {
+            Log.Warning(ex, "Could not work out the safety tip for the open message.");
+        }
+
+        if (version != Volatile.Read(ref _senderSafetyVersion))
+            return;
+
+        await ExecuteUIThread(() =>
+        {
+            if (version != Volatile.Read(ref _senderSafetyVersion))
+                return;
+
+            _senderSafety = result;
+            ApplySenderSafety(result, organization);
+        });
+    }
+
+    private void ApplySenderSafety(SenderSafetyResult result, OrganizationState? organization)
+    {
+        if (organization is null || IsFlaggedSender || result.Kind == SenderSafetyTipKind.None)
+        {
+            var hadTip = HasSafetyTip;
+            HasSafetyTip = false;
+            SafetyTipText = string.Empty;
+
+            // The tip carried the external line; bring the external banner back on its own.
+            if (hadTip && organization is not null && !IsFlaggedSender && _externalCheckOwnAddresses is { } ownAddresses)
+                UpdateExternalSender(_externalCheckSender, ownAddresses);
+
+            return;
+        }
+
+        var text = result.Kind switch
+        {
+            SenderSafetyTipKind.Impersonation => string.Format(Translator.Business_SafetyTip_Impersonation, result.MatchedName, organization.OrganizationName, _externalCheckSender?.Trim()),
+            SenderSafetyTipKind.Lookalike => string.Format(Translator.Business_SafetyTip_Lookalike, result.Domain, result.ImitatedDomain),
+            SenderSafetyTipKind.Unverified => string.Format(Translator.Business_SafetyTip_Unverified, result.Domain),
+            _ => string.Format(Translator.Business_SafetyTip_FirstContact, _externalCheckSender?.Trim())
+        };
+
+        var externalBannerApplies = organization.TagExternalSenders
+            && organization.IsExternalAddress(_externalCheckSender, _externalCheckOwnAddresses);
+
+        if (externalBannerApplies)
+        {
+            text = $"{text} {string.Format(Translator.Business_SafetyTip_ExternalSuffix, organization.OrganizationName)}";
+            IsExternalSender = false;
+            ExternalSenderText = string.Empty;
+        }
+
+        SafetyTipText = text;
+        HasSafetyTip = true;
     }
 
     private async Task<HashSet<string>> GetOwnAddressesAsync(MailAccount? account)
@@ -1171,7 +1719,19 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         }
 
         ServerScheduledSendUtc = initializedMailItemViewModel?.MailCopy.ServerScheduledSendUtc;
+
+        CanReportToOrganization = context.HasMailItem
+            && !context.IsDraft
+            && context.HasMimeMessage
+            && _activationStateService != null
+            && (!string.IsNullOrWhiteSpace(_organizationPolicy?.Current.ReportAddress)
+                || (_organizationPolicy?.Current.IsReportPortalOn == true && _winoAccountApiClient != null));
+
+        if (CanReportToOrganization)
+            menuItems.Add(MailOperationMenuItem.Create(MailOperation.ReportToOrganization, true, isSecondaryMenuItem: true));
+
         MenuItems = ServerScheduledSendUtc.HasValue ? [] : menuItems;
+        UpdateCanBlockFlaggedSender();
     }
 
     protected override async void OnMailUpdated(MailCopy updatedMail, EntityUpdateSource source, MailCopyChangeFlags changedProperties)
@@ -1291,8 +1851,15 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         try
         {
             var failedAttachmentCount = 0;
+            var blockedAttachmentCount = 0;
             foreach (var attachmentViewModel in Attachments)
             {
+                if (PreferencesService.AreExecutableAttachmentsBlocked && IsExecutableAttachment(attachmentViewModel.FileName))
+                {
+                    blockedAttachmentCount++;
+                    continue;
+                }
+
                 var result = await _attachmentFileService.SaveAsync(
                     attachmentViewModel.CreateFileSource(AttachmentFileOrigin.Received),
                     pickedPath);
@@ -1301,9 +1868,17 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
                     failedAttachmentCount++;
             }
 
+            if (blockedAttachmentCount > 0)
+            {
+                _dialogService.InfoBarMessage(Translator.Business_ExecutableBlocked_Title,
+                    blockedAttachmentCount == 1 ? Translator.Business_ExecutableBlocked_SkippedMessageOne : string.Format(Translator.Business_ExecutableBlocked_SkippedMessage, blockedAttachmentCount),
+                    InfoBarMessageType.Warning);
+            }
+
             if (failedAttachmentCount == 0)
             {
-                _dialogService.InfoBarMessage(Translator.Info_AttachmentSaveSuccessTitle, Translator.Info_AttachmentSaveSuccessMessage, InfoBarMessageType.Success);
+                if (blockedAttachmentCount < Attachments.Count)
+                    _dialogService.InfoBarMessage(Translator.Info_AttachmentSaveSuccessTitle, Translator.Info_AttachmentSaveSuccessMessage, InfoBarMessageType.Success);
             }
             else
             {
@@ -1582,6 +2157,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Messenger.Register<ReadReceiptAnswerChanged>(this);
         Messenger.Register<BlockedSendersChanged>(this);
         Messenger.Register<IgnoredThreadChanged>(this);
+        Messenger.Register<OrganizationStateChangedMessage>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -1595,5 +2171,6 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Messenger.Unregister<ReadReceiptAnswerChanged>(this);
         Messenger.Unregister<BlockedSendersChanged>(this);
         Messenger.Unregister<IgnoredThreadChanged>(this);
+        Messenger.Unregister<OrganizationStateChangedMessage>(this);
     }
 }

@@ -1,6 +1,8 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Reader;
 using Wino.Editor;
+using Wino.Mail.ViewModels;
 using Wino.Presentation.Linux;
 using Wino.Tuval;
 using Wino.Tuval.Editing;
@@ -10,6 +12,8 @@ namespace Wino.Mail.Linux.Rendering;
 /// <summary>
 /// The editor's context menu (Windows EngineMailEditorView, macOS <c>MacEngineEditor.ContextMenu</c>): spelling guesses
 /// with Ignore and Add to dictionary, editing and link commands, picture Resize and Describe, and editing protected content.
+/// A date the local model marked in the user's text opens an event or a task, when the composer handles
+/// <see cref="DateActionRequested"/>.
 /// </summary>
 internal sealed partial class LinuxEngineEditor
 {
@@ -17,11 +21,15 @@ internal sealed partial class LinuxEngineEditor
 
     private WinoMenuPopover? _menu;
 
+    /// <summary>Add to calendar or Create task on a marked date; without a handler the menu offers neither.</summary>
+    public event EventHandler<EditorDateAction>? DateActionRequested;
+
     private void View_ContextMenuRequested(object? sender, ContextMenuRequest request)
     {
         if (_disposed) return;
 
         var menu = WinoMenus.Create();
+        AddDateItems(menu, request);
         if (request.IsEditable && request.MisspelledWord is not null)
         {
             foreach (var suggestion in request.SpellingSuggestions.Take(MaximumSpellingSuggestions))
@@ -107,4 +115,21 @@ internal sealed partial class LinuxEngineEditor
         {
         }
     }
+
+    private void AddDateItems(WinoMenuBuilder menu, ContextMenuRequest request)
+    {
+        if (DateActionRequested is null) return;
+        foreach (var target in request.Targets)
+        {
+            if (target.Kind != ContextTargetKind.Entity || Engine.GetEntityDate(target.Index) is not { } date) continue;
+            menu.Item(MailRenderingPageViewModel.FormatDetectedDate(date), static () => { }, enabled: false);
+            menu.Item(Translator.Reader_Date_AddToCalendar, () => DateActionRequested?.Invoke(this, new EditorDateAction(date, IsTask: false)));
+            menu.Item(Translator.Reader_Date_CreateTask, () => DateActionRequested?.Invoke(this, new EditorDateAction(date, IsTask: true)));
+            menu.Separator();
+            return;
+        }
+    }
 }
+
+/// <summary>A date marked in the editor and what the user wants from it: a task, or else an event.</summary>
+internal sealed record EditorDateAction(MailDetectedDate Date, bool IsTask);

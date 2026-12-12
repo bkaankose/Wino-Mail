@@ -8,6 +8,7 @@ using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.Settings;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
@@ -154,7 +155,7 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
     private NSView Hero()
     {
         var vm = ViewModel;
-        var art = new WinoIntelligencePromotionIllustrationView();
+        var art = new WinoIllustrationView(WinoIllustrations.IntelligencePromotion, 96);
         var title = WinoStyle.Label(Translator.WinoIntelligence_Hero_Title, NSFont.SystemFontOfSize(20, NSFontWeight.Semibold), WinoStyle.PrimaryText, 0);
         var description = Secondary(Translator.WinoIntelligence_Hero_Description, 13);
         description.WidthAnchor.ConstraintLessThanOrEqualTo(640).Active = true;

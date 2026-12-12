@@ -136,6 +136,10 @@ public partial class ThreadMailItemViewModel : ObservableObject, IMailListItem, 
 
     public bool ShouldShowDraftSyncWarning => ThreadEmails.Any(e => e.ShouldShowDraftSyncWarning);
 
+    public bool HasSenderWarning => ThreadEmails.Any(e => e.HasSenderWarning);
+
+    public string SenderWarningText => ThreadEmails.FirstOrDefault(e => e.HasSenderWarning)?.SenderWarningText ?? string.Empty;
+
     public string DraftSyncTooltip => IsDraftSyncFailed
         ? Translator.Draft_SyncFailedTooltip
         : Translator.Draft_NotSyncedTooltip;
@@ -357,6 +361,14 @@ public partial class ThreadMailItemViewModel : ObservableObject, IMailListItem, 
             e.PropertyName == nameof(MailItemViewModel.IsDisplayedInThread) ||
             e.PropertyName == nameof(MailItemViewModel.IsBusy))
         {
+            return;
+        }
+
+        if (e.PropertyName == nameof(MailItemViewModel.HasSenderWarning) ||
+            e.PropertyName == nameof(MailItemViewModel.SenderWarningText))
+        {
+            OnPropertyChanged(nameof(HasSenderWarning));
+            OnPropertyChanged(nameof(SenderWarningText));
             return;
         }
 

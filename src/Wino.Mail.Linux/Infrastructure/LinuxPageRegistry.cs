@@ -50,6 +50,7 @@ internal sealed partial class LinuxPageRegistry
         RegisterSettingsIntelligencePages();
         RegisterSettingsAppLockPages();
         RegisterSettingsSmimePages();
+        RegisterSettingsBusinessPages();
         RegisterSettingsVirtualFoldersPages();
     }
 
@@ -107,5 +108,6 @@ internal sealed partial class LinuxPageRegistry
     partial void RegisterSettingsIntelligencePages();
     partial void RegisterSettingsAppLockPages();
     partial void RegisterSettingsSmimePages();
+    partial void RegisterSettingsBusinessPages();
     partial void RegisterSettingsVirtualFoldersPages();
 }

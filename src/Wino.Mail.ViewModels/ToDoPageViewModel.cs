@@ -539,8 +539,10 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         IMailShellClient mailShell = null,
         Links.ConnectedItemsCoordinator connectedItems = null,
         FlaggedMail.FlaggedMailListViewModel flaggedMail = null,
-        ITaskTransferService taskTransferService = null) : base(messenger)
+        ITaskTransferService taskTransferService = null,
+        ILocalAiService localAi = null) : base(messenger)
     {
+        _localAi = localAi;
         _connectedItems = connectedItems;
         _taskTransferService = taskTransferService;
         FlaggedMail = flaggedMail;
@@ -1566,7 +1568,11 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         if (destination is null)
             return;
 
-        var title = string.IsNullOrWhiteSpace(ComposerText) ? Translator.ToDoPage_NewTask : ComposerText.Trim();
+        var composerText = ComposerText;
+        var title = string.IsNullOrWhiteSpace(composerText) ? Translator.ToDoPage_NewTask : composerText.Trim();
+        var fields = await ReadAppliedQuickAddFieldsAsync(composerText, destination).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(fields?.Title))
+            title = fields.Title;
 
         // A due date is not a My Day membership. Only the My Day surface itself pulls the
         // new task into today.
@@ -1576,15 +1582,24 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
             TaskListId = destination.Id,
             SourceKind = destination.SourceKind,
             Title = title,
-            DueDate = ComposerDueDate ?? (SelectedList is null && SelectedView == TaskViewKind.Planned ? DateTime.Now.Date : null),
+            DueDate = ComposerDueDate ?? fields?.DueDate ?? (SelectedList is null && SelectedView == TaskViewKind.Planned ? DateTime.Now.Date : null),
             IsImportant = SelectedList is null && SelectedView == TaskViewKind.Important,
             MyDayDateUtc = IsMyDaySelected ? MyDayCalendar.Today() : null
         };
-        task.ReminderAtUtc = TaskFields.GetDefaultReminderUtc(
-            task.DueDate,
-            _preferencesService?.AreTaskRemindersEnabled == true,
-            _preferencesService?.TaskReminderTiming ?? TaskReminderTiming.AtDueTime,
-            DateTime.UtcNow);
+
+        if (fields?.IsImportant == true)
+            TaskFields.SetPriority(task, TaskPriority.High);
+
+        if (fields?.Recurrence is { } recurrence && task.DueDate is not null)
+            task.Recurrence = recurrence;
+
+        task.ReminderAtUtc = ComposerDueDate is null && fields?.DueTime is { } dueTime && task.DueDate is DateTime dueDate
+            ? dueDate.Date.Add(dueTime.ToTimeSpan()).ToUniversalTime()
+            : TaskFields.GetDefaultReminderUtc(
+                task.DueDate,
+                _preferencesService?.AreTaskRemindersEnabled == true,
+                _preferencesService?.TaskReminderTiming ?? TaskReminderTiming.AtDueTime,
+                DateTime.UtcNow);
 
         if (!await QueueMutationAsync(new TaskActionRequest(
             task.MailAccountId,
@@ -1599,6 +1614,7 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
         await ExecuteUIThread(() =>
         {
+            QuickAddPills.Clear();
             ComposerText = string.Empty;
             ComposerDueDate = null;
         }).ConfigureAwait(false);
@@ -2779,6 +2795,10 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
             _preferencesService.TaskCreationBehavior = NewItemDestinationBehavior.AskEachTime;
             _preferencesService.SpecificTaskListId = null;
         }
+
+        // With one list there is nothing to ask.
+        if (writableLists.Count == 1)
+            return writableLists[0];
 
         if (_preferencesService.TaskCreationBehavior == NewItemDestinationBehavior.AskEachTime)
             return await _dialogService.ShowTaskListPickerDialogAsync(writableLists, Accounts.ToList());

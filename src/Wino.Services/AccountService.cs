@@ -28,6 +28,7 @@ public class AccountService : BaseDatabaseService, IAccountService
 {
     public IAuthenticator ExternalAuthenticationAuthenticator { get; set; }
 
+    private readonly IOrganizationPolicyProvider _organizationPolicy;
     private readonly ISignatureService _signatureService;
     private readonly IAuthenticationProvider _authenticationProvider;
     private readonly IMailProviderRegistry _providers;
@@ -61,8 +62,10 @@ public class AccountService : BaseDatabaseService, IAccountService
                           ICardDavSynchronizationStore cardDavSynchronizationStore = null,
                           IDavCredentialStore davCredentialStore = null,
                           Func<IPushRelayRegistrationService> pushRelay = null,
-                          Func<IOAuthTokenService> oauthTokenService = null) : base(databaseService, messenger)
+                          Func<IOAuthTokenService> oauthTokenService = null,
+                          IOrganizationPolicyProvider organizationPolicy = null) : base(databaseService, messenger)
     {
+        _organizationPolicy = organizationPolicy;
         _signatureService = signatureService;
         _authenticationProvider = authenticationProvider;
         _providers = providers;
@@ -833,6 +836,8 @@ public class AccountService : BaseDatabaseService, IAccountService
                 if (await AccountAddressExistsAsync(profileAddress, account.Id).ConfigureAwait(false))
                     throw new InvalidOperationException(Translator.DialogMessage_AccountAddressExistsMessage);
 
+                EnsureAddressAllowedByOrganization(profileAddress);
+
                 account.Address = profileAddress;
             }
 
@@ -1424,6 +1429,13 @@ public class AccountService : BaseDatabaseService, IAccountService
         await Connection.ExecuteAsync("DELETE FROM MailAccountAlias WHERE Id = ?", aliasId).ConfigureAwait(false);
     }
 
+    private void EnsureAddressAllowedByOrganization(string address)
+    {
+        var organization = _organizationPolicy?.Current;
+        if (organization is not null && !organization.IsAccountAddressAllowed(address))
+            throw new InvalidOperationException(string.Format(Translator.Business_AccountDomain_Blocked, organization.OrganizationName));
+    }
+
     public async Task CreateAccountAsync(
         MailAccount account,
         CustomServerInformation? customServerInformation,
@@ -1437,6 +1449,8 @@ public class AccountService : BaseDatabaseService, IAccountService
 
         if (await AccountAddressExistsAsync(account.Address).ConfigureAwait(false))
             throw new InvalidOperationException(Translator.DialogMessage_AccountAddressExistsMessage);
+
+        EnsureAddressAllowedByOrganization(account.Address);
 
         CustomServerInformation storedServerInformation = null;
         if (customServerInformation is not null)

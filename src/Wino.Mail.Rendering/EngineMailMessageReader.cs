@@ -162,8 +162,9 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
         var options = request.Options;
 
         Attach();
+        PrepareTextAnalysis();
+        _textAnalyzer?.SetSource(request.AccountId, request.FileId);
         _presentation.Insights = ToInsightKinds(options);
-        _presentation.Languages = DateLanguages;
         _presentation.ApplyTo(_view);
         BeginTrackerReport();
         WatchInsights();

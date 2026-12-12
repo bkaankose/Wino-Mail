@@ -366,7 +366,7 @@ public partial class AccountSetupPageViewModel
             }
         }
 
-        server ??= GetImportedServerInformation(address);
+        server ??= GetImportedServerInformation(address) ?? GetOrganizationPresetServer(address);
 
         var specialProvider = isImapResolution ? RouteSpecialImapProvider : SpecialImapProvider.None;
         var isPop3 = IsPop3Route || _forcedChoice?.IsPop3 == true;

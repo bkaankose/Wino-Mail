@@ -53,6 +53,9 @@ internal sealed class FormSheet
     /// <summary>Returns an error message to keep the sheet open, or null to accept.</summary>
     public Func<string?>? Validate { get; set; }
 
+    /// <summary>Like <see cref="Validate"/> for a check that must not block the main thread; the buttons wait for it.</summary>
+    public Func<Task<string?>>? ValidateAsync { get; set; }
+
     /// <summary>Enables the primary button; re-evaluated after every field edit.</summary>
     public Func<bool>? CanConfirm { get; set; }
 
@@ -142,10 +145,25 @@ internal sealed class FormSheet
         }
 
         _cancel.Activated += (_, _) => Finish(false);
-        _confirm.Activated += (_, _) =>
+        var validating = false;
+        _confirm.Activated += async (_, _) =>
         {
-            if (CanConfirm is not null && !CanConfirm()) return;
+            if (validating || (CanConfirm is not null && !CanConfirm())) return;
             var problem = Validate?.Invoke();
+            if (problem is null && ValidateAsync is { } validateAsync)
+            {
+                validating = true;
+                _confirm.Enabled = false;
+                _cancel.Enabled = false;
+                try { problem = await validateAsync(); }
+                catch (Exception exception) { problem = exception.Message; }
+                finally
+                {
+                    validating = false;
+                    _cancel.Enabled = true;
+                    Refresh();
+                }
+            }
             ShowError(problem);
             if (problem is null) Finish(true);
         };

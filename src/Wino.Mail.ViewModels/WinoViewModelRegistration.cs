@@ -44,6 +44,9 @@ public static class WinoViewModelRegistration
         services.AddSingleton<Companion.CompanionContentService>();
         services.AddSingleton<Calendar.Printing.CalendarPrintService>();
 
+        // Every head's shell refreshes the organization state and takes its notices through the same instance.
+        services.AddSingleton<IOrganizationShellCoordinator, Organizations.OrganizationShellCoordinator>();
+
         // Every mode pane shows the same expansion for an account group.
         services.AddSingleton<AccountGroupExpansionStore>();
         services.AddSingleton<AccountTreeExpansionStore>();
@@ -114,6 +117,8 @@ public static class WinoViewModelRegistration
         services.AddTransient<ApplicationThemeEditorPageViewModel>();
         services.AddTransient<PrivacySecurityPageViewModel>();
         services.AddTransient<AppLockPageViewModel>();
+        services.AddTransient<BusinessPageViewModel>();
+        services.AddTransient<BusinessSignInViewModel>();
         services.AddTransient<VoiceControlSettingsPageViewModel>();
         services.AddTransient<VoiceBrainPageViewModel>();
         services.AddTransient<RemoteContentRulesPageViewModel>();

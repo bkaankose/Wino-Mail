@@ -1,23 +1,27 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        Palette for the empty-state illustrations. The system has four colour roles and no more:
-        accent (the subject), warm (the single optimistic note), neutrals (the container), surface.
+        Palette for the empty-state illustrations. They are flat duotone drawings: two neutral tones,
+        one small accent mark, and nothing else. No shadows, gradients or highlights.
         
-        Accent tints are NOT brushes. Shapes fill with the accent brush and set Opacity (0.20 soft,
-        0.45 mid) so the whole family follows SystemAccentColor without a second set of resources.
+        DuoLow fills the main body of a glyph and DuoHigh its details. Both are accent-tinted neutrals:
+        IllustrationTones recomputes them from the accent whenever it changes; the values here are the
+        Windows blue result, used until the accent is applied. The accent marks one small shape
+        only (a tab, a badge, a selection ring, a done check, a spark), never a large area. Warm is the
+        sun in Focus on your day. Surface is for the rare shape that must read as paper.
         
         WinoIllustrationAccentBrush aliases AccentFillColorDefaultBrush, and NewThemeService.SetBrushResource
         mutates that brush instance in place rather than replacing it. The alias therefore tracks whatever
-        accent the active app theme installs (Forest teal, Nighty gold, Garden green) with nothing to sync.
+        accent the active app theme installs with nothing to sync.
         
         These values are the Default and system-theme baseline. App themes in AppThemes/*.xaml are merged
-        into Application.Resources AFTER this dictionary, so any of them may override the surface, line,
-        line-soft, warm and shadow keys to sit correctly on a wallpaper. Only Default.xaml deliberately
-        overrides nothing: on Mica the baseline is already the right answer.
+        into Application.Resources AFTER this dictionary and may override any of these keys to sit
+        correctly on a wallpaper. The line, line-soft, shadow and brand keys remain for the voice control demo and its settings page.
     -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="WinoIllustrationDuoLowBrush" Color="#D6E0EC" />
+            <SolidColorBrush x:Key="WinoIllustrationDuoHighBrush" Color="#AFC2DB" />
             <SolidColorBrush x:Key="WinoIllustrationSurfaceBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="WinoIllustrationLineBrush" Color="#D6D6E0" />
             <SolidColorBrush x:Key="WinoIllustrationLineSoftBrush" Color="#E9E9F1" />
@@ -27,6 +31,8 @@
             <StaticResource x:Key="WinoIllustrationAccentBrush" ResourceKey="AccentFillColorDefaultBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="WinoIllustrationDuoLowBrush" Color="#343E46" />
+            <SolidColorBrush x:Key="WinoIllustrationDuoHighBrush" Color="#465864" />
             <SolidColorBrush x:Key="WinoIllustrationSurfaceBrush" Color="#3C3C43" />
             <SolidColorBrush x:Key="WinoIllustrationLineBrush" Color="#52525D" />
             <SolidColorBrush x:Key="WinoIllustrationLineSoftBrush" Color="#46464F" />
@@ -36,6 +42,8 @@
             <StaticResource x:Key="WinoIllustrationAccentBrush" ResourceKey="AccentFillColorDefaultBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
+            <StaticResource x:Key="WinoIllustrationDuoLowBrush" ResourceKey="SystemColorGrayTextColorBrush" />
+            <StaticResource x:Key="WinoIllustrationDuoHighBrush" ResourceKey="SystemColorWindowTextColorBrush" />
             <StaticResource x:Key="WinoIllustrationSurfaceBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="WinoIllustrationLineBrush" ResourceKey="SystemColorWindowTextColorBrush" />
             <StaticResource x:Key="WinoIllustrationLineSoftBrush" ResourceKey="SystemColorGrayTextColorBrush" />

@@ -35,6 +35,8 @@
     <PackageReference Include="Serilog.Extensions.Logging" />
     <!-- SkiaSharp ships no Linux native library by default. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <!-- Wino.AI uses the managed ONNX Runtime API; the local models and Magika run on x64 only. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Condition="'$(Platform)' != 'arm64' And '$(RuntimeIdentifier)' != 'linux-arm64'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />

@@ -29,4 +29,10 @@ public interface IWinoAccountIntelligenceSnapshotService
 
     /// <summary>Drops the entitlement to signed out immediately.</summary>
     void SetSignedOut();
+
+    /// <summary>
+    /// An organization seat's used-up monthly allowance refused a request: keeps its reason for <see cref="WinoIntelligenceEntitlementSnapshot.OrganizationLimitReason"/>
+    /// until the period changes or the organization's state does, and refreshes the entitlement.
+    /// </summary>
+    void ReportOrganizationLimit(string? reason);
 }

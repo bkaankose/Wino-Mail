@@ -1,8 +1,14 @@
 <Project>
   <!-- Android build policy, imported by Directory.Build.targets when WinoTargetPlatform is Android
        or the project targets an -android framework. Android builds pass -p:WinoTargetPlatform=Android
-       explicitly so the shared projects (for example Wino.Core.ML) see the platform; the host never
-       selects Android. -->
+       explicitly so the shared projects see the platform; the host never selects Android. -->
+
+  <!-- Android ships no ONNX Runtime and no Magika (owner decision, 14 Oct 2026; IPlatformCapabilities.LocalAi is false):
+       leave out the Magika and all-language NLU models that Wino.AI's build targets copy into every consumer. -->
+  <PropertyGroup>
+    <WinoAiBundleModels Condition="'$(WinoAiBundleModels)' == ''">false</WinoAiBundleModels>
+    <WinoAiBundleMagika Condition="'$(WinoAiBundleMagika)' == ''">false</WinoAiBundleMagika>
+  </PropertyGroup>
 
   <!-- The Android head and its libraries use the CoreCLR runtime (JIT in Debug, the workload's ReadyToRun defaults
        in Release), not Native AOT, which is still experimental for Android in .NET 11.
@@ -35,4 +41,24 @@
   <ItemGroup Condition="$(TargetFramework.Contains('-android')) and '$(Configuration)' == 'Release' and '$(AndroidApplication)' == 'true'">
     <TrimmerRootAssembly Include="Microsoft.Identity.Client" RootMode="All" />
   </ItemGroup>
+
+  <!-- Debug-only local API (the Business test backend): -p:WinoApiUrl=http://localhost:5024 and
+       -p:WinoWebUrl=http://localhost:3100 put WINO_API_URL and WINO_WEB_URL into the app's environment file, which the
+       runtime host applies before managed code starts. The shared clients accept only loopback addresses, and Release
+       never reads the variables. Use `adb reverse tcp:5024 tcp:5024` (and 3100) so the emulator's localhost reaches the
+       host. Without the properties nothing is generated. -->
+  <PropertyGroup Condition="$(TargetFramework.Contains('-android')) and '$(Configuration)' == 'Debug' and '$(AndroidApplication)' == 'true' and ('$(WinoApiUrl)' != '' or '$(WinoWebUrl)' != '')">
+    <WinoLocalApiEnvironmentFile>$(IntermediateOutputPath)wino-local-api.env</WinoLocalApiEnvironmentFile>
+  </PropertyGroup>
+  <Target Name="WinoWriteLocalApiEnvironment" BeforeTargets="BeforeBuild" Condition="'$(WinoLocalApiEnvironmentFile)' != ''">
+    <ItemGroup>
+      <_WinoLocalApiLine Include="WINO_API_URL=$(WinoApiUrl)" Condition="'$(WinoApiUrl)' != ''" />
+      <_WinoLocalApiLine Include="WINO_WEB_URL=$(WinoWebUrl)" Condition="'$(WinoWebUrl)' != ''" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(WinoLocalApiEnvironmentFile)" Lines="@(_WinoLocalApiLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <AndroidEnvironment Include="$(WinoLocalApiEnvironmentFile)" />
+      <FileWrites Include="$(WinoLocalApiEnvironmentFile)" />
+    </ItemGroup>
+  </Target>
 </Project>

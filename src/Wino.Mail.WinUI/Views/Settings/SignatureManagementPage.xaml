@@ -73,17 +73,26 @@
             <controls1:SettingsCard.HeaderIcon>
                 <coreControls:WinoFontIcon Icon="Signature" />
             </controls1:SettingsCard.HeaderIcon>
-            <ToggleSwitch AutomationProperties.AutomationId="SignatureManagementPageToggleSwitch" IsOn="{x:Bind ViewModel.IsSignatureEnabled, Mode=TwoWay}" />
+            <ToggleSwitch
+                AutomationProperties.AutomationId="SignatureManagementPageToggleSwitch"
+                IsEnabled="{x:Bind ViewModel.CanToggleSignature, Mode=OneWay}"
+                IsOn="{x:Bind ViewModel.IsSignatureEnabled, Mode=TwoWay}" />
         </controls1:SettingsCard>
 
         <StackPanel Grid.Row="1" Spacing="{StaticResource SettingsCardSpacing}">
             <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.SettingsSignature_SignatureDefaults}" />
+            <InfoBar
+                AutomationProperties.AutomationId="SignatureManagementManagedInfoBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsSignatureManaged, Mode=OneWay}"
+                Message="{x:Bind ViewModel.SignatureManagedText, Mode=OneWay}"
+                Severity="Informational" />
             <controls1:SettingsCard
                 AutomationProperties.AutomationId="SignatureManagementPageSettingsCard4"
                 Header="{x:Bind domain:Translator.SettingsSignature_ForNewMessages_Title}"
                 IsActionIconVisible="False"
                 IsClickEnabled="False"
-                IsEnabled="{x:Bind ViewModel.IsSignatureEnabled, Mode=OneWay}">
+                IsEnabled="{x:Bind ViewModel.CanChangeSignatureDefaults, Mode=OneWay}">
                 <ComboBox
                     AutomationProperties.AutomationId="SignatureManagementPageComboBox"
                     ItemsSource="{x:Bind ViewModel.Signatures}"
@@ -101,7 +110,7 @@
                 Header="{x:Bind domain:Translator.SettingsSignature_ForFollowingMessages_Title}"
                 IsActionIconVisible="False"
                 IsClickEnabled="False"
-                IsEnabled="{x:Bind ViewModel.IsSignatureEnabled, Mode=OneWay}">
+                IsEnabled="{x:Bind ViewModel.CanChangeSignatureDefaults, Mode=OneWay}">
                 <ComboBox
                     AutomationProperties.AutomationId="SignatureManagementPageComboBox2"
                     ItemsSource="{x:Bind ViewModel.Signatures}"

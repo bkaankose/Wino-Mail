@@ -1,6 +1,8 @@
 using UIKit;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.Core;
+using Wino.Mail.Controls.Core.Illustrations;
+using Wino.Mail.Controls.UIKit.Common;
 using Wino.Presentation.UIKit;
 
 namespace Wino.Mail.Controls.UIKit.Extras;
@@ -39,6 +41,34 @@ public sealed class WinoStateView : UIView
     public WinoIconView Icon { get; }
     public UILabel Title { get; }
     public UILabel Caption { get; }
+
+    /// <summary>The empty-state illustration above the title, once <see cref="UseIllustration"/> added it.</summary>
+    public WinoIllustrationView? Illustration { get; private set; }
+
+    /// <summary>
+    /// Adds an illustration above the icon and shows it instead of the icon. A host that also has states with a
+    /// glyph (search, snoozed) toggles <see cref="ShowsIllustration"/>.
+    /// </summary>
+    public WinoIllustrationView UseIllustration(WinoIllustration illustration, double width)
+    {
+        Illustration?.RemoveFromSuperview();
+        Illustration = new WinoIllustrationView(illustration, width);
+        _stack.InsertArrangedSubview(Illustration, 0);
+        _stack.SetCustomSpacing(12, Illustration);
+        ShowsIllustration = true;
+        return Illustration;
+    }
+
+    public bool ShowsIllustration
+    {
+        get => Illustration is { Hidden: false };
+        set
+        {
+            if (Illustration is null) return;
+            Illustration.Hidden = !value;
+            Icon.Hidden = value;
+        }
+    }
 
     /// <summary>Adds a control under the caption (Retry).</summary>
     public new void Add(UIView view) => _stack.AddArrangedSubview(view);

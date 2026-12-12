@@ -724,6 +724,75 @@
                 </InfoBar.ActionButton>
             </InfoBar>
 
+            <InfoBar
+                x:Name="FlaggedSenderBar"
+                Title="{x:Bind domain:Translator.Business_FlaggedSender_Title, Mode=OneTime}"
+                Margin="0,6,0,0"
+                x:Load="{x:Bind ViewModel.IsFlaggedSender, Mode=OneWay}"
+                AutomationProperties.AutomationId="FlaggedSenderBar"
+                IsClosable="False"
+                IsOpen="True"
+                Message="{x:Bind ViewModel.FlaggedSenderText, Mode=OneWay}"
+                Severity="Error">
+                <InfoBar.Content>
+                    <StackPanel
+                        Margin="0,0,0,12"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <Button
+                            AutomationProperties.AutomationId="FlaggedSenderReportButton"
+                            Command="{x:Bind ViewModel.ReportToOrganizationCommand}"
+                            Content="{x:Bind domain:Translator.MailOperation_ReportToOrganization, Mode=OneTime}"
+                            Visibility="{x:Bind ViewModel.CanReportToOrganization, Mode=OneWay}" />
+                        <Button
+                            AutomationProperties.AutomationId="FlaggedSenderBlockButton"
+                            Command="{x:Bind ViewModel.BlockFlaggedSenderCommand}"
+                            Content="{x:Bind domain:Translator.MailOperation_BlockSender, Mode=OneTime}"
+                            Visibility="{x:Bind ViewModel.CanBlockFlaggedSender, Mode=OneWay}" />
+                    </StackPanel>
+                </InfoBar.Content>
+            </InfoBar>
+
+            <InfoBar
+                x:Name="SafetyTipBar"
+                Title="{x:Bind domain:Translator.Business_SafetyTip_Title, Mode=OneTime}"
+                Margin="0,6,0,0"
+                x:Load="{x:Bind ViewModel.HasSafetyTip, Mode=OneWay}"
+                AutomationProperties.AutomationId="SafetyTipBar"
+                IsClosable="False"
+                IsOpen="True"
+                Message="{x:Bind ViewModel.SafetyTipText, Mode=OneWay}"
+                Severity="Warning">
+                <InfoBar.ActionButton>
+                    <Button
+                        HorizontalAlignment="Right"
+                        AutomationProperties.AutomationId="SafetyTipReportButton"
+                        Command="{x:Bind ViewModel.ReportToOrganizationCommand}"
+                        Content="{x:Bind domain:Translator.MailOperation_ReportToOrganization, Mode=OneTime}"
+                        Visibility="{x:Bind ViewModel.CanReportToOrganization, Mode=OneWay}" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <InfoBar
+                x:Name="ExternalSenderBar"
+                Title="{x:Bind domain:Translator.Business_ExternalSenderTitle, Mode=OneTime}"
+                Margin="0,6,0,0"
+                x:Load="{x:Bind ViewModel.IsExternalSender, Mode=OneWay}"
+                AutomationProperties.AutomationId="ExternalSenderBar"
+                IsClosable="False"
+                IsOpen="True"
+                Message="{x:Bind ViewModel.ExternalSenderText, Mode=OneWay}"
+                Severity="Warning">
+                <InfoBar.ActionButton>
+                    <Button
+                        HorizontalAlignment="Right"
+                        AutomationProperties.AutomationId="ExternalSenderReportButton"
+                        Command="{x:Bind ViewModel.ReportToOrganizationCommand}"
+                        Content="{x:Bind domain:Translator.MailOperation_ReportToOrganization, Mode=OneTime}"
+                        Visibility="{x:Bind ViewModel.CanReportToOrganization, Mode=OneWay}" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
             <!--  Withheld remote content has no bar here: the privacy shield in the command bar says it and offers Load once.  -->
             <StackPanel
                 Margin="0,6,0,0"

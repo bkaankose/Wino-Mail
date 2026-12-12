@@ -26,6 +26,11 @@ public sealed class NotificationService : UNNotificationServiceExtension
     private const string NotifiedScope = "relay-notified";
     private const string GoogleTokenScope = "google-tokens";
     private const int MaxNotifiedIds = 50;
+
+    // MailNotificationContent values (Wino.Core.Domain), mirrored because the extension references no Wino project.
+    private const int ContentSenderSubjectPreview = 0;
+    private const int ContentSenderSubject = 1;
+    private const int ContentNothing = 3;
     private static readonly TimeSpan Budget = TimeSpan.FromSeconds(20);
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
@@ -93,6 +98,15 @@ public sealed class NotificationService : UNNotificationServiceExtension
             Trace(account is null ? "directory miss" : $"directory {account.Provider}");
             if (account is null) return;
 
+            // MailNotificationContent: the account's choice, limited by the user's organization. Nothing keeps the
+            // relay's generic alert and never fetches the message.
+            var level = account.Content ?? ContentSenderSubjectPreview;
+            if (level >= ContentNothing)
+            {
+                Trace("content hidden");
+                return;
+            }
+
             var message = account.Provider switch
             {
                 "graph" => await FetchGraphAsync(account, payload.GetValueOrDefault("msg"), cancellationToken).ConfigureAwait(false),
@@ -103,8 +117,8 @@ public sealed class NotificationService : UNNotificationServiceExtension
             if (message is null) return;
 
             content.Title = message.Sender;
-            content.Subtitle = message.Subject;
-            content.Body = message.Preview;
+            content.Subtitle = level <= ContentSenderSubject ? message.Subject : string.Empty;
+            content.Body = level <= ContentSenderSubjectPreview ? message.Preview : string.Empty;
             content.ThreadIdentifier = accountId;
             Trace("content set");
 
@@ -418,6 +432,7 @@ internal sealed class ExtensionAccount
     public string Address { get; set; } = string.Empty;
     public string? AuthenticationAddress { get; set; }
     public string? CredentialKey { get; set; }
+    public int? Content { get; set; }
 }
 
 internal sealed class NotifiedMarker

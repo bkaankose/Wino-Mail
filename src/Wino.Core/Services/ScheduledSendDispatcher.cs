@@ -18,6 +18,7 @@ using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Extensions;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
+using Wino.Services.Organizations;
 
 namespace Wino.Core.Services;
 
@@ -38,6 +39,7 @@ public sealed class ScheduledSendDispatcher
     private readonly ISynchronizerFactory _synchronizerFactory;
     private readonly IAppLockService _appLockService;
     private readonly IMessenger _messenger;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
 
     // Rows whose send is queued and not yet reported, so a synchronization that completes meanwhile does not send them again.
     private readonly ConcurrentDictionary<Guid, byte> _inFlight = new();
@@ -51,7 +53,8 @@ public sealed class ScheduledSendDispatcher
                                    IWinoRequestDelegator requestDelegator,
                                    ISynchronizerFactory synchronizerFactory,
                                    IAppLockService appLockService,
-                                   IMessenger messenger)
+                                   IMessenger messenger,
+                                   IOrganizationPolicyProvider? organizationPolicy = null)
     {
         _scheduledSends = scheduledSends;
         _mailService = mailService;
@@ -62,6 +65,7 @@ public sealed class ScheduledSendDispatcher
         _synchronizerFactory = synchronizerFactory;
         _appLockService = appLockService;
         _messenger = messenger;
+        _organizationPolicy = organizationPolicy;
     }
 
     public async Task StartAsync()
@@ -185,6 +189,16 @@ public sealed class ScheduledSendDispatcher
 
         // The draft keeps the time it was written; recipients see when it was sent.
         mime.Date = DateTimeOffset.Now;
+
+        // Wino Business: the footer in force when the queue sends is the one added.
+        if (_organizationPolicy?.Current is { Footer: not null } organization)
+        {
+            var ownAddresses = (await _accountService.GetAccountAliasesAsync(account.Id).ConfigureAwait(false) ?? [])
+                .Select(item => item.AliasAddress)
+                .Where(address => !string.IsNullOrWhiteSpace(address))
+                .ToList();
+            OrganizationFooter.TryApply(mime, organization, ownAddresses);
+        }
 
         var request = new SendDraftPreparationRequest(draft, alias, sentFolder, draftFolder, account.Preferences,
                                                       mime.GetBase64MimeMessage(), ScheduledSendId: row.Id);

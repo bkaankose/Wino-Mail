@@ -751,6 +751,12 @@
             -->
             <DataTemplate x:Key="SignInStepTemplate" x:DataType="account:AccountSetupStepContent">
                 <StackPanel Spacing="12">
+                    <InfoBar
+                        AutomationProperties.AutomationId="AccountSetupOrganizationPresetInfoBar"
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.IsOrganizationPresetSignIn, Mode=OneWay}"
+                        Message="{x:Bind ViewModel.OrganizationPresetText, Mode=OneWay}"
+                        Severity="Informational" />
                     <CheckBox
                         AutomationProperties.AutomationId="AccountSetupIssuerConfirmation"
                         AutomationProperties.Name="{x:Bind ViewModel.IssuerConfirmationText, Mode=OneWay}"

@@ -12,6 +12,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.Controls.Android.MailList;
 using Wino.Mail.Controls.Core;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Android;
 
@@ -34,7 +35,15 @@ public sealed partial class MailListFragment
         _emptyDescription = view.FindViewById<TextView>(Resource.Id.mail_empty_description);
         _emptyGlyph = view.FindViewById<WinoIconView>(Resource.Id.mail_empty_glyph);
         _loading = view.FindViewById<CircularProgressIndicator>(Resource.Id.mail_loading);
-        if (_emptyGlyph is not null) _emptyGlyph.GlyphSize = 40;
+        if (_emptyGlyph is not null)
+        {
+            _emptyGlyph.GlyphSize = 40;
+            if (_emptyGlyph.Parent is ViewGroup emptyStack)
+            {
+                _emptyIllustration = new WinoIllustrationView(context, WinoIllustrations.EmptyFolder, 112);
+                emptyStack.AddView(_emptyIllustration, emptyStack.IndexOfChild(_emptyGlyph) + 1);
+            }
+        }
         if (_list is null || _controller is null) return;
 
         _adapter = new WinoMailListAdapter(MapRow, MailRowMapper.GroupTitle, MailRowMapper.GroupAction);
@@ -146,7 +155,13 @@ public sealed partial class MailListFragment
         if (_loading is not null) _loading.Visibility = loading ? ViewStates.Visible : ViewStates.Gone;
         bool snoozed = viewModel.IsSnoozedView && !viewModel.IsInSearchMode;
         if (_emptyTitle is not null) _emptyTitle.Text = viewModel.IsInSearchMode ? Translator.NoMessageCrieteria : viewModel.EmptyFolderText;
-        if (_emptyGlyph is not null) _emptyGlyph.Icon = viewModel.IsInSearchMode ? WinoIconGlyph.Find : snoozed ? WinoIconGlyph.Clock : WinoIconGlyph.Mail;
+        bool glyph = viewModel.IsInSearchMode || snoozed;
+        if (_emptyGlyph is not null)
+        {
+            if (glyph) _emptyGlyph.Icon = viewModel.IsInSearchMode ? WinoIconGlyph.Find : WinoIconGlyph.Clock;
+            _emptyGlyph.Visibility = glyph || _emptyIllustration is null ? ViewStates.Visible : ViewStates.Gone;
+        }
+        if (_emptyIllustration is not null) _emptyIllustration.Visibility = glyph ? ViewStates.Gone : ViewStates.Visible;
         bool virtualEmpty = viewModel.IsVirtualFolderView && !viewModel.IsInSearchMode;
         if (_emptyDescription is not null)
         {

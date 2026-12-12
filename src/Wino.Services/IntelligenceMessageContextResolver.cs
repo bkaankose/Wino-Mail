@@ -345,7 +345,7 @@ public sealed class IntelligenceMessageContextResolver(
         _ => new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Utc)),
     };
 
-    private static SemanticMailContent GetLocalContent(MimeKit.MimeMessage message)
+    internal static SemanticMailContent GetLocalContent(MimeKit.MimeMessage message)
     {
         var body = !string.IsNullOrWhiteSpace(message.HtmlBody)
             ? new MailBodyContent(MailBodyFormat.Html, message.HtmlBody)

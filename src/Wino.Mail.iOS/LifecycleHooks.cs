@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.ViewModels.Lifecycle;
 using Wino.Platform.Apple.Services;
@@ -190,6 +191,115 @@ internal sealed class BackgroundRefreshLifecycleHook(IServiceProvider services) 
         try { await pushRelay.CheckInAsync(cancellationToken); }
         catch (OperationCanceledException) { }
         catch (Exception exception) { Serilog.Log.Warning(exception, "Relay check-in during background refresh failed."); }
+    }
+}
+
+/// <summary>
+/// Wino Team and Wino Business in the shell (Windows ShellWindow over the shared <see cref="IOrganizationShellCoordinator"/>):
+/// the first state read once services are ready, a refresh when the scene returns to the foreground, the coordinator's
+/// one-minute tick only while the app is in the foreground, and the one-time notices through the shell banner. The
+/// coordinator makes no request without a Wino Account, so a personal user pays for one idle timer only.
+/// </summary>
+internal sealed class OrganizationLifecycleHook(IServiceProvider services, IDispatcher dispatcher) : IApplicationLifecycleHook
+{
+    // A banner with an action closes itself after 10 seconds; banners share one place at the top of the window, so the
+    // next notice waits for the previous one instead of covering it.
+    private static readonly TimeSpan NoticeSpacing = TimeSpan.FromSeconds(10.5);
+
+    private static OrganizationLifecycleHook? _current;
+    private readonly Queue<OrganizationNotice> _notices = new();
+    private IOrganizationShellCoordinator? _shell;
+    private NSTimer? _timer;
+    private bool _isShowingNotices;
+
+    public async Task ServicesReadyAsync()
+    {
+        var shell = services.GetRequiredService<IOrganizationShellCoordinator>();
+        if (!shell.IsEnabled) return;
+        _shell = shell;
+        shell.StateChanged += OnStateChanged;
+        _current = this;
+        await dispatcher.ExecuteOnUIThread(() =>
+        {
+            if (global::UIKit.UIApplication.SharedApplication.ApplicationState != global::UIKit.UIApplicationState.Background) StartTimer();
+        });
+        _ = StartAsync(shell);
+    }
+
+    public Task StoppingAsync(bool runtimeStarted)
+    {
+        _current = null;
+        if (_shell is { } shell) shell.StateChanged -= OnStateChanged;
+        _shell = null;
+        return dispatcher.ExecuteOnUIThread(StopTimer);
+    }
+
+    /// <summary>The scene came back to the foreground. Ignored until services are ready.</summary>
+    public static void EnterForeground()
+    {
+        if (_current is not { _shell: { } shell } hook) return;
+        shell.OnForeground();
+        hook.StartTimer();
+    }
+
+    /// <summary>The scene left the foreground: the timer stops until it returns.</summary>
+    public static void EnterBackground() => _current?.StopTimer();
+
+    private static async Task StartAsync(IOrganizationShellCoordinator shell)
+    {
+        try { await shell.StartAsync(); }
+        catch (Exception exception) { Serilog.Log.Warning(exception, "[Organization] The first organization state read failed."); }
+    }
+
+    private void StartTimer()
+    {
+        if (_timer is not null || _shell is not { } shell) return;
+        _timer = NSTimer.CreateRepeatingScheduledTimer(shell.RefreshTimerInterval, _ => _shell?.OnRefreshTimerTick());
+    }
+
+    private void StopTimer()
+    {
+        _timer?.Invalidate();
+        _timer = null;
+    }
+
+    private void OnStateChanged(object? sender, EventArgs e) => _ = ShowNoticesAsync();
+
+    private async Task ShowNoticesAsync()
+    {
+        try
+        {
+            if (_shell is not { } shell) return;
+            await Task.Delay(shell.NoticeDelay);
+            await dispatcher.ExecuteOnUIThread(() =>
+            {
+                foreach (var notice in shell.TakeDueNotices()) _notices.Enqueue(notice);
+            });
+            if (_isShowingNotices) return;
+            _isShowingNotices = true;
+            try
+            {
+                var dialogs = services.GetRequiredService<IMailDialogService>();
+                while (true)
+                {
+                    OrganizationNotice? next = null;
+                    await dispatcher.ExecuteOnUIThread(() => next = _notices.Count > 0 ? _notices.Dequeue() : null);
+                    if (next is not { } notice) break;
+                    dialogs.InfoBarMessage(notice.Title, notice.Message, notice.Type, notice.ActionText, () => Open(notice));
+                    await Task.Delay(NoticeSpacing);
+                }
+            }
+            finally { _isShowingNotices = false; }
+        }
+        catch (Exception exception) { Serilog.Log.Warning(exception, "[Organization] Showing the organization notices failed."); }
+    }
+
+    private void Open(OrganizationNotice notice)
+    {
+        if (notice.Target is { } target)
+            _ = services.GetRequiredService<IExternalLauncher>().LaunchUriAsync(target);
+        else
+            _ = services.GetRequiredService<UIKitNavigationService>().ShowSettingsPageAsync(WinoPage.SettingsPage, WinoPage.BusinessPage);
     }
 }
 

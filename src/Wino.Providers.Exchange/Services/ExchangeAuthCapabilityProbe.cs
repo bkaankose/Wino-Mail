@@ -51,7 +51,7 @@ public sealed class ExchangeAuthCapabilityProbe : IExchangeAuthCapabilityProbe
             if (response.StatusCode != HttpStatusCode.Unauthorized ||
                 !response.Headers.TryGetValues("WWW-Authenticate", out var challenges))
             {
-                return ExchangeAuthProbeResult.Unknown;
+                return new ExchangeAuthProbeResult { Capability = ExchangeAuthCapability.Unknown, ServerAnswered = true };
             }
 
             var challengeList = challenges.ToList();
@@ -63,7 +63,8 @@ public sealed class ExchangeAuthCapabilityProbe : IExchangeAuthCapabilityProbe
                 Capability = Classify(challengeList),
                 AuthorizationUri = authorizationUri,
                 IssuerKind = ExtractChallengeParameter(bearerChallenge, "issuer_kind"),
-                Authority = DeriveAuthority(authorizationUri)
+                Authority = DeriveAuthority(authorizationUri),
+                ServerAnswered = true
             };
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

@@ -9,6 +9,12 @@ public sealed class WinoAccountSyncImportResult
     public int FailedPreferenceCount { get; init; }
     public int ImportedMailboxCount { get; init; }
     public int SkippedDuplicateMailboxCount { get; init; }
+
+    /// <summary>Mailboxes left out because the user's organization doesn't allow their domains.</summary>
+    public int SkippedByOrganizationMailboxCount { get; init; }
+
+    /// <summary>The organization that refused <see cref="SkippedByOrganizationMailboxCount"/> mailboxes.</summary>
+    public string? SkippedByOrganizationName { get; init; }
     public int RemoteMailboxCount { get; init; }
 
     /// <summary>

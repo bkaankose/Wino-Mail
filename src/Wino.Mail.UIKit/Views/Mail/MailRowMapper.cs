@@ -68,6 +68,7 @@ public static class MailRowMapper
             HasAttachments = content.HasAttachments,
             SnoozeText = content.SnoozeText.Length > 0 ? content.SnoozeText : MailRowPresentation.Leaves(row).FirstOrDefault(static leaf => leaf.IsSendScheduled)?.ScheduledSendIndicatorText ?? string.Empty,
             IgnoredText = MailRowPresentation.Leaves(row).Any(static leaf => leaf.IsIgnoredThread) ? Translator.MailIgnore_RowTooltip : string.Empty,
+            SenderWarningText = content.HasSenderWarning ? content.SenderWarningText : string.Empty,
             Tiles = Tiles(MailRowPresentation.Leaves(row)),
             Density = densityOverride ?? Density(preferences),
             ThreadCount = content.ThreadCount,

@@ -140,18 +140,17 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
     {
         if (IsAccountCreationBlocked)
         {
-            // Nothing is sold on this platform (Android v1): explain the limit without a purchase button.
+            // Nothing is sold on this platform (Android v1): explain the limit and where Plus and Pro are sold, without a purchase button.
             if (!PlatformCapabilities.Purchases)
             {
-                await DialogService.ShowMessageAsync(Translator.DialogMessage_AccountLimitMessage, Translator.DialogMessage_AccountLimitTitle, WinoCustomMessageDialogIcon.Warning);
+                await DialogService.ShowMessageAsync(string.Format(Translator.WinoPlan_AccountLimitMessage_NoPurchase, FREE_ACCOUNT_COUNT), Translator.DialogMessage_AccountLimitTitle, WinoCustomMessageDialogIcon.Warning);
                 return;
             }
 
-            var isPurchaseClicked = await DialogService.ShowConfirmationDialogAsync(Translator.DialogMessage_AccountLimitMessage, Translator.DialogMessage_AccountLimitTitle, Translator.Buttons_Purchase);
+            var product = await MailDialogService.ShowAccountLimitDialogAsync();
+            if (product is not { } productType) return;
 
-            if (!isPurchaseClicked) return;
-
-            await PurchaseUnlimitedAccountAsync();
+            await PurchasePlanAsync(productType);
 
             return;
         }
@@ -187,56 +186,19 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
             ProviderSelectionNavigationContext.CreateForImport(ProviderSelectionHostMode.SettingsAddAccount, selected)));
     }
 
+    /// <summary>The Manage accounts panel's upgrade button sells Wino Plus, the plan that lifts the account limit.</summary>
     [RelayCommand]
-    private async Task PurchaseUnlimitedAccountAsync()
+    private Task PurchaseUnlimitedAccountAsync() => PurchasePlanAsync(WinoAddOnProductType.PLUS);
+
+    private async Task PurchasePlanAsync(WinoAddOnProductType productType)
     {
-        if (!PlatformCapabilities.Purchases) return;
+        var outcome = await WinoPlanPurchase.PurchaseAsync(productType, new WinoPlanPurchaseContext(
+            Messenger, PlatformCapabilities, MailDialogService, BillingService, WinoAccountProfileService, _storeService, _appStorePurchases, _winoLogger));
 
-        if (!PlatformCapabilities.MicrosoftStore && !PlatformCapabilities.AppleAppStore)
-        {
-            await PurchaseUnlimitedAccountWithWinoAccountAsync();
-            return;
-        }
-
-        var channel = await SelectPurchaseChannelAsync();
-
-        if (channel == UnlimitedAccountsPurchaseChannel.AppleAppStore)
-        {
-            if (_appStorePurchases is not null &&
-                await AppStoreAddOnPurchase.PurchaseAsync(_appStorePurchases, WinoAddOnProductType.UNLIMITED_ACCOUNTS, DialogService, _winoLogger).ConfigureAwait(false))
-            {
-                await ManageStorePurchasesAsync().ConfigureAwait(false);
-            }
-
-            return;
-        }
-
-        if (channel == UnlimitedAccountsPurchaseChannel.WinoAccount)
-        {
-            await PurchaseUnlimitedAccountWithWinoAccountAsync();
-            return;
-        }
-
-        if (channel != UnlimitedAccountsPurchaseChannel.MicrosoftStore)
-            return;
-
-        if (await UnlimitedAccountsStorePurchase.PurchaseAsync(_storeService, DialogService, _winoLogger, PlatformCapabilities).ConfigureAwait(false))
-        {
+        if (outcome == WinoPlanPurchaseOutcome.StorePurchased)
             await ManageStorePurchasesAsync().ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>
-    /// App Store builds offer other channels only where Apple allows it (the United States storefront);
-    /// elsewhere the App Store is the only channel and no choice is shown.
-    /// </summary>
-    private async Task<UnlimitedAccountsPurchaseChannel?> SelectPurchaseChannelAsync()
-    {
-        if (PlatformCapabilities.AppleAppStore && _appStorePurchases?.IsAvailable == true &&
-            !await _appStorePurchases.IsExternalPurchaseAllowedAsync().ConfigureAwait(false))
-            return UnlimitedAccountsPurchaseChannel.AppleAppStore;
-
-        return await MailDialogService.ShowUnlimitedAccountsPurchaseChannelDialogAsync();
+        else if (outcome == WinoPlanPurchaseOutcome.SignInRequired)
+            await ExecuteUIThread(() => NavigationService.Navigate(WinoPage.WinoAccountManagementPage));
     }
 
     private async Task ValidateSpecialImapConnectivityAsync(CustomServerInformation serverInformation)
@@ -521,7 +483,7 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
 
         if (IsAppStoreRestoreAvailable && _appStorePurchases is not null)
         {
-            var price = await _appStorePurchases.GetDisplayPriceAsync(WinoAddOnProductType.UNLIMITED_ACCOUNTS).ConfigureAwait(false);
+            var price = await _appStorePurchases.GetDisplayPriceAsync(WinoAddOnProductType.PLUS).ConfigureAwait(false);
             await ExecuteUIThread(() => AppStoreUnlimitedAccountsPriceText = price is null
                 ? string.Empty
                 : string.Format(Translator.WinoAccount_Management_UnlimitedAppStorePrice, price));
@@ -579,6 +541,13 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
         if (result.SkippedDuplicateMailboxCount > 0)
         {
             parts.Add(string.Format(Translator.WinoAccount_Management_ImportDuplicateAccountsSkipped_Device, result.SkippedDuplicateMailboxCount));
+        }
+
+        if (result.SkippedByOrganizationMailboxCount > 0)
+        {
+            parts.Add(result.SkippedByOrganizationMailboxCount == 1
+                ? string.Format(Translator.Business_AccountDomain_RestoreSkippedOne, result.SkippedByOrganizationName)
+                : string.Format(Translator.Business_AccountDomain_RestoreSkipped, result.SkippedByOrganizationMailboxCount, result.SkippedByOrganizationName));
         }
 
         if (result.AppliedAccountDataCount > 0)

@@ -58,7 +58,8 @@ public sealed class SettingsNavigationPaneNode
 
 public static class SettingsNavigationInfoProvider
 {
-    public static IReadOnlyList<SettingsNavigationItemInfo> GetNavigationItems(string manageAccountsDescription = "")
+    /// <param name="businessTitle">The organization's plan name from <c>OrganizationState.SettingsTitle</c>; "Team and Business" when null.</param>
+    public static IReadOnlyList<SettingsNavigationItemInfo> GetNavigationItems(string manageAccountsDescription = "", string businessTitle = null)
     {
         return
         [
@@ -81,6 +82,11 @@ public static class SettingsNavigationInfoProvider
                 Translator.WinoIntelligence_SettingsDescription,
                 WinoIconGlyph.WinoIntelligence,
                 searchKeywords: Translator.SettingsSearch_WinoIntelligence_Keywords + ", " + Translator.VoiceControlSettings_SearchKeywords),
+            new(WinoPage.BusinessPage,
+                string.IsNullOrEmpty(businessTitle) ? Translator.Business_SettingsTitle : businessTitle,
+                Translator.Business_SettingsDescription,
+                WinoIconGlyph.Briefcase,
+                searchKeywords: Translator.SettingsSearch_Business_Keywords),
             new(null, Translator.SettingsOptions_GeneralSection, string.Empty, WinoIconGlyph.Settings, isSeparator: true),
             new(WinoPage.AppPreferencesPage,
                 Translator.SettingsGeneral_Title,
@@ -208,12 +214,12 @@ public static class SettingsNavigationInfoProvider
     /// against the flat list.
     /// </para>
     /// </summary>
-    public static IReadOnlyList<SettingsNavigationPaneNode> GetPaneNodes(string manageAccountsDescription = "")
+    public static IReadOnlyList<SettingsNavigationPaneNode> GetPaneNodes(string manageAccountsDescription = "", string businessTitle = null)
     {
         var nodes = new List<SettingsNavigationPaneNode>();
         List<SettingsNavigationItemInfo> currentGroupItems = null;
 
-        foreach (var item in GetNavigationItems(manageAccountsDescription))
+        foreach (var item in GetNavigationItems(manageAccountsDescription, businessTitle))
         {
             if (item.IsSeparator)
             {
@@ -261,7 +267,8 @@ public static class SettingsNavigationInfoProvider
     public static IReadOnlyList<SettingsNavigationItemInfo> Search(
         string query,
         string manageAccountsDescription,
-        IEnumerable<SettingsNavigationItemInfo> additionalItems)
+        IEnumerable<SettingsNavigationItemInfo> additionalItems,
+        string businessTitle = null)
     {
         if (string.IsNullOrWhiteSpace(query))
             return [];
@@ -273,7 +280,7 @@ public static class SettingsNavigationInfoProvider
 
         var queryTerms = normalizedQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        return GetNavigationItems(manageAccountsDescription)
+        return GetNavigationItems(manageAccountsDescription, businessTitle)
             .Concat(additionalItems ?? [])
             .Where(item => item.PageType.HasValue && !item.IsSeparator && item.PageType.Value != WinoPage.SettingOptionsPage)
             .Select(item => new
@@ -296,7 +303,7 @@ public static class SettingsNavigationInfoProvider
             ?? GetNavigationItems(manageAccountsDescription).First(item => item.PageType == WinoPage.SettingOptionsPage);
     }
 
-    public static string GetPageTitle(WinoPage pageType)
+    public static string GetPageTitle(WinoPage pageType, string businessTitle = null)
         => pageType switch
         {
             WinoPage.SettingOptionsPage => Translator.MenuSettings,
@@ -310,6 +317,7 @@ public static class SettingsNavigationInfoProvider
             WinoPage.ApplicationThemeEditorPage => Translator.ApplicationThemeEditor_CreateTitle,
             WinoPage.PrivacySecurityPage => Translator.PrivacySecurity_Title,
             WinoPage.AppLockPage => Translator.AppLock_Title,
+            WinoPage.BusinessPage => string.IsNullOrEmpty(businessTitle) ? Translator.Business_SettingsTitle : businessTitle,
             WinoPage.RemoteContentRulesPage => Translator.RemoteContentRules_Title,
             WinoPage.AboutPage => Translator.SettingsAbout_Title,
             WinoPage.MessageListPage => Translator.SettingsMessageList_Title,

@@ -78,6 +78,18 @@ public sealed class SettingsRootFragment : SettingsPageFragment<SettingOptionsPa
             _navigation.SettingsPagesChanged += PagesChanged;
             Bindings.Own(new ActionDisposable(() => _navigation.SettingsPagesChanged -= PagesChanged));
         }
+        // The Business row is named after the organization's plan ("Wino Team", "Wino Business").
+        if (MainApplication.Services?.GetService<ISettingsCatalog>() is { } catalog)
+        {
+            EventHandler catalogChanged = (_, _) => _ = Dispatcher.ExecuteOnUIThread(() =>
+            {
+                if (View is null) return;
+                (ParentFragment as SettingsHostFragment)?.UpdateChrome();
+                Rebuild();
+            });
+            catalog.Changed += catalogChanged;
+            Bindings.Own(new ActionDisposable(() => catalog.Changed -= catalogChanged));
+        }
         WeakReferenceMessenger.Default.Register<LanguageChanged>(this);
         Bindings.Own(new ActionDisposable(() => WeakReferenceMessenger.Default.UnregisterAll(this)));
     }

@@ -53,6 +53,11 @@ public sealed class CreateEmailTemplatePageViewController(
     {
         var vm = ViewModel;
 
+        // A template the organization shares opens read-only (Windows CreateEmailTemplateOrganizationInfoBar).
+        var organizationBar = InfoBar(Wino.Mail.Controls.AppKit.Common.WinoInfoBarSeverity.Informational, null, vm.OrganizationTemplateText);
+        organizationBar.IsClosable = false;
+        Add(Bind.Visible(organizationBar, vm, nameof(vm.IsOrganizationTemplate), static s => s.IsOrganizationTemplate));
+
         // ---- Name and description ----
         _nameField = Bind.TextField(vm, nameof(vm.TemplateName), s => s.TemplateName, (s, v) => s.TemplateName = v,
             Translator.SettingsEmailTemplates_NamePlaceholder, FieldWidth);
@@ -90,7 +95,7 @@ public sealed class CreateEmailTemplatePageViewController(
         _delete.ContentTintColor = WinoStyle.Critical;
         WinoAccessibility.Label(_delete, Translator.Buttons_Delete);
         Bind.OnActivated(_delete, () => Run(DeleteAsync()));
-        Bind.Visible(_delete, vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate);
+        Bind.Visible(_delete, vm, nameof(vm.IsExistingTemplate), static s => s.IsExistingTemplate && !s.IsOrganizationTemplate);
 
         _save = SettingsBinder.CreateButton(Translator.Buttons_Save, primary: true, icon: WinoIconGlyph.Save);
         _save.KeyEquivalent = "s";
@@ -104,6 +109,11 @@ public sealed class CreateEmailTemplatePageViewController(
         var footer = WinoLayout.HStack(WinoStyle.Space2, WinoLayout.Spacer(), _delete, _save);
         footer.EdgeInsets = new NSEdgeInsets(8, 0, 0, 0);
         Add(footer);
+
+        foreach (var card in new NSView[] { nameCard, descriptionCard, subjectCard })
+            Bind.Enabled(card, vm, nameof(vm.CanEditTemplate), static s => s.CanEditTemplate);
+        Bind.Bind(vm, nameof(vm.CanEditTemplate), static s => s.CanEditTemplate, _ => Refresh());
+        Bind.Visible(_delete, vm, nameof(vm.IsOrganizationTemplate), static s => s.IsExistingTemplate && !s.IsOrganizationTemplate);
 
         // The editor takes the height the other rows leave in the window.
         foreach (var view in new NSView[] { nameCard, descriptionCard, subjectCard, contentHeader, footer })
@@ -148,7 +158,7 @@ public sealed class CreateEmailTemplatePageViewController(
         await DisposeEditorAsync();
     }
 
-    private bool CanSave => _editor.IsReady && !_busy;
+    private bool CanSave => _editor.IsReady && !_busy && ViewModel.CanEditTemplate;
 
     private void Refresh()
     {

@@ -42,8 +42,7 @@ public sealed class StaticSharedStateAnalyzer : DiagnosticAnalyzer
         "Wino.Providers.Dav",
         "Wino.Mail.ViewModels",
         "Wino.Hosting",
-        "Wino.Agent.Runtime",
-        "Wino.Core.ML");
+        "Wino.Agent.Runtime");
 
     /// <summary>A Wino interface, or a Wino class that is not a record and not under a Models or Entities namespace, whose name ends in one of these is a service.</summary>
     private static readonly ImmutableArray<string> ServiceSuffixes = ImmutableArray.Create(

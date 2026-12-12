@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Reader;
 using Wino.Editor;
 using Wino.Mail.Rendering;
 using Wino.Tuval.WinUI;
@@ -54,6 +55,12 @@ public sealed partial class EngineMailEditorView : UserControl
 
     /// <summary>Raised when the user opens a link with Ctrl+click or from the context menu. The host launches it.</summary>
     public event EventHandler<Uri>? LinkOpenRequested;
+
+    /// <summary>
+    /// Raised when the user picks Add to calendar or Create task on a date the local model marked. Without a handler
+    /// the menu offers neither.
+    /// </summary>
+    public event EventHandler<EditorDateActionRequestedEventArgs>? DateActionRequested;
 
     /// <summary>Paths of files dropped or pasted into the editor that are not images; the host attaches them.</summary>
     public event EventHandler<IReadOnlyList<string>>? FilesReceived;
@@ -113,3 +120,6 @@ public sealed partial class EngineMailEditorView : UserControl
 
     private void HighContrast_Changed(object? sender, EventArgs e) => Session.SetHighContrast(_highContrast.IsHighContrast);
 }
+
+/// <summary>A date marked in the editor and what the user wants from it: a task, or else an event.</summary>
+public sealed record EditorDateActionRequestedEventArgs(MailDetectedDate Date, bool IsTask);

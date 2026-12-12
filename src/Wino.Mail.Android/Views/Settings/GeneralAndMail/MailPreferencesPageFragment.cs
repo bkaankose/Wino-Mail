@@ -1,6 +1,7 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Controls.Android.Settings;
 using Wino.Mail.ViewModels;
 
 namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
@@ -36,7 +37,15 @@ public sealed class MailPreferencesPageFragment : SettingsPageFragment<MailPrefe
         var undoGroup = AddGroup(Translator.Mobile_MailPreferences_Undo,
             Expander(Translator.Mobile_MailPreferences_UndoSend, null, WinoIconGlyph.Send, undoSend, undoSendWait),
             Expander(Translator.Mobile_MailPreferences_UndoDelete, null, WinoIconGlyph.Delete, undoDelete, undoDeleteWait));
-        undoGroup.Footer = Translator.Mobile_MailPreferences_UndoFooter;
+        // The organization keeps undo send on for 10 seconds (Windows locks both controls).
+        undoGroup.Footer = vm.IsUndoSendManaged
+            ? Translator.Mobile_MailPreferences_UndoFooter + "\n" + Translator.Business_Managed_UndoSend
+            : Translator.Mobile_MailPreferences_UndoFooter;
+        if (vm.IsUndoSendManaged)
+        {
+            SettingsBinder.SetEnabled(undoSend, false);
+            undoSendWait.IsEnabled = false;
+        }
 
         // Reading: the mark-as-read option; its delay shows only for "After a delay".
         var markOptions = new[] { Translator.Mobile_MailPreferences_WhenOpened, Translator.Mobile_MailPreferences_Never, Translator.Mobile_MailPreferences_AfterDelay };

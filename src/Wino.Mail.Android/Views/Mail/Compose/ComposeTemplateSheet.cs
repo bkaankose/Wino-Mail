@@ -55,6 +55,10 @@ internal static class ComposeTemplateSheet
         name.SetMaxLines(1);
         row.AddView(name);
 
+        // An organization's shared template (Windows "From your organization").
+        if (Wino.Core.Domain.Models.Organizations.OrganizationTemplateId.Label(template.Id) is { Length: > 0 } label)
+            row.AddView(WinoTokens.Style(new TextView(context) { Text = label }, WinoTextStyle.ItemSupporting));
+
         if (!string.IsNullOrWhiteSpace(template.Description))
         {
             var description = WinoTokens.Style(new TextView(context) { Text = template.Description, Ellipsize = TextUtils.TruncateAt.End }, WinoTextStyle.ItemSupporting);

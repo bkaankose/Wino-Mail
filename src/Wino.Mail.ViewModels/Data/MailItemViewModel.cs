@@ -117,6 +117,13 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
     [ObservableProperty]
     public partial string OutsideViewedFolderName { get; set; } = string.Empty;
 
+    /// <summary>The sender is on the organization's sender warning list; set by the list, never stored.</summary>
+    [ObservableProperty]
+    public partial bool HasSenderWarning { get; set; }
+
+    [ObservableProperty]
+    public partial string SenderWarningText { get; set; } = string.Empty;
+
     public string SnoozeIndicatorText => IsBackFromSnooze
         ? IsFollowUpDue ? Translator.MailFollowUp_NoReplyYet : Translator.MailListGroup_BackFromSnooze
         : SnoozedUntilUtc is { } untilUtc

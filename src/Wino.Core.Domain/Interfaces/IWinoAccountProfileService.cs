@@ -37,6 +37,13 @@ public interface IWinoAccountProfileService
     Task<WinoAccountOperationResult> SignInWithGoogleAsync(string idToken, CancellationToken cancellationToken = default);
     /// <summary>Finishes the browser sign-in flow with its completion code; persists and announces the account like <see cref="LoginAsync"/>.</summary>
     Task<WinoAccountOperationResult> CompleteExternalSignInAsync(string code, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Signs in as the work email identity of <paramref name="email"/> with the code the API emailed. A Wino Account already
+    /// signed in as someone else is signed out once the code is accepted; the caller asks the user before. Persists and
+    /// announces the account like <see cref="LoginAsync"/>.
+    /// </summary>
+    Task<WinoAccountOperationResult> SignInWithBusinessCodeAsync(string email, string code, CancellationToken cancellationToken = default)
+        => Task.FromResult(WinoAccountOperationResult.Failure(WinoAccountClientErrorCodes.ExternalSignInFailed));
     Task<WinoAccountOperationResult> RefreshAsync(CancellationToken cancellationToken = default);
     Task<WinoAccountOperationResult> RefreshProfileAsync(CancellationToken cancellationToken = default);
     Task<ApiEnvelope<EmailConfirmationResendResultDto>> ResendEmailConfirmationAsync(string endpoint, string ticket, CancellationToken cancellationToken = default);

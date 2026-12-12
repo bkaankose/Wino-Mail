@@ -46,6 +46,11 @@ public sealed record WinoMailRowModel
 
     /// <summary>The ignored-conversation text; empty when the conversation is not ignored.</summary>
     public string IgnoredText { get; init; } = string.Empty;
+
+    /// <summary>The user's organization flagged the sender ("{organization} flagged this sender"); empty otherwise.</summary>
+    public string SenderWarningText { get; init; } = string.Empty;
+
+    public bool HasSenderWarning => SenderWarningText.Length > 0;
     public IReadOnlyList<WinoMailRowTile> Tiles { get; init; } = Array.Empty<WinoMailRowTile>();
     public int ThreadCount { get; init; }
     public bool IsThreadExpanded { get; init; }

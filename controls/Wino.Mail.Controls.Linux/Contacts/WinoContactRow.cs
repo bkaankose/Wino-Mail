@@ -9,7 +9,7 @@ namespace Wino.Mail.Controls.Linux.Contacts;
 
 /// <summary>What one contact row shows. The page maps its contact into this snapshot.</summary>
 public sealed record WinoContactRowModel(string? Name, string? SecondaryValue, string? SourceLabel, string? Address,
-    bool IsFavorite, MailCategory[] Categories, Gdk.Texture? Picture);
+    bool IsFavorite, MailCategory[] Categories, Gdk.Texture? Picture, bool CanFavorite = true);
 
 /// <summary>
 /// One contact in the contact list (Windows ContactTemplate, macOS WinoContactRowView): picture, name, secondary
@@ -104,6 +104,7 @@ public sealed class WinoContactRow : IDisposable
             _source.SetText(model.SourceLabel ?? string.Empty);
         _chips.Apply(model.Categories);
         SetFavorite(model.IsFavorite);
+        if (_star.GetVisible() != model.CanFavorite) _star.SetVisible(model.CanFavorite);
     }
 
     public void Dispose()

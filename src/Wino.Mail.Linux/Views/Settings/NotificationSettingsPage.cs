@@ -127,6 +127,7 @@ internal sealed class NotificationSettingsPage(NotificationSettingsPageViewModel
         // timer sync runs; its sign-in, reconnect and mailbox rows would ask for something that cannot work here.
         AddGroup(null,
             push,
+            ManagedNoteRow(nameof(vm.IsPushRelayManaged), static s => s.IsPushRelayManaged, nameof(vm.PushRelayManagedText), static s => s.PushRelayManagedText),
             TextRow(nameof(vm.PushRelayProblemText), static s => s.PushRelayProblemText));
     }
 
@@ -221,8 +222,12 @@ internal sealed class NotificationSettingsPage(NotificationSettingsPageViewModel
                 static s => s.ScopeOptions, nameof(vm.SelectedMailScope), static s => s.SelectedMailScope, static (s, v) => s.SelectedMailScope = v),
             Settings.Switch(vm, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, null, WinoIconGlyph.None,
                 nameof(vm.IncludeSharedMailboxNotifications), static s => s.IncludeSharedMailboxNotifications, static (s, v) => s.IncludeSharedMailboxNotifications = v),
-            Option(vm, Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description,
-                static s => s.ContentOptions, nameof(vm.SelectedMailContent), static s => s.SelectedMailContent, static (s, v) => s.SelectedMailContent = v),
+            ManagedNoteRow(nameof(vm.IsNotificationContentManaged), static s => s.IsNotificationContentManaged,
+                nameof(vm.NotificationContentManagedText), static s => s.NotificationContentManagedText),
+            Settings.Enabled(Option(vm, Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description,
+                static s => s.AllowedContentOptions, nameof(vm.SelectedMailContent), static s => s.SelectedMailContent, static (s, v) => s.SelectedMailContent = v,
+                itemsProperty: nameof(vm.AllowedContentOptions)),
+                vm, nameof(vm.CanChangeNotificationContent), static s => s.CanChangeNotificationContent),
             // Stored for notification buttons (PL-02); Linux notifications carry none yet.
             Option(vm, Translator.NotificationSettings_Mail_FirstAction_Title, Translator.NotificationSettings_Mail_FirstAction_Description,
                 static s => s.MailActionOptions, nameof(vm.SelectedFirstAction), static s => s.SelectedFirstAction, static (s, v) => s.SelectedFirstAction = v),
@@ -272,9 +277,10 @@ internal sealed class NotificationSettingsPage(NotificationSettingsPageViewModel
         }));
 
     private Adw.ComboRow Option<TSource, TOption>(TSource source, string title, string description, Func<TSource, IReadOnlyList<TOption>?> options,
-        string property, Func<TSource, TOption?> read, Action<TSource, TOption> write, SettingsBinder? binder = null)
+        string property, Func<TSource, TOption?> read, Action<TSource, TOption> write, SettingsBinder? binder = null, string? itemsProperty = null)
         where TSource : System.ComponentModel.INotifyPropertyChanged where TOption : NotificationOptionBase
-        => (binder ?? Settings).Choice(source, title, description, WinoIconGlyph.None, options, static option => option.DisplayText, property, read, write);
+        => (binder ?? Settings).Choice(source, title, description, WinoIconGlyph.None, options, static option => option.DisplayText, property, read, write,
+            itemsProperty: itemsProperty);
 
     private void RebuildAccounts()
     {
@@ -304,7 +310,8 @@ internal sealed class NotificationSettingsPage(NotificationSettingsPageViewModel
                 nameof(account.IncludeSharedMailboxes), static a => a.IncludeSharedMailboxes, static (a, v) => a.IncludeSharedMailboxes = v),
                 account, nameof(account.AreOverrideFieldsEnabled), Overrides);
             var content = rows.Enabled(Option(account, Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description,
-                static a => a.ContentOptions, nameof(account.SelectedContent), static a => a.SelectedContent, static (a, v) => a.SelectedContent = v, rows),
+                static a => a.AllowedContentOptions, nameof(account.SelectedContent), static a => a.SelectedContent, static (a, v) => a.SelectedContent = v, rows,
+                nameof(account.AllowedContentOptions)),
                 account, nameof(account.AreOverrideFieldsEnabled), Overrides);
             var accountId = account.AccountId;
             var sound = SoundRow(Translator.NotificationSettings_Account_Sound_Description, () => ViewModel.GetAccountSound(accountId),

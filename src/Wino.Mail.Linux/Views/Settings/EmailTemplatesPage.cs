@@ -1,4 +1,5 @@
 using Wino.Core.Domain;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
@@ -101,14 +102,28 @@ internal sealed class EmailTemplatesPage(EmailTemplatesPageViewModel viewModel, 
         var row = WinoSettingsRows.Action(name, subtitle, WinoIconGlyph.Edit);
         row.SetSubtitleLines(2);
 
+        // A template the organization shares is read-only: it says where it comes from and has no Delete.
+        var organizationLabel = OrganizationTemplateId.Label(template.Id);
+        var isOrganization = organizationLabel.Length > 0;
+        if (isOrganization)
+        {
+            var label = WinoSettingsRows.Suffix(row, Gtk.Label.New(organizationLabel));
+            label.AddCssClass("caption");
+            label.AddCssClass("dim-label");
+            label.SetValign(Gtk.Align.Center);
+        }
+
         var edit = WinoSettingsRows.Suffix(row, WinoSettingsRows.GlyphButton(WinoIconGlyph.Edit, $"{Translator.Buttons_Edit}: {name}"));
         edit.SetValign(Gtk.Align.Center);
         edit.SetTooltipText(Translator.Buttons_Edit);
         rows.Own(GtkSignals.OnClicked(edit, () => ViewModel.OpenTemplate(template)));
-        var delete = WinoSettingsRows.Suffix(row, WinoSettingsRows.GlyphButton(WinoIconGlyph.Delete, $"{Translator.Buttons_Delete}: {name}"));
-        delete.SetValign(Gtk.Align.Center);
-        delete.SetTooltipText(Translator.Buttons_Delete);
-        rows.Own(GtkSignals.OnClicked(delete, () => Observe(ViewModel.DeleteTemplateAsync(template, dialogs))));
+        if (!isOrganization)
+        {
+            var delete = WinoSettingsRows.Suffix(row, WinoSettingsRows.GlyphButton(WinoIconGlyph.Delete, $"{Translator.Buttons_Delete}: {name}"));
+            delete.SetValign(Gtk.Align.Center);
+            delete.SetTooltipText(Translator.Buttons_Delete);
+            rows.Own(GtkSignals.OnClicked(delete, () => Observe(ViewModel.DeleteTemplateAsync(template, dialogs))));
+        }
         row.SetActivatableWidget(edit);
         return row;
     }

@@ -1417,7 +1417,7 @@
     <DataTemplate x:Key="SettingsShellPageItemTemplate" x:DataType="menuitems:SettingsShellPageMenuItem">
         <coreControls:WinoNavigationViewItem
             AutomationProperties.AutomationId="DataTemplatesWinoNavigationViewItem3"
-            Content="{x:Bind Title}"
+            Content="{x:Bind Title, Mode=OneWay}"
             DataContext="{x:Bind}">
             <muxc:NavigationViewItem.Icon>
                 <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="{x:Bind Icon}" />
@@ -1429,7 +1429,7 @@
     <DataTemplate x:Key="SettingsShellWinoAccountItemTemplate" x:DataType="menuitems:SettingsShellPageMenuItem">
         <coreControls:WinoNavigationViewItem
             AutomationProperties.AutomationId="DataTemplatesWinoNavigationViewItem4"
-            Content="{x:Bind Title}"
+            Content="{x:Bind Title, Mode=OneWay}"
             DataContext="{x:Bind}">
             <muxc:NavigationViewItem.Icon>
                 <BitmapIcon ShowAsMonochrome="False" UriSource="/Assets/Wino_Icon.ico" />
@@ -1440,7 +1440,7 @@
     <DataTemplate x:Key="SettingsShellWinoIntelligenceItemTemplate" x:DataType="menuitems:SettingsShellPageMenuItem">
         <coreControls:WinoNavigationViewItem
             AutomationProperties.AutomationId="DataTemplatesWinoNavigationViewItem6"
-            Content="{x:Bind Title}"
+            Content="{x:Bind Title, Mode=OneWay}"
             DataContext="{x:Bind}">
             <muxc:NavigationViewItem.Icon>
                 <coreControls:WinoFontIcon

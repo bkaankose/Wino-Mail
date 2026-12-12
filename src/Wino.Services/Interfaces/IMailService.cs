@@ -214,4 +214,12 @@ public interface IMailService
     /// Returns all mail copies for the account created before the given UTC date.
     /// </summary>
     Task<List<MailCopy>> GetMailCopiesBeforeDateAsync(Guid accountId, DateTime cutoffDateUtc);
+
+    /// <summary>
+    /// What the account knows about a sender, for the first-contact safety tip: whether another message from
+    /// <paramref name="address"/> exists besides the open one, and whether the account has synced at least
+    /// <paramref name="minimumMailCount"/> messages at all. The open message is excluded by its server id and Message-ID,
+    /// so its other copies (Gmail labels, a message stored in two folders) don't count.
+    /// </summary>
+    Task<(bool HasOtherMail, bool HasEnoughMail)> GetSenderHistoryAsync(Guid accountId, string address, Guid excludeUniqueId, string? excludeMailId, string? excludeMessageId, int minimumMailCount);
 }

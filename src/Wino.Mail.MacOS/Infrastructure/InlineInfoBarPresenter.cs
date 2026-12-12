@@ -19,9 +19,11 @@ internal static class InlineInfoBarPresenter
     private static readonly Dictionary<nint, Host> Hosts = [];
 
     /// <summary>Returns false when the window cannot host an inline bar; the caller falls back to an alert.</summary>
-    public static bool TryShow(NSWindow? window, string title, string message, InfoBarMessageType type, string? actionTitle = null, Action? action = null)
+    public static bool TryShow(NSWindow? window, string title, string message, InfoBarMessageType type, string? actionTitle = null, Action? action = null, string? closeKey = null)
     {
         if (window?.ContentView is not { } content || !window.StyleMask.HasFlag(NSWindowStyle.Titled) || content.Bounds.Width < 400) return false;
+        // Under the app lock nothing from the shell shows, as on Windows, where the bar is part of the hidden shell.
+        if (content.Subviews.Any(static view => view is Views.AppLock.AppLockOverlayView)) return true;
         if (!Hosts.TryGetValue(window.Handle, out var host))
         {
             host = new Host(window);
@@ -35,18 +37,33 @@ internal static class InlineInfoBarPresenter
                 if (observer is not null) NSNotificationCenter.DefaultCenter.RemoveObserver(observer);
             }, window);
         }
-        host.Enqueue(new Message(title, message, type, actionTitle, action));
+        host.Enqueue(new Message(title, message, type, actionTitle, action, string.IsNullOrEmpty(closeKey) ? null : closeKey));
         return true;
     }
 
-    private sealed record Message(string Title, string Text, InfoBarMessageType Type, string? ActionTitle, Action? Action);
+    /// <summary>
+    /// Closes the shown or queued message whose close key is <paramref name="closeKey"/> in every window
+    /// (<c>InfoBarCloseRequested</c>). A message shown for less than two seconds stays: sending closes the composer, which
+    /// can navigate by itself, and that is not the user's next navigation.
+    /// </summary>
+    public static void Close(string closeKey)
+    {
+        if (string.IsNullOrEmpty(closeKey)) return;
+        foreach (var host in Hosts.Values) host.CloseKeyed(closeKey);
+    }
+
+    private sealed record Message(string Title, string Text, InfoBarMessageType Type, string? ActionTitle, Action? Action, string? CloseKey = null);
 
     private sealed class Host : IDisposable
     {
         private readonly Queue<Message> _pending = new();
         private readonly WinoSurfaceView _container;
+        private static readonly TimeSpan CloseGrace = TimeSpan.FromSeconds(2);
+
         private readonly WinoInfoBar _bar;
         private Action? _action;
+        private Message? _shown;
+        private DateTime _shownAt;
 
         public Host(NSWindow window)
         {
@@ -56,6 +73,7 @@ internal static class InlineInfoBarPresenter
             // The bar hides itself when its timer elapses; the host hides the container instead and unhides the
             // bar inside it, so the bar is ready (and restarts its countdown) when the next message shows.
             _bar.Closed += (_, _) => { Close(); _bar.Hidden = false; };
+
             // The bar's own tint is translucent; an opaque base keeps it readable over mail content.
             _container = new WinoSurfaceView { Fill = NSColor.WindowBackground, CornerRadius = WinoStyle.GroupRadius, Hidden = true };
             _container.WantsLayer = true;
@@ -91,6 +109,8 @@ internal static class InlineInfoBarPresenter
             };
             _action = message.Action;
             _bar.ActionTitle = message.Action is null ? null : message.ActionTitle;
+            _shown = message;
+            _shownAt = DateTime.UtcNow;
             // Keep it on top of views added after the host was created.
             var parent = _container.Superview;
             _container.RemoveFromSuperview();
@@ -114,9 +134,23 @@ internal static class InlineInfoBarPresenter
             ]);
         }
 
+        public void CloseKeyed(string closeKey)
+        {
+            if (_pending.Any(pending => pending.CloseKey == closeKey))
+            {
+                var kept = _pending.Where(pending => pending.CloseKey != closeKey).ToList();
+                _pending.Clear();
+                foreach (var pending in kept) _pending.Enqueue(pending);
+            }
+
+            if (!_container.Hidden && _shown?.CloseKey == closeKey && DateTime.UtcNow - _shownAt >= CloseGrace)
+                Close();
+        }
+
         private void Close()
         {
             _action = null;
+            _shown = null;
             _container.Hidden = true;
             if (_pending.TryDequeue(out var next)) Show(next);
         }

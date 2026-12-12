@@ -30,18 +30,10 @@
   <!-- Offer illustrations (the check on the accent disc). -->
   <color name="wino_winoaccount_benefit_check">#FFFFFFFF</color>
 
-  <!-- Intelligence promotion illustration ("long thread, short summary"). -->
-  <color name="wino_winoaccount_promo_surface">#FFFFFFFF</color>
-  <color name="wino_winoaccount_promo_line">#FFD6D6E0</color>
-  <color name="wino_winoaccount_promo_line_soft">#FFE9E9F1</color>
-  <color name="wino_winoaccount_promo_warm">#FFF2B33D</color>
-  <color name="wino_winoaccount_promo_shadow">#12141428</color>
-
   <!-- Component sizes. -->
   <dimen name="wino_winoaccount_stroke">1dp</dimen>
   <dimen name="wino_winoaccount_stroke_selected">2dp</dimen>
   <dimen name="wino_winoaccount_tile_radius">10dp</dimen>
-  <dimen name="wino_winoaccount_promo_art_small">64dp</dimen>
   <dimen name="wino_winoaccount_promo_art">72dp</dimen>
   <dimen name="wino_winoaccount_loading_spinner">36dp</dimen>
   <dimen name="wino_winoaccount_loading_margin">48dp</dimen>

@@ -81,6 +81,8 @@ public class WinoMailRowView : FrameLayout
         };
         p.Pin.Icon = WinoIconGlyph.Pin;
         p.Pin.GlyphSize = 12;
+        p.SenderWarning.Icon = WinoIconGlyph.Warning;
+        p.SenderWarning.GlyphSize = 12;
         p.Ignored.Icon = WinoIconGlyph.Ignore;
         p.Ignored.GlyphSize = 14;
         p.Snoozed.Icon = WinoIconGlyph.Clock;
@@ -136,6 +138,7 @@ public class WinoMailRowView : FrameLayout
         public readonly TextView Scheduled = root.Require<TextView>(Resource.Id.wino_row_scheduled);
         public readonly TextView Sender = root.Require<TextView>(Resource.Id.wino_row_sender);
         public readonly WinoIconView Pin = root.Require<WinoIconView>(Resource.Id.wino_row_pin);
+        public readonly WinoIconView SenderWarning = root.Require<WinoIconView>(Resource.Id.wino_row_sender_warning);
         public readonly WinoIconView Ignored = root.Require<WinoIconView>(Resource.Id.wino_row_ignored);
         public readonly WinoIconView Snoozed = root.Require<WinoIconView>(Resource.Id.wino_row_snoozed);
         public readonly WinoIconView Attachment = root.Require<WinoIconView>(Resource.Id.wino_row_attachment);
@@ -250,6 +253,7 @@ public class WinoMailRowView : FrameLayout
             ApplyNickname(p.NicknameRight, model, AccountNicknamePosition.Right);
         }
         Show(p.Pin, old?.IsPinned, model.IsPinned);
+        Show(p.SenderWarning, old?.HasSenderWarning, model.HasSenderWarning);
         Show(p.Ignored, old?.IsIgnored, model.IsIgnored);
         Show(p.Snoozed, old?.IsSnoozed, model.IsSnoozed);
         Show(p.Attachment, old?.HasAttachments, model.HasAttachments);
@@ -430,7 +434,7 @@ public class WinoMailRowView : FrameLayout
     }
 
     /// <summary>The row colours, resolved from resources once and again after an accent or configuration change.</summary>
-    private readonly record struct RowPalette(Color Accent, Color AccentText, Color PrimaryText, Color SecondaryText, Color Caution, Color Flagged, Color SelectedFill);
+    private readonly record struct RowPalette(Color Accent, Color AccentText, Color PrimaryText, Color SecondaryText, Color Caution, Color Flagged, Color SelectedFill, Color Critical);
 
     private void ApplyColors()
     {
@@ -439,7 +443,8 @@ public class WinoMailRowView : FrameLayout
         {
             var context = this.RequireContext();
             _palette = new RowPalette(WinoColors.Accent(context), WinoColors.AccentText(context), WinoColors.PrimaryText(context),
-                WinoColors.SecondaryText(context), WinoColors.Caution(context), WinoColors.Flagged(context), WinoColors.SelectedFill(context));
+                WinoColors.SecondaryText(context), WinoColors.Caution(context), WinoColors.Flagged(context), WinoColors.SelectedFill(context),
+                WinoColors.Critical(context));
             _paletteDirty = false;
             _shownUnread = null;
             _shownSelection = null;
@@ -448,6 +453,7 @@ public class WinoMailRowView : FrameLayout
             p.Attachment.SetTextColor(_palette.Caution);
             p.Flag.SetTextColor(_palette.Flagged);
             p.Pin.SetTextColor(_palette.SecondaryText);
+            p.SenderWarning.SetTextColor(_palette.Critical);
             p.Ignored.SetTextColor(_palette.SecondaryText);
             p.Snoozed.SetTextColor(_palette.SecondaryText);
             p.Busy.SetTextColor(_palette.SecondaryText);

@@ -153,6 +153,9 @@ internal sealed partial class GtkDialogService
             row.AddSuffix(IssueButton(Translator.DraftCheckDialog_Describe, issue.CanDescribe, index, DraftCheckIssueAction.Describe));
             row.AddSuffix(IssueButton(Translator.DraftCheckDialog_NotNeeded, issue.CanMarkNotNeeded, index, DraftCheckIssueAction.NotNeeded));
             row.AddSuffix(IssueButton(Translator.DraftCheckDialog_Fix, issue.CanFix, index, DraftCheckIssueAction.Fix));
+            var attach = IssueButton(Translator.DraftCheckDialog_AttachFiles, issue.CanAttach, index, DraftCheckIssueAction.Attach);
+            attach.AddCssClass("suggested-action");
+            row.AddSuffix(attach);
             list.Append(row);
         }
 

@@ -827,10 +827,23 @@ public partial class MessageListPageViewModel : MailBaseViewModel,
             return;
         }
 
+        if (message.PropertyName is nameof(IPreferencesService.IsShowSenderPicturesEnabled) or nameof(IPreferencesService.IsGravatarEnabled))
+        {
+            OnPropertyChanged(nameof(CanChangeSenderPictureLookups));
+            OnPropertyChanged(nameof(AreSenderPictureLookupsManaged));
+        }
+
         if (!IsPreviewAffectingPreference(message.PropertyName)) return;
 
         _ = ObservePreviewRefreshAsync(RefreshPreviewAsync());
     }
+
+    /// <summary>A Wino Business organization stops lookups at Gravatar and the favicon service; their switches are locked.</summary>
+    public bool AreSenderPictureLookupsManaged => PreferencesService.AreSenderPictureLookupsBlocked;
+
+    public bool CanChangeSenderPictureLookups => PreferencesService.IsShowSenderPicturesEnabled && !PreferencesService.AreSenderPictureLookupsBlocked;
+
+    public string SenderPictureLookupsManagedText => Translator.Business_Policy_SenderPictures;
     private static async Task ObservePreviewRefreshAsync(Task refresh)
     {
         try { await refresh; }

@@ -16,14 +16,16 @@ internal sealed record ContactMenuEntry(string Title, Action? Run, bool IsEnable
 
 /// <summary>
 /// The contact row menu (Windows ContactCardMenuFlyout, macOS PopulateContextMenu) as data, built for the contacts it
-/// acts on: Send mail, Edit, Favourite, Add to list, Category, Remove from list, Delete. The category check has two
-/// states; a category that only some targets carry shows unchecked.
+/// acts on: Send mail, Edit, Save to contacts (an organization directory entry), Favourite, Add to list, Category, Remove from
+/// list, Delete. Directory entries are read-only, so the organizing entries need a target that is not one. The category check
+/// has two states; a category that only some targets carry shows unchecked.
 /// </summary>
 internal static class ContactContextMenu
 {
     public sealed record Actions(
         Action<AccountContactViewModel[]> SendMail,
         Action<AccountContactViewModel> Edit,
+        Action<AccountContactViewModel> SaveDirectoryEntry,
         Action<AccountContactViewModel[]> ToggleFavorite,
         Action<ContactList, AccountContactViewModel[]> AddToList,
         Action<MailCategory, AccountContactViewModel[]> ToggleCategory,
@@ -39,17 +41,21 @@ internal static class ContactContextMenu
         };
         if (targets.Length == 1)
             entries.Add(new(Translator.ContactAction_Edit + "…", () => actions.Edit(clicked), clicked.CanEdit, Glyph: WinoIconGlyph.Rename));
+        if (targets.Length == 1 && clicked.IsDirectoryEntry)
+            entries.Add(new(Translator.Business_People_SaveToContacts, () => actions.SaveDirectoryEntry(clicked), Glyph: WinoIconGlyph.PersonAdd));
+        var canOrganize = targets.Any(static t => t.CanOrganize);
         var anyNotFavorite = targets.Any(static t => !t.IsFavorite);
-        entries.Add(new(anyNotFavorite ? Translator.ContactAction_Favorite : Translator.ContactAction_Unfavorite, () => actions.ToggleFavorite(targets),
-            Glyph: WinoIconGlyph.Star));
-        if (hasListCandidates)
+        if (canOrganize)
+            entries.Add(new(anyNotFavorite ? Translator.ContactAction_Favorite : Translator.ContactAction_Unfavorite, () => actions.ToggleFavorite(targets),
+                Glyph: WinoIconGlyph.Star));
+        if (canOrganize && hasListCandidates)
         {
             ContactMenuEntry[] lists = assignableLists.Length == 0
                 ? [new(Translator.ContactsShellMac_NoAssignableLists, null, false)]
                 : [.. assignableLists.Select(list => new ContactMenuEntry(list.Name ?? string.Empty, () => actions.AddToList(list, targets)))];
             entries.Add(new(Translator.ContactAction_AddToList, null, Glyph: WinoIconGlyph.People, Children: lists));
         }
-        if (categories.Length > 0)
+        if (canOrganize && categories.Length > 0)
         {
             ContactMenuEntry[] items = [.. categories.Select(category => new ContactMenuEntry(category.Name ?? string.Empty,
                 () => actions.ToggleCategory(category, targets),

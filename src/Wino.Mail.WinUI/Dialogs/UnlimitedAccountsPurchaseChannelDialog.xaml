@@ -20,7 +20,7 @@
     <StackPanel Spacing="16">
         <TextBlock
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="{x:Bind domain:Translator.UnlimitedAccountsPurchaseDialog_Description, Mode=OneTime}"
+            Text="{x:Bind Description, Mode=OneTime}"
             TextWrapping="Wrap" />
 
         <StackPanel Spacing="8">
@@ -40,6 +40,8 @@
                         <Viewbox
                             Width="28"
                             Height="28"
+                            Margin="0,2,0,0"
+                            VerticalAlignment="Top"
                             AutomationProperties.AccessibilityView="Raw">
                             <Grid Width="32" Height="32">
                                 <Path
@@ -105,6 +107,8 @@
                         <Viewbox
                             Width="28"
                             Height="28"
+                            Margin="0,2,0,0"
+                            VerticalAlignment="Top"
                             AutomationProperties.AccessibilityView="Raw">
                             <Path
                                 Data="M13.976,9.15 C11.804,8.344 10.62,7.724 10.62,6.741 C10.62,5.91 11.303,5.436 12.521,5.436 C14.748,5.436 17.036,6.302 18.611,7.04 L18.611,1.26 C16.89,0.577 15.16,0.304 12.9,0.304 C7.867,0.304 4.508,2.928 4.508,7.316 C4.508,14.156 13.928,13.06 13.928,16.016 C13.928,17.159 12.937,17.532 11.547,17.532 C9.487,17.532 6.857,16.685 4.767,15.542 L4.767,21.4 C7.072,22.394 9.397,22.819 11.547,22.819 C16.703,22.819 20.244,20.269 20.244,15.807 C20.243,8.427 10.824,9.737 10.824,6.895 C10.824,6.011 11.587,5.669 12.708,5.669 C14.529,5.669 16.844,6.403 18.495,7.211"

@@ -168,10 +168,19 @@
             Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
             Text="{x:Bind domain:Translator.PrivacySecurity_RemoteContentHeader, Mode=OneTime}" />
 
+        <InfoBar
+            AutomationProperties.AutomationId="PrivacySecurityManagedInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsRemoteContentManaged, Mode=OneWay}"
+            Message="{x:Bind ViewModel.RemoteContentManagedText, Mode=OneWay}"
+            Severity="Informational" />
+
         <ItemsView
             x:Name="ModePicker"
             AutomationProperties.AutomationId="PrivacySecurityModePicker"
             AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_RemoteContentHeader, Mode=OneTime}"
+            IsHitTestVisible="{x:Bind ViewModel.CanChangeRemoteContent, Mode=OneWay}"
+            IsTabStop="{x:Bind ViewModel.CanChangeRemoteContent, Mode=OneWay}"
             ItemTemplate="{StaticResource RemoteContentModeTemplate}"
             ItemsSource="{x:Bind ViewModel.ModeOptions, Mode=OneTime}"
             Loaded="ModePicker_Loaded"
@@ -221,7 +230,8 @@
                 <controls:SettingsCard
                     AutomationProperties.AutomationId="PrivacySecurityContactsCard"
                     Description="{x:Bind domain:Translator.PrivacySecurity_Contacts_Description, Mode=OneTime}"
-                    Header="{x:Bind domain:Translator.PrivacySecurity_Contacts_Title, Mode=OneTime}">
+                    Header="{x:Bind domain:Translator.PrivacySecurity_Contacts_Title, Mode=OneTime}"
+                    IsEnabled="{x:Bind ViewModel.CanChangeRemoteContent, Mode=OneWay}">
                     <ToggleSwitch
                         AutomationProperties.AutomationId="PrivacySecurityContactsToggle"
                         AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_Contacts_Title, Mode=OneTime}"
@@ -230,7 +240,8 @@
                 <controls:SettingsCard
                     AutomationProperties.AutomationId="PrivacySecurityRecipientsCard"
                     Description="{x:Bind domain:Translator.PrivacySecurity_Recipients_Description, Mode=OneTime}"
-                    Header="{x:Bind domain:Translator.PrivacySecurity_Recipients_Title, Mode=OneTime}">
+                    Header="{x:Bind domain:Translator.PrivacySecurity_Recipients_Title, Mode=OneTime}"
+                    IsEnabled="{x:Bind ViewModel.CanChangeRemoteContent, Mode=OneWay}">
                     <ToggleSwitch
                         AutomationProperties.AutomationId="PrivacySecurityRecipientsToggle"
                         AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_Recipients_Title, Mode=OneTime}"
@@ -245,6 +256,13 @@
             Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
             Text="{x:Bind domain:Translator.PrivacySecurity_LinksHeader, Mode=OneTime}" />
 
+        <InfoBar
+            AutomationProperties.AutomationId="PrivacySecurityBaselineManagedInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsSecurityBaselineManaged, Mode=OneWay}"
+            Message="{x:Bind ViewModel.SecurityBaselineManagedText, Mode=OneWay}"
+            Severity="Informational" />
+
         <controls:SettingsCard
             AutomationProperties.AutomationId="PrivacySecurityStripLinksCard"
             Description="{x:Bind domain:Translator.PrivacySecurity_StripLinks_Description, Mode=OneTime}"
@@ -255,6 +273,7 @@
             <ToggleSwitch
                 AutomationProperties.AutomationId="PrivacySecurityStripLinksToggle"
                 AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_StripLinks_Title, Mode=OneTime}"
+                IsEnabled="{x:Bind ViewModel.CanChangeStripLinks, Mode=OneWay}"
                 IsOn="{x:Bind ViewModel.PreferencesService.StripLinkTrackingParameters, Mode=TwoWay}" />
         </controls:SettingsCard>
 
@@ -268,6 +287,7 @@
             <ToggleSwitch
                 AutomationProperties.AutomationId="PrivacySecurityConfirmLinksToggle"
                 AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_ConfirmLinks_Title, Mode=OneTime}"
+                IsEnabled="{x:Bind ViewModel.CanChangeConfirmLinks, Mode=OneWay}"
                 IsOn="{x:Bind ViewModel.PreferencesService.ConfirmBeforeOpeningLinks, Mode=TwoWay}" />
         </controls:SettingsCard>
 
@@ -340,8 +360,16 @@
             <ToggleSwitch
                 AutomationProperties.AutomationId="PrivacySecurityShowSenderAddressToggle"
                 AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_ShowSenderAddress_Title, Mode=OneTime}"
+                IsEnabled="{x:Bind ViewModel.CanChangeSenderAddress, Mode=OneWay}"
                 IsOn="{x:Bind ViewModel.PreferencesService.AlwaysShowSenderAddress, Mode=TwoWay}" />
         </controls:SettingsCard>
+
+        <InfoBar
+            AutomationProperties.AutomationId="PrivacyReadReceiptsManagedInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsReadReceiptManaged, Mode=OneWay}"
+            Message="{x:Bind ViewModel.ReadReceiptManagedText, Mode=OneWay}"
+            Severity="Informational" />
 
         <controls:SettingsCard
             AutomationProperties.AutomationId="PrivacyReadReceiptsCard"
@@ -353,6 +381,7 @@
             <ComboBox
                 AutomationProperties.AutomationId="PrivacyReadReceiptsComboBox"
                 AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_ReadReceipts_Title, Mode=OneTime}"
+                IsEnabled="{x:Bind ViewModel.CanChangeReadReceipts, Mode=OneWay}"
                 ItemsSource="{x:Bind ViewModel.ReadReceiptOptions}"
                 SelectedIndex="{x:Bind ViewModel.SelectedReadReceiptIndex, Mode=TwoWay}" />
         </controls:SettingsCard>
@@ -374,6 +403,7 @@
             <ToggleSwitch
                 AutomationProperties.AutomationId="PrivacySecurityPlatformSecurityToggle"
                 AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_PlatformSecurity_Title, Mode=OneTime}"
+                IsEnabled="{x:Bind ViewModel.CanChangeAttachmentSafety, Mode=OneWay}"
                 IsOn="{x:Bind ViewModel.PreferencesService.CheckAttachmentsWithPlatformSecurity, Mode=TwoWay}" />
         </controls:SettingsCard>
 
@@ -387,6 +417,7 @@
             <ToggleSwitch
                 AutomationProperties.AutomationId="PrivacySecurityExecutableWarningToggle"
                 AutomationProperties.Name="{x:Bind domain:Translator.PrivacySecurity_ExecutableWarning_Title, Mode=OneTime}"
+                IsEnabled="{x:Bind ViewModel.CanChangeAttachmentSafety, Mode=OneWay}"
                 IsOn="{x:Bind ViewModel.PreferencesService.WarnBeforeOpeningExecutableAttachments, Mode=TwoWay}" />
         </controls:SettingsCard>
 

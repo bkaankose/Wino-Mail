@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Wino.AI;
 
 namespace Wino.Mail.ViewModels;
 
@@ -9,13 +10,15 @@ public enum ComposeDraftCheckKind
 {
     ImageDescription,
     ReadableText,
-    MessageSize
+    MessageSize,
+    MissingAttachment
 }
 
 /// <summary>
 /// One problem a composer found in the user's own content. <paramref name="Measured"/> is the contrast ratio for
 /// <see cref="ComposeDraftCheckKind.ReadableText"/> and the size in bytes for <see cref="ComposeDraftCheckKind.MessageSize"/>.
-/// <paramref name="Token"/> belongs to the composer that reported the problem.
+/// <paramref name="Token"/> belongs to the composer that reported the problem; for
+/// <see cref="ComposeDraftCheckKind.MissingAttachment"/>, which the page finds from the local model's reading, it is that reading.
 /// </summary>
 public sealed record ComposeDraftIssue(ComposeDraftCheckKind Kind, double Measured, bool CanFix, object Token);
 
@@ -38,4 +41,13 @@ public interface IComposeDraftChecks
 
     /// <summary>Marks the picture of the problem as decoration, which screen readers skip.</summary>
     Task<bool> MarkDecorativeAsync(ComposeDraftIssue issue, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The local model's reading of the user's own text, without quoted messages and the signature.
+    /// <see cref="TextAnalysis.Empty"/> when the composer has no local model or it cannot run.
+    /// </summary>
+    Task<TextAnalysis> AnalyzeOwnTextAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The user's own text, without quoted messages and the signature. Empty when the composer cannot give it.</summary>
+    Task<string> GetOwnTextAsync(CancellationToken cancellationToken = default) => Task.FromResult(string.Empty);
 }

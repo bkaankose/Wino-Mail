@@ -6,6 +6,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Presentation;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.Controls.UIKit.Common;
 using Wino.Mail.Controls.UIKit.Contacts;
 using Wino.Mail.Controls.UIKit.Extras;
@@ -118,6 +119,7 @@ public sealed class ContactCardViewController : UIViewController
             _stack.TrailingAnchor.ConstraintEqualTo(_scroll.ContentLayoutGuide.TrailingAnchor),
             _stack.WidthAnchor.ConstraintEqualTo(_scroll.FrameLayoutGuide.WidthAnchor)
         ]);
+        _empty.UseIllustration(WinoIllustrations.NoContactSelected, 150);
         _empty.Place(content);
         View = root;
     }
@@ -168,6 +170,8 @@ public sealed class ContactCardViewController : UIViewController
         starConfiguration.Image = ModeBarItems.Star(contact.IsFavorite, 22);
         _star.Configuration = starConfiguration;
         WinoAccessibility.Label(_star, contact.FavoriteActionText);
+        // A colleague from the organization's directory is read-only: no favourite, no edit, no delete.
+        _star.Hidden = !contact.CanOrganize;
 
         _avatar.SetIdentity(contact.Name, contact.Address);
         _avatar.Image = _picture(contact);
@@ -198,8 +202,17 @@ public sealed class ContactCardViewController : UIViewController
         var faceTime = !string.IsNullOrWhiteSpace(phone) ? phone : email;
         if (!string.IsNullOrWhiteSpace(faceTime))
             _actions.AddArrangedSubview(ActionButton(WinoIconGlyph.Camera, Translator.IOS_ContactAction_FaceTime, false, true, () => Launch("facetime", faceTime)));
-        _actions.AddArrangedSubview(ActionButton(WinoIconGlyph.Edit, Translator.Buttons_Edit, false,
-            contact.IsEditable && _viewModel.EditContactCommand.CanExecute(contact), () => _viewModel.EditContactCommand.Execute(contact)));
+        if (contact.IsDirectoryEntry)
+        {
+            // The tile is too narrow for "Save to my contacts"; VoiceOver reads the full action.
+            var save = ActionButton(WinoIconGlyph.Add, Translator.Buttons_Save, false,
+                _viewModel.SaveDirectoryEntryCommand.CanExecute(contact), () => Observe(_viewModel.SaveDirectoryEntryCommand.ExecuteAsync(contact)));
+            save.AccessibilityLabel = Translator.Business_People_SaveToContacts;
+            _actions.AddArrangedSubview(save);
+        }
+        else
+            _actions.AddArrangedSubview(ActionButton(WinoIconGlyph.Edit, Translator.Buttons_Edit, false,
+                contact.IsEditable && _viewModel.EditContactCommand.CanExecute(contact), () => _viewModel.EditContactCommand.Execute(contact)));
     }
 
     private static UIButton ActionButton(WinoIconGlyph glyph, string title, bool accent, bool enabled, Action run)
@@ -279,6 +292,7 @@ public sealed class ContactCardViewController : UIViewController
         if (_viewModel.SelectedFilter?.IsList == true)
             _footer.AddArrangedSubview(FooterButton(WinoIconGlyph.List, Translator.ContactAction_RemoveFromList, WinoStyle.Accent, true,
                 () => Observe(_viewModel.RemoveFromCurrentListCommand.ExecuteAsync(contact))));
+        if (contact.IsDirectoryEntry) return;
         _footer.AddArrangedSubview(FooterButton(WinoIconGlyph.Delete, Translator.ContactAction_Delete, WinoStyle.Critical,
             contact.IsEditable && _viewModel.DeleteContactCommand.CanExecute(contact), () => Observe(_viewModel.DeleteContactCommand.ExecuteAsync(contact))));
     }

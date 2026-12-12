@@ -3,6 +3,8 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Mail.Controls.Core.Illustrations;
+using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels;
@@ -32,6 +34,7 @@ internal sealed partial class ToDoPageView : WinoView<ToDoPageViewModel>
     private readonly Adw.Bin _drawerHost = Adw.Bin.New();
     private readonly Gtk.Box _empty = Gtk.Box.New(Gtk.Orientation.Vertical, 6);
     private readonly WinoIcon _emptyIcon = new(WinoIconGlyph.CheckmarkCircle, 48);
+    private readonly WinoIllustrationView _emptyIllustration = new(WinoIllustrations.FocusOnYourDay, 112);
     private readonly Gtk.Label _emptyTitle = Gtk.Label.New(string.Empty);
     private readonly Gtk.Label _emptyBody = Gtk.Label.New(string.Empty);
     private readonly ModeReadinessPanel _readiness;
@@ -44,6 +47,7 @@ internal sealed partial class ToDoPageView : WinoView<ToDoPageViewModel>
         _notifications = notifications;
         _self = new StrongBox<ToDoPageView?>(this);
         Bindings.Own(new ActionDisposable(() => _self.Value = null));
+        Bindings.Own(_emptyIllustration);
         Bindings.Own(_header);
         Bindings.Own(_layout);
         _readiness = Bindings.Own(new ModeReadinessPanel(ViewModel.Readiness, WinoIconGlyph.AppModeToDo, Dispatcher, ReportError));
@@ -229,6 +233,9 @@ internal sealed partial class ToDoPageView : WinoView<ToDoPageViewModel>
         icon.AddCssClass("dim-label");
         icon.SetMarginBottom(4);
         _empty.Append(icon);
+        _emptyIllustration.Root.SetMarginBottom(4);
+        _emptyIllustration.Root.SetVisible(false);
+        _empty.Append(_emptyIllustration.Root);
         _emptyTitle.AddCssClass("heading");
         _emptyTitle.SetWrap(true);
         _emptyTitle.SetJustify(Gtk.Justification.Center);
@@ -246,20 +253,23 @@ internal sealed partial class ToDoPageView : WinoView<ToDoPageViewModel>
     {
         if (IsReleased) return;
         var glyph = EmptyStateGlyph();
-        EmptyStateGlyphName = glyph.ToString();
-        _emptyIcon.SetIcon(glyph);
+        EmptyStateGlyphName = glyph?.ToString() ?? nameof(WinoIllustrations.FocusOnYourDay);
+        if (glyph is { } icon) _emptyIcon.SetIcon(icon);
+        _emptyIcon.Root.SetVisible(glyph is not null);
+        _emptyIllustration.Root.SetVisible(glyph is null);
         _emptyTitle.SetText(ViewModel.EmptyStateTitle ?? string.Empty);
         _emptyBody.SetText(ViewModel.EmptyStateBody ?? string.Empty);
         _emptyBody.SetVisible(!string.IsNullOrEmpty(ViewModel.EmptyStateBody));
         _empty.SetVisible(ViewModel.IsTaskEmptyStateVisible && !ViewModel.IsLoading);
     }
 
-    private WinoIconGlyph EmptyStateGlyph()
+    /// <summary>Null for My Day, which shows the Focus on your day illustration; the other views keep their glyph.</summary>
+    private WinoIconGlyph? EmptyStateGlyph()
     {
         if (ViewModel.IsEmptyAccountSelected || ViewModel.SelectedList is not null) return WinoIconGlyph.TaskList;
         return ViewModel.SelectedView switch
         {
-            TaskViewKind.MyDay => WinoIconGlyph.WeatherSunny,
+            TaskViewKind.MyDay => null,
             TaskViewKind.Important => WinoIconGlyph.Star,
             _ => WinoIconGlyph.CheckmarkCircle,
         };

@@ -497,6 +497,31 @@ public class ContactService : BaseDatabaseService, IContactService
             .ThenBy(contact => contact.IsAutoCollected).FirstOrDefault();
     }
 
+    public async Task<List<string>> GetSavedContactDomainsAsync(int limit)
+    {
+        if (limit <= 0)
+            return [];
+
+        var addresses = await Connection.QueryScalarsAsync<string>(
+            "SELECT DISTINCT e.NormalizedAddress FROM ContactEmailAddress e JOIN ContactCard c ON c.Id = e.ContactId " +
+            "WHERE c.IsAutoCollected = 0 AND c.PendingMutation <> ? LIMIT 5000",
+            (int)ContactPendingMutation.Delete).ConfigureAwait(false);
+
+        var domains = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var address in addresses)
+        {
+            var at = address?.LastIndexOf('@') ?? -1;
+            if (at < 0 || at == address!.Length - 1)
+                continue;
+
+            domains.Add(address[(at + 1)..].Trim().ToLowerInvariant());
+            if (domains.Count >= limit)
+                break;
+        }
+
+        return [.. domains];
+    }
+
     public async Task<List<string>> GetDirectoryPhotoCandidatesAsync(Guid accountId, string domain, int limit)
     {
         if (string.IsNullOrWhiteSpace(domain) || limit <= 0)

@@ -5,6 +5,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.Contacts;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
@@ -18,6 +19,7 @@ public sealed partial class ContactsPageViewController
     private NSScrollView _detailScroll = null!;
     private NSStackView _detailStack = null!;
     private NSButton _detailStar = null!;
+    private NSButton _saveDirectoryButton = null!;
     private WinoContactPicture _detailPicture = null!;
     private NSTextField _detailName = null!;
     private NSTextField _detailJob = null!;
@@ -36,8 +38,7 @@ public sealed partial class ContactsPageViewController
     {
         var pane = new NSView { TranslatesAutoresizingMaskIntoConstraints = false };
 
-        // Empty state (Windows WinoNoContactSelectedIllustration + caption).
-        var emptyIcon = new WinoIconView(WinoIconGlyph.Person, 64, WinoStyle.TertiaryText);
+        var emptyIcon = new WinoIllustrationView(WinoIllustrations.NoContactSelected, 150);
         var emptyText = WinoStyle.Label(Translator.ContactsPage_NoContactSelected, WinoStyle.Body, WinoStyle.SecondaryText, 0);
         emptyText.Alignment = NSTextAlignment.Center;
         var emptyStack = WinoLayout.VStack(14, emptyIcon, emptyText);
@@ -83,6 +84,9 @@ public sealed partial class ContactsPageViewController
         _editButton = IconCommandButton(WinoIconGlyph.Edit, Translator.ContactAction_Edit, ViewModel.EditContactCommand);
         _removeFromListButton = IconCommandButton(WinoIconGlyph.List, Translator.ContactAction_RemoveFromList, ViewModel.RemoveFromCurrentListCommand);
         _deleteButton = IconCommandButton(WinoIconGlyph.Delete, Translator.ContactAction_Delete, ViewModel.DeleteContactCommand);
+        // A company directory entry is read-only; "Save to contacts" copies it into an address book (Windows ContactsPage).
+        _saveDirectoryButton = IconCommandButton(WinoIconGlyph.PersonAdd, Translator.Business_People_SaveToContacts, ViewModel.SaveDirectoryEntryCommand);
+        _saveDirectoryButton.Hidden = true;
         // The hub's messages, files and meetings open in a popover from here, like everywhere else on the Mac;
         // the pane keeps the contact's own fields.
         _showPersonButton = new NSButton { BezelStyle = NSBezelStyle.Rounded, Image = WinoIcons.Image(WinoIconGlyph.People, 14), ImagePosition = NSCellImagePosition.ImageOnly, TranslatesAutoresizingMaskIntoConstraints = false };
@@ -90,7 +94,7 @@ public sealed partial class ContactsPageViewController
         WinoAccessibility.Label(_showPersonButton, Translator.PersonHub_ShowPerson);
         WinoLayout.Size(_showPersonButton, 36);
         _showPersonButton.Activated += (_, _) => ShowPerson();
-        var actions = WinoLayout.HStack(6, _sendMailButton, _showPersonButton, _editButton, _removeFromListButton, _deleteButton);
+        var actions = WinoLayout.HStack(6, _sendMailButton, _showPersonButton, _saveDirectoryButton, _editButton, _removeFromListButton, _deleteButton);
         var actionsRow = WinoLayout.HStack(0, WinoLayout.Spacer(), actions, WinoLayout.Spacer());
 
         _detailCards = WinoLayout.VStack(14);
@@ -194,6 +198,10 @@ public sealed partial class ContactsPageViewController
         foreach (var category in contact.Categories) _detailChipsHost.AddArrangedSubview(new WinoCategoryChip(category));
         _detailChipsHost.Hidden = !contact.HasCategories;
 
+        _saveDirectoryButton.Hidden = !contact.IsDirectoryEntry;
+        _detailStar.Hidden = contact.IsDirectoryEntry;
+        _editButton.Hidden = contact.IsDirectoryEntry;
+        _deleteButton.Hidden = contact.IsDirectoryEntry;
         _editButton.Enabled = contact.IsEditable && ViewModel.EditContactCommand.CanExecute(contact);
         _deleteButton.Enabled = contact.IsEditable && ViewModel.DeleteContactCommand.CanExecute(contact);
         _sendMailButton.Enabled = ViewModel.ComposeToContactCommand.CanExecute(contact);

@@ -67,6 +67,10 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
         _busy = false;
         _editorReady = false;
 
+        // An organization's shared template is read-only (Windows disables its fields; Save and Delete refuse).
+        var readOnly = InfoBar(Wino.Mail.Controls.Android.Common.WinoInfoBarSeverity.Informational, null, vm.OrganizationTemplateText);
+        Add(Bind.Visible(readOnly, vm, nameof(vm.IsOrganizationTemplate), s => s.IsOrganizationTemplate));
+
         // ---- Name, note and subject ----
         var nameLayout = Bind.TextField(vm, nameof(vm.TemplateName), s => s.TemplateName, (s, v) => s.TemplateName = v,
             Translator.SettingsEmailTemplates_NamePlaceholder);
@@ -77,17 +81,17 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
             nameField.ImeOptions = global::Android.Views.InputMethods.ImeAction.Next;
         }
         var fields = AddGroup(null);
-        fields.Add(StackedCard(Translator.SettingsEmailTemplates_NameTitle, null, WinoIconGlyph.None, nameLayout));
+        fields.Add(Bind.Enabled(StackedCard(Translator.SettingsEmailTemplates_NameTitle, null, WinoIconGlyph.None, nameLayout), vm, nameof(vm.CanEditTemplate), s => s.CanEditTemplate));
 
         var descriptionLayout = Bind.TextField(vm, nameof(vm.TemplateDescription), s => s.TemplateDescription, (s, v) => s.TemplateDescription = v,
             Translator.Mobile_Templates_Optional);
         if (descriptionLayout.EditText is { } descriptionField) descriptionField.ContentDescription = Translator.Mobile_Templates_Note;
-        fields.Add(StackedCard(Translator.Mobile_Templates_Note, null, WinoIconGlyph.None, descriptionLayout));
+        fields.Add(Bind.Enabled(StackedCard(Translator.Mobile_Templates_Note, null, WinoIconGlyph.None, descriptionLayout), vm, nameof(vm.CanEditTemplate), s => s.CanEditTemplate));
 
         var subjectLayout = Bind.TextField(vm, nameof(vm.TemplateSubject), s => s.TemplateSubject, (s, v) => s.TemplateSubject = v,
             Translator.SettingsEmailTemplates_SubjectPlaceholder);
         if (subjectLayout.EditText is { } subjectField) subjectField.ContentDescription = Translator.SettingsEmailTemplates_SubjectTitle;
-        fields.Add(StackedCard(Translator.SettingsEmailTemplates_SubjectTitle, null, WinoIconGlyph.None, subjectLayout));
+        fields.Add(Bind.Enabled(StackedCard(Translator.SettingsEmailTemplates_SubjectTitle, null, WinoIconGlyph.None, subjectLayout), vm, nameof(vm.CanEditTemplate), s => s.CanEditTemplate));
 
         // ---- Content ----
         var contentTitle = Text(Translator.Mobile_Templates_Content, WinoTextStyle.BodyLargeStrong);
@@ -108,7 +112,9 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
         // Delete is an action row in the error colour, for existing templates only.
         var deleteCard = Card(Translator.Mobile_Templates_Delete, null, WinoIconGlyph.None, delete);
         deleteCard.IsDestructive = true;
-        Bind.Visible(deleteCard, vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate);
+        Bind.Visible(deleteCard, vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate && s.CanEditTemplate);
+        Bind.Bind(vm, nameof(vm.IsOrganizationTemplate), s => s.IsOrganizationTemplate,
+            _ => deleteCard.Visibility = vm.IsExistingTemplate && vm.CanEditTemplate ? ViewStates.Visible : ViewStates.Gone);
         AddGroup(null, deleteCard);
 
         // The title follows the name and whether the template already exists.

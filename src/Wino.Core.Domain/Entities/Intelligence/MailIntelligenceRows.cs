@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using SQLite;
 
@@ -44,8 +45,51 @@ public sealed class ClassificationArtifactRow
     [Indexed]
     public DateTime FirstImportedUtc { get; set; }
 
+    /// <summary>
+    /// True when only the on-device model produced this row. Rows written before local analysis read NULL, which is
+    /// false: they are server rows, so nothing already processed is sent to Intelligence again.
+    /// </summary>
+    public bool IsLocalOnly { get; set; }
+
+    /// <summary>The local model's probabilities in its label order, invariant culture, comma-separated.</summary>
+    public string? LocalScores { get; set; }
+
+    /// <summary>The model pack that analysed the message on this device; null when it was never analysed locally.</summary>
+    public string? LocalPackVersion { get; set; }
+
     public static string BuildKey(Guid localAccountId, string remoteMessageId)
         => $"{localAccountId:D}|{remoteMessageId}";
+}
+
+/// <summary>
+/// What the on-device model read in one message (dates, people, places and signals) as Wino.AI analysis JSON, with
+/// offsets into the analysed body text. Kept out of <see cref="ClassificationArtifactRow"/> so the mail list never
+/// loads it. No row when the model found nothing, except for mail Wino Intelligence is going to classify: that mail
+/// gets no local label row, so an insight row, with empty JSON when nothing was found, records that it was analysed.
+/// </summary>
+[Table("LocalInsightArtifact")]
+public sealed class LocalInsightArtifactRow
+{
+    /// <summary>"{localAccountId:D}|{remoteMessageId}", like <see cref="ClassificationArtifactRow.BuildKey"/>.</summary>
+    [PrimaryKey]
+    public string Key { get; set; } = string.Empty;
+
+    [Indexed]
+    public Guid LocalAccountId { get; set; }
+
+    public string RemoteMessageId { get; set; } = string.Empty;
+    public string PackVersion { get; set; } = string.Empty;
+    public string Json { get; set; } = string.Empty;
+}
+
+/// <summary>The model pack whose catch-up sweep over the stored MIME of an account finished.</summary>
+[Table("LocalAnalysisState")]
+public sealed class LocalAnalysisStateRow
+{
+    [PrimaryKey]
+    public Guid LocalAccountId { get; set; }
+
+    public string? SweptPackVersion { get; set; }
 }
 
 /// <summary>The Enrichment output for one message: briefing headline and summary, and smart actions.</summary>

@@ -26,7 +26,8 @@ namespace Wino.Mail.ViewModels;
 /// </summary>
 public partial class PrivacySecurityPageViewModel : CoreBaseViewModel,
     IRecipient<PreferenceChangedMessage>,
-    IRecipient<RemoteContentRulesChangedMessage>
+    IRecipient<RemoteContentRulesChangedMessage>,
+    IRecipient<OrganizationStateChangedMessage>
 {
     private readonly IRemoteContentRuleStore _ruleStore;
     private readonly IMailDialogService _dialogService;
@@ -38,8 +39,47 @@ public partial class PrivacySecurityPageViewModel : CoreBaseViewModel,
     private readonly ILinkBrowserService _linkBrowserService;
     private readonly IAccountService _accountService;
     private readonly ISettingsCatalog _settingsCatalog;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
 
     public IPreferencesService PreferencesService { get; }
+
+    /// <summary>A Wino Business organization blocks remote content by default; the mode and the auto-load exceptions are locked.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChangeRemoteContent))]
+    public partial bool IsRemoteContentManaged { get; set; }
+
+    public bool CanChangeRemoteContent => !IsRemoteContentManaged;
+
+    [ObservableProperty]
+    public partial string RemoteContentManagedText { get; set; } = string.Empty;
+
+    /// <summary>A Wino Business organization turned on one or more of the link, sender and attachment protections below.</summary>
+    [ObservableProperty]
+    public partial bool IsSecurityBaselineManaged { get; set; }
+
+    [ObservableProperty]
+    public partial string SecurityBaselineManagedText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool CanChangeStripLinks { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool CanChangeConfirmLinks { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool CanChangeSenderAddress { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool CanChangeAttachmentSafety { get; set; } = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsReadReceiptManaged))]
+    public partial bool CanChangeReadReceipts { get; set; } = true;
+
+    public bool IsReadReceiptManaged => !CanChangeReadReceipts;
+
+    [ObservableProperty]
+    public partial string ReadReceiptManagedText { get; set; } = string.Empty;
 
     /// <summary>The three mode cards in display order; exactly one has <see cref="RemoteContentModeOption.IsSelected"/>.</summary>
     public RemoteContentModeOption[] ModeOptions { get; }
@@ -159,8 +199,10 @@ public partial class PrivacySecurityPageViewModel : CoreBaseViewModel,
                                         IPlatformCapabilities platformCapabilities,
                                         ILinkBrowserService linkBrowserService,
                                         IAccountService accountService,
-                                        ISettingsCatalog settingsCatalog) : base(messenger)
+                                        ISettingsCatalog settingsCatalog,
+                                        IOrganizationPolicyProvider? organizationPolicy = null) : base(messenger)
     {
+        _organizationPolicy = organizationPolicy;
         PreferencesService = preferencesService;
         _ruleStore = ruleStore;
         _dialogService = dialogService;
@@ -186,6 +228,7 @@ public partial class PrivacySecurityPageViewModel : CoreBaseViewModel,
         SelectedReadReceiptIndex = Math.Max(0, Array.IndexOf(ReadReceiptModes, PreferencesService.ReadReceiptResponseMode));
 
         SelectedMode = PreferencesService.RemoteContentMode;
+        SyncOrganizationPolicy();
         OnPropertyChanged(nameof(NotificationContentText));
 
         _ = LoadRuleCountAsync();
@@ -198,6 +241,7 @@ public partial class PrivacySecurityPageViewModel : CoreBaseViewModel,
 
         Messenger.Register<PreferenceChangedMessage>(this);
         Messenger.Register<RemoteContentRulesChangedMessage>(this);
+        Messenger.Register<OrganizationStateChangedMessage>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -206,6 +250,7 @@ public partial class PrivacySecurityPageViewModel : CoreBaseViewModel,
 
         Messenger.Unregister<PreferenceChangedMessage>(this);
         Messenger.Unregister<RemoteContentRulesChangedMessage>(this);
+        Messenger.Unregister<OrganizationStateChangedMessage>(this);
     }
 
     partial void OnSelectedModeChanged(RemoteContentMode value)
@@ -248,6 +293,38 @@ public partial class PrivacySecurityPageViewModel : CoreBaseViewModel,
     }
 
     public void Receive(RemoteContentRulesChangedMessage message) => _ = LoadRuleCountAsync();
+
+    public void Receive(OrganizationStateChangedMessage message) => _ = ExecuteUIThread(() =>
+    {
+        SyncOrganizationPolicy();
+        SelectedMode = PreferencesService.RemoteContentMode;
+        OnPropertyChanged(nameof(PreferencesService));
+        OnPropertyChanged(nameof(NotificationContentText));
+        OnPropertyChanged(nameof(HeroLinkStatus));
+    });
+
+    private void SyncOrganizationPolicy()
+    {
+        var organization = _organizationPolicy?.Current;
+        IsRemoteContentManaged = organization?.BlockRemoteContent == true;
+        RemoteContentManagedText = IsRemoteContentManaged
+            ? string.Format(Translator.Business_RemoteContentManagedInfo, organization!.OrganizationName)
+            : string.Empty;
+
+        CanChangeStripLinks = organization?.StripLinkTracking != true;
+        CanChangeConfirmLinks = organization?.ConfirmLinks != true;
+        CanChangeSenderAddress = organization?.ShowSenderAddress != true;
+        CanChangeAttachmentSafety = organization?.AttachmentSafety != true && organization?.BlockExecutableAttachments != true;
+        CanChangeReadReceipts = organization?.BlockReadReceipts != true;
+        ReadReceiptManagedText = CanChangeReadReceipts
+            ? string.Empty
+            : string.Format(Translator.Business_ManagedSettingInfo, organization!.OrganizationName);
+        SelectedReadReceiptIndex = Math.Max(0, Array.IndexOf(ReadReceiptModes, PreferencesService.ReadReceiptResponseMode));
+        IsSecurityBaselineManaged = organization is { StripLinkTracking: true } or { ConfirmLinks: true } or { ShowSenderAddress: true } or { AttachmentSafety: true } or { BlockExecutableAttachments: true };
+        SecurityBaselineManagedText = IsSecurityBaselineManaged
+            ? string.Format(Translator.Business_ManagedSettingInfo, organization!.OrganizationName)
+            : string.Empty;
+    }
 
     [RelayCommand]
     private void OpenSenderRules() => Navigate(WinoPage.RemoteContentRulesPage);

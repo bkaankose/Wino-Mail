@@ -69,7 +69,7 @@ internal sealed class IdleView : WinoView<IdlePageViewModel>, IRenavigableView
         }
         else
         {
-            _content.SetContent(Translator.NoMailSelected, null, null);
+            _content.SetContent(Translator.NoMailSelected, null, null, illustration: true);
             _content.SetHints(Hints());
         }
     }

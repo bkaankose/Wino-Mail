@@ -7,84 +7,45 @@
     IsHitTestVisible="False"
     mc:Ignorable="d">
 
-    <!--
-        "Fanned blank cards." The address book has nothing in it yet.
-        
-        Two constraints shaped this one. It shares the screen with WinoNoContactSelectedIllustration
-        in the detail pane whenever the list is empty, so it deliberately avoids that control's
-        row-of-circles silhouette. And an accent "Add your first contact" button sits directly
-        below it, so accent is held back to a single soft tint on the middle card: the button stays
-        the loudest accent in the panel.
-    -->
+
     <Viewbox Stretch="Uniform">
-        <Canvas Width="128" Height="128">
-            <Ellipse
-                Canvas.Left="28"
-                Canvas.Top="105"
-                Width="72"
-                Height="10"
-                Fill="{ThemeResource WinoIllustrationShadowBrush}" />
+        <Canvas Width="83" Height="77">
+            <Canvas>
+                <Canvas.RenderTransform>
+                    <TranslateTransform X="-25" Y="-31" />
+                </Canvas.RenderTransform>
+                <Ellipse
+                    Canvas.Left="71"
+                    Canvas.Top="33"
+                    Width="22"
+                    Height="22"
+                    Fill="{ThemeResource WinoIllustrationDuoLowBrush}" />
 
-            <!--  The two cards behind, fanned out  -->
-            <Rectangle
-                Canvas.Left="34"
-                Canvas.Top="34"
-                Width="60"
-                Height="68"
-                Fill="{ThemeResource WinoIllustrationLineSoftBrush}"
-                RadiusX="10"
-                RadiusY="10">
-                <Rectangle.RenderTransform>
-                    <RotateTransform Angle="-13" CenterX="30" CenterY="34" />
-                </Rectangle.RenderTransform>
-            </Rectangle>
-            <Rectangle
-                Canvas.Left="34"
-                Canvas.Top="34"
-                Width="60"
-                Height="68"
-                Fill="{ThemeResource WinoIllustrationAccentBrush}"
-                Opacity="0.2"
-                RadiusX="10"
-                RadiusY="10">
-                <Rectangle.RenderTransform>
-                    <RotateTransform Angle="11" CenterX="30" CenterY="34" />
-                </Rectangle.RenderTransform>
-            </Rectangle>
+                <Path Data="M62,84 q0,-24 20,-24 q20,0 20,24 z" Fill="{ThemeResource WinoIllustrationDuoLowBrush}" />
 
-            <!--  Front card, still blank  -->
-            <Rectangle
-                Canvas.Left="34"
-                Canvas.Top="30"
-                Width="60"
-                Height="68"
-                Fill="{ThemeResource WinoIllustrationSurfaceBrush}"
-                RadiusX="10"
-                RadiusY="10"
-                Stroke="{ThemeResource WinoIllustrationLineBrush}"
-                StrokeThickness="1.5" />
-            <Ellipse
-                Canvas.Left="53"
-                Canvas.Top="41"
-                Width="22"
-                Height="22"
-                Fill="{ThemeResource WinoIllustrationLineSoftBrush}" />
-            <Rectangle
-                Canvas.Left="46"
-                Canvas.Top="72"
-                Width="36"
-                Height="6"
-                Fill="{ThemeResource WinoIllustrationLineSoftBrush}"
-                RadiusX="3"
-                RadiusY="3" />
-            <Rectangle
-                Canvas.Left="54"
-                Canvas.Top="84"
-                Width="20"
-                Height="5"
-                Fill="{ThemeResource WinoIllustrationLineSoftBrush}"
-                RadiusX="2.5"
-                RadiusY="2.5" />
+                <Ellipse
+                    Canvas.Left="40"
+                    Canvas.Top="38"
+                    Width="28"
+                    Height="28"
+                    Fill="{ThemeResource WinoIllustrationDuoHighBrush}" />
+
+                <Path Data="M27,102 q0,-30 27,-30 q27,0 27,30 z" Fill="{ThemeResource WinoIllustrationDuoHighBrush}" />
+
+                <Ellipse
+                    Canvas.Left="82"
+                    Canvas.Top="82"
+                    Width="24"
+                    Height="24"
+                    Fill="{ThemeResource WinoIllustrationAccentBrush}" />
+
+                <Path
+                    Data="M89.4,94 H98.6 M94,89.4 V98.6"
+                    Stroke="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                    StrokeEndLineCap="Round"
+                    StrokeStartLineCap="Round"
+                    StrokeThickness="2.2" />
+            </Canvas>
         </Canvas>
     </Viewbox>
 </UserControl>

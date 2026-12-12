@@ -6,6 +6,7 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:common="using:Wino.Mail.ViewModels.Common"
     xmlns:data="using:Wino.Mail.ViewModels.Common.Data"
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -125,6 +126,132 @@
             </Grid>
         </DataTemplate>
 
+        <!--  The plan and the Plus and Pro cards. Store purchases need no Wino Account, so both states show them.  -->
+        <DataTemplate x:Key="PlanCardsTemplate" x:DataType="common:WinoAccountManagementPageViewModel">
+            <StackPanel Spacing="4">
+                <!--  ─── Wino add-ons ───  -->
+                <Grid Margin="0,22,0,4">
+                    <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.WinoAccount_Management_AddOnsSectionHeader, Mode=OneTime}" />
+                    <HyperlinkButton
+                        Padding="4,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="WinoAccountManagementRefreshPurchasesButton"
+                        Command="{x:Bind RefreshPurchasesCommand}"
+                        Content="{x:Bind domain:Translator.WinoAccount_Management_RefreshPurchases, Mode=OneTime}"
+                        Visibility="{x:Bind ShowsPurchaseOffers, Mode=OneWay}" />
+                </Grid>
+
+                <!--  Plan and add-ons: the plan line, then Plus, Pro (or the upgrade for Plus owners) and Wino Intelligence.  -->
+                <TextBlock
+                    Margin="0,0,0,4"
+                    AutomationProperties.AutomationId="WinoAccountPlanText"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    Text="{x:Bind PlanText, Mode=OneWay}" />
+
+                <!--  Plus is intentionally compact; ownership and headroom are the only state users need here.  -->
+                <controls:SettingsCard
+                    AutomationProperties.AutomationId="WinoAccountPlusCard"
+                    Description="{x:Bind PlusSubtitleText, Mode=OneWay}"
+                    Header="{x:Bind domain:Translator.WinoAddOn_PLUS_Name, Mode=OneTime}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <coreControls:WinoFontIcon Foreground="{StaticResource UnlimitedAccountsMarkBrush}" Icon="People" />
+                    </controls:SettingsCard.HeaderIcon>
+
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <!--  A full meter reads as "no headroom left", so it disappears once the limit is lifted.  -->
+                        <StackPanel
+                            Width="150"
+                            VerticalAlignment="Center"
+                            Spacing="6"
+                            Visibility="{x:Bind PlusAddOn.IsNotPurchased, Mode=OneWay}">
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind AccountUsageText, Mode=OneWay}" />
+                            <ProgressBar
+                                AutomationProperties.AutomationId="WinoAccountPlusUsageProgressBar"
+                                Maximum="100"
+                                Value="{x:Bind AccountUsagePercentage, Mode=OneWay}" />
+                        </StackPanel>
+                        <ProgressRing
+                            Width="18"
+                            Height="18"
+                            VerticalAlignment="Center"
+                            IsActive="{x:Bind PlusAddOn.IsLoading, Mode=OneWay}"
+                            Visibility="{x:Bind PlusAddOn.IsLoading, Mode=OneWay}" />
+                        <Button
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="WinoAccountPlusPurchaseButton"
+                            Command="{x:Bind PurchaseAddOnCommand}"
+                            CommandParameter="{x:Bind PlusAddOn}"
+                            Content="{x:Bind domain:Translator.WinoPlan_GetPlus, Mode=OneTime}"
+                            Visibility="{x:Bind ShowPlusPurchase, Mode=OneWay}" />
+                        <Border
+                            Padding="10,3"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="WinoAccountPlusOwnedBadge"
+                            Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
+                            CornerRadius="10"
+                            Visibility="{x:Bind ShowPlusOwned, Mode=OneWay}">
+                            <TextBlock
+                                Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.WinoAccount_Management_Unlocked, Mode=OneTime}" />
+                        </Border>
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <!--  Pro, or the upgrade for Plus owners; a seat holder sees it included and no purchase.  -->
+                <controls:SettingsCard
+                    AutomationProperties.AutomationId="WinoAccountProCard"
+                    Description="{x:Bind ProSubtitleText, Mode=OneWay}"
+                    Header="{x:Bind domain:Translator.WinoAddOn_PRO_Name, Mode=OneTime}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <coreControls:WinoFontIcon Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Icon="Sparkle" />
+                    </controls:SettingsCard.HeaderIcon>
+
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <ProgressRing
+                            Width="18"
+                            Height="18"
+                            VerticalAlignment="Center"
+                            IsActive="{x:Bind ProAddOn.IsLoading, Mode=OneWay}"
+                            Visibility="{x:Bind ProAddOn.IsLoading, Mode=OneWay}" />
+                        <Button
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="WinoAccountProPurchaseButton"
+                            Command="{x:Bind PurchaseAddOnCommand}"
+                            CommandParameter="{x:Bind ProAddOn}"
+                            Content="{x:Bind domain:Translator.WinoPlan_GetPro, Mode=OneTime}"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Visibility="{x:Bind ShowProPurchase, Mode=OneWay}" />
+                        <Button
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="WinoAccountProUpgradeButton"
+                            Command="{x:Bind PurchaseAddOnCommand}"
+                            CommandParameter="{x:Bind ProUpgradeAddOn}"
+                            Content="{x:Bind domain:Translator.WinoPlan_UpgradeToPro, Mode=OneTime}"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Visibility="{x:Bind ShowProUpgrade, Mode=OneWay}" />
+                        <Border
+                            Padding="10,3"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="WinoAccountProOwnedBadge"
+                            Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
+                            CornerRadius="10"
+                            Visibility="{x:Bind ShowProOwned, Mode=OneWay}">
+                            <TextBlock
+                                Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.WinoAccount_Management_Unlocked, Mode=OneTime}" />
+                        </Border>
+                    </StackPanel>
+                </controls:SettingsCard>
+            </StackPanel>
+        </DataTemplate>
+
     </Page.Resources>
 
     <Grid>
@@ -145,6 +272,12 @@
                     <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.WinoIntelligence_Updating, Mode=OneTime}" />
                 </StackPanel>
                 <InfoBar
+                    AutomationProperties.AutomationId="WinoAccountOrganizationAiInfoBar"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.IsAiDisabledByOrganization, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.OrganizationAiNoticeText, Mode=OneWay}"
+                    Severity="Informational" />
+                <InfoBar
                     AutomationProperties.AutomationId="WinoAccountPurchaseStatus"
                     IsClosable="False"
                     IsOpen="{x:Bind ViewModel.HasPurchaseStatus, Mode=OneWay}"
@@ -154,7 +287,8 @@
                         <Button
                             AutomationProperties.AutomationId="WinoAccountPurchaseStatusRefreshButton"
                             Command="{x:Bind ViewModel.RefreshPurchasesCommand}"
-                            Content="{x:Bind domain:Translator.WinoAccount_Management_RefreshPurchases, Mode=OneTime}" />
+                            Content="{x:Bind domain:Translator.WinoAccount_Management_RefreshPurchases, Mode=OneTime}"
+                            Visibility="{x:Bind ViewModel.ShowsPurchaseOffers, Mode=OneWay}" />
                     </InfoBar.ActionButton>
                 </InfoBar>
                 <InfoBar
@@ -238,6 +372,11 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+
+                    <ContentPresenter
+                        HorizontalContentAlignment="Stretch"
+                        Content="{x:Bind ViewModel}"
+                        ContentTemplate="{StaticResource PlanCardsTemplate}" />
 
                     <TextBlock
                         Margin="0,22,0,4"
@@ -895,7 +1034,13 @@
                                 <Button
                                     AutomationProperties.AutomationId="WinoAccountChangePasswordButton"
                                     Command="{x:Bind ViewModel.ChangePasswordCommand}"
-                                    Content="{x:Bind domain:Translator.WinoAccount_ChangePassword_Title, Mode=OneTime}" />
+                                    Content="{x:Bind domain:Translator.WinoAccount_ChangePassword_Title, Mode=OneTime}"
+                                    Visibility="{x:Bind ViewModel.ShowsChangePassword, Mode=OneWay}" />
+                                <Button
+                                    AutomationProperties.AutomationId="WinoAccountSwitchToWorkEmailButton"
+                                    Command="{x:Bind ViewModel.SignInWithWorkEmailCommand}"
+                                    Content="{x:Bind domain:Translator.WinoAccount_SignInWithWorkEmail, Mode=OneTime}"
+                                    Visibility="{x:Bind ViewModel.ShowsWorkEmailSwitch, Mode=OneWay}" />
                                 <Button
                                     AutomationProperties.AutomationId="WinoAccountSignOutButton"
                                     Command="{x:Bind ViewModel.SignOutCommand}"
@@ -904,17 +1049,10 @@
                         </Grid>
                     </Border>
 
-                    <!--  ─── Wino add-ons ───  -->
-                    <Grid Margin="0,22,0,4">
-                        <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.WinoAccount_Management_AddOnsSectionHeader, Mode=OneTime}" />
-                        <HyperlinkButton
-                            Padding="4,0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center"
-                            AutomationProperties.AutomationId="WinoAccountManagementRefreshPurchasesButton"
-                            Command="{x:Bind ViewModel.RefreshPurchasesCommand}"
-                            Content="{x:Bind domain:Translator.WinoAccount_Management_RefreshPurchases, Mode=OneTime}" />
-                    </Grid>
+                    <ContentPresenter
+                        HorizontalContentAlignment="Stretch"
+                        Content="{x:Bind ViewModel}"
+                        ContentTemplate="{StaticResource PlanCardsTemplate}" />
 
                     <!--  Wino Intelligence at a glance: active or not and the renewal date. Usage and settings live on the Wino Intelligence page.  -->
                     <controls:SettingsCard
@@ -972,14 +1110,14 @@
                                     CommandParameter="{x:Bind ViewModel.AiPackAddOn}"
                                     Content="{x:Bind domain:Translator.WinoAccount_Management_AiPackGetButton, Mode=OneTime}"
                                     Style="{StaticResource AccentButtonStyle}"
-                                    Visibility="{x:Bind ViewModel.IsAiPackNotActive, Mode=OneWay}" />
+                                    Visibility="{x:Bind ViewModel.ShowAiPackPurchase, Mode=OneWay}" />
                                 <Button
                                     AutomationProperties.AutomationId="WinoAccountAddOnRenewButton"
                                     Command="{x:Bind ViewModel.PurchaseAddOnCommand}"
                                     CommandParameter="{x:Bind ViewModel.AiPackAddOn}"
                                     Content="{x:Bind domain:Translator.WinoAccount_Management_Renew, Mode=OneTime}"
                                     Style="{StaticResource AccentButtonStyle}"
-                                    Visibility="{x:Bind ViewModel.IsAiPackEnded, Mode=OneWay}" />
+                                    Visibility="{x:Bind ViewModel.ShowAiPackRenew, Mode=OneWay}" />
                             </StackPanel>
                             <TextBlock
                                 HorizontalAlignment="Right"
@@ -992,67 +1130,27 @@
                         </StackPanel>
                     </controls:SettingsCard>
 
-                    <!--  Unlimited Accounts is intentionally compact; ownership and headroom are the only state users need here.  -->
                     <controls:SettingsCard
-                        AutomationProperties.AutomationId="WinoAccountUnlimitedAccountsCard"
-                        Description="{x:Bind ViewModel.UnlimitedAccountsSubtitleText, Mode=OneWay}"
-                        Header="{x:Bind domain:Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, Mode=OneTime}">
-                        <controls:SettingsCard.HeaderIcon>
-                            <coreControls:WinoFontIcon Foreground="{StaticResource UnlimitedAccountsMarkBrush}" Icon="People" />
-                        </controls:SettingsCard.HeaderIcon>
-
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <!--  A full meter reads as "no headroom left", so it disappears once the limit is lifted.  -->
-                            <StackPanel
-                                Width="150"
-                                VerticalAlignment="Center"
-                                Spacing="6"
-                                Visibility="{x:Bind ViewModel.UnlimitedAccountsAddOn.IsNotPurchased, Mode=OneWay}">
-                                <TextBlock
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind ViewModel.AccountUsageText, Mode=OneWay}" />
-                                <ProgressBar
-                                    AutomationProperties.AutomationId="WinoAccountUnlimitedAccountsUsageProgressBar"
-                                    Maximum="100"
-                                    Value="{x:Bind ViewModel.AccountUsagePercentage, Mode=OneWay}" />
-                            </StackPanel>
-                            <ProgressRing
-                                Width="18"
-                                Height="18"
-                                VerticalAlignment="Center"
-                                IsActive="{x:Bind ViewModel.UnlimitedAccountsAddOn.IsLoading, Mode=OneWay}"
-                                Visibility="{x:Bind ViewModel.UnlimitedAccountsAddOn.IsLoading, Mode=OneWay}" />
-                            <Button
-                                VerticalAlignment="Center"
-                                AutomationProperties.AutomationId="WinoAccountUnlimitedAccountsPurchaseButton"
-                                Command="{x:Bind ViewModel.PurchaseAddOnCommand}"
-                                CommandParameter="{x:Bind ViewModel.UnlimitedAccountsAddOn}"
-                                Content="{x:Bind domain:Translator.Buttons_Purchase, Mode=OneTime}"
-                                Style="{StaticResource AccentButtonStyle}"
-                                Visibility="{x:Bind ViewModel.UnlimitedAccountsAddOn.ShowPurchaseState, Mode=OneWay}" />
-                            <Border
-                                Padding="10,3"
-                                VerticalAlignment="Center"
-                                AutomationProperties.AutomationId="WinoAccountUnlimitedAccountsPurchasedBadge"
-                                Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
-                                CornerRadius="10"
-                                Visibility="{x:Bind ViewModel.UnlimitedAccountsAddOn.IsPurchased, Mode=OneWay}">
-                                <TextBlock
-                                    Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind domain:Translator.WinoAccount_Management_Unlocked, Mode=OneTime}" />
-                            </Border>
-                        </StackPanel>
+                        x:Name="UnusedPersonalPackCard"
+                        x:Load="{x:Bind ViewModel.HasUnusedPersonalPack, Mode=OneWay}"
+                        AutomationProperties.AutomationId="WinoAccountUnusedPersonalPackCard"
+                        Description="{x:Bind ViewModel.UnusedPersonalPackHint, Mode=OneWay}"
+                        Header="{x:Bind ViewModel.UnusedPersonalPackText, Mode=OneWay}">
+                        <Button
+                            x:Name="ManagePersonalSubscriptionButton"
+                            x:Load="{x:Bind ViewModel.CanManagePersonalSubscription, Mode=OneWay}"
+                            AutomationProperties.AutomationId="WinoAccountManagePersonalSubscriptionButton"
+                            Command="{x:Bind ViewModel.ManagePersonalSubscriptionCommand}"
+                            Content="{x:Bind domain:Translator.WinoIntelligence_ManageSubscription, Mode=OneTime}" />
                     </controls:SettingsCard>
 
                     <!--  Redeeming a Microsoft Store purchase is the user's choice; the card appears only while a redeem is possible.  -->
                     <controls:SettingsCard
                         x:Name="StoreRedeemCard"
                         AutomationProperties.AutomationId="WinoAccountRedeemStorePurchaseCard"
-                        Description="{x:Bind domain:Translator.WinoAccount_StoreRedeem_Description, Mode=OneTime}"
+                        Description="{x:Bind ViewModel.StoreRedeemDescriptionText, Mode=OneWay}"
                         Header="{x:Bind domain:Translator.WinoAccount_StoreRedeem_Title, Mode=OneTime}"
-                        Visibility="{x:Bind ViewModel.ShowStoreRedeemCard, Mode=OneWay}">
+                        Visibility="{x:Bind ViewModel.ShowsStoreRedeemOffer, Mode=OneWay}">
                         <controls:SettingsCard.HeaderIcon>
                             <coreControls:WinoFontIcon Icon="MicrosoftStore" />
                         </controls:SettingsCard.HeaderIcon>

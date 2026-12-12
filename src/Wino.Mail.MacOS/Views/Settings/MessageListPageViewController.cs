@@ -38,7 +38,8 @@ public sealed class MessageListPageViewController(MessageListPageViewModel viewM
 
         var senderPictures = Expander(Translator.SettingsShowSenderPictures_Title, Translator.SettingsShowSenderPictures_Description, WinoIconGlyph.Person,
             Bind.Switch(p, nameof(p.IsShowSenderPicturesEnabled), s => s.IsShowSenderPicturesEnabled, (s, v) => s.IsShowSenderPicturesEnabled = v, Translator.SettingsShowSenderPictures_Title),
-            Card(string.Empty, null, WinoIconGlyph.None, Bind.Button(Translator.SettingsMailList_ClearAvatarsCache_Button, vm.ClearAvatarsCacheCommand)));
+            Card(string.Empty, null, WinoIconGlyph.None, Bind.Button(Translator.SettingsMailList_ClearAvatarsCache_Button, vm.ClearAvatarsCacheCommand)),
+            SenderPicturesManagedBar());
 
         AddGroup(Translator.SettingsMessageList_SectionRows,
             vm.IsMailListDensityAvailable ? density : null,
@@ -199,4 +200,13 @@ public sealed class MessageListPageViewController(MessageListPageViewModel viewM
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)
         => ViewModel.InitializeNavigationAsync(mode, parameter!);
+
+    /// <summary>The organization keeps sender pictures to contacts' own photos: no Gravatar or favicon lookups.</summary>
+    private NSView SenderPicturesManagedBar()
+    {
+        var bar = InfoBar(Wino.Mail.Controls.AppKit.Common.WinoInfoBarSeverity.Informational, null, ViewModel.SenderPictureLookupsManagedText);
+        bar.IsClosable = false;
+        return Bind.Visible(bar, ViewModel, nameof(ViewModel.AreSenderPictureLookupsManaged), static s => s.AreSenderPictureLookupsManaged);
+    }
+
 }

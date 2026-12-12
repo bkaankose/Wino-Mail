@@ -1,7 +1,9 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Accounts;
 
 namespace Wino.Core.Domain.Interfaces;
 
@@ -15,6 +17,12 @@ public interface IMicrosoftStoreService
     /// Checks whether user has the type of an add-on purchased.
     /// </summary>
     Task<bool> HasProductAsync(WinoAddOnProductType productType);
+
+    /// <summary>
+    /// The Wino add-ons the Microsoft Store account on this device owns, each with its acquisition date when the Store
+    /// reports it. Empty outside the Microsoft Store and when the Store cannot be reached.
+    /// </summary>
+    Task<IReadOnlyList<WinoOwnedStoreProduct>> GetOwnedProductsAsync();
 
     /// <summary>
     /// Requests a purchase through the Microsoft Store account signed in on this device.

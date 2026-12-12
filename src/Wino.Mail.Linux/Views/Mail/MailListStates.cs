@@ -1,16 +1,22 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.Core.Illustrations;
+using Wino.Mail.Controls.Linux.Common;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Mail;
 
 internal enum MailListEmptyState { FolderEmpty, NoSearchResult, NoOnlineSearchResult, SnoozedEmpty, VirtualFolderEmpty }
 
-/// <summary>The empty list: a glyph from the icon font, one line of text and an optional description (Adw.StatusPage takes icon names only).</summary>
+/// <summary>
+/// The empty list: the empty-folder illustration, or a glyph from the icon font for search and the special views, one
+/// line of text and an optional description (Adw.StatusPage takes icon names only).
+/// </summary>
 internal sealed class MailListStates : IDisposable
 {
     private readonly Gtk.Box _root;
     private readonly WinoIcon _icon;
+    private readonly WinoIllustrationView _illustration = new(WinoIllustrations.EmptyFolder, 112);
     private readonly Gtk.Label _text;
     private readonly Gtk.Label _description;
     private readonly Gtk.Box _virtualActions;
@@ -31,6 +37,7 @@ internal sealed class MailListStates : IDisposable
         _icon = new WinoIcon(WinoIconGlyph.Inbox, 48, WinoIconMode.Mono);
         _icon.Root.AddCssClass("dim-label");
         _icon.Root.SetHalign(Gtk.Align.Center);
+        _icon.Root.SetVisible(false);
         _text = Gtk.Label.New(string.Empty);
         _text.AddCssClass("title-4");
         _text.SetWrap(true);
@@ -42,6 +49,7 @@ internal sealed class MailListStates : IDisposable
         _description.SetJustify(Gtk.Justification.Center);
         _description.SetMaxWidthChars(36);
         _description.SetVisible(false);
+        _root.Append(_illustration.Root);
         _root.Append(_icon.Root);
         _root.Append(_text);
         _root.Append(_description);
@@ -72,6 +80,7 @@ internal sealed class MailListStates : IDisposable
     public void Dispose()
     {
         foreach (var signal in _signals) signal.Dispose();
+        _illustration.Dispose();
         EditRequested = null;
         SynchronizeRequested = null;
     }
@@ -102,6 +111,8 @@ internal sealed class MailListStates : IDisposable
             _ => (WinoIconGlyph.Inbox, Translator.NoMessageEmptyFolder),
         };
         _icon.SetIcon(glyph);
+        _illustration.Root.SetVisible(state == MailListEmptyState.FolderEmpty);
+        _icon.Root.SetVisible(state != MailListEmptyState.FolderEmpty);
         _text.SetText(text);
         var description = state switch
         {

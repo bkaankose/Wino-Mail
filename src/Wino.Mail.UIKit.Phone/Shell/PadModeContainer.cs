@@ -2,6 +2,7 @@ using CoreGraphics;
 using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.Controls.UIKit.Extras;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Presentation.UIKit;
@@ -95,7 +96,7 @@ internal sealed class PadModeContainer : UIViewController
         _stack = stack;
         _changed = changed;
         _detailsPanel = mode == WinoApplicationMode.Calendar;
-        if (!_detailsPanel) _idle = new PadIdleItemViewController(IdleGlyph(mode), mode == WinoApplicationMode.Mail ? Translator.NoMailSelected : string.Empty);
+        if (!_detailsPanel) _idle = new PadIdleItemViewController(mode, mode == WinoApplicationMode.Mail ? Translator.NoMailSelected : string.Empty);
         // A plain navigation controller, so a replaced or closed page releases as a popped one does on the iPhone.
         _item = new UINavigationController();
         _item.SetViewControllers(_idle is null ? [] : [_idle], false);
@@ -312,13 +313,6 @@ internal sealed class PadModeContainer : UIViewController
             case Wino.Mail.UIKit.Views.ToDo.ToDoTaskDetailViewController detail: detail.Release(); break;
         }
     }
-
-    private static WinoIconGlyph IdleGlyph(WinoApplicationMode mode) => mode switch
-    {
-        WinoApplicationMode.Contacts => WinoIconGlyph.PeopleFilled,
-        WinoApplicationMode.Tasks => WinoIconGlyph.CheckmarkCircleFilled,
-        _ => WinoIconGlyph.MailFilled
-    };
 }
 
 /// <summary>A list page told when the user closes the item beside it (the iPhone pop that has no Back here).</summary>
@@ -333,8 +327,11 @@ internal interface IPadPairingObserver
     void PadPairingChanged();
 }
 
-/// <summary>The item zone's empty state: the mode glyph, and "No message selected" in Mail.</summary>
-internal sealed class PadIdleItemViewController(WinoIconGlyph glyph, string title) : UIViewController
+/// <summary>
+/// The item zone's empty state: "No message selected" with its illustration in Mail, the no-contact-selected illustration
+/// in Contacts, and the mode glyph in To Do.
+/// </summary>
+internal sealed class PadIdleItemViewController(WinoApplicationMode mode, string title) : UIViewController
 {
     private WinoStateView? _state;
     private string? _override;
@@ -342,10 +339,25 @@ internal sealed class PadIdleItemViewController(WinoIconGlyph glyph, string titl
     public override void LoadView()
     {
         var root = new UIView { BackgroundColor = WinoStyle.ZoneFill };
-        _state = new WinoStateView(glyph, _override ?? title, null, WinoStyle.TertiaryText);
+        _state = new WinoStateView(IdleGlyph(mode), _override ?? title, null, WinoStyle.TertiaryText);
+        if (IdleIllustration(mode) is { } illustration) _state.UseIllustration(illustration.Drawing, illustration.Width);
         _state.Place(root);
         View = root;
     }
+
+    private static WinoIconGlyph IdleGlyph(WinoApplicationMode mode) => mode switch
+    {
+        WinoApplicationMode.Contacts => WinoIconGlyph.PeopleFilled,
+        WinoApplicationMode.Tasks => WinoIconGlyph.CheckmarkCircleFilled,
+        _ => WinoIconGlyph.MailFilled
+    };
+
+    private static (WinoIllustration Drawing, double Width)? IdleIllustration(WinoApplicationMode mode) => mode switch
+    {
+        WinoApplicationMode.Mail => (WinoIllustrations.NoMailSelected, 120),
+        WinoApplicationMode.Contacts => (WinoIllustrations.NoContactSelected, 150),
+        _ => null
+    };
 
     /// <summary>Replaces the idle text (the Mail selection count), or restores it with null.</summary>
     public void SetTitle(string? text)

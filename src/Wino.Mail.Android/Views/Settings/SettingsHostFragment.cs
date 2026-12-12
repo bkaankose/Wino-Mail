@@ -6,6 +6,7 @@ using Google.Android.Material.AppBar;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Settings;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.Controls.Android.Settings;
@@ -299,7 +300,7 @@ public sealed class SettingsHostFragment : WinoFragment
         if (entries.Count == 0) return;
         var top = entries[^1];
         var detail = top.Fragment ?? ChildFragmentManager.FindFragmentById(Resource.Id.settings_detail_host);
-        var title = (detail as ISettingsPageTitleSource)?.PageTitle is { Length: > 0 } custom ? custom : SettingsCatalog.Title(top.Page);
+        var title = (detail as ISettingsPageTitleSource)?.PageTitle is { Length: > 0 } custom ? custom : MainApplication.Services?.GetService<ISettingsCatalog>()?.Title(top.Page) ?? SettingsCatalog.Title(top.Page);
         bool rootShown = top.Page == WinoPage.SettingsPage || _twoPane;
         // Pages are sections of rows inside the zone, like the root list (canvas Android settings boards).
         if (View.FindViewById<WinoZoneLayout>(Resource.Id.settings_detail_zone) is { } detailZone)

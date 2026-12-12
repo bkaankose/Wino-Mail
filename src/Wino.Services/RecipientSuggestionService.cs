@@ -13,16 +13,20 @@ public class RecipientSuggestionService : IRecipientSuggestionService
 {
     private const int MinimumQueryLength = 2;
     private const int MaximumListSuggestions = 2;
+    private const int MaximumDirectoryGroupSuggestions = 3;
     private const int MaximumAddressesPerContact = 3;
     private const int CandidateLimit = 50;
 
     private readonly IContactService _contactService;
     private readonly IRecipientHistoryService _recipientHistoryService;
+    private readonly IOrganizationDirectory _directory;
 
-    public RecipientSuggestionService(IContactService contactService, IRecipientHistoryService recipientHistoryService)
+    public RecipientSuggestionService(IContactService contactService, IRecipientHistoryService recipientHistoryService,
+                                      IOrganizationDirectory directory = null)
     {
         _contactService = contactService;
         _recipientHistoryService = recipientHistoryService;
+        _directory = directory;
     }
 
     public async Task<List<RecipientSuggestion>> SuggestAsync(Guid? accountId, string query, int limit = 8, bool includeLists = true, bool includeWithoutAddress = false)
@@ -103,12 +107,28 @@ public class RecipientSuggestionService : IRecipientSuggestionService
             people[row.NormalizedAddress] = RecipientSuggestion.FromHistory(row, Translator.RecipientSuggestion_FromYourMail, q, score);
         }
 
+        AddDirectoryColleagues(people, historyByAddress, q, nowUtc);
+
         var suggestions = new List<RecipientSuggestion>();
 
         if (includeLists)
         {
             var lists = await _contactService.ResolveRecipientListsAsync(q, MaximumListSuggestions).ConfigureAwait(false) ?? [];
             suggestions.AddRange(lists.Select(list => RecipientSuggestion.FromList(list, q, RecipientSuggestionRanker.MatchScore(q, list.DisplayName, null))));
+
+            if (_directory is not null && _directory.Count > 0)
+            {
+                // Groups never crowd out people: with a full page of people only one group keeps a place.
+                var room = Math.Max(1, limit) - suggestions.Count - people.Count;
+                var groupSlots = Math.Min(MaximumDirectoryGroupSuggestions, Math.Max(1, room));
+                var organizationName = _directory.OrganizationName;
+                suggestions.AddRange(_directory.SearchGroups(q, groupSlots).Select(group =>
+                    RecipientSuggestion.FromDirectoryGroup(
+                        group,
+                        group.Members.Count == 1 ? string.Format(Translator.Business_Group_LabelOne, organizationName) : string.Format(Translator.Business_Group_Label, organizationName, group.Members.Count),
+                        q,
+                        RecipientSuggestionRanker.MatchScore(q, group.Name, null))));
+            }
         }
 
         suggestions.AddRange(people.Values
@@ -116,6 +136,44 @@ public class RecipientSuggestionService : IRecipientSuggestionService
             .ThenBy(suggestion => suggestion.DisplayName, StringComparer.OrdinalIgnoreCase));
 
         return suggestions.Take(Math.Max(1, limit)).ToList();
+    }
+
+    /// <summary>
+    /// Adds company directory colleagues. A saved contact for the same address wins; a correspondent from history is
+    /// replaced by the directory row, which keeps the history's ranking.
+    /// </summary>
+    private void AddDirectoryColleagues(Dictionary<string, RecipientSuggestion> people,
+                                        Dictionary<string, RecipientHistory> historyByAddress,
+                                        string query,
+                                        DateTime nowUtc)
+    {
+        if (_directory is null || _directory.Count == 0)
+            return;
+
+        var sourceLabel = _directory.OrganizationName;
+        foreach (var entry in _directory.Search(query, CandidateLimit))
+        {
+            var key = ContactEmailAddress.Normalize(entry.Email);
+            if (string.IsNullOrEmpty(key))
+                continue;
+
+            if (people.TryGetValue(key, out var existing) && existing.Source != RecipientSuggestionSource.History)
+                continue;
+
+            historyByAddress.TryGetValue(key, out var row);
+            var score = RecipientSuggestionRanker.Score(
+                query,
+                entry.DisplayName,
+                entry.Email,
+                row?.SentCount ?? 0,
+                row?.ReceivedCount ?? 0,
+                row?.LastInteractionUtc,
+                isContact: true,
+                isFavorite: false,
+                nowUtc);
+
+            people[key] = RecipientSuggestion.FromDirectory(entry, sourceLabel, query, score);
+        }
     }
 
     /// <summary>

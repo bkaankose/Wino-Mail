@@ -112,13 +112,16 @@ public static class WinoColors
             ? null
             : FromHexString(Wino.Core.Domain.Models.Accounts.AccountGroupColors.GetHex(key, IsDark(context)));
 
+    /// <summary>The secure setting behind high-contrast text, for views that observe it.</summary>
+    public const string HighTextContrastSetting = "high_text_contrast_enabled";
+
     // AccessibilityManager.isHighTextContrastEnabled is hidden; the secure setting is its public backing value.
-    private static bool IsHighTextContrastEnabled(Context context)
+    public static bool IsHighTextContrastEnabled(Context context)
     {
         try
         {
             return context.ContentResolver is { } resolver
-                && global::Android.Provider.Settings.Secure.GetInt(resolver, "high_text_contrast_enabled", 0) == 1;
+                && global::Android.Provider.Settings.Secure.GetInt(resolver, HighTextContrastSetting, 0) == 1;
         }
         catch (Java.Lang.SecurityException)
         {

@@ -49,6 +49,8 @@ internal sealed partial class WinoIntelligencePage(WinoAccountManagementPageView
             if (on) Reveal();
         });
         stack.Append(updating);
+        stack.Append(Bar(WinoInfoBarSeverity.Informational, nameof(vm.OrganizationAiNoticeText),
+            static s => s.IsAiDisabledByOrganization ? s.OrganizationAiNoticeText : null).Root);
         stack.Append(Bar(WinoInfoBarSeverity.Informational, nameof(vm.PurchaseStatusMessage), static s => s.PurchaseStatusMessage,
             vm.RefreshPurchasesText, vm.RefreshPurchasesCommand).Root);
         stack.Append(Bar(WinoInfoBarSeverity.Warning, nameof(vm.IntelligenceRefreshError), static s => s.IntelligenceRefreshError,

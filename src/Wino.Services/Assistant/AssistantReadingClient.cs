@@ -21,7 +21,7 @@ public sealed class AssistantReadingClient(IAssistantCommandService commands, IW
     {
         var start = await commands.StartAsync(request, ct).ConfigureAwait(false);
         if (start.Session is not { } session)
-            throw new AssistantReadException(start.ErrorCode ?? WinoAccountClientErrorCodes.ServiceUnavailable);
+            throw new AssistantReadException(start.ErrorCode ?? WinoAccountClientErrorCodes.ServiceUnavailable, start.ErrorReason);
 
         await using (session.ConfigureAwait(false))
         {

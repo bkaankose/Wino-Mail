@@ -190,6 +190,17 @@
             </controls:SettingsExpander.HeaderIcon>
             <ToggleSwitch AutomationProperties.AutomationId="MessageListShowSenderPicturesToggleSwitch" IsOn="{x:Bind ViewModel.PreferencesService.IsShowSenderPicturesEnabled, Mode=TwoWay}" />
             <controls:SettingsExpander.Items>
+                <InfoBar
+                    AutomationProperties.AutomationId="MessageListSenderPicturesManagedInfoBar"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.AreSenderPictureLookupsManaged, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.SenderPictureLookupsManagedText, Mode=OneTime}"
+                    Severity="Informational">
+                    <!--  A settings expander styles every item it hosts as a settings card unless the item has its own style.  -->
+                    <InfoBar.Style>
+                        <Style TargetType="InfoBar" />
+                    </InfoBar.Style>
+                </InfoBar>
                 <controls:SettingsCard
                     AutomationProperties.AutomationId="MessageListGravatarCard"
                     Description="{x:Bind domain:Translator.SettingsEnableGravatarAvatars_Description, Mode=OneTime}"
@@ -197,7 +208,7 @@
                     <controls:SettingsCard.Content>
                         <ToggleSwitch
                             AutomationProperties.AutomationId="MessageListGravatarToggleSwitch"
-                            IsEnabled="{x:Bind ViewModel.PreferencesService.IsShowSenderPicturesEnabled, Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.CanChangeSenderPictureLookups, Mode=OneWay}"
                             IsOn="{x:Bind ViewModel.PreferencesService.IsGravatarEnabled, Mode=TwoWay}" />
                     </controls:SettingsCard.Content>
                 </controls:SettingsCard>
@@ -209,7 +220,7 @@
                     <controls:SettingsCard.Content>
                         <ToggleSwitch
                             AutomationProperties.AutomationId="MessageListFaviconToggleSwitch"
-                            IsEnabled="{x:Bind ViewModel.PreferencesService.IsShowSenderPicturesEnabled, Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.CanChangeSenderPictureLookups, Mode=OneWay}"
                             IsOn="{x:Bind ViewModel.PreferencesService.IsFaviconEnabled, Mode=TwoWay}" />
                     </controls:SettingsCard.Content>
                 </controls:SettingsCard>

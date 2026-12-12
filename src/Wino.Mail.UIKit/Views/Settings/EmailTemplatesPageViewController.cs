@@ -73,7 +73,11 @@ public sealed partial class EmailTemplatesPageViewController(
         foreach (var template in templates)
         {
             var name = string.IsNullOrWhiteSpace(template.Name) ? Translator.SettingsEmailTemplates_EditPageTitle : template.Name;
-            _templates.Add(NavigationRow(name, () => ViewModel.OpenTemplate(template)));
+            var row = NavigationRow(name, () => ViewModel.OpenTemplate(template));
+            // "From your organization" for the organization's shared templates.
+            var label = Wino.Core.Domain.Models.Organizations.OrganizationTemplateId.Label(template.Id);
+            if (label.Length > 0) row.Subtitle = label;
+            _templates.Add(row);
         }
         _templates.Hidden = templates.Count == 0;
         if (_emptyIntro is not null) _emptyIntro.Hidden = !_loaded || templates.Count > 0;

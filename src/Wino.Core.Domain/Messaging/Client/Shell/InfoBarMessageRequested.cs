@@ -9,8 +9,10 @@ namespace Wino.Core.Domain.Messaging.Client.Shell;
 /// <param name="Severity">Severity of notification.</param>
 /// <param name="Title">Title of the message.</param>
 /// <param name="Message">Message content.</param>
+/// <param name="CloseKey">When set, an <see cref="InfoBarCloseRequested"/> with the same key closes the message.</param>
 public record InfoBarMessageRequested(InfoBarMessageType Severity,
                                       string Title,
                                       string Message,
                                       string ActionButtonTitle = "",
-                                      Action Action = null);
+                                      Action Action = null,
+                                      string CloseKey = "");

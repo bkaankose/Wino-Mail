@@ -44,4 +44,9 @@ public interface IMailItemDisplayInformation : INotifyPropertyChanged
     /// </summary>
     ObservableCollection<MailCategory> Categories { get; }
     bool HasCategories { get; }
+
+    /// <summary>The sender is on the user's organization's sender warning list.</summary>
+    bool HasSenderWarning { get; }
+
+    string SenderWarningText { get; }
 }

@@ -384,6 +384,8 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
             SpellCheckLanguage = _spellCheckLanguage,
             PasteAsHtml = _pasteAsHtml,
             Mentions = _mentionOptions,
+            TextAnalyzer = ComposerTextAnalyzer,
+            AnalysisContextProvider = ComposerAnalysisContextProvider,
             Policy = _blockRemoteContent && policy is not null
                 ? policy with { Resources = policy.Resources with { Mode = RemoteContentMode.BlockAll } }
                 : null
@@ -404,6 +406,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         composer.Theme = CreateTheme();
         composer.Typography = _typography;
         ApplySpelling();
+        ApplyTextAnalysis();
         composer.SetApplicationShortcuts(CreateEngineShortcuts());
     }
 
@@ -529,7 +532,11 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         }
     }
 
-    private void View_EditStateChanged(object? sender, EventArgs e) => RaiseStateChanged();
+    private void View_EditStateChanged(object? sender, EventArgs e)
+    {
+        WarmUpTextAnalysis();
+        RaiseStateChanged();
+    }
 
     private void View_LinkActivated(object? sender, LinkEventArgs e)
     {

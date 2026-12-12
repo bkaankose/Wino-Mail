@@ -61,6 +61,8 @@ internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel v
         EventHandler ready = (_, _) => Refresh();
         editor.ReadyChanged += ready;
         Settings.Own(new ActionDisposable(() => editor.ReadyChanged -= ready));
+        ManagedNote(nameof(vm.IsOrganizationTemplate), static s => s.IsOrganizationTemplate,
+            nameof(vm.IsOrganizationTemplate), static s => s.IsOrganizationTemplate ? s.OrganizationTemplateText : null);
         var content = Page.AddGroup(Translator.SettingsEmailTemplates_ContentTitle, Translator.SettingsEmailTemplates_ContentDescription);
         content.HidesWhenEmpty = false;
         content.Root.Add(editor.Root);
@@ -85,6 +87,7 @@ internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel v
 
         Settings.Bind(vm, nameof(vm.TemplateName), static s => s.TemplateName, _ => PageTitleChanged?.Invoke(this, EventArgs.Empty));
         Settings.Bind(vm, nameof(vm.IsExistingTemplate), static s => s.IsExistingTemplate, _ => PageTitleChanged?.Invoke(this, EventArgs.Empty));
+        Settings.Bind(vm, nameof(vm.CanEditTemplate), static s => s.CanEditTemplate, _ => Refresh());
         Refresh();
 #if DEBUG
         _debugCurrent = new WeakReference<CreateEmailTemplatePage>(this);
@@ -130,8 +133,8 @@ internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel v
 
     private void Refresh()
     {
-        _save?.SetSensitive(CanSave);
-        _delete?.SetSensitive(!_busy);
+        _save?.SetSensitive(CanSave && ViewModel.CanEditTemplate);
+        _delete?.SetSensitive(!_busy && ViewModel.CanEditTemplate);
     }
 
     internal async Task SaveAsync()

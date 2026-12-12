@@ -18,6 +18,7 @@ public sealed partial class WinoAccountManagementPageFragment
         var vm = VM;
         var panel = Panel();
         AddTo(panel, SignedOutHeader());
+        AddTo(panel, SignedOutPlanGroup());
         AddTo(panel, BenefitsGrid());
         var detail = new WinoAccountBenefitDetailPanel(Ctx);
         AddTo(panel, detail, Resource.Dimension.wino_space_s);

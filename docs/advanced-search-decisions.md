@@ -24,7 +24,6 @@ with one feature:
 - "Default search mode" is removed on every head. Search is always local first; online search stays the
   on-demand "Try online search" in the mail list.
 - Windows, macOS and Linux ship it in every build (`IPlatformCapabilities.LocalSearch`); iOS and Android do not.
-  It is not a Pro feature for now.
 
 ## Goal
 
@@ -40,7 +39,7 @@ conversations and attachments, with results filtered by those facets.
   "receipt", "bill", schema.org Invoice and Order entities, and attachments named like invoices. There are
   no embeddings, no models and no AI calls. Embeddings were tried in Wino Intelligence and removed; do not
   bring them back here.
-- Planned as a Pro feature at first; since 9 Dec 2026 it ships in every desktop build with no entitlement check.
+- It ships in every desktop build with no entitlement check (since 9 Dec 2026).
 
 ## Architecture
 

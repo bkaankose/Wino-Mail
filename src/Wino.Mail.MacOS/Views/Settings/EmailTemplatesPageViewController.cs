@@ -121,17 +121,22 @@ public sealed partial class EmailTemplatesPageViewController(
         var description = OneLine(template.Description, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText);
         var preview = OneLine(Preview(template.HtmlContent), Italic(WinoSettingsStyle.CardDescription), WinoStyle.SecondaryText);
 
-        var text = WinoLayout.VStack(1, nameLabel, description, preview);
+        // A template the organization shares says so (Windows OrganizationTemplateLabel); it can be read, not changed.
+        var organizationLabel = Wino.Core.Domain.Models.Organizations.OrganizationTemplateId.Label(template.Id);
+        var source = OneLine(organizationLabel, WinoSettingsStyle.CardDescription, WinoStyle.Accent);
+        source.Hidden = organizationLabel.Length == 0;
+        var text = WinoLayout.VStack(1, nameLabel, source, description, preview);
         text.Alignment = NSLayoutAttribute.Leading;
         text.SetHuggingPriority(1, NSLayoutConstraintOrientation.Horizontal);
         text.SetClippingResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
-        foreach (var label in new[] { nameLabel, description, preview })
+        foreach (var label in new[] { nameLabel, source, description, preview })
             label.WidthAnchor.ConstraintLessThanOrEqualTo(text.WidthAnchor).Active = true;
 
         var edit = rows.Button(string.Empty, () => ViewModel.OpenTemplate(template), icon: WinoIconGlyph.Edit);
         Label(edit, Translator.Buttons_Edit, name);
         var delete = rows.Button(string.Empty, () => Run(DeleteAsync(template)), icon: WinoIconGlyph.Delete);
         Label(delete, Translator.Buttons_Delete, name);
+        delete.Hidden = organizationLabel.Length > 0;
         var buttons = WinoLayout.HStack(4, edit, delete);
         buttons.SetContentCompressionResistancePriority(750, NSLayoutConstraintOrientation.Horizontal);
 

@@ -12,6 +12,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Intelligence.Keys;
+using Wino.Core.Domain.Models.Intelligence;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Mail.Contracts.Intelligence;
 
 namespace Wino.Services;
@@ -39,7 +41,8 @@ public sealed record MailIntelligenceStreamOutcome(
     MailIntelligenceStreamEnd End,
     int ResultFrames,
     string? ErrorCode = null,
-    MailIntelligenceStreamSummaryDto? Summary = null);
+    MailIntelligenceStreamSummaryDto? Summary = null,
+    string? ErrorReason = null);
 
 /// <summary>
 /// Reads the NDJSON response of one streamed batch. Every result frame must carry the next
@@ -49,7 +52,7 @@ public sealed record MailIntelligenceStreamOutcome(
 public static class MailIntelligenceStreamReader
 {
     /// <summary>Parses the response line by line without buffering the body.</summary>
-    public static async IAsyncEnumerable<MailIntelligenceStreamFrameDto> ReadFramesAsync(
+    public static async IAsyncEnumerable<MailIntelligenceStreamFrame> ReadFramesAsync(
         TextReader reader,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -76,9 +79,12 @@ public static class MailIntelligenceStreamReader
             }
 
             MailIntelligenceStreamFrameDto? frame;
+            string? reason = null;
             try
             {
                 frame = JsonSerializer.Deserialize(line, MailIntelligenceStreamJsonContext.Default.MailIntelligenceStreamFrameDto);
+                if (frame?.Type == MailIntelligenceStreamFrameTypes.Error)
+                    reason = ParseReason(JsonSerializer.Deserialize(line, MailIntelligenceStreamJsonContext.Default.MailIntelligenceStreamReasonDto));
             }
             catch (JsonException exception)
             {
@@ -90,28 +96,34 @@ public static class MailIntelligenceStreamReader
                 throw WinoAccountApiException.InvalidResponse(HttpStatusCode.OK);
             }
 
-            yield return frame;
+            yield return new MailIntelligenceStreamFrame(frame, reason);
         }
     }
 
+    private static string? ParseReason(MailIntelligenceStreamReasonDto? payload)
+        => OrganizationIntelligenceTexts.ParseReason(payload?.Reason);
+
     /// <param name="decrypt">Opens one result envelope; receives the frame route it must be bound to.</param>
-    /// <param name="onItem">Imports one item. Called in frame order, before the next frame is read.</param>
+    /// <param name="onItem">
+    /// Imports one item with the reason a failure item names next to its error code. Called in frame order, before the
+    /// next frame is read.
+    /// </param>
     /// <exception cref="IntelligenceResultKeyLostException">
     /// The first result frame of the batch did not decrypt: the device key is the problem, not the frame.
     /// </exception>
     public static async Task<MailIntelligenceStreamOutcome> ConsumeAsync(
-        IAsyncEnumerable<MailIntelligenceStreamFrameDto> frames,
+        IAsyncEnumerable<MailIntelligenceStreamFrame> frames,
         Guid mailboxId,
         Guid batchId,
         Func<byte[], string, CancellationToken, Task<byte[]>> decrypt,
-        Func<MailIntelligenceStreamItemDto, CancellationToken, Task> onItem,
+        Func<MailIntelligenceStreamItemDto, string?, CancellationToken, Task> onItem,
         CancellationToken cancellationToken)
     {
         var expected = 0;
         var started = false;
         try
         {
-            await foreach (var frame in frames.WithCancellation(cancellationToken).ConfigureAwait(false))
+            await foreach (var (frame, errorReason) in frames.WithCancellation(cancellationToken).ConfigureAwait(false))
             {
                 started = true;
                 switch (frame.Type)
@@ -125,7 +137,7 @@ public static class MailIntelligenceStreamReader
                             : new(MailIntelligenceStreamEnd.Refused, expected, Summary: frame.Summary);
 
                     case MailIntelligenceStreamFrameTypes.Error:
-                        return new(MailIntelligenceStreamEnd.Error, expected, frame.ErrorCode);
+                        return new(MailIntelligenceStreamEnd.Error, expected, frame.ErrorCode, ErrorReason: errorReason);
 
                     case MailIntelligenceStreamFrameTypes.Result:
                         break;
@@ -153,9 +165,12 @@ public static class MailIntelligenceStreamReader
                 }
 
                 MailIntelligenceStreamItemDto? item;
+                string? failureReason = null;
                 try
                 {
                     item = JsonSerializer.Deserialize(plaintext, MailIntelligenceStreamJsonContext.Default.MailIntelligenceStreamItemDto);
+                    if (item?.Kind == MailIntelligenceStreamItemKinds.Failure)
+                        failureReason = ParseReason(JsonSerializer.Deserialize(plaintext, MailIntelligenceStreamJsonContext.Default.MailIntelligenceStreamFailureReasonDto)?.Failure);
                 }
                 catch (JsonException)
                 {
@@ -172,7 +187,7 @@ public static class MailIntelligenceStreamReader
                 }
 
                 expected++;
-                await onItem(item, cancellationToken).ConfigureAwait(false);
+                await onItem(item, failureReason, cancellationToken).ConfigureAwait(false);
             }
         }
         catch (WinoAccountApiException exception) when (exception.IsServiceUnavailable && started)
@@ -193,4 +208,11 @@ public static class MailIntelligenceStreamReader
 [JsonSerializable(typeof(MailIntelligenceStreamRequest))]
 [JsonSerializable(typeof(MailIntelligenceStreamFrameDto))]
 [JsonSerializable(typeof(MailIntelligenceStreamItemDto))]
+[JsonSerializable(typeof(MailIntelligenceStreamReasonDto))]
+[JsonSerializable(typeof(MailIntelligenceStreamFailureReasonDto))]
 internal sealed partial class MailIntelligenceStreamJsonContext : JsonSerializerContext;
+
+/// <summary>The <c>reason</c> an error frame or a failure names next to its error code.</summary>
+internal sealed record MailIntelligenceStreamReasonDto(string? Reason);
+
+internal sealed record MailIntelligenceStreamFailureReasonDto(MailIntelligenceStreamReasonDto? Failure);

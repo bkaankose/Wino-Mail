@@ -10,6 +10,7 @@ using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.Controls.Android.Settings;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Presentation.Android;
 using Wino.Presentation.Bindings;
 using Wino.Mail.ViewModels.Common;
@@ -175,7 +176,7 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
     {
         var vm = VM;
         var context = Ctx;
-        var art = new WinoIntelligencePromotionIllustrationView(context, Resource.Dimension.wino_winoaccount_promo_art_small);
+        var art = new WinoIllustrationView(context, WinoIllustrations.IntelligencePromotion, 96);
         // The Windows title and text name Wino Assistant, which needs voice control.
         var title = Text(vm.IsVoiceControlAvailable ? Translator.WinoIntelligence_Hero_Title : Translator.WinoIntelligence_PromotionTitle, WinoTextStyle.Subtitle);
         if (OperatingSystem.IsAndroidVersionAtLeast(28)) title.AccessibilityHeading = true;

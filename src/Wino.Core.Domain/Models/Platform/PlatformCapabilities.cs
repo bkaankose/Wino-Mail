@@ -32,10 +32,13 @@ public sealed record PlatformCapabilities(
     bool AttachmentSecurityCheck = false,
     bool VoiceControl = false,
     bool AppLock = false,
+    bool AppLockSystemUnlock = false,
     bool FlaggedMailTaskView = false,
     bool MailTriage = false,
     bool MailFollowUp = false,
     bool SharedMailboxSettings = false,
+    bool OrganizationSettings = false,
     bool VirtualFolders = false,
     bool VirtualFolderBlockSeparatorItem = false,
-    bool LocalSearch = false) : IPlatformCapabilities;
+    bool LocalSearch = false,
+    bool LocalAi = false) : IPlatformCapabilities;

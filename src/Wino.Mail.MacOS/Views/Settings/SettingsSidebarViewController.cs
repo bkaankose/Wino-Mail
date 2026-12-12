@@ -88,8 +88,16 @@ public sealed class SettingsSidebarViewController : NSViewController
         ]);
         View = root;
         WinoStyle.AccentChanged += AccentChanged;
+        _catalog.Changed += CatalogChanged;
         Reload();
     }
+
+    // The Business row is named after the organization's plan; the catalog says so from a background thread.
+    private void CatalogChanged(object? sender, EventArgs args)
+        => BeginInvokeOnMainThread(() =>
+        {
+            if (ViewLoaded) Reload();
+        });
 
     private void AccentChanged(object? sender, EventArgs args) => _table.NeedsDisplay = true;
 
@@ -160,7 +168,11 @@ public sealed class SettingsSidebarViewController : NSViewController
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) WinoStyle.AccentChanged -= AccentChanged;
+        if (disposing)
+        {
+            WinoStyle.AccentChanged -= AccentChanged;
+            _catalog.Changed -= CatalogChanged;
+        }
         base.Dispose(disposing);
     }
 

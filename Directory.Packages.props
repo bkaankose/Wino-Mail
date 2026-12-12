@@ -6,8 +6,14 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). -->
-    <WinoRendererVersion>0.1.0-preview.17</WinoRendererVersion>
+    <WinoRendererVersion>0.1.0-preview.18</WinoRendererVersion>
+    <!-- Wino's local models (repository bkaankose/Wino-AI): Wino.AI and Wino.AI.Abstractions share one version. -->
+    <WinoAiVersion>0.1.0-preview.9</WinoAiVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Wino.AI" Version="$(WinoAiVersion)" />
+    <PackageVersion Include="Wino.AI.Abstractions" Version="$(WinoAiVersion)" />
+  </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="Wino.Tuval" Version="$(WinoRendererVersion)" />
     <PackageVersion Include="Wino.Tuval.Mime" Version="$(WinoRendererVersion)" />
@@ -53,12 +59,14 @@
     <PackageVersion Include="Microsoft.Identity.Client" Version="4.90.1" />
     <PackageVersion Include="Microsoft.Identity.Client.Broker" Version="4.90.1" />
     <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.90.1" />
+    <!-- Keep both equal to the ONNX Runtime version in Wino.AI's Directory.Packages.props. -->
     <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.30.0" />
+    <PackageVersion Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.30.0" />
     <PackageVersion Include="Microsoft.NETCore.UniversalWindowsPlatform" Version="6.2.14" />
     <!-- 1.7.261102100 or later is required to package a Native AOT build with the .NET 11 SDK (WindowsAppSDK issue 6897). -->
     <PackageVersion Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261119100" />
     <PackageVersion Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
-    <PackageVersion Include="Wino.Mail.Contracts" Version="4.0.0-alpha.2" />
+    <PackageVersion Include="Wino.Mail.Contracts" Version="4.0.0-alpha.4" />
     <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
     <PackageVersion Include="MimeKit" Version="4.18.1" />
     <PackageVersion Include="morelinq" Version="4.4.0" />
@@ -83,7 +91,7 @@
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.0" />
     <PackageVersion Include="System.Private.Uri" Version="4.3.2" />
     <PackageVersion Include="System.Text.Encoding.CodePages" Version="9.0.10" />
-    <PackageVersion Include="System.Text.Json" Version="11.0.0" />
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <PackageVersion Include="CommunityToolkit.WinUI.Notifications" Version="7.1.2" />
     <PackageVersion Include="HtmlKit" Version="1.3.0" />
     <PackageVersion Include="MailKit" Version="4.18.1" />

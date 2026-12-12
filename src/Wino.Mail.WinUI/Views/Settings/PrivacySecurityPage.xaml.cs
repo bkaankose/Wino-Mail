@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Wino.Mail.ViewModels.Data;
@@ -11,6 +12,16 @@ public sealed partial class PrivacySecurityPage : PrivacySecurityPageAbstract
     public PrivacySecurityPage()
     {
         InitializeComponent();
+
+        Loaded += (_, _) => ViewModel.PropertyChanged += ViewModelPropertyChanged;
+        Unloaded += (_, _) => ViewModel.PropertyChanged -= ViewModelPropertyChanged;
+    }
+
+    // An organization policy can change the mode while the page is open.
+    private void ViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ViewModel.SelectedMode))
+            SyncModeSelection();
     }
 
     public override void OnLanguageChanged()
@@ -24,7 +35,8 @@ public sealed partial class PrivacySecurityPage : PrivacySecurityPageAbstract
 
     private void ModePicker_SelectionChanged(ItemsView sender, ItemsViewSelectionChangedEventArgs args)
     {
-        if (sender.SelectedItem is RemoteContentModeOption option)
+        // A disabled ItemsView hides its selection, so a managed picker stays enabled and snaps back instead.
+        if (sender.SelectedItem is RemoteContentModeOption option && (ViewModel.CanChangeRemoteContent || option.Mode == ViewModel.SelectedMode))
             option.IsSelected = true;
         else
             SyncModeSelection();

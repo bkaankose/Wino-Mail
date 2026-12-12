@@ -38,8 +38,7 @@ public sealed class BackendUiContractAnalyzer : DiagnosticAnalyzer
         "Wino.Providers.Imap",
         "Wino.Providers.Exchange",
         "Wino.Providers.Dav",
-        "Wino.Agent.Runtime",
-        "Wino.Core.ML");
+        "Wino.Agent.Runtime");
 
     /// <summary>The UI contracts, by namespace and name. Move an entry here when its contract moves.</summary>
     private static readonly ImmutableHashSet<string> UiContracts = ImmutableHashSet.Create(

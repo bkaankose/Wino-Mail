@@ -46,6 +46,12 @@ public interface IContactService : IContactQueryService
     Task<AccountContact> GetContactByAddressAsync(Guid? accountId, string address);
 
     /// <summary>
+    /// Distinct lower-case domains of contacts the user saved (not auto-collected), at most <paramref name="limit"/>. Used
+    /// so a saved contact's domain is never called a look-alike.
+    /// </summary>
+    Task<List<string>> GetSavedContactDomainsAsync(int limit) => Task.FromResult(new List<string>());
+
+    /// <summary>
     /// Sender addresses of the account's mail in <paramref name="domain"/> that were never looked up in the directory
     /// and have no contact picture, up to <paramref name="limit"/>.
     /// </summary>

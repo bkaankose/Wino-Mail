@@ -21,6 +21,13 @@
     </ContentDialog.Resources>
 
     <StackPanel Spacing="12">
+        <InfoBar
+            x:Name="WarningBar"
+            AutomationProperties.AutomationId="OpenLinkWarning"
+            IsClosable="False"
+            IsOpen="False"
+            Severity="Warning" />
+
         <TextBlock
             x:Name="IntroText"
             AutomationProperties.AutomationId="OpenLinkIntroText"

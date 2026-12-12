@@ -43,6 +43,8 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
     private readonly IApplicationBadgePresenter _badgePresenter;
     private readonly IRelayAlertCoverage? _relayCoverage;
     private readonly ISecureItemStore? _secureItems;
+    private readonly IAppLockService? _appLock;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
     private readonly SemaphoreSlim _badgeLock = new(1, 1);
     private readonly object _categoryLock = new();
     private Task<bool>? _authorization;
@@ -61,8 +63,12 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
                                   INotificationImageConverter imageConverter,
                                   IApplicationBadgePresenter badgePresenter,
                                   IRelayAlertCoverage? relayCoverage = null,
-                                  ISecureItemStore? secureItems = null)
+                                  ISecureItemStore? secureItems = null,
+                                  IAppLockService? appLock = null,
+                                  IOrganizationPolicyProvider? organizationPolicy = null)
     {
+        _appLock = appLock;
+        _organizationPolicy = organizationPolicy;
         _relayCoverage = relayCoverage;
         _secureItems = secureItems;
         _dispatcher = dispatcher;
@@ -99,6 +105,15 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
 
     /// <summary>The current badge text, for diagnostics.</summary>
     public string BadgeText { get; private set; } = string.Empty;
+
+    /// <summary>The app lock keeps notifications without action buttons (Windows and Linux read-only notifications).</summary>
+    private bool IsReadOnly => _appLock?.AreNotificationsReadOnly == true;
+
+    // A flagged sender's mail keeps the actions that are not a reply (the hidden-content category has exactly those).
+    private string MailCategory(bool hidesContent, bool isFlaggedSender = false)
+        => IsReadOnly ? AppleNotificationCategories.MailReadOnly
+            : hidesContent || isFlaggedSender ? AppleNotificationCategories.MailHidden
+            : AppleNotificationCategories.Mail;
 
     #region Authorization and categories
 
@@ -140,6 +155,18 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
             });
         return completion.Task;
     }
+
+#if DEBUG
+    /// <summary>The request a new-mail notification for <paramref name="mailUniqueId"/> would post, for the debug bridge.</summary>
+    public async Task<string> DescribeMailRequestAsync(Guid mailUniqueId)
+    {
+        var mailItem = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
+        if (mailItem?.AssignedFolder == null) return "no mail";
+        var accountPreferences = (await _accountService.GetAccountAsync(mailItem.AssignedFolder.MailAccountId).ConfigureAwait(false))?.Preferences;
+        var request = await BuildSingleMailRequestAsync(mailItem, accountPreferences).ConfigureAwait(false);
+        return $"from={mailItem.FromAddress} title='{request.Title}' subtitle='{request.Subtitle}' body='{request.Body?.Replace("\n", " / ")}' category={request.Category}";
+    }
+#endif
 
     /// <summary>Authorization and category registration, for the debug bridge.</summary>
     public async Task<string> DescribeAsync()
@@ -377,6 +404,10 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
         var (title, subtitle, body) = hidesContent
             ? NotificationContentRules.ComposeHiddenMail(1)
             : NotificationContentRules.ComposeMailText(mailItem, settings.Content);
+        // A sender the organization flagged: a warning line first and no reply action (Windows attribution text).
+        var flaggedSenderLine = NotificationContentRules.FlaggedSenderLine(mailItem, settings.Content, hidesContent, _organizationPolicy?.Current);
+        if (flaggedSenderLine is not null)
+            body = string.IsNullOrWhiteSpace(body) ? flaggedSenderLine : flaggedSenderLine + "\n" + body;
 
         var accountId = mailItem.AssignedFolder?.MailAccountId;
         return new NotificationRequest(
@@ -384,7 +415,7 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
             Title: title,
             Subtitle: subtitle,
             Body: body,
-            Category: hidesContent ? AppleNotificationCategories.MailHidden : AppleNotificationCategories.Mail,
+            Category: MailCategory(hidesContent, flaggedSenderLine is not null),
             ThreadIdentifier: accountId?.ToString(),
             UserInfo: new Dictionary<string, string>
             {
@@ -432,7 +463,7 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
             Title: Translator.MailFollowUp_NoReplyYet,
             Subtitle: null,
             Body: body,
-            Category: hidesContent ? AppleNotificationCategories.MailHidden : AppleNotificationCategories.Mail,
+            Category: MailCategory(hidesContent),
             ThreadIdentifier: mailItem.AssignedFolder.MailAccountId.ToString(),
             UserInfo: new Dictionary<string, string>
             {
@@ -544,7 +575,7 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
             Title: title,
             Subtitle: null,
             Body: body,
-            Category: AppleNotificationCategories.CalendarCategory(canJoin, snoozeMinutes),
+            Category: IsReadOnly ? AppleNotificationCategories.Generic : AppleNotificationCategories.CalendarCategory(canJoin, snoozeMinutes),
             ThreadIdentifier: "calendar",
             UserInfo: userInfo,
             Sound: _sounds.Resolve(NotificationSoundKind.Calendar));
@@ -601,7 +632,7 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
             Title: title,
             Subtitle: null,
             Body: body,
-            Category: AppleNotificationCategories.TaskReminder,
+            Category: IsReadOnly ? AppleNotificationCategories.Generic : AppleNotificationCategories.TaskReminder,
             ThreadIdentifier: "tasks",
             UserInfo: new Dictionary<string, string>
             {

@@ -9,6 +9,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Services;
 
 namespace Wino.Mail.ViewModels.Common;
 
@@ -136,20 +137,41 @@ public partial class CoreBaseViewModel : ObservableRecipient, INavigationAware
     protected virtual void OnDispatcherAssigned() { }
 
     /// <summary>
-    /// Asks before an attachment that can run programs is opened, when the privacy setting asks for it.
+    /// Asks before an attachment that can run programs is opened, when the privacy setting asks for it. Web pages and
+    /// macro documents also ask, under the organization's safety tips, when they come from received mail.
     /// </summary>
     /// <returns>False when the user cancels.</returns>
     protected internal static async Task<bool> ConfirmExecutableAttachmentAsync(IPreferencesService preferencesService,
                                                                        IDialogServiceBase dialogService,
-                                                                       string? fileName)
+                                                                       string? fileName,
+                                                                       bool fromReceivedMail = false)
     {
-        if (!preferencesService.WarnBeforeOpeningExecutableAttachments || string.IsNullOrWhiteSpace(fileName))
+        if (string.IsNullOrWhiteSpace(fileName))
             return true;
 
-        var extension = Path.GetExtension(fileName.Trim());
+        if (!IsExecutableAttachment(fileName))
+        {
+            if (!fromReceivedMail || !preferencesService.WarnBeforeOpeningRiskyAttachments || !HasExtension(fileName, Constants.RiskyAttachmentExtensions))
+                return true;
 
-        if (string.IsNullOrEmpty(extension) ||
-            !Constants.ExecutableAttachmentExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+            return await dialogService.ShowWinoCustomMessageDialogAsync(
+                Translator.Business_RiskyAttachment_Title,
+                string.Format(Translator.Business_RiskyAttachment_Message, fileName.Trim()),
+                Translator.PrivacySecurity_ExecutableDialog_OpenAnyway,
+                WinoCustomMessageDialogIcon.Warning,
+                Translator.Buttons_Cancel);
+        }
+
+        if (preferencesService.AreExecutableAttachmentsBlocked)
+        {
+            await dialogService.ShowMessageAsync(
+                string.Format(Translator.Business_ExecutableBlocked_Message, fileName.Trim()),
+                Translator.Business_ExecutableBlocked_Title,
+                WinoCustomMessageDialogIcon.Warning);
+            return false;
+        }
+
+        if (!preferencesService.WarnBeforeOpeningExecutableAttachments)
             return true;
 
         return await dialogService.ShowWinoCustomMessageDialogAsync(
@@ -158,6 +180,38 @@ public partial class CoreBaseViewModel : ObservableRecipient, INavigationAware
             Translator.PrivacySecurity_ExecutableDialog_OpenAnyway,
             WinoCustomMessageDialogIcon.Warning,
             Translator.Buttons_Cancel);
+    }
+
+    protected static bool IsExecutableAttachment(string? fileName)
+        => HasExtension(fileName, Constants.ExecutableAttachmentExtensions);
+
+    private static bool HasExtension(string? fileName, string[] extensions)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+            return false;
+
+        // Windows and the attachment writer drop trailing dots and spaces, so "invoice.exe." is written as "invoice.exe".
+        var extension = Path.GetExtension(AttachmentFileNames.Sanitize(fileName));
+        return !string.IsNullOrEmpty(extension)
+               && extensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Refuses saving an attachment that can run programs while a Wino Business organization blocks them.
+    /// </summary>
+    /// <returns>False when saving is refused.</returns>
+    protected internal static async Task<bool> EnsureExecutableAttachmentSaveAllowedAsync(IPreferencesService preferencesService,
+                                                                                 IDialogServiceBase dialogService,
+                                                                                 string? fileName)
+    {
+        if (!preferencesService.AreExecutableAttachmentsBlocked || !IsExecutableAttachment(fileName))
+            return true;
+
+        await dialogService.ShowMessageAsync(
+            string.Format(Translator.Business_ExecutableBlocked_SaveMessage, fileName!.Trim()),
+            Translator.Business_ExecutableBlocked_Title,
+            WinoCustomMessageDialogIcon.Warning);
+        return false;
     }
 
     /// <summary>

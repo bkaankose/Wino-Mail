@@ -219,7 +219,8 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         };
         var rewriteStrip = BuildRewriteStrip();
         var findBar = BuildFindBar();
-        foreach (var view in new NSView[] { syncFailedHost, scheduledSendHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, editorHost, _attachmentHost })
+        var organizationFooter = BuildOrganizationFooterNotice();
+        foreach (var view in new NSView[] { syncFailedHost, organizationFooter, scheduledSendHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, editorHost, _attachmentHost })
         {
             stack.AddArrangedSubview(view);
             view.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
@@ -304,6 +305,13 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         ViewModel.BodyWriter = _editor.Engine;
         ViewModel.DraftChecks = _editor.Engine;
         ViewModel.Mentions = _editor.Engine;
+        // The local model marks dates in the user's own text and reads it once at Send (missing attachment, promises).
+        _ = _editor.Engine.EnableTextAnalysisAsync();
+        _editor.DateActionRequested += (_, action) =>
+        {
+            if (action.IsTask) ViewModel.CreateTaskForDateCommand.Execute(action.Date);
+            else ViewModel.AddDateToCalendarCommand.Execute(action.Date);
+        };
         _formatToolbar.Attach(_editor);
         _darkEditor = WinoIcons.IsDark(View.EffectiveAppearance);
         _appearanceDark = _darkEditor;

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Intelligence;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Contracts.Intelligence;
 using Wino.Core.Domain.Messaging.UI;
@@ -29,18 +30,22 @@ public sealed class WinoAccountIntelligenceSnapshotService :
     private readonly IMailIntelligenceStore localStore;
     private readonly IWinoAccountSessionService sessions;
     private readonly IMessenger _messenger;
+    private readonly IOrganizationPolicyProvider _organizationPolicy;
     private readonly ConcurrentDictionary<(Guid, long), Lazy<Task<WinoAccountIntelligenceRefreshResult?>>> _refreshes = new();
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private readonly SemaphoreSlim _entitlementRefreshLock = new(1, 1);
     private WinoIntelligenceEntitlementSnapshot _currentEntitlement =
         WinoIntelligenceEntitlementSnapshot.SignedOut(DateTimeOffset.UtcNow);
+    private OrganizationLimitReport? _organizationLimit;
+    private SeatState? _lastSeat;
 
     public WinoAccountIntelligenceSnapshotService(
         IWinoBillingService billingService,
         IWinoAccountApiClient apiClient,
         IMailIntelligenceStore localStore,
         IWinoAccountSessionService sessions,
-        IMessenger messenger)
+        IMessenger messenger,
+        IOrganizationPolicyProvider organizationPolicy)
     {
         this.billingService = billingService;
         this.apiClient = apiClient;
@@ -51,7 +56,62 @@ public sealed class WinoAccountIntelligenceSnapshotService :
         _messenger.Register<WinoAccountSignedOutMessage>(this);
         _messenger.Register<WinoAccountProfileUpdatedMessage>(this);
         _messenger.Register<WinoIntelligenceEntitlementChanged>(this);
+        _organizationPolicy = organizationPolicy;
+        _lastSeat = SeatOf(_organizationPolicy.Current);
+        _organizationPolicy.Changed += OrganizationPolicyChanged;
     }
+
+    private void OrganizationPolicyChanged(object? sender, EventArgs e)
+    {
+        // The plan or the allowance window may have changed; the next refusal names the reason again.
+        Volatile.Write(ref _organizationLimit, null);
+
+        // A seat turned on or off changes the billing status the API answers: the cached one would still describe the old seat.
+        var seat = SeatOf(_organizationPolicy.Current);
+        if (Interlocked.Exchange(ref _lastSeat, seat) != seat)
+            _ = RefreshEntitlementAsync();
+        else
+            _ = GetEntitlementAsync();
+    }
+
+    private static SeatState? SeatOf(OrganizationState state)
+        => state.Intelligence is { } seat ? new SeatState(seat.Provided) : null;
+
+    private sealed record SeatState(bool Provided);
+
+    public void ReportOrganizationLimit(string? reason)
+    {
+        // The used-up monthly allowance is the only limit an organization seat has; a refusal from an API that names no
+        // reason means it too.
+        Volatile.Write(ref _organizationLimit, new OrganizationLimitReport(reason ?? OrganizationAiLimitReasons.AllowanceUsed, DateTimeOffset.UtcNow));
+
+        _ = RefreshEntitlementAsync();
+    }
+
+    /// <summary>A reason reported before the period the usage belongs to started is stale.</summary>
+    private void ForgetEarlierPeriodLimit(AiUsageStatusDto? usage)
+    {
+        var limit = Volatile.Read(ref _organizationLimit);
+        if (limit is not null && usage?.CurrentPeriodStartUtc > limit.ReportedAtUtc)
+            Interlocked.CompareExchange(ref _organizationLimit, null, limit);
+    }
+
+    private WinoIntelligenceEntitlementSnapshot WithOrganizationLimit(WinoIntelligenceEntitlementSnapshot snapshot)
+        => snapshot with
+        {
+            OrganizationLimitReason = snapshot.IsProvidedByOrganization ? Volatile.Read(ref _organizationLimit)?.Reason : null,
+        };
+
+    private sealed record OrganizationLimitReport(string Reason, DateTimeOffset ReportedAtUtc);
+
+    /// <summary>
+    /// An organization that turned AI off hides Intelligence at once, before the next billing status (which the API
+    /// already answers without access) arrives. Never authoritative: a cached policy must not remove the device result key.
+    /// </summary>
+    private WinoIntelligenceEntitlementSnapshot ApplyOrganizationPolicy(WinoIntelligenceEntitlementSnapshot snapshot)
+        => _organizationPolicy.Current.IsAiDisabled && snapshot.State is not WinoIntelligenceEntitlementState.SignedOut
+            ? snapshot with { State = WinoIntelligenceEntitlementState.NoSubscription, IsAuthoritative = false }
+            : snapshot;
 
     #region Entitlement
 
@@ -64,8 +124,10 @@ public sealed class WinoAccountIntelligenceSnapshotService :
             return SetCurrentEntitlement(WinoIntelligenceEntitlementSnapshot.SignedOut(DateTimeOffset.UtcNow));
 
         var cached = await GetCachedAsync(session.AccountId, cancellationToken).ConfigureAwait(false);
-        var evaluated = WinoIntelligenceEntitlementSnapshot.Evaluate(
-            session.AccountId, cached?.Billing, cached?.Usage, DateTimeOffset.UtcNow, isFreshBilling: false);
+        ForgetEarlierPeriodLimit(cached?.Usage);
+        var evaluated = ApplyOrganizationPolicy(WinoIntelligenceEntitlementSnapshot.Evaluate(
+            session.AccountId, cached?.Billing, cached?.Usage, DateTimeOffset.UtcNow, isFreshBilling: false,
+            cached?.BillingUpdatedAtUtc));
         if (!await sessions.IsCurrentAsync(session, cancellationToken).ConfigureAwait(false))
             return CurrentEntitlement;
 
@@ -86,9 +148,10 @@ public sealed class WinoAccountIntelligenceSnapshotService :
                 return CurrentEntitlement;
 
             var billingIsFresh = result?.BillingRefreshed == true;
-            var evaluated = WinoIntelligenceEntitlementSnapshot.Evaluate(
+            ForgetEarlierPeriodLimit(result?.Snapshot.Usage);
+            var evaluated = ApplyOrganizationPolicy(WinoIntelligenceEntitlementSnapshot.Evaluate(
                 session.AccountId, result?.Snapshot.Billing, result?.Snapshot.Usage,
-                DateTimeOffset.UtcNow, billingIsFresh);
+                DateTimeOffset.UtcNow, billingIsFresh, result?.Snapshot.BillingUpdatedAtUtc));
             return SetCurrentEntitlement(evaluated);
         }
         finally
@@ -102,10 +165,14 @@ public sealed class WinoAccountIntelligenceSnapshotService :
 
     private WinoIntelligenceEntitlementSnapshot SetCurrentEntitlement(WinoIntelligenceEntitlementSnapshot value)
     {
+        value = WithOrganizationLimit(value);
         var previous = Interlocked.Exchange(ref _currentEntitlement, value);
         // A fresh answer that confirms a cached state is still news: only an authoritative
         // snapshot may move the device result key.
         if (previous.State != value.State ||
+            previous.Source != value.Source ||
+            previous.QuotaReason != value.QuotaReason ||
+            previous.OrganizationLimitReason != value.OrganizationLimitReason ||
             previous.WinoAccountId != value.WinoAccountId ||
             (value.IsAuthoritative && !previous.IsAuthoritative))
             _messenger.Send(new WinoIntelligenceEntitlementChanged(value));
@@ -113,18 +180,27 @@ public sealed class WinoAccountIntelligenceSnapshotService :
         return value;
     }
 
-    public void Receive(WinoAccountSignedInMessage message) => _ = RefreshEntitlementAsync();
+    public void Receive(WinoAccountSignedInMessage message)
+    {
+        Volatile.Write(ref _organizationLimit, null);
+        _ = RefreshEntitlementAsync();
+    }
 
-    public void Receive(WinoAccountSignedOutMessage message) => SetSignedOut();
+    public void Receive(WinoAccountSignedOutMessage message)
+    {
+        Volatile.Write(ref _organizationLimit, null);
+        SetSignedOut();
+    }
 
     public void Receive(WinoAccountProfileUpdatedMessage message) => _ = RefreshEntitlementAsync();
 
     public void Receive(WinoIntelligenceEntitlementChanged message)
-        => Interlocked.Exchange(ref _currentEntitlement, message.Entitlement);
+        => Interlocked.Exchange(ref _currentEntitlement, WithOrganizationLimit(message.Entitlement));
 
     public void Dispose()
     {
         _messenger.UnregisterAll(this);
+        _organizationPolicy.Changed -= OrganizationPolicyChanged;
         _refreshLock.Dispose();
         _entitlementRefreshLock.Dispose();
     }
@@ -289,13 +365,14 @@ public sealed class WinoAccountIntelligenceSnapshotService :
                 await SaveSnapshotAsync(snapshot, cancellationToken).ConfigureAwait(false);
                 if (billingRefreshed)
                 {
+                    ForgetEarlierPeriodLimit(snapshot.Usage);
                     _messenger.Send(new WinoIntelligenceEntitlementChanged(
-                        WinoIntelligenceEntitlementSnapshot.Evaluate(
+                        WithOrganizationLimit(ApplyOrganizationPolicy(WinoIntelligenceEntitlementSnapshot.Evaluate(
                             accountId,
                             snapshot.Billing,
                             snapshot.Usage,
                             now,
-                            isFreshBilling: true)));
+                            isFreshBilling: true)))));
                 }
                 _messenger.Send(new WinoIntelligenceAccessChanged());
             }, cancellationToken).ConfigureAwait(false)) return null;

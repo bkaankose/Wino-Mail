@@ -24,7 +24,7 @@ namespace Wino.Mail.Android.Infrastructure;
 public sealed partial class AndroidDialogService
 {
     private sealed record LoginOutcome(WinoAccount? Account, string? PendingConfirmationEmail = null,
-        EmailConfirmationRequiredDetailsDto? ConfirmationDetails = null, string? PasswordResetEmail = null);
+        EmailConfirmationRequiredDetailsDto? ConfirmationDetails = null, string? PasswordResetEmail = null, bool WorkEmail = false);
 
     /// <summary>Sign-in, then the confirmation dialog or the reset-sent message when sign-in asks for it.</summary>
     public async Task<WinoAccount?> ShowWinoAccountLoginDialogAsync()
@@ -51,6 +51,14 @@ public sealed partial class AndroidDialogService
                 external.Add(ExternalButton(form.Add(AppleButton(activity), Resource.Dimension.wino_space_s), token => externalSignIn.SignInWithAppleAsync(token)));
             if (externalSignIn is { IsMicrosoftAvailable: true })
                 external.Add(ExternalButton(form.Add(MicrosoftButton(activity), Resource.Dimension.wino_space_s), token => externalSignIn.SignInWithMicrosoftAsync(token)));
+            // Members of a Wino Business organization sign in with their work email and a code; the presentation gate shows
+            // one dialog at a time, so this one closes and the work email dialog opens after it (Windows).
+            var workEmail = form.Add(OutlinedProviderButton(activity, Translator.WinoAccount_SignInWithWorkEmail, WinoIconGlyph.Briefcase), Resource.Dimension.wino_space_s);
+            workEmail.Click += (_, _) =>
+            {
+                if (!form.IsBusy) form.Finish(new LoginOutcome(null, WorkEmail: true));
+            };
+            external.Add(workEmail);
             void UpdateMode()
             {
                 form.Title = forgot ? Translator.WinoAccount_ForgotPasswordDialog_Title : Translator.WinoAccount_LoginDialog_Title;
@@ -138,6 +146,8 @@ public sealed partial class AndroidDialogService
             return form;
         }, null);
 
+        if (outcome is { WorkEmail: true })
+            return await ShowBusinessSignInDialogAsync();
         if (outcome is { ConfirmationDetails: { } confirmation, PendingConfirmationEmail: { Length: > 0 } pending })
         {
             if (await ShowEmailConfirmationAsync(profile, pending, confirmation))

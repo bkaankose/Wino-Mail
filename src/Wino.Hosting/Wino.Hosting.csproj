@@ -10,11 +10,16 @@
 	<ItemGroup>
 		<!-- SkiaSharp ships no Linux native library by default; without this a host on Linux fails wherever a picture is decoded. -->
 		<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+		<!-- Wino.AI references the managed ONNX Runtime API only; a host runs Magika and the local models with the native
+		     library, as the apps do. Windows takes it from build/Wino.AI.Windows.props with the Visual C++ runtime. -->
+		<PackageReference Include="Microsoft.ML.OnnxRuntime" Condition="'$(WinoTargetPlatform)' != 'Windows'" />
 		<!-- Transitive pins of Directory.Packages.props do not reach a script outside the repository. Referencing every
 		     package that is pinned only transitively in this graph carries the app's versions to the script. -->
 		<PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
 		<PackageReference Include="System.Security.Cryptography.ProtectedData" />
 		<PackageReference Include="System.Security.Cryptography.Xml" />
+		<PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" />
+		<PackageReference Include="Wino.AI.Abstractions" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />
@@ -29,4 +34,5 @@
 		<ProjectReference Include="..\Wino.Providers.Dav\Wino.Providers.Dav.csproj" />
 		<ProjectReference Include="..\Wino.Mail.ViewModels\Wino.Mail.ViewModels.csproj" />
 	</ItemGroup>
+	<Import Project="..\..\build\Wino.AI.Windows.props" />
 </Project>

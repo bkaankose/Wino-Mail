@@ -13,18 +13,73 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Calendar;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.Tasks;
 using Wino.Core.Domain.Messaging.Client.Shell;
 
 namespace Wino.Services;
 
-public partial class PreferencesService(IConfigurationService configurationService, IMessenger messenger) : ObservableObject, IPreferencesService
+public partial class PreferencesService : ObservableObject, IPreferencesService
 {
     private const string LegacyRenderImagesKey = "RenderImages";
 
-    private readonly IConfigurationService _configurationService = configurationService;
-    private readonly IMessenger _messenger = messenger;
+    private readonly IConfigurationService _configurationService;
+    private readonly IMessenger _messenger;
+    private readonly IOrganizationPolicyProvider _organizationPolicy;
+
+    public PreferencesService(IConfigurationService configurationService, IMessenger messenger, IOrganizationPolicyProvider organizationPolicy, IAppLockService appLockService = null)
+    {
+        _configurationService = configurationService;
+        _messenger = messenger;
+        _organizationPolicy = organizationPolicy;
+        _appLockService = appLockService;
+    }
+
+    private readonly IAppLockService _appLockService;
+
+    /// <summary>Wino Business "Block until set": notifications name nothing until the required app lock is set.</summary>
+    private bool IsAppLockSetupPending
+        => Organization.IsAppLockBlocking && _appLockService is { IsSupported: true, IsEnabled: false };
+
+    // A Wino Business policy overrides what these getters return without touching the stored choice, so leaving the
+    // organization restores it. No change notification is raised by the getters: the policy changes on a background
+    // thread, and pages that show these values refresh on OrganizationStateChangedMessage instead. The data controls
+    // that background services react to (relay, read receipts, sender pictures) are announced by
+    // RefreshManagedPreferences, which the shell calls on the UI thread.
+    private bool IsRemoteContentManaged => _organizationPolicy.Current.BlockRemoteContent;
+    private OrganizationState Organization => _organizationPolicy.Current;
+
+    public bool IsSyncMethodManaged => Organization.BlockPushRelay;
+
+    public bool IsReadReceiptManaged => Organization.BlockReadReceipts;
+
+    public bool AreSenderPictureLookupsBlocked => Organization.BlockSenderPictureLookups;
+
+    public bool AreExecutableAttachmentsBlocked => Organization.BlockExecutableAttachments;
+
+    private (bool Relay, bool ReadReceipts, bool SenderPictures) _appliedDataControls;
+
+    public void RefreshManagedPreferences()
+    {
+        var organization = Organization;
+        var current = (organization.BlockPushRelay, organization.BlockReadReceipts, organization.BlockSenderPictureLookups);
+        var previous = _appliedDataControls;
+        if (current == previous)
+            return;
+
+        _appliedDataControls = current;
+
+        if (current.Item1 != previous.Relay)
+            OnPropertyChanged(nameof(SyncMethod));
+        if (current.Item2 != previous.ReadReceipts)
+            OnPropertyChanged(nameof(ReadReceiptResponseMode));
+        if (current.Item3 != previous.SenderPictures)
+        {
+            OnPropertyChanged(nameof(IsGravatarEnabled));
+            OnPropertyChanged(nameof(IsFaviconEnabled));
+        }
+    }
 
     public event EventHandler<string>? PreferenceChanged;
 
@@ -77,6 +132,46 @@ public partial class PreferencesService(IConfigurationService configurationServi
             settings[property.Name] = property.Getter(this);
         }
 
+        if (IsRemoteContentManaged)
+        {
+            settings[nameof(RemoteContentMode)] = StoredRemoteContentMode;
+            settings[nameof(LoadRemoteContentFromContacts)] = _configurationService.Get(nameof(LoadRemoteContentFromContacts), false);
+            settings[nameof(LoadRemoteContentFromRecipients)] = _configurationService.Get(nameof(LoadRemoteContentFromRecipients), false);
+        }
+
+        var organization = Organization;
+        if (organization.StripLinkTracking)
+            settings[nameof(StripLinkTrackingParameters)] = _configurationService.Get(nameof(StripLinkTrackingParameters), true);
+        if (organization.ConfirmLinks)
+            settings[nameof(ConfirmBeforeOpeningLinks)] = _configurationService.Get(nameof(ConfirmBeforeOpeningLinks), false);
+        if (organization.ShowSenderAddress)
+            settings[nameof(AlwaysShowSenderAddress)] = _configurationService.Get(nameof(AlwaysShowSenderAddress), false);
+        if (organization.AttachmentSafety)
+        {
+            settings[nameof(WarnBeforeOpeningExecutableAttachments)] = _configurationService.Get(nameof(WarnBeforeOpeningExecutableAttachments), true);
+            settings[nameof(CheckAttachmentsWithPlatformSecurity)] = _configurationService.Get(nameof(CheckAttachmentsWithPlatformSecurity), true);
+        }
+        if (organization.HideNotificationContent)
+            settings[nameof(MailNotificationContent)] = StoredMailNotificationContent;
+        if (organization.BlockPushRelay && settings.ContainsKey(nameof(SyncMethod)))
+            settings[nameof(SyncMethod)] = GetDefinedEnum(nameof(SyncMethod), SyncMethod.Relay);
+        if (organization.BlockReadReceipts && settings.ContainsKey(nameof(ReadReceiptResponseMode)))
+            settings[nameof(ReadReceiptResponseMode)] = _configurationService.Get(nameof(ReadReceiptResponseMode), ReadReceiptResponseMode.Ask);
+        if (organization.BlockSenderPictureLookups)
+        {
+            if (settings.ContainsKey(nameof(IsGravatarEnabled)))
+                settings[nameof(IsGravatarEnabled)] = _configurationService.Get(nameof(IsGravatarEnabled), true);
+            if (settings.ContainsKey(nameof(IsFaviconEnabled)))
+                settings[nameof(IsFaviconEnabled)] = _configurationService.Get(nameof(IsFaviconEnabled), true);
+        }
+        if (organization.RequireUndoSend)
+        {
+            if (settings.ContainsKey(nameof(IsUndoSendingDraftsEnabled)))
+                settings[nameof(IsUndoSendingDraftsEnabled)] = _configurationService.Get(nameof(IsUndoSendingDraftsEnabled), true);
+            if (settings.ContainsKey(nameof(UndoSendingDraftsIntervalInSeconds)))
+                settings[nameof(UndoSendingDraftsIntervalInSeconds)] = _configurationService.Get(nameof(UndoSendingDraftsIntervalInSeconds), 3);
+        }
+
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
         {
@@ -110,27 +205,35 @@ public partial class PreferencesService(IConfigurationService configurationServi
             appliedCount++;
         }
 
-        foreach (var property in GetSyncablePreferenceProperties())
+        _isImportingPreferences = true;
+        try
         {
-            if (hasAppCloseBehavior && property.Name == nameof(IPreferencesService.IsSystemTrayIconEnabled))
+            foreach (var property in GetSyncablePreferenceProperties())
             {
-                continue;
-            }
+                if (hasAppCloseBehavior && property.Name == nameof(IPreferencesService.IsSystemTrayIconEnabled))
+                {
+                    continue;
+                }
 
-            if (!rootElement.TryGetProperty(property.Name, out var value) || value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
-            {
-                continue;
-            }
+                if (!rootElement.TryGetProperty(property.Name, out var value) || value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+                {
+                    continue;
+                }
 
-            try
-            {
-                property.Setter(this, ReadPreferenceValue(property.PropertyType, value));
-                appliedCount++;
+                try
+                {
+                    property.Setter(this, ReadPreferenceValue(property.PropertyType, value));
+                    appliedCount++;
+                }
+                catch (Exception)
+                {
+                    failedCount++;
+                }
             }
-            catch (Exception)
-            {
-                failedCount++;
-            }
+        }
+        finally
+        {
+            _isImportingPreferences = false;
         }
 
         return (appliedCount, failedCount);
@@ -297,6 +400,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public RemoteContentMode RemoteContentMode
     {
+        get => IsRemoteContentManaged ? RemoteContentMode.BlockAll : StoredRemoteContentMode;
+        set => SetPropertyAndSave(nameof(RemoteContentMode), GetDefinedValue(value, RemoteContentMode.BlockTrackers));
+    }
+
+    private RemoteContentMode StoredRemoteContentMode
+    {
         get
         {
             if (!_configurationService.Contains(nameof(RemoteContentMode)))
@@ -306,48 +415,47 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
             return GetDefinedEnum(nameof(RemoteContentMode), RemoteContentMode.BlockTrackers);
         }
-        set => SetPropertyAndSave(nameof(RemoteContentMode), GetDefinedValue(value, RemoteContentMode.BlockTrackers));
     }
 
     public bool LoadRemoteContentFromContacts
     {
-        get => _configurationService.Get(nameof(LoadRemoteContentFromContacts), false);
+        get => !IsRemoteContentManaged && _configurationService.Get(nameof(LoadRemoteContentFromContacts), false);
         set => SetPropertyAndSave(nameof(LoadRemoteContentFromContacts), value);
     }
 
     public bool LoadRemoteContentFromRecipients
     {
-        get => _configurationService.Get(nameof(LoadRemoteContentFromRecipients), false);
+        get => !IsRemoteContentManaged && _configurationService.Get(nameof(LoadRemoteContentFromRecipients), false);
         set => SetPropertyAndSave(nameof(LoadRemoteContentFromRecipients), value);
     }
 
     public bool StripLinkTrackingParameters
     {
-        get => _configurationService.Get(nameof(StripLinkTrackingParameters), true);
+        get => Organization.StripLinkTracking || _configurationService.Get(nameof(StripLinkTrackingParameters), true);
         set => SetPropertyAndSave(nameof(StripLinkTrackingParameters), value);
     }
 
     public bool ConfirmBeforeOpeningLinks
     {
-        get => _configurationService.Get(nameof(ConfirmBeforeOpeningLinks), false);
+        get => Organization.ConfirmLinks || _configurationService.Get(nameof(ConfirmBeforeOpeningLinks), false);
         set => SetPropertyAndSave(nameof(ConfirmBeforeOpeningLinks), value);
     }
 
     public bool AlwaysShowSenderAddress
     {
-        get => _configurationService.Get(nameof(AlwaysShowSenderAddress), false);
+        get => Organization.ShowSenderAddress || _configurationService.Get(nameof(AlwaysShowSenderAddress), false);
         set => SetPropertyAndSave(nameof(AlwaysShowSenderAddress), value);
     }
 
     public bool WarnBeforeOpeningExecutableAttachments
     {
-        get => _configurationService.Get(nameof(WarnBeforeOpeningExecutableAttachments), true);
+        get => Organization.AttachmentSafety || _configurationService.Get(nameof(WarnBeforeOpeningExecutableAttachments), true);
         set => SetPropertyAndSave(nameof(WarnBeforeOpeningExecutableAttachments), value);
     }
 
     public bool CheckAttachmentsWithPlatformSecurity
     {
-        get => _configurationService.Get(nameof(CheckAttachmentsWithPlatformSecurity), true);
+        get => Organization.AttachmentSafety || _configurationService.Get(nameof(CheckAttachmentsWithPlatformSecurity), true);
         set => SetPropertyAndSave(nameof(CheckAttachmentsWithPlatformSecurity), value);
     }
 
@@ -464,14 +572,27 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public bool IsGravatarEnabled
     {
-        get => _configurationService.Get(nameof(IsGravatarEnabled), true);
-        set => SetPropertyAndSave(nameof(IsGravatarEnabled), value);
+        get => !AreSenderPictureLookupsBlocked && _configurationService.Get(nameof(IsGravatarEnabled), true);
+        set
+        {
+            // Two-way bindings write the managed false back; the user's stored choice must survive the policy.
+            if (AreSenderPictureLookupsBlocked)
+                return;
+
+            SetPropertyAndSave(nameof(IsGravatarEnabled), value);
+        }
     }
 
     public bool IsFaviconEnabled
     {
-        get => _configurationService.Get(nameof(IsFaviconEnabled), true);
-        set => SetPropertyAndSave(nameof(IsFaviconEnabled), value);
+        get => !AreSenderPictureLookupsBlocked && _configurationService.Get(nameof(IsFaviconEnabled), true);
+        set
+        {
+            if (AreSenderPictureLookupsBlocked)
+                return;
+
+            SetPropertyAndSave(nameof(IsFaviconEnabled), value);
+        }
     }
 
     public AccountNicknamePosition AccountNicknamePosition
@@ -566,7 +687,7 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public ReadReceiptResponseMode ReadReceiptResponseMode
     {
-        get => _configurationService.Get(nameof(ReadReceiptResponseMode), ReadReceiptResponseMode.Ask);
+        get => IsReadReceiptManaged ? ReadReceiptResponseMode.NeverSend : _configurationService.Get(nameof(ReadReceiptResponseMode), ReadReceiptResponseMode.Ask);
         set => SetPropertyAndSave(nameof(ReadReceiptResponseMode), value);
     }
 
@@ -981,22 +1102,53 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public SyncMethod SyncMethod
     {
-        get => GetDefinedEnum(nameof(SyncMethod), SyncMethod.Relay);
+        get => IsSyncMethodManaged ? SyncMethod.Timer : GetDefinedEnum(nameof(SyncMethod), SyncMethod.Relay);
         set => SetPropertyAndSave(nameof(SyncMethod), value);
     }
 
     public bool IsSyncMethodConfigured => _configurationService.Contains(nameof(SyncMethod));
 
+    public bool IsUndoSendManaged => Organization.RequireUndoSend;
+
+    public bool WarnBeforeOpeningRiskyAttachments => Organization.SafetyTips;
+
+    /// <summary>The window a Wino Business organization requires when it keeps undo send on.</summary>
+    private const int ManagedUndoSendSeconds = 10;
+
+    private bool _isImportingPreferences;
+
     public bool IsUndoSendingDraftsEnabled
     {
-        get => _configurationService.Get(nameof(IsUndoSendingDraftsEnabled), true);
-        set => SetPropertyAndSave(nameof(IsUndoSendingDraftsEnabled), value);
+        get => IsUndoSendManaged || _configurationService.Get(nameof(IsUndoSendingDraftsEnabled), true);
+        set
+        {
+            // Two-way bindings write the managed value back, so only an import stores while managed: it keeps the
+            // member's synced choice for when the policy lifts.
+            if (IsUndoSendManaged)
+            {
+                if (_isImportingPreferences)
+                    _configurationService.Set(nameof(IsUndoSendingDraftsEnabled), value);
+                return;
+            }
+
+            SetPropertyAndSave(nameof(IsUndoSendingDraftsEnabled), value);
+        }
     }
 
     public int UndoSendingDraftsIntervalInSeconds
     {
-        get => _configurationService.Get(nameof(UndoSendingDraftsIntervalInSeconds), 3);
-        set => SetPropertyAndSave(nameof(UndoSendingDraftsIntervalInSeconds), Math.Clamp(value, 1, 10));
+        get => IsUndoSendManaged ? ManagedUndoSendSeconds : _configurationService.Get(nameof(UndoSendingDraftsIntervalInSeconds), 3);
+        set
+        {
+            if (IsUndoSendManaged)
+            {
+                if (_isImportingPreferences)
+                    _configurationService.Set(nameof(UndoSendingDraftsIntervalInSeconds), Math.Clamp(value, 1, 10));
+                return;
+            }
+
+            SetPropertyAndSave(nameof(UndoSendingDraftsIntervalInSeconds), Math.Clamp(value, 1, 10));
+        }
     }
 
     public bool IsUndoDeletingMailsEnabled
@@ -1119,7 +1271,7 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public bool ShowTasksInCalendar
     {
-        get => _configurationService.Get(nameof(ShowTasksInCalendar), true);
+        get => _configurationService.Get(nameof(ShowTasksInCalendar), false);
         set => SetPropertyAndSave(nameof(ShowTasksInCalendar), value);
     }
 
@@ -1169,6 +1321,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
     {
         get => _configurationService.Get(nameof(IsVoiceControlEnabled), true);
         set => SetPropertyAndSave(nameof(IsVoiceControlEnabled), value);
+    }
+
+    public bool IsLocalAiEnabled
+    {
+        get => _configurationService.Get(nameof(IsLocalAiEnabled), true);
+        set => SetPropertyAndSave(nameof(IsLocalAiEnabled), value);
     }
 
     public bool IsVoiceAutoConfirmEnabled
@@ -1308,9 +1466,25 @@ public partial class PreferencesService(IConfigurationService configurationServi
 
     public MailNotificationContent MailNotificationContent
     {
-        get => GetDefinedEnum(nameof(MailNotificationContent), MailNotificationContent.SenderSubjectPreview);
+        get
+        {
+            var stored = StoredMailNotificationContent;
+            if (IsAppLockSetupPending)
+                return MailNotificationContent.Nothing;
+
+            return Organization.HideNotificationContent && stored is MailNotificationContent.SenderSubjectPreview or MailNotificationContent.SenderSubject
+                ? MailNotificationContent.SenderOnly
+                : stored;
+        }
         set => SetPropertyAndSave(nameof(MailNotificationContent), GetDefinedValue(value, MailNotificationContent.SenderSubjectPreview));
     }
+
+    public MailNotificationContent? MailNotificationContentLimit
+        => IsAppLockSetupPending ? MailNotificationContent.Nothing
+            : Organization.HideNotificationContent ? MailNotificationContent.SenderOnly : null;
+
+    private MailNotificationContent StoredMailNotificationContent
+        => GetDefinedEnum(nameof(MailNotificationContent), MailNotificationContent.SenderSubjectPreview);
 
     public bool AreCalendarRemindersEnabled
     {

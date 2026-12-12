@@ -225,6 +225,9 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<FlaggedMailItemViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(FlaggedMailTaskMenuItem))]
 
+// The invitations on the join step of the work email sign-in.
+[assembly: GeneratedWinRTExposedExternalType(typeof(BusinessInviteItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<BusinessInviteItem>))]
 // The person hub.
 [assembly: GeneratedWinRTExposedExternalType(typeof(PersonHubViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(PersonHubContactLineViewModel))]
@@ -235,3 +238,5 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<PersonHubFileRowViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(PersonHubMeetingRowViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<PersonHubMeetingRowViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Suggestions.SuggestionPillViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Suggestions.SuggestionPillViewModel>))]

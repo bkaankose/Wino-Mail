@@ -94,6 +94,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
 
+            <!-- Wino Team and Wino Business: a read-only organization directory entry. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/contact_card_save_directory"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/contact_card_person"
                 style="@style/Widget.Material3.Button.OutlinedButton"

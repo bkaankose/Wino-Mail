@@ -23,12 +23,8 @@ public sealed partial class WinoAccountManagementPageViewController
 
         var intelligence = SubPageRow(Translator.WinoAccount_Management_AiPackCardTitle, null, () => Add(IntelligenceGroup()));
         Bind.Bind(vm, nameof(vm.AiPackStatusText), s => s.AiPackStatusText, text => intelligence.Value = text);
-        var unlimited = SubPageRow(Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, null, () => Add(UnlimitedAccountsCard()));
-        var unlimitedAddOn = vm.UnlimitedAccountsAddOn;
-        Bind.Bind(unlimitedAddOn, nameof(unlimitedAddOn.IsPurchased), a => a.IsPurchased,
-            on => unlimited.Value = on ? Translator.WinoAccount_Management_Unlocked : null);
         var addOns = new WinoSettingsGroup(Translator.WinoAccount_Management_AddOnsSectionHeader);
-        addOns.AddRange(intelligence, unlimited);
+        addOns.AddRange(PlanRow(), PlusRow(), ProRow(), intelligence);
         AddTo(panel, addOns);
         if (_capabilities.MicrosoftStore || _capabilities.AppleAppStore) AddTo(panel, StoreRedeemCard());
 
@@ -126,9 +122,18 @@ public sealed partial class WinoAccountManagementPageViewController
         var signOut = Bind.Button(Translator.WinoAccount_Management_SignOutTitle, vm.SignOutCommand);
         signOut.AccessibilityIdentifier = "WinoAccountSignOutButton";
         foreach (var button in new[] { changePassword, signOut }) button.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)WinoStyle.MinimumHitTarget).Active = true;
+        // A work email account has no password.
+        Bind.Visible(changePassword, vm, nameof(vm.ShowsChangePassword), s => s.ShowsChangePassword);
         var actions = WinoLayout.HStack(8, changePassword, signOut, busyIndicator, WinoLayout.Spacer());
+        // A personal Wino Account can switch to a Wino Business work email; the sheet asks before it replaces this one.
+        var workEmail = IntelligenceViews.LinkButton(Translator.WinoAccount_SignInWithWorkEmail);
+        workEmail.AccessibilityIdentifier = "WinoAccountWorkEmailSignInButton";
+        Bind.OnActivated(workEmail, () => { if (vm.SignInWithWorkEmailCommand.CanExecute(null)) vm.SignInWithWorkEmailCommand.Execute(null); });
+        Bind.Visible(workEmail, vm, nameof(vm.ShowsWorkEmailSwitch), s => s.ShowsWorkEmailSwitch);
+        var workEmailRow = WinoLayout.HStack(0, workEmail, WinoLayout.Spacer());
+        Bind.Visible(workEmailRow, vm, nameof(vm.ShowsWorkEmailSwitch), s => s.ShowsWorkEmailSwitch);
 
-        var stack = WinoLayout.VStack(16, top, actions);
+        var stack = WinoLayout.VStack(16, top, actions, workEmailRow);
         stack.Alignment = UIStackViewAlignment.Fill;
         var card = Surface(stack, 20, 8);
         card.AccessibilityIdentifier = "WinoAccountProfileCard";

@@ -118,6 +118,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         };
         WinoLayout.Fill(_syncFailedBar, _syncFailedHost, 10, 12, 4, 12);
         BuildScheduledSendBar();
+        var organizationFooterHost = BuildOrganizationFooterBar();
 
         // ---- From ----
         _fromButton.Configuration = FromConfiguration(string.Empty);
@@ -166,7 +167,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         bodyHost.SetContentCompressionResistancePriority(1, UILayoutConstraintAxis.Vertical);
 
         _content.Alignment = UIStackViewAlignment.Fill;
-        foreach (var view in new UIView[] { _syncFailedHost, _scheduledSendHost, fromRow, ToField, CcField, BccField, subjectRow, BuildRewriteStrip(), BuildAttachmentTray(), BuildFindBar(), bodyHost })
+        foreach (var view in new UIView[] { _syncFailedHost, _scheduledSendHost, organizationFooterHost, fromRow, ToField, CcField, BccField, subjectRow, BuildRewriteStrip(), BuildAttachmentTray(), BuildFindBar(), bodyHost })
             _content.AddArrangedSubview(view);
         WinoLayout.Fill(_content, _zone.ContentView);
         BuildSuggestionList(_zone.ContentView);

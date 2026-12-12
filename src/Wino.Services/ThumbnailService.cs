@@ -164,6 +164,10 @@ public class ThumbnailService(
 
     private async Task RequestNewThumbnailAsync(string email)
     {
+        // Storing an empty result here would hide the sender's picture until it is stale, after the organization lifts the block.
+        if (_preferencesService.AreSenderPictureLookupsBlocked)
+            return;
+
         var gravatarFileName = await GetGravatarFileNameAsync(email).ConfigureAwait(false);
         var faviconFileName = await GetFaviconFileNameAsync(email).ConfigureAwait(false);
 
@@ -174,6 +178,9 @@ public class ThumbnailService(
     {
         try
         {
+            if (_preferencesService.AreSenderPictureLookupsBlocked)
+                return;
+
             var gravatarFileName = await GetGravatarFileNameAsync(email).ConfigureAwait(false);
             var faviconFileName = await GetFaviconFileNameAsync(email).ConfigureAwait(false);
 
@@ -210,6 +217,9 @@ public class ThumbnailService(
     {
         try
         {
+            if (_preferencesService.AreSenderPictureLookupsBlocked)
+                return null;
+
             var normalizedEmail = email.Trim().ToLowerInvariant();
             var emailHash = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(normalizedEmail)));
             var gravatarUrl = $"https://www.gravatar.com/avatar/{emailHash}?s={ThumbnailImageProcessor.AvatarCachePixelSize}&d=404";
@@ -228,6 +238,9 @@ public class ThumbnailService(
     {
         try
         {
+            if (_preferencesService.AreSenderPictureLookupsBlocked)
+                return null;
+
             var host = GetHost(email);
 
             if (string.IsNullOrEmpty(host))

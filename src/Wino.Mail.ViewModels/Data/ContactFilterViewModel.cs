@@ -23,7 +23,9 @@ public enum ContactFilterKind
     Account,
     AddressBook,
     List,
-    Category
+    Category,
+    Directory,
+    DirectoryGroup
 }
 
 /// <summary>
@@ -122,6 +124,8 @@ public partial class ContactFilterViewModel : MenuItemBase, IMenuItemDropTarget,
     }
 
     public bool IsList => Kind == ContactFilterKind.List;
+    public bool IsDirectory => Kind is ContactFilterKind.Directory or ContactFilterKind.DirectoryGroup;
+    public Guid? DirectoryGroupId { get; init; }
     public bool IsCategory => Kind == ContactFilterKind.Category;
     public Guid? CategoryId => Category?.Id;
     public string CategoryColorHex => Category?.BackgroundColorHex;
@@ -166,6 +170,14 @@ public partial class ContactFilterViewModel : MenuItemBase, IMenuItemDropTarget,
             AccountId = category.MailAccountId,
             Category = category
         };
+
+    /// <summary>Wino Business: every colleague in the organization's directory, read-only and held in memory.</summary>
+    public static ContactFilterViewModel CreateDirectory(string name, int count)
+        => new(ContactFilterKind.Directory) { Name = name, Glyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.People), Count = count };
+
+    /// <summary>Wino Business: the members of one organization group, read-only and held in memory.</summary>
+    public static ContactFilterViewModel CreateDirectoryGroup(Guid groupId, string name, int count)
+        => new(ContactFilterKind.DirectoryGroup) { Name = name, Glyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.List), DirectoryGroupId = groupId, Count = count };
 
     /// <summary>Takes the latest copy of the category, so an edit shows without rebuilding the pane.</summary>
     public void UpdateCategory(MailCategory category)

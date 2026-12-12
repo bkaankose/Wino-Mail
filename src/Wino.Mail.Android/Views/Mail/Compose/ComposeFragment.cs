@@ -80,6 +80,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
         BuildInsets(view);
         BuildBar(view, context, viewModel);
         BuildSendLater(view, viewModel, dispatcher);
+        BuildOrganizationFooter(view, viewModel, dispatcher);
         BuildFrom(view, context, viewModel);
         BuildRecipients(view, context, viewModel, dispatcher);
         BuildSubject(view, context, viewModel, dispatcher);

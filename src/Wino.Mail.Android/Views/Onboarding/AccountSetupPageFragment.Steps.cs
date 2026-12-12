@@ -242,6 +242,15 @@ public sealed partial class AccountSetupPageFragment
     {
         var context = form.Context;
 
+        // Wino Business: the organization's preset for this domain filled in the servers (Windows AccountSetupOrganizationPresetInfoBar).
+        var preset = form.InfoBar(WinoInfoBarSeverity.Informational);
+        form.Binder.BindAny(viewModel, vm => (vm.IsOrganizationPresetSignIn, vm.OrganizationPresetText), state =>
+        {
+            preset.Message = state.OrganizationPresetText;
+            preset.IsOpen = state.IsOrganizationPresetSignIn;
+            OnboardingViews.Show(preset, state.IsOrganizationPresetSignIn);
+        });
+
         // The issuer the server names is not one Wino knows: the user confirms it before the browser opens.
         form.GroupWhen(vm => vm.IsIssuerConfirmationVisible, () =>
         {

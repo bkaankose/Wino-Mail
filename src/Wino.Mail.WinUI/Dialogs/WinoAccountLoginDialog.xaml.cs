@@ -40,6 +40,18 @@ public sealed partial class WinoAccountLoginDialog : ContentDialog
     public EmailConfirmationRequiredDetailsDto? EmailConfirmationRequiredDetails { get; private set; }
     public string? PasswordResetEmailAddress { get; private set; }
 
+    /// <summary>The user chose "Sign in with a work email"; the dialog service opens that dialog after this one closes.</summary>
+    public bool IsBusinessSignInRequested { get; private set; }
+
+    private void WorkEmailSignInButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_externalSignInCancellation is not null)
+            return;
+
+        IsBusinessSignInRequested = true;
+        Hide();
+    }
+
     private async void LoginClicked(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
         args.Cancel = true;
@@ -240,6 +252,7 @@ public sealed partial class WinoAccountLoginDialog : ContentDialog
         AppleSignInButton.IsEnabled = !isBusy;
         GoogleSignInButton.IsEnabled = !isBusy;
         MicrosoftSignInButton.IsEnabled = !isBusy;
+        WorkEmailSignInButton.IsEnabled = !isBusy;
         BusyRing.IsActive = isBusy;
         BusyRing.Visibility = isBusy ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -250,6 +263,7 @@ public sealed partial class WinoAccountLoginDialog : ContentDialog
         AppleSignInButton.IsEnabled = !isBusy;
         GoogleSignInButton.IsEnabled = !isBusy;
         MicrosoftSignInButton.IsEnabled = !isBusy;
+        WorkEmailSignInButton.IsEnabled = !isBusy;
         ModeToggleButton.IsEnabled = !isBusy;
         BusyRing.IsActive = isBusy;
         BusyRing.Visibility = isBusy ? Visibility.Visible : Visibility.Collapsed;
@@ -285,9 +299,7 @@ public sealed partial class WinoAccountLoginDialog : ContentDialog
         SignInDescriptionTextBlock.Visibility = _isForgotPasswordMode ? Visibility.Collapsed : Visibility.Visible;
         PasswordPanel.Visibility = _isForgotPasswordMode ? Visibility.Collapsed : Visibility.Visible;
         ForgotPasswordInfoPanel.Visibility = _isForgotPasswordMode ? Visibility.Visible : Visibility.Collapsed;
-        ExternalSignInPanel.Visibility = !_isForgotPasswordMode && _externalSignIn is { IsAppleAvailable: true } or { IsGoogleAvailable: true } or { IsMicrosoftAvailable: true }
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        ExternalSignInPanel.Visibility = _isForgotPasswordMode ? Visibility.Collapsed : Visibility.Visible;
         ModeToggleButton.Content = _isForgotPasswordMode
             ? Translator.WinoAccount_ForgotPasswordDialog_BackToSignIn
             : Translator.WinoAccount_LoginDialog_ForgotPasswordLink;

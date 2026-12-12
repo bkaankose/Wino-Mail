@@ -21,6 +21,8 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.Intelligence;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.PushRelay;
 using Wino.Core.Domain.Models.Voice;
 using Wino.Mail.Api.Contracts.Ai;
@@ -293,10 +295,10 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             WinoAccountApiJsonContext.Default.ApiEnvelopeStoreCollectionsIdTicketResultDto,
             cancellationToken);
 
-    public Task<ApiEnvelope<StorePurchaseRedeemResultDto>> RedeemStoreUnlimitedAccountsAsync(string storeIdKey, CancellationToken cancellationToken = default)
+    public Task<ApiEnvelope<StorePurchaseRedeemResultDto>> RedeemStorePurchasesAsync(string storeIdKey, CancellationToken cancellationToken = default)
         => SendAuthorizedRequestAsync(
             HttpMethod.Post,
-            "api/v1/store/unlimited-accounts/redeem",
+            "api/v1/store/purchases/redeem",
             new RedeemStorePurchaseRequest(storeIdKey),
             WinoAccountApiJsonContext.Default.RedeemStorePurchaseRequest,
             WinoAccountApiJsonContext.Default.ApiEnvelopeStorePurchaseRedeemResultDto,
@@ -367,6 +369,148 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
 
     public Task<ApiEnvelope<RelayDeviceListDto>> GetRelayDevicesAsync(CancellationToken cancellationToken = default)
         => SendAuthorizedRequestAsync("api/v1/relay/devices", WinoAccountApiJsonContext.Default.ApiEnvelopeRelayDeviceListDto, cancellationToken);
+
+    public Task<ApiEnvelope<OrganizationStateDto>> GetOrganizationStateAsync(CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync("api/v1/users/me/organization", WinoAccountApiJsonContext.Default.ApiEnvelopeOrganizationStateDto, cancellationToken);
+
+    public Task<ApiEnvelope<OrganizationStateDto>> GetOrganizationStateAsync(string clientDescriptor, CancellationToken cancellationToken = default)
+        => SendAuthorizedEnvelopeAsync(
+            async () =>
+            {
+                var request = await CreateAuthorizedRequestAsync(HttpMethod.Get, "api/v1/users/me/organization").ConfigureAwait(false);
+                if (request != null && !string.IsNullOrWhiteSpace(clientDescriptor))
+                    request.Headers.TryAddWithoutValidation("X-Wino-Client", clientDescriptor);
+
+                return request;
+            },
+            "api/v1/users/me/organization",
+            WinoAccountApiJsonContext.Default.ApiEnvelopeOrganizationStateDto,
+            cancellationToken);
+
+    public Task<ApiEnvelope<OrganizationTemplateListDto>> GetOrganizationTemplatesAsync(CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync("api/v1/users/me/organization/templates", WinoAccountApiJsonContext.Default.ApiEnvelopeOrganizationTemplateListDto, cancellationToken);
+
+    public Task<ApiEnvelope<OrganizationDirectoryDto>> GetOrganizationDirectoryAsync(CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync("api/v1/users/me/organization/directory", WinoAccountApiJsonContext.Default.ApiEnvelopeOrganizationDirectoryDto, cancellationToken);
+
+    public Task<ApiEnvelope<OrganizationReportResultDto>> PostOrganizationReportAsync(OrganizationReportRequest request, CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync(HttpMethod.Post, "api/v1/users/me/organization/reports", request,
+            WinoAccountApiJsonContext.Default.OrganizationReportRequest, WinoAccountApiJsonContext.Default.ApiEnvelopeOrganizationReportResultDto, cancellationToken);
+
+    public Task<ApiEnvelope<List<OrganizationMemberReportDto>>> GetOrganizationReportsAsync(CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync("api/v1/users/me/organization/reports", WinoAccountApiJsonContext.Default.ApiEnvelopeListOrganizationMemberReportDto, cancellationToken);
+
+    public Uri? ApiBaseUri => _httpClient.BaseAddress;
+
+    public async Task<BusinessSignInCodeResult> RequestBusinessSignInCodeAsync(string email, CancellationToken cancellationToken = default)
+    {
+        const string endpoint = "api/v1/auth/business/code";
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+            {
+                Content = JsonContent.Create(new BusinessSignInCodeRequest(email), WinoAccountApiJsonContext.Default.BusinessSignInCodeRequest)
+            };
+            using var response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var payload = await ReadPayloadAsync(response, cancellationToken).ConfigureAwait(false);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var envelope = ParseEnvelope(response, payload, WinoAccountApiJsonContext.Default.ApiEnvelopeBusinessSignInCodeDto);
+                return envelope.Result is { } sent
+                    ? BusinessSignInCodeResult.Success(sent.ExpiresInSeconds, sent.ResendAfterSeconds)
+                    : BusinessSignInCodeResult.Success(0, 0);
+            }
+
+            if (IsHtmlResponse(response) || (string.IsNullOrWhiteSpace(payload) && IsServiceFailureStatus(response.StatusCode)))
+                throw NonApiResponse(response.StatusCode, null);
+
+            var retryAfter = response.Headers.RetryAfter is { } header
+                ? header.Delta ?? (header.Date is { } date ? date - DateTimeOffset.UtcNow : null)
+                : null;
+
+            return BusinessSignInCodeResult.Failure(
+                ExtractErrorCode(payload) ?? FormatHttpStatus(response),
+                ExtractErrorMessage(payload),
+                retryAfter,
+                ReadDateDetail(ExtractDetails(payload), "blockedUntilUtc"));
+        }
+        catch (WinoAccountApiException ex)
+        {
+            return BusinessSignInCodeResult.Failure(ex.ErrorCode);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.Error(ex, "Wino account request {Endpoint} failed unexpectedly.", endpoint);
+            return BusinessSignInCodeResult.Failure(ex.GetType().Name, ex.Message);
+        }
+    }
+
+    public Task<WinoAccountApiResult<AuthResultDto>> VerifyBusinessSignInCodeAsync(string email, string code, CancellationToken cancellationToken = default)
+        => SendAuthRequestAsync("api/v1/auth/business/verify", new BusinessSignInVerifyRequest(email, code), WinoAccountApiJsonContext.Default.BusinessSignInVerifyRequest, cancellationToken);
+
+    public Task<ApiEnvelope<JoinOrganizationResultDto>> JoinOrganizationAsync(CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync(HttpMethod.Post, "api/v1/organizations/join", WinoAccountApiJsonContext.Default.ApiEnvelopeJoinOrganizationResultDto, cancellationToken);
+
+    /// <summary>The API answers 204 without a body, which <see cref="ParseEnvelope{T}"/> would read as a failure.</summary>
+    public async Task<ApiEnvelope<JsonElement>> CancelOrganizationJoinRequestAsync(CancellationToken cancellationToken = default)
+    {
+        const string endpoint = "api/v1/organizations/join";
+        try
+        {
+            using var response = await SendAuthorizedAsync(() => CreateAuthorizedRequestAsync(HttpMethod.Delete, endpoint), cancellationToken).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode)
+                return ApiEnvelope<JsonElement>.Success(default);
+
+            return await ReadEnvelopeAsync(response, WinoAccountApiJsonContext.Default.ApiEnvelopeJsonElement, cancellationToken).ConfigureAwait(false);
+        }
+        catch (WinoAccountApiException ex)
+        {
+            return ApiEnvelope<JsonElement>.Failure(ex.ErrorCode);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.Error(ex, "Wino account request {Endpoint} failed unexpectedly.", endpoint);
+            return ApiEnvelope<JsonElement>.Failure(ex.Message);
+        }
+    }
+
+    public Task<ApiEnvelope<OrganizationStateDto>> AcceptOrganizationInviteAsync(Guid inviteId, CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync(HttpMethod.Post, $"api/v1/organizations/invites/{inviteId:D}/accept", WinoAccountApiJsonContext.Default.ApiEnvelopeOrganizationStateDto, cancellationToken);
+
+    private static DateTimeOffset? ReadDateDetail(JsonElement? details, string name)
+        => details is { ValueKind: JsonValueKind.Object } element
+           && element.TryGetProperty(name, out var value)
+           && value.ValueKind == JsonValueKind.String
+           && value.TryGetDateTimeOffset(out var date)
+            ? date
+            : null;
+
+    public async Task<OrganizationDeviceReportResult> PostOrganizationDeviceReportAsync(OrganizationDeviceReportRequest request, CancellationToken cancellationToken = default)
+    {
+        const string endpoint = "api/v1/users/me/organization/device-report";
+        try
+        {
+            using var response = await SendAuthorizedAsync(
+                () => CreateAuthorizedRequestAsync(HttpMethod.Post, endpoint,
+                    () => JsonContent.Create(request, WinoAccountApiJsonContext.Default.OrganizationDeviceReportRequest)),
+                cancellationToken).ConfigureAwait(false);
+
+            if (response.IsSuccessStatusCode)
+                return OrganizationDeviceReportResult.Accepted;
+
+            if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+                return OrganizationDeviceReportResult.RateLimited;
+
+            _logger.Warning("Wino account request {Endpoint} answered {Status}.", endpoint, (int)response.StatusCode);
+            return OrganizationDeviceReportResult.Failed;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.Warning(ex, "Wino account request {Endpoint} failed.", endpoint);
+            return OrganizationDeviceReportResult.Failed;
+        }
+    }
 
     private static void AddDeviceHeaders(HttpRequestMessage request, Guid deviceId, string credential, RelayDeviceAssertion? assertion)
     {
@@ -533,7 +677,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             WinoAccountApiJsonContext.Default.ApiEnvelopeIntelligenceTransportKeyDto,
             cancellationToken).ConfigureAwait(false), "Loading the intelligence transport key failed.");
 
-    public async IAsyncEnumerable<MailIntelligenceStreamFrameDto> StreamMailIntelligenceAsync(
+    public async IAsyncEnumerable<MailIntelligenceStreamFrame> StreamMailIntelligenceAsync(
         Guid mailboxId,
         MailIntelligenceStreamRequest request,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -616,6 +760,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             return new WinoAccountApiException(ExtractErrorCode(payload) ?? ApiErrorCodes.RateLimited, response.StatusCode)
             {
                 RetryAfter = retryAfter,
+                ErrorReason = ReadErrorReason(response, payload),
             };
         }
 
@@ -629,6 +774,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             response.StatusCode)
         {
             RetryAfter = retryAfter,
+            ErrorReason = ReadErrorReason(response, payload),
         };
     }
 
@@ -674,7 +820,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
     private static T RequireResult<T>(ApiEnvelope<T> envelope, string fallback) where T : class
         => envelope.IsSuccess && envelope.Result is not null
             ? envelope.Result
-            : throw IntelligenceApiFailure(envelope.ErrorCode, fallback);
+            : throw IntelligenceApiFailure(envelope.ErrorCode, fallback, envelope.Message);
 
     private async Task<WinoAccountApiResult<AuthResultDto>> SendAuthRequestAsync<TRequest>(string endpoint, TRequest request, JsonTypeInfo<TRequest> typeInfo, CancellationToken cancellationToken)
     {
@@ -710,12 +856,25 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
         }
     }
 
-    private static InvalidOperationException IntelligenceApiFailure(string? errorCode, string fallbackMessage)
+    private static InvalidOperationException IntelligenceApiFailure(string? errorCode, string fallbackMessage, string? message)
         => errorCode switch
         {
             ApiErrorCodes.AiQuotaExceeded => new InvalidOperationException(Translator.Intelligence_QuotaExceeded),
+            OrganizationApiErrorCodes.AiOrganizationLimitReached => new WinoAccountApiException(errorCode)
+            {
+                ErrorReason = OrganizationIntelligenceTexts.ParseReason(message),
+            },
             _ => new WinoAccountApiException(errorCode ?? fallbackMessage),
         };
+
+    /// <summary>The reason header of an organization seat's refusal, else the reason its message names.</summary>
+    private static string? ReadErrorReason(HttpResponseMessage response, string? payload)
+    {
+        var header = response.Headers.TryGetValues(OrganizationApiErrorCodes.ErrorReasonHeader, out var values)
+            ? values.FirstOrDefault()
+            : null;
+        return OrganizationIntelligenceTexts.ParseReason(header) ?? OrganizationIntelligenceTexts.ParseReason(ExtractErrorMessage(payload));
+    }
 
     private static string? ExtractErrorMessage(string? payload)
     {
@@ -838,7 +997,10 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             ExtractErrorCode(payload)
             ?? ExtractErrorMessage(payload)
             ?? FormatHttpStatus(response),
-            response.StatusCode);
+            response.StatusCode)
+        {
+            ErrorReason = ReadErrorReason(response, payload),
+        };
     }
 
     private Task<ApiEnvelope<TResponse>> SendAuthorizedRequestAsync<TResponse>(string endpoint, JsonTypeInfo<ApiEnvelope<TResponse>> typeInfo, CancellationToken cancellationToken)
@@ -1092,9 +1254,12 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
         catch (Exception ex) when (ex is WebSocketException or HttpRequestException or OperationCanceledException)
         {
             var status = socket.HttpStatusCode;
-            var headerCode = socket.HttpResponseHeaders is { } headers &&
-                             headers.TryGetValue(ApiErrorHeaders.ErrorCode, out var values)
+            var headers = socket.HttpResponseHeaders;
+            var headerCode = headers is not null && headers.TryGetValue(ApiErrorHeaders.ErrorCode, out var values)
                 ? values.FirstOrDefault()
+                : null;
+            var headerReason = headers is not null && headers.TryGetValue(OrganizationApiErrorCodes.ErrorReasonHeader, out var reasons)
+                ? OrganizationIntelligenceTexts.ParseReason(reasons.FirstOrDefault())
                 : null;
             socket.Dispose();
 
@@ -1112,7 +1277,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
 
             _logger.Warning("The assistant socket could not be opened: HTTP {StatusCode}, {ErrorCode}. {Reason}",
                 (int)status, code, ex.GetBaseException().Message);
-            return VoiceConnectResult.Failed(code);
+            return VoiceConnectResult.Failed(code, headerReason);
         }
     }
 
@@ -1333,6 +1498,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             HasAppleLogin = result.User.HasAppleLogin,
             HasMicrosoftLogin = result.User.HasMicrosoftLogin,
             IsUnlimitedAccountsEnabled = result.User.IsUnlimitedAccountsEnabled,
+            IsProEnabled = result.User.IsProEnabled,
             AccessToken = result.AccessToken,
             AccessTokenExpiresAtUtc = result.AccessTokenExpiresAtUtc.UtcDateTime,
             RefreshToken = result.RefreshToken,
@@ -1423,4 +1589,21 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
 [JsonSerializable(typeof(AssistantComposeRequest))]
 [JsonSerializable(typeof(ApiEnvelope<AssistantComposeResult>))]
 [JsonSerializable(typeof(ApiEnvelope<UserAgentBrainStatusDto>))]
+[JsonSerializable(typeof(ApiEnvelope<OrganizationStateDto>))]
+[JsonSerializable(typeof(OrganizationMemberIntelligenceDto))]
+[JsonSerializable(typeof(OrganizationBillingNoticeDto))]
+[JsonSerializable(typeof(ApiEnvelope<OrganizationTemplateListDto>))]
+[JsonSerializable(typeof(ApiEnvelope<OrganizationDirectoryDto>))]
+[JsonSerializable(typeof(OrganizationDeviceReportRequest))]
+[JsonSerializable(typeof(OrganizationReportRequest))]
+[JsonSerializable(typeof(ApiEnvelope<OrganizationReportResultDto>))]
+[JsonSerializable(typeof(ApiEnvelope<List<OrganizationMemberReportDto>>))]
+[JsonSerializable(typeof(BusinessSignInCodeRequest))]
+[JsonSerializable(typeof(BusinessSignInVerifyRequest))]
+[JsonSerializable(typeof(ApiEnvelope<BusinessSignInCodeDto>))]
+[JsonSerializable(typeof(ApiEnvelope<JoinOrganizationResultDto>))]
 internal sealed partial class WinoAccountApiJsonContext : JsonSerializerContext;
+
+internal sealed record BusinessSignInCodeRequest(string Email);
+
+internal sealed record BusinessSignInVerifyRequest(string Email, string Code);

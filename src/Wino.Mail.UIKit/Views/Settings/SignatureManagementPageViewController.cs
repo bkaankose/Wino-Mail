@@ -37,7 +37,10 @@ public sealed partial class SignatureManagementPageViewController(SignatureManag
         var vm = ViewModel;
         BarButton(WinoIconGlyph.Add, Translator.SettingsSignature_AddCustomSignature_Button, vm.OpenSignatureEditorCreateCommand);
 
+        // The organization's company signature as the default for every account locks the switch and the defaults.
+        ManagedBanner(vm, s => new[] { s.SignatureManagedText }, nameof(vm.SignatureManagedText));
         var enabled = Bind.SwitchRow(vm, Translator.SettingsSignature_Title, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v);
+        Bind.Enabled(enabled, vm, nameof(vm.CanToggleSignature), s => s.CanToggleSignature);
         AddSection(null, null, enabled);
 
         var forNew = Bind.ChoiceRow<SignatureManagementPageViewModel, AccountSignature>(vm, Translator.Mobile_Signature_NewMessages,
@@ -49,7 +52,7 @@ public sealed partial class SignatureManagementPageViewController(SignatureManag
             nameof(vm.SelectedSignatureForFollowingMessages), s => s.SelectedSignatureForFollowingMessages, (s, v) => s.SelectedSignatureForFollowingMessages = v,
             itemsProperty: nameof(vm.Signatures));
         var defaults = AddSection(Translator.Mobile_Signature_Use, Translator.Mobile_Signature_UseFooter, forNew, forFollowing);
-        Bind.Enabled(defaults, vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled);
+        Bind.Enabled(defaults, vm, nameof(vm.CanChangeSignatureDefaults), s => s.CanChangeSignatureDefaults);
 
         _emptyIntro = Intro(Translator.SettingsSignature_EmptyTitle, Translator.SettingsSignature_EmptyDescription, WinoSettingsIllustration.Empty);
         _listGroup = AddSection(Translator.SettingsSignature_Signatures, null);

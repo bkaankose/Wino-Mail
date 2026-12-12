@@ -48,8 +48,16 @@ internal sealed partial class WinoAccountPage(WinoAccountManagementPageViewModel
             if (on) Reveal();
         });
         stack.Append(updating);
-        stack.Append(CommandBar(WinoInfoBarSeverity.Informational, nameof(vm.PurchaseStatusMessage), static s => s.PurchaseStatusMessage,
-            vm.RefreshPurchasesText, vm.RefreshPurchasesCommand, closable: false).Root);
+        var organizationAi = new WinoInfoBar(WinoInfoBarSeverity.Informational, null, null) { IsClosable = false, IsOpen = false };
+        Settings.Own(organizationAi);
+        Settings.Bind(vm, nameof(vm.OrganizationAiNoticeText), static s => s.OrganizationAiNoticeText, text => organizationAi.Message = text);
+        Settings.Bind(vm, nameof(vm.IsAiDisabledByOrganization), static s => s.IsAiDisabledByOrganization, open => organizationAi.IsOpen = open);
+        stack.Append(organizationAi.Root);
+        var purchaseStatus = CommandBar(WinoInfoBarSeverity.Informational, nameof(vm.PurchaseStatusMessage), static s => s.PurchaseStatusMessage,
+            vm.RefreshPurchasesText, vm.RefreshPurchasesCommand, closable: false);
+        // A work email identity buys nothing, so the bar keeps its text without Refresh purchases.
+        Settings.Bind(vm, nameof(vm.ShowsPurchaseOffers), static s => s.ShowsPurchaseOffers, offers => purchaseStatus.ActionTitle = offers ? vm.RefreshPurchasesText : null);
+        stack.Append(purchaseStatus.Root);
         stack.Append(CommandBar(WinoInfoBarSeverity.Warning, nameof(vm.IntelligenceRefreshError), static s => s.IntelligenceRefreshError,
             Translator.Buttons_Retry, vm.RetryIntelligenceRefreshCommand, closable: true).Root);
         bars.Root.Add(stack);
@@ -166,7 +174,7 @@ internal sealed partial class WinoAccountPage(WinoAccountManagementPageViewModel
         var vm = ViewModel;
         var groups = string.Join(",", _content.Select(static g => g.Root.GetVisible() ? "1" : "0"));
         return $"signedIn={vm.IsSignedIn} busy={vm.IsBusy} revealed={_revealed} purchaseAvailable={vm.IsPurchaseAvailable} purchaseStatus='{vm.PurchaseStatusMessage}' "
-            + $"aiPack='{vm.AiPackStatusText}' unlimited='{vm.UnlimitedAccountsSubtitleText}' usage='{vm.AccountUsageText}' selected={vm.SelectedBenefit?.Type} "
+            + $"aiPack='{vm.AiPackStatusText}' plan='{vm.PlanText}' plus='{vm.PlusSubtitleText}' pro='{vm.ProSubtitleText}' showPlus={vm.ShowPlusPurchase} showPro={vm.ShowProPurchase} showUpgrade={vm.ShowProUpgrade} plusOwned={vm.ShowPlusOwned} proOwned={vm.ShowProOwned} usage='{vm.AccountUsageText}' selected={vm.SelectedBenefit?.Type} "
             + $"tiles={DescribeTiles()} groups={groups}";
     }
 #endif

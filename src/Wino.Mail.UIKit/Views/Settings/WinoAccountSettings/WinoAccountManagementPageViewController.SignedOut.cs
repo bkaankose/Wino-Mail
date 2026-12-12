@@ -9,8 +9,9 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Views.Settings.WinoAccountSettings;
 
 /// <summary>
-/// Signed out: the page intro with the benefit art and Sign in / Create account, then What you get with one row per
-/// offer. A row shows its Free or Add-on tag and opens the offer's detail page.
+/// Signed out: the page intro with the benefit art and Sign in / Create account, the plan with Plus and Pro (App Store
+/// purchases need no Wino Account), then What you get with one row per offer. A row shows its Free or Add-on tag and
+/// opens the offer's detail page.
 /// </summary>
 public sealed partial class WinoAccountManagementPageViewController
 {
@@ -28,8 +29,12 @@ public sealed partial class WinoAccountManagementPageViewController
         var offers = new WinoSettingsGroup(Translator.Mobile_WinoAccount_WhatYouGet) { Footer = Translator.Mobile_WinoAccount_BenefitsFooter };
         offers.AddRange(vm.Benefits.ToList().Select(OfferRow).ToArray());
 
+        var plan = new WinoSettingsGroup(Translator.WinoAccount_Management_AddOnsSectionHeader);
+        plan.AddRange(PlanRow(), PlusRow(), ProRow());
+
         var panel = Panel();
         AddTo(panel, intro);
+        AddTo(panel, plan);
         AddTo(panel, offers);
         return panel;
     }

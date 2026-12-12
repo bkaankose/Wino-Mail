@@ -27,6 +27,7 @@ public sealed class WinoMailRow : IDisposable
     private readonly Gtk.Label _pin;
     private readonly Gtk.Label _ignored;
     private readonly Gtk.Label _snoozed;
+    private readonly Gtk.Label _senderWarning;
     private readonly Gtk.Label _attachment;
     private readonly Gtk.Label _flag;
     private readonly Adw.Spinner _busy;
@@ -90,6 +91,9 @@ public sealed class WinoMailRow : IDisposable
         _scheduledTag.SetEllipsize(Pango.EllipsizeMode.None);
         _scheduledTag.SetMaxWidthChars(-1);
         _scheduledTag.SetCanTarget(true);
+        // Beside the sender as on Windows, not in the indicators: it says something about who sent the mail.
+        _senderWarning = Glyph(WinoIconGlyph.Warning, 12, "error");
+        _senderWarning.SetCanTarget(true);
         _sender = Text(WinoCssClass.MailSender);
         _sender.SetHexpand(true);
         _nicknameRight = Text(WinoCssClass.MailNickname);
@@ -125,6 +129,7 @@ public sealed class WinoMailRow : IDisposable
         line1.Append(_nicknameLeft);
         line1.Append(_draftTag);
         line1.Append(_scheduledTag);
+        line1.Append(_senderWarning);
         line1.Append(_sender);
         line1.Append(_nicknameRight);
         line1.Append(indicators);
@@ -285,6 +290,11 @@ public sealed class WinoMailRow : IDisposable
             Nickname(_nicknameRight, ref _rightTint, model, AccountNicknamePosition.Right);
         }
 
+        if (all || previous.SenderWarningText != model.SenderWarningText)
+        {
+            _senderWarning.SetVisible(model.SenderWarningText.Length > 0);
+            if (model.SenderWarningText.Length > 0) WinoA11y.LabelWithTooltip(_senderWarning, model.SenderWarningText);
+        }
         if (all || previous.IsPinned != model.IsPinned) _pin.SetVisible(model.IsPinned);
         if (all || previous.IsIgnored != model.IsIgnored) _ignored.SetVisible(model.IsIgnored);
         if (all || previous.SnoozeText != model.SnoozeText)

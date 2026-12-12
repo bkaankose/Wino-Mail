@@ -648,7 +648,7 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
     /// <summary>Newly imported artifacts change what the briefing should show.</summary>
     public void Receive(IntelligenceMetadataChanged message)
     {
-        if (_isInitialized)
+        if (_isInitialized && !message.IsLocalOnly)
         {
             _ = LoadAsync(refreshAccounts: false);
         }

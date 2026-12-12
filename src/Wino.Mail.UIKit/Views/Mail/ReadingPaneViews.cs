@@ -5,6 +5,7 @@ using Foundation;
 using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.Controls.UIKit.Common;
 using Wino.Mail.Controls.UIKit.Extras;
 using Wino.Presentation.UIKit;
@@ -12,7 +13,7 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Views.Mail;
 
 /// <summary>
-/// Reader state "no message selected" (Mac MailIdleView, design board "Reader states"): the Wino mail glyph, the title
+/// Reader state "no message selected" (Mac MailIdleView, design board "Reader states"): the illustration, the title
 /// and the hint line, or the account and mail-empty copy of the idle page with its action button. The iPad reader
 /// column shows it; the hint mentions the hardware-keyboard shortcuts.
 /// </summary>
@@ -25,7 +26,7 @@ public sealed class MailIdleView : UIView
     public MailIdleView()
     {
         TranslatesAutoresizingMaskIntoConstraints = false;
-        var glyph = Illustration();
+        var illustration = new WinoIllustrationView(WinoIllustrations.NoMailSelected, 120);
         _title = WinoStyle.Label(Translator.NoMailSelected, WinoStyle.Scaled(17, UIFontWeight.Semibold), WinoStyle.PrimaryText, 0);
         _title.TextAlignment = UITextAlignment.Center;
         _title.AccessibilityTraits = UIAccessibilityTrait.Header;
@@ -35,7 +36,7 @@ public sealed class MailIdleView : UIView
         configuration.CornerStyle = UIButtonConfigurationCornerStyle.Medium;
         _action = new UIButton(UIButtonType.System) { Configuration = configuration, Hidden = true, TranslatesAutoresizingMaskIntoConstraints = false };
         _action.PrimaryActionTriggered += (_, _) => ActionInvoked?.Invoke(this, EventArgs.Empty);
-        var stack = WinoLayout.VStack(14, glyph, _title, _message, _action);
+        var stack = WinoLayout.VStack(14, illustration, _title, _message, _action);
         stack.Alignment = UIStackViewAlignment.Center;
         AddSubview(stack);
         NSLayoutConstraint.ActivateConstraints(
@@ -47,18 +48,6 @@ public sealed class MailIdleView : UIView
             _message.WidthAnchor.ConstraintLessThanOrEqualTo(320),
             _title.WidthAnchor.ConstraintLessThanOrEqualTo(360)
         ]);
-    }
-
-    /// <summary>The Wino logo from the app bundle (WinoLogo.png), or the Wino mail glyph when it is not bundled.</summary>
-    private static UIView Illustration()
-    {
-        if (UIImage.FromBundle("WinoLogo") is { } logo)
-        {
-            var image = new UIImageView(logo) { ContentMode = UIViewContentMode.ScaleAspectFit, IsAccessibilityElement = false };
-            return WinoLayout.Size(image, 88, 88);
-        }
-        var glyph = new WinoIconView(WinoIconGlyph.Mail, 64, WinoStyle.TertiaryText);
-        return WinoLayout.Size(glyph, 64, 64);
     }
 
     public event EventHandler? ActionInvoked;

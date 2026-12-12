@@ -1,6 +1,5 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
+using Wino.AI;
 using Wino.Tuval;
 using Wino.Tuval.Primitives;
 using Wino.Tuval.Theme;
@@ -79,8 +78,11 @@ public sealed class EngineReaderPresentation
     /// <summary>What the reader looks for after a message is drawn.</summary>
     public InsightKinds Insights { get; set; }
 
-    /// <summary>The cultures dates are read in, highest priority first. Null lets the engine use the UI language.</summary>
-    public IReadOnlyList<string>? Languages { get; set; }
+    /// <summary>The local model that finds dates in the text; null finds none. Keep one instance: another one analyses the message again.</summary>
+    public ITextAnalyzer? TextAnalyzer { get; set; }
+
+    /// <summary>"Now" for the model from the message's Date header. Keep one instance, as for <see cref="TextAnalyzer"/>.</summary>
+    public Func<DateTimeOffset?, AnalysisContext>? AnalysisContextFactory { get; set; }
 
     public ReaderOptions CreateOptions() => new()
     {
@@ -89,11 +91,9 @@ public sealed class EngineReaderPresentation
         Viewport = Viewport,
         BackgroundUpdates = true,
         Insights = Insights,
-        Languages = Languages
+        TextAnalyzer = TextAnalyzer,
+        AnalysisContextFactory = AnalysisContextFactory
     };
-
-    private static bool SameLanguages(IReadOnlyList<string>? first, IReadOnlyList<string>? second)
-        => first is null || second is null ? first is null && second is null : first.SequenceEqual(second, StringComparer.OrdinalIgnoreCase);
 
     public void ApplyTo(IMailView view)
     {
@@ -108,8 +108,11 @@ public sealed class EngineReaderPresentation
         if (reader.Typography != typography)
             reader.Typography = typography;
 
-        if (!SameLanguages(reader.Languages, Languages))
-            reader.Languages = Languages;
+        if (!ReferenceEquals(reader.AnalysisContextFactory, AnalysisContextFactory))
+            reader.AnalysisContextFactory = AnalysisContextFactory;
+
+        if (!ReferenceEquals(reader.TextAnalyzer, TextAnalyzer))
+            reader.TextAnalyzer = TextAnalyzer;
 
         if (reader.InsightKinds != Insights)
             reader.InsightKinds = Insights;

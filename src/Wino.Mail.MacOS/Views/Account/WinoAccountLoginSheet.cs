@@ -14,7 +14,8 @@ internal sealed record WinoAccountLoginOutcome(
     WinoAccount? Account,
     string? PendingConfirmationEmail = null,
     EmailConfirmationRequiredDetailsDto? ConfirmationDetails = null,
-    string? PasswordResetEmail = null);
+    string? PasswordResetEmail = null,
+    bool IsBusinessSignInRequested = false);
 
 /// <summary>
 /// Sign in to Wino Account (port of WinoAccountLoginDialog): email and password, a forgot-password
@@ -33,6 +34,7 @@ internal sealed class WinoAccountLoginSheet : WinoAccountSheet<WinoAccountLoginO
     private readonly NSTextField _title;
     private readonly NSTextField _description;
     private readonly NSButton _modeLink;
+    private readonly NSButton _workEmailLink;
     private readonly NSStackView? _externalRow;
     private readonly List<NSView> _externalButtons = [];
     private bool _forgot;
@@ -101,6 +103,13 @@ internal sealed class WinoAccountLoginSheet : WinoAccountSheet<WinoAccountLoginO
             AddRow(_externalRow);
         }
 
+        // Wino Business members sign in with their work email and a code (Windows WinoAccountLoginDialog).
+        _workEmailLink = Link(Translator.WinoAccount_SignInWithWorkEmail, () =>
+        {
+            if (!IsBusy) Finish(new WinoAccountLoginOutcome(null, IsBusinessSignInRequested: true));
+        });
+        AddRow(_workEmailLink, stretch: false);
+
         Secondary.Title = Translator.Buttons_Cancel;
         UpdateMode();
 #if DEBUG
@@ -128,6 +137,7 @@ internal sealed class WinoAccountLoginSheet : WinoAccountSheet<WinoAccountLoginO
         Primary.Title = _forgot ? Translator.WinoAccount_ForgotPasswordDialog_PrimaryButton : Translator.Buttons_SignIn;
         _passwordRow.Hidden = _forgot;
         if (_externalRow is not null) _externalRow.Hidden = _forgot;
+        _workEmailLink.Hidden = _forgot;
         SetLinkTitle(_modeLink, _forgot ? Translator.WinoAccount_ForgotPasswordDialog_BackToSignIn : Translator.WinoAccount_LoginDialog_ForgotPasswordLink);
     }
 

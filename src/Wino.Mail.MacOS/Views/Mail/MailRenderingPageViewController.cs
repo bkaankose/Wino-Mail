@@ -168,6 +168,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
 
         var serverScheduledBar = BuildServerScheduledSendBar();
         var privacyBars = BuildPrivacyBars();
+        var organizationBars = BuildOrganizationBars();
         // Read from the MIME, so invitations synced before they were recognized still get the card.
         var invitationCard = BuildInvitationCard();
         var readReceiptCard = BuildReadReceiptCard();
@@ -177,9 +178,9 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         BuildIntelligenceHeader(_intelligenceHost);
 
         var linkedRow = BuildLinkedItemsRow();
-        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard);
+        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, organizationBars, privacyBars, readReceiptCard, invitationCard);
         header.EdgeInsets = new NSEdgeInsets(14, 24, 10, 24);
-        foreach (var view in new NSView[] { senderRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard })
+        foreach (var view in new NSView[] { senderRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, organizationBars, privacyBars, readReceiptCard, invitationCard })
             _headerWidths.Add(view.WidthAnchor.ConstraintEqualTo(header.WidthAnchor, 1, -48));
         // The tile row hugs its chips from the leading edge; it is only capped (and clips) at the header width.
         _headerWidths.Add(_chips.WidthAnchor.ConstraintLessThanOrEqualTo(header.WidthAnchor, 1, -48));
@@ -331,6 +332,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             UpdateAttachments();
         });
         BindPrivacy();
+        BindOrganization();
         BindServerScheduledSend();
         ObserveCollection(ViewModel.ToItems);
         ObserveCollection(ViewModel.CcItems);

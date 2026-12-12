@@ -42,6 +42,8 @@ public static partial class MacViewModelRegistration
         RegisterSignatureSettingsViews(services);
         RegisterFilterSettingsViews(services);
         RegisterTemplateSettingsViews(services);
+        RegisterAppLockViews(services);
+        RegisterOrganizationViews(services);
         RegisterActivationServices(services);
         RegisterNotificationServices(services);
         return services;
@@ -66,6 +68,8 @@ public static partial class MacViewModelRegistration
     static partial void RegisterSignatureSettingsViews(IServiceCollection services);
     static partial void RegisterFilterSettingsViews(IServiceCollection services);
     static partial void RegisterTemplateSettingsViews(IServiceCollection services);
+    static partial void RegisterAppLockViews(IServiceCollection services);
+    static partial void RegisterOrganizationViews(IServiceCollection services);
     static partial void RegisterActivationServices(IServiceCollection services);
     static partial void RegisterNotificationServices(IServiceCollection services);
 }

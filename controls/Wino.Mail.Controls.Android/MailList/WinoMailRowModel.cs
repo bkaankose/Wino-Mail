@@ -37,6 +37,8 @@ public sealed record WinoMailRowModel
     public bool IsServerScheduledSend { get; init; }
     public bool IsBusy { get; init; }
     public bool HasAttachments { get; init; }
+    /// <summary>The organization flagged the sender (a critical warning glyph before the sender).</summary>
+    public bool HasSenderWarning { get; init; }
     /// <summary>The conversation is ignored: later replies are archived as they arrive.</summary>
     public bool IsIgnored { get; init; }
     /// <summary>The conversation is snoozed or back from snooze (the accessible text says until when).</summary>

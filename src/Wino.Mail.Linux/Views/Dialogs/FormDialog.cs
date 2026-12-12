@@ -90,6 +90,8 @@ internal sealed class FormDialog
 
     public string PrimaryText { set => _primary.SetLabel(value.Replace("_", "__", StringComparison.Ordinal)); }
 
+    public string CancelText { set => _cancel.SetLabel(value.Replace("_", "__", StringComparison.Ordinal)); }
+
     /// <summary>Hides the primary button when there is nothing to confirm; Cancel stays.</summary>
     public bool PrimaryVisible { set => _primary.SetVisible(value); }
 

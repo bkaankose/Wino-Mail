@@ -31,7 +31,7 @@ public sealed class MailAttachmentActions(
 
         try
         {
-            if (!await CoreBaseViewModel.ConfirmExecutableAttachmentAsync(preferences, dialogs, attachment.FileName))
+            if (!await CoreBaseViewModel.ConfirmExecutableAttachmentAsync(preferences, dialogs, attachment.FileName, fromReceivedMail: true))
                 return;
 
             attachment.IsBusy = true;
@@ -75,6 +75,9 @@ public sealed class MailAttachmentActions(
     public async Task SaveAsync(MailAttachmentViewModel attachment)
     {
         ArgumentNullException.ThrowIfNull(attachment);
+
+        if (!await CoreBaseViewModel.EnsureExecutableAttachmentSaveAllowedAsync(preferences, dialogs, attachment.FileName))
+            return;
 
         try
         {

@@ -1,13 +1,20 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.Core.Illustrations;
+using Wino.Mail.Controls.Linux.Common;
 using Wino.Presentation.Linux;
 using Wino.Presentation.Linux.Style;
 
 namespace Wino.Mail.Linux.Views.Mail;
 
-/// <summary>Reader state "no message": glyph, title, message, the actions, a spinner and the shortcut hints.</summary>
+/// <summary>
+/// Reader state "no message": the no-message illustration (a glyph for the account states), title, message, the
+/// actions, a spinner and the shortcut hints.
+/// </summary>
 internal sealed class MailIdleContent : IDisposable
 {
+    private readonly WinoIllustrationView _illustration = new(WinoIllustrations.NoMailSelected, 120);
+    private readonly Gtk.Widget _glyph = new WinoIcon(WinoIconGlyph.Mail, 56, WinoIconMode.Mono).Root;
     private readonly Gtk.Label _title = Gtk.Label.New(string.Empty);
     private readonly Gtk.Label _message = Gtk.Label.New(string.Empty);
     private readonly Gtk.Box _hints = Gtk.Box.New(Gtk.Orientation.Vertical, 6);
@@ -20,8 +27,8 @@ internal sealed class MailIdleContent : IDisposable
 
     public MailIdleContent()
     {
-        var glyph = new WinoIcon(WinoIconGlyph.Mail, 56, WinoIconMode.Mono).Root;
-        glyph.AddCssClass("dim-label");
+        _glyph.AddCssClass("dim-label");
+        _glyph.SetVisible(false);
         _title.AddCssClass("title-3");
         _title.SetJustify(Gtk.Justification.Center);
         _title.SetWrap(true);
@@ -49,7 +56,8 @@ internal sealed class MailIdleContent : IDisposable
         column.SetMarginBottom(24);
         column.SetMarginStart(24);
         column.SetMarginEnd(24);
-        column.Append(glyph);
+        column.Append(_illustration.Root);
+        column.Append(_glyph);
         column.Append(_title);
         column.Append(_message);
         column.Append(_spinner);
@@ -68,8 +76,10 @@ internal sealed class MailIdleContent : IDisposable
     public event Action? SecondaryInvoked;
     public string Title => _title.GetText();
 
-    public void SetContent(string title, string? message, string? actionTitle, string? secondaryTitle = null, bool loading = false)
+    public void SetContent(string title, string? message, string? actionTitle, string? secondaryTitle = null, bool loading = false, bool illustration = false)
     {
+        _illustration.Root.SetVisible(illustration);
+        _glyph.SetVisible(!illustration);
         _title.SetText(title);
         _message.SetText(message ?? string.Empty);
         _message.SetVisible(!string.IsNullOrEmpty(message));
@@ -102,6 +112,7 @@ internal sealed class MailIdleContent : IDisposable
     {
         _actionClicked.Dispose();
         _secondaryClicked.Dispose();
+        _illustration.Dispose();
         ActionInvoked = null;
         SecondaryInvoked = null;
     }

@@ -83,7 +83,19 @@ public static class Constants
     public static readonly string[] ExecutableAttachmentExtensions =
     [
         ".exe", ".msi", ".msix", ".bat", ".cmd", ".ps1", ".js", ".jse", ".vbs", ".vbe", ".wsf",
-        ".scr", ".lnk", ".hta", ".iso", ".img", ".reg", ".com", ".pif", ".cpl", ".jar", ".appx"
+        ".scr", ".lnk", ".hta", ".iso", ".img", ".reg", ".com", ".pif", ".cpl", ".jar", ".appx",
+        ".msp", ".scf", ".chm", ".vb", ".wsh", ".psm1", ".appinstaller", ".appxbundle", ".msixbundle",
+        ".application", ".settingcontent-ms", ".vhd", ".vhdx", ".xll", ".url"
+    ];
+
+    /// <summary>
+    /// Attachment extensions often used in phishing that don't run code by themselves: web pages and documents with
+    /// macros. Opening one asks first while the organization's safety tips are on. Lower-case, with the dot.
+    /// </summary>
+    public static readonly string[] RiskyAttachmentExtensions =
+    [
+        ".html", ".htm", ".shtml", ".shtm", ".xhtml", ".mht", ".mhtml", ".svg", ".docm", ".dotm", ".xlsm", ".xltm", ".xlsb",
+        ".pptm", ".ppam", ".one"
     ];
 
     /// <summary>

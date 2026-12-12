@@ -48,9 +48,13 @@ public partial class AccountSetupPageViewModel
 
     public bool IsResolvingVisible => Phase == AccountSetupPhase.Resolving;
     public bool IsNotFoundVisible => Phase == AccountSetupPhase.NotFound;
-    public string NotFoundMessage => string.Format(
-        IsExchangeRediscovery ? Translator.AccountSetup_NotFound_ExchangeMessage : Translator.AccountSetup_NotFoundMessage,
-        _resolution?.Domain ?? AddressDomain);
+    public string NotFoundMessage => IsExchangeRediscovery && _triedOrganizationExchangeUrl
+        ? string.Format(Translator.Business_Preset_ExchangeUnreachable, _organizationPolicy?.Current.OrganizationName ?? string.Empty, _resolution?.Domain ?? AddressDomain)
+        : string.Format(
+            IsExchangeRediscovery ? Translator.AccountSetup_NotFound_ExchangeMessage : Translator.AccountSetup_NotFoundMessage,
+            _resolution?.Domain ?? AddressDomain);
+
+    private bool _triedOrganizationExchangeUrl;
 
     public MailProviderType RouteProviderType => Route switch
     {
@@ -120,6 +124,14 @@ public partial class AccountSetupPageViewModel
         ClearRoute();
         _forcedChoice = forcedChoice;
         var version = ++_resolveVersion;
+
+        var knownImapServer = IsManualServerChoice(forcedChoice) && GetImportedServerInformation(address) is null
+            ? GetOrganizationPresetServer(address)
+            : null;
+        var knownExchangeEwsUrl = forcedChoice?.Route == AccountRoute.Exchange ? GetOrganizationPresetExchangeUrl(address) : null;
+        _triedOrganizationExchangeUrl = knownExchangeEwsUrl is not null;
+        ClearOrganizationPresetSignIn();
+
         Phase = AccountSetupPhase.Resolving;
         NotifyRoutingLayoutChanged();
         _ = ShowDiscoveryAfterGraceAsync(version);
@@ -135,7 +147,9 @@ public partial class AccountSetupPageViewModel
                 AllowBrowserSignIn = IsSecureSignInSupportedByHost && _oauthTokenService != null,
                 ForceRoute = forcedChoice?.Route,
                 ForcePop3 = forcedChoice?.IsPop3 == true,
-                ForcedImapProvider = forcedChoice?.SpecialImapProvider ?? SpecialImapProvider.None
+                ForcedImapProvider = forcedChoice?.SpecialImapProvider ?? SpecialImapProvider.None,
+                KnownImapServer = knownImapServer,
+                KnownExchangeEwsUrl = knownExchangeEwsUrl
             }, progress, operation.Token);
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested)
@@ -172,6 +186,10 @@ public partial class AccountSetupPageViewModel
         {
             BuildImapOptions();
             BuildChecks();
+
+            if (knownImapServer is not null)
+                ApplyOrganizationPresetSignIn(address);
+
             Phase = AccountSetupPhase.SignIn;
             return;
         }
@@ -391,6 +409,15 @@ public partial class AccountSetupPageViewModel
                 var message = string.Format(Translator.AccountSetup_Failure_AddressExists, address);
                 FailCheck(accountCheck, message);
                 ShowFailure(Translator.DialogMessage_AccountExistsTitle, message, InfoBarMessageType.Error, AccountSetupRetryAction.None);
+                await DiscardNativeSignInAsync();
+                Phase = AccountSetupPhase.SignIn;
+                return;
+            }
+
+            if (BlockedByOrganizationMessage(address) is { } blockedMessage)
+            {
+                FailCheck(accountCheck, blockedMessage);
+                ShowFailure(Translator.Business_AccountDomain_Title, blockedMessage, InfoBarMessageType.Error, AccountSetupRetryAction.None);
                 await DiscardNativeSignInAsync();
                 Phase = AccountSetupPhase.SignIn;
                 return;

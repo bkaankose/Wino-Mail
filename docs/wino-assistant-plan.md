@@ -19,7 +19,7 @@ The same request must plan, ask, resolve and run the same way on every client. T
 
 ## 1. Product rules
 
-- Every assistant request needs a Wino Account and the Wino Intelligence subscription. There is no free tier.
+- Every assistant request needs a Wino Account and the Wino Intelligence subscription.
 - Private mode: the planner sees only the request. Personal mode: the planner also sees the brain. Neither ever sees mail, event or task content.
 - The planner proposes actions the user could perform in the app by hand; the app shows the plan and runs it after confirmation.
 - The brain grows from the user's answers. Anything semantic about people or services (my bank, my boss, the team) enters the brain only by answering a question, asked once in Personal mode.
@@ -47,7 +47,7 @@ One allowance shown to users, two buckets internally:
 | Assistant | Every request that reaches the planner: typed or spoken, with or without context, Private or Personal | 200 / month |
 | Voice | Audio is transcribed | 50 / month |
 
-A spoken request uses one of each. A higher Intelligence tier (for example 10 USD a month) may raise both later. Rename the API bucket `Voice` to `Assistant` and add the `Voice` sub-bucket; the settings and usage pages show the single sentence above.
+A spoken request uses one of each. Rename the API bucket `Voice` to `Assistant` and add the `Voice` sub-bucket; the settings and usage pages show the single sentence above.
 
 ### Measured cost (8 Nov 2026)
 

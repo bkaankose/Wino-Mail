@@ -69,6 +69,7 @@ public partial class AccountSetupPageViewModel
         Capabilities.CalendarMode = _calDavAvailability == AccountSetupDavAvailability.Available ? AccountCapabilityMode.Provider : AccountCapabilityMode.Local;
         Capabilities.ContactMode = _cardDavAvailability == AccountSetupDavAvailability.Available ? AccountCapabilityMode.Provider : AccountCapabilityMode.Local;
         Capabilities.TaskMode = _calDavAvailability == AccountSetupDavAvailability.Available ? AccountCapabilityMode.Provider : AccountCapabilityMode.Local;
+        StartOrganizationPresetDavSynced(user, password);
         ApplyUserAppModes();
 
         _pendingServer = server;
@@ -77,6 +78,37 @@ public partial class AccountSetupPageViewModel
         BuildAppRows();
         Phase = AccountSetupPhase.Features;
         RefreshDavSignInRequirement();
+    }
+
+    /// <summary>
+    /// The organization named these DAV servers on purpose, so their apps start synced even when the server refused the
+    /// mail sign-in. The DAV fields are prefilled with the mail sign-in; Add account checks them and reports a refusal
+    /// on the row.
+    /// </summary>
+    private void StartOrganizationPresetDavSynced(string user, string password)
+    {
+        if (!IsOrganizationPresetSignIn)
+            return;
+
+        var startsCalDav = _calDavAvailability == AccountSetupDavAvailability.NeedsSignIn && _foundCalDavUri != null;
+        var startsCardDav = _cardDavAvailability == AccountSetupDavAvailability.NeedsSignIn && _foundCardDavUri != null;
+        if (!startsCalDav && !startsCardDav)
+            return;
+
+        if (startsCalDav)
+        {
+            Capabilities.CalendarMode = AccountCapabilityMode.Provider;
+            Capabilities.TaskMode = AccountCapabilityMode.Provider;
+        }
+
+        if (startsCardDav)
+            Capabilities.ContactMode = AccountCapabilityMode.Provider;
+
+        if (string.IsNullOrWhiteSpace(DavUserName))
+            DavUserName = user;
+
+        if (string.IsNullOrEmpty(DavPassword))
+            DavPassword = password;
     }
 
     private async Task<(AccountSetupDavAvailability Availability, string Message)> ProbeDavAsync(

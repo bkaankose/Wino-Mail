@@ -76,4 +76,8 @@
     <!-- What's New release notes and illustrations (WhatsNewService reads them from PackagedResourceRoot). -->
     <AndroidAsset Include="../Wino.Mail.WinUI/Assets/WhatsNew/*.json;../Wino.Mail.WinUI/Assets/WhatsNew/*.png" Link="Assets\PackagedResources\Assets\WhatsNew\%(Filename)%(Extension)" />
   </ItemGroup>
+  <!-- Debug only: cleartext to the loopback API and website (MainApplication names the file in Debug). -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <AndroidResource Include="DebugResources/xml/wino_debug_network.xml" Link="Resources/xml/wino_debug_network.xml" />
+  </ItemGroup>
 </Project>

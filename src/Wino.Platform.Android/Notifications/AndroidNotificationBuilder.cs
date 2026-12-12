@@ -43,6 +43,7 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
     private readonly IPictureStorageService _pictureStorageService;
     private readonly INotificationPolicyService _policy;
     private readonly AndroidReminderState _reminderState;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
     private int _badgeCount;
 
     public AndroidNotificationBuilder(Context context,
@@ -54,8 +55,10 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
                                       IThumbnailService thumbnailService,
                                       IPictureStorageService pictureStorageService,
                                       INotificationPolicyService policy,
-                                      AndroidReminderState reminderState)
+                                      AndroidReminderState reminderState,
+                                      IOrganizationPolicyProvider? organizationPolicy = null)
     {
+        _organizationPolicy = organizationPolicy;
         _context = context;
         _components = components;
         _preferences = preferences;
@@ -355,6 +358,10 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
         }
 
         var (first, second) = NotificationContentRules.ResolveMailActions(_preferences.FirstMailNotificationAction, _preferences.SecondMailNotificationAction);
+        // A sender the organization flagged gets a warning line and no reply actions; the organization blocks nothing.
+        var flaggedSenderLine = NotificationContentRules.FlaggedSenderLine(mailItem, settings.Content, hidesContent, _organizationPolicy?.Current);
+        var withoutReplies = hidesContent || flaggedSenderLine is not null;
+        var subText = headline is null ? account?.Address : string.Join(" · ", new[] { headline, account?.Address }.Where(part => !string.IsNullOrWhiteSpace(part)));
         Post(new Request(
             Tag: mailItem.UniqueId.ToString(),
             Id: MailId,
@@ -373,10 +380,10 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
             Group: group,
             ImagePath: imagePath,
             AndroidCategory: NotificationCompat.CategoryEmail,
-            Actions: hidesContent
+            Actions: withoutReplies
                 ? [.. new[] { first, second }.Where(action => !NotificationContentRules.IsReplyAction(action)).Select(MailAction)]
                 : [MailAction(first), MailAction(second)],
-            SubText: headline is null ? account?.Address : string.Join(" · ", new[] { headline, account?.Address }.Where(part => !string.IsNullOrWhiteSpace(part)))));
+            SubText: flaggedSenderLine ?? subText));
 
         if (account is not null) PostGroupSummary(account);
     }

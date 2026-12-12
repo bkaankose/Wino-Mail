@@ -84,7 +84,9 @@ public sealed partial class EmailTemplatesPageFragment : SettingsPageFragment<Em
     {
         var name = string.IsNullOrWhiteSpace(template.Name) ? Translator.SettingsEmailTemplates_EditPageTitle : template.Name;
         var card = NavigationCard(name, null, WinoIconGlyph.None, () => VM.OpenTemplate(template));
-        card.Value = string.IsNullOrWhiteSpace(template.Description) ? null : template.Description;
+        // An organization's shared template says so (Windows "From your organization").
+        var label = Wino.Core.Domain.Models.Organizations.OrganizationTemplateId.Label(template.Id);
+        card.Value = string.Join(" · ", new[] { label, template.Description }.Where(static part => !string.IsNullOrWhiteSpace(part))) is { Length: > 0 } value ? value : null;
         return card;
     }
 }

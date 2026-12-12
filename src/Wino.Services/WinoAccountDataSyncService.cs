@@ -8,11 +8,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Serilog;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Extensions;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Reader;
@@ -46,6 +48,7 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
     private readonly IKnownImapProviderCatalog? _providerCatalog;
     private readonly IAccountOAuthProfileService? _oauthProfileService;
     private readonly IRemoteContentRuleStore? _remoteContentRuleStore;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
     private readonly ILogger _logger = Log.ForContext<WinoAccountDataSyncService>();
 
     public WinoAccountDataSyncService(
@@ -62,8 +65,10 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
         IMailCategoryService? categoryService = null,
         IKnownImapProviderCatalog? providerCatalog = null,
         IAccountOAuthProfileService? oauthProfileService = null,
-        IRemoteContentRuleStore? remoteContentRuleStore = null)
+        IRemoteContentRuleStore? remoteContentRuleStore = null,
+        IOrganizationPolicyProvider? organizationPolicy = null)
     {
+        _organizationPolicy = organizationPolicy;
         _profileService = profileService;
         _preferencesService = preferencesService;
         _accountService = accountService;
@@ -84,6 +89,9 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
     {
         _ = await _profileService.GetActiveAccountAsync().ConfigureAwait(false)
             ?? throw WinoAccountApiException.SignInRequired();
+
+        if (_organizationPolicy?.Current is { BlockCloudBackup: true } organization)
+            throw new InvalidOperationException(string.Format(Translator.Business_Backup_Blocked, organization.OrganizationName));
 
         var key = await DeriveNewKeyAsync(secretPrompt, cancellationToken).ConfigureAwait(false);
         var prepared = await PrepareExportAsync(selection).ConfigureAwait(false);
@@ -303,7 +311,7 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
         var templates = await _templateService.GetEmailTemplatesAsync().ConfigureAwait(false);
 
         return templates
-            .Where(a => !string.IsNullOrWhiteSpace(a.Name))
+            .Where(a => !string.IsNullOrWhiteSpace(a.Name) && !OrganizationTemplateId.IsOrganizationTemplate(a.Id))
             .Select(a => new SnapshotTemplate { Name = a.Name.Trim(), Description = a.Description ?? string.Empty, HtmlContent = a.HtmlContent ?? string.Empty, Subject = a.Subject ?? string.Empty })
             .ToList();
     }
@@ -517,6 +525,8 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
         var failedPreferenceCount = 0;
         var importedMailboxCount = 0;
         var skippedDuplicateMailboxCount = 0;
+        var skippedByOrganizationMailboxCount = 0;
+        var organizationPolicy = _organizationPolicy?.Current;
         var remoteMailboxCount = 0;
         var appliedAccountDataCount = 0;
         var appliedFolderConfigurationCount = 0;
@@ -569,6 +579,12 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
                 if (!existingKeys.Add(mailboxKey))
                 {
                     skippedDuplicateMailboxCount++;
+                    continue;
+                }
+
+                if (organizationPolicy is not null && !organizationPolicy.IsAccountAddressAllowed(mailbox.Address))
+                {
+                    skippedByOrganizationMailboxCount++;
                     continue;
                 }
 
@@ -648,6 +664,8 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
             FailedPreferenceCount = failedPreferenceCount,
             ImportedMailboxCount = importedMailboxCount,
             SkippedDuplicateMailboxCount = skippedDuplicateMailboxCount,
+            SkippedByOrganizationMailboxCount = skippedByOrganizationMailboxCount,
+            SkippedByOrganizationName = skippedByOrganizationMailboxCount > 0 ? organizationPolicy?.OrganizationName : null,
             RemoteMailboxCount = remoteMailboxCount,
             AppliedAccountDataCount = appliedAccountDataCount,
             AppliedFolderConfigurationCount = appliedFolderConfigurationCount,
@@ -710,7 +728,9 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
         if (_templateService == null || templates == null || templates.Count == 0) return 0;
 
         var applied = 0;
-        var local = await _templateService.GetEmailTemplatesAsync().ConfigureAwait(false);
+        var local = (await _templateService.GetEmailTemplatesAsync().ConfigureAwait(false))
+            .Where(a => !OrganizationTemplateId.IsOrganizationTemplate(a.Id))
+            .ToList();
 
         foreach (var template in templates.Where(a => !string.IsNullOrWhiteSpace(a.Name)))
         {
@@ -1062,7 +1082,11 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
 
         if (signatures == null || signatures.Count == 0) return signatureIdMap;
 
-        var localSignatures = await _signatureService.GetSignaturesAsync(accountId).ConfigureAwait(false);
+        // The company signature row belongs to the organization; a backed-up signature with the same name must not overwrite it.
+        var companySignatureId = CompanySignatureId.For(accountId);
+        var localSignatures = (await _signatureService.GetSignaturesAsync(accountId).ConfigureAwait(false))
+            .Where(signature => signature.Id != companySignatureId)
+            .ToList();
 
         foreach (var signature in signatures)
         {
@@ -1233,7 +1257,11 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
             : null;
 
         var preferences = account.Preferences;
-        var signatures = await _signatureService.GetSignaturesAsync(account.Id).ConfigureAwait(false);
+        // The company signature belongs to the organization: every device gets it from the API, so it stays out of backups.
+        var companySignatureId = CompanySignatureId.For(account.Id);
+        var signatures = (await _signatureService.GetSignaturesAsync(account.Id).ConfigureAwait(false))
+            .Where(signature => signature.Id != companySignatureId)
+            .ToList();
         var folders = await _folderService.GetFoldersAsync(account.Id).ConfigureAwait(false);
 
         return new UserMailboxSyncItemDto
@@ -1272,8 +1300,8 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
             IsSignatureEnabled = preferences?.IsSignatureEnabled,
             IsTaskbarBadgeEnabled = preferences?.IsTaskbarBadgeEnabled,
             IsJumpListEnabled = preferences?.IsJumpListEnabled,
-            SignatureIdForNewMessages = preferences?.SignatureIdForNewMessages,
-            SignatureIdForFollowingMessages = preferences?.SignatureIdForFollowingMessages,
+            SignatureIdForNewMessages = preferences?.SignatureIdForNewMessages == companySignatureId ? null : preferences?.SignatureIdForNewMessages,
+            SignatureIdForFollowingMessages = preferences?.SignatureIdForFollowingMessages == companySignatureId ? null : preferences?.SignatureIdForFollowingMessages,
             Signatures = signatures
                 .Select(a => new UserMailboxSignatureSyncItemDto
                 {

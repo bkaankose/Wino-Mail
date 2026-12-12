@@ -299,6 +299,8 @@
 	<PackageReference Include="Wino.Mail.Contracts" />
   </ItemGroup>
   <Import Project="..\..\build\Wino.Tuval.props" />
+  <!-- Native ONNX Runtime and the Visual C++ runtime for Wino.AI (Magika and the local models). -->
+  <Import Project="..\..\build\Wino.AI.Windows.props" />
 
   <ItemGroup>
 	<ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />

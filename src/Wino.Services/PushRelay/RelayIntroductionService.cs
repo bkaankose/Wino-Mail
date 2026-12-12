@@ -54,6 +54,10 @@ public sealed class RelayIntroductionService : IRelayIntroductionService
             return false;
         }
 
+        // The organization decided for this device; the pending flag is kept for when the policy lifts.
+        if (_preferences.IsSyncMethodManaged)
+            return false;
+
         await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

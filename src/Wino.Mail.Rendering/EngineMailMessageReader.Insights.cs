@@ -1,9 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Serilog;
-using Wino.Core.Domain;
+using Wino.AI;
 using Wino.Core.Domain.Models.Reader;
+using Wino.Mail.ViewModels.Helpers;
+using Wino.Mail.ViewModels.Suggestions;
+using Wino.Services.Interfaces;
 using Wino.Tuval;
 using Wino.Tuval.Extraction;
 using Wino.Tuval.Primitives;
@@ -12,43 +17,59 @@ namespace Wino.Mail.Rendering;
 
 public sealed partial class EngineMailMessageReader
 {
-    private const string FallbackDateLanguage = "en-US";
-
     private MailReaderSession? _watchedReader;
     private MailInsights? _reportedInsights;
+    private CapturingTextAnalyzer? _textAnalyzer;
+    private Func<DateTimeOffset?, AnalysisContext>? _analysisContextFactory;
+    private DateTime _analysisReferenceLocal = DateTime.Now;
+    private bool _showDates;
 
     /// <summary>
     /// Raised on the UI thread when the reader has analysed the shown message: its structured data and the dates in
-    /// its text. Raised with <see cref="MailReaderInsights.Empty"/> when a message without analysis is shown.
+    /// its text. Raised with <see cref="MailReaderInsights.Empty"/> when a message without analysis is shown. When the
+    /// local model read the text, the insights are <see cref="AnalyzedReaderInsights"/> with its whole answer.
     /// </summary>
     public event EventHandler<MailReaderInsights>? InsightsChanged;
 
-    /// <summary>
-    /// The device's regional format, then English: dates are written the way the user's region writes them, and English
-    /// covers mail from services that only write English.
-    /// </summary>
-    private static IReadOnlyList<string> DateLanguages { get; } = CreateDateLanguages();
 
-    private static string[] CreateDateLanguages()
-    {
-        var regional = DisplayCulture.Regional.Name;
-
-        return string.IsNullOrEmpty(regional) || string.Equals(regional, FallbackDateLanguage, StringComparison.OrdinalIgnoreCase)
-            ? [FallbackDateLanguage]
-            : [regional, FallbackDateLanguage];
-    }
-
-    private static InsightKinds ToInsightKinds(MailRenderingOptions? options)
+    private InsightKinds ToInsightKinds(MailRenderingOptions? options)
     {
         var kinds = InsightKinds.None;
 
         if (options?.FindStructuredData == true)
             kinds |= InsightKinds.StructuredData;
 
-        if (options?.FindDates == true)
+        _showDates = options?.FindDates == true;
+
+        if (_presentation.TextAnalyzer is not null && _showDates)
             kinds |= InsightKinds.Dates;
 
         return kinds;
+    }
+
+    /// <summary>
+    /// The local model, when it can run now. The same analyser and factory stay with this reader: the engine analyses
+    /// the shown message again whenever either is replaced.
+    /// </summary>
+    private void PrepareTextAnalysis()
+    {
+        if (_engineHost.LocalAi is not { IsAvailable: true } localAi)
+        {
+            _presentation.TextAnalyzer = null;
+            return;
+        }
+
+        _textAnalyzer ??= new CapturingTextAnalyzer(localAi, _engineHost.LocalMailAnalysis);
+        _analysisContextFactory ??= sent =>
+        {
+            // "Friday" in a message means the Friday after it was sent.
+            var reference = sent?.LocalDateTime ?? DateTime.Now;
+            _analysisReferenceLocal = reference;
+            return localAi.CreateContext(reference);
+        };
+
+        _presentation.TextAnalyzer = _textAnalyzer;
+        _presentation.AnalysisContextFactory = _analysisContextFactory;
     }
 
     private void WatchInsights()
@@ -89,31 +110,35 @@ public sealed partial class EngineMailMessageReader
         Log.Debug("Reader insights: {StructuredCount} structured items, {DateCount} dates, limits {Limits}",
             insights.StructuredData.Count, insights.Dates.Count, string.Join(",", insights.LimitsHit));
 
-        if (insights.Dates.Count > 0)
-            reader.HighlightRanges(insights.Dates.Select(static date => date.Range).ToArray(), HighlightStyle.Underline);
+        var dates = _showDates ? ToDomainDates(insights.Dates) : [];
+        if (dates.Length > 0)
+            reader.HighlightRanges(dates.Select(date => insights.Dates[date.Index].Range).ToArray(), HighlightStyle.Underline);
 
-        InsightsChanged?.Invoke(this, new MailReaderInsights(
-            insights.StructuredData.Select(ToDomainItem).ToArray(),
-            insights.Dates.Select(ToDomainDate).ToArray()));
+        var structuredData = insights.StructuredData.Select(ToDomainItem).ToArray();
+        MailReaderInsights result = _textAnalyzer?.Last is { Token.IsCancellationRequested: false } captured
+            ? new AnalyzedReaderInsights(structuredData, dates, captured.Analysis, captured.ReferenceLocal)
+            : new MailReaderInsights(structuredData, dates);
+
+        InsightsChanged?.Invoke(this, result);
     }
 
     /// <summary>The date whose text is at <paramref name="x"/>, <paramref name="y"/> in view coordinates, if any.</summary>
     public MailDetectedDate? GetDateAt(double x, double y)
     {
-        if (_view.Reader is not { Insights: { } insights } reader)
+        if (!_showDates || _view.Reader is not { Insights: { } insights } reader)
             return null;
 
         if (reader.HitTest(new PxPoint((float)x, (float)y)).Date is not { } date)
             return null;
 
         var index = IndexOf(insights.Dates, date);
-        return index < 0 ? null : ToDomainDate(date, index);
+        return index < 0 ? null : ToDomainDate(insights.Dates, index);
     }
 
     /// <summary>The date a context menu target names by its index, while the analysis that found it is still current.</summary>
     public MailDetectedDate? GetDate(int index)
-        => _view.Reader is { Insights: { } insights } && index >= 0 && index < insights.Dates.Count
-            ? ToDomainDate(insights.Dates[index], index)
+        => _showDates && _view.Reader is { Insights: { } insights } && index >= 0 && index < insights.Dates.Count
+            ? ToDomainDate(insights.Dates, index)
             : null;
 
     private static int IndexOf(IReadOnlyList<DetectedDate> dates, DetectedDate date)
@@ -127,8 +152,37 @@ public sealed partial class EngineMailMessageReader
         return -1;
     }
 
-    private static MailDetectedDate ToDomainDate(DetectedDate date, int index)
-        => new(index, date.Date, date.Time, date.HasYear, date.Text);
+    private MailDetectedDate[] ToDomainDates(IReadOnlyList<DetectedDate> dates)
+    {
+        var result = new List<MailDetectedDate>(dates.Count);
+        for (var i = 0; i < dates.Count; i++)
+        {
+            if (ToDomainDate(dates, i) is { } date)
+                result.Add(date);
+        }
+
+        return [.. result];
+    }
+
+    /// <summary>A date with the time written next to it, or a time with its date; null when the model is unsure or resolved nothing.</summary>
+    private MailDetectedDate? ToDomainDate(IReadOnlyList<DetectedDate> dates, int index)
+    {
+        var date = dates[index];
+        EntityValue? neighbour = null;
+
+        if (index + 1 < dates.Count && DetectedDateMapping.AreAdjacent(date.Range.End, dates[index + 1].Range.Start)
+            && DetectedDateMapping.CanPair(date.Value, dates[index + 1].Value))
+        {
+            neighbour = dates[index + 1].Value;
+        }
+        else if (index > 0 && DetectedDateMapping.AreAdjacent(dates[index - 1].Range.End, date.Range.Start)
+                 && DetectedDateMapping.CanPair(dates[index - 1].Value, date.Value))
+        {
+            neighbour = dates[index - 1].Value;
+        }
+
+        return DetectedDateMapping.ToMailDate(index, date.Text, date.Value, date.Confidence, neighbour, _analysisReferenceLocal);
+    }
 
     private static MailStructuredItem ToDomainItem(StructuredItem item)
         => new(item.Type, item.Properties.Select(static property => new MailStructuredProperty(property.Name, ToDomainValue(property.Value))).ToArray());
@@ -146,6 +200,52 @@ public sealed partial class EngineMailMessageReader
     private void ResetInsights()
     {
         _reportedInsights = null;
+        _textAnalyzer?.Forget();
         InsightsChanged?.Invoke(this, MailReaderInsights.Empty);
     }
+
+    /// <summary>
+    /// The engine's analyser for one reader. It keeps the model's last whole answer, which the engine reduces to dates,
+    /// so a page that builds on the answer needs no second model run.
+    /// </summary>
+    private sealed class CapturingTextAnalyzer(ILocalAiService localAi, ILocalMailAnalysisService? localMailAnalysis) : ITextAnalyzer
+    {
+        private CapturedAnalysis? _last;
+        private StoredMail? _source;
+
+        public CapturedAnalysis? Last => Volatile.Read(ref _last);
+
+        public void Forget() => Volatile.Write(ref _last, null);
+
+        /// <summary>The stored mail the next passes read; null for a message opened from a file.</summary>
+        public void SetSource(Guid? accountId, Guid? fileId)
+            => Volatile.Write(ref _source, accountId is { } account && fileId is { } file ? new StoredMail(account, file) : null);
+
+        public async ValueTask<TextAnalysis> AnalyzeAsync(TextAnalysisRequest request, CancellationToken cancellationToken = default)
+        {
+            // A stored mail is read by the model once; its insights are placed into the shown text instead of a new run.
+            TextAnalysis analysis;
+            try
+            {
+                analysis = Volatile.Read(ref _source) is { } source && localMailAnalysis is not null &&
+                           await localMailAnalysis.GetInsightsAsync(source.AccountId, source.FileId, cancellationToken).ConfigureAwait(false) is { } stored
+                    ? StoredInsightPlacement.Place(stored, request.Text)
+                    : await localAi.AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return TextAnalysis.Empty;
+            }
+
+            // A pass the engine cancelled belongs to a message that is no longer shown.
+            if (!cancellationToken.IsCancellationRequested)
+                Volatile.Write(ref _last, new CapturedAnalysis(analysis, request.Context.ReferenceLocal, cancellationToken));
+
+            return DateTimeEntityMerge.Merge(analysis, request.Text);
+        }
+    }
+
+    private sealed record CapturedAnalysis(TextAnalysis Analysis, DateTime ReferenceLocal, CancellationToken Token);
+
+    private sealed record StoredMail(Guid AccountId, Guid FileId);
 }

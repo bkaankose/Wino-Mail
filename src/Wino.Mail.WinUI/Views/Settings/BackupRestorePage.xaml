@@ -11,6 +11,13 @@
     mc:Ignorable="d">
 
     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+        <InfoBar
+            AutomationProperties.AutomationId="BackupRestoreCloudBackupBlockedInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsCloudBackupBlocked, Mode=OneWay}"
+            Message="{x:Bind ViewModel.CloudBackupBlockedText, Mode=OneWay}"
+            Severity="Informational" />
+
         <!--  ─── Back up ───  -->
         <controls:SettingsExpander
             AutomationProperties.AutomationId="BackupRestoreBackupExpander"

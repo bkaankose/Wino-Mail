@@ -22,6 +22,8 @@ public sealed partial class MacPageRegistry
     partial void RegisterFilterSettingsPages();
     partial void RegisterTemplateSettingsPages();
     partial void RegisterThemeSettingsPages();
+    partial void RegisterAppLockSettingsPages();
+    partial void RegisterBusinessSettingsPages();
 
     partial void RegisterSettingsPages()
     {
@@ -74,6 +76,8 @@ public sealed partial class MacPageRegistry
         RegisterFilterSettingsPages();
         RegisterTemplateSettingsPages();
         RegisterThemeSettingsPages();
+        RegisterAppLockSettingsPages();
+        RegisterBusinessSettingsPages();
 
         // Pages without a native implementation yet show a clear placeholder inside the window.
         foreach (var page in DeferredSettingsPages)

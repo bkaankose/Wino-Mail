@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Wino.Core.Domain.Entities.Shared;
 
 namespace Wino.Core.Domain.Models.Contacts;
@@ -13,7 +14,13 @@ public enum RecipientSuggestionSource
     History,
 
     /// <summary>A local contact list that expands into its members.</summary>
-    List
+    List,
+
+    /// <summary>A colleague from the Wino Business company directory.</summary>
+    Directory,
+
+    /// <summary>A Wino Business directory group that expands into its members.</summary>
+    DirectoryGroup
 }
 
 /// <summary>
@@ -38,7 +45,7 @@ public sealed class RecipientSuggestion : AccountContact
     /// <summary>For <see cref="RecipientSuggestionSource.List"/>, the members that have an address.</summary>
     public IReadOnlyList<AccountContact> ListMembers { get; init; } = [];
 
-    public bool IsList => Source == RecipientSuggestionSource.List;
+    public bool IsList => Source is RecipientSuggestionSource.List or RecipientSuggestionSource.DirectoryGroup;
 
     /// <summary>Only remembered correspondents can be hidden; contacts are managed on the Contacts page.</summary>
     public bool CanSuppress => Source == RecipientSuggestionSource.History;
@@ -93,6 +100,23 @@ public sealed class RecipientSuggestion : AccountContact
         return suggestion;
     }
 
+    public static RecipientSuggestion FromDirectory(Organizations.OrganizationDirectoryEntryDto entry, string sourceLabel, string matchQuery, double score)
+    {
+        var suggestion = new RecipientSuggestion
+        {
+            Source = RecipientSuggestionSource.Directory,
+            SourceLabel = sourceLabel,
+            MatchQuery = matchQuery,
+            Score = score,
+            DisplayName = string.IsNullOrWhiteSpace(entry.DisplayName) ? entry.Email : entry.DisplayName,
+            JobTitle = entry.JobTitle,
+            CompanyName = sourceLabel
+        };
+
+        suggestion.Address = entry.Email;
+        return suggestion;
+    }
+
     public static RecipientSuggestion FromList(ContactListRecipient list, string matchQuery, double score)
         => new()
         {
@@ -102,6 +126,22 @@ public sealed class RecipientSuggestion : AccountContact
             Score = score,
             DisplayName = list.DisplayName,
             ListMembers = [.. list.ExpandRecipients()]
+        };
+
+    public static RecipientSuggestion FromDirectoryGroup(Organizations.OrganizationDirectoryGroup group, string sourceLabel, string matchQuery, double score)
+        => new()
+        {
+            Source = RecipientSuggestionSource.DirectoryGroup,
+            SourceLabel = sourceLabel,
+            MatchQuery = matchQuery,
+            Score = score,
+            DisplayName = group.Name,
+            ListMembers = [.. group.Members.Select(member =>
+            {
+                var contact = new AccountContact { Name = string.IsNullOrWhiteSpace(member.DisplayName) ? member.Email : member.DisplayName };
+                contact.Address = member.Email;
+                return contact;
+            })]
         };
 
     /// <summary>

@@ -1,3 +1,4 @@
+using Wino.Mail.Controls.UIKit.Settings;
 using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
@@ -35,6 +36,13 @@ public sealed class MailPreferencesPageViewController(MailPreferencesPageViewMod
         var undoDeleteWait = Bind.StepperRow(vm, Translator.Mobile_MailPreferences_Wait, nameof(vm.UndoDeletingMailsIntervalInSeconds),
             s => s.UndoDeletingMailsIntervalInSeconds, (s, v) => s.UndoDeletingMailsIntervalInSeconds = v, 1, 10, suffix: Translator.Mobile_MailPreferences_Seconds);
         Bind.Visible(undoDeleteWait, p, nameof(p.IsUndoDeletingMailsEnabled), s => s.IsUndoDeletingMailsEnabled);
+        // A Wino Team or Wino Business organization keeps undo send on at 10 seconds; both controls are locked.
+        if (vm.IsUndoSendManaged)
+        {
+            Banner(WinoSettingsBannerTone.Info, vm.UndoSendDescription).AccessibilityIdentifier = "OrganizationManagedBanner";
+            SettingsBinder.SetEnabled(undoSend, false);
+            SettingsBinder.SetEnabled(undoSendWait, false);
+        }
         AddSection(Translator.Mobile_MailPreferences_Undo, Translator.Mobile_MailPreferences_UndoFooter, undoSend, undoSendWait, undoDelete, undoDeleteWait);
 
         var markOptions = new[] { Translator.Mobile_MailPreferences_WhenOpened, Translator.Mobile_MailPreferences_Never, Translator.Mobile_MailPreferences_AfterDelay };

@@ -15,6 +15,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Misc;
@@ -29,6 +30,7 @@ using Wino.Core.Domain.Messaging.Server;
 using Wino.Services.Extensions;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
+using Wino.Services.Organizations;
 
 namespace Wino.Core.Services.Assistant;
 
@@ -563,7 +565,9 @@ public sealed partial class AgentPlanExecutor
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Log.Warning(ex, "Wino Intelligence could not analyze a mail for an assistant step.");
-                error ??= WinoAccountApiErrorTranslator.Translate(ex.Message);
+                error ??= ex is WinoAccountApiException apiException
+                    ? WinoAccountApiErrorTranslator.Translate(apiException.ErrorCode, services.GetService<IOrganizationPolicyProvider>()?.Current.IntelligenceAllowanceResetsUtc)
+                    : WinoAccountApiErrorTranslator.Translate(ex.Message);
             }
         }
 
@@ -661,6 +665,8 @@ public sealed partial class AgentPlanExecutor
             return Failed(step, Translator.VoiceResult_NoDraftsToSend);
 
         var sent = new List<MailCopy>();
+        var keptForConfirmation = 0;
+        var organization = services.GetService<IOrganizationPolicyProvider>()?.Current;
         foreach (var draft in drafts)
         {
             if (draft.AssignedAccount is not { } account || draft.AssignedFolder is not { } draftFolder)
@@ -670,21 +676,51 @@ public sealed partial class AgentPlanExecutor
             if (message is null || message.To.Count + message.Cc.Count + message.Bcc.Count == 0)
                 continue;
 
+            // The organization asks before mail leaves it, and only the composer can ask; such drafts stay in Drafts.
+            if (organization is { ConfirmExternalRecipients: true })
+            {
+                var ownAddresses = (await accountService.GetAccountAliasesAsync(account.Id).ConfigureAwait(false) ?? [])
+                    .Select(alias => alias.AliasAddress)
+                    .ToList();
+                if (message.To.Mailboxes.Concat(message.Cc.Mailboxes).Concat(message.Bcc.Mailboxes)
+                    .Any(mailbox => organization.IsExternalAddress(mailbox.Address, ownAddresses)))
+                {
+                    keptForConfirmation++;
+                    continue;
+                }
+            }
+
             var alias = await ResolveSendingAliasAsync(account.Id, message).ConfigureAwait(false);
             var sentFolder = await folderService.GetSpecialFolderInMailboxAsync(draftFolder, SpecialFolderType.Sent).ConfigureAwait(false);
             if (alias is null || sentFolder is null)
                 continue;
 
+            if (organization?.Footer is not null)
+            {
+                var footerOwnAddresses = (await accountService.GetAccountAliasesAsync(account.Id).ConfigureAwait(false) ?? [])
+                    .Select(item => item.AliasAddress)
+                    .Where(address => !string.IsNullOrWhiteSpace(address))
+                    .ToList();
+                OrganizationFooter.TryApply(message, organization, footerOwnAddresses);
+            }
+
             await requestDelegator.ExecuteAsync(new SendDraftPreparationRequest(draft, alias, sentFolder, draftFolder, account.Preferences, message.GetBase64MimeMessage())).ConfigureAwait(false);
             sent.Add(draft);
         }
 
+        var keptLine = keptForConfirmation > 0
+            ? string.Format(CultureInfo.CurrentCulture, Translator.Business_AssistantExternalDraftsKept, DraftsText(keptForConfirmation), organization!.OrganizationName)
+            : null;
+
         if (sent.Count == 0)
-            return Failed(step, Translator.VoiceResult_NoDraftsToSend);
+            return Failed(step, keptLine ?? Translator.VoiceResult_NoDraftsToSend);
 
         var line = string.Format(CultureInfo.CurrentCulture, Translator.VoiceResult_DraftsSent, DraftsText(sent.Count));
-        return Done(step, Refs(sent), sent.Count < drafts.Count
-            ? $"{line} · {string.Format(CultureInfo.CurrentCulture, Translator.VoiceResult_DraftsSkipped, drafts.Count - sent.Count)}"
+        if (keptLine is not null)
+            line = $"{line} · {keptLine}";
+        var skipped = drafts.Count - sent.Count - keptForConfirmation;
+        return Done(step, Refs(sent), skipped > 0
+            ? $"{line} · {string.Format(CultureInfo.CurrentCulture, Translator.VoiceResult_DraftsSkipped, skipped)}"
             : line);
     }
 

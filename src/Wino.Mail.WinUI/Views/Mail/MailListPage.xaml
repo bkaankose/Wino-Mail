@@ -1102,7 +1102,6 @@
 
                     <controlsIllustrations:WinoEmptyFolderIllustration
                         Width="112"
-                        Height="112"
                         HorizontalAlignment="Center"
                         Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
 
@@ -1410,7 +1409,7 @@
                     Spacing="6"
                     Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.ThemeService.IsCustomTheme)}">
 
-                    <controlsIllustrations:WinoNoMailSelectedIllustration Width="140" HorizontalAlignment="Center" />
+                    <controlsIllustrations:WinoNoMailSelectedIllustration Width="120" HorizontalAlignment="Center" />
 
                     <TextBlock
                         HorizontalAlignment="Center"

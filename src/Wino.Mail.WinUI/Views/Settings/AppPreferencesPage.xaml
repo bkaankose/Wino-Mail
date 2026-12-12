@@ -82,6 +82,54 @@
             </controls:SettingsCard.HeaderIcon>
         </controls:SettingsCard>
 
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AppPreferencesAiFeaturesSettingsCard"
+            AutomationProperties.Name="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Title}"
+            Description="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Description}"
+            Visibility="{x:Bind ViewModel.IsLocalAiSettingAvailable, Mode=OneTime}">
+            <controls:SettingsCard.Header>
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Title}" />
+                    <InfoBar
+                        AutomationProperties.AutomationId="AppPreferencesAiFeaturesUnsupportedInfoBar"
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.IsLocalAiUnsupported, Mode=OneWay}"
+                        Message="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Unsupported}"
+                        Severity="Warning"
+                        Visibility="{x:Bind ViewModel.IsLocalAiUnsupported, Mode=OneWay}" />
+                    <InfoBar
+                        AutomationProperties.AutomationId="AppPreferencesAiFeaturesFailedInfoBar"
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.IsLocalAiFailed, Mode=OneWay}"
+                        Message="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Failed}"
+                        Severity="Error"
+                        Visibility="{x:Bind ViewModel.IsLocalAiFailed, Mode=OneWay}" />
+                    <InfoBar
+                        AutomationProperties.AutomationId="AppPreferencesAiFeaturesProInfoBar"
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.IsLocalAiNotEntitled, Mode=OneWay}"
+                        Message="{x:Bind domain:Translator.WinoPlan_LocalAiRequiresPro}"
+                        Severity="Informational"
+                        Visibility="{x:Bind ViewModel.IsLocalAiNotEntitled, Mode=OneWay}">
+                        <InfoBar.ActionButton>
+                            <HyperlinkButton
+                                AutomationProperties.AutomationId="AppPreferencesAiFeaturesSeePlansButton"
+                                Command="{x:Bind ViewModel.OpenPlansCommand}"
+                                Content="{x:Bind domain:Translator.WinoPlan_SeePlans}" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
+                </StackPanel>
+            </controls:SettingsCard.Header>
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Sparkle" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="AppPreferencesAiFeaturesToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Title}"
+                IsEnabled="{x:Bind ViewModel.CanChangeLocalAi, Mode=OneWay}"
+                IsOn="{x:Bind ViewModel.PreferencesService.IsLocalAiEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
     </StackPanel>
 </viewsAbstract:AppPreferencesPageAbstract>
 

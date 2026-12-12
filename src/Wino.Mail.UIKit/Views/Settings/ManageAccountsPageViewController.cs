@@ -41,7 +41,7 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
             CommandRow(Translator.Mobile_Accounts_Reorder, vm.ReorderAccountsCommand));
         Add(_merged);
 
-        var unlimited = AddSection(Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, Translator.Mobile_Accounts_UnlimitedFooter,
+        var unlimited = AddSection(Translator.WinoAddOn_PLUS_Name, Translator.Mobile_Accounts_UnlimitedFooter,
             new WinoSettingsRow(string.Empty) { Detail = UsageMeter() },
             CommandRow(Translator.Mobile_Accounts_Upgrade, vm.PurchaseUnlimitedAccountCommand));
         Bind.Visible(unlimited, vm, nameof(vm.IsPurchasePanelVisible), s => s.IsPurchasePanelVisible);
@@ -55,7 +55,7 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
         var vm = ViewModel;
         var usage = WinoStyle.Label(vm.UsedAccountsString, WinoSettingsStyle.Footnote, WinoSettingsStyle.SecondaryLabel);
         var meter = new UIProgressView(UIProgressViewStyle.Default) { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoAccessibility.Label(meter, Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name);
+        WinoAccessibility.Label(meter, Translator.WinoAddOn_PLUS_Name);
         void UpdateUsage()
         {
             usage.Text = vm.UsedAccountsString;

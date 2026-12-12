@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Serilog;
+using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
@@ -112,6 +113,9 @@ public sealed class AccountRouteResolver : IAccountRouteResolver
         Stopwatch stopwatch,
         CancellationToken cancellationToken)
     {
+        if (forcedRoute == AccountRoute.Imap && request.KnownImapServer is { } knownServer)
+            return Imap(KnownImapResolution(address, domain, knownServer, request.ForcePop3), AccountRouteEvidence.None, stopwatch, isManual: true);
+
         switch (forcedRoute)
         {
             case AccountRoute.Gmail:
@@ -139,9 +143,18 @@ public sealed class AccountRouteResolver : IAccountRouteResolver
         {
             if (forcedRoute == AccountRoute.Exchange)
             {
-                reporter.Report(AccountRouteResolveStage.LookingForExchange);
+                ExchangeDiscovery? exchange;
+                if (!string.IsNullOrWhiteSpace(request.KnownExchangeEwsUrl))
+                {
+                    reporter.Report(AccountRouteResolveStage.CheckingSignIn);
+                    exchange = await DescribeExchangeAsync(request.KnownExchangeEwsUrl.Trim(), address, deadline.Token, requireAnswer: true).ConfigureAwait(false);
+                }
+                else
+                {
+                    reporter.Report(AccountRouteResolveStage.LookingForExchange);
+                    exchange = await DiscoverExchangeAsync(address, deadline.Token).ConfigureAwait(false);
+                }
 
-                var exchange = await DiscoverExchangeAsync(address, deadline.Token).ConfigureAwait(false);
                 if (exchange is null)
                     return NotFound(address, domain, stopwatch, isTimedOut: false);
 
@@ -268,17 +281,10 @@ public sealed class AccountRouteResolver : IAccountRouteResolver
         try
         {
             var ewsUrl = await _exchangeAutoDiscoveryService.TryDiscoverEwsUrlAsync(address, cancellationToken).ConfigureAwait(false);
-            if (string.IsNullOrWhiteSpace(ewsUrl) || !Uri.TryCreate(ewsUrl, UriKind.Absolute, out var ewsUri))
+            if (string.IsNullOrWhiteSpace(ewsUrl))
                 return null;
 
-            if (KnownMailHosts.IsExchangeOnlineHost(ewsUri.Host))
-                return new ExchangeDiscovery(ewsUrl, IsMicrosoft365: true, ExchangeAuthProbeResult.Unknown);
-
-            var probe = _exchangeAuthCapabilityProbe is null
-                ? ExchangeAuthProbeResult.Unknown
-                : await _exchangeAuthCapabilityProbe.ProbeAsync(ewsUrl, address, cancellationToken).ConfigureAwait(false);
-
-            return new ExchangeDiscovery(ewsUrl, IsMicrosoft365: false, probe);
+            return await DescribeExchangeAsync(ewsUrl, address, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -289,6 +295,66 @@ public sealed class AccountRouteResolver : IAccountRouteResolver
             Logger.Information("Exchange Autodiscover during account route resolution failed ({ErrorType}).", ex.GetType().Name);
             return null;
         }
+    }
+
+    /// <summary>
+    /// What a known EWS address is: Exchange Online, or an on-premises server and how it accepts sign-in. Null for an
+    /// address that is not absolute https, or for a known address whose server did not answer; only cancellation throws.
+    /// </summary>
+    private async Task<ExchangeDiscovery?> DescribeExchangeAsync(string ewsUrl, string address, CancellationToken cancellationToken, bool requireAnswer = false)
+    {
+        if (!Uri.TryCreate(ewsUrl, UriKind.Absolute, out var ewsUri) || ewsUri.Scheme != Uri.UriSchemeHttps)
+            return null;
+
+        if (KnownMailHosts.IsExchangeOnlineHost(ewsUri.Host))
+            return new ExchangeDiscovery(ewsUrl, IsMicrosoft365: true, ExchangeAuthProbeResult.Unknown);
+
+        try
+        {
+            if (_exchangeAuthCapabilityProbe is null)
+                return new ExchangeDiscovery(ewsUrl, IsMicrosoft365: false, ExchangeAuthProbeResult.Unknown);
+
+            var probe = await _exchangeAuthCapabilityProbe.ProbeAsync(ewsUrl, address, cancellationToken).ConfigureAwait(false);
+            if (requireAnswer && !probe.ServerAnswered)
+            {
+                Logger.Information("The organization's Exchange server address did not answer.");
+                return null;
+            }
+
+            return new ExchangeDiscovery(ewsUrl, IsMicrosoft365: false, probe);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Logger.Information("Checking the Exchange server's sign-in failed ({ErrorType}).", ex.GetType().Name);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The sign-in step for servers the user's organization set: no discovery ran, so only the account password is
+    /// offered. POP3 servers carry no DAV services.
+    /// </summary>
+    private static ImapSetupResolution KnownImapResolution(string address, string domain, CustomServerInformation server, bool isPop3)
+    {
+        var calDav = !isPop3 && Uri.TryCreate(server.CalDavServiceUrl, UriKind.Absolute, out var calDavUri) ? calDavUri : null;
+        var cardDav = !isPop3 && Uri.TryCreate(server.CardDavServiceUrl, UriKind.Absolute, out var cardDavUri) ? cardDavUri : null;
+
+        return new ImapSetupResolution
+        {
+            Address = address,
+            Domain = domain,
+            Source = ImapSetupSource.Discovery,
+            ServerInformation = server,
+            IncomingHost = server.IncomingServer,
+            CalDavServiceUri = calDav,
+            CardDavServiceUri = cardDav,
+            IsPop3 = isPop3,
+            Options = new ImapSignInOption[] { new() { Kind = ImapSignInOptionKind.AccountPassword } }
+        };
     }
 
     /// <summary>Microsoft 365 keeps the Outlook route; only an on-premises server becomes the Exchange route.</summary>

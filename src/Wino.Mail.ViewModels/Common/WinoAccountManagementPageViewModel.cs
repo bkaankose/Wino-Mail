@@ -15,6 +15,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.Settings;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Mail.Api.Contracts.Billing;
@@ -30,9 +31,61 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     IRecipient<WinoAccountProfileUpdatedMessage>,
     IRecipient<WinoAccountProfileDeletedMessage>,
     IRecipient<WinoIntelligenceAccessChanged>,
-    IRecipient<WinoIntelligenceEntitlementChanged>
+    IRecipient<WinoIntelligenceEntitlementChanged>,
+    IRecipient<OrganizationStateChangedMessage>,
+    IRecipient<ProEntitlementChanged>
 {
     private readonly IWinoAccountProfileService _profileService;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
+    private readonly IWinoOrganizationService? _organizationService;
+
+    /// <summary>A Wino Business organization turned Wino Intelligence off for this user; purchase actions are hidden.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPurchaseAiPack), nameof(ShowAiPackPurchase), nameof(ShowAiPackRenew))]
+    public partial bool IsAiDisabledByOrganization { get; set; }
+
+    /// <summary>Buying Wino Intelligence makes no sense while the organization keeps it turned off.</summary>
+    public bool CanPurchaseAiPack => !IsAiDisabledByOrganization && !IsBusinessIdentity;
+
+    public bool ShowAiPackPurchase => IsAiPackNotActive && !IsAiDisabledByOrganization && !IsBusinessIdentity;
+
+    public bool ShowAiPackRenew => IsAiPackEnded && !IsAiDisabledByOrganization && !IsBusinessIdentity;
+
+    /// <summary>
+    /// The Wino Account is a work email identity. The API refuses it every personal purchase and redeem, so the page offers
+    /// none; its plan comes from the organization.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPurchaseAiPack), nameof(ShowAiPackPurchase), nameof(ShowAiPackRenew), nameof(ShowsPurchaseOffers), nameof(ShowsStoreRedeemOffer), nameof(ShowsChangePassword), nameof(ShowsWorkEmailSwitch))]
+    [NotifyCanExecuteChangedFor(nameof(PurchaseAddOnCommand), nameof(RedeemStorePurchaseCommand))]
+    public partial bool IsBusinessIdentity { get; set; }
+
+    partial void OnIsBusinessIdentityChanged(bool value) => ApplyPlanTexts();
+
+    public bool ShowsPurchaseOffers => !IsBusinessIdentity;
+
+    /// <summary>A work email identity signs in with a code and has no password.</summary>
+    public bool ShowsChangePassword => !IsBusinessIdentity;
+
+    /// <summary>A personal Wino Account can switch to a work email; the dialog asks before it replaces the signed-in account.</summary>
+    public bool ShowsWorkEmailSwitch => IsSignedIn && !IsBusinessIdentity;
+
+    public bool ShowsStoreRedeemOffer => ShowStoreRedeemCard && !IsBusinessIdentity;
+
+    [ObservableProperty]
+    public partial string OrganizationAiNoticeText { get; set; } = string.Empty;
+
+    private void SyncOrganizationAiNotice()
+    {
+        var organization = _organizationPolicy?.Current;
+        IsBusinessIdentity = organization?.IsBusinessIdentity == true;
+        IsAiDisabledByOrganization = organization?.IsAiDisabled == true;
+        OrganizationAiNoticeText = !IsAiDisabledByOrganization
+            ? string.Empty
+            : string.Format(organization?.IsAiDisabledByGroup == true ? Translator.Business_AiDisabledForGroupInfo
+                    : Translator.Business_AiDisabledInfo,
+                organization?.OrganizationName);
+    }
     private readonly IMailDialogService _dialogService;
     private readonly IWinoBillingService _billingService;
     private readonly IPlatformCapabilities _platformCapabilities;
@@ -44,7 +97,11 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     private bool _isAiLanguageInitialized;
     private readonly IWinoAccountIntelligenceSnapshotService? _snapshotService;
     private readonly WinoAddOnItemViewModel _aiPackAddOn;
-    private readonly WinoAddOnItemViewModel _unlimitedAccountsAddOn;
+    private readonly WinoAddOnItemViewModel _plusAddOn;
+    private readonly WinoAddOnItemViewModel _proAddOn;
+    private readonly WinoAddOnItemViewModel _proUpgradeAddOn;
+    private WinoPlanSnapshot _plan = WinoPlanSnapshot.Free;
+    private int _mailAccountCount;
     private readonly System.Threading.SemaphoreSlim _loadLock = new(1, 1);
     private readonly IWinoPurchaseReconciliationService? _purchaseReconciliation;
     private readonly IWinoAccountSessionService? _sessions;
@@ -55,6 +112,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     private WinoStoreRedeemCandidate? _storeRedeemCandidate;
     private string _intelligencePolicyVersion = string.Empty;
     private WinoIntelligenceEntitlementState _entitlementState = WinoIntelligenceEntitlementState.SignedOut;
+    private WinoIntelligenceSource _entitlementSource;
+    private AiUsageStatusDto? _usage;
     private AiPackBillingStatusDto? _aiPackBilling;
     private DateTimeOffset? _usageResetsAtUtc;
     public string IntelligencePolicyVersion => _intelligencePolicyVersion;
@@ -82,9 +141,11 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     public partial string AiPackStatusText { get; set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAiPackRenew))]
     public partial bool IsAiPackEnded { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAiPackPurchase))]
     public partial bool IsAiPackNotActive { get; set; }
 
     [ObservableProperty]
@@ -134,6 +195,25 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     [NotifyCanExecuteChangedFor(nameof(ManageSubscriptionCommand))]
     public partial bool CanManageSubscription { get; set; }
 
+    /// <summary>The organization's seat replaces a personal AI Pack the user still pays for; empty otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnusedPersonalPack))]
+    public partial string UnusedPersonalPackText { get; set; } = string.Empty;
+
+    public bool HasUnusedPersonalPack => !string.IsNullOrEmpty(UnusedPersonalPackText);
+
+    /// <summary>Where that personal pack is managed: the App Store or the Wino Account billing page.</summary>
+    [ObservableProperty]
+    public partial string UnusedPersonalPackHint { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The billing status reports the organization seat, so the pack's store comes from the organization state.
+    /// The Stripe portal can't manage an App Store pack, and App Store platforms keep their rule of managing subscriptions there.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ManagePersonalSubscriptionCommand))]
+    public partial bool CanManagePersonalSubscription { get; set; }
+
     public bool IsVoiceControlAvailable => _platformCapabilities.VoiceControl;
 
     public bool HasNoIntelligenceAccess => !HasIntelligenceAccess;
@@ -146,7 +226,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSignedOut))]
+    [NotifyPropertyChangedFor(nameof(IsSignedOut), nameof(ShowsWorkEmailSwitch))]
     public partial bool IsSignedIn { get; set; }
 
     [ObservableProperty]
@@ -253,8 +333,55 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     [ObservableProperty]
     public partial string AppStoreAiPackPriceText { get; set; } = string.Empty;
 
+    /// <summary>The App Store price line for Wino Plus; empty outside App Store builds or until StoreKit answers.</summary>
     [ObservableProperty]
     public partial string AppStoreUnlimitedAccountsPriceText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string AppStoreProPriceText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string AppStoreProUpgradePriceText { get; set; } = string.Empty;
+
+    /// <summary>The plan line at the top of "Plan and add-ons": "Free · 2 of 3 mail accounts", "Wino Plus", "Wino Pro", or the seat that includes it.</summary>
+    [ObservableProperty]
+    public partial string PlanText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial WinoPlan CurrentPlan { get; set; }
+
+    [ObservableProperty]
+    public partial string PlusSubtitleText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ProSubtitleText { get; set; } = string.Empty;
+
+    /// <summary>A Team or Business seat provides the plan; the page offers no purchases for it.</summary>
+    [ObservableProperty]
+    public partial bool IsPlanFromOrganization { get; set; }
+
+    /// <summary>The user owns Plus without Pro: the Pro card sells the upgrade instead of Pro.</summary>
+    [ObservableProperty]
+    public partial bool CanUpgradeToPro { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowPlusPurchase { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowProPurchase { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowProUpgrade { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowPlusOwned { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowProOwned { get; set; }
+
+    /// <summary>What the redeem card found: "You bought Wino Pro from the Microsoft Store on this device…".</summary>
+    [ObservableProperty]
+    public partial string StoreRedeemDescriptionText { get; set; } = Translator.WinoAccount_StoreRedeem_Description;
 
     /// <summary>
     /// Shown when this device has a Microsoft Store Unlimited Accounts purchase that the signed-in
@@ -262,6 +389,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RedeemStorePurchaseCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowsStoreRedeemOffer))]
     public partial bool ShowStoreRedeemCard { get; set; }
 
     [ObservableProperty]
@@ -276,7 +404,14 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
     public WinoAddOnItemViewModel AiPackAddOn => _aiPackAddOn;
 
-    public WinoAddOnItemViewModel UnlimitedAccountsAddOn => _unlimitedAccountsAddOn;
+    /// <summary>The Wino Plus card; heads that still show an Unlimited Accounts card sell Plus through it.</summary>
+    public WinoAddOnItemViewModel UnlimitedAccountsAddOn => _plusAddOn;
+
+    public WinoAddOnItemViewModel PlusAddOn => _plusAddOn;
+
+    public WinoAddOnItemViewModel ProAddOn => _proAddOn;
+
+    public WinoAddOnItemViewModel ProUpgradeAddOn => _proUpgradeAddOn;
 
     /// <summary>
     /// The offer whose detail panel is shown under the grid. Never null once the
@@ -348,8 +483,12 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
                                                IWinoLogger? logger = null,
                                                IMicrosoftStoreService? storeService = null,
                                                IWinoStorePurchaseRedeemService? storeRedeemService = null,
-                                               IWinoAppStorePurchaseService? appStorePurchases = null) : base(messenger)
+                                               IWinoAppStorePurchaseService? appStorePurchases = null,
+                                               IOrganizationPolicyProvider? organizationPolicy = null,
+                                               IWinoOrganizationService? organizationService = null) : base(messenger)
     {
+        _organizationPolicy = organizationPolicy;
+        _organizationService = organizationService;
         _profileService = profileService;
         _dialogService = dialogService;
         _billingService = billingService;
@@ -368,9 +507,12 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         _appStorePurchases = appStorePurchases;
 
         _aiPackAddOn = CreateAddOnItem(WinoAddOnProductType.AI_PACK);
-        _unlimitedAccountsAddOn = CreateAddOnItem(WinoAddOnProductType.UNLIMITED_ACCOUNTS);
+        _plusAddOn = CreateAddOnItem(WinoAddOnProductType.PLUS);
+        _proAddOn = CreateAddOnItem(WinoAddOnProductType.PRO);
+        _proUpgradeAddOn = CreateAddOnItem(WinoAddOnProductType.PLUS_UPGRADE);
         AddOns.Add(_aiPackAddOn);
-        AddOns.Add(_unlimitedAccountsAddOn);
+        AddOns.Add(_plusAddOn);
+        AddOns.Add(_proAddOn);
 
         SeedBenefits();
 
@@ -459,7 +601,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             ],
             Translator.WinoAccount_Management_Benefit_Unlimited_Cta,
             WinoIconGlyph.BenefitUnlimitedAccounts)
-        { CtaCommand = IsAppStoreAvailable ? PurchaseUnlimitedAccountsFromAppStoreCommand : SignInCommand });
+        { CtaCommand = IsAppStoreAvailable ? PurchasePlusFromOfferCommand : SignInCommand });
 
         SelectedBenefit = Benefits[0];
     }
@@ -523,6 +665,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     public async Task InitializeAsync(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
+        SyncOrganizationAiNotice();
         var forceProfileRefresh = parameters is WinoAccountManagementActivationReason.CheckoutCompleted;
         await LoadAsync(forceProfileRefresh: true, checkoutCompleted: forceProfileRefresh);
     }
@@ -545,6 +688,20 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     private async Task SignInAsync()
     {
         var account = await _dialogService.ShowWinoAccountLoginDialogAsync();
+        if (account == null)
+        {
+            return;
+        }
+
+        _dialogService.InfoBarMessage(Translator.GeneralTitle_Info,
+                                      string.Format(Translator.WinoAccount_LoginSuccessMessage, account.Email),
+                                      InfoBarMessageType.Success);
+    }
+
+    [RelayCommand]
+    private async Task SignInWithWorkEmailAsync()
+    {
+        var account = await _dialogService.ShowBusinessSignInDialogAsync();
         if (account == null)
         {
             return;
@@ -628,31 +785,11 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             return;
         }
 
-        // Unlimited Accounts is also sold in the Microsoft Store and the App Store, so the user picks the channel first.
-        if (addOn.ProductType == WinoAddOnProductType.UNLIMITED_ACCOUNTS &&
-            ((_platformCapabilities.MicrosoftStore && _storeService != null) || IsAppStoreAvailable))
+        // Plus, Pro and the upgrade are also sold in the Microsoft Store and the App Store; the shared flow picks the channel.
+        if (addOn.ProductType != WinoAddOnProductType.AI_PACK)
         {
-            var channel = await SelectUnlimitedAccountsChannelAsync().ConfigureAwait(false);
-
-            if (channel == UnlimitedAccountsPurchaseChannel.AppleAppStore && _appStorePurchases is not null)
-            {
-                await PurchaseFromAppStoreAsync(addOn).ConfigureAwait(false);
-                return;
-            }
-
-            if (channel == UnlimitedAccountsPurchaseChannel.MicrosoftStore && _storeService != null)
-            {
-                if (await UnlimitedAccountsStorePurchase.PurchaseAsync(_storeService, _dialogService, _logger, _platformCapabilities).ConfigureAwait(false))
-                {
-                    // A forced refresh offers the redeem card when a Wino Account is signed in.
-                    await LoadAsync(forceProfileRefresh: true).ConfigureAwait(false);
-                }
-
-                return;
-            }
-
-            if (channel != UnlimitedAccountsPurchaseChannel.WinoAccount)
-                return;
+            await PurchasePlanAsync(addOn).ConfigureAwait(false);
+            return;
         }
 
         WinoAccount? authenticatedAccount;
@@ -756,8 +893,37 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         }
     }
 
+    private async Task PurchasePlanAsync(WinoAddOnItemViewModel addOn)
+    {
+        await ExecuteUIThread(() =>
+        {
+            IsCheckoutInProgress = true;
+            addOn.IsPurchaseInProgress = true;
+        });
+
+        var outcome = WinoPlanPurchaseOutcome.None;
+        try
+        {
+            outcome = await WinoPlanPurchase.PurchaseAsync(addOn.ProductType, new WinoPlanPurchaseContext(
+                Messenger, _platformCapabilities, _dialogService, _billingService, _profileService, _storeService, _appStorePurchases, _logger)).ConfigureAwait(false);
+        }
+        finally
+        {
+            await ExecuteUIThread(() =>
+            {
+                IsCheckoutInProgress = false;
+                addOn.IsPurchaseInProgress = false;
+            });
+        }
+
+        // A forced refresh also offers the redeem card for a Store purchase while a Wino Account is signed in.
+        if (outcome == WinoPlanPurchaseOutcome.StorePurchased)
+            await LoadAsync(forceProfileRefresh: true).ConfigureAwait(false);
+    }
+
     private bool CanPurchaseAddOn(WinoAddOnItemViewModel? addOn)
-        => IsPurchaseAvailable && addOn != null && !addOn.IsPurchased && !addOn.IsLoading && !IsCheckoutInProgress;
+        => IsPurchaseAvailable && addOn != null && !addOn.IsPurchased && !addOn.IsLoading && !IsCheckoutInProgress && !IsBusinessIdentity &&
+           (addOn.ProductType == WinoAddOnProductType.AI_PACK || !IsPlanFromOrganization);
 
     /// <summary>The platform sells add-ons (<see cref="IPlatformCapabilities.Purchases"/>); the Buy buttons are hidden otherwise.</summary>
     public bool IsPurchaseAvailable => _platformCapabilities.Purchases;
@@ -772,22 +938,10 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         ? Translator.WinoAccount_Management_RestorePurchases
         : Translator.WinoAccount_Management_RefreshPurchases;
 
-    /// <summary>
-    /// App Store builds offer other channels only where Apple allows it (the United States storefront);
-    /// elsewhere the App Store is the only channel and no choice is shown.
-    /// </summary>
-    private async Task<UnlimitedAccountsPurchaseChannel?> SelectUnlimitedAccountsChannelAsync()
-    {
-        if (IsAppStoreAvailable && _appStorePurchases is not null &&
-            !await _appStorePurchases.IsExternalPurchaseAllowedAsync().ConfigureAwait(false))
-            return UnlimitedAccountsPurchaseChannel.AppleAppStore;
-
-        return await _dialogService.ShowUnlimitedAccountsPurchaseChannelDialogAsync();
-    }
-
+    /// <summary>The Plus offer tile in App Store builds: the shared flow, which also offers the Wino Account where Apple allows it.</summary>
     [RelayCommand]
-    private Task PurchaseUnlimitedAccountsFromAppStoreAsync()
-        => IsCheckoutInProgress ? Task.CompletedTask : PurchaseFromAppStoreAsync(_unlimitedAccountsAddOn);
+    private Task PurchasePlusFromOfferAsync()
+        => IsCheckoutInProgress ? Task.CompletedTask : PurchasePlanAsync(_plusAddOn);
 
     private async Task PurchaseFromAppStoreAsync(WinoAddOnItemViewModel addOn)
     {
@@ -934,7 +1088,12 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     }
 
     [RelayCommand(CanExecute = nameof(CanManageSubscription))]
-    private async Task ManageSubscriptionAsync()
+    private Task ManageSubscriptionAsync() => OpenCustomerPortalAsync();
+
+    [RelayCommand(CanExecute = nameof(CanManagePersonalSubscription))]
+    private Task ManagePersonalSubscriptionAsync() => OpenCustomerPortalAsync();
+
+    private async Task OpenCustomerPortalAsync()
     {
         try
         {
@@ -947,7 +1106,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         }
         catch (Exception exception)
         {
-            _logger?.CaptureException(exception, nameof(ManageSubscriptionAsync));
+            _logger?.CaptureException(exception, nameof(OpenCustomerPortalAsync));
         }
 
         _dialogService.InfoBarMessage(Translator.GeneralTitle_Error,
@@ -1008,6 +1167,17 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
             if (!granted)
                 await DisableAndClearAllLocalIntelligenceAsync().ConfigureAwait(false);
+
+            // The access-changed message below makes this page and the mailbox pages reapply the cached snapshot;
+            // with the old consent still cached they would show the change undone.
+            try
+            {
+                await CacheIntelligenceConsentAsync(consent).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _logger?.CaptureException(exception, nameof(CacheIntelligenceConsentAsync));
+            }
 
             await ExecuteUIThread(() => ApplyIntelligenceConsent(consent));
             await LoadIntelligenceDataAsync().ConfigureAwait(false);
@@ -1173,7 +1343,20 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         Messenger.Register<WinoAccountProfileDeletedMessage>(this);
         Messenger.Register<WinoIntelligenceAccessChanged>(this);
         Messenger.Register<WinoIntelligenceEntitlementChanged>(this);
+        Messenger.Register<OrganizationStateChangedMessage>(this);
+        Messenger.Register<ProEntitlementChanged>(this);
     }
+
+    public void Receive(OrganizationStateChangedMessage message)
+        => _ = ExecuteUIThread(() =>
+        {
+            SyncOrganizationAiNotice();
+            if (_usage is not null) ApplyIntelligenceUsage(_usage);
+            ApplySubtitleTexts();
+        });
+
+    public void Receive(ProEntitlementChanged message)
+        => TrackAcceptedWork(() => RefreshPlanAsync());
 
     protected override void UnregisterRecipients()
     {
@@ -1184,6 +1367,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         Messenger.Unregister<WinoAccountProfileDeletedMessage>(this);
         Messenger.Unregister<WinoIntelligenceAccessChanged>(this);
         Messenger.Unregister<WinoIntelligenceEntitlementChanged>(this);
+        Messenger.Unregister<OrganizationStateChangedMessage>(this);
+        Messenger.Unregister<ProEntitlementChanged>(this);
     }
 
     public void Receive(WinoAccountProfileUpdatedMessage message)
@@ -1196,7 +1381,11 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         => TrackAcceptedWork(ApplyCachedAccessChangeAsync);
 
     public void Receive(WinoIntelligenceEntitlementChanged message)
-        => TrackAcceptedWork(() => ExecuteUIThread(() => ApplyEntitlement(message.Entitlement)));
+        => TrackAcceptedWork(() => ExecuteUIThread(() =>
+        {
+            SyncOrganizationAiNotice();
+            ApplyEntitlement(message.Entitlement);
+        }));
 
     private async Task ApplyCachedAccessChangeAsync()
     {
@@ -1264,6 +1453,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
                 await ApplyAccountStateAsync(resolvedAccount, session).ConfigureAwait(false);
                 await LoadAddOnsAsync(resolvedAccount).ConfigureAwait(false);
                 await RefreshStoreRedeemCandidateAsync(session).ConfigureAwait(false);
+                if (forceProfileRefresh) await RefreshOrganizationStateAsync(session).ConfigureAwait(false);
                 return;
             }
 
@@ -1275,6 +1465,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
             await RefreshAccountIntelligenceSnapshotAsync(forceProfileRefresh, checkoutCompleted, session).ConfigureAwait(false);
             await RefreshStoreRedeemCandidateAsync(session).ConfigureAwait(false);
+            if (forceProfileRefresh) await RefreshOrganizationStateAsync(session).ConfigureAwait(false);
         }
         catch (Exception)
         {
@@ -1295,6 +1486,26 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
     [RelayCommand(CanExecute = nameof(CanRefreshPurchases))]
     private Task RetryIntelligenceRefreshAsync() => LoadAsync(forceProfileRefresh: true);
+
+    /// <summary>
+    /// The organization state says whether a personal AI Pack sits unused next to an organization seat. Otherwise only
+    /// the Business page and the periodic refresh read it, so a purchase made here would not show until then.
+    /// The new state reaches this page through <see cref="OrganizationStateChangedMessage"/>.
+    /// </summary>
+    private async Task RefreshOrganizationStateAsync(WinoAccountSession? session)
+    {
+        if (_organizationService is null) return;
+
+        try
+        {
+            await _organizationService.RefreshAsync(force: true, session?.CancellationToken ?? default).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception exception)
+        {
+            _logger?.CaptureException(exception, nameof(RefreshOrganizationStateAsync));
+        }
+    }
 
     private async Task RefreshAccountIntelligenceSnapshotAsync(bool forceProfileRefresh, bool checkoutCompleted = false, WinoAccountSession? session = null)
     {
@@ -1389,6 +1600,9 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         {
             _storeRedeemCandidate = candidate;
             ShowStoreRedeemCard = IsSignedIn && candidate is not null;
+            StoreRedeemDescriptionText = candidate is { Products.Count: > 0 }
+                ? string.Format(Translator.WinoPlan_StoreRedeemProducts, string.Join(", ", candidate.Products.Select(GetProductName)))
+                : Translator.WinoAccount_StoreRedeem_Description;
         });
     }
 
@@ -1400,11 +1614,13 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     private async Task RefreshAppStorePricesAsync(IWinoAppStorePurchaseService appStorePurchases, WinoAccountSession? session)
     {
         var cancellationToken = session?.CancellationToken ?? default;
-        string? aiPackPrice, unlimitedPrice;
+        string? aiPackPrice, unlimitedPrice, proPrice, upgradePrice;
         try
         {
             aiPackPrice = await appStorePurchases.GetDisplayPriceAsync(WinoAddOnProductType.AI_PACK, cancellationToken).ConfigureAwait(false);
-            unlimitedPrice = await appStorePurchases.GetDisplayPriceAsync(WinoAddOnProductType.UNLIMITED_ACCOUNTS, cancellationToken).ConfigureAwait(false);
+            unlimitedPrice = await appStorePurchases.GetDisplayPriceAsync(WinoAddOnProductType.PLUS, cancellationToken).ConfigureAwait(false);
+            proPrice = await appStorePurchases.GetDisplayPriceAsync(WinoAddOnProductType.PRO, cancellationToken).ConfigureAwait(false);
+            upgradePrice = await appStorePurchases.GetDisplayPriceAsync(WinoAddOnProductType.PLUS_UPGRADE, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { return; }
 
@@ -1412,17 +1628,19 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         {
             AppStoreAiPackPriceText = aiPackPrice is null ? string.Empty : string.Format(Translator.WinoAccount_Management_AiPackAppStorePrice, aiPackPrice);
             AppStoreUnlimitedAccountsPriceText = unlimitedPrice is null ? string.Empty : string.Format(Translator.WinoAccount_Management_UnlimitedAppStorePrice, unlimitedPrice);
+            AppStoreProPriceText = proPrice is null ? string.Empty : string.Format(Translator.WinoAccount_Management_UnlimitedAppStorePrice, proPrice);
+            AppStoreProUpgradePriceText = upgradePrice is null ? string.Empty : string.Format(Translator.WinoAccount_Management_UnlimitedAppStorePrice, upgradePrice);
         });
     }
 
     private async Task RefreshAppStoreRedeemCandidateAsync(IWinoAppStorePurchaseService appStorePurchases, WinoAccountSession? session)
     {
-        var hasCandidate = false;
+        WinoAddOnProductType? candidate = null;
         try
         {
             var cancellationToken = session?.CancellationToken ?? default;
             await appStorePurchases.SyncOwnedPurchasesAsync(cancellationToken).ConfigureAwait(false);
-            hasCandidate = await appStorePurchases.HasRedeemCandidateAsync(cancellationToken).ConfigureAwait(false);
+            candidate = await appStorePurchases.GetRedeemCandidateProductAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { return; }
         catch (Exception exception)
@@ -1430,11 +1648,17 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             _logger?.CaptureException(exception, nameof(RefreshAppStoreRedeemCandidateAsync));
         }
 
-        await ApplySessionUIAsync(session, () => ShowStoreRedeemCard = IsSignedIn && hasCandidate);
+        await ApplySessionUIAsync(session, () =>
+        {
+            ShowStoreRedeemCard = IsSignedIn && candidate is not null;
+            StoreRedeemDescriptionText = candidate is { } product
+                ? string.Format(Translator.WinoPlan_AppStoreRedeemProducts, GetProductName(product))
+                : Translator.WinoAccount_AppStoreRedeem_Description;
+        });
     }
 
     private bool CanRedeemStorePurchase()
-        => (_platformCapabilities.MicrosoftStore || IsAppStoreAvailable) && ShowStoreRedeemCard && !IsStoreRedeemInProgress;
+        => (_platformCapabilities.MicrosoftStore || IsAppStoreAvailable) && ShowStoreRedeemCard && !IsStoreRedeemInProgress && !IsBusinessIdentity;
 
     [RelayCommand(CanExecute = nameof(CanRedeemStorePurchase))]
     private async Task RedeemStorePurchaseAsync()
@@ -1454,7 +1678,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         var outcome = WinoStorePurchaseRedeemOutcome.Failed;
         try
         {
-            outcome = await _storeRedeemService.RedeemUnlimitedAccountsAsync(candidate).ConfigureAwait(false);
+            outcome = await _storeRedeemService.RedeemAsync(candidate).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -1545,16 +1769,14 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         var localAccounts = await _accountService.GetAccountsAsync().ConfigureAwait(false) ?? [];
         var aiPack = snapshot.Billing?.AiPack;
         var usage = snapshot.Usage;
-        var hasUnlimitedAccounts = snapshot.Billing?.IsUnlimitedAccountsEnabled == true ||
-            await _billingService.HasUnlimitedAccountsAsync().ConfigureAwait(false);
+        var plan = WithBilling(await LoadPlanAsync().ConfigureAwait(false), snapshot.Billing);
         var processedCounts = await LoadProcessedMessageCountsAsync(localAccounts).ConfigureAwait(false);
         await ApplySessionUIAsync(session, () =>
         {
-            _unlimitedAccountsAddOn.IsPurchased = hasUnlimitedAccounts;
-            _unlimitedAccountsAddOn.IsLoading = false;
-            ApplyAccountUsage(localAccounts.Count, hasUnlimitedAccounts);
+            ApplyPlan(plan, localAccounts.Count);
             var entitlement = ResolveEntitlement(snapshot);
             _entitlementState = entitlement.State;
+            _entitlementSource = entitlement.Source;
             _aiPackBilling = aiPack;
             _aiPackAddOn.IsPurchased = entitlement.CanAccessSurfaces;
             _aiPackAddOn.IsLoading = false;
@@ -1608,6 +1830,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         {
             IsSignedIn = false;
             _entitlementState = WinoIntelligenceEntitlementState.SignedOut;
+            _entitlementSource = WinoIntelligenceSource.Personal;
             PurchaseStatusMessage = string.Empty;
             AccountEmail = string.Empty;
             ApplyProfileEditor(null);
@@ -1619,6 +1842,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
         await ResetAddOnStatesAsync().ConfigureAwait(false);
         await ResetIntelligenceDataAsync().ConfigureAwait(false);
+        // Store purchases count without a Wino Account, so the signed-out plan is loaded too.
+        await RefreshPlanAsync().ConfigureAwait(false);
     }
 
     private WinoAddOnItemViewModel CreateAddOnItem(WinoAddOnProductType productType)
@@ -1635,7 +1860,9 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         await ExecuteUIThread(() =>
         {
             ResetAddOnItem(_aiPackAddOn);
-            ResetAddOnItem(_unlimitedAccountsAddOn);
+            ResetAddOnItem(_plusAddOn);
+            ResetAddOnItem(_proAddOn);
+            ResetAddOnItem(_proUpgradeAddOn);
             AiPackBillingPeriodText = string.Empty;
             AiPackRenewalOrCancellationText = string.Empty;
             _aiPackBilling = null;
@@ -1685,12 +1912,108 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             ? Translator.WinoAccount_Management_AiPackOwnedSubtitle
             : Translator.WinoAccount_Management_AiPackUnownedSubtitle;
 
-        UnlimitedAccountsSubtitleText = _unlimitedAccountsAddOn.IsPurchased
-            ? Translator.WinoAccount_Management_UnlimitedOwnedSubtitle
-            : string.Format(Translator.WinoAccount_Management_UnlimitedUnownedSubtitle, Constants.FreeAccountLimit);
-
+        ApplyPlanTexts();
         ApplySubscriptionTexts();
     }
+
+    private async Task<WinoPlanSnapshot> LoadPlanAsync()
+    {
+        try
+        {
+            return await _billingService.GetPlanAsync().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logger?.CaptureException(exception, nameof(LoadPlanAsync));
+            return _plan;
+        }
+    }
+
+    /// <summary>The billing status can confirm a purchase before the profile row is refreshed.</summary>
+    private static WinoPlanSnapshot WithBilling(WinoPlanSnapshot plan, BillingStatusResultDto? billing)
+        => billing is null ? plan : plan with
+        {
+            HasUnlimitedAccounts = plan.HasUnlimitedAccounts || billing.IsUnlimitedAccountsEnabled || billing.IsProEnabled,
+            HasPro = plan.HasPro || billing.IsProEnabled
+        };
+
+    private async Task RefreshPlanAsync()
+    {
+        var plan = await LoadPlanAsync().ConfigureAwait(false);
+        var mailAccountCount = (await _accountService.GetAccountsAsync().ConfigureAwait(false))?.Count ?? 0;
+        await ExecuteUIThread(() => ApplyPlan(plan, mailAccountCount));
+    }
+
+    private void ApplyPlan(WinoPlanSnapshot plan, int mailAccountCount)
+    {
+        _plan = plan;
+        _mailAccountCount = mailAccountCount;
+
+        foreach (var addOn in new[] { _plusAddOn, _proAddOn, _proUpgradeAddOn })
+        {
+            addOn.IsLoading = false;
+            addOn.ErrorText = string.Empty;
+        }
+
+        _plusAddOn.IsPurchased = plan.HasUnlimitedAccounts;
+        _proAddOn.IsPurchased = plan.HasPro;
+        _proUpgradeAddOn.IsPurchased = plan.HasPro;
+
+        ApplyAccountUsage(mailAccountCount, plan.HasUnlimitedAccounts);
+        ApplyPlanTexts();
+        PurchaseAddOnCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ApplyPlanTexts()
+    {
+        var plan = _plan;
+        IsPlanFromOrganization = plan.IsUnlimitedAccountsFromOrganization || plan.IsProFromOrganization;
+        CanUpgradeToPro = plan.CanUpgradeToPro;
+        CurrentPlan = plan.Plan;
+
+        var planName = plan.Plan switch
+        {
+            WinoPlan.Pro => Translator.WinoAddOn_PRO_Name,
+            WinoPlan.Plus => Translator.WinoAddOn_PLUS_Name,
+            _ => Translator.WinoPlan_Free
+        };
+        PlanText = plan.Plan == WinoPlan.Free
+            ? string.Format(Translator.WinoPlan_CurrentFree, _mailAccountCount, Constants.FreeAccountLimit)
+            : IsPlanFromOrganization && !string.IsNullOrEmpty(plan.OrganizationPlanName)
+                ? string.Format(Translator.WinoPlan_CurrentIncluded, planName, plan.OrganizationPlanName)
+                : planName;
+
+        var seatText = string.Format(Translator.WinoPlan_IncludedWithSeat, plan.OrganizationPlanName);
+        PlusSubtitleText = plan.IsUnlimitedAccountsFromOrganization ? seatText
+            : plan.HasPro ? Translator.WinoPlan_PlusIncludedWithPro
+            : plan.HasUnlimitedAccounts ? Translator.WinoPlan_PlusOwnedSubtitle
+            : string.Format(Translator.WinoPlan_PlusUnownedSubtitle, Constants.FreeAccountLimit);
+        ProSubtitleText = plan.IsProFromOrganization ? seatText
+            : plan.HasPro ? Translator.WinoPlan_ProOwnedSubtitle
+            : plan.CanUpgradeToPro ? Translator.WinoPlan_ProUpgradeSubtitle
+            : Translator.WinoPlan_ProUnownedSubtitle;
+        UnlimitedAccountsSubtitleText = PlusSubtitleText;
+
+        var canSell = IsPurchaseAvailable && ShowsPurchaseOffers && !IsPlanFromOrganization;
+        ShowPlusPurchase = canSell && !plan.HasUnlimitedAccounts && !_plusAddOn.IsLoading;
+        ShowProPurchase = canSell && !plan.HasPro && !plan.CanUpgradeToPro && !_proAddOn.IsLoading;
+        ShowProUpgrade = canSell && plan.CanUpgradeToPro && !_proUpgradeAddOn.IsLoading;
+        ShowPlusOwned = plan.HasUnlimitedAccounts && !_plusAddOn.IsLoading;
+        ShowProOwned = plan.HasPro && !_proAddOn.IsLoading;
+    }
+
+    private static string GetProductName(WinoAddOnProductType productType)
+        => productType switch
+        {
+            WinoAddOnProductType.PLUS => Translator.WinoAddOn_PLUS_Name,
+            WinoAddOnProductType.PRO => Translator.WinoAddOn_PRO_Name,
+            WinoAddOnProductType.PLUS_UPGRADE => Translator.WinoAddOn_PLUS_UPGRADE_Name,
+            WinoAddOnProductType.UNLIMITED_ACCOUNTS => Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name,
+            _ => Translator.WinoAddOn_AI_PACK_Name
+        };
+
+    /// <summary>The organization pays for the user's Wino Intelligence; nothing here is the user's to buy or manage.</summary>
+    private bool IsProvidedByOrganization => _entitlementSource == WinoIntelligenceSource.Organization;
 
     private void ApplySubscriptionTexts()
     {
@@ -1698,11 +2021,16 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         var isActive = _aiPackAddOn.IsPurchased;
         var isEnded = !isActive && _entitlementState == WinoIntelligenceEntitlementState.Expired;
         var endedAt = aiPack?.CurrentPeriodEndUtc;
+        var fromOrganization = isActive && IsProvidedByOrganization;
+        var organizationName = _organizationPolicy?.Current.OrganizationName;
+        var quotaExhausted = _entitlementState == WinoIntelligenceEntitlementState.QuotaExhausted;
+        var limitReason = fromOrganization ? _snapshotService?.CurrentEntitlement.OrganizationLimitReason : null;
 
         IsAiPackEnded = isEnded;
         IsAiPackNotActive = !isActive && !isEnded && !_aiPackAddOn.IsLoading;
 
         AiPackStatusText = _aiPackAddOn.IsLoading ? Translator.WinoAccount_Management_AiPackCheckingSubtitle
+            : fromOrganization ? OrganizationIntelligenceTexts.IncludedWith(organizationName)
             : isActive ? DescribeActiveSubscription(aiPack)
             : isEnded && endedAt is DateTimeOffset ended ? string.Format(Translator.WinoAccount_Management_AiPackEndedSubtitle, ended.LocalDateTime)
             : Translator.WinoAccount_Management_AiPackNotActiveSubtitle;
@@ -1711,22 +2039,40 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             ? string.Format(Translator.WinoIntelligence_SubscriptionEndedInfo, endedOn.LocalDateTime)
             : string.Empty;
 
-        SubscriptionRenewalLine = isActive ? DescribeRenewalLine(aiPack) : string.Empty;
+        SubscriptionRenewalLine = fromOrganization ? DescribeOrganizationLine(organizationName)
+            : isActive ? DescribeRenewalLine(aiPack)
+            : string.Empty;
 
         var exhaustedNames = IntelligenceUsageItems.Where(item => item.IsExhausted).Select(item => item.DisplayName).ToArray();
         var resetsAt = _usageResetsAtUtc ?? aiPack?.CurrentPeriodEndUtc;
-        ExhaustedBucketsText = isActive && exhaustedNames.Length > 0 && resetsAt is DateTimeOffset resets
-            ? string.Format(Translator.WinoIntelligence_QuotaExhaustedInfo, string.Join(", ", exhaustedNames), resets.LocalDateTime)
-            : string.Empty;
+        ExhaustedBucketsText = fromOrganization
+            ? exhaustedNames.Length > 0 || quotaExhausted || limitReason is not null
+                ? OrganizationIntelligenceTexts.AllowanceUsedUp(_organizationPolicy?.Current.IntelligenceAllowanceResetsUtc ?? _usageResetsAtUtc)
+                : string.Empty
+            : isActive && exhaustedNames.Length > 0 && resetsAt is DateTimeOffset resets
+                ? string.Format(Translator.WinoIntelligence_QuotaExhaustedInfo, string.Join(", ", exhaustedNames), resets.LocalDateTime)
+                : string.Empty;
         HasExhaustedBuckets = !string.IsNullOrEmpty(ExhaustedBucketsText);
 
         IsLimitReached = isActive &&
-            (exhaustedNames.Length > 0 || _entitlementState == WinoIntelligenceEntitlementState.QuotaExhausted);
+            (exhaustedNames.Length > 0 || quotaExhausted || limitReason is not null);
 
         CanManageSubscription = isActive &&
+            !IsProvidedByOrganization &&
             _platformCapabilities.Purchases &&
             !_platformCapabilities.AppleAppStore &&
             !string.Equals(aiPack?.Source, AiPackBillingSources.AppStore, StringComparison.OrdinalIgnoreCase);
+
+        var hasUnusedPersonalPack = fromOrganization && _organizationPolicy?.Current.HasUnusedPersonalPack == true;
+        UnusedPersonalPackText = hasUnusedPersonalPack ? OrganizationIntelligenceTexts.PersonalPackNotUsed(organizationName) : string.Empty;
+        var personalPackSource = hasUnusedPersonalPack ? _organizationPolicy?.Current.UnusedPersonalPackSource : null;
+        CanManagePersonalSubscription = hasUnusedPersonalPack &&
+            !OrganizationIntelligenceTexts.IsAppStorePack(personalPackSource) &&
+            _platformCapabilities.Purchases &&
+            !_platformCapabilities.AppleAppStore;
+        UnusedPersonalPackHint = hasUnusedPersonalPack
+            ? OrganizationIntelligenceTexts.PersonalPackManageHint(personalPackSource, CanManagePersonalSubscription, _platformCapabilities.AppleAppStore)
+            : string.Empty;
 
         var assistantUsage = IntelligenceUsageItems.FirstOrDefault(item => item.Bucket == IntelligenceUsage.AssistantBucket);
         var voiceUsage = IntelligenceUsageItems.FirstOrDefault(item => item.Bucket == IntelligenceUsage.VoiceBucket);
@@ -1757,6 +2103,12 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         return aiPack?.RenewsAtUtc is DateTimeOffset renewsAt
             ? string.Format(Translator.WinoAccount_Management_AiPackActiveSubtitle, renewsAt.LocalDateTime)
             : Translator.WinoAccount_Management_AiPackActiveNoDateSubtitle;
+    }
+
+    private string DescribeOrganizationLine(string? organizationName)
+    {
+        var providedBy = OrganizationIntelligenceTexts.ProvidedBy(organizationName);
+        return string.IsNullOrEmpty(IntelligenceResetText) ? providedBy : $"{providedBy} · {IntelligenceResetText}";
     }
 
     private string DescribeRenewalLine(AiPackBillingStatusDto? aiPack)
@@ -1847,17 +2199,12 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
                 response = await _billingService.GetStatusAsync().ConfigureAwait(false);
             }
 
-            var hasUnlimitedAccounts = await _billingService.HasUnlimitedAccountsAsync().ConfigureAwait(false) ||
-                                       response?.Result?.IsUnlimitedAccountsEnabled == true;
+            var plan = WithBilling(await LoadPlanAsync().ConfigureAwait(false), response?.Result);
             var mailAccountCount = (await _accountService.GetAccountsAsync().ConfigureAwait(false))?.Count ?? 0;
 
             await ExecuteUIThread(() =>
             {
-                _unlimitedAccountsAddOn.IsPurchased = hasUnlimitedAccounts;
-                _unlimitedAccountsAddOn.ErrorText = string.Empty;
-                _unlimitedAccountsAddOn.IsLoading = false;
-
-                ApplyAccountUsage(mailAccountCount, hasUnlimitedAccounts);
+                ApplyPlan(plan, mailAccountCount);
 
                 var aiPack = response?.Result?.AiPack;
                 var entitlement = account is not null && response?.IsSuccess == true && response.Result is not null
@@ -1869,6 +2216,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
                         isFreshBilling: true)
                     : WinoIntelligenceEntitlementSnapshot.SignedOut(DateTimeOffset.UtcNow);
                 _entitlementState = entitlement.State;
+                _entitlementSource = entitlement.Source;
                 _aiPackBilling = aiPack;
                 _aiPackAddOn.IsPurchased = entitlement.CanAccessSurfaces;
                 hasIntelligenceAccess = _aiPackAddOn.IsPurchased;
@@ -1912,7 +2260,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             await ExecuteUIThread(() =>
             {
                 _aiPackAddOn.ErrorText = Translator.WinoAccount_Management_AddOnLoadFailed;
-                _unlimitedAccountsAddOn.ErrorText = Translator.WinoAccount_Management_AddOnLoadFailed;
+                _plusAddOn.ErrorText = Translator.WinoAccount_Management_AddOnLoadFailed;
+                _proAddOn.ErrorText = Translator.WinoAccount_Management_AddOnLoadFailed;
             });
         }
         finally
@@ -1920,7 +2269,10 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             await ExecuteUIThread(() =>
             {
                 _aiPackAddOn.IsLoading = false;
-                _unlimitedAccountsAddOn.IsLoading = false;
+                _plusAddOn.IsLoading = false;
+                _proAddOn.IsLoading = false;
+                _proUpgradeAddOn.IsLoading = false;
+                ApplyPlanTexts();
                 PurchaseAddOnCommand.NotifyCanExecuteChanged();
             });
         }
@@ -2042,6 +2394,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     /// </summary>
     private void ApplyIntelligenceUsage(AiUsageStatusDto? usage)
     {
+        _usage = usage;
         var items = IntelligenceUsage.Describe(usage);
 
         IntelligenceUsageItems.Clear();
@@ -2094,7 +2447,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             snapshot.Billing,
             snapshot.Usage,
             DateTimeOffset.UtcNow,
-            isFreshBilling: false);
+            isFreshBilling: false,
+            snapshot.BillingUpdatedAtUtc);
     }
 
     private void ApplyEntitlement(WinoIntelligenceEntitlementSnapshot entitlement)
@@ -2102,7 +2456,9 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         var canAccess = entitlement.CanAccessSurfaces;
         HasIntelligenceAccess = canAccess;
         _entitlementState = entitlement.State;
+        _entitlementSource = entitlement.Source;
         _aiPackAddOn.IsPurchased = canAccess;
+        if (_usage is not null) ApplyIntelligenceUsage(_usage);
         ApplySubtitleTexts();
         PurchaseAddOnCommand.NotifyCanExecuteChanged();
     }

@@ -23,6 +23,12 @@ internal sealed partial class AccountSetupView
     private Gtk.Widget BuildSignInStep()
     {
         var vm = ViewModel;
+        // The servers came from the organization's preset for this domain (Windows AccountSetupOrganizationPresetInfoBar).
+        var preset = new WinoInfoBar(WinoInfoBarSeverity.Informational) { IsClosable = false };
+        Bindings.Own(preset);
+        _form.Apply(() => preset.Message = ViewModel.OrganizationPresetText);
+        _form.When(preset.Root, s => s.IsOrganizationPresetSignIn);
+
         var issuer = _form.Check(string.Empty, nameof(vm.IsIssuerConfirmed), s => s.IsIssuerConfirmed, (s, v) => s.IsIssuerConfirmed = v);
         _form.Apply(() =>
         {
@@ -59,7 +65,7 @@ internal sealed partial class AccountSetupView
         sendAsGroup.Add(sendAs);
         _form.When(sendAsGroup, s => s.IsSendAsVisible);
 
-        return OnboardingUi.Column(12, issuerGroup, browserRow, BuildPasswordPanel(), BuildExchangePassword(), sendAsGroup,
+        return OnboardingUi.Column(12, preset.Root, issuerGroup, browserRow, BuildPasswordPanel(), BuildExchangePassword(), sendAsGroup,
             BuildConnectionStatus(), BuildFailureBar(offersAnotherOption: true));
     }
 

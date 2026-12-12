@@ -52,7 +52,8 @@ public sealed partial class NotificationSettingsPageViewController
             Bind.SwitchRow(vm, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, nameof(vm.IncludeSharedMailboxNotifications),
                 s => s.IncludeSharedMailboxNotifications, (s, v) => s.IncludeSharedMailboxNotifications = v),
             OptionChoice<NotificationSettingsPageViewModel, MailNotificationContentOption>(vm, Translator.ToDoPage_ShowScope,
-                s => s.ContentOptions, nameof(vm.SelectedMailContent), s => s.SelectedMailContent, (s, v) => s.SelectedMailContent = v));
+                s => s.AllowedContentOptions, nameof(vm.SelectedMailContent), s => s.SelectedMailContent, (s, v) => s.SelectedMailContent = v,
+                itemsProperty: nameof(vm.AllowedContentOptions)));
         Bind.Visible(details, p, nameof(p.AreNewMailNotificationsEnabled), s => s.AreNewMailNotificationsEnabled);
 
         var quickActions = AddSection(Translator.SettingsMessageList_SectionQuickActions, null,
@@ -128,7 +129,8 @@ public sealed partial class NotificationSettingsPageViewController
             Bind.SwitchRow(account, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, nameof(account.IncludeSharedMailboxes),
                 a => a.IncludeSharedMailboxes, (a, v) => a.IncludeSharedMailboxes = v),
             OptionChoice<AccountNotificationSettingsViewModel, MailNotificationContentOption>(account, Translator.ToDoPage_ShowScope,
-                a => a.ContentOptions, nameof(account.SelectedContent), a => a.SelectedContent, (a, v) => a.SelectedContent = v),
+                a => a.AllowedContentOptions, nameof(account.SelectedContent), a => a.SelectedContent, (a, v) => a.SelectedContent = v,
+                itemsProperty: nameof(account.AllowedContentOptions)),
             new WinoSettingsRow(Translator.NotificationSound_Title) { Trailing = AccountSoundPicker(account) });
         Bind.Visible(mail, account, nameof(account.AreOverrideFieldsEnabled), a => a.AreOverrideFieldsEnabled);
 
@@ -145,9 +147,9 @@ public sealed partial class NotificationSettingsPageViewController
 
     /// <summary>A pop-up row over notification options (the shared option texts, never rewritten for mobile).</summary>
     private WinoSettingsRow OptionChoice<TSource, TOption>(TSource source, string title, Func<TSource, IReadOnlyList<TOption>?> options,
-        string property, Func<TSource, TOption?> read, Action<TSource, TOption> write)
+        string property, Func<TSource, TOption?> read, Action<TSource, TOption> write, string? itemsProperty = null)
         where TSource : INotifyPropertyChanged where TOption : NotificationOptionBase
-        => Bind.ChoiceRow(source, title, options, option => option.DisplayText, property, read, write);
+        => Bind.ChoiceRow(source, title, options, option => option.DisplayText, property, read, write, itemsProperty: itemsProperty);
 
     /// <summary>One of the seven quiet-hours day toggles: a round button in the accent when selected.</summary>
     private UIButton DayToggle(QuietHoursDayViewModel day)

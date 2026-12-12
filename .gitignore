@@ -417,6 +417,8 @@ docs/design-prototypes/*
 /docs/blog
 /docs/*
 !/docs/advanced-search-decisions.md
+!/docs/wino-ai-implementation-plan.md
+!/docs/wino-ai-suggestion-ux.md
 # Track only the platform guides below; other local documents under docs stay ignored.
 !/docs/harness/
 /docs/harness/*
@@ -437,6 +439,7 @@ docs/design-prototypes/*
 !/docs/android-port-investigation.md
 !/docs/macos-shared-logic-roadmap.md
 !/docs/push-relay-design.md
+!/docs/business-architecture.md
 !/docs/push-relay/
 !/docs/calendar-rail-navigation.md
 !/docs/feature-map.md

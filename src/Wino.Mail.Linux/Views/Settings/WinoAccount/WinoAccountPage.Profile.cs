@@ -25,8 +25,11 @@ internal sealed partial class WinoAccountPage
         var refresh = Settings.Button(ViewModel.RefreshPurchasesText, ViewModel.RefreshPurchasesCommand);
         refresh.AddCssClass("flat");
         WinoA11y.Rename(refresh, ViewModel.RefreshPurchasesText);
+        Settings.Visible(refresh, ViewModel, nameof(ViewModel.ShowsPurchaseOffers), static s => s.ShowsPurchaseOffers);
         addOns.HeaderSuffix = refresh;
+        Settings.Bind(ViewModel, nameof(ViewModel.PlanText), static s => s.PlanText, text => addOns.Description = text);
         foreach (var row in AddOnRows()) addOns.Add(row);
+        addOns.Add(UnusedPersonalPackRow());
         yield return addOns;
 
         var management = SignedIn(Page.AddGroup(Translator.WinoAccount_Management_ManagementSectionHeader));
@@ -133,7 +136,13 @@ internal sealed partial class WinoAccountPage
         var actions = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
         var actionBusy = Settings.Visible(Adw.Spinner.New(), vm, nameof(vm.IsBusy), static s => s.IsBusy);
         actions.Append(actionBusy);
-        actions.Append(Named(Settings.Button(Translator.WinoAccount_ChangePassword_Title, vm.ChangePasswordCommand), Translator.WinoAccount_ChangePassword_Title));
+        var changePassword = Named(Settings.Button(Translator.WinoAccount_ChangePassword_Title, vm.ChangePasswordCommand), Translator.WinoAccount_ChangePassword_Title);
+        Settings.Visible(changePassword, vm, nameof(vm.ShowsChangePassword), static s => s.ShowsChangePassword);
+        actions.Append(changePassword);
+        var workEmail = Named(Settings.Button(Translator.WinoAccount_SignInWithWorkEmail, vm.SignInWithWorkEmailCommand), Translator.WinoAccount_SignInWithWorkEmail);
+        Settings.Visible(workEmail, vm, nameof(vm.ShowsWorkEmailSwitch), static s => s.ShowsWorkEmailSwitch);
+        Settings.Visible(workEmail, vm, nameof(vm.IsSignedIn), static s => s.ShowsWorkEmailSwitch);
+        actions.Append(workEmail);
         actions.Append(Named(Settings.Button(Translator.WinoAccount_Management_SignOutTitle, vm.SignOutCommand), Translator.WinoAccount_Management_SignOutTitle));
         actions.SetMarginTop(8);
 

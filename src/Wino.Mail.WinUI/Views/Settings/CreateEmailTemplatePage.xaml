@@ -59,6 +59,12 @@
         </controls:SettingsCard>
 
         <StackPanel Grid.Row="3" Spacing="8">
+            <InfoBar
+                AutomationProperties.AutomationId="CreateEmailTemplateOrganizationInfoBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsOrganizationTemplate, Mode=OneWay}"
+                Message="{x:Bind ViewModel.OrganizationTemplateText, Mode=OneWay}"
+                Severity="Informational" />
             <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.SettingsEmailTemplates_ContentTitle}" />
             <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind domain:Translator.SettingsEmailTemplates_ContentDescription}" />
             <winuiControls:EditorTabbedCommandBarControl CommandTarget="{x:Bind TemplateEditor.Session}" />
@@ -84,12 +90,14 @@
                 AutomationProperties.AutomationId="CreateEmailTemplatePageButton"
                 Click="DeleteClicked"
                 Content="{x:Bind domain:Translator.Buttons_Delete}"
+                IsEnabled="{x:Bind ViewModel.CanEditTemplate, Mode=OneWay}"
                 Style="{StaticResource AccentButtonStyle}"
                 Visibility="{x:Bind ViewModel.IsExistingTemplate, Mode=OneWay}" />
             <Button
                 AutomationProperties.AutomationId="CreateEmailTemplatePageButton2"
                 Click="SaveClicked"
                 Content="{x:Bind domain:Translator.Buttons_Save}"
+                IsEnabled="{x:Bind ViewModel.CanEditTemplate, Mode=OneWay}"
                 Style="{StaticResource AccentButtonStyle}" />
         </StackPanel>
     </Grid>

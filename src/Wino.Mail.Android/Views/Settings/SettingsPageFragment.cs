@@ -5,6 +5,7 @@ using Android.Graphics;
 using Android.Views;
 using Android.Widget;
 using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Settings;
@@ -304,7 +305,7 @@ public abstract class SettingsPageFragment<TViewModel> : WinoFragment<TViewModel
     /// <summary>Pushes another Settings page through the shared router (Windows breadcrumb navigation).</summary>
     protected static void Navigate(WinoPage page, object? parameter = null)
     {
-        var title = SettingsCatalog.Title(page);
+        var title = MainApplication.Services?.GetService<ISettingsCatalog>()?.Title(page) ?? SettingsCatalog.Title(page);
         WeakReferenceMessenger.Default.Send(parameter is null ? new BreadcrumbNavigationRequested(title, page) : new BreadcrumbNavigationRequested(title, page, parameter));
     }
 }

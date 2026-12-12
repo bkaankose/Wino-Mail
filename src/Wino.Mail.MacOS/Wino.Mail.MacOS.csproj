@@ -79,6 +79,9 @@
     <ProjectReference Include="../Wino.Mail.Search/Wino.Mail.Search.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Serilog.Extensions.Logging" />
+    <!-- Wino.AI uses the managed ONNX Runtime API; the native library ships on Apple silicon only, where the local
+         models and Magika run (IPlatformCapabilities.LocalAi). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Condition="'$(RuntimeIdentifier)' != 'osx-x64' And '$(WinoTargetRuntimeIdentifier)' != 'osx-x64'" />
   </ItemGroup>
   <!-- The Framework7 WinoIcons fonts (icons/README.md), bundled under the WinoIcons file names and registered
        at startup (WinoIcons.Register). -->
@@ -116,7 +119,8 @@
     </ItemGroup>
     <Exec Command="if /usr/bin/codesign -dv &quot;%(_WinoSparkleHelper.FullPath)&quot; 2&gt;&amp;1 | /usr/bin/grep -q 'Signature=adhoc'; then /usr/bin/codesign $(_WinoSparkleSignOptions) &quot;%(_WinoSparkleHelper.FullPath)&quot;; fi" />
   </Target>
-  <!-- The shared model loader resolves assets beside its assembly in MonoBundle. -->
+  <!-- Wino.AI's bundled models (Models/Magika and the all-language NLU model in Models/Nlu) and What's New (Assets/) are
+       resolved beside the assemblies in MonoBundle. -->
   <Target Name="WinoBundleModelAssets" BeforeTargets="_ComputePublishLocation">
     <ItemGroup>
       <ResolvedFileToPublish Update="@(ResolvedFileToPublish)"

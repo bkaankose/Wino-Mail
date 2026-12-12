@@ -322,7 +322,15 @@ public sealed partial class AccountSetupPageViewController
         SubmitOnReturn(sendAsField);
         When(sendAs, s => s.IsSendAsVisible);
 
-        return AccountSetupUi.Column(14, issuerGroup, browserRow, BuildPasswordPanel(), exchange, sendAs,
+        // The organization set this domain's mail servers: only the password is left to enter.
+        var preset = new WinoInfoBar(WinoInfoBarSeverity.Informational) { IsClosable = false, Hidden = true, AccessibilityIdentifier = "AccountSetupOrganizationPresetInfoBar" };
+        _appliers.Add(() =>
+        {
+            if (preset.Message != ViewModel.OrganizationPresetText) preset.Message = ViewModel.OrganizationPresetText;
+            var hidden = !ViewModel.IsOrganizationPresetSignIn;
+            if (preset.Hidden != hidden) preset.Hidden = hidden;
+        });
+        return AccountSetupUi.Column(14, preset, issuerGroup, browserRow, BuildPasswordPanel(), exchange, sendAs,
             BuildConnectionStatus(), BuildFailureBar(offersAnotherOption: true));
     }
 

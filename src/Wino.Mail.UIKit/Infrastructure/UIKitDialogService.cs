@@ -111,6 +111,17 @@ public sealed partial class UIKitDialogService(IDispatcher dispatcher, IUIKitShe
             new List<string> { Translator.OpenLinkDialog_OpenLink }, Translator.Buttons_Cancel) == 0;
 
     /// <summary>
+    /// The organization's link check found something (the text names another site, a look-alike or an unusual
+    /// address): the warning leads the message and Open link reads as the risky choice.
+    /// </summary>
+    public async Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, System.Uri originalUri, System.Uri cleanedUri, int removedParameterCount, string? browserName, string? warning)
+    {
+        if (string.IsNullOrWhiteSpace(warning)) return await ShowOpenLinkConfirmationAsync(linkText, originalUri, cleanedUri, removedParameterCount, browserName);
+        var message = warning + "\n\n" + Wino.Core.Domain.Models.Reader.OpenLinkConfirmationText.GetMessage(linkText, cleanedUri, removedParameterCount, browserName);
+        return await AlertAsync(Translator.OpenLinkDialog_Title, message, new List<string> { Translator.OpenLinkDialog_OpenLink }, Translator.Buttons_Cancel, destructiveIndex: 0) == 0;
+    }
+
+    /// <summary>
     /// Same contract as Windows: a key already marked "don't ask again" answers false without showing. iOS alerts have
     /// no suppression checkbox, so a "Don't ask again" button records the choice and answers false.
     /// </summary>

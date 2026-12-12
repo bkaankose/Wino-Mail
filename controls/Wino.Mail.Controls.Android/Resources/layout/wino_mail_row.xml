@@ -80,6 +80,13 @@
             android:singleLine="true"
             android:textSize="14sp"
             android:visibility="gone" />
+        <!-- The organization flagged the sender (Wino Team and Wino Business). -->
+        <com.winomail.presentation.WinoIconView
+            android:id="@+id/wino_row_sender_warning"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:visibility="gone" />
         <TextView
             android:id="@+id/wino_row_sender"
             android:layout_width="0dp"

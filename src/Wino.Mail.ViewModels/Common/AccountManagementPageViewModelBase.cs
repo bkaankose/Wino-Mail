@@ -122,47 +122,6 @@ public abstract partial class AccountManagementPageViewModelBase : CoreBaseViewM
                                                          navigationContext));
     }
 
-    protected async Task PurchaseUnlimitedAccountWithWinoAccountAsync()
-    {
-        WinoAccount account;
-        try
-        {
-            account = await WinoAccountProfileService.GetAuthenticatedAccountAsync().ConfigureAwait(false);
-        }
-        catch (WinoAccountApiException ex)
-        {
-            DialogService.InfoBarMessage(
-                Translator.GeneralTitle_Error,
-                WinoAccountApiErrorTranslator.Translate(ex.ErrorCode),
-                InfoBarMessageType.Error);
-            return;
-        }
-
-        if (account == null)
-        {
-            DialogService.InfoBarMessage(
-                Translator.GeneralTitle_Warning,
-                Translator.WinoAccount_Management_CheckoutSignInRequired,
-                InfoBarMessageType.Warning);
-            await ExecuteUIThread(() => NavigationService.Navigate(WinoPage.WinoAccountManagementPage));
-            return;
-        }
-
-        if (!await BillingService.OpenCheckoutAsync(WinoAddOnProductType.UNLIMITED_ACCOUNTS).ConfigureAwait(false))
-        {
-            DialogService.InfoBarMessage(
-                Translator.GeneralTitle_Error,
-                Translator.WinoAccount_Management_PurchaseStartFailed,
-                InfoBarMessageType.Error);
-            return;
-        }
-
-        DialogService.InfoBarMessage(
-            Translator.GeneralTitle_Info,
-            Translator.WinoAccount_Management_CheckoutOpened,
-            InfoBarMessageType.Information);
-    }
-
     public async Task ManageStorePurchasesAsync()
     {
         var hasUnlimitedAccountProduct = await BillingService.HasUnlimitedAccountsAsync().ConfigureAwait(false);

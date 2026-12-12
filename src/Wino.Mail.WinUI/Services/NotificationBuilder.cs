@@ -70,6 +70,7 @@ public class NotificationBuilder : INotificationBuilder
     private readonly IApplicationConfiguration _applicationConfiguration;
     private readonly IAppLockService _appLockService;
     private readonly CalendarReminderToastPlan _calendarReminderToastPlan;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
 
     public NotificationBuilder(IAccountService accountService,
                                IFolderService folderService,
@@ -82,8 +83,10 @@ public class NotificationBuilder : INotificationBuilder
                                INotificationPolicyService notificationPolicyService,
                                IApplicationConfiguration applicationConfiguration,
                                IAppLockService appLockService,
-                               CalendarReminderToastPlan calendarReminderToastPlan)
+                               CalendarReminderToastPlan calendarReminderToastPlan,
+                               IOrganizationPolicyProvider? organizationPolicy = null)
     {
+        _organizationPolicy = organizationPolicy;
         _calendarReminderToastPlan = calendarReminderToastPlan;
         _accountService = accountService;
         _folderService = folderService;
@@ -732,6 +735,11 @@ public class NotificationBuilder : INotificationBuilder
             AddMailNotificationText(builder, mailItem, settings.Content);
         }
 
+        var flaggedSenderLine = NotificationContentRules.FlaggedSenderLine(mailItem, settings.Content, hidesContent, _organizationPolicy?.Current);
+        var isFlaggedSender = flaggedSenderLine is not null;
+        if (flaggedSenderLine is not null)
+            builder.SetAttributionText(flaggedSenderLine);
+
         // The mail's id stays on a hidden toast too, so reading the mail removes it and Open navigates to it.
         builder.AddArgument(Constants.ToastMailUniqueIdKey, mailItem.UniqueId.ToString());
         builder.AddArgument(Constants.ToastActionKey, MailOperation.Navigate.ToString());
@@ -743,7 +751,7 @@ public class NotificationBuilder : INotificationBuilder
         MailOperation[] actions = _appLockService.AreNotificationsReadOnly ? [] : [firstAction, secondAction];
         foreach (var action in actions)
         {
-            if (hidesContent && IsReplyAction(action))
+            if ((hidesContent || isFlaggedSender) && IsReplyAction(action))
                 continue;
 
             builder.AddButton(CreateMailNotificationActionButton(action, mailItem.UniqueId));

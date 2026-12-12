@@ -4,6 +4,7 @@ using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Controls.AppKit.Calendar;
+using Wino.Mail.MacOS.Views.Suggestions;
 using Wino.Presentation.AppKit;
 using Wino.Presentation.Bindings;
 using Wino.Mail.ViewModels.Calendar;
@@ -30,6 +31,7 @@ internal sealed class QuickEventPopover : NSPopover
     private readonly NSTextField _calendarName;
     private readonly NSTextField _accountName;
     private readonly NSStackView _readOnlyNote;
+    private readonly SuggestionPillBar _pills;
     private bool _closedByUs;
 
     public QuickEventPopover(CalendarPageViewModel viewModel, IDispatcher dispatcher, Action<Exception> error)
@@ -46,12 +48,16 @@ internal sealed class QuickEventPopover : NSPopover
         WinoLayout.Size(_header, -1, 36);
 
         _name = new NSTextField { PlaceholderString = Translator.QuickEventDialog_EventName, Font = NSFont.SystemFontOfSize(16), TranslatesAutoresizingMaskIntoConstraints = false };
+        MakeSingleLine(_name);
         _name.Changed += (_, _) => _viewModel.EventName = _name.StringValue;
         _allDay = WinoCheckbox.Create(Translator.QuickEventDialog_IsAllDay, () => { });
         _allDay.Activated += (_, _) => _viewModel.IsAllDay = _allDay.State == NSCellStateValue.On;
         _allDay.TranslatesAutoresizingMaskIntoConstraints = false;
         var nameRow = WinoLayout.HStack(12, _name, _allDay);
         _name.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
+        _allDay.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Horizontal);
+        _allDay.SetContentCompressionResistancePriority(760, NSLayoutConstraintOrientation.Horizontal);
+        _pills = new SuggestionPillBar { Source = _viewModel.QuickEventPills };
 
         _start = new NSPopUpButton { TranslatesAutoresizingMaskIntoConstraints = false };
         _end = new NSPopUpButton { TranslatesAutoresizingMaskIntoConstraints = false };
@@ -60,9 +66,13 @@ internal sealed class QuickEventPopover : NSPopover
         _end.Activated += (_, _) => _viewModel.SelectedEndTimeString = _end.SelectedItem?.Title ?? string.Empty;
         var dash = WinoStyle.Label("–", WinoStyle.Body, WinoStyle.SecondaryText);
         var timeRow = WinoLayout.HStack(8, _start, dash, _end);
+        _start.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
+        _end.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
+        _end.WidthAnchor.ConstraintEqualTo(_start.WidthAnchor).Active = true;
         _range = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
 
         _location = new NSTextField { PlaceholderString = Translator.QuickEventDialog_Location, TranslatesAutoresizingMaskIntoConstraints = false };
+        MakeSingleLine(_location);
         _location.Changed += (_, _) => _viewModel.Location = _location.StringValue;
         var locationRow = WinoLayout.HStack(8, new WinoIconView(Wino.Core.Domain.Enums.WinoIconGlyph.Location, 16, WinoStyle.SecondaryText), _location);
 
@@ -81,10 +91,11 @@ internal sealed class QuickEventPopover : NSPopover
         _readOnlyNote.Alignment = NSLayoutAttribute.Top;
         _readOnlyNote.Hidden = true;
 
-        var form = WinoLayout.VStack(12, _readOnlyNote, nameRow, timeRow, _range, locationRow, buttons);
+        var form = WinoLayout.VStack(12, _readOnlyNote, _pills, nameRow, timeRow, _range, locationRow, buttons);
         form.DetachesHiddenViews = true;
         form.EdgeInsets = new NSEdgeInsets(12, 12, 12, 12);
-        foreach (var view in new NSView[] { _readOnlyNote, nameRow, timeRow, locationRow, buttons })
+        form.SetCustomSpacing(8, _pills);
+        foreach (var view in new NSView[] { _readOnlyNote, _pills, nameRow, timeRow, locationRow, buttons })
             view.WidthAnchor.ConstraintEqualTo(form.WidthAnchor, 1, -24).Active = true;
         _location.WidthAnchor.ConstraintGreaterThanOrEqualTo(200).Active = true;
 
@@ -107,9 +118,19 @@ internal sealed class QuickEventPopover : NSPopover
         Delegate = new CloseDelegate(this);
     }
 
+    // A plain NSTextField wraps, so a long name broke onto a second line that the one-line box clipped.
+    private static void MakeSingleLine(NSTextField field)
+    {
+        field.UsesSingleLineMode = true;
+        field.Cell.Wraps = false;
+        field.Cell.Scrollable = true;
+        field.LineBreakMode = NSLineBreakMode.Clipping;
+    }
+
     private void HandleClosed()
     {
         if (!_closedByUs) _viewModel.SelectedQuickEventDate = null;
+        _pills.Source = null;
         _bindings.Dispose();
         Closed?.Invoke(this, EventArgs.Empty);
     }
@@ -147,6 +168,22 @@ internal sealed class QuickEventPopover : NSPopover
         if (Shown) Close();
     }
 
+#if DEBUG
+    internal string DebugType(string text)
+    {
+        _name.StringValue = text;
+        _viewModel.EventName = text;
+        return "ok";
+    }
+
+    internal string DebugPills(string[] args) => _pills.DebugPills(args);
+
+    internal string DebugState() =>
+        $"name={_name.StringValue} start={_start.TitleOfSelectedItem} end={_end.TitleOfSelectedItem} allDay={_allDay.State} location={_location.StringValue} range={_range.StringValue} " +
+        $"vm={_viewModel.SelectedQuickEventDate:g} {_viewModel.SelectedStartTimeString}-{_viewModel.SelectedEndTimeString} loc={_viewModel.Location} " +
+        $"startW={_start.Frame.Width} endW={_end.Frame.Width}";
+
+#endif
     public void Present(CGRect anchor, NSView positioningView, NSRectEdge edge)
     {
         Show(anchor, positioningView, edge);

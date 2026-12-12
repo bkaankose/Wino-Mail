@@ -29,6 +29,7 @@ namespace Wino.Mail.ViewModels;
 /// </summary>
 public partial class AccountSetupPageViewModel : CoreBaseViewModel
 {
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
     private readonly IAccountService _accountService;
     private readonly IAccountRouteResolver _routeResolver;
     private readonly IAccountSetupRunner _setupRunner;
@@ -117,8 +118,10 @@ public partial class AccountSetupPageViewModel : CoreBaseViewModel
         IExternalLauncher? externalLauncher = null,
         IExchangeInteractiveSignInService? exchangeSignInService = null,
         IExchangeConnectionTester? exchangeConnectionTester = null,
-        IMailServerTestService? mailServerTestService = null) : base(messenger)
+        IMailServerTestService? mailServerTestService = null,
+        IOrganizationPolicyProvider? organizationPolicy = null) : base(messenger)
     {
+        _organizationPolicy = organizationPolicy;
         _accountService = accountService;
         _routeResolver = routeResolver;
         _setupRunner = setupRunner;
@@ -231,10 +234,16 @@ public partial class AccountSetupPageViewModel : CoreBaseViewModel
         if (await IsAddressTakenAsync(address))
             return;
 
+        if (BlockedByOrganizationMessage(address) is { } blockedMessage)
+        {
+            IdentityError = blockedMessage;
+            return;
+        }
+
         EmailAddress = address;
         SaveIdentityDraft();
 
-        await ResolveAsync(address, GetImportedProviderChoice(address));
+        await ResolveAsync(address, GetImportedProviderChoice(address) ?? GetOrganizationProviderChoice(address));
     }
 
     private bool CanChangeAddress() => IsChangeAddressVisible;
@@ -331,6 +340,20 @@ public partial class AccountSetupPageViewModel : CoreBaseViewModel
             Log.Warning(ex, "Checking the account name during setup failed.");
             return false;
         }
+    }
+
+    /// <summary>The message to show when the user's organization doesn't allow <paramref name="address"/>; null when it is allowed.</summary>
+    private string? BlockedByOrganizationMessage(string? address)
+    {
+        var organization = _organizationPolicy?.Current;
+        if (organization is null || organization.IsAccountAddressAllowed(address))
+            return null;
+
+        var domains = string.Join(", ", organization.AllowedAccountDomains);
+        var contact = organization.SupportContactText;
+        return contact.Length > 0
+            ? string.Format(Translator.Business_AccountDomain_BlockedDetail, organization.OrganizationName, domains, contact)
+            : string.Format(Translator.Business_AccountDomain_BlockedDetailNoContact, organization.OrganizationName, domains);
     }
 
     private async Task<bool> IsAddressTakenAsync(string address)

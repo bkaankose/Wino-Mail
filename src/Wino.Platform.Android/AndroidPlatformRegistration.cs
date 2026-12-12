@@ -159,6 +159,9 @@ public static class AndroidPlatformRegistration
             BadgeLaunchNavigation: false, AddressFirstAccountSetup: true,
             // The Snooze until, Remind me if no reply and Block sender dialogs exist (AndroidDialogService.Triage).
             MailTriage: true, MailFollowUp: true, SharedMailboxSettings: true,
+            // Wino Team and Wino Business: the Business page, the organization state and its policies. Android has no
+            // app lock, so the device report says Unsupported and the App lock step and page stay hidden.
+            OrganizationSettings: true,
             // Settings › Mail › Virtual folders, the editor and the icon and colors dialog (AndroidDialogService.Forms).
             VirtualFolders: true));
         return services;

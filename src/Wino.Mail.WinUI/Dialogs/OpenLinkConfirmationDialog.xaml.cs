@@ -10,9 +10,20 @@ namespace Wino.Mail.WinUI.Dialogs;
 /// </summary>
 public sealed partial class OpenLinkConfirmationDialog : ContentDialog
 {
-    public OpenLinkConfirmationDialog(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName)
+    /// <param name="warning">Why the organization's safety tips distrust this link; null for none.</param>
+    public OpenLinkConfirmationDialog(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName, string? warning = null)
     {
         InitializeComponent();
+
+        if (!string.IsNullOrWhiteSpace(warning))
+        {
+            WarningBar.Message = warning;
+            WarningBar.IsOpen = true;
+        }
+        else
+        {
+            WarningBar.Visibility = Visibility.Collapsed;
+        }
 
         IntroText.Text = OpenLinkConfirmationText.GetIntro(linkText);
 

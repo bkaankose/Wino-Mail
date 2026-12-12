@@ -34,7 +34,7 @@ namespace Wino.Mail.UIKit.Views.Mail;
 /// and the attachment strip with Save all; the loading skeleton covers the content while the message downloads. Print
 /// and PDF go through <see cref="UIKitEngineMailPrintPresenter"/>. The controller is reused across selections
 /// (<see cref="RenavigateAsync"/>). Recipients and the contact card live in the .Recipients partial, the intelligence
-/// header in .Intelligence, the calendar invitation card in .Invitation, the read-receipt card in .ReadReceipt, the privacy button and bars in .Privacy, debug commands in .Debug.
+/// header in .Intelligence, the calendar invitation card in .Invitation, the read-receipt card in .ReadReceipt, the privacy button and bars in .Privacy, the organization's sender warnings in .Organization, debug commands in .Debug.
 /// </summary>
 public sealed partial class MailRenderingPageViewController(MailRenderingPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IServiceProvider services)
     : WinoViewController<MailRenderingPageViewModel>(viewModel, dispatcher, logger), IMailReaderCommands
@@ -179,6 +179,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
 
         _chips.Hidden = true;
 
+        var organizationBars = BuildOrganizationBars();
         var privacyBars = BuildPrivacyBars();
         var scheduledSendBar = BuildScheduledSendBar();
 
@@ -204,7 +205,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         ]);
         _unsubscribeRow = unsubscribeRow;
 
-        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, _chips, senderRow, detailsCard, unsubscribeRow, scheduledSendBar, _actionCardsHost, _intelligenceHost, privacyBars, readReceiptCard, invitationCard), 12, Gutter, IsPhone ? 0 : 10, Gutter);
+        var header = WinoLayout.Insets(WinoLayout.VStack(12, _subject, _chips, senderRow, detailsCard, unsubscribeRow, scheduledSendBar, _actionCardsHost, _intelligenceHost, organizationBars, privacyBars, readReceiptCard, invitationCard), 12, Gutter, IsPhone ? 0 : 10, Gutter);
         header.Alignment = UIStackViewAlignment.Fill;
         // The chip row hugs its chips from the leading edge.
         _chips.Alignment = UIStackViewAlignment.Center;
@@ -349,6 +350,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             UpdateAttachments();
         });
         BindPrivacy();
+        BindOrganization();
         BindScheduledSend();
         ObserveCollection(ViewModel.ToItems);
         ObserveCollection(ViewModel.CcItems);

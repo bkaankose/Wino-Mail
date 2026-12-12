@@ -61,6 +61,7 @@ internal static class Composition
         services.AddSingleton<IApplicationLifecycleHook>(container => new ActivationLifecycleHook(container));
         services.AddSingleton<IApplicationLifecycleHook>(container => new QuickActionsLifecycleHook(container));
         services.AddSingleton<IApplicationLifecycleHook, BackgroundRefreshLifecycleHook>();
+        services.AddSingleton<IApplicationLifecycleHook>(container => new OrganizationLifecycleHook(container, dispatcher));
 #if WINO_APPSTORE
         services.AddSingleton<IApplicationLifecycleHook>(container => new AppStoreLifecycleHook(container));
 #endif

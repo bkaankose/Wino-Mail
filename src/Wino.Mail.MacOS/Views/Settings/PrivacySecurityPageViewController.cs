@@ -26,40 +26,50 @@ public sealed class PrivacySecurityPageViewController(PrivacySecurityPageViewMod
 
         var junkInfo = InfoBar(WinoInfoBarSeverity.Informational, null, Translator.PrivacySecurity_JunkInfo);
         junkInfo.IsClosable = false;
-        AddGroup(Translator.PrivacySecurity_RemoteContentHeader, BuildModePicker(), junkInfo);
+        // An organization's policies lock these settings; the bar names who manages them (Windows managed InfoBars).
+        Add(ManagedBar(nameof(vm.IsRemoteContentManaged), static s => s.IsRemoteContentManaged, nameof(vm.RemoteContentManagedText), static s => s.RemoteContentManagedText));
+        AddGroup(Translator.PrivacySecurity_RemoteContentHeader, Bind.Enabled(BuildModePicker(), vm, nameof(vm.CanChangeRemoteContent), static s => s.CanChangeRemoteContent), junkInfo);
 
         var rulesSummary = Row(
             Bind.Label(vm, nameof(vm.RuleCountText), s => s.RuleCountText, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText),
             Bind.Button(Translator.PrivacySecurity_SenderRules_Manage, vm.OpenSenderRulesCommand));
         AddGroup(Translator.PrivacySecurity_ExceptionsHeader,
             Expander(Translator.PrivacySecurity_SenderRules_Title, Translator.PrivacySecurity_SenderRules_Description, WinoIconGlyph.People, rulesSummary,
-                Card(Translator.PrivacySecurity_Contacts_Title, Translator.PrivacySecurity_Contacts_Description, WinoIconGlyph.None,
-                    Bind.Switch(p, nameof(p.LoadRemoteContentFromContacts), s => s.LoadRemoteContentFromContacts, (s, v) => s.LoadRemoteContentFromContacts = v, Translator.PrivacySecurity_Contacts_Title)),
-                Card(Translator.PrivacySecurity_Recipients_Title, Translator.PrivacySecurity_Recipients_Description, WinoIconGlyph.None,
-                    Bind.Switch(p, nameof(p.LoadRemoteContentFromRecipients), s => s.LoadRemoteContentFromRecipients, (s, v) => s.LoadRemoteContentFromRecipients = v, Translator.PrivacySecurity_Recipients_Title))),
+                Bind.Enabled(Card(Translator.PrivacySecurity_Contacts_Title, Translator.PrivacySecurity_Contacts_Description, WinoIconGlyph.None,
+                    Bind.Switch(p, nameof(p.LoadRemoteContentFromContacts), s => s.LoadRemoteContentFromContacts, (s, v) => s.LoadRemoteContentFromContacts = v, Translator.PrivacySecurity_Contacts_Title)), vm, nameof(vm.CanChangeRemoteContent), static s => s.CanChangeRemoteContent),
+                Bind.Enabled(Card(Translator.PrivacySecurity_Recipients_Title, Translator.PrivacySecurity_Recipients_Description, WinoIconGlyph.None,
+                    Bind.Switch(p, nameof(p.LoadRemoteContentFromRecipients), s => s.LoadRemoteContentFromRecipients, (s, v) => s.LoadRemoteContentFromRecipients = v, Translator.PrivacySecurity_Recipients_Title)), vm, nameof(vm.CanChangeRemoteContent), static s => s.CanChangeRemoteContent)),
             Card(Translator.PrivacySecurity_Junk_Title, Translator.PrivacySecurity_Junk_Description, WinoIconGlyph.SpecialFolderJunk,
                 Caption(Translator.PrivacySecurity_Junk_AlwaysBlocked)));
 
+        Add(ManagedBar(nameof(vm.IsSecurityBaselineManaged), static s => s.IsSecurityBaselineManaged, nameof(vm.SecurityBaselineManagedText), static s => s.SecurityBaselineManagedText));
         AddGroup(Translator.PrivacySecurity_LinksHeader,
-            Card(Translator.PrivacySecurity_StripLinks_Title, Translator.PrivacySecurity_StripLinks_Description, WinoIconGlyph.LinkDismiss,
+            Bind.Enabled(Card(Translator.PrivacySecurity_StripLinks_Title, Translator.PrivacySecurity_StripLinks_Description, WinoIconGlyph.LinkDismiss,
                 Bind.Switch(p, nameof(p.StripLinkTrackingParameters), s => s.StripLinkTrackingParameters, (s, v) => s.StripLinkTrackingParameters = v, Translator.PrivacySecurity_StripLinks_Title)),
-            Card(Translator.PrivacySecurity_ConfirmLinks_Title, Translator.PrivacySecurity_ConfirmLinks_Description, WinoIconGlyph.Link,
-                Bind.Switch(p, nameof(p.ConfirmBeforeOpeningLinks), s => s.ConfirmBeforeOpeningLinks, (s, v) => s.ConfirmBeforeOpeningLinks = v, Translator.PrivacySecurity_ConfirmLinks_Title)));
+                vm, nameof(vm.CanChangeStripLinks), static s => s.CanChangeStripLinks),
+            Bind.Enabled(Card(Translator.PrivacySecurity_ConfirmLinks_Title, Translator.PrivacySecurity_ConfirmLinks_Description, WinoIconGlyph.Link,
+                Bind.Switch(p, nameof(p.ConfirmBeforeOpeningLinks), s => s.ConfirmBeforeOpeningLinks, (s, v) => s.ConfirmBeforeOpeningLinks = v, Translator.PrivacySecurity_ConfirmLinks_Title)),
+                vm, nameof(vm.CanChangeConfirmLinks), static s => s.CanChangeConfirmLinks));
 
         AddGroup(Translator.PrivacySecurity_SendersHeader,
-            Card(Translator.PrivacySecurity_ShowSenderAddress_Title, Translator.PrivacySecurity_ShowSenderAddress_Description, WinoIconGlyph.Person,
+            Bind.Enabled(Card(Translator.PrivacySecurity_ShowSenderAddress_Title, Translator.PrivacySecurity_ShowSenderAddress_Description, WinoIconGlyph.Person,
                 Bind.Switch(p, nameof(p.AlwaysShowSenderAddress), s => s.AlwaysShowSenderAddress, (s, v) => s.AlwaysShowSenderAddress = v, Translator.PrivacySecurity_ShowSenderAddress_Title)),
-            Card(Translator.PrivacySecurity_ReadReceipts_Title, Translator.PrivacySecurity_ReadReceipts_Description, WinoIconGlyph.MailCheckmark,
+                vm, nameof(vm.CanChangeSenderAddress), static s => s.CanChangeSenderAddress),
+            Bind.Enabled(Card(Translator.PrivacySecurity_ReadReceipts_Title, Translator.PrivacySecurity_ReadReceipts_Description, WinoIconGlyph.MailCheckmark,
                 Bind.PopUp(vm, vm.ReadReceiptOptions, nameof(vm.SelectedReadReceiptIndex),
-                    s => s.SelectedReadReceiptIndex, (s, v) => s.SelectedReadReceiptIndex = v, width: 180)));
+                    s => s.SelectedReadReceiptIndex, (s, v) => s.SelectedReadReceiptIndex = v, width: 180)),
+                vm, nameof(vm.CanChangeReadReceipts), static s => s.CanChangeReadReceipts),
+            ManagedBar(nameof(vm.IsReadReceiptManaged), static s => s.IsReadReceiptManaged, nameof(vm.ReadReceiptManagedText), static s => s.ReadReceiptManagedText));
 
         AddGroup(Translator.PrivacySecurity_AttachmentsHeader,
             vm.IsAttachmentSecurityCheckAvailable
-                ? Card(Translator.PrivacySecurity_PlatformSecurity_Title, Translator.PrivacySecurity_PlatformSecurity_Description, WinoIconGlyph.Shield,
-                    Bind.Switch(p, nameof(p.CheckAttachmentsWithPlatformSecurity), s => s.CheckAttachmentsWithPlatformSecurity, (s, v) => s.CheckAttachmentsWithPlatformSecurity = v, Translator.PrivacySecurity_PlatformSecurity_Title))
+                ? Bind.Enabled(Card(Translator.PrivacySecurity_PlatformSecurity_Title, Translator.PrivacySecurity_PlatformSecurity_Description, WinoIconGlyph.Shield,
+                    Bind.Switch(p, nameof(p.CheckAttachmentsWithPlatformSecurity), s => s.CheckAttachmentsWithPlatformSecurity, (s, v) => s.CheckAttachmentsWithPlatformSecurity = v, Translator.PrivacySecurity_PlatformSecurity_Title)),
+                    vm, nameof(vm.CanChangeAttachmentSafety), static s => s.CanChangeAttachmentSafety)
                 : null,
-            Card(Translator.PrivacySecurity_ExecutableWarning_Title, Translator.PrivacySecurity_ExecutableWarning_Description, WinoIconGlyph.Attachment,
-                Bind.Switch(p, nameof(p.WarnBeforeOpeningExecutableAttachments), s => s.WarnBeforeOpeningExecutableAttachments, (s, v) => s.WarnBeforeOpeningExecutableAttachments = v, Translator.PrivacySecurity_ExecutableWarning_Title)));
+            Bind.Enabled(Card(Translator.PrivacySecurity_ExecutableWarning_Title, Translator.PrivacySecurity_ExecutableWarning_Description, WinoIconGlyph.Attachment,
+                Bind.Switch(p, nameof(p.WarnBeforeOpeningExecutableAttachments), s => s.WarnBeforeOpeningExecutableAttachments, (s, v) => s.WarnBeforeOpeningExecutableAttachments = v, Translator.PrivacySecurity_ExecutableWarning_Title)),
+                vm, nameof(vm.CanChangeAttachmentSafety), static s => s.CanChangeAttachmentSafety));
 
         AddGroup(Translator.PrivacySecurity_SharingHeader,
             Bind.Enabled(Card(Translator.PrivacySecurity_Gravatar_Title, Translator.PrivacySecurity_Gravatar_Description, WinoIconGlyph.PersonSquare,
@@ -86,6 +96,15 @@ public sealed class PrivacySecurityPageViewController(PrivacySecurityPageViewMod
             vm.IsIntelligenceLinkAvailable
                 ? CommandCard(Translator.PrivacySecurity_RelatedIntelligence_Title, Translator.PrivacySecurity_RelatedIntelligence_Description, WinoIconGlyph.Sparkle, vm.OpenWinoIntelligencePrivacyCommand)
                 : null);
+    }
+
+    /// <summary>An informational bar, shown while the organization manages the settings below it.</summary>
+    private WinoInfoBar ManagedBar(string isManaged, Func<PrivacySecurityPageViewModel, bool> readManaged, string text, Func<PrivacySecurityPageViewModel, string> readText)
+    {
+        var bar = InfoBar(WinoInfoBarSeverity.Informational, null, string.Empty);
+        bar.IsClosable = false;
+        Bind.Bind(ViewModel, text, readText, value => bar.Message = value);
+        return Bind.Visible(bar, ViewModel, isManaged, readManaged);
     }
 
     /// <summary>The summary card: the shield, the current protection and three status chips.</summary>

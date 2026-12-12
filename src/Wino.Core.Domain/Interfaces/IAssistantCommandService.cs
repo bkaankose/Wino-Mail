@@ -41,4 +41,5 @@ public interface IAssistantCommandSession : IAsyncDisposable
     void SendText(string text);
 }
 
-public sealed record AssistantCommandStartResult(IAssistantCommandSession? Session, string? ErrorCode);
+/// <param name="ErrorReason">Why an organization limit refused the request (<c>allowance_used</c>), when the service said.</param>
+public sealed record AssistantCommandStartResult(IAssistantCommandSession? Session, string? ErrorCode, string? ErrorReason = null);

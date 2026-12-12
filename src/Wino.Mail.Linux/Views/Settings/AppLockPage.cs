@@ -32,6 +32,10 @@ internal sealed class AppLockPage(AppLockPageViewModel viewModel, WinoViewServic
         var vm = ViewModel;
         var unsupported = Page.AddBanner(Translator.AppLock_NotSupported);
         Settings.Bind(vm, nameof(vm.IsNotSupported), static s => s.IsNotSupported, unsupported.SetRevealed);
+        // A Wino Business organization requires the lock: the page says so and Turn off stays disabled (CanTurnOff).
+        var required = Page.AddBanner();
+        Settings.Bind(vm, nameof(vm.RequiredByOrganizationText), static s => s.RequiredByOrganizationText, text => required.SetTitle(text ?? string.Empty));
+        Settings.Bind(vm, nameof(vm.IsRequiredByOrganization), static s => s.IsRequiredByOrganization, required.SetRevealed);
         Page.AddGroup(null, Translator.Linux_AppLock_Hint).HidesWhenEmpty = false;
 
         var newPin = _newPin = WinoSettingsRows.Password(Translator.AppLock_PinPlaceholder);

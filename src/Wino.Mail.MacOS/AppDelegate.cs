@@ -75,6 +75,18 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
     /// <summary>After the runtime started: APNs registration for live notifications (AppDelegate.PushRelay.cs).</summary>
     partial void PushRelayServicesReady();
 
+    /// <summary>After the runtime started: the app lock cover and PIN prompt (AppDelegate.AppLock.cs).</summary>
+    partial void AppLockServicesReady();
+
+    /// <summary>After the runtime started: Wino Team and Wino Business state, refresh and notices (AppDelegate.Organization.cs).</summary>
+    partial void OrganizationServicesReady();
+
+    /// <summary>The main window was created, replaced or given new content.</summary>
+    partial void MainWindowChanged(NSWindow window);
+
+    /// <summary>At the start of quitting: the organization refresh timer stops.</summary>
+    partial void OrganizationStopping();
+
     /// <summary>After the menus exist: start the updater (DMG builds only, AppDelegate.Updates.cs).</summary>
     partial void UpdatesLaunching();
 
@@ -134,6 +146,8 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
         ShortcutMenusServicesReady();
         AppStoreServicesReady();
         PushRelayServicesReady();
+        AppLockServicesReady();
+        OrganizationServicesReady();
         return Task.CompletedTask;
     }
 
@@ -149,6 +163,8 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
 
     async Task IApplicationLifecycleHook.StoppingAsync(bool runtimeStarted)
     {
+        _appLock?.Stop();
+        OrganizationStopping();
         CompanionStopping();
         ShortcutMenusStopping();
         if (runtimeStarted)
@@ -170,6 +186,8 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
         {
             var oldWindow = _window;
             NSWindow nextWindow = isShell ? new WinoShellWindow(controller) { ShouldClose = ShellWindowShouldClose } : new WelcomeWindow(controller);
+            // The app lock covers the window before it is first shown.
+            MainWindowChanged(nextWindow);
             // In the background (closed to the menu bar, or a login launch) windows wait for the user.
             try { if (!IsInBackground) nextWindow.MakeKeyAndOrderFront(null); }
             catch { nextWindow.Dispose(); throw; }
@@ -187,6 +205,7 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
         {
             _window.ContentViewController = controller;
         }
+        MainWindowChanged(_window);
         if (!IsInBackground) _window.MakeKeyAndOrderFront(null);
         return null;
     }
@@ -417,12 +436,13 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
     private static NSMenuItem Item(string title, string key, NSEventModifierMask mask, Action action)
         => new(title, key, (_, _) => action()) { KeyEquivalentModifierMask = mask };
 
+    // While the app lock covers the window, menu commands and shortcuts find no shell and do nothing.
     private WinoAppShellViewController? Shell()
-        => _services?.GetRequiredService<AppKitNavigationService>().Shell;
+        => IsAppLocked ? null : _services?.GetRequiredService<AppKitNavigationService>().Shell;
 
     private void Navigate(Func<AppKitNavigationService, bool> navigate)
     {
-        if (_services != null) navigate(_services.GetRequiredService<AppKitNavigationService>());
+        if (_services != null && !IsAppLocked) navigate(_services.GetRequiredService<AppKitNavigationService>());
     }
 
     /// <summary>Without accounts the welcome page stays in the main window instead of an empty shell.</summary>

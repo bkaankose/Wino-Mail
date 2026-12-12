@@ -22,6 +22,7 @@ using Wino.Mail.Android.Views.Shell;
 using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.Controls.Android.Contacts;
 using Wino.Mail.Controls.Android.Settings;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Android;
@@ -89,7 +90,7 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
 
         if (view.FindViewById(Resource.Id.contacts_empty) is { } emptyView)
         {
-            _empty = new PeopleStatePanel(emptyView, WinoIconGlyph.People);
+            _empty = new PeopleStatePanel(emptyView, WinoIconGlyph.People, WinoIllustrations.NoContacts, 80);
         }
         _loading = view.FindViewById<CircularProgressIndicator>(Resource.Id.contacts_loading);
         if (view.FindViewById(Resource.Id.contacts_blocked_host) is { } blockedHost && view.FindViewById(Resource.Id.contacts_blocked) is { } blocked)
@@ -445,6 +446,15 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
             popup.Menu.Add(0, id, id, title)?.SetEnabled(enabled);
         }
         Add(Translator.ContactAction_SendMail, targets.Any(item => item.CanSendMail), () => viewModel.ComposeToContacts(targets));
+        // An organization directory entry is read-only: it can be mailed or saved to the user's own contacts.
+        if (contact.IsDirectoryEntry)
+        {
+            if (targets.Count == 1)
+                Add(Translator.Business_People_SaveToContacts, true, () => viewModel.SaveDirectoryEntryCommand.Execute(contact));
+            popup.MenuItemClick += (_, args) => { if (args.Item is { } picked && actions.TryGetValue(picked.ItemId, out var chosen)) chosen(); };
+            popup.Show();
+            return;
+        }
         if (targets.Count == 1) Add(Translator.ContactAction_Edit, contact.CanEdit, () => viewModel.EditContactCommand.Execute(contact));
         var anyNotFavorite = targets.Any(item => !item.IsFavorite);
         Add(anyNotFavorite ? Translator.ContactAction_Favorite : Translator.ContactAction_Unfavorite, true,

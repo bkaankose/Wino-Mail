@@ -83,6 +83,13 @@
             Message="{x:Bind domain:Translator.AppLock_NotSupported, Mode=OneTime}"
             Severity="Warning" />
 
+        <InfoBar
+            AutomationProperties.AutomationId="AppLockRequiredByOrganizationInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsRequiredByOrganization, Mode=OneWay}"
+            Message="{x:Bind ViewModel.RequiredByOrganizationText, Mode=OneWay}"
+            Severity="Informational" />
+
         <TextBlock
             Margin="0,12,0,4"
             Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"

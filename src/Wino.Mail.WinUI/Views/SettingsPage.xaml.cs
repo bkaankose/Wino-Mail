@@ -34,6 +34,7 @@ public sealed partial class SettingsPage : SettingsPageAbstract,
     IRecipient<AccountRemovedMessage>,
     IRecipient<AccountUpdatedMessage>,
     IRecipient<WinoIntelligenceEntitlementChanged>,
+    IRecipient<OrganizationStateChangedMessage>,
     IInnerNavigationHost,
     ITitleBarSearchHost
 {
@@ -135,6 +136,7 @@ public sealed partial class SettingsPage : SettingsPageAbstract,
         WeakReferenceMessenger.Default.Register<AccountRemovedMessage>(this);
         WeakReferenceMessenger.Default.Register<AccountUpdatedMessage>(this);
         WeakReferenceMessenger.Default.Register<WinoIntelligenceEntitlementChanged>(this);
+        WeakReferenceMessenger.Default.Register<OrganizationStateChangedMessage>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -149,6 +151,7 @@ public sealed partial class SettingsPage : SettingsPageAbstract,
         WeakReferenceMessenger.Default.Unregister<AccountRemovedMessage>(this);
         WeakReferenceMessenger.Default.Unregister<AccountUpdatedMessage>(this);
         WeakReferenceMessenger.Default.Unregister<WinoIntelligenceEntitlementChanged>(this);
+        WeakReferenceMessenger.Default.Unregister<OrganizationStateChangedMessage>(this);
     }
 
     void IRecipient<BreadcrumbNavigationRequested>.Receive(BreadcrumbNavigationRequested message)
@@ -282,6 +285,18 @@ public sealed partial class SettingsPage : SettingsPageAbstract,
         });
     }
 
+    public void Receive(OrganizationStateChangedMessage message)
+    {
+        var title = message.State.SettingsTitle;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            foreach (var entry in PageHistory.Where(a => a.Request.PageType == WinoPage.BusinessPage))
+                entry.Title = title;
+
+            UpdateWindowTitle();
+        });
+    }
+
     public void Receive(AccountCreatedMessage message) => RefreshAfterAccountCollectionChanged();
 
     public void Receive(AccountRemovedMessage message) => RefreshAfterAccountCollectionChanged();
@@ -349,7 +364,7 @@ public sealed partial class SettingsPage : SettingsPageAbstract,
     private void NavigateDirectlyToRootPage(WinoPage targetPage, object? pageParameter = null)
     {
         var targetStep = new SettingsNavigationRouteStep(
-            SettingsNavigationInfoProvider.GetPageTitle(targetPage),
+            ViewModel.GetPageTitle(targetPage),
             targetPage,
             pageParameter);
 

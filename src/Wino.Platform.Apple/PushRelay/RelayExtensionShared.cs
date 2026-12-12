@@ -42,6 +42,12 @@ public sealed class RelayExtensionAccount
 
     /// <summary>Gmail: the Keychain account of the stored Google token (the account id without dashes).</summary>
     public string? CredentialKey { get; set; }
+
+    /// <summary>
+    /// How much the alert may show, as <c>MailNotificationContent</c>: the account's choice limited by a Wino Team or
+    /// Wino Business organization. Null (written by older builds) shows everything.
+    /// </summary>
+    public int? Content { get; set; }
 }
 
 public sealed class RelayNotifiedMarker

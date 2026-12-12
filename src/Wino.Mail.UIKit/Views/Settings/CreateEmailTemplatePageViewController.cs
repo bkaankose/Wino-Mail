@@ -49,7 +49,12 @@ public sealed class CreateEmailTemplatePageViewController(
 
         _save = BarButton(WinoIconGlyph.Save, Translator.Buttons_Save, () => Run(SaveAsync()));
 
-        AddSection(null, null,
+        // The organization's shared templates are replaced at its next refresh, so they are read-only here.
+        var shared = Banner(WinoSettingsBannerTone.Info, null);
+        shared.AccessibilityIdentifier = "TemplateOrganizationInfoBar";
+        Bind.Bind(vm, nameof(vm.IsOrganizationTemplate), s => s.IsOrganizationTemplate, on => shared.Message = on ? vm.OrganizationTemplateText : null);
+
+        var fields = AddSection(null, null,
             Bind.TextRow(vm, Translator.SettingsEmailTemplates_NameTitle, nameof(vm.TemplateName), s => s.TemplateName, (s, v) => s.TemplateName = v,
                 Translator.SettingsEmailTemplates_NamePlaceholder),
             Bind.TextRow(vm, Translator.Mobile_Templates_Note, nameof(vm.TemplateDescription), s => s.TemplateDescription, (s, v) => s.TemplateDescription = v,
@@ -61,8 +66,16 @@ public sealed class CreateEmailTemplatePageViewController(
         AddSection(Translator.Mobile_Templates_Content, null, content);
 
         var delete = ActionRowFor(Translator.Mobile_Templates_Delete, () => Run(DeleteAsync()), destructive: true);
-        Bind.Visible(delete, vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate);
+        Bind.Visible(delete, vm, nameof(vm.IsExistingTemplate), s => s.IsExistingTemplate && s.CanEditTemplate);
         AddSection(null, null, delete);
+
+        Bind.Bind(vm, nameof(vm.CanEditTemplate), s => s.CanEditTemplate, canEdit =>
+        {
+            Wino.Mail.Controls.UIKit.Settings.SettingsBinder.SetEnabled(fields, canEdit);
+            content.UserInteractionEnabled = canEdit;
+            delete.Hidden = !canEdit || !vm.IsExistingTemplate;
+            Refresh();
+        });
 
         // The title follows the name and whether the template already exists.
         Bind.Bind(vm, nameof(vm.TemplateName), s => s.TemplateName, _ => PageTitleChanged?.Invoke(this, EventArgs.Empty));
@@ -113,7 +126,7 @@ public sealed class CreateEmailTemplatePageViewController(
         await editor.LoadAsync(html, dark);
     }
 
-    private bool CanSave => _editor is { IsReady: true } && !_editorDisposed && !_busy;
+    private bool CanSave => _editor is { IsReady: true } && !_editorDisposed && !_busy && ViewModel.CanEditTemplate;
 
     private void Refresh()
     {

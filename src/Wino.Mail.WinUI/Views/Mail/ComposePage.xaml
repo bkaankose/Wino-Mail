@@ -271,6 +271,17 @@
                         Content="{x:Bind domain:Translator.SendLater_CancelSchedule, Mode=OneTime}" />
                 </muxc:InfoBar.ActionButton>
             </muxc:InfoBar>
+
+            <muxc:InfoBar
+                x:Name="OrganizationFooterInfoBar"
+                x:Load="{x:Bind ViewModel.HasOrganizationFooterNotice, Mode=OneWay}"
+                AutomationProperties.AutomationId="ComposeOrganizationFooterInfoBar"
+                CloseButtonCommand="{x:Bind ViewModel.DismissOrganizationFooterNoticeCommand}"
+                IsClosable="True"
+                IsOpen="True"
+                Message="{x:Bind ViewModel.OrganizationFooterNoticeText, Mode=OneWay}"
+                Severity="Informational"
+                ToolTipService.ToolTip="{x:Bind ViewModel.OrganizationFooterText, Mode=OneWay}" />
         </StackPanel>
 
         <Border
@@ -1138,6 +1149,7 @@
                 <rendering:EngineMailEditorView
                     x:Name="ComposeEditor"
                     AutomationProperties.AutomationId="ComposeMailEditor"
+                    DateActionRequested="ComposeEditor_DateActionRequested"
                     FilesReceived="ComposeEditor_FilesReceived"
                     LinkOpenRequested="EditorLinkOpenRequested"
                     LostFocus="ComposeEditor_LostFocus" />

@@ -276,14 +276,14 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         Bind(nameof(ViewModel.LocalTimeHintText), vm => vm.LocalTimeHintText, text => { _localTimeHint.StringValue = text ?? string.Empty; _localTimeHint.Hidden = string.IsNullOrEmpty(text); });
         Bind(nameof(ViewModel.IsPrivate), vm => vm.IsPrivate, value => _private.State = value ? NSCellStateValue.On : NSCellStateValue.Off);
         Bind(nameof(ViewModel.IsOnlineMeeting), vm => vm.IsOnlineMeeting, value => _onlineMeeting.State = value ? NSCellStateValue.On : NSCellStateValue.Off);
-        Bind(nameof(ViewModel.StartDate), vm => vm.StartDate, _ => PullDates());
+        Bind(nameof(ViewModel.StartDate), vm => vm.StartDate, _ => { PullDates(); RefreshRepeatItems(); });
         Bind(nameof(ViewModel.StartTime), vm => vm.StartTime, _ => PullDates());
         Bind(nameof(ViewModel.EndDate), vm => vm.EndDate, _ => PullDates());
         Bind(nameof(ViewModel.EndTime), vm => vm.EndTime, _ => PullDates());
         Bind(nameof(ViewModel.DurationText), vm => vm.DurationText, _ => ApplyDuration());
         Bind(nameof(ViewModel.IsDateRangeValid), vm => vm.IsDateRangeValid, _ => ApplyDuration());
         Bind(nameof(ViewModel.RecurrenceSummary), vm => vm.RecurrenceSummary, value => _recurrenceSummary.StringValue = value ?? string.Empty);
-        Bind(nameof(ViewModel.SelectedRepeatOption), vm => vm.SelectedRepeatOption, option => { if (option is not null) _repeat.SelectItem(option.DisplayText); });
+        Bind(nameof(ViewModel.SelectedRepeatOption), vm => vm.SelectedRepeatOption, _ => RefreshRepeatItems());
         Bind(nameof(ViewModel.SelectedShowAsOption), vm => vm.SelectedShowAsOption, option => { if (option is not null) _showAs.SelectItem(option.DisplayText); });
         Bind(nameof(ViewModel.ReminderSummary), vm => vm.ReminderSummary, _ => RebuildReminderMenu());
         Bind(nameof(ViewModel.SelectedCalendar), vm => vm.SelectedCalendar, _ => ApplyCalendar());
@@ -418,6 +418,31 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         if (option is null) return;
         foreach (var item in _timeZone.Menu!.Items)
             if (item.RepresentedObject is TimeZoneChoice choice && ReferenceEquals(choice.Option, option)) { _timeZone.SelectItem(item); return; }
+    }
+
+    /// <summary>
+    /// The repeat titles name the start day ("Every week on Monday"), so they change with the start date; the item is
+    /// selected by its place in the list, not by a title that may be old.
+    /// </summary>
+    private void RefreshRepeatItems()
+    {
+        var options = ViewModel.RepeatOptions;
+        if (_repeat.ItemCount != options.Count)
+        {
+            _repeat.RemoveAllItems();
+            foreach (var option in options) _repeat.AddItem(option.DisplayText);
+        }
+        else
+        {
+            for (var index = 0; index < options.Count; index++)
+            {
+                if (_repeat.ItemAtIndex(index) is { } item && item.Title != options[index].DisplayText)
+                    item.Title = options[index].DisplayText;
+            }
+        }
+
+        if (ViewModel.SelectedRepeatOption is { } selected && options.IndexOf(selected) is >= 0 and var position)
+            _repeat.SelectItem(position);
     }
 
     private void Bind<TValue>(string property, Func<CalendarEventComposePageViewModel, TValue> read, Action<TValue> apply)

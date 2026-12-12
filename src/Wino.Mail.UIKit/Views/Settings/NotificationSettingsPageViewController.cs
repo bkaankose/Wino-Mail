@@ -40,6 +40,9 @@ public sealed partial class NotificationSettingsPageViewController(NotificationS
             AddLiveIntro();
 
         AddStatusBanners();
+        // A Wino Team or Wino Business organization can limit message content in notifications and turn WinoRelay off.
+        ManagedBanner(vm, s => new[] { s.NotificationContentManagedText, s.PushRelayManagedText },
+            nameof(vm.NotificationContentManagedText), nameof(vm.PushRelayManagedText));
 
         // Pause: snooze is one menu (Off and the presets); quiet hours open their page.
         var snoozeChoices = new List<SnoozeChoice> { new(Translator.Mobile_Settings_Value_Off, null) };

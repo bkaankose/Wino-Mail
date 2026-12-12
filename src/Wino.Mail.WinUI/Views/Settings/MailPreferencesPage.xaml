@@ -58,16 +58,19 @@
             <controls:SettingsExpander.Items>
                 <controls:SettingsCard
                     AutomationProperties.AutomationId="MailPreferencesUndoSendingDraftsCard"
-                    Description="{x:Bind domain:Translator.SettingsAppPreferences_UndoSendingDrafts_Description}"
+                    Description="{x:Bind ViewModel.UndoSendDescription}"
                     Header="{x:Bind domain:Translator.SettingsAppPreferences_UndoSendingDrafts_Title}">
                     <controls:SettingsCard.HeaderIcon>
                         <coreControls:WinoFontIcon Icon="Send" />
                     </controls:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <ToggleSwitch AutomationProperties.AutomationId="MailPreferencesUndoSendingDraftsToggleSwitch" IsOn="{x:Bind ViewModel.PreferencesService.IsUndoSendingDraftsEnabled, Mode=TwoWay}" />
+                        <ToggleSwitch
+                            AutomationProperties.AutomationId="MailPreferencesUndoSendingDraftsToggleSwitch"
+                            IsEnabled="{x:Bind ViewModel.CanEditUndoSend}"
+                            IsOn="{x:Bind ViewModel.PreferencesService.IsUndoSendingDraftsEnabled, Mode=TwoWay}" />
                         <NumberBox
                             AutomationProperties.AutomationId="MailPreferencesUndoSendingDraftsIntervalNumberBox"
-                            IsEnabled="{x:Bind ViewModel.PreferencesService.IsUndoSendingDraftsEnabled, Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.CanEditUndoSendInterval, Mode=OneWay}"
                             Maximum="10"
                             Minimum="1"
                             SmallChange="1"

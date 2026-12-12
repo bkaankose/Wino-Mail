@@ -64,11 +64,19 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
     {
         BackgroundRefreshLifecycleHook.Schedule();
         BackgroundRefreshLifecycleHook.RequestQuickActionRefresh();
+        OrganizationLifecycleHook.EnterBackground();
     }
 
-    /// <summary>Returning to the foreground refreshes the relay registration (coalesced with any pass already queued).</summary>
+    /// <summary>
+    /// Returning to the foreground refreshes the relay registration (coalesced with any pass already queued) and an
+    /// organization state older than 15 minutes.
+    /// </summary>
     [Export("sceneWillEnterForeground:")]
-    public void WillEnterForeground(UIScene scene) => BackgroundRefreshLifecycleHook.RequestForegroundRelaySync();
+    public void WillEnterForeground(UIScene scene)
+    {
+        BackgroundRefreshLifecycleHook.RequestForegroundRelaySync();
+        OrganizationLifecycleHook.EnterForeground();
+    }
 
     private static void Route(IServiceProvider services, NSSet<UIOpenUrlContext>? contexts)
     {

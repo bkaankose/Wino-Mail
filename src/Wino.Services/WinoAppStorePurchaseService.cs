@@ -4,10 +4,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
 using Serilog;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Mail.Api.Contracts.Store;
 
@@ -24,7 +27,8 @@ public sealed class WinoAppStorePurchaseService(
     IWinoAccountApiClient apiClient,
     IConfigurationService configuration,
     IPlatformCapabilities capabilities,
-    IAppStoreClient? appStore = null) : IWinoAppStorePurchaseService
+    IAppStoreClient? appStore = null,
+    IMessenger? messenger = null) : IWinoAppStorePurchaseService
 {
     private const string HiddenRedeemKeyPrefix = "AppStoreUnlimitedRedeemHidden_";
     private const string UnitedStatesStorefront = "USA";
@@ -46,12 +50,38 @@ public sealed class WinoAppStorePurchaseService(
         try
         {
             var entitlements = await appStore.GetCurrentEntitlementsAsync().ConfigureAwait(false);
-            return entitlements.Any(t => !t.IsRevoked && t.ProductId == AppStoreProductIds.UnlimitedAccounts);
+            return entitlements.Any(t => !t.IsRevoked && GetProductType(t.ProductId) is { } type && WinoPlanRules.GrantsUnlimitedAccounts(type));
         }
         catch (Exception ex)
         {
             _logger.Warning(ex, "App Store entitlements could not be read.");
             return false;
+        }
+    }
+
+    public async Task<IReadOnlyList<WinoOwnedStoreProduct>> GetOwnedProductsAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsAvailable || appStore is null) return Array.Empty<WinoOwnedStoreProduct>();
+        cancellationToken.ThrowIfCancellationRequested();
+
+        try
+        {
+            var entitlements = await appStore.GetCurrentEntitlementsAsync().ConfigureAwait(false);
+            var owned = new List<WinoOwnedStoreProduct>();
+            foreach (var transaction in entitlements)
+            {
+                if (transaction.IsRevoked || GetProductType(transaction.ProductId) is not { } type || type == WinoAddOnProductType.AI_PACK)
+                    continue;
+
+                owned.Add(new WinoOwnedStoreProduct(type, transaction.OriginalPurchaseDate, transaction.AppAccountToken is not null));
+            }
+
+            return owned;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "App Store entitlements could not be read.");
+            return Array.Empty<WinoOwnedStoreProduct>();
         }
     }
 
@@ -117,12 +147,13 @@ public sealed class WinoAppStorePurchaseService(
         if (account is null)
         {
             await FinishAsync(transaction).ConfigureAwait(false);
+            messenger?.Send(new ProEntitlementChanged());
             return WinoAppStorePurchaseOutcome.Purchased;
         }
 
-        return await LinkAndFinishAsync([transaction], cancellationToken).ConfigureAwait(false) is not null
-            ? WinoAppStorePurchaseOutcome.Purchased
-            : WinoAppStorePurchaseOutcome.PurchasedLinkPending;
+        var linked = await LinkAndFinishAsync([transaction], cancellationToken).ConfigureAwait(false) is not null;
+        messenger?.Send(new ProEntitlementChanged());
+        return linked ? WinoAppStorePurchaseOutcome.Purchased : WinoAppStorePurchaseOutcome.PurchasedLinkPending;
     }
 
     public async Task<bool> SyncOwnedPurchasesAsync(CancellationToken cancellationToken = default)
@@ -182,6 +213,9 @@ public sealed class WinoAppStorePurchaseService(
     public async Task<bool> HasRedeemCandidateAsync(CancellationToken cancellationToken = default)
         => await GetRedeemCandidateAsync(cancellationToken).ConfigureAwait(false) is not null;
 
+    public async Task<WinoAddOnProductType?> GetRedeemCandidateProductAsync(CancellationToken cancellationToken = default)
+        => await GetRedeemCandidateAsync(cancellationToken).ConfigureAwait(false) is { } candidate ? GetProductType(candidate.ProductId) : null;
+
     public async Task<WinoStorePurchaseRedeemOutcome> RedeemAsync(CancellationToken cancellationToken = default)
     {
         if (!IsAvailable) return WinoStorePurchaseRedeemOutcome.Unavailable;
@@ -199,14 +233,16 @@ public sealed class WinoAppStorePurchaseService(
             AppStoreTransactionOutcomes.Linked => WinoStorePurchaseRedeemOutcome.Redeemed,
             AppStoreTransactionOutcomes.LinkedToAnotherAccount => WinoStorePurchaseRedeemOutcome.AlreadyLinked,
             AppStoreTransactionOutcomes.Revoked or AppStoreTransactionOutcomes.NotEligible => WinoStorePurchaseRedeemOutcome.NotOwned,
-            _ => result.IsUnlimitedAccountsEnabled ? WinoStorePurchaseRedeemOutcome.Redeemed : WinoStorePurchaseRedeemOutcome.Failed
+            _ => result.IsUnlimitedAccountsEnabled || result.IsProEnabled ? WinoStorePurchaseRedeemOutcome.Redeemed : WinoStorePurchaseRedeemOutcome.Failed
         };
 
         // Retrying cannot change these answers for this purchase, so stop offering the redeem.
         if (redeemOutcome is WinoStorePurchaseRedeemOutcome.AlreadyLinked or WinoStorePurchaseRedeemOutcome.NotOwned)
             configuration.Set(HiddenRedeemKeyPrefix + candidate.OriginalId, true);
 
-        _logger.Information("App Store Unlimited Accounts redeem finished: {Outcome}.", redeemOutcome);
+        _logger.Information("App Store {Product} redeem finished: {Outcome}.", candidate.ProductId, redeemOutcome);
+        if (redeemOutcome == WinoStorePurchaseRedeemOutcome.Redeemed)
+            messenger?.Send(new ProEntitlementChanged());
         return redeemOutcome;
     }
 
@@ -227,6 +263,9 @@ public sealed class WinoAppStorePurchaseService(
                 await LinkAndFinishAsync([transaction], CancellationToken.None).ConfigureAwait(false);
             else if (transaction.AppAccountToken is null)
                 await FinishAsync(transaction).ConfigureAwait(false);
+
+            if (GetProductType(transaction.ProductId) is { } type && type != WinoAddOnProductType.AI_PACK)
+                messenger?.Send(new ProEntitlementChanged());
             // A transaction for another Wino Account stays unfinished until that account signs in here.
         }
         catch (Exception ex)
@@ -243,14 +282,16 @@ public sealed class WinoAppStorePurchaseService(
         try
         {
             var account = await GetAccountAsync().ConfigureAwait(false);
-            if (account is null || account.IsUnlimitedAccountsEnabled) return null;
+            if (account is null) return null;
 
             // Only purchases made signed out: one made for any Wino Account is linked to that account.
             var entitlements = await appStore.GetCurrentEntitlementsAsync().ConfigureAwait(false);
             return entitlements.FirstOrDefault(t =>
                 !t.IsRevoked &&
-                t.ProductId == AppStoreProductIds.UnlimitedAccounts &&
                 t.AppAccountToken is null &&
+                GetProductType(t.ProductId) is { } type &&
+                ((WinoPlanRules.GrantsUnlimitedAccounts(type) && !account.IsUnlimitedAccountsEnabled) ||
+                 (WinoPlanRules.GrantsPro(type, t.OriginalPurchaseDate, WinoLaunch.ProLaunchUtc) && !account.IsProEnabled)) &&
                 !configuration.Get(HiddenRedeemKeyPrefix + t.OriginalId, false));
         }
         catch (Exception ex)
@@ -326,6 +367,20 @@ public sealed class WinoAppStorePurchaseService(
         {
             WinoAddOnProductType.AI_PACK => AppStoreProductIds.AiPack,
             WinoAddOnProductType.UNLIMITED_ACCOUNTS => AppStoreProductIds.UnlimitedAccounts,
+            WinoAddOnProductType.PLUS => AppStoreProductIds.Plus,
+            WinoAddOnProductType.PRO => AppStoreProductIds.Pro,
+            WinoAddOnProductType.PLUS_UPGRADE => AppStoreProductIds.PlusUpgrade,
             _ => throw new ArgumentOutOfRangeException(nameof(productType), productType, null)
+        };
+
+    private static WinoAddOnProductType? GetProductType(string productId)
+        => productId switch
+        {
+            AppStoreProductIds.AiPack => WinoAddOnProductType.AI_PACK,
+            AppStoreProductIds.UnlimitedAccounts => WinoAddOnProductType.UNLIMITED_ACCOUNTS,
+            AppStoreProductIds.Plus => WinoAddOnProductType.PLUS,
+            AppStoreProductIds.Pro => WinoAddOnProductType.PRO,
+            AppStoreProductIds.PlusUpgrade => WinoAddOnProductType.PLUS_UPGRADE,
+            _ => null
         };
 }

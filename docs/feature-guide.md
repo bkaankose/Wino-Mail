@@ -31,11 +31,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   | --- | --- | --- | --- | --- | --- |
   | Companion | yes | yes (menu bar) | no | no | no |
   | Widgets / Live Tiles | yes | no | no | no | no |
-  | App lock | yes | no | no | no | yes |
+  | App lock | yes | yes | no | no | yes |
   | Keyboard Shortcuts | yes | yes | iPad only | no | yes |
   | Backup and restore | yes | yes | no | no | yes |
   | Signature and Encryption (S/MIME) | yes | yes | no | no | yes |
   | Wino Assistant | yes | yes | no | no | yes |
+  | Team and Business | yes | yes | yes | yes | yes |
 
 - Capability flags per platform are set in:
   - Windows: `src/Wino.Mail.WinUI/CoreUWPContainerSetup.cs`
@@ -72,8 +73,10 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - All platforms: Welcome screen > "Get started by adding an account", or Settings > Manage Accounts > "Add Account". On Android the Add Account action is the “+” button in the Manage Accounts app bar.
   - The address-first page ("Where is your mailbox?") has "Choose the provider", "Set up manually" and "Advanced setup".
-- **Needs:** Free use allows 3 mail accounts. More need the Unlimited Accounts add-on (see Wino Account).
+- **Needs:** Free use allows 3 mail accounts. More need a paid plan (see Free vs paid).
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountSetupPage.xaml`, `src/Wino.Mail.ViewModels/Data/AccountSetupNavigation.cs`, `src/Wino.Core.Domain/Constants.cs` (`FreeAccountLimit = 3`)
+- **Business:** on Windows, a Wino Business organization can allow only mail accounts on its own domains; other addresses are refused when you add or restore an account.
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, a Wino Business organization can preset the provider or the mail servers for its domains: setup goes straight to that provider, or for IMAP and POP3 straight to the password step with the organization's servers, user name format and calendar and contacts addresses ("Set up manually" still opens Advanced setup with them). For Exchange, the organization can give the server address so it is not searched for. You still type your own password. The sign-in step says which organization set the servers.
 
 ### Supported providers
 - **What:** The kinds of account Wino can connect.
@@ -118,6 +121,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ## Wino Account
 
+- **Business:** accounts outside the organization's allowed domains are skipped.
+
 ### Wino Account
 - **What:** An optional, free account. It is needed to buy add-ons on the website, to move your setup to another device and for Wino Intelligence. Your mail stays with your mail provider; a Wino Account never sees your mailbox passwords or tokens.
 - **Where:**
@@ -138,6 +143,17 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Dialogs/WinoAccountLoginDialog.xaml`, `src/Wino.Services/WinoAccountExternalSignInService.cs`, `src/Wino.Mail.Linux/Views/Account/WinoAccountLoginDialog.cs`
 
+### Sign in with a work email
+- **What:** Members of a Wino Business organization sign in with their work email and a code Wino emails them; there is no password. After a wrong code the dialog says how many tries are left; three wrong codes block the address for 15 minutes. "Send a new code" counts down until another code can be sent. After the code, the dialog shows what the organization offers: the organization of your email's verified domain with its banner and logo ("Join", or "Ask to join" and then "Cancel request" while an admin decides), your invitations ("You're invited to:", each with "Join"), "This organization is full and can't accept new members. Reach out to your admin." when it has no room, or "No organization uses this email yet. Ask your admin for an invitation." with "Start a team". A member goes straight to Settings > Business. Wino Mail holds one Wino Account at a time: when another one is signed in, the dialog asks before signing it out. A work email account buys nothing: Settings > Wino Account shows no purchase or redeem offers for it.
+- **Where:**
+  - Windows, macOS, iPhone, iPad, Android and Linux: "Sign in with a work email" in the Wino Account sign-in dialog (a sheet on macOS, iPhone and iPad) and on Settings > Team and Business when signed out. While a personal Wino Account is signed in, it is also on Settings > Wino Account next to "Sign out" and on Settings > Team and Business when you are in no organization; the dialog asks before it replaces the personal account. Every platform has the same steps: work email, the replace question, the code with "Send a new code" and "Use another email", then join, ask to join or invitations, or "Start a team". A work email account sees no "Change password", "Refresh purchases", purchase or redeem offers on Settings > Wino Account.
+  - macOS: the link is under the providers in the Wino Account sign-in sheet. The organization's logo and banner are not shown on the Mac.
+  - Android: the link closes the Wino Account sign-in dialog and opens the work email dialog. An organization seat reads "Included with {organization}" on the Wino Intelligence row of Settings > Wino Account, and the organization's Wino Intelligence switch shows as a notice at the top.
+  - App Store builds (macOS from the Mac App Store, iPhone and iPad) leave out "Start a team".
+  - Website: winomail.app/business/signin.
+- **Needs:** An address your organization's admin invited or that is on its verified domain. Local branch only (feature/business-plan).
+- **Code:** `src/Wino.Mail.WinUI/Dialogs/BusinessSignInDialog.xaml`, `src/Wino.Mail.MacOS/Views/Account/BusinessSignInSheet.cs`, `src/Wino.Mail.UIKit/Views/Account/BusinessSignInSheet.cs`, `src/Wino.Mail.Android/Infrastructure/AndroidDialogService.Business.cs`, `src/Wino.Mail.Linux/Views/Account/BusinessSignInDialog.cs`, `src/Wino.Mail.ViewModels/BusinessSignInViewModel.cs`, `src/Wino.Services/WinoAccountProfileService.cs` (`SignInWithBusinessCodeAsync`)
+
 ### Manage your Wino Account
 - **What:** On the Wino Account page you can:
   - Change or remove your profile photo ("Change photo", "Remove photo").
@@ -145,25 +161,38 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Change password".
   - "Sign out".
   - "Delete Wino Account".
-  - See and buy add-ons under "Wino Add-Ons".
+  - See your plan and buy Plus, Pro or Wino Intelligence under "Plan and add-ons".
   - Use "Refresh purchases".
 - **Where:** All platforms: Settings > Wino Account.
 - **Needs:** Signed in.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/WinoAccountManagementPage.xaml`
 
 ### Free vs paid
-- **What:** Wino Mail is free with up to 3 mail accounts, plus Mail, Calendar, Contacts and To Do. There are two optional add-ons:
-  - **Unlimited Accounts:** a one-time purchase that removes the 3-account limit.
-  - **Wino Intelligence:** a monthly subscription. Daily briefing, smart labels, summaries, translations, rewrites, and Wino Assistant on Windows, Mac and Linux.
-  - Add-ons bought with a Wino Account follow you to every device where you sign in.
-- **Where:** Settings > Wino Account > "Wino Add-Ons". Settings > Wino Intelligence. Settings > Manage Accounts shows "Upgrade to Unlimited Accounts" when the limit is reached. Buying works per platform as follows:
-  - Windows: Microsoft Store or Wino Account web checkout. A Store purchase can be redeemed into the Wino Account ("Microsoft Store purchase found" > "Redeem").
-  - macOS: "Choose where to buy": App Store builds offer the Apple App Store; there is also Wino Account checkout. "Restore Purchases" and "App Store purchase found" are available.
-  - iPhone and iPad: Apple App Store or "Stripe with Wino Account"; "App Store purchase found" redeem.
-  - Android: nothing is sold (no Google Play Billing yet). Add-on status shows, and "Refresh purchases" works.
-  - Linux: Wino Account web checkout only.
+- **What:** Wino Mail is free with up to 3 mail accounts, plus Mail, Calendar, Contacts and To Do. Paid plans are optional: Wino Plus, Wino Pro, the Wino Pro Upgrade and the Wino Intelligence subscription (see [Wino Intelligence overview](#wino-intelligence-overview)). What each plan includes comes from the plan rules in code and the API, not from this guide.
+  - Plans bought with a Wino Account follow you to every device where you sign in. A store purchase works without a Wino Account; it belongs to the store account until it is redeemed.
+  - When an organization seat includes a plan, the plan cards show "Included with your … seat" and offer nothing to buy.
+- **Where:** Settings > Wino Account > "Plan and add-ons": the plan line (the current plan's name), then the Wino Plus card ("Get Plus"), the Wino Pro card ("Get Pro", or "Upgrade to Pro" for Plus owners), the Wino Intelligence card, and "Microsoft Store purchase found" > "Redeem" while a store purchase isn't in the Wino Account yet. On Windows, macOS and iOS the plan line and the Wino Plus and Wino Pro cards also show while signed out, above "What you get with a Wino Account", because store purchases need no Wino Account; "Choose where to buy" then offers the store, and Stripe with Wino Account after signing in. Adding a mail account past the free limit shows "Account Limit Reached" with the plan offers. Settings > Manage Accounts offers a plan when the limit is reached. Settings > General > "AI Features" shows "See plans" when the plan does not include them. Buying works per platform as follows:
+  - Windows: "Choose where to buy" between the Microsoft Store and Wino Account web checkout. A Store purchase can be redeemed into the Wino Account. Checkout refusals (for example a plan that is already owned) have their own messages.
+  - macOS: the same plan line and Wino Plus and Wino Pro cards; App Store builds show the App Store price next to "Get Plus", "Get Pro" and "Upgrade to Pro". Past the free account limit the "Account Limit Reached" alert shows the plan offers. "Choose where to buy" names the product: App Store builds offer the Apple App Store (and Wino Account checkout where the storefront allows it), the DMG build Wino Account checkout. "Restore Purchases" and "App Store purchase found" (naming the product) are available.
+  - iPhone and iPad: "Plan and add-ons" starts with the plan row, then "Wino Plus" and "Wino Pro" rows ("Unlocked" when owned) that open their cards with "Get Plus", "Get Pro" or "Upgrade to Pro" and the App Store price, then Wino Intelligence. Past the free account limit the "Account Limit Reached" alert shows the plan offers; Settings > Manage Accounts shows them under "Wino Plus". Buying uses the Apple App Store, or "Choose where to buy" (naming the product) with "Stripe with Wino Account" where the storefront allows it; "App Store purchase found" names the product to redeem.
+  - Android: nothing is sold (no Google Play Billing yet). Settings > Wino Account shows the plan as status rows, signed in ("Plan and add-ons") and signed out: "Plan", "Wino Plus" and "Wino Pro", each "Unlocked", "Included with …" or "Not owned", with a footer that says where plans are sold. "Refresh purchases" works. Past the free account limit, "Account Limit Reached" says a plan is needed and where to buy it, with OK only. Android has no AI Features setting.
+  - Linux: Wino Account web checkout only. "Plan and add-ons" shows the plan line under its title, then the Wino Plus row ("Get Plus" with the usage meter, or "Unlocked"), the Wino Pro row ("Get Pro", "Upgrade to Pro" for Plus owners, or "Unlocked") and Wino Intelligence. Past the free account limit, "Account Limit Reached" shows the plan offers.
 - **Needs:** Website purchases need a free Wino Account. Store purchases belong to the store account until redeemed.
-- **Code:** `src/Wino.Core.Domain/Constants.cs`, `src/Wino.Mail.ViewModels/Common/AccountManagementPageViewModelBase.cs`, `src/Wino.Mail.WinUI/Dialogs/UnlimitedAccountsPurchaseChannelDialog.xaml`
+- **Code:** `src/Wino.Core.Domain/Models/Accounts/WinoPlanRules.cs`, `src/Wino.Core.Domain/WinoLaunch.cs`, `src/Wino.Services/WinoBillingService.cs` (`GetPlanAsync`), `src/Wino.Services/LocalAi/ProLocalAiEntitlement.cs`, `src/Wino.Mail.ViewModels/Common/WinoPlanPurchase.cs`, `src/Wino.Mail.ViewModels/Common/WinoAccountManagementPageViewModel.cs`, `src/Wino.Platform.Windows/Services/MicrosoftStoreService.cs`, `src/Wino.Mail.WinUI/Dialogs/AccountLimitDialog.xaml`, `src/Wino.Mail.WinUI/Dialogs/UnlimitedAccountsPurchaseChannelDialog.xaml`, `src/Wino.Platform.Apple/Services/AppleAppStoreClient.cs`, `src/Wino.Mail.MacOS/Views/Settings/WinoAccountSettings/WinoAccountManagementPageViewController.AddOns.cs`, `src/Wino.Mail.MacOS/Infrastructure/AppKitDialogService.WinoAccount.cs`, `src/Wino.Mail.MacOS/Views/Account/PurchaseChannelSheet.cs`, `src/Wino.Mail.UIKit/Views/Settings/WinoAccountSettings/WinoAccountManagementPageViewController.AddOns.cs`, `src/Wino.Mail.UIKit/Infrastructure/UIKitDialogService.WinoAccount.cs`, `src/Wino.Mail.Linux/Views/Settings/WinoAccount/WinoAccountPage.AddOns.cs`, `src/Wino.Mail.Linux/Infrastructure/GtkDialogService.Purchases.cs`
+
+### Business
+- **What:** A Wino Team or Wino Business organization manages Wino Mail for its members: a company signature, shared templates, a company directory and policies the organization's admins set. Each policy, and where the app applies it, is in the "Business:" notes of the features it changes and in `docs/business-architecture.md`. Admins can also make settings stricter for a group; a group can only turn settings on, never off. On the website admins get policy baselines (Essential, Balanced, Strict), each member's policies in effect and policy history. An organization can provide Wino Intelligence to its members; there are no per-person Intelligence controls. Admins and the owner manage members, invites, policies, the company signature and billing on the website; in the app they are treated as any other user, except that they are told when an invoice is overdue.
+- **Plans:** an organization is a Wino Team or a Wino Business. Which features it has comes from the organization state the API sends (`features`); the app shows and applies only what the state turns on. A Wino Business member signs in with a work email and a code (see "Sign in with a work email"); a Team member uses a personal Wino Account.
+- **Where:**
+  - Windows: Settings > Business is titled after the plan, "Wino Team" or "Wino Business", and "Team and Business" without an organization. It shows the organization, your role, seats ("Seats used: x of y") or active accounts ("Active accounts: N", or "N of LIMIT active accounts" with an account limit), as the organization's plan counts them, the policies in effect and every other setting the organization manages, plus what admins can see about you (name, email, role, job details, last check-in and app version, whether app lock is set and how many accounts are outside the allowed domains; never mail, accounts or contacts). It also shows the announcement, the IT support contact, an offer to join when your Wino Account address is on a verified company domain, and your pending invitations; "Join", "Ask to join", "View request" and "View invitations" open the join step of "Sign in with a work email" in the app. When an admin turned your account off, the page says so ("Your admin turned off your account in {organization}. Reach out to your admin.") and nothing of the organization applies. Signed out, it offers "Sign in with a work email" next to "Sign In"; a work email account in no organization reads that it should ask its admin for an invitation, with no plan offers. The announcement and the join offer also show once at the top of the window. After you leave an organization, the page lists the mail accounts on its domains and offers "Remove these accounts…" (after a confirmation naming each address) or "Keep them"; POP3 and local-only accounts are listed for removal in Manage accounts. When the Wino Account session ends, the page asks you to sign in again while the organization's settings keep applying. Admins see "Manage on the website"; members see "Managed by {organization}". "Use for all my accounts" applies the company signature. For 30 days after joining, a Get started card shows the welcome message and the first steps (add your work mail account, set the app lock, use the company signature, add your job details); a welcome notice also shows once at the top of the window. The page also shows the mail footer and which group your signature comes from. Managed settings are grouped by area (Wino Intelligence, app lock, privacy and security, notifications, mail accounts, backup, signature, message list, outgoing and incoming mail, directory); each card opens the settings page that applies it. "This device" shows exactly what the last device report sent and whether anything needs your attention, and the page shows when it last checked. When some managed settings come from your groups, the page names them ("Some of these settings apply to your groups: Sales"). When the organization changes the settings it manages on this device, a notice names what was turned on and off (up to three each, then "and N more"), and the page shows the last change in full until Wino Mail closes. "Send email" to IT support opens Wino's composer. When the organization takes reports of suspicious mail, "Your reports" lists your last reports with IT's verdict, and a notice says when IT reviewed one. When the organization may send practice phishing emails, the page says so and that admins see who clicked a practice link and who reported it. For the owner and admins, while the organization's last invoice is overdue the page says so with its due date, and a notice shows once per app session at the top of the window: the owner's "Pay the invoice" opens the invoice's payment page (or Billing on the website when the API has no link), an admin's "Open billing" opens Billing on the website and says the owner needs to pay. It goes away once the invoice is paid. Members never see billing. When the organization's state does not include a feature, the page leaves out its parts ("This device", "Your reports", the practice notice, the mail accounts card) and what admins can see shrinks to match; without the device report feature the app sends no device report. While a window is open, Wino Mail checks the organization every 15 minutes, and setting the app lock or removing an account updates the device report at once.
+  - Website: winomail.app/business (admin panel, invite acceptance, and "Start with Business", where an admin creates the organization), including the Security center (every setting, a protection score, No restrictions to Strict in one click), Reported mail and Phishing practice.
+  - macOS, iPhone, iPad, Android and Linux: Settings > Team and Business, titled after the plan as on Windows ("Wino Team", "Wino Business", or "Team and Business" without an organization), with the same states and sections. Signed out it offers "Sign in with a work email" and "Sign in"; signed in without an organization it explains the plans; in an organization it shows the organization ("Manage on the website" for admins), your role, seats or active accounts, IT support (phone, "Send email", the support page), the announcement, Get started for 30 days after joining, the managed settings by area (each opens the settings page that applies it, where the platform has one), the company signature, what admins can see, and Refresh with when the page last checked. When the organization has those features it also shows where to report suspicious mail, "Your reports", the practice notice and "This device". It shows the join offer, pending invitations, the "access turned off" and session notices and, for the owner and admins, the overdue invoice. On macOS, iPhone, iPad and Android, after you leave an organization it offers to remove the organization's mail accounts.
+  - The organization's one-time notices (announcement, policy change, welcome, overdue invoice, offboarding, report verdict, join offer) show in the main window's info bar on macOS and Linux, as banners at the top of the window on iPhone and iPad, and as snackbars at the bottom on Android; on iPhone, iPad and Android they show one after another, and "View" opens Settings > Team and Business. Wino Mail checks the organization at start, when it comes back to the foreground or becomes active (if the last check is older than 15 minutes) and every 15 minutes while it runs; on iPhone, iPad and Android only while it is in the foreground.
+  - macOS and Linux ask once to set up an app lock the organization requires, and "Block until set" covers the main window with a setup screen (see "App lock"). iPhone, iPad and Android have no app lock: the requirement does not apply there, Get started has no app lock step, and on Android the app lock and backup rows open nothing.
+  - App Store builds (macOS from the Mac App Store, iPhone and iPad) hide the web purchase links: "Learn more" and the overdue invoice's "Pay the invoice" or "Open billing" button. "Manage on the website" stays.
+  - iPhone and iPad: the page is in the account group under Wino Intelligence. Android: the page follows the mobile settings layout, with info bars for the session, inactive, access turned off, overdue invoice, invitation and announcement states.
+- **Needs:** A Wino Account that is a member of an active organization. A Wino Team is started on the website (winomail.app/team/start); a Wino Business organization is created through "Start with Business". Local branch only (feature/business-plan); billing is simulated in Development.
+- **Code:** `src/Wino.Services/Organizations/`, `src/Wino.Mail.ViewModels/BusinessPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/BusinessPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/BusinessPageViewController.cs`, `src/Wino.Mail.UIKit/Views/Settings/BusinessPageViewController.cs`, `src/Wino.Mail.Android/Views/Settings/WinoAccountSettings/BusinessPageFragment.cs`, `src/Wino.Mail.Linux/Views/Settings/BusinessPage.cs`; architecture in `docs/business-architecture.md`
 
 ### Move to a new device
 - **What:** One click sends your whole Wino setup to your Wino Account; one click brings it back on the next device ("Move to a new PC in one click").
@@ -177,11 +206,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ## Accounts
 
+- **Business:** an organization can turn off backup to a Wino Account; backup to a file still works. Windows, macOS and Linux say so on the Backup and restore page.
+
 ### Manage Accounts
 - **What:** The list of your accounts and account groups. Buttons: "Add Account", "Reorder Accounts", "Create account group", "Import from other mail clients".
 - **Where:** All platforms: Settings > Manage Accounts (Import is not on iPhone, iPad or Android).
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountManagementPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/ManageAccountsPageViewController.cs`, `src/Wino.Mail.Android/Views/Settings/Accounts/ManageAccountsPageFragment.cs`
+- **Business:** on Windows, macOS, iPhone, iPad and Android, after you leave an organization, Settings > Team and Business offers to remove the accounts on its domains. Nothing is removed without your confirmation.
 
 ### Account name, picture and color
 - **What:** Rename the account, change, refresh or remove its profile picture, and pick an "Account color".
@@ -396,6 +428,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** All platforms: context menu, or the open message's More menu > "Block sender". On Linux it is in the message menu.
 - **Needs:** On Outlook and Exchange the block "Runs on your mail server, also when Wino is closed". Elsewhere it "Runs while Wino syncs this account".
 - **Code:** `src/Wino.Mail.WinUI/Dialogs/BlockSenderDialog.xaml`, `src/Wino.Mail.Linux/Views/Dialogs/BlockSenderDialog.cs`
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, an organization can flag senders and domains; Wino shows a warning on their mail ("Flagged by your organization") and asks before opening links. Nothing is moved or blocked by the organization. Their messages also show a warning icon in the message list, and the warning in the reader offers "Report to IT" and Block sender, which is your own action and asks first. A new-mail notification for a flagged sender says so and has no reply buttons (see "Notifications").
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, with the organization's safety tips on (the default), the reader also warns about a first-time sender ("You don't often get email from…"), a domain that looks like a company domain, a colleague's or protected name on an outside address, and mail your mail server could not verify. Only the strongest tip shows, merged with the external-sender warning. These are checked on the device; nothing is moved or blocked.
 
 ### Focused Inbox
 - **What:** Splits the Inbox into Focused and Other. Messages can be moved between the two, and you can always move a sender's mail to one of them.
@@ -443,6 +477,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** All platforms: open a message.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.cs`
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, an organization can mark mail from outside its domains: the reader shows "External sender" above the message. It is a hint, not sender authentication.
 
 ### Person hub
 - **What:** Everything with one person, gathered when you open it, never while a message is shown. Three tabs:
@@ -462,6 +497,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** All platforms: Settings > Mail > Rendering > "Reader actions".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/ReaderActionsPage.xaml`
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, "Report to IT" (on the external-sender, safety-tip and flagged-sender warnings, and in More on Windows, macOS, iPhone, iPad and Android) creates a new message to the organization's report address with the open message attached as an .eml file. You send it yourself; Wino's servers are not involved. The flagged-sender warning also offers Block sender. When the organization takes reports, "Report to IT" first shows what its admins will see (sender, subject, time, sender verification, the sites links go to, attachment names; never the message text), files the report, can move the message to Junk, and can also email the full message to IT. Reporting one of the organization's practice emails says so. With the organization's safety tips on, a link whose text names one site but opens another, a link to a look-alike of a company domain, or a link to a bare IP address always asks first; the warning is at the top of the open-link question.
 
 ### Find in message
 - **What:** Find text in the open message ("Find in message", with "Previous match", "Next match" and "Close").
@@ -504,6 +540,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** All platforms: Settings > Mail > Privacy & security, and > "Sender rules".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/PrivacySecurityPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/RemoteContentRulesPage.xaml`
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, an organization can block remote images by default: the mode and the auto-load exceptions are locked, "Load once" still works. It can also force "Ask before opening links", "Remove tracking from links" and "Always show the sender's address"; those toggles are locked. It can stop sender-picture lookups at Gravatar and the favicon service (Settings > Message list locks both switches; on Android they are on Settings > Privacy & security) and make Wino never send read receipts (the read receipt choice is locked). Each page that has a managed setting shows a note naming the organization (a banner on iPhone and iPad, an info bar on Android).
 
 ### Read receipts
 - **What:** When a sender asks for a read receipt, a "Read receipt" card above the message offers "Send", "Don't send" and "Don't ask again". The "Read receipts" setting chooses "Ask every time", "Always send" or "Never send".
@@ -517,7 +554,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** In messages you get:
   - "Booking and order cards" with action buttons (for example Check in or Track package).
   - "Copy code" for verification codes.
-  - Underlined "Dates in messages", which you can add to Calendar or To Do.
+  - Underlined "Dates in messages", which you can add to Calendar or To Do. Dates come from the local model (see [Dates found in messages](#dates-found-in-messages)); without it, on iPhone, iPad and Android, no dates are underlined.
   - "Make web addresses clickable".
   - Copy menus for links, images and tables (tables also as CSV on Mac).
 - **Where:**
@@ -570,6 +607,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** All platforms: "New Mail" (Windows navigation pane, Mac File menu Cmd+N, the mobile floating button), or Reply / Forward.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.ViewModels/ComposePageViewModel.cs`, `src/Wino.Mail.Linux/Views/Mail/Compose/`
+- **Business:** on Windows, an organization can ask before mail leaves the company: Send and Send later list the recipients outside its domains and ask to confirm. It can also ask before a message goes to 20 or more people (To and Cc).
+- **Business:** on Windows, macOS, iPhone, iPad and Android, an organization can keep undo send on at 10 seconds; Settings > Mail > Preferences says so and locks Undo send and its wait.
+- **Business:** on Windows, colleagues from the company directory are suggested as recipients, labeled with the organization's name.
+- **Business:** on Windows, the organization's groups are suggested as recipient lists and expand to their members.
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, an organization can add a footer to the end of mail you send, to all mail or only to mail leaving the company. It is added when the message is sent and is not shown in the editor; the composer says when it will be added. On macOS and Linux the notice has the footer text as its tooltip; on iPhone, iPad, Android and Linux closing the notice hides it for that draft.
 
 ### Draft upload retry
 - **What:** If a draft can't reach the server, it stays local with "Draft upload failed". Use "Retry upload" or "Send to server".
@@ -586,6 +628,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Linux: the arrow beside "Send" in the composer.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.ViewModels/ComposePageViewModel.SendLater.cs`, `src/Wino.Core/Services/ScheduledSendDispatcher.cs`, `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`
+- **Business:** the organization's footer is added when the message is sent.
 
 ### Check before sending
 - **What:** When you select Send, Wino points out "Pictures without a description", "Text colors that are hard to read" and "Messages too large for your account". You can always send anyway.
@@ -606,6 +649,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad, Android: Account details > Mail > "Signature".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/SignatureManagementPage.xaml`, `src/Wino.Mail.MacOS/Views/Dialogs/SignatureEditorSheet.cs`
+- **Business:** on Windows, the organization's company signature appears as "Company signature" in every account's list, filled with your details and the account's address. It is read-only. The organization can make it the default for every account, including new ones; the default pickers are then locked, and a message can still use another signature. macOS, iPhone, iPad, Android and Linux show the same note on the Signatures settings and lock the signature switch and the default pickers.
+- **Business:** the company signature can differ per group; you get your group's.
 
 ### Email templates
 - **What:** Save reusable messages ("New template") and insert one from the composer's "Template" picker.
@@ -614,6 +659,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - The composer picker shows only when templates exist.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/EmailTemplatesPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/CreateEmailTemplatePage.xaml`
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, an organization's shared templates appear in the template list, marked "From your organization", and the composer's picker. They are read-only (the editor says so and offers no Save or Delete), never backed up, and removed when you leave the organization. macOS and Linux also leave Delete out of the list.
+- **Business:** shared templates can be limited to groups.
 
 ### Aliases
 - **What:** Send from other addresses of the same mailbox. You can add, sync, copy, set a primary address and delete aliases. "Sender Display Name" is set per account.
@@ -679,6 +726,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad, Android: not available.
 - **Needs:** A certificate.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/SignatureAndEncryptionPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Smime.cs`
+- **Business:** the organization's footer is added before the message is signed or encrypted.
 
 ### Meeting invitations in mail
 - **What:** Invitations show a card with "Accept", "Tentative" and "Decline" (with an optional message), "Open in calendar" and remove from calendar.
@@ -778,7 +826,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Calendar settings
 - **What:** Three places:
-  - Preferences: "Overlapping events", "Calendar sync interval", "Show tasks on the calendar", "Agenda in the title bar", "Week number" (off by default), "Group calendar accounts", "Startup account", "New Event button behavior".
+  - Preferences: "Overlapping events", "Calendar sync interval", "Show tasks on the calendar" (off by default), "Agenda in the title bar", "Week number" (off by default), "Group calendar accounts", "Startup account", "New Event button behavior".
   - Rendering: "First day of week", "Working days", "Highlight working hours", "Hour height", "Current time line", "Clock format", day header format.
   - Per calendar ("Calendar Account Settings"): "Account Color", "Enable Synchronization", "Default Show As Status", "Default reminder", and the account's "Primary Calendar".
 - **Where:**
@@ -815,6 +863,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Android: the Contacts tab (All and Favorites chips on phones; address books pane on tablets).
 - **Needs:** An account with contacts (Outlook, Google, Exchange, CardDAV) or a local account.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/ContactsPage.xaml`, `src/Wino.Mail.MacOS/Views/Contacts/`, `src/Wino.Mail.Android/Views/Contacts/`
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, People lists your organization's directory and its groups under the organization's name, read-only, while the organization shares it. "Save to my contacts" opens the contact editor prefilled from a directory entry. Directory entries have no favorite star, Edit or Delete on macOS, iPhone, iPad, Android and Linux, and no favorite, list or category actions on iPhone, iPad and Linux.
 
 ### Edit a contact
 - **What:** Full contact editor:
@@ -949,6 +998,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** All platforms: Settings > Wino Intelligence ("Get Wino Intelligence", "Subscribe", "Manage subscription").
 - **Needs:** A Wino Account and the subscription. The page also explains the subscription to signed-out users. Android offers sign-in and "Learn more" but no checkout.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/WinoIntelligencePage.xaml`, `src/Wino.Core.Domain/Models/Intelligence/IntelligenceOfferCatalog.cs`
+- **Business:** an organization can turn Wino Intelligence off for everyone or for a group. The API refuses AI requests; on Windows the Intelligence pages say so, on Linux Settings > Wino Intelligence says so and hides Subscribe, and on Android Settings > Wino Account shows it as a notice at the top. Settings > Team and Business lists it among the managed settings on every platform.
+- **Business:** an organization can provide Wino Intelligence to its members; there are no per-person controls. On Windows, Settings > Wino Account shows "Included with {organization}" without Buy, Renew or Manage subscription (a member who also pays for a personal AI Pack reads "Your own Wino Intelligence subscription isn't used while {organization} provides it."; one bought through the Wino Account keeps Manage subscription, one bought in the App Store is pointed to the Apple Account's subscriptions instead), Settings > Wino Intelligence shows "Provided by {organization}", and Settings > Business shows "Provided by {organization}", "Not provided; you can use your own subscription" or "Turned off by {organization}". When the monthly allowance is used up, Intelligence stops until the next month and every surface (Settings > Wino Account, the reader, mail intelligence, the assistant and the voice bubble) says "You've used this month's Wino Intelligence. It resets on {date}." (without the date when the app doesn't know it), never that it resets on a renewal date. On Linux, Settings > Wino Account shows the same texts and hides Buy and Renew the same way. On Android, the Wino Intelligence row of Settings > Wino Account reads "Included with {organization}". macOS, iPhone and iPad get the same texts from the shared view model; their pages have not been checked with an organization that provides Intelligence.
 
 ### AI provider access (consent)
 - **What:** Nothing is processed until you allow "AI provider access" ("Allowed" / "Not allowed") and turn on indexing for at least one mailbox. You can withdraw the permission at any time ("Review privacy policy").
@@ -964,7 +1015,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Per mailbox: "Index this account's mail", "What gets indexed" ("Pick folders", "Choose what to index"), "New mail" ("Automatic" or "On-demand"), "Cancel indexing", "Include in daily briefing", and "Indexed data on this device" ("Delete").
   - Path: Settings > Wino Intelligence > "Smart Labels and Daily Briefing" > (account), or (account) > Mail > "Smart Labels".
   - A single message can be indexed from the reader ("Index message").
-- **Needs:** Wino Intelligence and AI provider access. The website says up to 10 mailboxes; the app's limit is unverified.
+- **Needs:** Wino Intelligence and AI provider access. The website says up to 10 mailboxes; the app's limit is unverified. With AI Features, mail the on-device model reads that Intelligence will classify automatically keeps no local labels (see [Smart labels on this device](#smart-labels-on-this-device)); the two work together, Intelligence adding better labels and priority on top.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/MailClassificationPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/WinoIntelligenceManagementPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/IntelligenceCoveragePage.xaml`
 
 ### Daily briefing
@@ -1004,7 +1055,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Windows, macOS: Settings > Wino Intelligence > "Wino Assistant", plus the global shortcuts.
   - Linux: Settings > Wino Intelligence > "Wino Assistant". The desktop owns the keys (GlobalShortcuts portal): Wino proposes Ctrl+Alt+P to speak and Ctrl+Alt+A to type, the page shows the keys the desktop assigned, a switch per shortcut and "Change in system settings". Without the portal the same keys work while Wino Mail is in front. The microphone needs PulseAudio or PipeWire (libpulse).
   - iPhone, iPad, Android: not available.
-- **Needs:** Wino Intelligence. 200 requests a month, 50 spoken.
+- **Needs:** Wino Intelligence. 200 requests a month, 50 spoken. When the spoken requests are used up, or an organization's monthly allowance is used up, the bubble keeps what was typed and heard and switches to typing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceControlSettingsPage.xaml`, `src/Wino.Mail.MacOS/AppDelegate.Voice.cs`, `src/Wino.Mail.Linux/Infrastructure/Voice/`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceControlSettingsPage.cs`
 
 ### What Wino remembers
@@ -1012,6 +1063,62 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** Windows, macOS and Linux: Settings > Wino Intelligence > Wino Assistant > "What Wino remembers".
 - **Needs:** Wino Intelligence.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceBrainPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceBrainPage.cs`
+
+---
+
+## Local AI
+
+### AI Features
+- **What:** One switch, "AI Features" ("Wino's own small language model ran on your machine to provide better user experience across the app"), on by default. It turns Wino's on-device models on or off; today it covers the attachment content check, the dates found in messages and the checks when you send. The text model is built into the app and reads all seven supported languages (English, Turkish, German, Russian, Spanish, French and Italian) at once, so there is no language choice and nothing is downloaded. Nothing is sent to a server and there is no consent dialog. When the device cannot run the models the card shows "AI Features aren't supported on this device." (warning) or "AI Features couldn't start on this device." (error), and the switch is disabled. Without the plan entitlement, Windows, macOS and Linux show a notice with "See plans", which opens Settings > Wino Account.
+- **Where:**
+  - Windows: Settings > General > General > "AI Features".
+  - Linux (x64): Settings > General > "AI Features".
+  - macOS (Apple silicon): Settings > General > "AI Features". Intel Macs have no card.
+  - iPhone and iPad: no switch; the device runs the attachment content check when the plan entitlement allows it.
+  - Android: no.
+- **Needs:** The plan entitlement (`ILocalAiEntitlement`), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. The models ship inside the app (`Models/Nlu` for the text model, about 37 MB, and `Models/Magika`); Android ships neither. Opening the page starts the runtime once, so a device that cannot run it shows the message right away. Turning the switch off unloads the models; Windows also unloads them when it reports high memory use, and macOS when the system reports memory pressure.
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/AppPreferencesPage.cs`, `src/Wino.Mail.Rendering.Apple/MailEngineMemoryPressure.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.cs`, `src/Wino.Services/LocalAi/WinoAiServices.cs`, `src/Wino.Services/LocalAi/LocalAiAvailability.cs`, `src/Wino.Services/LocalAi/WinoAiRuntimeState.cs`, `src/Wino.Services/LocalAi/LocalAiService.cs`, `src/Wino.Mail.WinUI/App.LocalAi.cs`, the Wino.AI packages (repository Wino-AI)
+
+### Smart labels on this device
+- **What:** Wino's local model reads every mail whose content is downloaded, once, and stores what it found: the smart labels Finance, Newsletter, Receipt, Security, Shipping, Social and Travel, and the dates, times, people and places in the current message. The mail list shows the labels as the same chips Wino Intelligence uses; when Intelligence later processes a message, its labels replace the local ones. Mail Wino Intelligence is going to classify gets no local labels, only its dates, people and places: that is mail in a folder under "What gets indexed" of an account with Smart Labels indexing on and "New mail" set to "Automatic", while the subscription is active and its monthly allowance is not used up. On-demand accounts, other folders and users without Intelligence keep local labels; when indexing is turned off, a folder leaves the selection or the subscription or allowance ends, the next catch-up pass gives that mail its local labels. Mail already on the device is read by a catch-up pass a few minutes after the app starts (and once more after an app update brings a new model); new mail is read about 10 seconds after it is downloaded, in batches. The model is loaded only while a batch runs and is dropped when the batch ends; opening a mail that was read never loads it again. Important, Action, priority and the daily briefing stay with Wino Intelligence. A local "potential junk" score is stored but not shown.
+- **Where:**
+  - Windows: the mail list rows.
+  - macOS (Apple silicon) and Linux: the mail list rows (pending check).
+  - iPhone and iPad: only mail that is opened; pending check.
+  - Android: no.
+- **Needs:** AI Features on and available, and the local model on the device; no Wino Intelligence. IMAP, Gmail and Outlook accounts (Exchange and POP3 mail has no message identity for the store). Turning AI Features off hides the local chips without deleting them.
+- **Code:** `src/Wino.Services/LocalAi/LocalMailAnalysisService.cs`, `src/Wino.Services/MailIntelligenceStore.cs`, `src/Wino.Services/MailService.cs` (`HydrateIntelligenceMetadataAsync`), `src/Wino.Mail.ViewModels/MailListPageViewModel.cs`, `src/Wino.Mail.ViewModels/Helpers/StoredInsightPlacement.cs`, `src/Wino.Mail.Rendering/EngineMailMessageReader.Insights.cs`
+
+### Dates found in messages
+- **What:** After a message is drawn, Wino shows the dates its local model found in the message, with the time the message was sent as "now" ("Friday" is the Friday after it was sent). A downloaded mail is read once and its dates are stored (see [Smart labels on this device](#smart-labels-on-this-device)); only the current message is read, so dates in quoted history are not underlined. A message opened from a file is read when it is shown. Dates, times and ranges it is fairly sure of (50% or more) are underlined (Settings > Mail > Rendering > "Dates in messages"). A time written next to a day belongs to it and is underlined with it as one date ("Friday at 3pm"); a time written alone falls on the day the message was sent; "in 10 minutes" is not underlined. Clicking or right-clicking one shows the date ("Friday, December 11, 2026, 3:00 PM", a range "… – …") with "Add to calendar", "Create task" and "Copy". Add to calendar opens a new event: the whole days of a date or range, or the time with the written end, else one hour.
+- **Where:**
+  - Windows: the reading pane and pop-out reader.
+  - macOS (Apple silicon): the reading pane and pop-out reader.
+  - Linux: the reading pane and pop-out reader.
+  - iPhone, iPad and Android: no (no local model; there is no rule-based fallback).
+- **Needs:** AI Features on and available, the local model on the device, and "Dates in messages" on.
+- **Code:** `src/Wino.Mail.Rendering/EngineMailMessageReader.Insights.cs`, `src/Wino.Mail.ViewModels/Helpers/DetectedDateMapping.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ActionCards.cs`, `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.Insights.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailRenderingPageViewController.ContextMenu.cs`, `src/Wino.Mail.Linux/Views/Mail/MailReaderView.ContextMenu.cs`
+
+### Suggestion pills
+- **What:** While you type, the local model reads the text and shows what it found as pills, about half a second after you stop typing. The model loads when the box gets focus (Windows) and is dropped 30 seconds after the last use. A pill is off until you click it; nothing changes on its own. A pill that is on shows a checkmark and a filled accent background; one that is off is an outline. New pills pop in as they appear; pills still found after more typing stay put.
+  - To Do quick add: the due date and time, the repeat, and Important. The pills that are on set the new task's due date (with its time as the reminder), repeat and priority, and their words leave the title ("Call the bank tomorrow at 8 PM every week important" becomes "Call the bank every week", Important, due tomorrow at 8:00 PM).
+  - Quick event popup: "When" (the day and time, a range or a length) and "Location". Clicking fills the popup's date, start and end time or Location; clicking again puts the earlier values back. The pill's words leave the title when you save or choose More details.
+- **Where:**
+  - Windows: To Do > above the "Add a task" box; Calendar > quick event popup, above "Event name". The pill colours come from the selected theme.
+  - macOS (Apple silicon): the same two places, in the accent colour.
+  - Linux: the same two places, in the accent colour.
+  - iPhone, iPad and Android: no.
+- **Needs:** AI Features on and available, and the local model on the device.
+- **Code:** `src/Wino.Mail.ViewModels/Suggestions/SuggestionPillSet.cs`, `src/Wino.Mail.ViewModels/ToDoPageViewModel.QuickAddPills.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarPageViewModel.QuickEventPills.cs`, `src/Wino.Mail.WinUI/Controls/SuggestionPillBar.xaml`, `src/Wino.Mail.WinUI/Styles/WinoPill.xaml`
+
+### Checks when you send
+- **What:** In the mail composer the local model reads your own text (not the quoted message or the signature).
+  - Dates and times you write get a dotted underline about half a second after you stop typing. Right-clicking one shows the date with "Add to calendar" (a new event with the subject; the draft is saved first) and "Create task".
+  - At Send, when the text mentions an attachment and nothing is attached (pictures in the text do not count), "Check before sending" lists "No attachment" ("The message mentions an attachment, but nothing is attached.") with "Attach files"; "Send anyway" sends.
+  - After Send, when the text promises something by a day ("I'll send the report by Monday"), an info bar "Message sent" offers "Create task due Mon, December 14". It closes after a few seconds, when you open another message or composer, or at the next Send.
+- **Where:** Windows, macOS (Apple silicon) and Linux: the composer. On macOS the offer is the inline bar at the top right of the window. iPhone, iPad and Android: no.
+- **Needs:** AI Features on and available, and the local model on the device. The attachment check also needs Settings > Mail > Rendering > "Check before sending"; the task offer does not.
+- **Code:** `src/Wino.Mail.Rendering/EngineMailEditorSession.Analysis.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.LocalAi.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.DraftChecks.cs`, `src/Wino.Mail.WinUI/Rendering/EngineMailEditorView.ContextMenu.cs`, `src/Wino.Mail.WinUI/Dialogs/DraftCheckDialog.xaml`, `src/Wino.Mail.WinUI/ShellWindow.xaml.cs` (keyed info bar), `src/Wino.Mail.MacOS/Views/Mail/Compose/MacEngineEditor.ContextMenu.cs`, `src/Wino.Mail.MacOS/Infrastructure/AppKitDialogService.Rendering.cs`, `src/Wino.Mail.MacOS/Infrastructure/MacInfoBarMessageRelay.cs`, `src/Wino.Mail.MacOS/Infrastructure/InlineInfoBarPresenter.cs`
 
 ---
 
@@ -1032,6 +1139,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Android uses one notification channel per account, plus calendar and alert channels.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/NotificationSettingsPage.xaml`, `src/Wino.Mail.ViewModels/Common/NotificationSettingsPageViewModel.cs`
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, a new-mail notification for a sender the organization flagged says so ("{organization} flagged this sender") and has no Reply, Reply all or Forward buttons. On iPhone and iPad this applies to notifications the app creates itself; alerts the notification extension builds from WinoRelay pushes do not have the line yet.
 
 ### Snooze notifications and quiet hours
 - **What:** "Snooze all notifications" for 30 minutes, 1 hour, 2 hours, "Rest of the day", "Until tomorrow, 8:00" or "Until I turn it back on". "Quiet hours" set a daily window ("Quiet from", "to", "Repeat on"). "Snooze automatically while presenting" waits while you share your screen (Windows and macOS).
@@ -1047,17 +1155,19 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** (account) > Mail > "Hide notification content" (Account details on mobile).
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
+- **Business:** on Windows, macOS, iPhone, iPad, Android and Linux, an organization can limit notifications to the sender's name, also for accounts with their own notification settings; the content choice offers only the allowed levels, is locked when one level is left, and says the organization manages it. On iPhone and iPad the WinoRelay alerts follow the same limit.
 
 ### Live notifications (push relay)
 - **What:** Get updates as soon as mail reaches your server, instead of waiting for the next sync ("Realtime Push Notifications"). If live updates drop, the page shows "Live updates are disconnected" with "Reconnect now".
 - **Where:**
   - Windows: Settings > General > Notifications > "Realtime Push Notifications".
-  - iPhone, iPad: always on. "Send test notification" is on the Notifications page, and new-mail alerts show the real sender and subject.
+  - iPhone, iPad: always on. "Send test notification" is on the Notifications page, and new-mail alerts show the real sender and subject, as far as the notification content setting allows: when the account or the user's organization shows the sender only, the alert has no subject or preview, and when it shows nothing the alert stays the generic "New mail".
   - macOS: live updates over a socket while the app runs (no push).
   - Android: Firebase push is built but not yet relied on (unverified).
   - Linux: not available yet.
 - **Needs:** Nothing. No Wino Account is needed (the owner confirmed it was dropped; the "Sign in to your Wino Account to use live notifications." string and `PushRelayAvailability.SignInRequired` are leftovers).
 - **Code:** `src/Wino.Core.Domain/Enums/PushRelayEnums.cs`, `docs/push-relay-design.md`, `src/Wino.Mail.iOS.NotificationService/NotificationService.cs`
+- **Business:** on Windows, an organization can turn WinoRelay off: mail then syncs on your intervals, the switch is locked, and this device's relay registration is removed. macOS, iPhone, iPad, Android and Linux show the same note on Settings > Notifications; Linux, which has no relay connection yet, also locks the switch. Your own choice comes back when the policy lifts.
 
 ---
 
@@ -1141,15 +1251,28 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - Windows: Settings > General > App lock (Windows Hello or PIN).
   - Linux: Settings > General > App lock (PIN only).
-  - macOS, iPhone, iPad, Android: not available.
+  - macOS: Settings > General > App lock (PIN only, no Touch ID). The lock covers the main window, hides the toolbar and every other Wino window (Settings, pop-outs, the companion) until the PIN is entered; closing the main window to the menu bar locks it again. Read-only notifications have only Dismiss.
+  - iPhone, iPad, Android: not available.
 - **Needs:** Working secure storage on the device.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppLockPage.xaml`, `src/Wino.Mail.WinUI/Views/AppLockScreenPage.xaml`, `src/Wino.Mail.Linux/Views/AppLock/`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppLockPage.xaml`, `src/Wino.Mail.WinUI/Views/AppLockScreenPage.xaml`, `src/Wino.Mail.Linux/Views/AppLock/`, `src/Wino.Mail.MacOS/Views/AppLock/`, `src/Wino.Mail.MacOS/Infrastructure/MacAppLockCoordinator.cs`
+- **Business:** on Windows, macOS and Linux, an organization can require the app lock: the app asks once to set it up, and the lock cannot be turned off while the policy is on (the App lock page says so). It can also keep Wino Mail closed until the lock is set: the main window shows a setup screen (new PIN, repeat, "Turn on app lock", "Sign out of Wino Account") instead of the shell; signing out of the Wino Account lifts it. On Windows a new window opens on the setup page, and until the lock is set notifications name no sender or subject and their actions do nothing; on macOS the setup screen covers the main window; on Linux it replaces the shell at start, and the prompt also shows on the Welcome page. A requirement that arrives while Wino Mail runs asks once. iPhone, iPad and Android have no app lock, so the requirement does not apply there.
 
 ### Attachment safety (Windows)
 - **What:** "Check attachments with Windows Security before opening" and "Warn before opening files that can run programs".
 - **Where:** Windows only: Settings > Mail > Privacy & security > "Attachments".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/PrivacySecurityPage.xaml`
+- **Business:** an organization can keep both attachment checks on; the toggles are locked in Privacy & security (Windows, macOS, iPhone, iPad, Android and Linux). It can also block attachments that can run programs: opening and saving them is refused in the reader, the composer and event details. With the organization's safety tips on, web pages (.html, .svg) and documents with macros (.docm, .xlsm and similar) ask before opening.
+
+### Attachment content check
+- **What:** Wino checks what an attachment really contains (Magika, on the device). When the content does not match the file's extension, the attachment shows a warning and opening it asks first ("File type doesn't match"). When the check is not available nothing is shown.
+- **Where:**
+  - Windows: the reading pane, compose, and calendar event details and compose.
+  - macOS: compose only, on Apple silicon.
+  - iPhone and iPad: compose only.
+  - Android and Linux: no.
+- **Needs:** The plan entitlement, and AI Features on where the switch exists (Settings > General > General on Windows). Without the entitlement there is no check on any platform.
+- **Code:** `src/Wino.Services/ContentTypeDetectionService.cs` (Magika from the Wino.AI package), `src/Wino.Services/AttachmentFileService.cs`, `src/Wino.Mail.ViewModels/Common/Attachments/AttachmentViewModelBase.cs`
 
 ### Privacy & security page
 - **What:** Remote content, sender rules, links, sender address display, read receipts and attachments in one place. There are also links to "Notification content", "Signatures & encryption" and Wino Intelligence privacy.

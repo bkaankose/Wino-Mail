@@ -10,10 +10,12 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.SemanticIndexing;
 using Wino.Mail.Api.Contracts.Ai;
 using Wino.Mail.Api.Contracts.Common;
@@ -43,6 +45,7 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
     private readonly IWinoLogger _logger;
     private readonly IMailContentProjector _contentProjector;
     private readonly IWinoAccountIntelligenceSnapshotService? _accountSnapshotService;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
     private readonly ConcurrentDictionary<Guid, PendingRequest> _requests = new();
 
     public WinoIntelligenceCoordinator(
@@ -60,7 +63,8 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
         IWinoLogger logger,
         IMailContentProjector contentProjector,
         IMessenger messenger,
-        IWinoAccountIntelligenceSnapshotService? accountSnapshotService = null)
+        IWinoAccountIntelligenceSnapshotService? accountSnapshotService = null,
+        IOrganizationPolicyProvider? organizationPolicy = null)
     {
         _messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
         _profileService = profileService;
@@ -77,6 +81,7 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
         _logger = logger;
         _contentProjector = contentProjector;
         _accountSnapshotService = accountSnapshotService;
+        _organizationPolicy = organizationPolicy;
 
         _messenger.Register<WinoIntelligenceAccessChanged>(this, static (recipient, _) =>
             ((WinoIntelligenceCoordinator)recipient).InvalidateAccess());
@@ -396,7 +401,11 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
         catch (Exception exception)
         {
             _logger.CaptureException(exception, "ExecuteWinoIntelligenceAction");
-            return new(requestId, contentKey, default, false, WinoAccountApiErrorTranslator.Translate(exception.Message));
+            if (exception is WinoAccountApiException limit && OrganizationIntelligenceTexts.IsLimitReached(limit.ErrorCode))
+                _accountSnapshotService?.ReportOrganizationLimit(limit.ErrorReason);
+            return new(requestId, contentKey, default, false, exception is WinoAccountApiException apiException
+                ? WinoAccountApiErrorTranslator.Translate(apiException.ErrorCode, _organizationPolicy?.Current.IntelligenceAllowanceResetsUtc)
+                : WinoAccountApiErrorTranslator.Translate(exception.Message));
         }
         finally
         {
@@ -409,19 +418,25 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
     private static string RequireSummary(ApiEnvelope<AiSummaryResultDto> response, string fallback)
         => response.IsSuccess && response.Result is not null && !string.IsNullOrWhiteSpace(response.Result.Text)
             ? response.Result.Text
-            : throw new InvalidOperationException(response.ErrorCode ?? fallback);
+            : throw Failure(response.ErrorCode, response.Message, fallback);
 
     private static MailTranslationResult RequireTranslation(ApiEnvelope<AiTranslationResultDto> response, string fallback)
         => response.IsSuccess && response.Result is not null &&
            !string.IsNullOrWhiteSpace(response.Result.DetectedSourceLanguage) &&
            response.Result.Translations.Count > 0
             ? new MailTranslationResult(response.Result.DetectedSourceLanguage, response.Result.Translations)
-            : throw new InvalidOperationException(response.ErrorCode ?? fallback);
+            : throw Failure(response.ErrorCode, response.Message, fallback);
 
     private static string RequireRewrite(ApiEnvelope<AiTextResultDto> response, string fallback)
         => response.IsSuccess && response.Result is not null && !string.IsNullOrWhiteSpace(response.Result.Html)
             ? response.Result.Html
-            : throw new InvalidOperationException(response.ErrorCode ?? fallback);
+            : throw Failure(response.ErrorCode, response.Message, fallback);
+
+    /// <summary>The envelope has no reason header; an organization limit names its reason in the message.</summary>
+    private static InvalidOperationException Failure(string? errorCode, string? message, string fallback)
+        => errorCode is { } code && OrganizationIntelligenceTexts.IsLimitReached(code)
+            ? new WinoAccountApiException(code) { ErrorReason = OrganizationIntelligenceTexts.ParseReason(message) }
+            : new InvalidOperationException(errorCode ?? fallback);
 
     private static string CreateSummaryCacheKey(MailContentProjection projection, string language)
         => $"{projection.Version}-{projection.ContentHash}-{language}";

@@ -7,10 +7,12 @@ using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.Client.Navigation;
+using Wino.Core.Domain.Models.Organizations;
 
 namespace Wino.Mail.ViewModels;
 
-public partial class EmailTemplatesPageViewModel(IMessenger messenger, IEmailTemplateService emailTemplateService) : MailBaseViewModel(messenger)
+public partial class EmailTemplatesPageViewModel(IMessenger messenger, IEmailTemplateService emailTemplateService,
+    IOrganizationPolicyProvider organizationPolicy = null) : MailBaseViewModel(messenger)
 {
     private readonly IEmailTemplateService _emailTemplateService = emailTemplateService;
 
@@ -39,6 +41,14 @@ public partial class EmailTemplatesPageViewModel(IMessenger messenger, IEmailTem
     {
         ArgumentNullException.ThrowIfNull(dialogService);
         if (template == null) return false;
+        if (OrganizationTemplateId.IsOrganizationTemplate(template.Id))
+        {
+            dialogService.InfoBarMessage(template.Name,
+                string.Format(Translator.Business_TemplateReadOnly, organizationPolicy?.Current.OrganizationName ?? string.Empty),
+                InfoBarMessageType.Warning);
+            return false;
+        }
+
         var confirmed = await dialogService.ShowConfirmationDialogAsync(
             string.Format(Translator.DialogMessage_DeleteEmailTemplateConfirmationMessage, template.Name),
             Translator.DialogMessage_DeleteEmailTemplateConfirmationTitle,

@@ -86,17 +86,6 @@ internal abstract class CanvasIllustrationView : View
         canvas.DrawPath(path, _paint);
     }
 
-    protected void FillPath(AndroidPath path, Shader shader)
-    {
-        if (Target is not { } canvas) return;
-        _paint.SetStyle(Paint.Style.Fill);
-        // The shader supplies the colour; an opaque base keeps it fully opaque.
-        if (Context is { } context) _paint.Color = WinoTokens.Color(context, Resource.Color.wino_winoaccount_gradient_base);
-        _paint.SetShader(shader);
-        canvas.DrawPath(path, _paint);
-        _paint.SetShader(null);
-    }
-
     private void Fill(Color color)
     {
         _paint.SetStyle(Paint.Style.Fill);
@@ -246,69 +235,5 @@ internal sealed class WinoAccountBenefitIllustrationView : CanvasIllustrationVie
 
         // The right lobe runs the other way round, so the strokes cross and read as an infinity mark.
         StrokePath("M196,47 C186,31 176,27 168,31 C158,36 158,58 168,63 C176,67 186,63 196,47 C206,63 216,67 224,63 C234,58 234,36 224,31 C216,27 206,31 196,47 Z", Accent(), 3);
-    }
-}
-
-/// <summary>
-/// Port of the Windows WinoIntelligencePromotionIllustration ("long thread, short summary"): the same 128x128 canvas
-/// shapes and theme colours, scaled uniformly to the view.
-/// </summary>
-internal sealed class WinoIntelligencePromotionIllustrationView : CanvasIllustrationView
-{
-    private readonly int _size;
-
-    /// <param name="size">The square size as a dimension token.</param>
-    public WinoIntelligencePromotionIllustrationView(Context context, int size) : base(context)
-    {
-        _size = WinoTokens.Px(context, size);
-    }
-
-    private WinoIntelligencePromotionIllustrationView(IntPtr handle, JniHandleOwnership transfer) : base(handle, transfer) { }
-
-    protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec) => SetMeasuredDimension(_size, _size);
-
-    protected override void OnDraw(Canvas canvas)
-    {
-        base.OnDraw(canvas);
-        DrawScaled(canvas, 128, 128);
-    }
-
-    protected override void DrawContent(Context context)
-    {
-        var surface = WinoTokens.Color(context, Resource.Color.wino_winoaccount_promo_surface);
-        var line = WinoTokens.Color(context, Resource.Color.wino_winoaccount_promo_line);
-        var lineSoft = WinoTokens.Color(context, Resource.Color.wino_winoaccount_promo_line_soft);
-        var warm = WinoTokens.Color(context, Resource.Color.wino_winoaccount_promo_warm);
-        var shadow = WinoTokens.Color(context, Resource.Color.wino_winoaccount_promo_shadow);
-        var brand = IntelligenceViews.BrandSolid(context);
-
-        Ellipse(28, 99, 68, 10, shadow);
-        Rect(28, 22, 78, 52, 10, Faded(brand, 0.2));
-        Rect(18, 38, 78, 60, 10, surface, line, 1.5);
-        Rect(29, 50, 52, 4.5, 2.25, line);
-        Rect(29, 59, 44, 4, 2, lineSoft);
-        Rect(29, 68, 48, 4, 2, lineSoft);
-        Rect(29, 80, 34, 5.5, 2.75, brand);
-        Rect(29, 89, 22, 4.5, 2.25, Faded(brand, 0.45));
-        Ellipse(84, 12, 36, 36, Faded(brand, 0.2));
-
-        // The spark: the only shape that carries the brand gradient.
-        FillPath(Spark(102, 17, 115, 30, 102, 43, 89, 30, 2.08, 10.92),
-            new LinearGradient(89, 17, 115, 43, IntelligenceViews.BrandGradient(context), IntelligenceViews.BrandGradientStops,
-                Shader.TileMode.Clamp ?? throw new InvalidOperationException("No tile mode.")));
-        FillPath(Spark(114, 45, 119, 50, 114, 55, 109, 50, 0.8, 4.2), warm);
-    }
-
-    /// <summary>The four-point star path from the XAML (quadratic curves through the inner control points).</summary>
-    private static AndroidPath Spark(double tx, double ty, double rx, double ry, double bx, double by, double lx, double ly, double near, double far)
-    {
-        var path = new AndroidPath();
-        path.MoveTo((float)tx, (float)ty);
-        path.QuadTo((float)(tx + near), (float)(ty + far), (float)rx, (float)ry);
-        path.QuadTo((float)(tx + near), (float)(ry + near), (float)bx, (float)by);
-        path.QuadTo((float)(tx - near), (float)(ry + near), (float)lx, (float)ly);
-        path.QuadTo((float)(tx - near), (float)(ty + far), (float)tx, (float)ty);
-        path.Close();
-        return path;
     }
 }

@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 
 namespace Wino.Core.Domain.Models.Accounts;
@@ -114,6 +115,18 @@ public sealed record AccountRouteRequest
 
     /// <summary>With a forced <see cref="AccountRoute.Imap"/> route: the user chose POP3, so only POP3 discovery runs.</summary>
     public bool ForcePop3 { get; init; }
+
+    /// <summary>
+    /// With a forced <see cref="AccountRoute.Imap"/> route: servers the user's organization set for the domain. No
+    /// discovery runs; the sign-in step offers the account password only.
+    /// </summary>
+    public CustomServerInformation? KnownImapServer { get; init; }
+
+    /// <summary>
+    /// With a forced <see cref="AccountRoute.Exchange"/> route: the EWS address the user's organization set. Autodiscover
+    /// is skipped; the server is still asked how it accepts sign-in.
+    /// </summary>
+    public string? KnownExchangeEwsUrl { get; init; }
 }
 
 public enum AccountCapabilitySupportKind

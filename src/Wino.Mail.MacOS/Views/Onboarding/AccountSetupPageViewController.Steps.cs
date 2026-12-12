@@ -303,7 +303,12 @@ public sealed partial class AccountSetupPageViewController
             description: Translator.AccountSetup_SendAsDescription);
         When(sendAs, s => s.IsSendAsVisible);
 
-        return AccountSetupUi.Column(12, issuerGroup, browserRow, BuildPasswordPanel(), exchange, sendAs,
+        // An organization's account preset for this address filled the servers; the bar names the organization.
+        var preset = new Wino.Mail.Controls.AppKit.Common.WinoInfoBar(Wino.Mail.Controls.AppKit.Common.WinoInfoBarSeverity.Informational, null, null) { IsClosable = false };
+        _appliers.Add(() => { if (preset.Message != ViewModel.OrganizationPresetText) preset.Message = ViewModel.OrganizationPresetText; });
+        When(preset, s => s.IsOrganizationPresetSignIn);
+
+        return AccountSetupUi.Column(12, preset, issuerGroup, browserRow, BuildPasswordPanel(), exchange, sendAs,
             BuildConnectionStatus(), BuildFailureBar(offersAnotherOption: true));
     }
 

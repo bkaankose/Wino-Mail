@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Models;
 using Wino.Mail.Controls.Linux.ToDo;
+using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Linux;
@@ -33,6 +34,7 @@ internal sealed partial class ToDoPageView
     private Gtk.ListView _list;
     private Gtk.ScrolledWindow _scroller;
     private WinoQuickAdd _quickAdd;
+    private SuggestionPillBar _quickAddPills;
     private MainLoop.Coalescer _reflow;
     private bool _showsHeaders;
     private bool _restoringSelection;
@@ -46,6 +48,8 @@ internal sealed partial class ToDoPageView
     internal ListSections<TaskItemViewModel> Sections => _sections;
 
     internal WinoQuickAdd QuickAdd => _quickAdd;
+
+    internal SuggestionPillBar QuickAddPillBar => _quickAddPills;
 
     internal Gtk.ScrolledWindow Scroller => _scroller;
 
@@ -73,7 +77,7 @@ internal sealed partial class ToDoPageView
     partial void TaskDragCellTeardown(TaskCell cell);
 
     [MemberNotNull(nameof(_model), nameof(_sections), nameof(_selection), nameof(_cells), nameof(_headers), nameof(_list),
-        nameof(_scroller), nameof(_quickAdd), nameof(_reflow))]
+        nameof(_scroller), nameof(_quickAdd), nameof(_quickAddPills), nameof(_reflow))]
     partial void BuildList(Adw.Bin listHost, Adw.Bin quickAddHost)
     {
         var self = _self;
@@ -119,7 +123,12 @@ internal sealed partial class ToDoPageView
         listHost.SetChild(_scroller);
 
         _quickAdd = Bindings.Own(new WinoQuickAdd(Translator.ToDoPage_AddTask));
-        quickAddHost.SetChild(_quickAdd.Root);
+        _quickAddPills = Bindings.Own(new SuggestionPillBar(ViewModel.QuickAddPills, Dispatcher, ReportError));
+        _quickAddPills.Root.SetMarginStart(2);
+        var quickAddColumn = Gtk.Box.New(Gtk.Orientation.Vertical, 6);
+        quickAddColumn.Append(_quickAddPills.Root);
+        quickAddColumn.Append(_quickAdd.Root);
+        quickAddHost.SetChild(quickAddColumn);
         _quickAdd.Submitted += () => self.Value?.SubmitQuickAdd();
         _quickAdd.TextChanged += () =>
         {

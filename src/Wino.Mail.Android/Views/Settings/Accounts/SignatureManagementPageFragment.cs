@@ -5,6 +5,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.Controls.Android.Settings;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Android;
@@ -49,7 +50,12 @@ public sealed partial class SignatureManagementPageFragment : SettingsPageFragme
         if (Entry?.Parameter is Guid accountId) _ = LoadSubtitleAsync(accountId);
 
         var enabled = Bind.Switch(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, (s, v) => s.IsSignatureEnabled = v, Translator.SettingsSignature_Title);
+        // The organization's company signature as the default for every account (Windows SignatureManagementManagedInfoBar).
+        var managed = InfoBar(WinoInfoBarSeverity.Informational, null, vm.SignatureManagedText);
+        Bind.Bind(vm, nameof(vm.SignatureManagedText), s => s.SignatureManagedText, text => managed.Message = text);
+        Add(Bind.Visible(managed, vm, nameof(vm.IsSignatureManaged), s => s.IsSignatureManaged));
         MainSwitch(Translator.SettingsSignature_Title, enabled);
+        Bind.Enabled(enabled, vm, nameof(vm.IsSignatureManaged), s => s.CanToggleSignature);
 
         // Windows binds both defaults to the full list, including the "None" entry, and disables them while signatures are off.
         var forNew = Bind.PopUp(vm, s => s.Signatures, signature => signature.Name ?? string.Empty,
@@ -63,7 +69,9 @@ public sealed partial class SignatureManagementPageFragment : SettingsPageFragme
 
         var newCard = Card(Translator.Mobile_Signature_NewMessages, null, WinoIconGlyph.NewMail, forNew);
         var followingCard = Card(Translator.Mobile_Signature_Replies, null, WinoIconGlyph.Reply, forFollowing);
-        Bind.Bind(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, on => { newCard.IsEnabled = on; followingCard.IsEnabled = on; });
+        void UpdateDefaults() { newCard.IsEnabled = vm.CanChangeSignatureDefaults; followingCard.IsEnabled = vm.CanChangeSignatureDefaults; }
+        Bind.Bind(vm, nameof(vm.IsSignatureEnabled), s => s.IsSignatureEnabled, _ => UpdateDefaults());
+        Bind.Bind(vm, nameof(vm.IsSignatureManaged), s => s.IsSignatureManaged, _ => UpdateDefaults());
         var defaults = Group(Translator.Mobile_Signature_Use, newCard, followingCard);
         defaults.Footer = Translator.Mobile_Signature_UseFooter;
         Add(defaults);

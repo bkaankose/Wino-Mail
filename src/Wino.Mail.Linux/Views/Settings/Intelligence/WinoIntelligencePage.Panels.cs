@@ -1,6 +1,8 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Ai;
+using Wino.Mail.Controls.Core.Illustrations;
+using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.Controls.Linux.Intelligence;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.ViewModels.Common.Data;
@@ -46,7 +48,7 @@ internal sealed partial class WinoIntelligencePage
     private Gtk.Widget Hero()
     {
         var vm = ViewModel;
-        var art = new WinoIntelligencePromotionIllustration(96);
+        var art = new WinoIllustrationView(WinoIllustrations.IntelligencePromotion, 96);
         Settings.Own(art);
         var text = Gtk.Box.New(Gtk.Orientation.Vertical, 4);
         text.SetHexpand(true);
@@ -69,6 +71,7 @@ internal sealed partial class WinoIntelligencePage
             subscribe.SetLabel(title ?? string.Empty);
             WinoA11y.Rename(subscribe, title ?? string.Empty);
         });
+        Settings.Visible(subscribe, vm, nameof(vm.CanPurchaseAiPack), static s => s.CanPurchaseAiPack);
         signedIn.Append(subscribe);
         var learnMore = IntelligenceViews.Link(Translator.Buttons_LearnMore);
         Settings.Own(GtkSignals.OnClicked(learnMore, () => Observe(_launcher.LaunchUriAsync(new Uri(IntelligenceViews.LearnMoreUrl)))));
@@ -87,6 +90,7 @@ internal sealed partial class WinoIntelligencePage
         var terms = IntelligenceViews.Text(null, "caption", "dim-label");
         terms.SetMarginTop(8);
         Settings.Bind(vm, nameof(vm.IntelligenceHeroTermsText), static s => s.IntelligenceHeroTermsText, value => terms.SetText(value ?? string.Empty));
+        Settings.Visible(terms, vm, nameof(vm.CanPurchaseAiPack), static s => s.CanPurchaseAiPack);
         text.Append(terms);
 
         var row = Gtk.Box.New(Gtk.Orientation.Horizontal, 20);

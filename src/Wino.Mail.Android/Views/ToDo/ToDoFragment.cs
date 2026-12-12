@@ -18,6 +18,7 @@ using Wino.Mail.Android.Views.Contacts;
 using Wino.Mail.Android.Views.Shell;
 using Wino.Mail.Controls.Android.Common;
 using Wino.Mail.Controls.Android.Settings;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Android;
@@ -75,7 +76,7 @@ public sealed class ToDoFragment : WinoFragment<ToDoPageViewModel>
         _summary = view.FindViewById<TextView>(Resource.Id.todo_summary);
         BuildList(view, context, viewModel);
         BuildAddBar(view, context, viewModel, dispatcher);
-        if (view.FindViewById(Resource.Id.todo_empty) is { } emptyView) _empty = new PeopleStatePanel(emptyView, WinoIconGlyph.Checkmark);
+        if (view.FindViewById(Resource.Id.todo_empty) is { } emptyView) _empty = new PeopleStatePanel(emptyView, WinoIconGlyph.Checkmark, WinoIllustrations.FocusOnYourDay, 112);
         if (view.FindViewById(Resource.Id.todo_blocked_host) is { } blockedHost && view.FindViewById(Resource.Id.todo_blocked) is { } blocked)
             PeopleViews.BindReadiness(Bindings, blockedHost, blocked, viewModel.Readiness, dispatcher, WinoIconGlyph.Checkmark);
         WinoInsets.ApplyKeyboardLift(view.FindViewById(Resource.Id.todo_root) ?? view);
@@ -402,6 +403,7 @@ public sealed class ToDoFragment : WinoFragment<ToDoPageViewModel>
     {
         if (_empty is null || ViewModel is not { } viewModel) return;
         _empty.Visible = viewModel.IsEmpty;
+        _empty.ShowIllustration(viewModel.IsMyDaySelected && !viewModel.IsEmptyAccountSelected);
         _empty.Apply(viewModel.EmptyStateTitle, viewModel.EmptyStateBody);
     }
 

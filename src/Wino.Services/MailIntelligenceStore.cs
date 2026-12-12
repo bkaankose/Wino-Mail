@@ -62,6 +62,8 @@ public sealed class MailIntelligenceStore(
             await connection.CreateTableAsync<MailIntelligenceAccessRow>().ConfigureAwait(false);
             await connection.CreateTableAsync<AccountIntelligenceSnapshotRow>().ConfigureAwait(false);
             await connection.CreateTableAsync<IntelligenceResultKeyRow>().ConfigureAwait(false);
+            await connection.CreateTableAsync<LocalInsightArtifactRow>().ConfigureAwait(false);
+            await connection.CreateTableAsync<LocalAnalysisStateRow>().ConfigureAwait(false);
 
             _connection = connection;
             return connection;
@@ -162,17 +164,23 @@ public sealed class MailIntelligenceStore(
         }
 
         var now = DateTime.UtcNow;
-        var existing = await LoadFirstImportedAsync<ClassificationArtifactRow>(
-            lease.Connection, localAccountId, fresh.Select(x => x.Key.RemoteMessageId)).ConfigureAwait(false);
+        var existing = new Dictionary<string, ClassificationArtifactRow>(StringComparer.Ordinal);
+        foreach (var chunk in fresh.Select(static x => x.Key.RemoteMessageId).Distinct(StringComparer.Ordinal).Chunk(400))
+        {
+            foreach (var row in await QueryByIdsAsync<ClassificationArtifactRow>(lease.Connection, "ClassificationArtifact", localAccountId, chunk).ConfigureAwait(false))
+            {
+                existing[row.RemoteMessageId] = row;
+            }
+        }
 
         await lease.Connection.RunInTransactionAsync(connection =>
         {
             foreach (var artifact in fresh)
             {
-                var key = ClassificationArtifactRow.BuildKey(localAccountId, artifact.Key.RemoteMessageId);
+                existing.TryGetValue(artifact.Key.RemoteMessageId, out var current);
                 connection.InsertOrReplace(new ClassificationArtifactRow
                 {
-                    Key = key,
+                    Key = ClassificationArtifactRow.BuildKey(localAccountId, artifact.Key.RemoteMessageId),
                     LocalAccountId = localAccountId,
                     RemoteMessageId = artifact.Key.RemoteMessageId,
                     ContentHash = artifact.Key.ContentHash,
@@ -181,9 +189,12 @@ public sealed class MailIntelligenceStore(
                     Hints = string.Join(',', artifact.Hints),
                     IncludeInBriefing = artifact.IncludeInBriefing,
                     CompletedUtc = artifact.CompletedUtc,
-                    // Re-importing the same identity keeps the original arrival time, so a
-                    // duplicate result never makes an old card look new.
-                    FirstImportedUtc = existing.TryGetValue(artifact.Key.RemoteMessageId, out var first) ? first : now,
+                    // Re-importing the same identity keeps the original arrival time, so a duplicate result never
+                    // makes an old card look new. A row only the local model wrote never counted as an arrival.
+                    FirstImportedUtc = current is { IsLocalOnly: false } ? current.FirstImportedUtc : now,
+                    IsLocalOnly = false,
+                    LocalScores = current?.LocalScores,
+                    LocalPackVersion = current?.LocalPackVersion,
                 }, typeof(ClassificationArtifactRow));
             }
         }).ConfigureAwait(false);
@@ -332,7 +343,195 @@ public sealed class MailIntelligenceStore(
         Guid localAccountId, IReadOnlyCollection<string> remoteMessageIds, CancellationToken cancellationToken = default)
     {
         var artifacts = await GetClassificationArtifactsAsync(localAccountId, remoteMessageIds, cancellationToken).ConfigureAwait(false);
-        return artifacts.Keys.ToHashSet(StringComparer.Ordinal);
+        return artifacts.Values.Where(static x => !x.IsLocalOnly).Select(static x => x.Key.RemoteMessageId).ToHashSet(StringComparer.Ordinal);
+    }
+
+    // ---- on-device analysis --------------------------------------------------------
+
+    public async Task SaveLocalAnalysisAsync(
+        Guid localAccountId, IReadOnlyList<LocalAnalysisWrite> writes, CancellationToken cancellationToken = default)
+    {
+        if (writes.Count == 0)
+        {
+            return;
+        }
+
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        var existing = new Dictionary<string, ClassificationArtifactRow>(StringComparer.Ordinal);
+        foreach (var chunk in writes.Select(static x => x.RemoteMessageId).Distinct(StringComparer.Ordinal).Chunk(400))
+        {
+            foreach (var row in await QueryByIdsAsync<ClassificationArtifactRow>(lease.Connection, "ClassificationArtifact", localAccountId, chunk).ConfigureAwait(false))
+            {
+                existing[row.RemoteMessageId] = row;
+            }
+        }
+
+        var now = DateTime.UtcNow;
+        await lease.Connection.RunInTransactionAsync(connection =>
+        {
+            foreach (var write in writes)
+            {
+                var key = ClassificationArtifactRow.BuildKey(localAccountId, write.RemoteMessageId);
+                var scores = FormatScores(write.Scores);
+                if (existing.TryGetValue(write.RemoteMessageId, out var current) && !current.IsLocalOnly)
+                {
+                    connection.Execute(
+                        "UPDATE ClassificationArtifact SET LocalScores = ?, LocalPackVersion = ? WHERE Key = ?",
+                        scores, write.PackVersion, key);
+                }
+                else if (write.SaveLabels)
+                {
+                    connection.InsertOrReplace(new ClassificationArtifactRow
+                    {
+                        Key = key,
+                        LocalAccountId = localAccountId,
+                        RemoteMessageId = write.RemoteMessageId,
+                        ContentHash = write.ContentHash,
+                        Labels = string.Join(',', write.Labels),
+                        Priority = "normal",
+                        Hints = string.Empty,
+                        IncludeInBriefing = false,
+                        CompletedUtc = now,
+                        FirstImportedUtc = current?.FirstImportedUtc ?? now,
+                        IsLocalOnly = true,
+                        LocalScores = scores,
+                        LocalPackVersion = write.PackVersion,
+                    }, typeof(ClassificationArtifactRow));
+                }
+
+                var marksAnalysis = !write.SaveLabels && (current is null || current.IsLocalOnly);
+                if (string.IsNullOrEmpty(write.InsightsJson) && !marksAnalysis)
+                {
+                    connection.Delete<LocalInsightArtifactRow>(key);
+                }
+                else
+                {
+                    connection.InsertOrReplace(new LocalInsightArtifactRow
+                    {
+                        Key = key,
+                        LocalAccountId = localAccountId,
+                        RemoteMessageId = write.RemoteMessageId,
+                        PackVersion = write.PackVersion,
+                        Json = write.InsightsJson ?? string.Empty,
+                    }, typeof(LocalInsightArtifactRow));
+                }
+            }
+        }).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlySet<string>> GetLocallyAnalysedIdsAsync(
+        Guid localAccountId,
+        IReadOnlyCollection<string> remoteMessageIds,
+        string packVersion,
+        IReadOnlySet<string> labelFreeIds,
+        CancellationToken cancellationToken = default)
+    {
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var chunk in remoteMessageIds.Distinct(StringComparer.Ordinal).Chunk(400))
+        {
+            var parameters = new object[chunk.Length + 2];
+            parameters[0] = localAccountId;
+            parameters[1] = packVersion;
+            for (var index = 0; index < chunk.Length; index++)
+            {
+                parameters[index + 2] = chunk[index];
+            }
+
+            var placeholders = string.Join(",", Enumerable.Repeat("?", chunk.Length));
+            var rows = await lease.Connection.QueryAsync<RemoteIdProjection>(
+                $"SELECT RemoteMessageId FROM ClassificationArtifact WHERE LocalAccountId = ? AND LocalPackVersion = ? AND RemoteMessageId IN ({placeholders})",
+                parameters).ConfigureAwait(false);
+            foreach (var row in rows)
+            {
+                result.Add(row.RemoteMessageId);
+            }
+
+            // Analysed without labels: mail Intelligence classifies, and mail whose server row arrived after that.
+            var insightRows = await lease.Connection.QueryAsync<LabelFreeProjection>(
+                $"""
+                SELECT i.RemoteMessageId, (c.Key IS NOT NULL AND COALESCE(c.IsLocalOnly, 0) = 0) AS HasServerRow
+                FROM LocalInsightArtifact i LEFT JOIN ClassificationArtifact c ON c.Key = i.Key
+                WHERE i.LocalAccountId = ? AND i.PackVersion = ? AND i.RemoteMessageId IN ({placeholders})
+                """,
+                parameters).ConfigureAwait(false);
+            foreach (var row in insightRows)
+            {
+                if (row.HasServerRow || labelFreeIds.Contains(row.RemoteMessageId))
+                {
+                    result.Add(row.RemoteMessageId);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    public async Task<bool> HasLabelFreeAnalysisAsync(Guid localAccountId, CancellationToken cancellationToken = default)
+    {
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        return await lease.Connection.ExecuteScalarAsync<int>(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM LocalInsightArtifact i LEFT JOIN ClassificationArtifact c ON c.Key = i.Key
+                WHERE i.LocalAccountId = ? AND (c.Key IS NULL OR (c.IsLocalOnly = 1 AND COALESCE(c.LocalPackVersion, '') <> i.PackVersion)))
+            """,
+            localAccountId).ConfigureAwait(false) == 1;
+    }
+
+    public async Task<LocalStoredInsights?> GetLocalInsightsAsync(
+        Guid localAccountId, string remoteMessageId, CancellationToken cancellationToken = default)
+    {
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        var key = ClassificationArtifactRow.BuildKey(localAccountId, remoteMessageId);
+        var packVersion = await lease.Connection.ExecuteScalarAsync<string?>(
+            "SELECT LocalPackVersion FROM ClassificationArtifact WHERE Key = ?", key).ConfigureAwait(false);
+        var insight = await lease.Connection.FindAsync<LocalInsightArtifactRow>(key).ConfigureAwait(false);
+
+        // Mail Wino Intelligence classifies is analysed without a label row, or keeps the label row an older pack wrote,
+        // so an insight row whose pack differs from the label row's is the newer analysis.
+        if (insight is not null && insight.PackVersion != packVersion)
+        {
+            return new LocalStoredInsights(insight.PackVersion, insight.Json.Length > 0 ? insight.Json : null);
+        }
+
+        if (string.IsNullOrEmpty(packVersion))
+        {
+            return null;
+        }
+
+        return new LocalStoredInsights(packVersion, insight is not null && insight.Json.Length > 0 ? insight.Json : null);
+    }
+
+    public async Task<string?> GetSweptPackVersionAsync(Guid localAccountId, CancellationToken cancellationToken = default)
+    {
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        var row = await lease.Connection.FindAsync<LocalAnalysisStateRow>(localAccountId).ConfigureAwait(false);
+        return row?.SweptPackVersion;
+    }
+
+    public async Task SetSweptPackVersionAsync(Guid localAccountId, string packVersion, CancellationToken cancellationToken = default)
+    {
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        await lease.Connection.InsertOrReplaceAsync(new LocalAnalysisStateRow
+        {
+            LocalAccountId = localAccountId,
+            SweptPackVersion = packVersion,
+        }, typeof(LocalAnalysisStateRow)).ConfigureAwait(false);
+    }
+
+    private static string FormatScores(IReadOnlyList<float> scores)
+        => string.Join(',', scores.Select(static score => score.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)));
+
+    private sealed class LabelFreeProjection
+    {
+        public string RemoteMessageId { get; set; } = string.Empty;
+        public bool HasServerRow { get; set; }
+    }
+
+    private sealed class RemoteIdProjection
+    {
+        public string RemoteMessageId { get; set; } = string.Empty;
     }
 
     public async Task<IReadOnlyList<ClassificationArtifact>> GetBriefingCandidatesAsync(
@@ -545,6 +744,8 @@ public sealed class MailIntelligenceStore(
             connection.Execute("DELETE FROM BriefingIgnore WHERE LocalAccountId = ?", localAccountId);
             connection.Execute("DELETE FROM BriefingViewState WHERE LocalAccountId = ?", localAccountId);
             connection.Execute("DELETE FROM MailIntelligenceAccess WHERE LocalAccountId = ?", localAccountId);
+            connection.Execute("DELETE FROM LocalInsightArtifact WHERE LocalAccountId = ?", localAccountId);
+            connection.Execute("DELETE FROM LocalAnalysisState WHERE LocalAccountId = ?", localAccountId);
         }).ConfigureAwait(false);
     }
 
@@ -600,7 +801,8 @@ public sealed class MailIntelligenceStore(
         row.Priority,
         SplitList(row.Hints),
         row.IncludeInBriefing,
-        row.CompletedUtc);
+        row.CompletedUtc,
+        row.IsLocalOnly);
 
     private static EnrichmentArtifact Map(EnrichmentArtifactRow row) => new(
         new MailArtifactKey(row.RemoteMessageId, row.ContentHash),

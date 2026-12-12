@@ -3,21 +3,25 @@ using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.AppKit.Settings;
+using Wino.Mail.ViewModels.Common;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Settings.WinoAccountSettings;
 
 /// <summary>
-/// Wino add-ons: the Wino Intelligence status row, Unlimited Accounts (usage meter, purchase or Unlocked) and the
-/// store redeem card, which only exists where the platform sells through a store.
+/// Plan and add-ons: the plan line, Wino Plus (usage meter, Get Plus or Unlocked), Wino Pro (Get Pro, Upgrade to Pro or
+/// Unlocked), the Wino Intelligence status row and the store redeem card, which only exists where the platform sells
+/// through a store.
 /// Purchases go through PurchaseAddOnCommand, which asks for the channel where several exist.
 /// </summary>
 public sealed partial class WinoAccountManagementPageViewController
 {
     private IEnumerable<NSView> AddOnCards()
     {
+        yield return PlanLine();
+        yield return PlusCard();
+        yield return ProCard();
         yield return IntelligenceCard();
-        yield return UnlimitedAccountsCard();
         if (_capabilities.MicrosoftStore || _capabilities.AppleAppStore) yield return StoreRedeemCard();
     }
 
@@ -42,10 +46,10 @@ public sealed partial class WinoAccountManagementPageViewController
         // Outside the App Store, Stripe Checkout states the price in the customer's own currency; the app does not repeat it.
         var get = Bind.Button(Translator.WinoAccount_Management_AiPackGetButton, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, primary: true);
         get.SetValueForKey(new NSString("WinoAccountAddOnPurchaseButton"), new NSString("accessibilityIdentifier"));
-        Bind.Visible(get, vm, nameof(vm.IsAiPackNotActive), s => s.IsAiPackNotActive);
+        Bind.Visible(get, vm, nameof(vm.ShowAiPackPurchase), s => s.ShowAiPackPurchase);
         var renew = Bind.Button(Translator.WinoAccount_Management_Renew, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, primary: true);
         renew.SetValueForKey(new NSString("WinoAccountAddOnRenewButton"), new NSString("accessibilityIdentifier"));
-        Bind.Visible(renew, vm, nameof(vm.IsAiPackEnded), s => s.IsAiPackEnded);
+        Bind.Visible(renew, vm, nameof(vm.ShowAiPackRenew), s => s.ShowAiPackRenew);
         var controls = WinoLayout.HStack(8, BusySpinner(addOn, nameof(addOn.IsLoading), a => a.IsLoading), active, ended, included, get, renew);
 
         var error = Bind.Label(addOn, nameof(addOn.ErrorText), a => a.ErrorText, WinoStyle.Caption, WinoStyle.Caution, 0);
@@ -72,18 +76,29 @@ public sealed partial class WinoAccountManagementPageViewController
         return card;
     }
 
-    /// <summary>
-    /// Unlimited Accounts, kept compact: the meter while the free limit applies (a full meter means
-    /// no headroom, so it goes once the limit is lifted), the purchase button or the Unlocked badge.
-    /// </summary>
-    private NSView UnlimitedAccountsCard()
+    /// <summary>The plan line above the cards: "Free · 2 of 3 mail accounts", "Wino Plus", "Wino Pro" or the seat that includes it.</summary>
+    private NSView PlanLine()
     {
         var vm = ViewModel;
-        var addOn = vm.UnlimitedAccountsAddOn;
+        var label = Bind.Label(vm, nameof(vm.PlanText), s => s.PlanText, WinoStyle.Body, WinoStyle.SecondaryText, 0);
+        label.SetValueForKey(new NSString("WinoAccountPlanText"), new NSString("accessibilityIdentifier"));
+        var row = WinoLayout.HStack(0, label);
+        row.EdgeInsets = new NSEdgeInsets(0, 2, 2, 2);
+        return row;
+    }
+
+    /// <summary>
+    /// Wino Plus, kept compact: the meter while the free limit applies (a full meter means no headroom, so it goes once
+    /// the limit is lifted), then Get Plus, or Unlocked when Plus or Pro is owned.
+    /// </summary>
+    private NSView PlusCard()
+    {
+        var vm = ViewModel;
+        var addOn = vm.PlusAddOn;
 
         var usageText = Bind.Label(vm, nameof(vm.AccountUsageText), s => s.AccountUsageText, NSFont.SystemFontOfSize(12), WinoStyle.SecondaryText);
         var meter = new WinoBarView();
-        meter.AccessibilityIdentifier = "WinoAccountUnlimitedAccountsUsageProgressBar";
+        meter.AccessibilityIdentifier = "WinoAccountPlusUsageProgressBar";
         Bind.Bind(vm, nameof(vm.AccountUsagePercentage), s => s.AccountUsagePercentage, value => meter.Value = value);
         Bind.Bind(vm, nameof(vm.AccountUsageText), s => s.AccountUsageText, text => WinoAccessibility.Label(meter, text));
         var usage = WinoLayout.VStack(6, usageText, meter);
@@ -92,26 +107,64 @@ public sealed partial class WinoAccountManagementPageViewController
         meter.WidthAnchor.ConstraintEqualTo(usage.WidthAnchor).Active = true;
         Bind.Visible(usage, addOn, nameof(addOn.IsPurchased), a => a.IsNotPurchased);
 
-        var purchase = Bind.Button(Translator.Buttons_Purchase, vm.PurchaseAddOnCommand, () => vm.UnlimitedAccountsAddOn, primary: true);
-        purchase.SetValueForKey(new NSString("WinoAccountUnlimitedAccountsPurchaseButton"), new NSString("accessibilityIdentifier"));
-        Bind.Visible(purchase, addOn, nameof(addOn.ShowPurchaseState), a => a.ShowPurchaseState);
+        var purchase = Bind.Button(Translator.WinoPlan_GetPlus, vm.PurchaseAddOnCommand, () => vm.PlusAddOn);
+        purchase.SetValueForKey(new NSString("WinoAccountPlusPurchaseButton"), new NSString("accessibilityIdentifier"));
+        Bind.Visible(purchase, vm, nameof(vm.ShowPlusPurchase), s => s.ShowPlusPurchase);
         var unlocked = SuccessPill(Translator.WinoAccount_Management_Unlocked);
-        unlocked.AccessibilityIdentifier = "WinoAccountUnlimitedAccountsPurchasedBadge";
-        Bind.Visible(unlocked, addOn, nameof(addOn.IsPurchased), a => a.IsPurchased);
+        unlocked.AccessibilityIdentifier = "WinoAccountPlusOwnedBadge";
+        Bind.Visible(unlocked, vm, nameof(vm.ShowPlusOwned), s => s.ShowPlusOwned);
 
-        var price = Bind.Label(vm, nameof(vm.AppStoreUnlimitedAccountsPriceText), s => s.AppStoreUnlimitedAccountsPriceText, NSFont.SystemFontOfSize(12), WinoStyle.SecondaryText);
-        Bind.Visible(price, addOn, nameof(addOn.ShowPurchaseState), a => a.ShowPurchaseState && _capabilities.AppleAppStore);
-
-        var content = WinoLayout.HStack(16, usage, BusySpinner(addOn, nameof(addOn.IsLoading), a => a.IsLoading), price, purchase, unlocked);
-        var card = Card(Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, null, WinoIconGlyph.None, content);
+        var content = WinoLayout.HStack(16, usage, BusySpinner(addOn, nameof(addOn.IsLoading), a => a.IsLoading),
+            AppStorePrice(nameof(vm.AppStoreUnlimitedAccountsPriceText), s => s.AppStoreUnlimitedAccountsPriceText, nameof(vm.ShowPlusPurchase), s => s.ShowPlusPurchase),
+            purchase, unlocked);
+        var card = Card(Translator.WinoAddOn_PLUS_Name, null, WinoIconGlyph.None, content);
         // Windows UnlimitedAccountsMarkBrush (amber); the lighter stop reads better on dark cards.
         card.LeadingView = new WinoIconView(WinoIconGlyph.People, 20, WinoStyle.Dynamic(WinoStyle.Hex(0xD97706), WinoStyle.Hex(0xFBBF24)));
-        card.AccessibilityIdentifier = "WinoAccountUnlimitedAccountsCard";
-        Bind.Bind(vm, nameof(vm.UnlimitedAccountsSubtitleText), s => s.UnlimitedAccountsSubtitleText, text => card.Description = text);
+        card.AccessibilityIdentifier = "WinoAccountPlusCard";
+        Bind.Bind(vm, nameof(vm.PlusSubtitleText), s => s.PlusSubtitleText, text => card.Description = text);
         return card;
     }
 
-    /// <summary>Redeeming a Microsoft Store purchase is the user's choice; the card appears only while a redeem is possible.</summary>
+    /// <summary>Wino Pro: Get Pro, or Upgrade to Pro for Plus owners, or Unlocked. A seat holder sees it included and buys nothing.</summary>
+    private NSView ProCard()
+    {
+        var vm = ViewModel;
+        var addOn = vm.ProAddOn;
+
+        var purchase = Bind.Button(Translator.WinoPlan_GetPro, vm.PurchaseAddOnCommand, () => vm.ProAddOn, primary: true);
+        purchase.SetValueForKey(new NSString("WinoAccountProPurchaseButton"), new NSString("accessibilityIdentifier"));
+        Bind.Visible(purchase, vm, nameof(vm.ShowProPurchase), s => s.ShowProPurchase);
+        var upgrade = Bind.Button(Translator.WinoPlan_UpgradeToPro, vm.PurchaseAddOnCommand, () => vm.ProUpgradeAddOn, primary: true);
+        upgrade.SetValueForKey(new NSString("WinoAccountProUpgradeButton"), new NSString("accessibilityIdentifier"));
+        Bind.Visible(upgrade, vm, nameof(vm.ShowProUpgrade), s => s.ShowProUpgrade);
+        var unlocked = SuccessPill(Translator.WinoAccount_Management_Unlocked);
+        unlocked.AccessibilityIdentifier = "WinoAccountProOwnedBadge";
+        Bind.Visible(unlocked, vm, nameof(vm.ShowProOwned), s => s.ShowProOwned);
+
+        var content = WinoLayout.HStack(16, BusySpinner(addOn, nameof(addOn.IsLoading), a => a.IsLoading),
+            AppStorePrice(nameof(vm.AppStoreProPriceText), s => s.AppStoreProPriceText, nameof(vm.ShowProPurchase), s => s.ShowProPurchase),
+            AppStorePrice(nameof(vm.AppStoreProUpgradePriceText), s => s.AppStoreProUpgradePriceText, nameof(vm.ShowProUpgrade), s => s.ShowProUpgrade),
+            purchase, upgrade, unlocked);
+        var card = Card(Translator.WinoAddOn_PRO_Name, null, WinoIconGlyph.None, content);
+        card.LeadingView = new WinoIconView(WinoIconGlyph.Sparkle, 20, WinoStyle.Accent);
+        card.AccessibilityIdentifier = "WinoAccountProCard";
+        Bind.Bind(vm, nameof(vm.ProSubtitleText), s => s.ProSubtitleText, text => card.Description = text);
+        return card;
+    }
+
+    /// <summary>The App Store price beside a purchase button; App Store builds only, while that button shows.</summary>
+    private NSView AppStorePrice(string priceProperty, Func<WinoAccountManagementPageViewModel, string> price,
+        string visibleProperty, Func<WinoAccountManagementPageViewModel, bool> visible)
+    {
+        var vm = ViewModel;
+        var label = Bind.Label(vm, priceProperty, price, NSFont.SystemFontOfSize(12), WinoStyle.SecondaryText);
+        void Update() => label.Hidden = !_capabilities.AppleAppStore || !visible(vm) || string.IsNullOrEmpty(price(vm));
+        Bind.Bind(vm, priceProperty, price, _ => Update());
+        Bind.Bind(vm, visibleProperty, visible, _ => Update());
+        return label;
+    }
+
+    /// <summary>Redeeming a store purchase is the user's choice; the card appears only while a redeem is possible and names what it found.</summary>
     private NSView StoreRedeemCard()
     {
         var vm = ViewModel;
@@ -119,9 +172,10 @@ public sealed partial class WinoAccountManagementPageViewController
         var content = WinoLayout.HStack(16, BusySpinner(vm, nameof(vm.IsStoreRedeemInProgress), s => s.IsStoreRedeemInProgress), redeem);
         // App Store builds redeem an App Store purchase made without a Wino Account; Windows a Microsoft Store one.
         var card = _capabilities.AppleAppStore
-            ? Card(Translator.WinoAccount_AppStoreRedeem_Title, Translator.WinoAccount_AppStoreRedeem_Description, WinoIconGlyph.Apple, content)
-            : Card(Translator.WinoAccount_StoreRedeem_Title, Translator.WinoAccount_StoreRedeem_Description, WinoIconGlyph.MicrosoftStore, content);
+            ? Card(Translator.WinoAccount_AppStoreRedeem_Title, null, WinoIconGlyph.Apple, content)
+            : Card(Translator.WinoAccount_StoreRedeem_Title, null, WinoIconGlyph.MicrosoftStore, content);
         card.AccessibilityIdentifier = "WinoAccountRedeemStorePurchaseCard";
-        return Bind.Visible(card, vm, nameof(vm.ShowStoreRedeemCard), s => s.ShowStoreRedeemCard);
+        Bind.Bind(vm, nameof(vm.StoreRedeemDescriptionText), s => s.StoreRedeemDescriptionText, text => card.Description = text);
+        return Bind.Visible(card, vm, nameof(vm.ShowsStoreRedeemOffer), s => s.ShowsStoreRedeemOffer);
     }
 }

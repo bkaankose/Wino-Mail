@@ -180,6 +180,18 @@
                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                         Text="{x:Bind winuiHelpers:XamlHelpers.GetScheduledTagText(), Mode=OneTime}"
                         ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
+                    <coreControls:WinoFontIcon
+                        x:Name="SenderWarningIcon"
+                        Grid.Column="1"
+                        Margin="0,0,4,0"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind HasSenderWarning, Mode=OneWay}"
+                        AutomationProperties.Name="{x:Bind SenderWarningText, Mode=OneWay}"
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="12"
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                        Icon="Warning"
+                        ToolTipService.ToolTip="{x:Bind SenderWarningText, Mode=OneWay}" />
                     <Grid x:Name="OwnSenderHost" Grid.Column="2">
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
@@ -409,6 +421,18 @@
                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                         Text="{x:Bind winuiHelpers:XamlHelpers.GetScheduledTagText(), Mode=OneTime}"
                         ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
+                    <coreControls:WinoFontIcon
+                        x:Name="SenderWarningIcon"
+                        Grid.Column="1"
+                        Margin="0,0,4,0"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind HasSenderWarning, Mode=OneWay}"
+                        AutomationProperties.Name="{x:Bind SenderWarningText, Mode=OneWay}"
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="12"
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                        Icon="Warning"
+                        ToolTipService.ToolTip="{x:Bind SenderWarningText, Mode=OneWay}" />
                     <Grid x:Name="OwnSenderHost" Grid.Column="2">
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
@@ -651,6 +675,18 @@
                             Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                             Text="{x:Bind winuiHelpers:XamlHelpers.GetScheduledTagText(), Mode=OneTime}"
                             ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
+                        <coreControls:WinoFontIcon
+                            x:Name="SenderWarningIcon"
+                            Grid.Column="1"
+                            Margin="0,0,4,0"
+                            VerticalAlignment="Center"
+                            x:Load="{x:Bind HasSenderWarning, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind SenderWarningText, Mode=OneWay}"
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="12"
+                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                            Icon="Warning"
+                            ToolTipService.ToolTip="{x:Bind SenderWarningText, Mode=OneWay}" />
                         <Grid x:Name="OwnSenderHost" Grid.Column="2">
                             <TextBlock
                                 FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"

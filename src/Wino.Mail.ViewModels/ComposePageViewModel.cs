@@ -35,6 +35,7 @@ using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Extensions;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
+using Wino.Services.Organizations;
 using Wino.Tuval.Mime;
 
 namespace Wino.Mail.ViewModels;
@@ -236,6 +237,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     private readonly IDraftSaveService _draftSaveService;
     private readonly IAttachmentFileService _attachmentFileService;
     private readonly ISynchronizationManager _synchronizationManager;
+    private readonly IOrganizationPolicyProvider _organizationPolicy;
 
     public ComposePageViewModel(IMessenger messenger, ISynchronizationManager synchronizationManager, IMailDialogService dialogService,
                                 IMailService mailService,
@@ -261,8 +263,14 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                                 ISignatureService signatureService = null,
                                 IMailProviderRegistry providerRegistry = null,
                                 IScheduledSendService scheduledSendService = null,
-                                IMailFollowUpService followUpService = null) : base(messenger)
+                                IMailFollowUpService followUpService = null,
+                                IOrganizationPolicyProvider organizationPolicy = null,
+                                ILocalAiService localAi = null,
+                                Links.ConnectedItemsCoordinator connectedItems = null) : base(messenger)
     {
+        _organizationPolicy = organizationPolicy;
+        _localAi = localAi;
+        _connectedItems = connectedItems;
         _followUpService = followUpService;
         _scheduledSendService = scheduledSendService;
         _signatureService = signatureService;
@@ -415,6 +423,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     private async Task SaveAttachmentAsync(MailAttachmentViewModel attachmentViewModel)
     {
         if (attachmentViewModel.Content == null) return;
+        if (!await EnsureExecutableAttachmentSaveAllowedAsync(PreferencesService, _dialogService, attachmentViewModel.FileName)) return;
         var pickedFilePath = await _dialogService.PickFilePathAsync(attachmentViewModel.FileName);
         if (string.IsNullOrWhiteSpace(pickedFilePath)) return;
 
@@ -464,6 +473,8 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     [RelayCommand(CanExecute = nameof(canSendWithRequestedSmime))]
     private async Task SendAsync()
     {
+        CloseCommitmentOffer();
+
         if (!await ValidateBeforeSendAsync()) return;
 
         await SendCoreAsync(null);
@@ -502,7 +513,83 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             return false;
         }
 
+        if (!await ConfirmExternalRecipientsAsync()) return false;
+        if (!await ConfirmLargeSendAsync()) return false;
+
         return await ConfirmDraftChecksAsync();
+    }
+
+    /// <summary>Messages to at least this many To and Cc addresses ask first while the organization turns it on.</summary>
+    private const int LargeSendRecipientThreshold = 20;
+
+    /// <summary>
+    /// Wino Business: asks before a message goes to many people (To and Cc; Bcc is not counted) when the organization
+    /// turned that on.
+    /// </summary>
+    private async Task<bool> ConfirmLargeSendAsync()
+    {
+        var organization = _organizationPolicy?.Current;
+        if (organization is not { ConfirmLargeSends: true })
+            return true;
+
+        var recipients = ToItems.Concat(CCItems)
+            .Select(contact => contact?.Address?.Trim())
+            .Where(address => !string.IsNullOrWhiteSpace(address))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (recipients.Count < LargeSendRecipientThreshold)
+            return true;
+
+        var own = GetOwnSendingAddresses();
+        var external = recipients.Count(address => organization.IsExternalAddress(address, own));
+        var message = external > 0
+            ? string.Format(Translator.Business_LargeSend_Message, recipients.Count, external, organization.OrganizationName)
+            : string.Format(Translator.Business_LargeSend_MessageNoExternal, recipients.Count);
+
+        return await _dialogService.ShowConfirmationDialogAsync(
+            message,
+            string.Format(Translator.Business_LargeSend_Title, recipients.Count),
+            Translator.Buttons_Send);
+    }
+
+    /// <summary>
+    /// Wino Business: asks before mail leaves the company when the organization turned that on. The sending address and
+    /// its aliases count as internal.
+    /// </summary>
+    private async Task<bool> ConfirmExternalRecipientsAsync()
+    {
+        var organization = _organizationPolicy?.Current;
+        if (organization is not { ConfirmExternalRecipients: true })
+            return true;
+
+        var own = GetOwnSendingAddresses();
+
+        var external = ToItems.Concat(CCItems).Concat(BCCItems)
+            .Select(contact => contact?.Address)
+            .Where(address => organization.IsExternalAddress(address, own))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (external.Count == 0)
+            return true;
+
+        var listed = string.Join(", ", external.Take(5));
+        if (external.Count > 5)
+            listed += " " + string.Format(Translator.Business_ExternalRecipientsMore, external.Count - 5);
+
+        return await _dialogService.ShowConfirmationDialogAsync(
+            string.Format(Translator.Business_ExternalRecipientsMessage, organization.OrganizationName, listed),
+            Translator.Business_ExternalRecipientsTitle,
+            Translator.Buttons_Send);
+    }
+
+    private List<string> GetOwnSendingAddresses()
+    {
+        var own = new List<string>();
+        if (!string.IsNullOrWhiteSpace(SelectedAlias?.AliasAddress)) own.Add(SelectedAlias.AliasAddress);
+        if (!string.IsNullOrWhiteSpace(ComposingAccount?.Address)) own.Add(ComposingAccount.Address);
+        return own;
     }
 
     /// <summary>Sends the draft now, or with a deferred send time the account's server honours. True when the send was queued.</summary>
@@ -529,6 +616,10 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             var sentFolder = CurrentMailDraftItem.MailCopy.AssignedFolder is { } draftFolder
                 ? await _folderService.GetSpecialFolderInMailboxAsync(draftFolder, SpecialFolderType.Sent)
                 : await _folderService.GetSpecialFolderByAccountIdAsync(assignedAccount.Id, SpecialFolderType.Sent);
+
+            // The footer goes in before S/MIME so a signed message covers it. The catch below rebuilds the body from the
+            // editor, which drops the footer again if the send fails.
+            OrganizationFooter.TryApply(CurrentMimeMessage, _organizationPolicy?.Current, GetOwnSendingAddresses());
 
             if (shouldSign || shouldEncrypt)
             {
@@ -618,6 +709,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
             await ApplyOutgoingFollowUpAsync(assignedAccount.Id, CurrentMailDraftItem.MailCopy.ThreadId, deferredSendUtc ?? DateTime.UtcNow);
             await _worker.ExecuteAsync(draftSendPreparationRequest);
+            OfferCommitmentTask(CurrentMailDraftItem.MailCopy);
             return true;
         }
         catch (Exception ex)
@@ -927,6 +1019,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     public async Task InitializeNavigationAsync(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
+        CloseCommitmentOffer();
 
         if (parameters != null && parameters is MailItemViewModel mailItem)
         {
@@ -1063,6 +1156,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         Messenger.Register<SynchronizationActionsCompleted>(this);
         Messenger.Register<AccountSynchronizerStateChanged>(this);
         Messenger.Register<ScheduledSendChanged>(this);
+        Messenger.Register<OrganizationStateChangedMessage>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -1073,6 +1167,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         Messenger.Unregister<SynchronizationActionsCompleted>(this);
         Messenger.Unregister<AccountSynchronizerStateChanged>(this);
         Messenger.Unregister<ScheduledSendChanged>(this);
+        Messenger.Unregister<OrganizationStateChangedMessage>(this);
     }
 
     private async Task<bool> InitializeComposerAccountAsync()
@@ -1496,7 +1591,11 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         RewriteSession.Reset();
     }
 
-    partial void OnComposingAccountChanged(MailAccount value) => _ = RefreshRewriteAvailabilityAsync();
+    partial void OnComposingAccountChanged(MailAccount value)
+    {
+        _ = RefreshRewriteAvailabilityAsync();
+        UpdateOrganizationFooterNotice();
+    }
 
     /// <summary>
     /// Re-checks rewrite eligibility for the composing account. Called when the account changes and

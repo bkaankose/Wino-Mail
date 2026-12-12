@@ -39,7 +39,9 @@ public sealed record MailRowContent(
     string AccessibilityText,
     string SnoozeText = "",
     string ConversationFolderText = "",
-    bool IsServerScheduledSend = false);
+    bool IsServerScheduledSend = false,
+    bool HasSenderWarning = false,
+    string SenderWarningText = "");
 
 /// <summary>
 /// Shared presentation rules for native mail lists and readers: thread aggregation, sender and subject
@@ -150,6 +152,11 @@ public static class MailRowPresentation
         if (leaves.FirstOrDefault(static leaf => leaf.IsSendScheduled)?.ScheduledSendIndicatorText is { Length: > 0 } scheduledText)
             accessible.Add(scheduledText);
         if (leaves.Any(static leaf => leaf.IsIgnoredThread)) accessible.Add(Translator.MailIgnore_RowTooltip);
+
+        // The list sets the warning on each leaf and raises its change, which makes every head describe the row again.
+        var warned = leaves.FirstOrDefault(static leaf => leaf.HasSenderWarning);
+        var senderWarningText = warned?.SenderWarningText ?? string.Empty;
+        if (senderWarningText.Length > 0) accessible.Add(senderWarningText);
         var conversationFolder = ConversationFolderLabel(row);
         if (conversationFolder.Length > 0) accessible.Add(conversationFolder);
 
@@ -175,7 +182,9 @@ public static class MailRowPresentation
             string.Join(", ", accessible.Where(static part => !string.IsNullOrWhiteSpace(part))),
             snoozeText,
             conversationFolder,
-            item.IsServerScheduledSend);
+            item.IsServerScheduledSend,
+            warned is not null,
+            senderWarningText);
     }
 
     /// <summary>"[Scheduled]", the tag a row shows before the sender for a message the server holds until its send time.</summary>

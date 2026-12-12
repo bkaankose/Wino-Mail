@@ -235,6 +235,12 @@ public static class XamlHelpers
 
     public static WinoIconGlyph GetCompletedGroupCaretGlyph(bool isExpanded) => isExpanded ? WinoIconGlyph.ChevronUp : WinoIconGlyph.ChevronDown;
     public static Visibility TextToVisibility(string value) => string.IsNullOrWhiteSpace(value) ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>"From your organization" for a Wino Business shared template; empty for the user's own.</summary>
+    public static string OrganizationTemplateLabel(Guid templateId)
+        => Wino.Core.Domain.Models.Organizations.OrganizationTemplateId.Label(templateId);
+
+    public static Visibility OrganizationTemplateLabelVisibility(Guid templateId) => TextToVisibility(OrganizationTemplateLabel(templateId));
     public static Visibility NotNullToVisibility(object value) => value is null ? Visibility.Collapsed : Visibility.Visible;
     public static Visibility CountToInvertedVisibility(int count) => count > 0 ? Visibility.Collapsed : Visibility.Visible;
     public static Visibility NullToVisibility(object value) => value is null ? Visibility.Visible : Visibility.Collapsed;
@@ -905,7 +911,8 @@ public static class XamlHelpers
             MailOperation.CreateEvent => WinoIconGlyph.Calendar,
             MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
                 or MailOperation.BlockSender or MailOperation.UnblockSender
-                or MailOperation.FollowUp or MailOperation.CancelFollowUp => MailOperationDisplay.GetGlyph(operation),
+                or MailOperation.FollowUp or MailOperation.CancelFollowUp
+                or MailOperation.ReportToOrganization => MailOperationDisplay.GetGlyph(operation),
             _ => WinoIconGlyph.None,
         };
     }
@@ -997,7 +1004,8 @@ public static class XamlHelpers
             MailOperation.CreateEvent => Translator.MailOperation_CreateEvent,
             MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
                 or MailOperation.BlockSender or MailOperation.UnblockSender
-                or MailOperation.FollowUp or MailOperation.CancelFollowUp => MailOperationDisplay.GetTitle(operation),
+                or MailOperation.FollowUp or MailOperation.CancelFollowUp
+                or MailOperation.ReportToOrganization => MailOperationDisplay.GetTitle(operation),
             _ => "unknown",
         };
     }

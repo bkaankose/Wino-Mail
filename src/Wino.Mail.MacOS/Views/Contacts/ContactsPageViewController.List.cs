@@ -4,7 +4,9 @@ using CoreGraphics;
 using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.Contacts;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
@@ -67,7 +69,7 @@ public sealed partial class ContactsPageViewController
         _loading = new NSProgressIndicator { Style = NSProgressIndicatorStyle.Spinning, TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
         _loadingMore = new NSProgressIndicator { Style = NSProgressIndicatorStyle.Spinning, ControlSize = NSControlSize.Small, TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
 
-        var emptyIcon = new WinoIconView(WinoIconGlyph.People, 72, WinoStyle.TertiaryText);
+        var emptyIcon = new WinoIllustrationView(WinoIllustrations.NoContacts, 80);
         var emptyText = WinoStyle.Label(Translator.ContactsPage_NoContacts, WinoStyle.Body, WinoStyle.SecondaryText, 0);
         emptyText.Alignment = NSTextAlignment.Center;
         var addFirst = CommandButton(Translator.ContactsPage_AddFirstContact, ViewModel.AddContactCommand);

@@ -1,5 +1,6 @@
 using Android.Views;
 using Android.Widget;
+using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.Android.Settings;
@@ -8,8 +9,8 @@ using Wino.Presentation.Android;
 namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 
 /// <summary>
-/// Signed-in add-ons and management (design Wino Account page): the Add-ons group holds Wino Intelligence (its status as
-/// the value; the page opens the Wino Intelligence page), Unlimited Accounts (Unlocked or its usage), the Store redeem row
+/// Signed-in add-ons and management (design Wino Account page): the Plan and add-ons group holds the plan rows (see the
+/// Plan partial), Wino Intelligence (its status as the value; the page opens the Wino Intelligence page), the Store redeem row
 /// where the platform sells through a store (IPlatformCapabilities.MicrosoftStore or AppleAppStore; Android v1 has
 /// neither, so it is absent) and Refresh purchases. The management group holds Backup and restore where the platform
 /// routes it, then Delete Wino Account, which opens the website.
@@ -22,30 +23,37 @@ public sealed partial class WinoAccountManagementPageFragment
     {
         var vm = VM;
         var addOn = vm.AiPackAddOn;
-        var unlimited = vm.UnlimitedAccountsAddOn;
-        var group = new WinoSettingsGroup(Ctx, Translator.Mobile_WinoAccount_AddOns);
+        var group = new WinoSettingsGroup(Ctx, Translator.WinoAccount_Management_AddOnsSectionHeader);
+        AddPlanRows(group);
 
         var intelligence = CommandCard(Translator.WinoAddOn_AI_PACK_Name, null, WinoIconGlyph.None, vm.OpenIntelligencePageCommand);
+        // An organization seat reads "Included with {organization}" (the shared status text), not Active.
         void UpdateIntelligence() => intelligence.Value = addOn.IsPurchased
-            ? Translator.WinoAccount_Management_ActiveShort
+            ? ProvidedByOrganization() ? vm.AiPackStatusText : Translator.WinoAccount_Management_ActiveShort
             : vm.IsAiPackEnded ? Translator.WinoIntelligence_Status_Ended : Translator.WinoAccount_Management_NotActiveShort;
         Bind.Bind(addOn, nameof(addOn.IsPurchased), a => a.IsPurchased, _ => UpdateIntelligence());
         Bind.Bind(vm, nameof(vm.IsAiPackEnded), s => s.IsAiPackEnded, _ => UpdateIntelligence());
+        Bind.Bind(vm, nameof(vm.AiPackStatusText), s => s.AiPackStatusText, _ => UpdateIntelligence());
         Bind.Bind(vm, nameof(vm.IsAiPackNotActive), s => s.IsAiPackNotActive, _ => UpdateIntelligence());
         UpdateIntelligence();
         group.Add(intelligence);
-
-        var unlimitedValue = Text(string.Empty, WinoTextStyle.Description, maxLines: 1);
-        void UpdateUnlimited() => unlimitedValue.Text = unlimited.IsPurchased ? Translator.WinoAccount_Management_Unlocked : vm.AccountUsageText;
-        Bind.Bind(unlimited, nameof(unlimited.IsPurchased), a => a.IsPurchased, _ => UpdateUnlimited());
-        Bind.Bind(vm, nameof(vm.AccountUsageText), s => s.AccountUsageText, _ => UpdateUnlimited());
-        UpdateUnlimited();
-        group.Add(Card(Translator.WinoAddOn_UNLIMITED_ACCOUNTS_Name, null, WinoIconGlyph.None, unlimitedValue));
+        // A member who also pays for a personal AI Pack reads that it isn't used while the organization provides it.
+        var unused = Card(string.Empty, null, WinoIconGlyph.None, Bind.Label(vm, nameof(vm.UnusedPersonalPackHint), s => s.UnusedPersonalPackHint, maximumLines: 4));
+        Bind.Bind(vm, nameof(vm.UnusedPersonalPackText), s => s.UnusedPersonalPackText, text =>
+        {
+            unused.Header = text;
+            unused.Visibility = string.IsNullOrEmpty(text) ? ViewStates.Gone : ViewStates.Visible;
+        });
+        group.Add(unused);
 
         if (SellsAddOns) group.Add(StoreRedeemCard());
-        group.Add(ActionCard(Translator.WinoAccount_Management_RefreshPurchases, vm.RefreshPurchasesCommand));
+        // A work email account buys nothing (Windows hides Refresh purchases for it).
+        group.Add(Bind.Visible(ActionCard(Translator.WinoAccount_Management_RefreshPurchases, vm.RefreshPurchasesCommand), vm, nameof(vm.ShowsPurchaseOffers), s => s.ShowsPurchaseOffers));
         return group;
     }
+
+    private static bool ProvidedByOrganization()
+        => MainApplication.Services?.GetService<Wino.Core.Domain.Interfaces.IOrganizationPolicyProvider>()?.Current.ProvidesIntelligence == true;
 
     private WinoSettingsGroup ManagementGroup()
     {

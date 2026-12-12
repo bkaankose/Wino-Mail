@@ -5,6 +5,7 @@ using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.Core;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.Controls.UIKit.Common;
 using Wino.Mail.Controls.UIKit.Extras;
 using Wino.Mail.Controls.UIKit.MailList;
@@ -184,6 +185,7 @@ public sealed partial class MailListPageViewController
 
         var listHost = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
         WinoLayout.Fill(_table, listHost);
+        _emptyState.UseIllustration(WinoIllustrations.EmptyFolder, 112);
         PlaceInSafeArea(_emptyState, listHost);
         PlaceInSafeArea(_loadingState, listHost);
         _loadingSpinner = _loadingState.UseSpinner();
@@ -562,6 +564,7 @@ public sealed partial class MailListPageViewController
         bool searching = ViewModel.IsInSearchMode;
         _emptyState.Title.Text = searching ? Translator.NoMessageCrieteria : ViewModel.EmptyFolderText;
         _emptyState.Icon.Icon = searching ? WinoIconGlyph.Find : ViewModel.IsSnoozedView ? WinoIconGlyph.Clock : WinoIconGlyph.Mail;
+        _emptyState.ShowsIllustration = !searching && !ViewModel.IsSnoozedView && !ViewModel.IsVirtualFolderView;
         _emptyState.Caption.Text = Translator.MailSnooze_EmptyDescription;
         _emptyState.Caption.Hidden = searching || !ViewModel.IsSnoozedView;
         ApplyVirtualFolderEmptyState(searching);

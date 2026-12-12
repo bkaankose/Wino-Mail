@@ -401,6 +401,8 @@ public partial class PersonalizationPageViewModel : CoreBaseViewModel
         public bool IsLocalDraft { get; } = false;
         public bool IsDraftSyncFailed { get; } = false;
         public bool ShouldShowDraftSyncWarning { get; } = false;
+        public bool HasSenderWarning { get; } = false;
+        public string SenderWarningText { get; } = string.Empty;
         public string DraftSyncTooltip { get; } = string.Empty;
         public bool HasAttachments { get; } = false;
         public bool IsCalendarEvent { get; } = false;

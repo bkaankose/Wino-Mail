@@ -25,5 +25,7 @@ public static partial class SettingsPageRoutes
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
         registry.Register<IntelligenceCoveragePageFragment, IntelligenceCoveragePageViewModel>(WinoPage.IntelligenceCoveragePage, host,
             static (vm, mode, parameter) => IntelligenceCoveragePageFragment.InitializeAsync(vm, mode, parameter));
+        // OnNavigatedTo refreshes the organization state (forced, the page's own refresh).
+        registry.Register<BusinessPageFragment, BusinessPageViewModel>(WinoPage.BusinessPage, host);
     }
 }

@@ -28,6 +28,7 @@ public sealed class MailPreferencesPageViewController(MailPreferencesPageViewMod
                 Bind.Stepper(vm, nameof(vm.EmailSyncIntervalMinutes), s => s.EmailSyncIntervalMinutes, (s, v) => s.EmailSyncIntervalMinutes = v, 1, 1440,
                     accessibilityLabel: Translator.SettingsAppPreferences_EmailSyncInterval_Title)) : null);
 
+        // An organization can keep undo send on; the switch is locked and the card says so (Windows UndoSendDescription).
         var undoSend = Row(
             Bind.Switch(p, nameof(p.IsUndoSendingDraftsEnabled), s => s.IsUndoSendingDraftsEnabled, (s, v) => s.IsUndoSendingDraftsEnabled = v, Translator.SettingsAppPreferences_UndoSendingDrafts_Title),
             Bind.Enabled(Bind.Stepper(vm, nameof(vm.UndoSendingDraftsIntervalInSeconds), s => s.UndoSendingDraftsIntervalInSeconds, (s, v) => s.UndoSendingDraftsIntervalInSeconds = v, 1, 10),
@@ -44,7 +45,8 @@ public sealed class MailPreferencesPageViewController(MailPreferencesPageViewMod
 
         AddGroup(null,
             Expander(Translator.SettingsAppPreferences_UndoActions_Title, Translator.SettingsAppPreferences_UndoActions_Description, WinoIconGlyph.ArrowUndo, null,
-                Card(Translator.SettingsAppPreferences_UndoSendingDrafts_Title, Translator.SettingsAppPreferences_UndoSendingDrafts_Description, WinoIconGlyph.Send, undoSend),
+                Bind.Enabled(Card(Translator.SettingsAppPreferences_UndoSendingDrafts_Title, vm.UndoSendDescription, WinoIconGlyph.Send, undoSend),
+                    vm, nameof(vm.CanEditUndoSend), static s => s.CanEditUndoSend),
                 Card(Translator.SettingsAppPreferences_UndoDeletingMails_Title, Translator.SettingsAppPreferences_UndoDeletingMails_Description, WinoIconGlyph.Delete, undoDelete)),
             Expander(Translator.SettingsMarkAsRead_Title, Translator.SettingsMarkAsRead_Description, WinoIconGlyph.MarkRead, null,
                 Card(Translator.SettingsMarkAsRead_Title, null, WinoIconGlyph.None,

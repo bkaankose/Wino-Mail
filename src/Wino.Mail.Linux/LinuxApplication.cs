@@ -164,6 +164,7 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.ReminderEditorDebugActions.Register(application);
             Infrastructure.Diagnostics.CalendarPrintDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.UpdateDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.BusinessDebugActions.Register(application, () => _services);
         }
 #endif
     }

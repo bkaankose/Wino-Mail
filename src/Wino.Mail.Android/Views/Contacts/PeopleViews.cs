@@ -7,23 +7,27 @@ using Google.Android.Material.Button;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Android.Infrastructure;
+using Wino.Mail.Controls.Android.Common;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Presentation.Android;
 using Wino.Presentation.Bindings;
 using Wino.Mail.ViewModels.Common.Data;
 
 namespace Wino.Mail.Android.Views.Contacts;
 
-/// <summary>A state panel (layout people_state_panel): glyph, title, message and an optional action.</summary>
+/// <summary>A state panel (layout people_state_panel): glyph or illustration, title, message and an optional action.</summary>
 internal sealed class PeopleStatePanel
 {
     private readonly View _root;
     private readonly WinoIconView? _glyph;
+    private readonly WinoIllustrationView? _illustration;
     private readonly TextView? _title;
     private readonly TextView? _message;
     private readonly MaterialButton? _action;
     private Action? _run;
 
-    public PeopleStatePanel(View root, WinoIconGlyph glyph)
+    /// <param name="illustration">Replaces the glyph until <see cref="ShowIllustration"/> turns it off.</param>
+    public PeopleStatePanel(View root, WinoIconGlyph glyph, WinoIllustration? illustration = null, double illustrationWidth = 0)
     {
         _root = root;
         var context = root.RequireContext();
@@ -35,6 +39,12 @@ internal sealed class PeopleStatePanel
         {
             _glyph.Icon = glyph;
             _glyph.GlyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_glyph_hero);
+            if (illustration is not null && _glyph.Parent is ViewGroup stack)
+            {
+                _illustration = new WinoIllustrationView(context, illustration, illustrationWidth);
+                stack.AddView(_illustration, stack.IndexOfChild(_glyph) + 1);
+                ShowIllustration(true);
+            }
         }
         if (_action is not null) _action.Click += (_, _) => _run?.Invoke();
     }
@@ -43,6 +53,13 @@ internal sealed class PeopleStatePanel
     {
         get => _root.Visibility == ViewStates.Visible;
         set => _root.Visibility = value ? ViewStates.Visible : ViewStates.Gone;
+    }
+
+    public void ShowIllustration(bool show)
+    {
+        if (_illustration is null || _glyph is null) return;
+        _illustration.Visibility = show ? ViewStates.Visible : ViewStates.Gone;
+        _glyph.Visibility = show ? ViewStates.Gone : ViewStates.Visible;
     }
 
     public void Apply(string? title, string? message, string? action = null, Action? run = null)

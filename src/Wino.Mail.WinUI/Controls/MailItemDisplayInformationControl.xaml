@@ -136,6 +136,15 @@
                                     Foreground="{ThemeResource SystemFillColorCautionBrush}"
                                     Icon="Warning"
                                     ToolTipService.ToolTip="{x:Bind MailItemInformation.DraftSyncTooltip, Mode=OneWay}" />
+                                <coreControls:WinoFontIcon
+                                    x:Name="SenderWarningIcon"
+                                    Margin="0,0,4,0"
+                                    x:Load="{x:Bind MailItemInformation.HasSenderWarning, Mode=OneWay}"
+                                    AutomationProperties.Name="{x:Bind MailItemInformation.SenderWarningText, Mode=OneWay}"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    Icon="Warning"
+                                    ToolTipService.ToolTip="{x:Bind MailItemInformation.SenderWarningText, Mode=OneWay}" />
                             </StackPanel>
 
                             <!--  Sender  -->

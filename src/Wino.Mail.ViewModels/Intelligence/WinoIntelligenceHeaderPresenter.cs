@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Intelligence;
@@ -69,6 +70,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     private bool _isDisposed;
 
     private readonly IMessenger _messenger;
+    private readonly IOrganizationPolicyProvider? _organizationPolicy;
 
     public WinoIntelligenceHeaderPresenter(IWinoIntelligenceCoordinator intelligenceCoordinator,
                                            IMailService mailService,
@@ -77,9 +79,11 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
                                            IMailDialogService dialogService,
                                            IMailContentProjector contentProjector,
                                            IDispatcher dispatcher,
-                                           IMessenger messenger)
+                                           IMessenger messenger,
+                                           IOrganizationPolicyProvider? organizationPolicy = null)
     {
         _messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
+        _organizationPolicy = organizationPolicy;
         _intelligenceCoordinator = intelligenceCoordinator;
         _mailService = mailService;
         _clipboardService = clipboardService;
@@ -413,9 +417,14 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
             if (!IsCurrent(context.ContentKey))
                 return;
             ProcessingState = WinoIntelligenceProcessingState.Failed;
-            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, WinoAccountApiErrorTranslator.Translate(exception.Message), InfoBarMessageType.Error);
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, DescribeFailure(exception), InfoBarMessageType.Error);
         }
     }
+
+    private string DescribeFailure(Exception exception)
+        => exception is WinoAccountApiException apiException
+            ? WinoAccountApiErrorTranslator.Translate(apiException.ErrorCode, _organizationPolicy?.Current.IntelligenceAllowanceResetsUtc)
+            : WinoAccountApiErrorTranslator.Translate(exception.Message);
 
     /// <summary>
     /// Translates the message into <see cref="SelectedTargetLanguage"/>. With a translation
@@ -434,7 +443,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         catch (Exception exception)
         {
             if (IsCurrent(context.ContentKey))
-                _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, WinoAccountApiErrorTranslator.Translate(exception.Message), InfoBarMessageType.Error);
+                _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, DescribeFailure(exception), InfoBarMessageType.Error);
         }
     }
 

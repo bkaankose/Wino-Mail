@@ -49,6 +49,9 @@ public sealed record WinoMailRowModel
 
     /// <summary>The ignored-conversation tooltip; empty when the conversation is not ignored.</summary>
     public string IgnoredText { get; init; } = string.Empty;
+
+    /// <summary>The organization flagged the sender; the row shows a warning mark with this text as its tooltip. Empty: none.</summary>
+    public string SenderWarningText { get; init; } = string.Empty;
     public IReadOnlyList<WinoMailRowTile> Tiles { get; init; } = [];
     public int ThreadCount { get; init; }
     public bool IsThreadExpanded { get; init; }

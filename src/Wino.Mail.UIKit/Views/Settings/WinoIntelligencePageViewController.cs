@@ -6,6 +6,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.UIKit.Common;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.Controls.UIKit.Settings;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Presentation.Bindings;
@@ -136,7 +137,7 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
     {
         var vm = ViewModel;
         var intro = new WinoSettingsPageIntro(Translator.WinoIntelligence_SettingsTitle, Translator.Mobile_Intelligence_OfferText,
-            artwork: new WinoIntelligencePromotionIllustrationView(96))
+            artwork: new WinoIllustrationView(WinoIllustrations.IntelligencePromotion, 96))
         {
             AccessibilityIdentifier = "WinoIntelligenceHero",
         };

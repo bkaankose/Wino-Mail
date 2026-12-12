@@ -1,6 +1,7 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Presentation;
 using Wino.Presentation.Bindings;
@@ -34,6 +35,7 @@ internal sealed class QuickEventPopover : IDisposable
     private readonly Gtk.Button _more = Gtk.Button.NewWithLabel(Translator.QuickEventDialogMoreDetailsButtonText);
     private readonly Gtk.Button _save = Gtk.Button.NewWithLabel(Translator.Buttons_Save);
     private readonly CommandBinding _saveBinding;
+    private readonly SuggestionPillBar _pills;
     private string? _headerFill;
     private bool _closedByUs;
     private bool _disposed;
@@ -80,15 +82,23 @@ internal sealed class QuickEventPopover : IDisposable
         _name.SetPlaceholderText(Translator.QuickEventDialog_EventName);
         _name.SetHexpand(true);
         WinoA11y.Label(_name, Translator.QuickEventDialog_EventName);
+        _allDay.SetHalign(Gtk.Align.End);
+        _allDay.SetValign(Gtk.Align.Center);
         var nameRow = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);
         nameRow.Append(_name);
         nameRow.Append(_allDay);
+        _pills = _bindings.Own(new SuggestionPillBar(viewModel.QuickEventPills, dispatcher, error));
+        var nameColumn = Gtk.Box.New(Gtk.Orientation.Vertical, 8);
+        nameColumn.Append(_pills.Root);
+        nameColumn.Append(nameRow);
 
         var hours = viewModel.HourSelectionStrings.ToArray();
         var start = Gtk.DropDown.NewFromStrings(hours);
         var end = Gtk.DropDown.NewFromStrings(hours);
         WinoA11y.Label(start, Translator.CalendarEventCompose_Starts);
         WinoA11y.Label(end, Translator.CalendarEventCompose_Ends);
+        start.SetHexpand(true);
+        end.SetHexpand(true);
         var dash = Gtk.Label.New("–");
         dash.AddCssClass("dim-label");
         _timeRow.Append(start);
@@ -122,7 +132,7 @@ internal sealed class QuickEventPopover : IDisposable
         form.SetMarginStart(12);
         form.SetMarginEnd(12);
         form.Append(_readOnlyNote);
-        form.Append(nameRow);
+        form.Append(nameColumn);
         form.Append(_timeRow);
         form.Append(_range);
         form.Append(locationRow);
@@ -168,6 +178,8 @@ internal sealed class QuickEventPopover : IDisposable
     public bool IsOpen { get; private set; }
 
     internal Gtk.Popover Popover => _popover;
+
+    internal SuggestionPillBar Pills => _pills;
 
     public void Present(Gtk.Widget anchorWidget, Gdk.Rectangle anchor, Gtk.PositionType side)
     {

@@ -66,6 +66,7 @@ internal sealed class WinoAccountSessionSimulation(WinoAccountProfileService inn
     public Task<WinoAccountOperationResult> SignInWithAppleAsync(AppleSignInCredential credential, CancellationToken cancellationToken = default) => Inner.SignInWithAppleAsync(credential, cancellationToken);
     public Task<WinoAccountOperationResult> SignInWithGoogleAsync(string idToken, CancellationToken cancellationToken = default) => Inner.SignInWithGoogleAsync(idToken, cancellationToken);
     public Task<WinoAccountOperationResult> CompleteExternalSignInAsync(string code, CancellationToken cancellationToken = default) => Inner.CompleteExternalSignInAsync(code, cancellationToken);
+    public Task<WinoAccountOperationResult> SignInWithBusinessCodeAsync(string email, string code, CancellationToken cancellationToken = default) => Inner.SignInWithBusinessCodeAsync(email, code, cancellationToken);
     public Task<ApiEnvelope<EmailConfirmationResendResultDto>> ResendEmailConfirmationAsync(string endpoint, string ticket, CancellationToken cancellationToken = default)
         => Inner.ResendEmailConfirmationAsync(endpoint, ticket, cancellationToken);
     public Task<ApiEnvelope<JsonElement>> ForgotPasswordAsync(string email, CancellationToken cancellationToken = default) => Inner.ForgotPasswordAsync(email, cancellationToken);

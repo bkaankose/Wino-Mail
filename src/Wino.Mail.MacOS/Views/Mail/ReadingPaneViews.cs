@@ -4,12 +4,13 @@ using CoreGraphics;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.AppKit.Common;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Mail;
 
-/// <summary>Reader state "no message selected": glyph, title and keyboard hints (design board "Reader states").</summary>
+/// <summary>Reader state "no message selected": illustration, title and keyboard hints (design board "Reader states").</summary>
 internal sealed class MailIdleView : NSView
 {
     private readonly NSTextField _title;
@@ -20,7 +21,7 @@ internal sealed class MailIdleView : NSView
     {
         WinoLiveObjects.Track(this);
         TranslatesAutoresizingMaskIntoConstraints = false;
-        var glyph = new WinoIconView(WinoIconGlyph.Mail, 56, WinoStyle.TertiaryText);
+        var glyph = new WinoIllustrationView(WinoIllustrations.NoMailSelected, 120);
         _title = WinoStyle.Label(Translator.NoMailSelected, NSFont.SystemFontOfSize(15, NSFontWeight.Semibold), WinoStyle.PrimaryText);
         _title.Alignment = NSTextAlignment.Center;
         // No translation key exists for the Mac keyboard hints yet.

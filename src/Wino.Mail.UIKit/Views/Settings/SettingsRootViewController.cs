@@ -99,6 +99,10 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
         WeakReferenceMessenger.Default.Register<LanguageChanged>(this);
         WeakReferenceMessenger.Default.Register<WinoIntelligenceEntitlementChanged>(this);
         Bindings.Own(new ActionDisposable(() => WeakReferenceMessenger.Default.UnregisterAll(this)));
+        // The Team and Business row is named after the organization's plan ("Wino Team", "Wino Business").
+        EventHandler catalogChanged = (_, _) => _ = Dispatcher.ExecuteOnUIThread(() => { if (IsActive) Reload(); });
+        _catalog.Changed += catalogChanged;
+        Bindings.Own(new ActionDisposable(() => _catalog.Changed -= catalogChanged));
     }
 
     /// <summary>The iOS 26 Settings app search: a field in the bottom toolbar of the first page.</summary>
@@ -138,8 +142,8 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
         _table.ReloadData();
     }
 
-    private static void Navigate(WinoPage page)
-        => WeakReferenceMessenger.Default.Send(new BreadcrumbNavigationRequested(SettingsCatalog.Title(page), page));
+    private void Navigate(WinoPage page)
+        => WeakReferenceMessenger.Default.Send(new BreadcrumbNavigationRequested(_catalog.Title(page), page));
 
     public void Receive(LanguageChanged message) => _ = Dispatcher.ExecuteOnUIThread(() =>
     {
@@ -287,7 +291,7 @@ public sealed class SettingsRootViewController(SettingOptionsPageViewModel viewM
             WinoPage.PersonalizationPage or WinoPage.WinoIntelligencePage => "indigo",
             WinoPage.PrivacySecurityPage or WinoPage.ToDoPreferenceSettingsPage => "green",
             WinoPage.EmailTemplatesPage or WinoPage.CalendarPreferenceSettingsPage or WinoPage.CalendarRenderingSettingsPage => "orange",
-            WinoPage.ContactsPreferenceSettingsPage or WinoPage.WinoAccountManagementPage => "teal",
+            WinoPage.ContactsPreferenceSettingsPage or WinoPage.WinoAccountManagementPage or WinoPage.BusinessPage => "teal",
             _ => "gray",
         };
 

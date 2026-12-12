@@ -48,22 +48,23 @@ internal sealed class SignatureManagementPage(SignatureManagementPageViewModel v
             error.SetRevealed(!string.IsNullOrEmpty(text));
         });
 
-        _content.Add(AddGroup(null, Settings.Switch(vm, Translator.SettingsSignature_Title, Translator.SettingsSignature_EnableDescription, WinoIconGlyph.Signature,
-            nameof(vm.IsSignatureEnabled), static s => s.IsSignatureEnabled, static (s, v) => s.IsSignatureEnabled = v)));
+        _content.Add(AddGroup(null, Settings.Enabled(Settings.Switch(vm, Translator.SettingsSignature_Title, Translator.SettingsSignature_EnableDescription, WinoIconGlyph.Signature,
+            nameof(vm.IsSignatureEnabled), static s => s.IsSignatureEnabled, static (s, v) => s.IsSignatureEnabled = v),
+            vm, nameof(vm.CanToggleSignature), static s => s.CanToggleSignature)));
 
-        // Both defaults list every signature with "None" first, as on Windows, and dim while signatures are off.
+        // Both defaults list every signature with "None" first, as on Windows, and dim while signatures are off or the organization sets them.
         var defaults = Page.AddGroup(Translator.SettingsSignature_SignatureDefaults, null,
-            Settings.Choice<SignatureManagementPageViewModel, AccountSignature>(vm, Translator.SettingsSignature_ForNewMessages_Title,
+            ManagedNoteRow(nameof(vm.IsSignatureManaged), static s => s.IsSignatureManaged, nameof(vm.SignatureManagedText), static s => s.SignatureManagedText),
+            DefaultChoice(Settings.Choice<SignatureManagementPageViewModel, AccountSignature>(vm, Translator.SettingsSignature_ForNewMessages_Title,
                 Translator.SettingsSignature_ForNewMessages_Description, WinoIconGlyph.NewMail,
                 static s => s.Signatures, static signature => signature.Name ?? string.Empty,
                 nameof(vm.SelectedSignatureForNewMessages), static s => s.SelectedSignatureForNewMessages, static (s, v) => s.SelectedSignatureForNewMessages = v,
-                itemsCollection: vm.Signatures),
-            Settings.Choice<SignatureManagementPageViewModel, AccountSignature>(vm, Translator.SettingsSignature_ForFollowingMessages_Title,
+                itemsCollection: vm.Signatures)),
+            DefaultChoice(Settings.Choice<SignatureManagementPageViewModel, AccountSignature>(vm, Translator.SettingsSignature_ForFollowingMessages_Title,
                 Translator.SettingsSignature_ForFollowingMessages_Description, WinoIconGlyph.Reply,
                 static s => s.Signatures, static signature => signature.Name ?? string.Empty,
                 nameof(vm.SelectedSignatureForFollowingMessages), static s => s.SelectedSignatureForFollowingMessages, static (s, v) => s.SelectedSignatureForFollowingMessages = v,
-                itemsCollection: vm.Signatures));
-        Settings.Enabled(defaults.Root, vm, nameof(vm.IsSignatureEnabled), static s => s.IsSignatureEnabled);
+                itemsCollection: vm.Signatures)));
         _content.Add(defaults);
 
         _list = Page.AddGroup(Translator.SettingsSignature_Signatures);
@@ -105,6 +106,9 @@ internal sealed class SignatureManagementPage(SignatureManagementPageViewModel v
         await base.DeactivateAsync();
         await ViewModel.DrainPreferenceWritesAsync();
     }
+
+    private Adw.ComboRow DefaultChoice(Adw.ComboRow row)
+        => Settings.Enabled(row, ViewModel, nameof(ViewModel.CanChangeSignatureDefaults), static s => s.CanChangeSignatureDefaults);
 
     private async Task LoadDescriptionAsync(Guid accountId)
     {

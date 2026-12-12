@@ -7,86 +7,69 @@
     IsHitTestVisible="False"
     mc:Ignorable="d">
 
-    <!--
-        "Sunrise over the list." The warm disc is the only non-accent hue in the family and it
-        lives here, where the state is about a fresh day. Accent marks the one done item.
-    -->
+
     <Viewbox Stretch="Uniform">
-        <Canvas Width="128" Height="128">
-            <Ellipse
-                Canvas.Left="30"
-                Canvas.Top="101"
-                Width="68"
-                Height="10"
-                Fill="{ThemeResource WinoIllustrationShadowBrush}" />
+        <Canvas Width="78" Height="74">
+            <Canvas>
+                <Canvas.RenderTransform>
+                    <TranslateTransform X="-26" Y="-28" />
+                </Canvas.RenderTransform>
+                <Ellipse
+                    Canvas.Left="82"
+                    Canvas.Top="30"
+                    Width="20"
+                    Height="20"
+                    Fill="{ThemeResource WinoIllustrationWarmBrush}" />
 
-            <!--  Sun and halo  -->
-            <Ellipse
-                Canvas.Left="34"
-                Canvas.Top="12"
-                Width="60"
-                Height="60"
-                Fill="{ThemeResource WinoIllustrationWarmBrush}"
-                Opacity="0.24" />
-            <Ellipse
-                Canvas.Left="50"
-                Canvas.Top="26"
-                Width="28"
-                Height="28"
-                Fill="{ThemeResource WinoIllustrationWarmBrush}" />
+                <Rectangle
+                    Canvas.Left="28"
+                    Canvas.Top="46"
+                    Width="72"
+                    Height="54"
+                    Fill="{ThemeResource WinoIllustrationDuoLowBrush}"
+                    RadiusX="8"
+                    RadiusY="8" />
 
-            <!--  The list  -->
-            <Rectangle
-                Canvas.Left="20"
-                Canvas.Top="52"
-                Width="88"
-                Height="48"
-                Fill="{ThemeResource WinoIllustrationSurfaceBrush}"
-                RadiusX="11"
-                RadiusY="11"
-                Stroke="{ThemeResource WinoIllustrationLineBrush}"
-                StrokeThickness="1.5" />
+                <Ellipse
+                    Canvas.Left="36.6"
+                    Canvas.Top="56.6"
+                    Width="10.8"
+                    Height="10.8"
+                    Fill="{ThemeResource WinoIllustrationAccentBrush}" />
 
-            <!--  Done row  -->
-            <Ellipse
-                Canvas.Left="27.5"
-                Canvas.Top="60.5"
-                Width="15"
-                Height="15"
-                Fill="{ThemeResource WinoIllustrationAccentBrush}" />
-            <Path
-                Data="M31.5,68 L34.2,70.7 L38.7,65.4"
-                Stroke="{ThemeResource WinoIllustrationSurfaceBrush}"
-                StrokeEndLineCap="Round"
-                StrokeLineJoin="Round"
-                StrokeStartLineCap="Round"
-                StrokeThickness="3" />
-            <Rectangle
-                Canvas.Left="49"
-                Canvas.Top="64.5"
-                Width="40"
-                Height="6"
-                Fill="{ThemeResource WinoIllustrationAccentBrush}"
-                Opacity="0.2"
-                RadiusX="3"
-                RadiusY="3" />
+                <Path
+                    Data="M39.20,62.14 L41.16,64.10 L45.08,59.90"
+                    Stroke="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                    StrokeEndLineCap="Round"
+                    StrokeLineJoin="Round"
+                    StrokeStartLineCap="Round"
+                    StrokeThickness="1.8" />
 
-            <!--  Pending row  -->
-            <Ellipse
-                Canvas.Left="27.5"
-                Canvas.Top="78.5"
-                Width="15"
-                Height="15"
-                Stroke="{ThemeResource WinoIllustrationLineBrush}"
-                StrokeThickness="2.5" />
-            <Rectangle
-                Canvas.Left="49"
-                Canvas.Top="82.5"
-                Width="30"
-                Height="6"
-                Fill="{ThemeResource WinoIllustrationLineBrush}"
-                RadiusX="3"
-                RadiusY="3" />
+                <Rectangle
+                    Canvas.Left="53"
+                    Canvas.Top="60"
+                    Width="36"
+                    Height="4.4"
+                    Fill="{ThemeResource WinoIllustrationDuoHighBrush}"
+                    RadiusX="2.2"
+                    RadiusY="2.2" />
+
+                <Ellipse
+                    Canvas.Left="36.6"
+                    Canvas.Top="76.6"
+                    Width="10.8"
+                    Height="10.8"
+                    Fill="{ThemeResource WinoIllustrationDuoHighBrush}" />
+
+                <Rectangle
+                    Canvas.Left="53"
+                    Canvas.Top="80"
+                    Width="26"
+                    Height="4.4"
+                    Fill="{ThemeResource WinoIllustrationDuoHighBrush}"
+                    RadiusX="2.2"
+                    RadiusY="2.2" />
+            </Canvas>
         </Canvas>
     </Viewbox>
 </UserControl>

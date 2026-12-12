@@ -21,6 +21,7 @@ using Wino.Mail.ViewModels.Requests;
 using Wino.Services.Extensions;
 using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
+using Wino.Services.Organizations;
 
 namespace Wino.Mail.ViewModels.Activation;
 
@@ -46,7 +47,8 @@ public sealed partial class NotificationResponseService(
     INotificationResponseNavigator navigator,
     IAppLockService appLock,
     ITaskService taskService,
-    IApplicationRuntime? runtime = null) : INotificationResponseService
+    IApplicationRuntime? runtime = null,
+    IOrganizationPolicyProvider? organizationPolicy = null) : INotificationResponseService
 {
     private static readonly TimeSpan RelayLookupSyncBudget = TimeSpan.FromSeconds(20);
     private readonly ILogger _logger = Log.ForContext<NotificationResponseService>();
@@ -177,6 +179,13 @@ public sealed partial class NotificationResponseService(
     // Only notifications created before the read-only option was turned on still carry action buttons.
     public bool IsActionRefusedByAppLock(string action)
     {
+        // Wino Business "Block until set": nothing runs from a notification until the required app lock is set.
+        if (organizationPolicy?.Current is { IsAppLockBlocking: true } && appLock.IsSupported && !appLock.IsEnabled)
+        {
+            _logger.Information("Ignoring {Action} until the app lock the organization requires is set.", action);
+            return true;
+        }
+
         if (!appLock.IsLocked || !appLock.AreNotificationsReadOnly) return false;
 
         _logger.Information("Ignoring {Action} while the app is locked.", action);
@@ -435,6 +444,15 @@ public sealed partial class NotificationResponseService(
         {
             (draft, var base64) = await CreateDraftAsync(source, MailOperation.Reply, text);
 
+            if (await HasExternalRecipientsToConfirmAsync(source.Account.Id, base64))
+            {
+                // The organization asks before mail leaves it; only the composer can ask, so the reply opens there.
+                _logger.Information("Inline reply goes outside the organization; opening the composer to confirm.");
+                if (!await navigator.ShowDraftsAsync(source.Account.Id)) return;
+                await navigator.OpenComposerAsync(draft);
+                return;
+            }
+
             var alias = await ResolveSendingAliasAsync(source.Account.Id, base64);
             MailItemFolder? sentFolder = draft.AssignedFolder is { } draftFolder
                 ? await folderService.GetSpecialFolderInMailboxAsync(draftFolder, SpecialFolderType.Sent)
@@ -442,6 +460,7 @@ public sealed partial class NotificationResponseService(
 
             if (alias is not null && sentFolder is not null && draft.AssignedFolder is not null)
             {
+                base64 = await ApplyOrganizationFooterAsync(source.Account.Id, base64);
                 await requestDelegator.ExecuteAsync(
                     new SendDraftPreparationRequest(draft, alias, sentFolder, draft.AssignedFolder, source.Account.Preferences, base64));
                 return;
@@ -458,6 +477,40 @@ public sealed partial class NotificationResponseService(
 
         if (draft is null) (draft, _) = await CreateDraftAsync(source, MailOperation.Reply, text);
         await navigator.OpenComposerAsync(draft);
+    }
+
+    /// <summary>Wino Business: the organization's mail footer is added to the reply just before it is sent.</summary>
+    private async Task<string> ApplyOrganizationFooterAsync(Guid accountId, string base64Mime)
+    {
+        var organization = organizationPolicy?.Current;
+        if (organization?.Footer is null)
+            return base64Mime;
+
+        var message = base64Mime.GetMimeMessageFromBase64();
+        var ownAddresses = (await accountService.GetAccountAliasesAsync(accountId) ?? [])
+            .Select(alias => alias.AliasAddress)
+            .Where(address => !string.IsNullOrWhiteSpace(address))
+            .ToList();
+
+        return OrganizationFooter.TryApply(message, organization, ownAddresses)
+            ? message.GetBase64MimeMessage()
+            : base64Mime;
+    }
+
+    private async Task<bool> HasExternalRecipientsToConfirmAsync(Guid accountId, string base64Mime)
+    {
+        var organization = organizationPolicy?.Current;
+        if (organization is not { ConfirmExternalRecipients: true })
+            return false;
+
+        var message = base64Mime.GetMimeMessageFromBase64();
+        var ownAddresses = (await accountService.GetAccountAliasesAsync(accountId) ?? [])
+            .Select(alias => alias.AliasAddress)
+            .Where(address => !string.IsNullOrWhiteSpace(address))
+            .ToList();
+
+        return message.To.Mailboxes.Concat(message.Cc.Mailboxes).Concat(message.Bcc.Mailboxes)
+            .Any(mailbox => organization.IsExternalAddress(mailbox.Address, ownAddresses));
     }
 
     /// <summary>The alias in the draft's From header (MailService picks it from the original message), else the primary one.</summary>

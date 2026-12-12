@@ -17,5 +17,8 @@ public sealed class ExchangeAuthProbeResult
     /// <summary>The issuer_kind parameter of the Bearer challenge, when the server sends one.</summary>
     public string? IssuerKind { get; init; }
 
+    /// <summary>True when the endpoint answered with any HTTP response, so a known address is at least reachable.</summary>
+    public bool ServerAnswered { get; init; }
+
     public static ExchangeAuthProbeResult Unknown { get; } = new() { Capability = ExchangeAuthCapability.Unknown };
 }

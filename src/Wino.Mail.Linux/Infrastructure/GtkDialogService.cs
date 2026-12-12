@@ -3,6 +3,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Reader;
+using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.Linux.Views.Dialogs;
 
 namespace Wino.Mail.Linux.Infrastructure;
@@ -29,6 +30,17 @@ internal sealed partial class GtkDialogService(IDispatcher dispatcher, Func<View
     public void InfoBarMessage(string title, string message, InfoBarMessageType messageType, string actionButtonText, Action action)
         => _ = dispatcher.ExecuteOnUIThread(() => MessageSurface()?.ShowMessage(title, message, messageType, actionButtonText, action));
 
+    /// <summary>A message that <see cref="CloseInfoBar"/> closes by its key; it shows in the main window, where the composer is.</summary>
+    public void InfoBarMessage(string title, string message, InfoBarMessageType messageType, string? actionButtonText, Action? action, string closeKey)
+        => _ = dispatcher.ExecuteOnUIThread(() =>
+        {
+            if (window() is { } main) main.InfoBars.Show(title, message, messageType, actionButtonText, action, closeKey);
+            else MessageSurface()?.ShowMessage(title, message, messageType, actionButtonText, action);
+        });
+
+    public void CloseInfoBar(string closeKey)
+        => _ = dispatcher.ExecuteOnUIThread(() => window()?.InfoBars.Close(closeKey));
+
     private IDialogSurface? MessageSurface() => _surface ?? window();
 
     public async Task<bool> ShowServerCertificateTrustDialogAsync(ServerCertificateTrustPrompt prompt)
@@ -41,8 +53,32 @@ internal sealed partial class GtkDialogService(IDispatcher dispatcher, Func<View
     }
 
     public Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName)
-        => AskAsync(Translator.OpenLinkDialog_Title, OpenLinkConfirmationText.GetMessage(linkText, cleanedUri, removedParameterCount, browserName),
-            Translator.OpenLinkDialog_OpenLink, destructive: false);
+        => ShowOpenLinkConfirmationAsync(linkText, originalUri, cleanedUri, removedParameterCount, browserName, null);
+
+    /// <summary>A link the organization's safety tips distrust shows the warning in a bar under the address, as on Windows.</summary>
+    public async Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName, string? warning)
+    {
+        var body = OpenLinkConfirmationText.GetMessage(linkText, cleanedUri, removedParameterCount, browserName);
+        if (string.IsNullOrWhiteSpace(warning)) return await AskAsync(Translator.OpenLinkDialog_Title, body, Translator.OpenLinkDialog_OpenLink, destructive: false);
+
+        WinoInfoBar? bar = null;
+        await dispatcher.ExecuteOnUIThread(() => bar = new WinoInfoBar(WinoInfoBarSeverity.Warning, null, warning) { IsClosable = false });
+        if (bar is null) return false;
+        try
+        {
+            return await AlertAsync(new AlertRequest(Translator.OpenLinkDialog_Title, body,
+                [
+                    new AlertResponse(Cancel, Translator.Buttons_Cancel),
+                    new AlertResponse(Primary, Translator.OpenLinkDialog_OpenLink, Adw.ResponseAppearance.Suggested),
+                ])
+            {
+                CloseResponse = Cancel,
+                DefaultResponse = Cancel,
+                ExtraChild = bar.Root,
+            }) == Primary;
+        }
+        finally { await dispatcher.ExecuteOnUIThread(bar.Dispose); }
+    }
 
     private async Task<bool> AskAsync(string title, string body, string acceptText, bool destructive)
         => await AlertAsync(new AlertRequest(title, body,

@@ -34,16 +34,17 @@ public static class AutomaticIndexingSelection
             return null;
         }
 
-        if (IntelligenceFolderFilter.ExcludedSpecialFolderTypes.Contains(folder.SpecialFolderType))
-        {
-            return null;
-        }
-
         var remoteMessageId = RemoteMessageIdentity.TryCreate(mail);
         return remoteMessageId is null
             ? null
-            : new SynchronizedMailCapture(remoteMessageId, folder.RemoteFolderId, folder.SpecialFolderType);
+            : TryCapture(remoteMessageId, folder.RemoteFolderId, folder.SpecialFolderType);
     }
+
+    /// <summary>Captures one stored copy of a mail, or null when it sits in a folder intelligence excludes.</summary>
+    public static SynchronizedMailCapture? TryCapture(string remoteMessageId, string? remoteFolderId, SpecialFolderType specialFolderType)
+        => IntelligenceFolderFilter.ExcludedSpecialFolderTypes.Contains(specialFolderType)
+            ? null
+            : new SynchronizedMailCapture(remoteMessageId, remoteFolderId, specialFolderType);
 
     /// <summary>
     /// The distinct remote message ids among <paramref name="captured"/> that landed in an

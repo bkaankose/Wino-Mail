@@ -42,9 +42,15 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
         IPreferencesService preferencesService,
         IAccountService accountService,
         IKnownImapProviderCatalog providerCatalog,
-        IPlatformCapabilities platformCapabilities) : base(messenger)
+        IPlatformCapabilities platformCapabilities,
+        IOrganizationPolicyProvider organizationPolicy = null) : base(messenger)
     {
         PreferencesService = preferencesService;
+
+        IsUndoSendManaged = preferencesService.IsUndoSendManaged;
+        UndoSendDescription = IsUndoSendManaged && organizationPolicy is not null
+            ? string.Format(Translator.Business_ManagedSettingInfo, organizationPolicy.Current.OrganizationName)
+            : Translator.SettingsAppPreferences_UndoSendingDrafts_Description;
         _platformCapabilities = platformCapabilities;
         _accountService = accountService;
         _providerCatalog = providerCatalog;
@@ -78,6 +84,27 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
             }
         }
     }
+
+    /// <summary>A Wino Business organization keeps undo send on at 10 seconds; both controls are locked.</summary>
+    public bool IsUndoSendManaged { get; }
+
+    public bool CanEditUndoSend => !IsUndoSendManaged;
+
+    public bool CanEditUndoSendInterval => CanEditUndoSend && PreferencesService.IsUndoSendingDraftsEnabled;
+
+    public override void OnNavigatedFrom(NavigationMode mode, object parameters)
+    {
+        base.OnNavigatedFrom(mode, parameters);
+        PreferencesService.PropertyChanged -= PreferencesChanged;
+    }
+
+    private void PreferencesChanged(object sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(IPreferencesService.IsUndoSendingDraftsEnabled))
+            OnPropertyChanged(nameof(CanEditUndoSendInterval));
+    }
+
+    public string UndoSendDescription { get; }
 
     public int UndoSendingDraftsIntervalInSeconds
     {
@@ -134,6 +161,8 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
     public async Task InitializeNavigationAsync(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
+        PreferencesService.PropertyChanged -= PreferencesChanged;
+        PreferencesService.PropertyChanged += PreferencesChanged;
 
         await LoadStartupAccountsAsync();
     }

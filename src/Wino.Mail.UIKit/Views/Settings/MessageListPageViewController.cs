@@ -41,6 +41,10 @@ public sealed class MessageListPageViewController(MessageListPageViewModel viewM
             Bind.Bind(p, nameof(p.MailItemDisplayMode), s => s.MailItemDisplayMode, _ => RefreshPreview());
         }
 
+        // A Wino Team or Wino Business organization can stop sender-picture lookups at Gravatar and the favicon service.
+        if (vm.AreSenderPictureLookupsManaged)
+            Banner(WinoSettingsBannerTone.Info, vm.SenderPictureLookupsManagedText).AccessibilityIdentifier = "OrganizationManagedBanner";
+
         AddSection(Translator.Mobile_MessageList_Rows, null,
             Bind.SwitchRow(p, Translator.Mobile_MessageList_SenderPictures, nameof(p.IsShowSenderPicturesEnabled), s => s.IsShowSenderPicturesEnabled, (s, v) => s.IsShowSenderPicturesEnabled = v),
             Bind.SwitchRow(p, Translator.Mobile_MessageList_PreviewText, nameof(p.IsShowPreviewEnabled), s => s.IsShowPreviewEnabled, (s, v) => s.IsShowPreviewEnabled = v),

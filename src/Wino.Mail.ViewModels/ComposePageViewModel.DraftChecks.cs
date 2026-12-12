@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Serilog;
 using Wino.Core.Domain;
@@ -22,25 +23,39 @@ public partial class ComposePageViewModel
     /// </summary>
     private async Task<bool> ConfirmDraftChecksAsync()
     {
-        if (DraftChecks is not { } checks || !PreferencesService.IsDraftCheckEnabled)
+        if (DraftChecks is not { } checks)
+            return true;
+
+        var analysis = await AnalyzeForSendAsync(checks);
+
+        if (!PreferencesService.IsDraftCheckEnabled)
             return true;
 
         var imageDescriptions = PreferencesService.IsDraftImageDescriptionCheckEnabled;
         var readableText = PreferencesService.IsDraftReadableTextCheckEnabled;
         var maximumBytes = PreferencesService.IsDraftMessageSizeCheckEnabled ? GetAccountMessageLimit() : 0;
+        var hasEngineChecks = imageDescriptions || readableText || maximumBytes > 0;
 
-        if (!imageDescriptions && !readableText && maximumBytes <= 0)
+        if (!hasEngineChecks && !IsAttachmentMissing(analysis))
             return true;
 
         try
         {
+            var attachmentPhrase = IsAttachmentMissing(analysis) ? await FindAttachmentPhraseAsync(checks) : null;
+
             while (true)
             {
-                var issues = await checks.CheckAsync(imageDescriptions, readableText, maximumBytes);
+                var issues = hasEngineChecks
+                    ? new List<ComposeDraftIssue>(await checks.CheckAsync(imageDescriptions, readableText, maximumBytes))
+                    : [];
+
+                if (IsAttachmentMissing(analysis))
+                    issues.Insert(0, new ComposeDraftIssue(ComposeDraftCheckKind.MissingAttachment, 0, false, analysis));
+
                 if (issues.Count == 0)
                     return true;
 
-                var result = await _dialogService.ShowDraftCheckDialogAsync(issues.Select(issue => ToDialogItem(issue, maximumBytes)).ToList());
+                var result = await _dialogService.ShowDraftCheckDialogAsync(issues.Select(issue => ToDialogItem(issue, maximumBytes, attachmentPhrase)).ToList());
 
                 switch (result.Choice)
                 {
@@ -63,6 +78,9 @@ public partial class ComposePageViewModel
                                 break;
                             case DraftCheckIssueAction.NotNeeded:
                                 await checks.MarkDecorativeAsync(issue);
+                                break;
+                            case DraftCheckIssueAction.Attach:
+                                await AttachFilesAsync();
                                 break;
                         }
 
@@ -87,7 +105,7 @@ public partial class ComposePageViewModel
         return account is not null && _providerRegistry?.GetTraits(account.ProviderType).MaximumMessageBytes is long limit ? limit : 0;
     }
 
-    private static DraftCheckIssueItem ToDialogItem(ComposeDraftIssue issue, long maximumBytes) => issue.Kind switch
+    private static DraftCheckIssueItem ToDialogItem(ComposeDraftIssue issue, long maximumBytes, string? attachmentPhrase) => issue.Kind switch
     {
         ComposeDraftCheckKind.ImageDescription => new DraftCheckIssueItem(
             Translator.DraftCheck_ImageTitle, Translator.DraftCheck_ImageDetail,
@@ -96,11 +114,40 @@ public partial class ComposePageViewModel
             Translator.DraftCheck_ReadableTitle,
             string.Format(CultureInfo.CurrentCulture, Translator.DraftCheck_ReadableDetailFormat, issue.Measured.ToString("0.0", CultureInfo.CurrentCulture)),
             CanShow: true, CanFix: issue.CanFix, CanDescribe: false, CanMarkNotNeeded: false),
+        ComposeDraftCheckKind.MissingAttachment => new DraftCheckIssueItem(
+            Translator.DraftCheck_MissingAttachmentTitle,
+            string.IsNullOrEmpty(attachmentPhrase)
+                ? Translator.DraftCheck_MissingAttachmentDetail
+                : string.Format(CultureInfo.CurrentCulture, Translator.DraftCheck_MissingAttachmentQuoteFormat, attachmentPhrase),
+            CanShow: false, CanFix: false, CanDescribe: false, CanMarkNotNeeded: false, CanAttach: true),
         _ => new DraftCheckIssueItem(
             string.Format(CultureInfo.CurrentCulture, Translator.DraftCheck_SizeTitleFormat, FormatBytes(issue.Measured)),
             string.Format(CultureInfo.CurrentCulture, Translator.DraftCheck_SizeDetailFormat, FormatBytes(maximumBytes)),
             CanShow: false, CanFix: false, CanDescribe: false, CanMarkNotNeeded: false)
     };
+
+    /// <summary>
+    /// The words that mention the attachment ("see attached"), for the dialog to quote. The model only says the text
+    /// mentions one, so the words are looked up in the user's own text; null when none of the known words is there.
+    /// </summary>
+    private static async Task<string?> FindAttachmentPhraseAsync(IComposeDraftChecks checks)
+    {
+        try
+        {
+            var text = await checks.GetOwnTextAsync();
+            var match = AttachmentPhrase().Match(text);
+            return match.Success ? match.Value.Trim() : null;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Reading the message text for the attachment check failed.");
+            return null;
+        }
+    }
+
+    [GeneratedRegex(@"(?:[\p{L}'’]+[ \t]+)?\b(?:attach\w*|enclos\w*|anbei|anhang\w*|angeh[äa]ngt\w*|beigef[üu]gt\w*|ekte(?:ki)?\b|ekli\b|ekledim|ekliyorum|iliştir\w*|влож\w*|прикреп\w*|приложен\w*|adjunt\w*|pièces?\s+jointes?|ci-joint\w*|allegat\w*)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AttachmentPhrase();
 
     private static string FormatBytes(double bytes)
         => bytes >= 1024 * 1024

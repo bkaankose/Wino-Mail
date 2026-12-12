@@ -15,6 +15,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Intelligence.Keys;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Intelligence;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.SemanticIndexing;
 using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Contracts.Intelligence;
@@ -46,7 +47,8 @@ public sealed class MailIntelligenceCoordinator(
     IIntelligenceMessageContextResolver messageResolver,
     IMessenger messenger,
     IWinoAccountIntelligenceSnapshotService? entitlementService = null,
-    IApplicationConfiguration? applicationConfiguration = null)
+    IApplicationConfiguration? applicationConfiguration = null,
+    IOrganizationPolicyProvider? organizationPolicy = null)
     : IMailIntelligenceCoordinator, IAsyncDisposable
 {
     private readonly MailIntelligenceDatasetWriter _datasetWriter = new(applicationConfiguration);
@@ -490,7 +492,7 @@ public sealed class MailIntelligenceCoordinator(
                             batchId,
                             (envelope, route, token) => resultKeys.DecryptAsync(
                                 batches.ResultKey.KeyId, envelope, batches.Context.MailboxId, route, token),
-                            (item, token) => ImportItemAsync(batches, hashes, item, token),
+                            (item, reason, token) => ImportItemAsync(batches, hashes, item, reason, token),
                             cancellationToken).ConfigureAwait(false);
                     }
                     finally
@@ -518,6 +520,10 @@ public sealed class MailIntelligenceCoordinator(
                 if (outcome.ErrorCode == ApiErrorCodes.AiQuotaExceeded)
                 {
                     StopForQuota(run);
+                }
+                else if (OrganizationIntelligenceTexts.IsLimitReached(outcome.ErrorCode))
+                {
+                    StopForOrganizationLimit(run, outcome.ErrorReason);
                 }
 
                 return;
@@ -571,6 +577,7 @@ public sealed class MailIntelligenceCoordinator(
         BatchContext batches,
         IReadOnlyDictionary<string, string> hashes,
         MailIntelligenceStreamItemDto item,
+        string? failureReason,
         CancellationToken cancellationToken)
     {
         var run = batches.Run;
@@ -621,6 +628,10 @@ public sealed class MailIntelligenceCoordinator(
                     // unpaid messages have no artifact and are selected again later.
                     StopForQuota(run);
                 }
+                else if (OrganizationIntelligenceTexts.IsLimitReached(failure.ErrorCode))
+                {
+                    StopForOrganizationLimit(run, failureReason);
+                }
 
                 break;
 
@@ -637,13 +648,22 @@ public sealed class MailIntelligenceCoordinator(
         Publish(run);
     }
 
-    private void StopForQuota(RunState run)
+    private void StopForQuota(RunState run) => StopForQuota(run, Translator.Intelligence_QuotaExceeded);
+
+    /// <summary>An organization seat has no renewal date; the message names when its monthly allowance starts again.</summary>
+    private void StopForOrganizationLimit(RunState run, string? reason)
+        => StopForQuota(run, OrganizationIntelligenceTexts.AllowanceUsedUp(organizationPolicy?.Current.IntelligenceAllowanceResetsUtc), organizationLimit: true, reason);
+
+    private void StopForQuota(RunState run, string message, bool organizationLimit = false, string? organizationReason = null)
     {
         Interlocked.Exchange(ref _quotaExhaustedUntilTicks, (DateTime.UtcNow + QuotaBackoff).Ticks);
-        if (run.Stop(MailIntelligenceJobStatus.PausedForQuota, Translator.Intelligence_QuotaExceeded))
+        if (run.Stop(MailIntelligenceJobStatus.PausedForQuota, message))
         {
             // The fresh usage moves the entitlement to QuotaExhausted, which every surface reads.
-            _ = entitlementService?.RefreshEntitlementAsync();
+            if (organizationLimit)
+                entitlementService?.ReportOrganizationLimit(organizationReason);
+            else
+                _ = entitlementService?.RefreshEntitlementAsync();
         }
     }
 
@@ -658,6 +678,10 @@ public sealed class MailIntelligenceCoordinator(
         {
             case WinoAccountApiException { ErrorCode: ApiErrorCodes.AiQuotaExceeded }:
                 StopForQuota(run);
+                return;
+
+            case WinoAccountApiException { ErrorCode: OrganizationApiErrorCodes.AiOrganizationLimitReached } limit:
+                StopForOrganizationLimit(run, limit.ErrorReason);
                 return;
 
             case IntelligenceResultKeyLostException lost:
@@ -977,7 +1001,7 @@ public sealed class MailIntelligenceCoordinator(
         var artifacts = await store
             .GetClassificationArtifactsAsync(localMailAccountId, [candidate.RemoteMessageId], cancellationToken)
             .ConfigureAwait(false);
-        if (artifacts.ContainsKey(candidate.RemoteMessageId))
+        if (artifacts.TryGetValue(candidate.RemoteMessageId, out var artifact) && !artifact.IsLocalOnly)
         {
             return MailMessageIntelligenceState.Processed;
         }
@@ -1157,6 +1181,32 @@ public sealed class MailIntelligenceCoordinator(
         {
             // Intelligence must never break mail synchronization. The captures that were taken
             // are gone; the next manual run still finds the messages without artifacts.
+        }
+    }
+
+    public async Task<IReadOnlySet<string>> GetAutomaticallyProcessedAsync(
+        Guid localMailAccountId,
+        IReadOnlyCollection<SynchronizedMailCapture> captures,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (captures.Count == 0 ||
+                !await CanSubmitAutomaticallyAsync(cancellationToken).ConfigureAwait(false) ||
+                !await localIntelligenceService.ShouldAutomaticallyProcessAsync(localMailAccountId, cancellationToken).ConfigureAwait(false))
+            {
+                return new HashSet<string>(StringComparer.Ordinal);
+            }
+
+            var account = await accountService.GetAccountAsync(localMailAccountId).ConfigureAwait(false);
+            return account is null
+                ? new HashSet<string>(StringComparer.Ordinal)
+                : AutomaticIndexingSelection.Select(account.Preferences, captures).ToHashSet(StringComparer.Ordinal);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.Warning(ex, "Could not decide which mails Intelligence processes automatically.");
+            return new HashSet<string>(StringComparer.Ordinal);
         }
     }
 

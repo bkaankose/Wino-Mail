@@ -66,7 +66,7 @@ internal sealed class ContactCell : IWinoCell<AccountContactViewModel>
     {
         if (Item is not { } item) return;
         Row.Apply(new WinoContactRowModel(item.Name, item.SecondaryValue, item.SourceLabel, item.Address, item.IsFavorite,
-            Categories(item), _pictures.Get(item)));
+            Categories(item), _pictures.Get(item), item.CanOrganize));
     }
 
     // item.Categories allocates a collection per call; the source list is read instead.

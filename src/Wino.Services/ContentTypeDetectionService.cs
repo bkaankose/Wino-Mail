@@ -6,15 +6,17 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Serilog;
+using Wino.AI;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Attachments;
-using Wino.Core.ML;
 
 namespace Wino.Services;
 
 public sealed class ContentTypeDetectionService(
-    IContentTypeClassificationModel classificationModel,
+    IContentTypeClassifier classifier,
+    IAiRuntime runtime,
+    ILocalAiAvailability localAiAvailability,
     IWinoLogger logger) : IContentTypeDetectionService
 {
     private static readonly HashSet<string> GenericMimeTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -35,20 +37,29 @@ public sealed class ContentTypeDetectionService(
     {
         ArgumentNullException.ThrowIfNull(content);
 
-        if (!classificationModel.IsSupported)
-        {
-            ReportUnavailabilityOnce();
-            return ContentTypeDetectionResult.Unavailable;
-        }
-
         try
         {
-            var classification = await classificationModel.ClassifyAsync(content, cancellationToken).ConfigureAwait(false);
+            // A Pro feature behind the AI Features switch; turned off or not entitled is the user's state, not an error.
+            var state = await localAiAvailability.GetStateAsync(cancellationToken).ConfigureAwait(false);
+            if (state != LocalAiState.Available)
+            {
+                if (runtime.State is AiRuntimeState.Unsupported or AiRuntimeState.Failed)
+                    ReportUnavailabilityOnce();
+
+                return ContentTypeDetectionResult.Unavailable;
+            }
+
+            var classification = await classifier.ClassifyAsync(content, cancellationToken).ConfigureAwait(false);
+            if (classification.Status == ContentTypeClassificationStatus.Unavailable)
+            {
+                ReportUnavailabilityOnce();
+                return ContentTypeDetectionResult.Unavailable;
+            }
+
             var status = classification.Status switch
             {
                 ContentTypeClassificationStatus.Detected => ContentTypeDetectionStatus.Detected,
                 ContentTypeClassificationStatus.LowConfidence => ContentTypeDetectionStatus.LowConfidence,
-                ContentTypeClassificationStatus.Unavailable => ContentTypeDetectionStatus.Unavailable,
                 _ => ContentTypeDetectionStatus.Failed
             };
 
@@ -91,7 +102,7 @@ public sealed class ContentTypeDetectionService(
         if (Interlocked.Exchange(ref _unavailabilityReported, 1) != 0)
             return;
 
-        var reason = classificationModel.UnavailableReason ?? "unknown reason";
+        var reason = runtime.StateReason ?? "unknown reason";
         Log.Warning("Attachment content-type detection is unavailable: {Reason}", reason);
         // The reason names runtime library files and versions only, never user paths.
         logger.TrackEvent("AttachmentContentTypeDetectionUnavailable", new Dictionary<string, string> { ["reason"] = reason });

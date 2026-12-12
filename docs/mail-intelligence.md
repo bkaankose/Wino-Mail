@@ -23,8 +23,8 @@ The server stores nothing for intelligence, not even encrypted. `MailIntelligenc
 work on the streamed route (`POST /api/v3/ai/intelligence/mailboxes/{mailboxId}/messages:stream`,
 contracts in `MailIntelligenceStreamContracts`) and keeps a run's state in memory only:
 
-1. Select messages, skip those already processed at their current hash, and resolve their bodies,
-   preferring the local MIME cache.
+1. Select messages, skip those that already have a **server** artifact at their current hash (rows only the
+   on-device model wrote do not count), and resolve their bodies, preferring the local MIME cache.
 2. Split the selection into batches of at most `MailIntelligenceStreamLimits.MaxMessagesPerBatch`
    (50) messages and `MaxRequestBytes` (24 MiB of request JSON, base64 envelopes included).
 3. Encrypt a batch only once one of the **two app-wide stream slots** is free (the server allows two
@@ -63,6 +63,35 @@ the same identity and hash is idempotent and keeps the original arrival time, so
 result never appears as new.
 
 There are no embeddings and no mail bodies in this database.
+
+The on-device model writes into the same file (`LocalMailAnalysisService`, `MailIntelligenceStore.SaveLocalAnalysisAsync`):
+
+- A message without a row gets a **local-only** `ClassificationArtifact` row (`IsLocalOnly` true, its smart labels,
+  priority "normal", never in the briefing). A server row keeps its labels and only takes `LocalScores` (the model's
+  probabilities in its label order) and `LocalPackVersion`. Rows written before local analysis read `IsLocalOnly`
+  NULL, which is false: they are server rows.
+- A server import merges over a local-only row: the server's labels, priority, hints and briefing flag replace the
+  local ones, the local columns stay, and `FirstImportedUtc` becomes the import time (a local row never makes a card
+  look old or new).
+- `LocalInsightArtifact` holds the model's insights (dates, people, places, signals) as Wino.AI analysis JSON, one row
+  per message, and only when it found something; the mail list never reads it. `LocalAnalysisState` holds, per
+  account, the model pack whose catch-up sweep finished. Mail saved while the AI Features are off or unavailable is
+  not queued; the account's value is cleared instead, so the next sweep (when they are available again, or at the next
+  start) analyses it.
+- Mail Wino Intelligence is going to classify gets **no** local-only row (owner, 12 Dec 2026): the model's labels would
+  only be replaced. "Going to" is the coordinator's automatic selection,
+  `IMailIntelligenceCoordinator.GetAutomaticallyProcessedAsync`: the add-on can take work (entitlement `Active`, not
+  paused for its allowance, consent active), the account has indexing on with New mail = Automatic, and a copy of the
+  message sits in a folder of its "What gets indexed" selection (`AutomaticIndexingSelection`). The same model call
+  still stores the insights: such mail always gets a `LocalInsightArtifact` row, with empty JSON when nothing was found,
+  and that row marks it analysed. A server row it already has still takes the local scores. Local-only rows written
+  before are left alone; the import replaces them.
+- When that coverage ends (the entitlement stops being `Active`, or an account's indexing switch, New mail mode or
+  folder selection changes) and the account has mail analysed without labels, its `LocalAnalysisState` value is
+  cleared, so the next sweep analyses that mail again and writes its labels.
+- `GetProcessedMessageIdsAsync` and the per-message "processed" state count server rows only, so local rows never stop
+  mail from being sent to Intelligence. Local-only chips show while the AI Features are available, also without the
+  Intelligence add-on; turning them off hides those chips without deleting anything.
 
 ## Briefing
 

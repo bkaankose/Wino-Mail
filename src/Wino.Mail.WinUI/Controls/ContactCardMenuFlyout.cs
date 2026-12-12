@@ -77,12 +77,25 @@ public partial class ContactCardMenuFlyout : WinoContextFlyout
                 contact));
         }
 
-        items.Add(CreateCommandItem(
-            contacts.Any(item => !item.IsFavorite) ? Translator.ContactAction_Favorite : Translator.ContactAction_Unfavorite,
-            WinoIconGlyph.Star,
-            "ContactCardContextFavorite",
-            new AsyncRelayCommand(() => viewModel.FavoriteContactsAsync(contacts)),
-            null));
+        if (contacts.Count == 1 && contact.IsDirectoryEntry)
+        {
+            items.Add(CreateCommandItem(
+                Translator.Business_People_SaveToContacts,
+                WinoIconGlyph.PersonAdd,
+                "ContactCardContextSaveDirectoryEntry",
+                viewModel.SaveDirectoryEntryCommand,
+                contact));
+        }
+
+        if (contacts.Any(item => item.CanOrganize))
+        {
+            items.Add(CreateCommandItem(
+                contacts.Any(item => !item.IsFavorite) ? Translator.ContactAction_Favorite : Translator.ContactAction_Unfavorite,
+                WinoIconGlyph.Star,
+                "ContactCardContextFavorite",
+                new AsyncRelayCommand(() => viewModel.FavoriteContactsAsync(contacts)),
+                null));
+        }
 
         if (contacts.Any(item => item.CanSendMail))
         {

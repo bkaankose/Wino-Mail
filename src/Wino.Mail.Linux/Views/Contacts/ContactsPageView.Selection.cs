@@ -115,6 +115,7 @@ internal sealed partial class ContactsPageView
         return ContactContextMenu.Build(contact, targets, lists, hasCandidates, categories, isListFilter, new ContactContextMenu.Actions(
             SendMail: items => self.Value?.ComposeTo(items),
             Edit: item => self.Value?.ViewModel.EditContactCommand.Execute(item),
+            SaveDirectoryEntry: item => self.Value?.Observe(self.Value.ViewModel.SaveDirectoryEntryCommand.ExecuteAsync(item)),
             ToggleFavorite: items => self.Value?.Observe(self.Value.ViewModel.FavoriteContactsAsync(items)),
             AddToList: (list, items) => self.Value?.Observe(self.Value.ViewModel.AssignContactsToListAsync(list, [.. items.Select(static i => i.Id)])),
             ToggleCategory: (category, items) => self.Value?.Observe(self.Value.ViewModel.ToggleContactCategoryAsync(category, items)),

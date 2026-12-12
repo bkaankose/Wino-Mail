@@ -35,9 +35,11 @@ internal sealed class SettingsWindow : IDialogSurface
     private Gio.SimpleAction? _forward;
     private WinoPage _root = SettingsCatalog.DefaultPage;
     private bool _destroyed;
+    private readonly ISettingsCatalog _catalog;
 
     public SettingsWindow(ISettingsCatalog catalog)
     {
+        _catalog = catalog;
         Sidebar = new SettingsSidebarView(catalog);
 
         Window = Adw.Window.New();
@@ -124,7 +126,7 @@ internal sealed class SettingsWindow : IDialogSurface
         _root = root;
         var isSubPage = current != root;
         _title.SetText(title);
-        _rootButton.SetLabel(SettingsCatalog.Title(root));
+        _rootButton.SetLabel(_catalog.Title(root));
         _rootButton.SetVisible(isSubPage);
         _separator.SetVisible(isSubPage);
         _description.SetText(description);

@@ -23,8 +23,10 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Wino Account](feature-guide.md#wino-account-1) | Optional free account for add-ons, moving devices and Intelligence. | yes | yes | yes | yes | yes | yes |
 | [Sign in and create an account](feature-guide.md#sign-in-and-create-an-account) | Email and password, or Microsoft, Google or Apple sign-in. | yes | yes | yes | yes | yes | yes |
+| [Sign in with a work email](feature-guide.md#sign-in-with-a-work-email) | Members of a Wino Business organization sign in with their work email and a code. | yes | yes | yes | yes | yes | yes |
 | [Manage your Wino Account](feature-guide.md#manage-your-wino-account) | Photo, display name, password, sign out, delete, add-ons. | yes | yes | yes | yes | yes | yes |
-| [Free vs paid](feature-guide.md#free-vs-paid) | Buy the Unlimited Accounts and Wino Intelligence add-ons. | yes | yes | yes | yes | partial | yes |
+| [Free vs paid](feature-guide.md#free-vs-paid) | Plans: Wino Plus, Wino Pro, the Pro upgrade, and the Wino Intelligence subscription. | yes | yes | yes | yes | partial | yes |
+| [Team and Business](feature-guide.md#business) | Team and Business organizations: company signature, shared templates and admin-set policies. | yes | yes | yes | yes | yes | yes |
 | [Move to a new device](feature-guide.md#move-to-a-new-device) | Back up your whole setup to your Wino Account and restore it. | yes | yes | partial | partial | partial | yes |
 
 ## Accounts
@@ -144,6 +146,16 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Wino Assistant](feature-guide.md#wino-assistant) | Type or speak requests that Wino carries out. | yes | yes | no | no | no | partial |
 | [What Wino remembers](feature-guide.md#what-wino-remembers) | Review and forget what the assistant remembers. | yes | yes | no | no | no | yes |
 
+## Local AI
+
+| Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [AI Features](feature-guide.md#ai-features) | One switch for Wino's own small models, built into the app, that run on the device and read all seven languages. | yes | yes | no | no | no | yes |
+| [Smart labels on this device](feature-guide.md#smart-labels-on-this-device) | The local model reads every downloaded mail once and shows smart label chips in the mail list, without Wino Intelligence. | yes | yes | ? | ? | no | yes |
+| [Dates found in messages](feature-guide.md#dates-found-in-messages) | Dates the local model finds in a message are underlined, with Add to calendar, Create task and Copy. | yes | yes | no | no | no | yes |
+| [Checks when you send](feature-guide.md#checks-when-you-send) | Marked dates in your own text, a missing attachment, and a task for a promise you made. | yes | yes | no | no | no | yes |
+| [Suggestion pills](feature-guide.md#suggestion-pills) | Pills above To Do quick add and the quick event name show what the local model read; a clicked pill fills that detail. | yes | yes | no | no | no | yes |
+
 ## Notifications
 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
@@ -174,8 +186,9 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [App lock](feature-guide.md#app-lock) | Unlock Wino with Windows Hello or a PIN. | yes | no | no | no | no | partial |
+| [App lock](feature-guide.md#app-lock) | Unlock Wino with Windows Hello or a PIN. | yes | yes | no | no | no | partial |
 | [Attachment safety (Windows)](feature-guide.md#attachment-safety-windows) | Scan attachments and warn about runnable files. | yes | no | no | no | no | no |
+| [Attachment content check](feature-guide.md#attachment-content-check) | Warns when an attachment's content does not match its file type. | yes | partial | partial | partial | no | no |
 | [Privacy & security page](feature-guide.md#privacy--security-page) | Privacy and security settings in one page. | yes | yes | yes | yes | yes | yes |
 | [Credential storage](feature-guide.md#credential-storage) | Passwords and tokens kept in the system's secure storage. | yes | yes | yes | yes | ? | yes |
 

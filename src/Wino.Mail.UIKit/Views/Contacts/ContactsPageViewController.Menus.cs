@@ -22,6 +22,7 @@ public abstract partial class ContactsPageViewController
         UIContextualAction[] actions;
         if (leading)
         {
+            if (!contact.CanOrganize) return null;
             actions =
             [
                 ModeBarItems.Swipe(contact.FavoriteActionText, contact.IsFavorite ? WinoIconGlyph.Star : WinoIconGlyph.StarFilled,
@@ -62,15 +63,20 @@ public abstract partial class ContactsPageViewController
         {
             ModeBarItems.Action(Translator.ContactAction_SendMail, WinoIconGlyph.Mail, () => ViewModel.ComposeToContacts(targets), targets.Any(item => item.CanSendMail))
         };
-        if (targets.Count == 1)
+        // Colleagues from the organization's directory are read-only; a single one can be saved to the user's contacts.
+        var canOrganize = targets.All(item => item.CanOrganize);
+        if (targets.Count == 1 && contact.IsDirectoryEntry)
+            primary.Add(ModeBarItems.Action(Translator.Business_People_SaveToContacts, WinoIconGlyph.Add, () => Observe(ViewModel.SaveDirectoryEntryCommand.ExecuteAsync(contact))));
+        else if (targets.Count == 1)
             primary.Add(ModeBarItems.Action(Translator.ContactAction_Edit, WinoIconGlyph.Edit, () => ViewModel.EditContactCommand.Execute(contact), contact.CanEdit));
         var anyNotFavorite = targets.Any(item => !item.IsFavorite);
-        primary.Add(ModeBarItems.Action(anyNotFavorite ? Translator.ContactAction_Favorite : Translator.ContactAction_Unfavorite,
-            anyNotFavorite ? WinoIconGlyph.Star : WinoIconGlyph.StarFilled, () => Observe(ViewModel.FavoriteContactsAsync(targets))));
+        if (canOrganize)
+            primary.Add(ModeBarItems.Action(anyNotFavorite ? Translator.ContactAction_Favorite : Translator.ContactAction_Unfavorite,
+                anyNotFavorite ? WinoIconGlyph.Star : WinoIconGlyph.StarFilled, () => Observe(ViewModel.FavoriteContactsAsync(targets))));
 
         var organize = new List<UIMenuElement>();
-        if (AssignListMenu(targets) is { } assign) organize.Add(assign);
-        if (CategoryMenu(targets) is { } categories) organize.Add(categories);
+        if (canOrganize && AssignListMenu(targets) is { } assign) organize.Add(assign);
+        if (canOrganize && CategoryMenu(targets) is { } categories) organize.Add(categories);
         if (ViewModel.SelectedFilter?.IsList == true)
             organize.Add(ModeBarItems.Action(Translator.ContactAction_RemoveFromList, WinoIconGlyph.List, () => Observe(RemoveFromCurrentListAsync(targets))));
 

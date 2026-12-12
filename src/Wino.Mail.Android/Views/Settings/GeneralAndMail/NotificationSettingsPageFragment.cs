@@ -129,14 +129,21 @@ public sealed class NotificationSettingsPageFragment : SettingsPageFragment<Noti
             if (mail is null) return;
             mail.HeaderCard.Description = p.AreNewMailNotificationsEnabled ? vm.SelectedMailScope?.DisplayText : Translator.Android_Settings_Off;
         }
+        // The organization can limit notifications to the sender (Windows NotificationSettingsContentManagedInfoBar).
+        var contentManaged = TextInfoBar(nameof(vm.NotificationContentManagedText), s => s.IsNotificationContentManaged ? s.NotificationContentManagedText : null);
+        contentManaged.Severity = WinoInfoBarSeverity.Informational;
+        Bind.Bind(vm, nameof(vm.IsNotificationContentManaged), s => s.IsNotificationContentManaged,
+            on => contentManaged.Visibility = on && !string.IsNullOrEmpty(vm.NotificationContentManagedText) ? ViewStates.Visible : ViewStates.Gone);
+        Add(contentManaged);
         mail = Expander(Translator.NotificationSettings_Mail_Title, null, WinoIconGlyph.Mail,
             Bind.Switch(p, nameof(p.AreNewMailNotificationsEnabled), s => s.AreNewMailNotificationsEnabled, (s, v) => { s.AreNewMailNotificationsEnabled = v; Summarize(); }, Translator.NotificationSettings_Mail_Title),
             StackedCard(Translator.NotificationSettings_Mail_Scope_Title, null, WinoIconGlyph.None,
                 OptionPopUp(Bind, vm, s => s.ScopeOptions, nameof(vm.SelectedMailScope), s => s.SelectedMailScope, (s, v) => s.SelectedMailScope = v)),
             Card(Translator.NotificationSettings_Mail_IncludeSharedMailboxes, null, WinoIconGlyph.None,
                 Bind.Switch(vm, nameof(vm.IncludeSharedMailboxNotifications), s => s.IncludeSharedMailboxNotifications, (s, v) => s.IncludeSharedMailboxNotifications = v, Translator.NotificationSettings_Mail_IncludeSharedMailboxes)),
-            StackedCard(Translator.NotificationSettings_Mail_Content_Title, null, WinoIconGlyph.None,
+            Bind.Enabled(StackedCard(Translator.NotificationSettings_Mail_Content_Title, null, WinoIconGlyph.None,
                 OptionPopUp(Bind, vm, s => s.ContentOptions, nameof(vm.SelectedMailContent), s => s.SelectedMailContent, (s, v) => s.SelectedMailContent = v)),
+                vm, nameof(vm.IsNotificationContentManaged), s => s.CanChangeNotificationContent),
             StackedCard(Translator.Mobile_NewMail_First, null, WinoIconGlyph.None,
                 OptionPopUp(Bind, vm, s => s.MailActionOptions, nameof(vm.SelectedFirstAction), s => s.SelectedFirstAction, (s, v) => s.SelectedFirstAction = v)),
             StackedCard(Translator.Mobile_NewMail_Second, null, WinoIconGlyph.None,
@@ -194,6 +201,12 @@ public sealed class NotificationSettingsPageFragment : SettingsPageFragment<Noti
     private void AddInstantPush()
     {
         var vm = VM;
+        // The organization turned instant push off (Windows NotificationSettingsInstantPushManagedInfoBar).
+        var managed = TextInfoBar(nameof(vm.PushRelayManagedText), s => s.IsPushRelayManaged ? s.PushRelayManagedText : null);
+        managed.Severity = WinoInfoBarSeverity.Informational;
+        Bind.Bind(vm, nameof(vm.IsPushRelayManaged), s => s.IsPushRelayManaged,
+            on => managed.Visibility = on && !string.IsNullOrEmpty(vm.PushRelayManagedText) ? ViewStates.Visible : ViewStates.Gone);
+        Add(managed);
         var test = ActionCard(Translator.NotificationSettings_PushRelay_SendTest, vm.SendPushTestCommand);
         Bind.Visible(test, vm, nameof(vm.IsPushTestVisible), s => s.IsPushTestVisible);
         var group = AddGroup(null, test);

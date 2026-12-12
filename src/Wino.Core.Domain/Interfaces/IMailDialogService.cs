@@ -201,6 +201,13 @@ public interface IMailDialogService : IDialogServiceBase
     Task<WinoAccount?> ShowWinoAccountLoginDialogAsync();
 
     /// <summary>
+    /// "Sign in with a work email": the address, the emailed code, then joining an organization. With
+    /// <paramref name="openAtJoinStep"/> the signed-in Wino Account goes straight to joining and its invitations.
+    /// Returns the Wino Account it signed in, or null.
+    /// </summary>
+    Task<WinoAccount?> ShowBusinessSignInDialogAsync(bool openAtJoinStep = false) => Task.FromResult<WinoAccount?>(null);
+
+    /// <summary>
     /// Confirms a backup to the Wino Account. Returns false when the user closes the dialog.
     /// </summary>
     Task<bool> ShowWinoAccountExportDialogAsync();
@@ -213,6 +220,19 @@ public interface IMailDialogService : IDialogServiceBase
 
     Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync();
 
+    /// <summary>Asks where to buy <paramref name="productType"/>: the Microsoft Store or Stripe with the Wino Account.</summary>
+    Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
+        => ShowUnlimitedAccountsPurchaseChannelDialogAsync();
+
+    /// <summary>
+    /// The free account limit is reached: offers Plus and Pro. Returns the product the user chose, or null when they
+    /// closed the dialog. Heads without their own dialog offer Plus only.
+    /// </summary>
+    async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
+        => await ShowConfirmationDialogAsync(Translator.DialogMessage_AccountLimitMessage, Translator.DialogMessage_AccountLimitTitle, Translator.WinoPlan_GetPlus).ConfigureAwait(false)
+            ? WinoAddOnProductType.PLUS
+            : null;
+
     /// <summary>
     /// Shows where a link from a message goes before it opens.
     /// </summary>
@@ -223,6 +243,19 @@ public interface IMailDialogService : IDialogServiceBase
     /// <param name="browserName">The browser chosen for the account, or null for the system default.</param>
     /// <returns>True when the user chose to open the link.</returns>
     Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName);
+
+    /// <summary>
+    /// The same confirmation with a warning line above the address, for a link whose text names another site or whose
+    /// host imitates a company domain. Heads without a warning row show the plain confirmation.
+    /// </summary>
+    Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName, string? warning)
+        => ShowOpenLinkConfirmationAsync(linkText, originalUri, cleanedUri, removedParameterCount, browserName);
+
+    /// <summary>
+    /// Asks what to send with a report of suspicious mail to the user's organization. A head without the dialog cancels.
+    /// </summary>
+    Task<Wino.Core.Domain.Models.Organizations.ReportToOrganizationChoice?> ShowReportToOrganizationDialogAsync(Wino.Core.Domain.Models.Organizations.ReportToOrganizationDialogModel model)
+        => Task.FromResult<Wino.Core.Domain.Models.Organizations.ReportToOrganizationChoice?>(null);
 
     /// <summary>
     /// Asks before an action card opens a web address the sender put in it. Wino cannot verify that the card comes

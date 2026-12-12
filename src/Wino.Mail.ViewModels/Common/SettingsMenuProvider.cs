@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
@@ -24,12 +25,14 @@ namespace Wino.Mail.ViewModels.Common;
 public partial class SettingsMenuProvider(IMessenger messenger, 
     INavigationService navigationService,
     IWinoAccountIntelligenceSnapshotService entitlementService,
-    IPlatformCapabilities platformCapabilities) :
+    IPlatformCapabilities platformCapabilities,
+    IOrganizationPolicyProvider organizationPolicy = null) :
     CoreBaseViewModel(messenger),
     IShellMenuProvider,
     IRecipient<ActiveSettingsPageChanged>,
     IRecipient<LanguageChanged>,
-    IRecipient<WinoIntelligenceEntitlementChanged>
+    IRecipient<WinoIntelligenceEntitlementChanged>,
+    IRecipient<OrganizationStateChangedMessage>
 {
     private bool _hasRegisteredPersistentRecipients;
     private ShellMenu _shellMenu;
@@ -37,6 +40,9 @@ public partial class SettingsMenuProvider(IMessenger messenger,
     private bool _isPreparedForShellShutdown;
 
     public WinoApplicationMode Mode => WinoApplicationMode.Settings;
+
+    /// <summary>The title of Settings > Business: "Wino Team", "Wino Business", or "Team and Business" without an organization.</summary>
+    public string BusinessTitle => organizationPolicy?.Current.SettingsTitle ?? Translator.Business_SettingsTitle;
 
     public ShellMenu ShellMenu => _shellMenu;
 
@@ -172,6 +178,17 @@ public partial class SettingsMenuProvider(IMessenger messenger,
     public void Receive(WinoIntelligenceEntitlementChanged message)
         => _ = ExecuteUIThread(RebuildMenuItems);
 
+    public void Receive(OrganizationStateChangedMessage message)
+        => _ = ExecuteUIThread(() =>
+        {
+            if (_shellMenu is null)
+                return;
+
+            var title = message.State.SettingsTitle;
+            foreach (var item in EnumerateAllPageMenuItems().Where(item => item.PageType == WinoPage.BusinessPage))
+                item.Title = title;
+        });
+
     private async Task RefreshEntitlementAsync()
     {
         await entitlementService.GetEntitlementAsync().ConfigureAwait(false);
@@ -200,7 +217,7 @@ public partial class SettingsMenuProvider(IMessenger messenger,
         SelectedMenuItem = null;
         _shellMenu.Items.Clear();
 
-        foreach (var node in SettingsNavigationInfoProvider.GetPaneNodes())
+        foreach (var node in SettingsNavigationInfoProvider.GetPaneNodes(businessTitle: BusinessTitle))
         {
             if (node.Item?.PageType is WinoPage page && !IsPageAvailable(page))
                 continue;
@@ -298,6 +315,7 @@ public partial class SettingsMenuProvider(IMessenger messenger,
         Messenger.Register<ActiveSettingsPageChanged>(this);
         Messenger.Register<LanguageChanged>(this);
         Messenger.Register<WinoIntelligenceEntitlementChanged>(this);
+        Messenger.Register<OrganizationStateChangedMessage>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -306,5 +324,6 @@ public partial class SettingsMenuProvider(IMessenger messenger,
         Messenger.Unregister<ActiveSettingsPageChanged>(this);
         Messenger.Unregister<LanguageChanged>(this);
         Messenger.Unregister<WinoIntelligenceEntitlementChanged>(this);
+        Messenger.Unregister<OrganizationStateChangedMessage>(this);
     }
 }

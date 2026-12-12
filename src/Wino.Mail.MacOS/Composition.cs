@@ -107,11 +107,14 @@ internal static class Composition
             new Wino.Mail.Rendering.Apple.AppleMailEngineBackendFactory(() => Wino.Tuval.AppKit.AppKitBackend.Create()));
         Wino.Mail.Rendering.MailRenderingRegistration.AddMailRendering(services);
         services.AddSingleton<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
+        services.AddSingleton<MacInfoBarMessageRelay>();
         services.AddSingleton<IHtmlPrintPresenter, MacEngineHtmlPrintPresenter>();
         Wino.Mail.Search.AdvancedSearchRegistration.AddAdvancedSearch(services);
         services.AddSingleton<IStartupIntegrationService, MacStartupIntegrationService>();
         services.AddSingleton<ISmimeCertificateService, MacSmimeCertificateService>();
-        services.AddSingleton<IAppLockPlatform, UnavailableAppLockPlatform>();
+        // The app lock asks for a Wino Mail PIN only; the app sets the PIN sheet as the prompt once the services exist.
+        services.AddSingleton<MacAppLockPlatform>();
+        services.AddSingleton<IAppLockPlatform>(provider => provider.GetRequiredService<MacAppLockPlatform>());
         services.AddSingleton<ITaskCompletionSound, MacTaskCompletionSound>();
         services.AddSingleton<IUserPresenceStateProvider, MacUserPresenceStateProvider>();
         services.AddSingleton<INotificationSoundCatalog, MacNotificationSoundCatalog>();
@@ -157,8 +160,12 @@ internal static class Composition
             // The Dock badge launches the app; there is one Dock tile, so the taskbar identity never follows the mode.
             PointerHover: true, MailListDensity: true, PresentationDetection: true, ConfigurableSyncIntervals: true,
             BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, FlaggedMailTaskView: true, MailTriage: true,
-            MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
+            MailFollowUp: true, SharedMailboxSettings: true, AppLock: true, VirtualFolders: true,
             LocalSearch: true,
+            // Wino Team and Wino Business: Settings > Team and Business, the organization's policies and notices.
+            OrganizationSettings: true,
+            // Wino's local models run on Apple silicon only.
+            LocalAi: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
 #if WINO_APPSTORE
             AppleAppStore: true
 #else
@@ -196,6 +203,7 @@ internal static class Composition
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         // The engine gives its decoded images back when the system runs short of memory.
         provider.GetRequiredService<Wino.Mail.Rendering.Apple.MailEngineMemoryPressure>();
+        provider.GetRequiredService<MacInfoBarMessageRelay>();
         return provider;
     }
 

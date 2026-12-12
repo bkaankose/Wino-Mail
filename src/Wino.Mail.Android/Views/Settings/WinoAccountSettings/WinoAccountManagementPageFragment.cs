@@ -17,8 +17,8 @@ namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 
 /// <summary>
 /// Wino Account (Windows WinoAccountManagementPage, iOS WinoAccountManagementPageViewController; shared
-/// WinoAccountManagementPageViewModel). Signed out: the account header with Sign in / Create account, the four offers
-/// and the detail of the selected one. Signed in: the profile card, the add-ons (Wino Intelligence, Unlimited Accounts)
+/// WinoAccountManagementPageViewModel). Signed out: the account header with Sign in / Create account, the plan, the four offers
+/// and the detail of the selected one. Signed in: the profile card, the plan and add-ons (plan, Wino Plus, Wino Pro, Wino Intelligence)
 /// and the account management cards. The card groups live in the partial files beside this one. Android v1 sells
 /// nothing in the app (no Play Billing; IPlatformCapabilities.Purchases is false), so the
 /// purchase buttons, the price note and the store redeem card are absent; Backup and restore is not routed on Android
@@ -65,6 +65,10 @@ public sealed partial class WinoAccountManagementPageFragment : SettingsPageFrag
             showUpdating(on);
         });
         AddContent(updating);
+
+        // The organization turned Wino Intelligence off (Windows WinoAccountOrganizationAiInfoBar).
+        AddContent(Bind.Visible(Bar(WinoInfoBarSeverity.Informational, nameof(vm.OrganizationAiNoticeText), s => s.OrganizationAiNoticeText),
+            vm, nameof(vm.IsAiDisabledByOrganization), s => s.IsAiDisabledByOrganization));
 
         // Windows: the purchase status bar is not closable; the cached refresh error bar is.
         AddContent(CommandBar(WinoInfoBarSeverity.Informational, nameof(vm.PurchaseStatusMessage), s => s.PurchaseStatusMessage,

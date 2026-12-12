@@ -67,8 +67,6 @@ public static class DocumentBuilder
 {
     public const int MaxBodyCharacters = 60_000;
 
-    private static readonly string[] DateLanguages = ["en-US", "tr-TR"];
-
     public static IndexDocument Build(Guid accountId, Guid fileId, string emlPath, DateTimeOffset? fallbackDate, MailProviderTraits traits, System.Threading.CancellationToken cancellationToken)
     {
         // Persistent: attachment content stays in the file instead of memory, so a 30 MB attachment costs nothing.
@@ -77,7 +75,6 @@ public static class DocumentBuilder
         var message = MimeMessage.Load(ParserOptions.Default, stream, persistent: true, cancellationToken);
         var extract = MailExtractor.Extract(message, new MailExtractOptions
         {
-            DateLanguages = DateLanguages,
             MaxBodyCharacters = MaxBodyCharacters,
             CancellationToken = cancellationToken,
         });

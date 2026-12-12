@@ -224,6 +224,21 @@ public abstract class SettingsPageViewController<TViewModel>(TViewModel viewMode
     protected WinoSettingsBanner Banner(WinoSettingsBannerTone tone, string? message, string? actionTitle = null, Action? action = null)
         => Add(new WinoSettingsBanner(tone, message, actionTitle, action));
 
+    /// <summary>
+    /// The banner that says the user's organization manages settings on this page: the non-empty texts of
+    /// <paramref name="texts"/>, read again whenever one of <paramref name="properties"/> changes. Hidden while all are empty.
+    /// </summary>
+    protected WinoSettingsBanner ManagedBanner<T>(T source, Func<T, IEnumerable<string?>> texts, params string[] properties)
+        where T : System.ComponentModel.INotifyPropertyChanged
+    {
+        var banner = Banner(WinoSettingsBannerTone.Info, null);
+        banner.AccessibilityIdentifier = "OrganizationManagedBanner";
+        void Update(int _) => banner.Message = string.Join(" ", texts(source).Where(text => !string.IsNullOrWhiteSpace(text)).Distinct());
+        foreach (var property in properties) Bind.Bind(source, property, _ => 0, Update);
+        Update(0);
+        return banner;
+    }
+
     protected WinoSettingsCard Card(string header, string? description, WinoIconGlyph icon = WinoIconGlyph.None, UIView? content = null)
         => new(header, string.IsNullOrWhiteSpace(description) ? null : description, icon, content);
 

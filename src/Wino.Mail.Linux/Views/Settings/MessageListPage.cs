@@ -26,12 +26,14 @@ internal sealed class MessageListPage(MessageListPageViewModel viewModel, WinoVi
         WinoA11y.Label(clearCache, Translator.SettingsMailList_ClearAvatarsCache_Button);
 
         var senderPictures = WinoSettingsRows.Expander(Translator.SettingsShowSenderPictures_Title, Translator.SettingsShowSenderPictures_Description, WinoIconGlyph.Person, false,
+            ManagedNoteRow(nameof(vm.AreSenderPictureLookupsManaged), static s => s.AreSenderPictureLookupsManaged,
+                nameof(vm.SenderPictureLookupsManagedText), static s => s.SenderPictureLookupsManagedText),
             Settings.Enabled(Settings.Switch(p, Translator.SettingsEnableGravatarAvatars_Title, Translator.SettingsEnableGravatarAvatars_Description, WinoIconGlyph.None,
                     nameof(p.IsGravatarEnabled), static s => s.IsGravatarEnabled, static (s, v) => s.IsGravatarEnabled = v),
-                p, nameof(p.IsShowSenderPicturesEnabled), static s => s.IsShowSenderPicturesEnabled),
+                vm, nameof(vm.CanChangeSenderPictureLookups), static s => s.CanChangeSenderPictureLookups),
             Settings.Enabled(Settings.Switch(p, Translator.SettingsEnableFavicons_Title, Translator.SettingsEnableFavicons_Description, WinoIconGlyph.None,
                     nameof(p.IsFaviconEnabled), static s => s.IsFaviconEnabled, static (s, v) => s.IsFaviconEnabled = v),
-                p, nameof(p.IsShowSenderPicturesEnabled), static s => s.IsShowSenderPicturesEnabled),
+                vm, nameof(vm.CanChangeSenderPictureLookups), static s => s.CanChangeSenderPictureLookups),
             clearCache);
         WinoSettingsRows.Suffix(senderPictures, Settings.SwitchSuffix(p, Translator.SettingsShowSenderPictures_Title, nameof(p.IsShowSenderPicturesEnabled),
             static s => s.IsShowSenderPicturesEnabled, static (s, v) => s.IsShowSenderPicturesEnabled = v));

@@ -21,7 +21,6 @@
     <Project Path="src/Wino.Providers.Imap/Wino.Providers.Imap.csproj" />
     <Project Path="src/Wino.Providers.Exchange/Wino.Providers.Exchange.csproj" />
     <Project Path="src/Wino.Providers.Dav/Wino.Providers.Dav.csproj" />
-    <Project Path="src/Wino.Core.ML/Wino.Core.ML.csproj" />
     <Project Path="src/Wino.Services/Wino.Services.csproj" />
     <Project Path="src/Wino.Authentication/Wino.Authentication.csproj" />
     <Project Path="src/Wino.Mail.ViewModels/Wino.Mail.ViewModels.csproj" />

@@ -4,6 +4,7 @@ using Foundation;
 using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.Core.Illustrations;
 using Wino.Mail.Controls.UIKit.Contacts;
 using Wino.Mail.Controls.UIKit.Extras;
 using Wino.Mail.UIKit.Infrastructure;
@@ -59,6 +60,7 @@ public abstract partial class ContactsPageViewController
         addFirst.SetTitle(Translator.ContactsPage_AddFirstContact, UIControlState.Normal);
         addFirst.PrimaryActionTriggered += (_, _) => AddContact();
         _empty = new WinoStateView(WinoIconGlyph.People, Translator.ContactsPage_NoContacts, null) { Hidden = true };
+        _empty.UseIllustration(WinoIllustrations.NoContacts, 80);
         _empty.Add(addFirst);
         _empty.Place(host);
         _empty.UserInteractionEnabled = true;

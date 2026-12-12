@@ -427,6 +427,34 @@ listview.wino-person-hub-files { background-color: transparent; }
 /* Quick event, event details and the event composer (CA-07, CA-09, CA-10) */
 .wino-quick-event > contents { padding: 0; }
 .wino-quick-event-header { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+
+/* Suggestion pills above To Do quick add and the quick event name. Fill and border share one colour when on, so the
+   rounded edge has no seam; the checkmark carries the state without colour. */
+button.wino-suggestion-pill {
+  min-height: 22px; min-width: 0; padding: 0 10px; border-radius: 999px;
+  font-size: 12px; font-weight: normal;
+  color: @accent_color; background: none; background-clip: border-box;
+  border: 1px solid alpha(@accent_color, 0.7); box-shadow: none;
+}
+button.wino-suggestion-pill:hover { background-color: alpha(@accent_bg_color, 0.10); }
+button.wino-suggestion-pill:active { background-color: alpha(@accent_bg_color, 0.18); }
+button.wino-suggestion-pill:checked { color: @accent_fg_color; background-color: @accent_bg_color; border-color: @accent_bg_color; }
+button.wino-suggestion-pill:checked:hover { background-color: mix(@accent_bg_color, @accent_fg_color, 0.1); border-color: mix(@accent_bg_color, @accent_fg_color, 0.1); }
+button.wino-suggestion-pill:checked:active { background-color: mix(@accent_bg_color, @accent_fg_color, 0.18); border-color: mix(@accent_bg_color, @accent_fg_color, 0.18); }
+@keyframes wino-suggestion-pill-enter {
+  from { opacity: 0; transform: translateY(6px) scale(0.85); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.wino-suggestion-pill-enter-0, .wino-suggestion-pill-enter-1, .wino-suggestion-pill-enter-2,
+.wino-suggestion-pill-enter-3, .wino-suggestion-pill-enter-4, .wino-suggestion-pill-enter-5 {
+  animation-name: wino-suggestion-pill-enter; animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.1, 0.9, 0.2, 1); animation-fill-mode: backwards;
+}
+.wino-suggestion-pill-enter-1 { animation-delay: 40ms; }
+.wino-suggestion-pill-enter-2 { animation-delay: 80ms; }
+.wino-suggestion-pill-enter-3 { animation-delay: 120ms; }
+.wino-suggestion-pill-enter-4 { animation-delay: 160ms; }
+.wino-suggestion-pill-enter-5 { animation-delay: 200ms; }
 .wino-pill { padding: 1px 6px; border-radius: 4px; background-color: @accent_bg_color; color: @accent_fg_color; }
 .wino-event-title { background: none; box-shadow: none; outline: none; border-bottom: 1px solid alpha(currentColor, 0.15); border-radius: 0; padding-left: 0; }
 

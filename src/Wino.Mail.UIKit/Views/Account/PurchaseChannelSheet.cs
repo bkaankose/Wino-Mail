@@ -8,7 +8,8 @@ using Wino.Presentation.UIKit;
 namespace Wino.Mail.UIKit.Views.Account;
 
 /// <summary>
-/// Where to buy Unlimited Accounts (port of UnlimitedAccountsPurchaseChannelDialog, the Mac sheet). The Apple App
+/// Where to buy Wino Plus, Wino Pro or the Pro upgrade (port of UnlimitedAccountsPurchaseChannelDialog, the Mac sheet);
+/// the description names the product. The Apple App
 /// Store is listed first when the platform sells through it; Wino Account (Stripe) needs a signed-in Wino Account; the
 /// Microsoft Store appears when the platform sells through it. Each channel is a selectable card; Continue returns the
 /// selected channel, Cancel null.
@@ -18,9 +19,11 @@ internal sealed class PurchaseChannelSheet : WinoAccountSheet<UnlimitedAccountsP
     private readonly List<ChannelOption> _options = [];
     private ChannelOption? _selected;
 
-    public PurchaseChannelSheet(bool isWinoAccountAvailable, bool microsoftStore, bool appleAppStore) : base(Translator.UnlimitedAccountsPurchaseDialog_Title)
+    public PurchaseChannelSheet(bool isWinoAccountAvailable, bool microsoftStore, bool appleAppStore, string? productName = null) : base(Translator.UnlimitedAccountsPurchaseDialog_Title)
     {
-        AddRow(WinoStyle.Label(Translator.UnlimitedAccountsPurchaseDialog_Description, WinoStyle.Body, WinoStyle.SecondaryText, 0));
+        AddRow(WinoStyle.Label(productName is null
+            ? Translator.UnlimitedAccountsPurchaseDialog_Description
+            : string.Format(Translator.WinoPlan_PurchaseChannelDescription, productName), WinoStyle.Body, WinoStyle.SecondaryText, 0));
 
         var options = WinoLayout.VStack(10);
         options.Alignment = UIStackViewAlignment.Fill;
@@ -40,6 +43,13 @@ internal sealed class PurchaseChannelSheet : WinoAccountSheet<UnlimitedAccountsP
         // Windows checks the first channel; here the first one that can be chosen.
         if (_options.FirstOrDefault(option => option.Enabled) is { } first) Select(first);
     }
+
+    public static string ProductName(WinoAddOnProductType productType) => productType switch
+    {
+        WinoAddOnProductType.PRO => Translator.WinoAddOn_PRO_Name,
+        WinoAddOnProductType.PLUS_UPGRADE => Translator.WinoAddOn_PLUS_UPGRADE_Name,
+        _ => Translator.WinoAddOn_PLUS_Name
+    };
 
     protected override bool CanSubmit => _selected is { Enabled: true };
 

@@ -10,6 +10,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Editor;
 using Wino.Mail.Controls.Core.ContextFlyout;
+using Wino.Mail.ViewModels;
 using Wino.Tuval;
 using Wino.Tuval.Editing;
 
@@ -25,6 +26,8 @@ public sealed partial class EngineMailEditorView
     private void View_ContextMenuRequested(object? sender, ContextMenuRequest request)
     {
         var entries = new List<ContextFlyoutMenuEntry>();
+
+        AddDateEntries(request, entries);
 
         if (request.IsEditable && request.MisspelledWord is not null)
         {
@@ -114,6 +117,33 @@ public sealed partial class EngineMailEditorView
             shortcut: new ContextFlyoutShortcut("Ctrl+A", "A", Control: true)));
 
         EngineContextMenu.Show(_view, new Point(request.ViewPoint.X, request.ViewPoint.Y), entries, IsEditorDarkMode ? ElementTheme.Dark : ElementTheme.Light);
+    }
+
+    /// <summary>A date the local model marked in the user's text opens an event or a task, when the host handles them.</summary>
+    private void AddDateEntries(ContextMenuRequest request, List<ContextFlyoutMenuEntry> entries)
+    {
+        if (DateActionRequested is null)
+            return;
+
+        foreach (var target in request.Targets)
+        {
+            if (target.Kind != ContextTargetKind.Entity || Session.GetEntityDate(target.Index) is not { } date)
+                continue;
+
+            entries.Add(CreateEntry(MailRenderingPageViewModel.FormatDetectedDate(date), static () => { }, "EditorContextDateHeader", isEnabled: false));
+            entries.Add(CreateEntry(
+                Translator.Reader_Date_AddToCalendar,
+                () => DateActionRequested?.Invoke(this, new EditorDateActionRequestedEventArgs(date, IsTask: false)),
+                "EditorContextDateAddToCalendar",
+                icon: WinoIconGlyph.CalendarAdd));
+            entries.Add(CreateEntry(
+                Translator.Reader_Date_CreateTask,
+                () => DateActionRequested?.Invoke(this, new EditorDateActionRequestedEventArgs(date, IsTask: true)),
+                "EditorContextDateCreateTask",
+                icon: WinoIconGlyph.TaskList));
+            entries.Add(ContextFlyoutSeparatorEntry.Instance);
+            return;
+        }
     }
 
     private ContextFlyoutCommandEntry CreateEntry(

@@ -63,6 +63,10 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
     [ObservableProperty]
     public partial string ManageAccountsDescription { get; set; } = string.Empty;
 
+    /// <summary>The breadcrumb title of <paramref name="pageType"/>; Settings > Business takes the organization's plan name.</summary>
+    public string GetPageTitle(WinoPage pageType)
+        => SettingsNavigationInfoProvider.GetPageTitle(pageType, _settingsMenuProvider.BusinessTitle);
+
     public async Task UpdateActivePageAsync(WinoPage pageType, object parameter = null, string pageTitle = null)
     {
         var generation = Interlocked.Increment(ref _activePageGeneration);
@@ -338,6 +342,8 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
                 return Translator.SemanticIndex_CoverageEditorPageDescription;
             case WinoPage.WinoIntelligencePage:
                 return Translator.WinoIntelligence_SettingsDescription;
+            case WinoPage.BusinessPage:
+                return Translator.Business_SettingsDescription;
             case WinoPage.VoiceControlSettingsPage:
                 return Translator.VoiceControlSettings_Description;
             case WinoPage.VoiceBrainPage:
@@ -371,7 +377,7 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
             {
                 return string.Format(
                     Translator.SettingsAccountSubpage_Subtitle,
-                    pageTitle ?? SettingsNavigationInfoProvider.GetPageTitle(pageType),
+                    pageTitle ?? GetPageTitle(pageType),
                     accountName);
             }
         }

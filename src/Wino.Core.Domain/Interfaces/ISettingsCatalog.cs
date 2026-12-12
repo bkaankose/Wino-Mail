@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Settings;
@@ -39,4 +40,13 @@ public interface ISettingsCatalog
 
     /// <summary>The description under a breadcrumb title: the page's own, otherwise its list row's.</summary>
     string BreadcrumbDescription(WinoPage page);
+
+    /// <summary>The page title; the Business page is named after the organization's plan ("Wino Team", "Wino Business").</summary>
+    string Title(WinoPage page) => SettingsCatalog.Title(page);
+
+    /// <summary>
+    /// The list, titles or search results may differ (the organization's state changed). Raised on a background thread;
+    /// a head marshals to its UI thread before it redraws.
+    /// </summary>
+    event EventHandler? Changed { add { } remove { } }
 }

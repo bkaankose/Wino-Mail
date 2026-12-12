@@ -17,6 +17,8 @@ public sealed partial class AccountNotificationSettingsViewModel : ObservableObj
 {
     private readonly Func<AccountNotificationSettingsViewModel, Task> _onChanged;
     private readonly bool _isInitialized;
+    private bool _isApplyingContentLimit;
+    private MailNotificationContent _storedContent;
 
     public AccountNotificationSettingsViewModel(
         MailAccount account,
@@ -43,6 +45,8 @@ public sealed partial class AccountNotificationSettingsViewModel : ObservableObj
         IncludeSharedMailboxes = !preferences.ExcludeSharedMailboxNotifications;
 
         SelectedScope = NotificationOptionLookup.Find(scopeOptions, preferences.NotificationScope, option => option.Value);
+        _storedContent = preferences.NotificationContent;
+        AllowedContentOptions = contentOptions;
         SelectedContent = NotificationOptionLookup.Find(contentOptions, preferences.NotificationContent, option => option.Value);
         SelectedSound = NotificationOptionLookup.Find(soundOptions, preferences.AccountNotificationSoundEvent, option => option.Value);
         SelectedQuietHoursStance = NotificationOptionLookup.Find(quietHoursOptions, preferences.QuietHoursStance, option => option.Value);
@@ -58,6 +62,13 @@ public sealed partial class AccountNotificationSettingsViewModel : ObservableObj
 
     public MailNotificationScopeOption[] ScopeOptions { get; }
     public MailNotificationContentOption[] ContentOptions { get; }
+
+    /// <summary>The content choices left while an organization limits notification content; looser ones are hidden.</summary>
+    [ObservableProperty]
+    public partial MailNotificationContentOption[] AllowedContentOptions { get; set; }
+
+    /// <summary>The account's own choice. A limit only changes what is shown, so the stored value survives until the member picks another.</summary>
+    public MailNotificationContent ContentToStore => _storedContent;
     public NotificationSoundOption[] SoundOptions { get; }
     public AccountQuietHoursStanceOption[] QuietHoursOptions { get; }
 
@@ -124,6 +135,27 @@ public sealed partial class AccountNotificationSettingsViewModel : ObservableObj
         }
     }
 
+    public void ApplyContentLimit(MailNotificationContent? limit)
+    {
+        _isApplyingContentLimit = true;
+        try
+        {
+            AllowedContentOptions = NotificationSettingsPageViewModel.AllowedContentFor(ContentOptions, limit);
+            var shown = limit is { } floor && _storedContent < floor ? floor : _storedContent;
+            SelectedContent = NotificationOptionLookup.Find(AllowedContentOptions, shown, option => option.Value);
+        }
+        finally
+        {
+            _isApplyingContentLimit = false;
+        }
+    }
+
+    partial void OnSelectedContentChanged(MailNotificationContentOption value)
+    {
+        if (_isInitialized && !_isApplyingContentLimit && value is not null)
+            _storedContent = value.Value;
+    }
+
     public NotificationSoundEvent SelectedSoundEvent => SelectedSound?.Value ?? NotificationSoundEvent.Mail;
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
@@ -131,7 +163,7 @@ public sealed partial class AccountNotificationSettingsViewModel : ObservableObj
         base.OnPropertyChanged(e);
 
         // Derived properties carry no state of their own, so saving on them would be a redundant write.
-        if (!_isInitialized || e.PropertyName is nameof(StatusText) or nameof(AreOverrideFieldsEnabled) or nameof(IsFollowingDefaults))
+        if (!_isInitialized || _isApplyingContentLimit || e.PropertyName is nameof(StatusText) or nameof(AreOverrideFieldsEnabled) or nameof(IsFollowingDefaults) or nameof(AllowedContentOptions))
             return;
 
         _ = _onChanged(this);

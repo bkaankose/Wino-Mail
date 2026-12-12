@@ -15,7 +15,8 @@ internal sealed record WinoAccountLoginOutcome(
     WinoAccount? Account,
     string? PendingConfirmationEmail = null,
     EmailConfirmationRequiredDetailsDto? ConfirmationDetails = null,
-    string? PasswordResetEmail = null);
+    string? PasswordResetEmail = null,
+    bool BusinessSignInRequested = false);
 
 /// <summary>
 /// Sign in to Wino Account (Windows WinoAccountLoginDialog, macOS WinoAccountLoginSheet): e-mail and password, a
@@ -33,6 +34,7 @@ internal sealed class WinoAccountLoginDialog
     private readonly Gtk.Button _modeLink = Gtk.Button.NewWithLabel(Translator.WinoAccount_LoginDialog_ForgotPasswordLink);
     private readonly Gtk.Box _external = Gtk.Box.New(Gtk.Orientation.Vertical, 10);
     private readonly Adw.Spinner _spinner = Adw.Spinner.New();
+    private readonly Gtk.Button _workEmail = Gtk.Button.New();
     private readonly List<Gtk.Button> _externalButtons = [];
     private readonly CancellationTokenSource _closed = new();
     private WinoAccountLoginOutcome? _outcome;
@@ -72,6 +74,23 @@ internal sealed class WinoAccountLoginDialog
             _external.Append(_spinner);
             _form.Add(_external);
         }
+
+        // Members of a Wino Business organization sign in with a code instead (Windows: under the providers).
+        var workContent = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+        workContent.SetHalign(Gtk.Align.Center);
+        workContent.Append(new WinoIcon(WinoIconGlyph.Briefcase, 16).Root);
+        workContent.Append(Gtk.Label.New(Translator.WinoAccount_SignInWithWorkEmail));
+        _workEmail.SetChild(workContent);
+        _workEmail.SetSizeRequest(-1, 36);
+        if (_externalButtons.Count == 0) _workEmail.SetMarginTop(6);
+        WinoA11y.Rename(_workEmail, Translator.WinoAccount_SignInWithWorkEmail);
+        _form.Own(GtkSignals.OnClicked(_workEmail, () =>
+        {
+            if (_busy) return;
+            _outcome = new WinoAccountLoginOutcome(null, BusinessSignInRequested: true);
+            _form.Close(true);
+        }));
+        _form.Add(_workEmail);
 
         _form.CanConfirm = () => !_busy;
         _form.Validate = () =>
@@ -163,6 +182,7 @@ internal sealed class WinoAccountLoginDialog
         _password.SetVisible(!_forgot);
         _email.SetActivatesDefault(_forgot);
         _external.SetVisible(!_forgot && _externalButtons.Count > 0);
+        _workEmail.SetVisible(!_forgot);
         _modeLink.SetLabel(_forgot ? Translator.WinoAccount_ForgotPasswordDialog_BackToSignIn : Translator.WinoAccount_LoginDialog_ForgotPasswordLink);
         WinoA11y.Rename(_modeLink, _forgot ? Translator.WinoAccount_ForgotPasswordDialog_BackToSignIn : Translator.WinoAccount_LoginDialog_ForgotPasswordLink);
     }
@@ -243,6 +263,7 @@ internal sealed class WinoAccountLoginDialog
         _password.SetSensitive(!busy);
         _modeLink.SetSensitive(!busy);
         foreach (var button in _externalButtons) button.SetSensitive(!busy);
+        _workEmail.SetSensitive(!busy);
         _form.Refresh();
     }
 
@@ -266,5 +287,7 @@ internal sealed class WinoAccountLoginDialog
     }
 
     internal void DebugClose() => _form.Dialog.Close();
+
+    internal void DebugWorkEmail() => _workEmail.Activate();
 #endif
 }

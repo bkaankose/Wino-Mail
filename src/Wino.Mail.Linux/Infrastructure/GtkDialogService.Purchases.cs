@@ -13,8 +13,36 @@ namespace Wino.Mail.Linux.Infrastructure;
 internal sealed partial class GtkDialogService
 {
     private const string PurchaseContinue = "continue";
+    private const string LimitPlus = "plus";
+    private const string LimitPro = "pro";
 
-    public async Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
+    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
+        => ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS);
+
+    public async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
+    {
+        var plus = $"{Translator.WinoAddOn_PLUS_Name}: {string.Format(Translator.WinoPlan_PlusUnownedSubtitle, Constants.FreeAccountLimit)}";
+        var pro = $"{Translator.WinoAddOn_PRO_Name}: {Translator.WinoPlan_ProUnownedSubtitle}";
+        var body = $"{Translator.DialogMessage_AccountLimitMessage}\n\n{plus}\n{pro}";
+        var response = await AlertAsync(new AlertRequest(Translator.DialogMessage_AccountLimitTitle, body,
+            [
+                new AlertResponse(Cancel, Translator.Buttons_Cancel),
+                new AlertResponse(LimitPlus, Translator.WinoPlan_GetPlus),
+                new AlertResponse(LimitPro, Translator.WinoPlan_AccountLimit_ProButton, Adw.ResponseAppearance.Suggested),
+            ])
+        {
+            CloseResponse = Cancel,
+            DefaultResponse = LimitPlus,
+        });
+        return response switch
+        {
+            LimitPlus => WinoAddOnProductType.PLUS,
+            LimitPro => WinoAddOnProductType.PRO,
+            _ => null
+        };
+    }
+
+    public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {
         var signedIn = false;
         try
@@ -31,7 +59,13 @@ internal sealed partial class GtkDialogService
         var option = signedIn
             ? Translator.UnlimitedAccountsPurchaseDialog_WinoAccountDescription
             : Translator.UnlimitedAccountsPurchaseDialog_WinoAccountSignInRequired;
-        var body = $"{Translator.UnlimitedAccountsPurchaseDialog_Description}\n\n{Translator.UnlimitedAccountsPurchaseDialog_WinoAccountTitle}\n{option}";
+        var productName = productType switch
+        {
+            WinoAddOnProductType.PRO => Translator.WinoAddOn_PRO_Name,
+            WinoAddOnProductType.PLUS_UPGRADE => Translator.WinoAddOn_PLUS_UPGRADE_Name,
+            _ => Translator.WinoAddOn_PLUS_Name
+        };
+        var body = $"{string.Format(Translator.WinoPlan_PurchaseChannelDescription, productName)}\n\n{Translator.UnlimitedAccountsPurchaseDialog_WinoAccountTitle}\n{option}";
         var response = await AlertAsync(new AlertRequest(Translator.UnlimitedAccountsPurchaseDialog_Title, body,
             [
                 new AlertResponse(Cancel, Translator.Buttons_Cancel),

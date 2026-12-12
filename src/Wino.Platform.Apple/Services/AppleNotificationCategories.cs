@@ -18,6 +18,9 @@ public static class AppleNotificationCategories
     public const string MailSummary = "wino.mail.summary";
 
     public const string MailHidden = "wino.mail.hidden";
+
+    /// <summary>A mail notification without action buttons: read-only notifications under the app lock, or a flagged sender.</summary>
+    public const string MailReadOnly = "wino.mail.readonly";
     public const string Calendar = "wino.calendar";
     public const string TaskReminder = "wino.task.reminder";
     public const string Generic = "wino.generic";
@@ -68,6 +71,7 @@ public static class AppleNotificationCategories
         {
             Category(Mail, MailAction(firstMailAction), MailAction(secondMailAction), Dismiss()),
             Category(MailSummary, Dismiss()),
+            Category(MailReadOnly, Dismiss()),
             Category(MailHidden, [.. new[] { firstMailAction, secondMailAction }
                 .Where(action => !IsReplyAction(action))
                 .Select(MailAction)

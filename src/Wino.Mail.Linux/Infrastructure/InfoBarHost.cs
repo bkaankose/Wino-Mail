@@ -6,18 +6,23 @@ namespace Wino.Mail.Linux.Infrastructure;
 
 /// <summary>
 /// The window-level info bar of one window: an overlay over the window content, top end, one message at a time,
-/// queued. Main thread only; callers dispatch.
+/// queued. A message with a close key is closed by <see cref="Close"/> (the composer's task offer closes on the next
+/// navigation or send). Main thread only; callers dispatch.
 /// </summary>
 internal sealed class InfoBarHost : IDisposable
 {
     public static readonly TimeSpan DismissInterval = TimeSpan.FromSeconds(5);
 
-    private sealed record Message(string Title, string Text, InfoBarMessageType Type, string? ActionText, Action? Action);
+    // Sending closes the composer, which can open the next message by itself; that is not the user's next navigation.
+    private static readonly TimeSpan CloseGrace = TimeSpan.FromSeconds(2);
+
+    private sealed record Message(string Title, string Text, InfoBarMessageType Type, string? ActionText, Action? Action, string CloseKey = "");
 
     private readonly Gtk.Overlay _root = Gtk.Overlay.New();
     private readonly Gtk.Box _card = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
     private readonly Queue<Message> _pending = new();
     private Message? _visible;
+    private DateTime _visibleSince;
     private bool _suspended;
 
     public InfoBarHost()
@@ -62,11 +67,11 @@ internal sealed class InfoBarHost : IDisposable
 
     public int PendingCount => _pending.Count;
 
-    public void Show(string? title, string? message, InfoBarMessageType type, string? actionText = null, Action? action = null)
+    public void Show(string? title, string? message, InfoBarMessageType type, string? actionText = null, Action? action = null, string? closeKey = null)
     {
         if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(message)) return;
         var hasAction = !string.IsNullOrEmpty(actionText) && action is not null;
-        var item = new Message(title ?? string.Empty, message ?? string.Empty, type, hasAction ? actionText : null, hasAction ? action : null);
+        var item = new Message(title ?? string.Empty, message ?? string.Empty, type, hasAction ? actionText : null, hasAction ? action : null, closeKey ?? string.Empty);
 
         if (_visible is { } visible && _pending.Count == 0 && !hasAction && visible.ActionText is null
             && visible.Title == item.Title && visible.Text == item.Text && visible.Type == item.Type)
@@ -81,6 +86,20 @@ internal sealed class InfoBarHost : IDisposable
             return;
         }
         Present(item);
+    }
+
+    /// <summary>Drops the queued messages with <paramref name="closeKey"/> and hides the visible one unless it just appeared.</summary>
+    public void Close(string closeKey)
+    {
+        if (string.IsNullOrEmpty(closeKey)) return;
+        if (_pending.Any(pending => pending.CloseKey == closeKey))
+        {
+            var kept = _pending.Where(pending => pending.CloseKey != closeKey).ToList();
+            _pending.Clear();
+            foreach (var pending in kept) _pending.Enqueue(pending);
+        }
+
+        if (_visible is { } visible && visible.CloseKey == closeKey && DateTime.UtcNow - _visibleSince >= CloseGrace) Dismiss();
     }
 
     /// <summary>Hides the visible message and shows the next.</summary>
@@ -103,6 +122,7 @@ internal sealed class InfoBarHost : IDisposable
     private void Present(Message message)
     {
         _visible = message;
+        _visibleSince = DateTime.UtcNow;
         Bar.Severity = message.Type switch
         {
             InfoBarMessageType.Success => WinoInfoBarSeverity.Success,

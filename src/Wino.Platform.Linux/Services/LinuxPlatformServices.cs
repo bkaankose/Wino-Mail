@@ -121,6 +121,8 @@ public sealed class LinuxStoreService : IMicrosoftStoreService
     public bool HasAvailableUpdate => false;
 
     public Task<bool> HasProductAsync(WinoAddOnProductType productType) => Task.FromResult(false);
+    public Task<System.Collections.Generic.IReadOnlyList<Wino.Core.Domain.Models.Accounts.WinoOwnedStoreProduct>> GetOwnedProductsAsync()
+        => Task.FromResult<System.Collections.Generic.IReadOnlyList<Wino.Core.Domain.Models.Accounts.WinoOwnedStoreProduct>>(System.Array.Empty<Wino.Core.Domain.Models.Accounts.WinoOwnedStoreProduct>());
 
     public Task<StorePurchaseResult> PurchaseAsync(WinoAddOnProductType productType)
         => Task.FromException<StorePurchaseResult>(new PlatformNotSupportedException("There is no store on Linux."));

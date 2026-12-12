@@ -201,6 +201,28 @@
                   android:layout_marginTop="@dimen/wino_space_m"
                   android:visibility="gone" />
 
+              <!-- Wino Team and Wino Business: the organization flagged the sender, a safety tip, an outside sender. -->
+              <com.winomail.controls.WinoInfoBar
+                  android:id="@+id/reader_flagged_sender_bar"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="@dimen/wino_space_m"
+                  android:visibility="gone" />
+
+              <com.winomail.controls.WinoInfoBar
+                  android:id="@+id/reader_safety_tip_bar"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="@dimen/wino_space_m"
+                  android:visibility="gone" />
+
+              <com.winomail.controls.WinoInfoBar
+                  android:id="@+id/reader_external_sender_bar"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="@dimen/wino_space_m"
+                  android:visibility="gone" />
+
               <LinearLayout
                   android:id="@+id/reader_privacy_bars"
                   android:layout_width="match_parent"

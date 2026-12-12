@@ -44,7 +44,7 @@ public static class NotificationSettingsResolver
                 IsEnabled: false,
                 Scope: defaults.MailNotificationScope,
                 IncludeSharedMailboxes: defaults.MailNotificationIncludeSharedMailboxes,
-                Content: ResolveContent(account, defaults.MailNotificationContent),
+                Content: ResolveContent(defaults, account, defaults.MailNotificationContent),
                 Sound: defaults.MailNotificationSoundEvent,
                 QuietHoursStance: account.QuietHoursStance);
         }
@@ -55,7 +55,7 @@ public static class NotificationSettingsResolver
                 IsEnabled: defaults.AreNewMailNotificationsEnabled,
                 Scope: defaults.MailNotificationScope,
                 IncludeSharedMailboxes: defaults.MailNotificationIncludeSharedMailboxes,
-                Content: ResolveContent(account, defaults.MailNotificationContent),
+                Content: ResolveContent(defaults, account, defaults.MailNotificationContent),
                 Sound: defaults.MailNotificationSoundEvent,
                 QuietHoursStance: account.QuietHoursStance);
         }
@@ -64,7 +64,7 @@ public static class NotificationSettingsResolver
             IsEnabled: defaults.AreNewMailNotificationsEnabled && account.IsNewMailNotificationEnabled,
             Scope: account.NotificationScope,
             IncludeSharedMailboxes: !account.ExcludeSharedMailboxNotifications,
-            Content: ResolveContent(account, account.NotificationContent),
+            Content: ResolveContent(defaults, account, account.NotificationContent),
             Sound: account.AccountNotificationSoundEvent,
             QuietHoursStance: account.QuietHoursStance);
     }
@@ -72,8 +72,14 @@ public static class NotificationSettingsResolver
     public static bool HidesNotificationContent(MailAccountPreferences? account)
         => account?.HideNotificationContent == true;
 
-    private static MailNotificationContent ResolveContent(MailAccountPreferences account, MailNotificationContent chosen)
-        => HidesNotificationContent(account) ? MailNotificationContent.Nothing : chosen;
+    // MailNotificationContent is ordered from most to least detail, so a limit is a floor on the value.
+    private static MailNotificationContent ResolveContent(IPreferencesService defaults, MailAccountPreferences account, MailNotificationContent chosen)
+    {
+        if (HidesNotificationContent(account))
+            return MailNotificationContent.Nothing;
+
+        return defaults.MailNotificationContentLimit is { } limit && chosen < limit ? limit : chosen;
+    }
 
     public static bool ResolveCalendarRemindersEnabled(IPreferencesService defaults, MailAccountPreferences? account)
     {

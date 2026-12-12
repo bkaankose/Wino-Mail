@@ -101,8 +101,10 @@ public sealed class NotificationSettingsPageViewController(NotificationSettingsP
                     OptionPopUp(vm, s => s.ScopeOptions, nameof(vm.SelectedMailScope), s => s.SelectedMailScope, (s, v) => s.SelectedMailScope = v),
                     Bind.Checkbox(vm, Translator.NotificationSettings_Mail_IncludeSharedMailboxes, nameof(vm.IncludeSharedMailboxNotifications),
                         s => s.IncludeSharedMailboxNotifications, (s, v) => s.IncludeSharedMailboxNotifications = v))),
-            Card(Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description, WinoIconGlyph.None,
+            Bind.Enabled(Card(Translator.NotificationSettings_Mail_Content_Title, Translator.NotificationSettings_Mail_Content_Description, WinoIconGlyph.None,
                 OptionPopUp(vm, s => s.ContentOptions, nameof(vm.SelectedMailContent), s => s.SelectedMailContent, (s, v) => s.SelectedMailContent = v)),
+                vm, nameof(vm.CanChangeNotificationContent), static s => s.CanChangeNotificationContent),
+            ManagedBar(nameof(vm.IsNotificationContentManaged), static s => s.IsNotificationContentManaged, nameof(vm.NotificationContentManagedText), static s => s.NotificationContentManagedText),
             Card(Translator.NotificationSettings_Mail_FirstAction_Title, Translator.NotificationSettings_Mail_FirstAction_Description, WinoIconGlyph.None,
                 OptionPopUp(vm, s => s.MailActionOptions, nameof(vm.SelectedFirstAction), s => s.SelectedFirstAction, (s, v) => s.SelectedFirstAction = v)),
             Card(Translator.NotificationSettings_Mail_SecondAction_Title, Translator.NotificationSettings_Mail_SecondAction_Description, WinoIconGlyph.None,
@@ -160,6 +162,7 @@ public sealed class NotificationSettingsPageViewController(NotificationSettingsP
                 Bind.Switch(vm, nameof(vm.IsPushRelayEnabled), s => s.IsPushRelayEnabled, (s, v) => s.IsPushRelayEnabled = v, Translator.NotificationSettings_RealtimePush_Title),
                 vm, nameof(vm.IsPushRelayToggleEnabled), s => s.IsPushRelayToggleEnabled);
         AddGroup(null, Card(Translator.NotificationSettings_RealtimePush_Title, Translator.NotificationSettings_RealtimePush_Description, WinoIconGlyph.Flash, toggle));
+        Add(ManagedBar(nameof(vm.IsPushRelayManaged), static s => s.IsPushRelayManaged, nameof(vm.PushRelayManagedText), static s => s.PushRelayManagedText));
 
         var signIn = InfoBar(WinoInfoBarSeverity.Informational, null, Translator.NotificationSettings_PushRelay_SignInRequired);
         Bind.Visible(signIn, vm, nameof(vm.IsPushRelaySignInRequired), s => s.IsPushRelaySignInRequired);
@@ -176,6 +179,15 @@ public sealed class NotificationSettingsPageViewController(NotificationSettingsP
     }
 
     /// <summary>A warning bar that shows a view model text and hides while it is empty.</summary>
+    /// <summary>An informational bar, shown while the organization manages the setting above it (Windows managed InfoBars).</summary>
+    private WinoInfoBar ManagedBar(string isManaged, Func<NotificationSettingsPageViewModel, bool> readManaged, string text, Func<NotificationSettingsPageViewModel, string> readText)
+    {
+        var bar = InfoBar(WinoInfoBarSeverity.Informational, null, string.Empty);
+        bar.IsClosable = false;
+        Bind.Bind(ViewModel, text, readText, value => bar.Message = value);
+        return Bind.Visible(bar, ViewModel, isManaged, readManaged);
+    }
+
     private WinoInfoBar TextInfoBar(string property, Func<NotificationSettingsPageViewModel, string?> read)
     {
         var bar = InfoBar(WinoInfoBarSeverity.Warning, null, null);

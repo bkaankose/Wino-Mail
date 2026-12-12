@@ -24,9 +24,15 @@ public sealed partial class WinoAccountManagementPageFragment
         var vm = VM;
         var panel = Panel();
         AddTo(panel, ProfileCard());
-        AddTo(panel, Group(null, CommandCard(Translator.WinoAccount_ChangePassword_Title, null, WinoIconGlyph.Key, vm.ChangePasswordCommand)));
+        // A work email account has no password (Windows hides Change password for it).
+        AddTo(panel, Group(null, Bind.Visible(CommandCard(Translator.WinoAccount_ChangePassword_Title, null, WinoIconGlyph.Key, vm.ChangePasswordCommand),
+            vm, nameof(vm.ShowsChangePassword), s => s.ShowsChangePassword)));
         AddTo(panel, AddOnsGroup());
-        AddTo(panel, Group(null, ActionCard(Translator.WinoAccount_Management_SignOutTitle, vm.SignOutCommand)));
+        // "Sign in with a work email" sits next to Sign out while a personal Wino Account is signed in; the dialog asks
+        // before it replaces that account.
+        AddTo(panel, Group(null,
+            Bind.Visible(ActionCard(Translator.WinoAccount_SignInWithWorkEmail, vm.SignInWithWorkEmailCommand), vm, nameof(vm.ShowsWorkEmailSwitch), s => s.ShowsWorkEmailSwitch),
+            ActionCard(Translator.WinoAccount_Management_SignOutTitle, vm.SignOutCommand)));
         AddTo(panel, ManagementGroup());
         return panel;
     }

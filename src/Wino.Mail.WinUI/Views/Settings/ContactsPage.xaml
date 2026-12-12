@@ -97,7 +97,8 @@
                     Click="ToggleFavorite_Click"
                     CommandParameter="{x:Bind}"
                     Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(IsFavorite), Mode=OneWay}">
+                    ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(IsFavorite), Mode=OneWay}"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(CanOrganize), Mode=OneTime}">
                     <!--  Theme brushes resolve on the element so the star follows the page theme, not the system theme.  -->
                     <Grid>
                         <coreControls:WinoFontIcon
@@ -291,8 +292,7 @@
                 x:Load="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"
                 Spacing="10">
                 <controlsIllustrations:WinoNoContactsIllustration
-                    Width="118"
-                    Height="118"
+                    Width="80"
                     Margin="0,0,0,4"
                     HorizontalAlignment="Center" />
                 <TextBlock
@@ -323,10 +323,7 @@
                 VerticalAlignment="Center"
                 Spacing="14"
                 Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsDetailVisible), Mode=OneWay}">
-                <controlsIllustrations:WinoNoContactSelectedIllustration
-                    Width="116"
-                    Height="116"
-                    HorizontalAlignment="Center" />
+                <controlsIllustrations:WinoNoContactSelectedIllustration Width="150" HorizontalAlignment="Center" />
                 <TextBlock
                     HorizontalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"
@@ -350,7 +347,8 @@
                             Click="ToggleFavorite_Click"
                             CommandParameter="{x:Bind ViewModel.SelectedContact, Mode=OneWay}"
                             Style="{StaticResource SubtleButtonStyle}"
-                            ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(ViewModel.SelectedContact.IsFavorite), Mode=OneWay}">
+                            ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(ViewModel.SelectedContact.IsFavorite), Mode=OneWay}"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.SelectedContact.CanOrganize), Mode=OneWay}">
                             <!--  Theme brushes resolve on the element so the star follows the page theme, not the system theme.  -->
                             <Grid>
                                 <coreControls:WinoFontIcon
@@ -428,6 +426,15 @@
                                 <coreControls:WinoFontIcon FontSize="14" Icon="Mail" />
                                 <TextBlock Text="{x:Bind domain:Translator.ContactAction_SendMail, Mode=OneTime}" />
                             </StackPanel>
+                        </Button>
+                        <Button
+                            AutomationProperties.AutomationId="ContactDetailSaveDirectoryEntry"
+                            AutomationProperties.Name="{x:Bind domain:Translator.Business_People_SaveToContacts, Mode=OneTime}"
+                            Command="{x:Bind ViewModel.SaveDirectoryEntryCommand}"
+                            CommandParameter="{x:Bind ViewModel.SelectedContact, Mode=OneWay}"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.Business_People_SaveToContacts, Mode=OneTime}"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.SelectedContact.IsDirectoryEntry), Mode=OneWay}">
+                            <coreControls:WinoFontIcon FontSize="14" Icon="PersonAdd" />
                         </Button>
                         <Button
                             AutomationProperties.AutomationId="ContactDetailEdit"

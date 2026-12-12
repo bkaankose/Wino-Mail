@@ -90,5 +90,6 @@ public enum MailOperation
     BlockSender,
     UnblockSender,
     FollowUp,
-    CancelFollowUp
+    CancelFollowUp,
+    ReportToOrganization
 }

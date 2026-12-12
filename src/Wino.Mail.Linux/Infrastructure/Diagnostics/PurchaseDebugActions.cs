@@ -9,7 +9,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <summary>
 /// <c>debug-purchase</c> (<c>as</c>): <c>['state', path]</c> writes the purchase capability, the Wino Account sign-in, the
 /// pending checkout's product and, while Settings shows Manage accounts, its upsell state; <c>['channel']</c> shows the
-/// purchase channel dialog and logs the answer.
+/// purchase channel dialog and logs the answer; <c>['limit']</c> shows the account limit dialog and logs the chosen plan.
 /// </summary>
 internal static class PurchaseDebugActions
 {
@@ -38,6 +38,12 @@ internal static class PurchaseDebugActions
             {
                 var channel = await provider.GetRequiredService<IMailDialogService>().ShowUnlimitedAccountsPurchaseChannelDialogAsync();
                 Serilog.Log.Information("Debug action: purchase channel result={Channel}.", channel?.ToString() ?? "null");
+                break;
+            }
+            case "limit":
+            {
+                var product = await provider.GetRequiredService<IMailDialogService>().ShowAccountLimitDialogAsync();
+                Serilog.Log.Information("Debug action: account limit result={Product}.", product?.ToString() ?? "null");
                 break;
             }
             default:

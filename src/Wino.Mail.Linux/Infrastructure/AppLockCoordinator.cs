@@ -13,17 +13,23 @@ namespace Wino.Mail.Linux.Infrastructure;
 /// the lock screen before the shell exists, so no mail data is ever in the window while locked; a session locked later
 /// swaps the main window's content for the lock screen, hides the other windows and suspends the application actions
 /// and the shortcut router until the PIN unlocks it. Activations wait for <see cref="Unlocked"/>.
+/// A Wino Business organization that keeps Wino Mail closed until the app lock is set gets the same treatment at start
+/// (Windows ShellWindow ShowAppLockSetup): the setup screen stays until the lock is on or the requirement lifts.
 /// </summary>
 internal sealed class AppLockCoordinator(IServiceProvider services, IAppLockService appLock, LinuxAppLockPlatform platform, IDispatcher dispatcher)
     : IApplicationLifecycleHook
 {
     private readonly List<string> _suspendedActions = [];
     private AppLockScreen? _screen;
+    private AppLockRequiredScreen? _setup;
+    private IOrganizationShellCoordinator? _organization;
     private TaskCompletionSource? _unlock;
     private bool _settingsWasVisible;
     private bool _stopped;
 
-    public bool IsLocked => _screen is not null;
+    public bool IsLocked => _screen is not null || _setup is not null;
+
+    internal AppLockRequiredScreen? SetupScreen => _setup;
 
     internal AppLockScreen? Screen => _screen;
 
@@ -35,6 +41,8 @@ internal sealed class AppLockCoordinator(IServiceProvider services, IAppLockServ
         var dialogs = services.GetRequiredService<GtkDialogService>();
         platform.Prompt = dialogs.ShowAppLockVerificationDialogAsync;
         appLock.StateChanged += StateChanged;
+        _organization = services.GetService<IOrganizationShellCoordinator>();
+        if (_organization is { IsEnabled: true }) _organization.StateChanged += OrganizationStateChanged;
         return Task.CompletedTask;
     }
 
@@ -42,6 +50,7 @@ internal sealed class AppLockCoordinator(IServiceProvider services, IAppLockServ
     {
         _stopped = true;
         appLock.StateChanged -= StateChanged;
+        if (_organization is not null) _organization.StateChanged -= OrganizationStateChanged;
         platform.Prompt = null;
         _unlock?.TrySetCanceled();
         return Task.CompletedTask;
@@ -53,8 +62,9 @@ internal sealed class AppLockCoordinator(IServiceProvider services, IAppLockServ
         TaskCompletionSource? wait = null;
         await dispatcher.ExecuteOnUIThread(() =>
         {
-            if (!appLock.IsLocked) return;
-            Lock();
+            if (appLock.IsLocked) Lock();
+            else if (_organization is { IsAppLockSetupRequired: true }) LockForSetup();
+            else return;
             wait = _unlock;
         });
         if (wait is not null) await wait.Task;
@@ -63,9 +73,44 @@ internal sealed class AppLockCoordinator(IServiceProvider services, IAppLockServ
     private void StateChanged(object? sender, EventArgs args) => _ = dispatcher.ExecuteOnUIThread(() =>
     {
         if (_stopped) return;
+        if (_setup is not null)
+        {
+            TryReleaseSetup();
+            return;
+        }
         if (appLock.IsLocked && _screen is null) Lock();
         else if (!appLock.IsLocked && _screen is not null) CompleteUnlock();
     });
+
+    // Raised on the main thread.
+    private void OrganizationStateChanged(object? sender, EventArgs args)
+    {
+        if (!_stopped) TryReleaseSetup();
+    }
+
+    /// <summary>Only at start, as on Windows; a requirement that arrives later is a prompt (OrganizationShellHook).</summary>
+    private void LockForSetup()
+    {
+        if (_setup is not null || _screen is not null || _organization is not { } organization
+            || services.GetService<GtkNavigationService>()?.MainWindow is not { } window) return;
+        Serilog.Log.Information("App lock: the organization keeps Wino Mail closed until the app lock is set.");
+        _unlock ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var current = organization.Current;
+        var setup = _setup = new AppLockRequiredScreen(appLock, current.OrganizationName, current.SupportContactText, organization.SignOutFromAppLockSetupAsync);
+        window.ShowLock(setup.Root);
+        Suspend();
+        setup.FocusEntry();
+    }
+
+    private void TryReleaseSetup()
+    {
+        if (_setup is not { } setup || _organization is { IsAppLockSetupRequired: true }) return;
+        Serilog.Log.Information("App lock: the organization's app lock requirement is met or lifted.");
+        _setup = null;
+        services.GetService<GtkNavigationService>()?.MainWindow?.HideLock();
+        setup.Dispose();
+        Resume();
+    }
 
     private void Lock()
     {
@@ -75,6 +120,12 @@ internal sealed class AppLockCoordinator(IServiceProvider services, IAppLockServ
         var screen = _screen = new AppLockScreen(appLock, dispatcher);
         screen.Unlocked += CompleteUnlock;
         window.ShowLock(screen.Root);
+        Suspend();
+        screen.FocusEntry();
+    }
+
+    private void Suspend()
+    {
         services.GetService<WindowManager>()?.SetHidden(true);
         if (services.GetService<SettingsWindowPresenter>() is { IsVisible: true, Window: { } settings })
         {
@@ -83,7 +134,6 @@ internal sealed class AppLockCoordinator(IServiceProvider services, IAppLockServ
         }
         if (services.GetService<ShortcutHost>()?.MainRouter is { } router) router.IsSuspended = true;
         SuspendActions();
-        screen.FocusEntry();
     }
 
     private void CompleteUnlock()
@@ -93,6 +143,11 @@ internal sealed class AppLockCoordinator(IServiceProvider services, IAppLockServ
         _screen = null;
         services.GetService<GtkNavigationService>()?.MainWindow?.HideLock();
         screen.Dispose();
+        Resume();
+    }
+
+    private void Resume()
+    {
         services.GetService<WindowManager>()?.SetHidden(false);
         if (_settingsWasVisible && services.GetService<SettingsWindowPresenter>()?.Window is { } settings) settings.Window.Present();
         _settingsWasVisible = false;

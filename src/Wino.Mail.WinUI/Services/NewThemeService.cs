@@ -587,6 +587,8 @@ public class NewThemeService : INewThemeService
         SetBrushResource("NavigationViewSelectionIndicatorForeground", accentFill);
         SetBrushResource("SystemControlBackgroundAccentBrush", accentFill);
         SetBrushResource("SystemColorControlAccentBrush", accentFill);
+
+        IllustrationTones.Apply(dark1, light2);
     }
 
     private void SetColorResource(string resourceKey, Color color)

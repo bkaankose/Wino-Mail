@@ -1,0 +1,31 @@
+<Project>
+  <!--
+    Wino's local models (Wino.AI) on Windows: the native ONNX Runtime and the Visual C++ runtime it links. Imported at
+    the end of the projects that ship or run them (the WinUI head, Wino.Hosting and the controls playground), after
+    their Platform and RuntimeIdentifier are set.
+
+    onnxruntime.dll dynamically links the Visual C++ runtime (msvcp140, vcruntime140) and the MSIX declares no VCLibs
+    dependency, so the runtime it needs ships next to the application. Wino.AI's probe refuses to load ONNX when the
+    copy the loader would pick is missing or older than 14.40, which would otherwise crash the process natively. See
+    NativeRuntime/README.md for the source version. x86 has no ONNX Runtime: Wino.AI reports it as unsupported.
+  -->
+  <PropertyGroup Condition="'$(WinoTargetPlatform)' == 'Windows'">
+    <WinoNativeRuntimeFolder Condition="'$(RuntimeIdentifier)' == 'win-x64' Or '$(WinoTargetRuntimeIdentifier)' == 'win-x64'">win-x64</WinoNativeRuntimeFolder>
+    <WinoNativeRuntimeFolder Condition="'$(RuntimeIdentifier)' == 'win-arm64' Or '$(WinoTargetRuntimeIdentifier)' == 'win-arm64'">win-arm64</WinoNativeRuntimeFolder>
+    <!-- Project references drop the RuntimeIdentifier on portable libraries; Platform still selects the architecture. -->
+    <WinoNativeRuntimeFolder Condition="'$(WinoNativeRuntimeFolder)' == '' And '$(RuntimeIdentifier)' == '' And '$(Platform)' == 'x64'">win-x64</WinoNativeRuntimeFolder>
+    <WinoNativeRuntimeFolder Condition="'$(WinoNativeRuntimeFolder)' == '' And '$(RuntimeIdentifier)' == '' And '$(Platform)' == 'ARM64'">win-arm64</WinoNativeRuntimeFolder>
+    <WinoNativeRuntimeFolder Condition="'$(WinoNativeRuntimeFolder)' == '' And '$(RuntimeIdentifier)' == '' And '$(Platform)' == 'AnyCPU' And '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64'">win-x64</WinoNativeRuntimeFolder>
+    <WinoNativeRuntimeFolder Condition="'$(WinoNativeRuntimeFolder)' == '' And '$(RuntimeIdentifier)' == '' And '$(Platform)' == 'AnyCPU' And '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">win-arm64</WinoNativeRuntimeFolder>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(WinoNativeRuntimeFolder)' != ''">
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+    <Content Include="$(MSBuildThisFileDirectory)NativeRuntime\$(WinoNativeRuntimeFolder)\*.dll"
+             Link="%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             TargetPath="%(Filename)%(Extension)"
+             Visible="false" />
+  </ItemGroup>
+</Project>

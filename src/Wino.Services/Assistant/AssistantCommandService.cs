@@ -3,12 +3,14 @@ using System;
 using System.Buffers;
 using System.Net.WebSockets;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Organizations;
 using Wino.Core.Domain.Models.Voice;
 using Wino.Mail.Api.Contracts.Assistant;
 
@@ -35,7 +37,7 @@ public sealed class AssistantCommandService(IWinoAccountApiClient apiClient) : I
         }
 
         if (connection.Socket is not { } socket)
-            return new AssistantCommandStartResult(null, connection.ErrorCode ?? WinoAccountClientErrorCodes.ServiceUnavailable);
+            return new AssistantCommandStartResult(null, connection.ErrorCode ?? WinoAccountClientErrorCodes.ServiceUnavailable, connection.ErrorReason);
 
         var session = new AssistantCommandSession(socket);
         session.Start(request with { Text = null, Hints = null });
@@ -210,6 +212,10 @@ internal sealed class AssistantCommandSession(WebSocket socket) : IAssistantComm
         if (frame is null || Volatile.Read(ref _isFinished) == 1)
             return;
 
+        if (frame.Type == AssistantFrameTypes.Error && OrganizationIntelligenceTexts.IsLimitReached(frame.Code)
+            && ReadReason(json) is { } reason)
+            frame = frame with { Message = reason };
+
         switch (frame.Type)
         {
             case AssistantFrameTypes.Ready:
@@ -227,6 +233,22 @@ internal sealed class AssistantCommandSession(WebSocket socket) : IAssistantComm
         _frames.Writer.TryWrite(frame);
     }
 
+    /// <summary>
+    /// The <c>reason</c> an organization limit's error frame names next to its code. The bubble reads the reason from
+    /// the frame's message, so it replaces the prose there.
+    /// </summary>
+    private static string? ReadReason(ReadOnlySpan<byte> json)
+    {
+        try
+        {
+            return OrganizationIntelligenceTexts.ParseReason(JsonSerializer.Deserialize(json, AssistantReasonJsonContext.Default.AssistantErrorReasonFrame)?.Reason);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Ends the frames with a client error unless the API already sent its reading or error.</summary>
     private void Finish(string errorCode)
     {
@@ -241,3 +263,9 @@ internal sealed class AssistantCommandSession(WebSocket socket) : IAssistantComm
 
     private readonly record struct Outgoing(ReadOnlyMemory<byte> Data, WebSocketMessageType Type);
 }
+
+internal sealed record AssistantErrorReasonFrame(string? Reason);
+
+[JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
+[JsonSerializable(typeof(AssistantErrorReasonFrame))]
+internal sealed partial class AssistantReasonJsonContext : JsonSerializerContext;

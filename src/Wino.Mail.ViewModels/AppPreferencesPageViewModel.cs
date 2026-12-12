@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -9,6 +10,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Settings;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Translations;
+using Wino.Core.Domain.Messaging.Client.Navigation;
 
 namespace Wino.Mail.ViewModels;
 
@@ -23,6 +25,7 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
     private readonly IStartupIntegrationService _startupIntegrationService;
     public IPlatformCapabilities PlatformCapabilities { get; }
     private readonly ITranslationService _translationService;
+    private readonly ILocalAiAvailability _localAiAvailability;
 
     private bool _isLanguageInitialized;
     private string _selectedCloseBehaviorMode;
@@ -33,13 +36,15 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
         IPreferencesService preferencesService,
         IStartupIntegrationService startupIntegrationService,
         IPlatformCapabilities platformCapabilities,
-        ITranslationService translationService) : base(messenger)
+        ITranslationService translationService,
+        ILocalAiAvailability localAiAvailability) : base(messenger)
     {
         _dialogService = dialogService;
         PreferencesService = preferencesService;
         _startupIntegrationService = startupIntegrationService;
         PlatformCapabilities = platformCapabilities;
         _translationService = translationService;
+        _localAiAvailability = localAiAvailability;
 
         CloseBehaviorModes =
         [
@@ -59,6 +64,26 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
     public bool IsCloseBehaviorAvailable => SettingAvailability.IsAvailable(PlatformSetting.CloseBehavior, PlatformCapabilities);
     public bool IsStoreUpdateNotificationsAvailable => SettingAvailability.IsAvailable(PlatformSetting.StoreUpdateNotifications, PlatformCapabilities);
     public bool IsAppModeTaskbarIdentityAvailable => SettingAvailability.IsAvailable(PlatformSetting.AppModeTaskbarIdentity, PlatformCapabilities);
+    public bool IsLocalAiSettingAvailable => SettingAvailability.IsAvailable(PlatformSetting.LocalAi, PlatformCapabilities);
+
+    /// <summary>The AI Features runtime cannot run on this device; the switch is disabled.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChangeLocalAi))]
+    public partial bool IsLocalAiUnsupported { get; set; }
+
+    /// <summary>The AI Features runtime failed to start; the switch is disabled.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChangeLocalAi))]
+    public partial bool IsLocalAiFailed { get; set; }
+
+    public bool CanChangeLocalAi => !IsLocalAiUnsupported && !IsLocalAiFailed;
+
+    /// <summary>AI Features is on but the plan has no Wino Pro, so nothing runs.</summary>
+    [ObservableProperty]
+    public partial bool IsLocalAiNotEntitled { get; set; }
+
+    [RelayCommand]
+    private void OpenPlans() => Messenger.Send(new SettingsRootNavigationRequested(WinoPage.WinoAccountManagementPage));
 
     [ObservableProperty]
     public partial List<string> CloseBehaviorModes { get; set; }
@@ -105,6 +130,17 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
     {
         base.OnNavigatedTo(mode, parameters);
 
+        if (IsLocalAiSettingAvailable)
+        {
+            _localAiAvailability.StateChanged -= LocalAiStateChanged;
+            _localAiAvailability.StateChanged += LocalAiStateChanged;
+        }
+
+        // Opening the page starts the runtime once, so a device that cannot run it shows the InfoBar.
+        var localAiState = IsLocalAiSettingAvailable
+            ? await _localAiAvailability.ProbeAsync()
+            : LocalAiState.Unsupported;
+
         var availableLanguages = _translationService.GetAvailableLanguages();
         var startupBehaviorResult = PlatformCapabilities.StartupIntegration
             ? await _startupIntegrationService.GetCurrentBehaviorAsync()
@@ -118,7 +154,27 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
             _isLanguageInitialized = true;
 
             StartupBehaviorResult = startupBehaviorResult;
+            ApplyLocalAiState(localAiState);
         });
+    }
+
+    public override void OnNavigatedFrom(NavigationMode mode, object? parameters)
+    {
+        base.OnNavigatedFrom(mode, parameters);
+        _localAiAvailability.StateChanged -= LocalAiStateChanged;
+    }
+
+    private void LocalAiStateChanged(object? sender, EventArgs e)
+    {
+        var state = _localAiAvailability.State;
+        _ = ExecuteUIThread(() => ApplyLocalAiState(state));
+    }
+
+    private void ApplyLocalAiState(LocalAiState state)
+    {
+        IsLocalAiUnsupported = state == LocalAiState.Unsupported;
+        IsLocalAiFailed = state == LocalAiState.RuntimeFailed;
+        IsLocalAiNotEntitled = state == LocalAiState.NotEntitled;
     }
 
     partial void OnSelectedLanguageChanged(AppLanguageModel value)

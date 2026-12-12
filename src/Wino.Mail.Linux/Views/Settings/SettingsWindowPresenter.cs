@@ -40,6 +40,7 @@ internal sealed class SettingsWindowPresenter : ISettingsWindowPresenter
     private volatile bool _stopping;
     private bool _closeConfirmed;
     private bool? _lastCanAccessIntelligence;
+    private readonly ISettingsCatalog? _catalog;
 
     public SettingsWindowPresenter(IServiceProvider services, IDispatcher dispatcher, IWinoLogger logger, LinuxPageRegistry registry, IMessenger messenger)
     {
@@ -52,6 +53,8 @@ internal sealed class SettingsWindowPresenter : ISettingsWindowPresenter
         messenger.Register<SettingsWindowPresenter, LanguageChanged>(this, static (recipient, _) => recipient.OnLanguageChanged());
         messenger.Register<SettingsWindowPresenter, WinoIntelligenceEntitlementChanged>(this, static (recipient, message) => recipient.OnEntitlementChanged(message));
         messenger.Register<SettingsWindowPresenter, SettingsRootNavigationRequested>(this, static (recipient, message) => recipient.OnRootNavigationRequested(message));
+        _catalog = services.GetService<ISettingsCatalog>();
+        if (_catalog is not null) _catalog.Changed += OnCatalogChanged;
     }
 
     public WinoPage? CurrentPage => _current?.Page;
@@ -167,6 +170,7 @@ internal sealed class SettingsWindowPresenter : ISettingsWindowPresenter
         if (_stopping) return;
         _stopping = true;
         _messenger.UnregisterAll(this);
+        if (_catalog is not null) _catalog.Changed -= OnCatalogChanged;
         await _gate.WaitAsync();
         try
         {
@@ -189,6 +193,23 @@ internal sealed class SettingsWindowPresenter : ISettingsWindowPresenter
     {
         if (_stopping || _window is null) return;
         _ = ObserveAsync(ShowAsync(message.PageType, null));
+    }
+
+    // The organization changed: the list may gain or lose Team and Business and its title follows the plan's name.
+    private void OnCatalogChanged(object? sender, EventArgs args)
+    {
+        if (_stopping || _window is null) return;
+        _ = _dispatcher.ExecuteOnUIThread(() =>
+        {
+            if (_stopping || _window is not { } window) return;
+            window.Sidebar.Reload();
+            if (_current is { } current && _currentView is { } view)
+            {
+                var page = current.Page;
+                window.SetHeader(ResolveTitle(view, page), page, RootPage(page), ResolveDescription(view, page));
+                window.Sidebar.Select(RootPage(page));
+            }
+        });
     }
 
     private void OnLanguageChanged()
@@ -498,8 +519,8 @@ internal sealed class SettingsWindowPresenter : ISettingsWindowPresenter
             ? description
             : _services.GetService<ISettingsCatalog>()?.BreadcrumbDescription(page) ?? string.Empty;
 
-    private static string ResolveTitle(IWinoView view, WinoPage page)
-        => view is ISettingsPageTitleSource { PageTitle: { Length: > 0 } title } ? title : SettingsCatalog.Title(page);
+    private string ResolveTitle(IWinoView view, WinoPage page)
+        => view is ISettingsPageTitleSource { PageTitle: { Length: > 0 } title } ? title : _catalog?.Title(page) ?? SettingsCatalog.Title(page);
 
     private void Attach(IWinoView view)
     {

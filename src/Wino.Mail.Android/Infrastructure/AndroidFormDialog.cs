@@ -75,6 +75,9 @@ public sealed class AndroidFormDialog<T>
 
     public bool IsBusy => _busy;
 
+    /// <summary>Shows the primary button; a step without a primary action (a multi-step form) hides it.</summary>
+    public bool PrimaryVisible { get; set; } = true;
+
     public TView Add<TView>(TView view, int topMargin = 0) where TView : View
     {
         var layout = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
@@ -158,6 +161,7 @@ public sealed class AndroidFormDialog<T>
         {
             primary.Text = PrimaryText;
             primary.Enabled = !_busy && (CanConfirm?.Invoke() ?? true);
+            primary.Visibility = PrimaryVisible ? ViewStates.Visible : ViewStates.Gone;
         }
         if (_dialog.GetButton((int)DialogButtonType.Negative) is { } secondary)
         {

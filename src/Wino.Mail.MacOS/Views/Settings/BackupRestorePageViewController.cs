@@ -21,6 +21,12 @@ public sealed class BackupRestorePageViewController(BackupRestorePageViewModel v
     {
         var vm = ViewModel;
 
+        // An organization can turn off backup to a Wino Account; backup to a file still works.
+        var blocked = InfoBar(Wino.Mail.Controls.AppKit.Common.WinoInfoBarSeverity.Informational, null, string.Empty);
+        blocked.IsClosable = false;
+        Bind.Bind(vm, nameof(vm.CloudBackupBlockedText), static s => s.CloudBackupBlockedText, text => blocked.Message = text);
+        Add(Bind.Visible(blocked, vm, nameof(vm.IsCloudBackupBlocked), static s => s.IsCloudBackupBlocked));
+
         var backup = Expander(Translator.SettingsBackupRestore_BackupHeader, Translator.SettingsBackupRestore_BackupDescription, WinoIconGlyph.Save, null,
             Card(Translator.SettingsBackupRestore_FileTarget_Device, Translator.SettingsBackupRestore_BackupFileDescription_Device, WinoIconGlyph.None,
                 Bind.Button(Translator.WinoAccount_Management_LocalDataExportAction, vm.ExportLocalDataCommand)),
