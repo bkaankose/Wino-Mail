@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.SemanticIndexing;
 
 namespace Wino.Core.Domain.Interfaces;
@@ -37,6 +38,16 @@ public interface IMailIntelligenceCoordinator
     Task StartProcessingAsync(
         Guid localMailAccountId,
         IReadOnlyCollection<string> remoteMessageIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The remote message ids among <paramref name="captures"/> that "New mail: Automatic" would send to Intelligence
+    /// right now: the add-on can take work (not paused for its allowance), the account indexes new mail automatically,
+    /// and a copy sits in an included folder. Never throws; empty when nothing would be sent.
+    /// </summary>
+    Task<IReadOnlySet<string>> GetAutomaticallyProcessedAsync(
+        Guid localMailAccountId,
+        IReadOnlyCollection<SynchronizedMailCapture> captures,
         CancellationToken cancellationToken = default);
 
     /// <summary>Processes one message synchronously and imports both returned artifacts.</summary>

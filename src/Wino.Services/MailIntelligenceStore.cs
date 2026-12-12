@@ -379,7 +379,7 @@ public sealed class MailIntelligenceStore(
                         "UPDATE ClassificationArtifact SET LocalScores = ?, LocalPackVersion = ? WHERE Key = ?",
                         scores, write.PackVersion, key);
                 }
-                else
+                else if (write.SaveLabels)
                 {
                     connection.InsertOrReplace(new ClassificationArtifactRow
                     {
@@ -399,7 +399,8 @@ public sealed class MailIntelligenceStore(
                     }, typeof(ClassificationArtifactRow));
                 }
 
-                if (string.IsNullOrEmpty(write.InsightsJson))
+                var marksAnalysis = !write.SaveLabels && (current is null || current.IsLocalOnly);
+                if (string.IsNullOrEmpty(write.InsightsJson) && !marksAnalysis)
                 {
                     connection.Delete<LocalInsightArtifactRow>(key);
                 }
@@ -411,7 +412,7 @@ public sealed class MailIntelligenceStore(
                         LocalAccountId = localAccountId,
                         RemoteMessageId = write.RemoteMessageId,
                         PackVersion = write.PackVersion,
-                        Json = write.InsightsJson,
+                        Json = write.InsightsJson ?? string.Empty,
                     }, typeof(LocalInsightArtifactRow));
                 }
             }
@@ -419,7 +420,11 @@ public sealed class MailIntelligenceStore(
     }
 
     public async Task<IReadOnlySet<string>> GetLocallyAnalysedIdsAsync(
-        Guid localAccountId, IReadOnlyCollection<string> remoteMessageIds, string packVersion, CancellationToken cancellationToken = default)
+        Guid localAccountId,
+        IReadOnlyCollection<string> remoteMessageIds,
+        string packVersion,
+        IReadOnlySet<string> labelFreeIds,
+        CancellationToken cancellationToken = default)
     {
         using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
         var result = new HashSet<string>(StringComparer.Ordinal);
@@ -441,9 +446,37 @@ public sealed class MailIntelligenceStore(
             {
                 result.Add(row.RemoteMessageId);
             }
+
+            // Analysed without labels: mail Intelligence classifies, and mail whose server row arrived after that.
+            var insightRows = await lease.Connection.QueryAsync<LabelFreeProjection>(
+                $"""
+                SELECT i.RemoteMessageId, (c.Key IS NOT NULL AND COALESCE(c.IsLocalOnly, 0) = 0) AS HasServerRow
+                FROM LocalInsightArtifact i LEFT JOIN ClassificationArtifact c ON c.Key = i.Key
+                WHERE i.LocalAccountId = ? AND i.PackVersion = ? AND i.RemoteMessageId IN ({placeholders})
+                """,
+                parameters).ConfigureAwait(false);
+            foreach (var row in insightRows)
+            {
+                if (row.HasServerRow || labelFreeIds.Contains(row.RemoteMessageId))
+                {
+                    result.Add(row.RemoteMessageId);
+                }
+            }
         }
 
         return result;
+    }
+
+    public async Task<bool> HasLabelFreeAnalysisAsync(Guid localAccountId, CancellationToken cancellationToken = default)
+    {
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        return await lease.Connection.ExecuteScalarAsync<int>(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM LocalInsightArtifact i LEFT JOIN ClassificationArtifact c ON c.Key = i.Key
+                WHERE i.LocalAccountId = ? AND (c.Key IS NULL OR (c.IsLocalOnly = 1 AND COALESCE(c.LocalPackVersion, '') <> i.PackVersion)))
+            """,
+            localAccountId).ConfigureAwait(false) == 1;
     }
 
     public async Task<LocalStoredInsights?> GetLocalInsightsAsync(
@@ -453,13 +486,21 @@ public sealed class MailIntelligenceStore(
         var key = ClassificationArtifactRow.BuildKey(localAccountId, remoteMessageId);
         var packVersion = await lease.Connection.ExecuteScalarAsync<string?>(
             "SELECT LocalPackVersion FROM ClassificationArtifact WHERE Key = ?", key).ConfigureAwait(false);
+        var insight = await lease.Connection.FindAsync<LocalInsightArtifactRow>(key).ConfigureAwait(false);
+
+        // Mail Wino Intelligence classifies is analysed without a label row, or keeps the label row an older pack wrote,
+        // so an insight row whose pack differs from the label row's is the newer analysis.
+        if (insight is not null && insight.PackVersion != packVersion)
+        {
+            return new LocalStoredInsights(insight.PackVersion, insight.Json.Length > 0 ? insight.Json : null);
+        }
+
         if (string.IsNullOrEmpty(packVersion))
         {
             return null;
         }
 
-        var insight = await lease.Connection.FindAsync<LocalInsightArtifactRow>(key).ConfigureAwait(false);
-        return new LocalStoredInsights(packVersion, insight is not null && insight.PackVersion == packVersion ? insight.Json : null);
+        return new LocalStoredInsights(packVersion, insight is not null && insight.Json.Length > 0 ? insight.Json : null);
     }
 
     public async Task<string?> GetSweptPackVersionAsync(Guid localAccountId, CancellationToken cancellationToken = default)
@@ -481,6 +522,12 @@ public sealed class MailIntelligenceStore(
 
     private static string FormatScores(IReadOnlyList<float> scores)
         => string.Join(',', scores.Select(static score => score.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)));
+
+    private sealed class LabelFreeProjection
+    {
+        public string RemoteMessageId { get; set; } = string.Empty;
+        public bool HasServerRow { get; set; }
+    }
 
     private sealed class RemoteIdProjection
     {

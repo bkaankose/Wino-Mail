@@ -31,7 +31,8 @@ public sealed record ClassificationArtifact(
 /// <summary>
 /// One message the on-device model analysed. <paramref name="Labels"/> are the smart label names without junk;
 /// <paramref name="Scores"/> are all label probabilities in the model's order; <paramref name="InsightsJson"/> is null
-/// when the model found nothing in the body.
+/// when the model found nothing in the body. <paramref name="SaveLabels"/> is false for mail Wino Intelligence is going
+/// to classify: only the insights are kept, and no local-only label row is created.
 /// </summary>
 public sealed record LocalAnalysisWrite(
     string RemoteMessageId,
@@ -39,7 +40,8 @@ public sealed record LocalAnalysisWrite(
     IReadOnlyList<string> Labels,
     IReadOnlyList<float> Scores,
     string PackVersion,
-    string? InsightsJson);
+    string? InsightsJson,
+    bool SaveLabels = true);
 
 /// <summary>A locally analysed message: the pack that analysed it, and its insights JSON (null when it found nothing).</summary>
 public sealed record LocalStoredInsights(string PackVersion, string? Json);

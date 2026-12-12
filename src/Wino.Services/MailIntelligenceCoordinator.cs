@@ -1160,6 +1160,32 @@ public sealed class MailIntelligenceCoordinator(
         }
     }
 
+    public async Task<IReadOnlySet<string>> GetAutomaticallyProcessedAsync(
+        Guid localMailAccountId,
+        IReadOnlyCollection<SynchronizedMailCapture> captures,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (captures.Count == 0 ||
+                !await CanSubmitAutomaticallyAsync(cancellationToken).ConfigureAwait(false) ||
+                !await localIntelligenceService.ShouldAutomaticallyProcessAsync(localMailAccountId, cancellationToken).ConfigureAwait(false))
+            {
+                return new HashSet<string>(StringComparer.Ordinal);
+            }
+
+            var account = await accountService.GetAccountAsync(localMailAccountId).ConfigureAwait(false);
+            return account is null
+                ? new HashSet<string>(StringComparer.Ordinal)
+                : AutomaticIndexingSelection.Select(account.Preferences, captures).ToHashSet(StringComparer.Ordinal);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.Warning(ex, "Could not decide which mails Intelligence processes automatically.");
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+    }
+
     /// <summary>
     /// Whether an automatic submission can be made right now. Unlike a manual run this never
     /// throws: a queue that cannot drain simply waits for the next trigger.

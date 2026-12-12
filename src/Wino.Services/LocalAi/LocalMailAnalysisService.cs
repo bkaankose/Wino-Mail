@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using Serilog;
 using Wino.AI;
+using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
@@ -26,6 +27,8 @@ namespace Wino.Services.LocalAi;
 /// Analyses every stored MIME once with the on-device model. Saved mail is queued and drained in batches; a catch-up
 /// sweep covers MIME that was on disk before (and after a model or database change); the reader asks for one mail and
 /// gets the stored result. A missing row is the "not analysed" marker, so nothing here keeps state of its own on disk.
+/// Mail Wino Intelligence is going to classify keeps only its insights: the model's labels for it would be replaced, so
+/// no local label row is written for it.
 /// </summary>
 public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStartupInitializer, IDisposable
 {
@@ -43,6 +46,7 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
     private readonly IAccountService _accounts;
     private readonly IApplicationConfiguration _configuration;
     private readonly IPlatformCapabilities _capabilities;
+    private readonly IMailIntelligenceCoordinator _intelligence;
     private readonly IMessenger _messenger;
     private readonly MailContentProcessor _contentProcessor = new();
     private readonly ILogger _logger = Log.ForContext<LocalMailAnalysisService>();
@@ -54,6 +58,7 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
     private readonly HashSet<(Guid AccountId, Guid FileId)> _queued = [];
     private readonly ConcurrentDictionary<(Guid AccountId, Guid FileId), Task<TextAnalysis?>> _onDemand = new();
     private readonly HashSet<Guid> _missedAccounts = [];
+    private readonly ConcurrentDictionary<Guid, string> _coverageKeys = new();
 
     private Task? _worker;
     private Task? _sweep;
@@ -71,6 +76,7 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
         IAccountService accounts,
         IApplicationConfiguration configuration,
         IPlatformCapabilities capabilities,
+        IMailIntelligenceCoordinator intelligence,
         IMessenger messenger)
     {
         _localAi = localAi;
@@ -81,6 +87,7 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
         _accounts = accounts;
         _configuration = configuration;
         _capabilities = capabilities;
+        _intelligence = intelligence;
         _messenger = messenger;
     }
 
@@ -95,7 +102,17 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
         _wasAvailable = _availability.State == LocalAiState.Available;
         _availability.StateChanged += AvailabilityChanged;
         if (AnalysesStoredMail)
+        {
+            _messenger.Register<WinoIntelligenceEntitlementChanged>(this, static (recipient, message) =>
+            {
+                if (!message.Entitlement.CanConsumeQuota)
+                    _ = ((LocalMailAnalysisService)recipient).CoverageEndedAsync(null);
+            });
+            _messenger.Register<IntelligenceVisibilityChanged>(this, static (recipient, message) =>
+                _ = ((LocalMailAnalysisService)recipient).CoverageEndedAsync(message.LocalAccountId));
+            _ = RememberCoverageAsync();
             _ = StartSweepLaterAsync();
+        }
 
         return Task.CompletedTask;
     }
@@ -164,7 +181,8 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
             if (await _availability.GetStateAsync().ConfigureAwait(false) != LocalAiState.Available)
                 return null;
 
-            var results = await AnalyseAndStoreAsync(accountId, copies, unloadWhenDone: false, _lifetime.Token).ConfigureAwait(false);
+            var labelFree = await GetLabelFreeIdsAsync(accountId, copies, _lifetime.Token).ConfigureAwait(false);
+            var results = await AnalyseAndStoreAsync(accountId, copies, labelFree, unloadWhenDone: false, _lifetime.Token).ConfigureAwait(false);
             return results.TryGetValue(fileId, out var result) ? result : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -266,15 +284,16 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
             if (copies.Count == 0)
                 return;
 
+            var labelFree = await GetLabelFreeIdsAsync(accountId, copies, cancellationToken).ConfigureAwait(false);
             var analysed = await _store.GetLocallyAnalysedIdsAsync(
-                accountId, copies.Select(static copy => copy.RemoteMessageId).ToArray(), PackVersion, cancellationToken).ConfigureAwait(false);
+                accountId, copies.Select(static copy => copy.RemoteMessageId).ToArray(), PackVersion, labelFree, cancellationToken).ConfigureAwait(false);
             var pending = copies.GroupBy(static copy => copy.FileId)
                 .Where(group => !group.Any(copy => analysed.Contains(copy.RemoteMessageId)))
                 .SelectMany(static group => group)
                 .ToList();
 
             if (pending.Count > 0)
-                await AnalyseAndStoreAsync(accountId, pending, unloadWhenDone, cancellationToken).ConfigureAwait(false);
+                await AnalyseAndStoreAsync(accountId, pending, labelFree, unloadWhenDone, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -287,7 +306,7 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
 
     /// <summary>One model run per file, one stored row per copy of it. Returns each file's insights.</summary>
     private async Task<Dictionary<Guid, TextAnalysis>> AnalyseAndStoreAsync(
-        Guid accountId, IReadOnlyList<MailCopyIdentity> copies, bool unloadWhenDone, CancellationToken cancellationToken)
+        Guid accountId, IReadOnlyList<MailCopyIdentity> copies, IReadOnlySet<string> labelFree, bool unloadWhenDone, CancellationToken cancellationToken)
     {
         await _batchGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -305,7 +324,8 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                 {
                     // Unreadable MIME is stored as analysed with nothing found, so it is not tried again.
                     foreach (var copy in file)
-                        writes.Add(new LocalAnalysisWrite(copy.RemoteMessageId, string.Empty, Array.Empty<string>(), Array.Empty<float>(), PackVersion, null));
+                        writes.Add(new LocalAnalysisWrite(copy.RemoteMessageId, string.Empty, Array.Empty<string>(), Array.Empty<float>(), PackVersion, null,
+                            SaveLabels: !labelFree.Contains(copy.RemoteMessageId)));
 
                     insights[file.Key] = TextAnalysis.Empty;
                     continue;
@@ -333,7 +353,8 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                         : TextAnalysisJson.Serialize(result.Insights);
 
                     foreach (var copy in files.First(file => file.Key == fileId))
-                        writes.Add(new LocalAnalysisWrite(copy.RemoteMessageId, contentHash, labels, scores, PackVersion, json));
+                        writes.Add(new LocalAnalysisWrite(copy.RemoteMessageId, contentHash, labels, scores, PackVersion, json,
+                            SaveLabels: !labelFree.Contains(copy.RemoteMessageId)));
 
                     insights[fileId] = result.Insights;
                 }
@@ -495,8 +516,9 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
             : [];
 
         var copies = await GetCopiesAsync(accountId, providerType, fileIds).ConfigureAwait(false);
+        var labelFree = await GetLabelFreeIdsAsync(accountId, copies, _lifetime.Token).ConfigureAwait(false);
         var analysed = await _store.GetLocallyAnalysedIdsAsync(
-            accountId, copies.Select(static copy => copy.RemoteMessageId).ToArray(), PackVersion, _lifetime.Token).ConfigureAwait(false);
+            accountId, copies.Select(static copy => copy.RemoteMessageId).ToArray(), PackVersion, labelFree, _lifetime.Token).ConfigureAwait(false);
         var pending = copies.GroupBy(static copy => copy.FileId)
             .Where(group => !group.Any(copy => analysed.Contains(copy.RemoteMessageId)))
             .OrderByDescending(static group => group.Max(static copy => copy.CreationDate))
@@ -572,11 +594,98 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
         }
     }
 
+    // ---- Wino Intelligence coverage --------------------------------------------------
+
+    /// <summary>The copies "New mail: Automatic" sends to Wino Intelligence now; they get no local label row.</summary>
+    private async Task<IReadOnlySet<string>> GetLabelFreeIdsAsync(Guid accountId, IReadOnlyList<MailCopyIdentity> copies, CancellationToken cancellationToken)
+    {
+        var captures = copies
+            .SelectMany(static copy => copy.Folders.Select(folder =>
+                AutomaticIndexingSelection.TryCapture(copy.RemoteMessageId, folder.RemoteFolderId, folder.SpecialFolderType)))
+            .OfType<SynchronizedMailCapture>()
+            .ToList();
+
+        return await _intelligence.GetAutomaticallyProcessedAsync(accountId, captures, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static string GetCoverageKey(MailAccount account)
+    {
+        var preferences = account.Preferences;
+        if (preferences is null)
+            return string.Empty;
+
+        var folders = preferences.IsIntelligenceFolderSelectionInitialized
+            ? string.Join('\u001f', preferences.SelectedIntelligenceFolderIds.Order(StringComparer.Ordinal))
+            : "inbox";
+        return $"{account.IsMailAccessGranted}|{preferences.IsSemanticIndexingEnabled}|{preferences.AutomaticallyIndexNewMessages}|{folders}";
+    }
+
+    private async Task RememberCoverageAsync()
+    {
+        try
+        {
+            foreach (var account in await _accounts.GetAccountsAsync().ConfigureAwait(false))
+                _coverageKeys.TryAdd(account.Id, GetCoverageKey(account));
+        }
+        catch (Exception ex)
+        {
+            LogFailure("coverage", ex);
+        }
+    }
+
+    /// <summary>
+    /// Mail analysed while Wino Intelligence covered it has no labels. When the subscription or its allowance ends
+    /// (<paramref name="accountId"/> null), or the account's indexing settings change, the account's swept pack version
+    /// is cleared, so the next sweep gives the mail Intelligence no longer covers its local labels.
+    /// </summary>
+    private async Task CoverageEndedAsync(Guid? accountId)
+    {
+        try
+        {
+            if (!_store.DatabaseExists)
+                return;
+
+            IEnumerable<Guid> accountIds;
+            if (accountId is { } id)
+            {
+                var account = await _accounts.GetAccountAsync(id).ConfigureAwait(false);
+                if (account is null)
+                    return;
+
+                var key = GetCoverageKey(account);
+                var previous = _coverageKeys.GetValueOrDefault(id);
+                _coverageKeys[id] = key;
+                if (previous is null || previous == key)
+                    return;
+
+                accountIds = [id];
+            }
+            else
+            {
+                accountIds = (await _accounts.GetAccountsAsync().ConfigureAwait(false)).Select(static account => account.Id).ToList();
+            }
+
+            foreach (var candidate in accountIds)
+            {
+                if (await _store.HasLabelFreeAnalysisAsync(candidate, _lifetime.Token).ConfigureAwait(false))
+                    await ClearSweptPackVersionAsync(candidate).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            LogFailure("coverage", ex);
+        }
+    }
+
     // ---- mail identity -------------------------------------------------------------
 
     private async Task<List<MailCopyIdentity>> GetCopiesAsync(Guid accountId, MailProviderType providerType, IReadOnlyList<Guid> fileIds)
     {
-        var result = new List<MailCopyIdentity>();
+        // A message filed in several folders (a Gmail label set) is one copy here; its folders decide its coverage.
+        var result = new Dictionary<string, MailCopyIdentity>(StringComparer.Ordinal);
         foreach (var chunk in fileIds.Distinct().Chunk(400))
         {
             var placeholders = string.Join(",", Enumerable.Repeat("?", chunk.Length));
@@ -587,7 +696,7 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
 
             var rows = await _database.Connection.QueryAsync<CopyRow>($"""
                 SELECT m.Id AS ProviderMessageId, m.FileId, m.Subject, m.FromAddress, m.FromName, m.CreationDate,
-                       m.ImapUid, m.ImapUidValidity, f.RemoteFolderId, f.UidValidity AS FolderUidValidity
+                       m.ImapUid, m.ImapUidValidity, f.RemoteFolderId, f.SpecialFolderType, f.UidValidity AS FolderUidValidity
                 FROM MailCopy m
                 INNER JOIN MailItemFolder f ON f.Id = m.FolderId
                 WHERE f.MailAccountId = ? AND m.IsDraft = 0 AND m.FileId IN ({placeholders})
@@ -601,12 +710,20 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                     row.RemoteFolderId,
                     row.ImapUidValidity == 0 ? row.FolderUidValidity : row.ImapUidValidity,
                     row.ImapUid);
-                if (remoteMessageId is not null)
-                    result.Add(new MailCopyIdentity(row.FileId, remoteMessageId, row.Subject, row.FromAddress, row.FromName, row.CreationDate));
+                if (remoteMessageId is null)
+                    continue;
+
+                if (!result.TryGetValue(remoteMessageId, out var copy))
+                {
+                    copy = new MailCopyIdentity(row.FileId, remoteMessageId, row.Subject, row.FromAddress, row.FromName, row.CreationDate, []);
+                    result.Add(remoteMessageId, copy);
+                }
+
+                copy.Folders.Add((row.RemoteFolderId, row.SpecialFolderType));
             }
         }
 
-        return [.. result.DistinctBy(static copy => copy.RemoteMessageId, StringComparer.Ordinal)];
+        return [.. result.Values];
     }
 
     private void LogFailure(string stage, Exception ex)
@@ -618,10 +735,18 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
     public void Dispose()
     {
         _availability.StateChanged -= AvailabilityChanged;
+        _messenger.UnregisterAll(this);
         _lifetime.Cancel();
     }
 
-    private sealed record MailCopyIdentity(Guid FileId, string RemoteMessageId, string? Subject, string? FromAddress, string? FromName, DateTime CreationDate);
+    private sealed record MailCopyIdentity(
+        Guid FileId,
+        string RemoteMessageId,
+        string? Subject,
+        string? FromAddress,
+        string? FromName,
+        DateTime CreationDate,
+        List<(string? RemoteFolderId, SpecialFolderType SpecialFolderType)> Folders);
 
     private sealed class CopyRow
     {
@@ -634,6 +759,7 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
         public uint ImapUid { get; set; }
         public uint ImapUidValidity { get; set; }
         public string? RemoteFolderId { get; set; }
+        public SpecialFolderType SpecialFolderType { get; set; }
         public uint FolderUidValidity { get; set; }
     }
 }

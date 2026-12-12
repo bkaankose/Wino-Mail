@@ -64,7 +64,8 @@ public sealed class ClassificationArtifactRow
 /// <summary>
 /// What the on-device model read in one message (dates, people, places and signals) as Wino.AI analysis JSON, with
 /// offsets into the analysed body text. Kept out of <see cref="ClassificationArtifactRow"/> so the mail list never
-/// loads it. No row when the model found nothing.
+/// loads it. No row when the model found nothing, except for mail Wino Intelligence is going to classify: that mail
+/// gets no local label row, so an insight row, with empty JSON when nothing was found, records that it was analysed.
 /// </summary>
 [Table("LocalInsightArtifact")]
 public sealed class LocalInsightArtifactRow
