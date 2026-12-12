@@ -24,7 +24,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Wino Account](feature-guide.md#wino-account-1) | Optional free account for add-ons, moving devices and Intelligence. | yes | yes | yes | yes | yes | yes |
 | [Sign in and create an account](feature-guide.md#sign-in-and-create-an-account) | Email and password, or Microsoft, Google or Apple sign-in. | yes | yes | yes | yes | yes | yes |
 | [Manage your Wino Account](feature-guide.md#manage-your-wino-account) | Photo, display name, password, sign out, delete, add-ons. | yes | yes | yes | yes | yes | yes |
-| [Free vs paid](feature-guide.md#free-vs-paid) | Buy the Unlimited Accounts and Wino Intelligence add-ons. | yes | yes | yes | yes | partial | yes |
+| [Free vs paid](feature-guide.md#free-vs-paid) | Wino Plus, Wino Pro (or the upgrade for Plus owners) and Wino Intelligence on the Wino Account page; redeem a store purchase. | yes | yes | yes | yes | partial | yes |
 | [Move to a new device](feature-guide.md#move-to-a-new-device) | Back up your whole setup to your Wino Account and restore it. | yes | yes | partial | partial | partial | yes |
 
 ## Accounts
