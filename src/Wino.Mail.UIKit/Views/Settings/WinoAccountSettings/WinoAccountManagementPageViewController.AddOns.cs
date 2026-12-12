@@ -42,10 +42,10 @@ public sealed partial class WinoAccountManagementPageViewController
         // The store sheet states the price in the customer's currency; the app does not repeat it.
         var get = Bind.Button(Translator.WinoAccount_Management_AiPackGetButton, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, primary: true);
         get.AccessibilityIdentifier = "WinoAccountAddOnPurchaseButton";
-        Bind.Visible(get, vm, nameof(vm.ShowAiPackPurchase), s => s.ShowAiPackPurchase);
+        Bind.Visible(get, vm, nameof(vm.IsAiPackNotActive), s => s.IsAiPackNotActive);
         var renew = Bind.Button(Translator.WinoAccount_Management_Renew, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, primary: true);
         renew.AccessibilityIdentifier = "WinoAccountAddOnRenewButton";
-        Bind.Visible(renew, vm, nameof(vm.ShowAiPackRenew), s => s.ShowAiPackRenew);
+        Bind.Visible(renew, vm, nameof(vm.IsAiPackEnded), s => s.IsAiPackEnded);
 
         var group = new WinoSettingsGroup();
         group.AddRange(status, included, ActionRow(get), ActionRow(renew));
@@ -67,7 +67,7 @@ public sealed partial class WinoAccountManagementPageViewController
         return group;
     }
 
-    /// <summary>The plan as the group's first row: "Free · 2 of 3 mail accounts", "Wino Plus", "Wino Pro" or the seat that includes it.</summary>
+    /// <summary>The plan as the group's first row: "Free · 2 of 3 mail accounts", "Wino Plus", or "Wino Pro".</summary>
     private WinoSettingsRow PlanRow()
     {
         var vm = ViewModel;
@@ -128,7 +128,7 @@ public sealed partial class WinoAccountManagementPageViewController
             (nameof(vm.AppStoreUnlimitedAccountsPriceText), s => s.AppStoreUnlimitedAccountsPriceText, nameof(vm.ShowPlusPurchase), s => s.ShowPlusPurchase));
     }
 
-    /// <summary>The Wino Pro page: Get Pro, or Upgrade to Pro for Plus owners, or Unlocked. A seat holder sees it included and buys nothing.</summary>
+    /// <summary>The Wino Pro page: Get Pro, or Upgrade to Pro for Plus owners, or Unlocked.</summary>
     private void AddProPage()
     {
         var vm = ViewModel;
@@ -184,6 +184,6 @@ public sealed partial class WinoAccountManagementPageViewController
             : StackedCard(Translator.WinoAccount_StoreRedeem_Title, null, WinoIconGlyph.MicrosoftStore, content);
         card.AccessibilityIdentifier = "WinoAccountRedeemStorePurchaseCard";
         Bind.Bind(vm, nameof(vm.StoreRedeemDescriptionText), s => s.StoreRedeemDescriptionText, text => card.Description = text);
-        return Bind.Visible(card, vm, nameof(vm.ShowsStoreRedeemOffer), s => s.ShowsStoreRedeemOffer);
+        return Bind.Visible(card, vm, nameof(vm.ShowStoreRedeemCard), s => s.ShowStoreRedeemCard);
     }
 }

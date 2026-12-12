@@ -7,8 +7,8 @@ namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 
 /// <summary>
 /// The plan (Windows "Plan and add-ons"): the plan line, then Wino Plus and Wino Pro as status rows. Android sells
-/// nothing (IPlatformCapabilities.Purchases is false), so the rows show Unlocked, the seat or Pro that includes them,
-/// or Not owned, and the footer says where Plus and Pro are sold.
+/// nothing (IPlatformCapabilities.Purchases is false), so the rows show Unlocked, Pro that includes Plus, or Not
+/// owned, and the footer says where Plus and Pro are sold.
 /// </summary>
 public sealed partial class WinoAccountManagementPageFragment
 {
@@ -25,22 +25,18 @@ public sealed partial class WinoAccountManagementPageFragment
 
         void Update()
         {
-            // Plus owned through Pro or a seat reads as included; a personal Plus or Pro purchase reads Unlocked.
+            // Plus owned through Pro reads as included; a Plus or Pro purchase reads Unlocked.
             plusValue.Text = !vm.ShowPlusOwned ? Translator.WinoPlan_NotOwned
-                : vm.IsPlanFromOrganization || vm.CurrentPlan == WinoPlan.Pro ? vm.PlusSubtitleText
+                : vm.CurrentPlan == WinoPlan.Pro ? vm.PlusSubtitleText
                 : Translator.WinoAccount_Management_Unlocked;
-            proValue.Text = !vm.ShowProOwned ? Translator.WinoPlan_NotOwned
-                : vm.IsPlanFromOrganization ? vm.ProSubtitleText
-                : Translator.WinoAccount_Management_Unlocked;
-            group.Footer = vm.IsPlanFromOrganization || vm.CurrentPlan == WinoPlan.Pro ? null : Translator.WinoPlan_SoldOnWebsiteAndDesktop;
+            proValue.Text = vm.ShowProOwned ? Translator.WinoAccount_Management_Unlocked : Translator.WinoPlan_NotOwned;
+            group.Footer = vm.CurrentPlan == WinoPlan.Pro ? null : Translator.WinoPlan_SoldOnWebsiteAndDesktop;
         }
 
         Bind.Bind(vm, nameof(vm.ShowPlusOwned), s => s.ShowPlusOwned, _ => Update());
         Bind.Bind(vm, nameof(vm.ShowProOwned), s => s.ShowProOwned, _ => Update());
         Bind.Bind(vm, nameof(vm.CurrentPlan), s => s.CurrentPlan, _ => Update());
-        Bind.Bind(vm, nameof(vm.IsPlanFromOrganization), s => s.IsPlanFromOrganization, _ => Update());
         Bind.Bind(vm, nameof(vm.PlusSubtitleText), s => s.PlusSubtitleText, _ => Update());
-        Bind.Bind(vm, nameof(vm.ProSubtitleText), s => s.ProSubtitleText, _ => Update());
         Update();
     }
 

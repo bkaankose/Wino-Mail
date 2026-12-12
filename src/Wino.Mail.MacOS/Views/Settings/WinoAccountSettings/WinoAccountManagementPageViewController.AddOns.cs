@@ -46,10 +46,10 @@ public sealed partial class WinoAccountManagementPageViewController
         // Outside the App Store, Stripe Checkout states the price in the customer's own currency; the app does not repeat it.
         var get = Bind.Button(Translator.WinoAccount_Management_AiPackGetButton, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, primary: true);
         get.SetValueForKey(new NSString("WinoAccountAddOnPurchaseButton"), new NSString("accessibilityIdentifier"));
-        Bind.Visible(get, vm, nameof(vm.ShowAiPackPurchase), s => s.ShowAiPackPurchase);
+        Bind.Visible(get, vm, nameof(vm.IsAiPackNotActive), s => s.IsAiPackNotActive);
         var renew = Bind.Button(Translator.WinoAccount_Management_Renew, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, primary: true);
         renew.SetValueForKey(new NSString("WinoAccountAddOnRenewButton"), new NSString("accessibilityIdentifier"));
-        Bind.Visible(renew, vm, nameof(vm.ShowAiPackRenew), s => s.ShowAiPackRenew);
+        Bind.Visible(renew, vm, nameof(vm.IsAiPackEnded), s => s.IsAiPackEnded);
         var controls = WinoLayout.HStack(8, BusySpinner(addOn, nameof(addOn.IsLoading), a => a.IsLoading), active, ended, included, get, renew);
 
         var error = Bind.Label(addOn, nameof(addOn.ErrorText), a => a.ErrorText, WinoStyle.Caption, WinoStyle.Caution, 0);
@@ -76,7 +76,7 @@ public sealed partial class WinoAccountManagementPageViewController
         return card;
     }
 
-    /// <summary>The plan line above the cards: "Free · 2 of 3 mail accounts", "Wino Plus", "Wino Pro" or the seat that includes it.</summary>
+    /// <summary>The plan line above the cards: "Free · 2 of 3 mail accounts", "Wino Plus", or "Wino Pro".</summary>
     private NSView PlanLine()
     {
         var vm = ViewModel;
@@ -125,7 +125,7 @@ public sealed partial class WinoAccountManagementPageViewController
         return card;
     }
 
-    /// <summary>Wino Pro: Get Pro, or Upgrade to Pro for Plus owners, or Unlocked. A seat holder sees it included and buys nothing.</summary>
+    /// <summary>Wino Pro: Get Pro, or Upgrade to Pro for Plus owners, or Unlocked.</summary>
     private NSView ProCard()
     {
         var vm = ViewModel;
@@ -176,6 +176,6 @@ public sealed partial class WinoAccountManagementPageViewController
             : Card(Translator.WinoAccount_StoreRedeem_Title, null, WinoIconGlyph.MicrosoftStore, content);
         card.AccessibilityIdentifier = "WinoAccountRedeemStorePurchaseCard";
         Bind.Bind(vm, nameof(vm.StoreRedeemDescriptionText), s => s.StoreRedeemDescriptionText, text => card.Description = text);
-        return Bind.Visible(card, vm, nameof(vm.ShowsStoreRedeemOffer), s => s.ShowsStoreRedeemOffer);
+        return Bind.Visible(card, vm, nameof(vm.ShowStoreRedeemCard), s => s.ShowStoreRedeemCard);
     }
 }

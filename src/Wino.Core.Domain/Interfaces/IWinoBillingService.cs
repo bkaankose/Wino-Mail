@@ -27,11 +27,11 @@ public interface IWinoBillingService
     /// </summary>
     Task<WinoCheckoutStartResult> StartCheckoutAsync(WinoAddOnProductType productType, CancellationToken cancellationToken = default);
 
-    /// <summary>The plan from the Wino Account, an organization seat and the store purchases on this device.</summary>
+    /// <summary>The plan from the Wino Account and the store purchases on this device.</summary>
     Task<WinoPlanSnapshot> GetPlanAsync(CancellationToken cancellationToken = default);
 
     Task<bool> HasUnlimitedAccountsAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>The user has Pro: through the Wino Account, a Team or Business seat, or a store purchase on this device.</summary>
+    /// <summary>The user has Pro: through the Wino Account or a store purchase on this device.</summary>
     Task<bool> HasProAsync(CancellationToken cancellationToken = default);
 }

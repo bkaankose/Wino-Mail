@@ -22,8 +22,7 @@ public sealed class WinoBillingService(
     IPlatformCapabilities capabilities,
     IWinoPendingCheckoutStore? pendingCheckouts = null,
     IWinoAccountSessionService? sessions = null,
-    IWinoAppStorePurchaseService? appStorePurchases = null,
-    IOrganizationPolicyProvider? organizationPolicy = null) : IWinoBillingService
+    IWinoAppStorePurchaseService? appStorePurchases = null) : IWinoBillingService
 {
     public Task<ApiEnvelope<CheckoutSessionResultDto>> CreateCheckoutSessionAsync(
         WinoAddOnProductType productType,
@@ -89,33 +88,14 @@ public sealed class WinoBillingService(
         await databaseService.InitializeAsync().ConfigureAwait(false);
         var account = await databaseService.Connection.Table<WinoAccount>().FirstOrDefaultAsync().ConfigureAwait(false);
 
-        // A seat counts only for the Wino Account it was reported for; the API also folds it into the profile, but the
-        // organization state arrives sooner.
-        var organization = organizationPolicy?.Current;
-        var seat = account is not null && organization is { IsMember: true, IsActive: true } && organization.WinoAccountId == account.Id
-            ? organization
-            : null;
-
         var storeProducts = await GetStoreProductsAsync(cancellationToken).ConfigureAwait(false);
-        var storeUnlimited = storeProducts.Any(product => WinoPlanRules.GrantsUnlimitedAccounts(product.ProductType));
-        var storePro = storeProducts.Any(WinoPlanRules.GrantsPro);
-
-        var personalUnlimited = account?.IsUnlimitedAccountsEnabled == true || storeUnlimited;
-        var personalPro = account?.IsProEnabled == true || storePro;
-        var seatUnlimited = seat?.HasUnlimitedAccounts == true;
-        var seatPro = seat?.HasPro == true;
-
-        // The profile folds a seat into the account's own flags, so only a store purchase on this device shows that
-        // the user owns something personally while a seat also grants it.
-        var proFromSeat = seatPro && !storePro;
-        var unlimitedFromSeat = (seatUnlimited || seatPro) && !storeUnlimited && !storePro;
+        var hasPro = account?.IsProEnabled == true || storeProducts.Any(WinoPlanRules.GrantsPro);
+        var hasUnlimited = hasPro || account?.IsUnlimitedAccountsEnabled == true ||
+            storeProducts.Any(product => WinoPlanRules.GrantsUnlimitedAccounts(product.ProductType));
 
         return new WinoPlanSnapshot(
-            HasUnlimitedAccounts: personalUnlimited || personalPro || seatUnlimited || seatPro,
-            HasPro: personalPro || seatPro,
-            IsProFromOrganization: proFromSeat,
-            IsUnlimitedAccountsFromOrganization: unlimitedFromSeat,
-            OrganizationPlanName: seat is not null && (seatPro || seatUnlimited) ? seat.PlanDisplayName : string.Empty,
+            HasUnlimitedAccounts: hasUnlimited,
+            HasPro: hasPro,
             StoreProducts: storeProducts);
     }
 

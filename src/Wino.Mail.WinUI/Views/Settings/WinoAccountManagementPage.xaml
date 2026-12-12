@@ -138,8 +138,7 @@
                         VerticalAlignment="Center"
                         AutomationProperties.AutomationId="WinoAccountManagementRefreshPurchasesButton"
                         Command="{x:Bind RefreshPurchasesCommand}"
-                        Content="{x:Bind domain:Translator.WinoAccount_Management_RefreshPurchases, Mode=OneTime}"
-                        Visibility="{x:Bind ShowsPurchaseOffers, Mode=OneWay}" />
+                        Content="{x:Bind domain:Translator.WinoAccount_Management_RefreshPurchases, Mode=OneTime}" />
                 </Grid>
 
                 <!--  Plan and add-ons: the plan line, then Plus, Pro (or the upgrade for Plus owners) and Wino Intelligence.  -->
@@ -203,7 +202,7 @@
                     </StackPanel>
                 </controls:SettingsCard>
 
-                <!--  Pro, or the upgrade for Plus owners; a seat holder sees it included and no purchase.  -->
+                <!--  Pro, or the upgrade for Plus owners.  -->
                 <controls:SettingsCard
                     AutomationProperties.AutomationId="WinoAccountProCard"
                     Description="{x:Bind ProSubtitleText, Mode=OneWay}"
@@ -272,12 +271,6 @@
                     <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.WinoIntelligence_Updating, Mode=OneTime}" />
                 </StackPanel>
                 <InfoBar
-                    AutomationProperties.AutomationId="WinoAccountOrganizationAiInfoBar"
-                    IsClosable="False"
-                    IsOpen="{x:Bind ViewModel.IsAiDisabledByOrganization, Mode=OneWay}"
-                    Message="{x:Bind ViewModel.OrganizationAiNoticeText, Mode=OneWay}"
-                    Severity="Informational" />
-                <InfoBar
                     AutomationProperties.AutomationId="WinoAccountPurchaseStatus"
                     IsClosable="False"
                     IsOpen="{x:Bind ViewModel.HasPurchaseStatus, Mode=OneWay}"
@@ -287,8 +280,7 @@
                         <Button
                             AutomationProperties.AutomationId="WinoAccountPurchaseStatusRefreshButton"
                             Command="{x:Bind ViewModel.RefreshPurchasesCommand}"
-                            Content="{x:Bind domain:Translator.WinoAccount_Management_RefreshPurchases, Mode=OneTime}"
-                            Visibility="{x:Bind ViewModel.ShowsPurchaseOffers, Mode=OneWay}" />
+                            Content="{x:Bind domain:Translator.WinoAccount_Management_RefreshPurchases, Mode=OneTime}" />
                     </InfoBar.ActionButton>
                 </InfoBar>
                 <InfoBar
@@ -1034,13 +1026,7 @@
                                 <Button
                                     AutomationProperties.AutomationId="WinoAccountChangePasswordButton"
                                     Command="{x:Bind ViewModel.ChangePasswordCommand}"
-                                    Content="{x:Bind domain:Translator.WinoAccount_ChangePassword_Title, Mode=OneTime}"
-                                    Visibility="{x:Bind ViewModel.ShowsChangePassword, Mode=OneWay}" />
-                                <Button
-                                    AutomationProperties.AutomationId="WinoAccountSwitchToWorkEmailButton"
-                                    Command="{x:Bind ViewModel.SignInWithWorkEmailCommand}"
-                                    Content="{x:Bind domain:Translator.WinoAccount_SignInWithWorkEmail, Mode=OneTime}"
-                                    Visibility="{x:Bind ViewModel.ShowsWorkEmailSwitch, Mode=OneWay}" />
+                                    Content="{x:Bind domain:Translator.WinoAccount_ChangePassword_Title, Mode=OneTime}" />
                                 <Button
                                     AutomationProperties.AutomationId="WinoAccountSignOutButton"
                                     Command="{x:Bind ViewModel.SignOutCommand}"
@@ -1110,14 +1096,14 @@
                                     CommandParameter="{x:Bind ViewModel.AiPackAddOn}"
                                     Content="{x:Bind domain:Translator.WinoAccount_Management_AiPackGetButton, Mode=OneTime}"
                                     Style="{StaticResource AccentButtonStyle}"
-                                    Visibility="{x:Bind ViewModel.ShowAiPackPurchase, Mode=OneWay}" />
+                                    Visibility="{x:Bind ViewModel.IsAiPackNotActive, Mode=OneWay}" />
                                 <Button
                                     AutomationProperties.AutomationId="WinoAccountAddOnRenewButton"
                                     Command="{x:Bind ViewModel.PurchaseAddOnCommand}"
                                     CommandParameter="{x:Bind ViewModel.AiPackAddOn}"
                                     Content="{x:Bind domain:Translator.WinoAccount_Management_Renew, Mode=OneTime}"
                                     Style="{StaticResource AccentButtonStyle}"
-                                    Visibility="{x:Bind ViewModel.ShowAiPackRenew, Mode=OneWay}" />
+                                    Visibility="{x:Bind ViewModel.IsAiPackEnded, Mode=OneWay}" />
                             </StackPanel>
                             <TextBlock
                                 HorizontalAlignment="Right"
@@ -1130,27 +1116,13 @@
                         </StackPanel>
                     </controls:SettingsCard>
 
-                    <controls:SettingsCard
-                        x:Name="UnusedPersonalPackCard"
-                        x:Load="{x:Bind ViewModel.HasUnusedPersonalPack, Mode=OneWay}"
-                        AutomationProperties.AutomationId="WinoAccountUnusedPersonalPackCard"
-                        Description="{x:Bind ViewModel.UnusedPersonalPackHint, Mode=OneWay}"
-                        Header="{x:Bind ViewModel.UnusedPersonalPackText, Mode=OneWay}">
-                        <Button
-                            x:Name="ManagePersonalSubscriptionButton"
-                            x:Load="{x:Bind ViewModel.CanManagePersonalSubscription, Mode=OneWay}"
-                            AutomationProperties.AutomationId="WinoAccountManagePersonalSubscriptionButton"
-                            Command="{x:Bind ViewModel.ManagePersonalSubscriptionCommand}"
-                            Content="{x:Bind domain:Translator.WinoIntelligence_ManageSubscription, Mode=OneTime}" />
-                    </controls:SettingsCard>
-
                     <!--  Redeeming a Microsoft Store purchase is the user's choice; the card appears only while a redeem is possible.  -->
                     <controls:SettingsCard
                         x:Name="StoreRedeemCard"
                         AutomationProperties.AutomationId="WinoAccountRedeemStorePurchaseCard"
                         Description="{x:Bind ViewModel.StoreRedeemDescriptionText, Mode=OneWay}"
                         Header="{x:Bind domain:Translator.WinoAccount_StoreRedeem_Title, Mode=OneTime}"
-                        Visibility="{x:Bind ViewModel.ShowsStoreRedeemOffer, Mode=OneWay}">
+                        Visibility="{x:Bind ViewModel.ShowStoreRedeemCard, Mode=OneWay}">
                         <controls:SettingsCard.HeaderIcon>
                             <coreControls:WinoFontIcon Icon="MicrosoftStore" />
                         </controls:SettingsCard.HeaderIcon>

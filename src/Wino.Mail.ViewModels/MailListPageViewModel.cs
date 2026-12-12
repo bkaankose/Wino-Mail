@@ -433,14 +433,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  ISenderBlockService senderBlocks = null,
                                  IScheduledSendService scheduledSends = null,
                                  IMailFollowUpService followUps = null,
-                                 IOrganizationPolicyProvider organizationPolicy = null,
                                  IAdvancedSearchService advancedSearch = null,
                                  ILocalAiAvailability localAiAvailability = null) : base(messenger)
     {
         _localAiAvailability = localAiAvailability;
-        _organizationPolicy = organizationPolicy;
-        if (_organizationPolicy != null)
-            RebuildSenderWarnings(_organizationPolicy.Current);
         _virtualFolderService = virtualFolderService;
         _advancedSearch = advancedSearch;
         _followUps = followUps;
@@ -514,7 +510,6 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         ApplyFollowUpState(item);
         item.IsIgnoredThread = _ignoredThreads?.IsIgnored(mailCopy) == true;
         ApplyViewedFolderScope(item);
-        ApplySenderWarning(item);
         return item;
     }
 
@@ -4226,7 +4221,6 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Register<MailSnoozeChanged>(this);
         Messenger.Register<ScheduledSendChanged>(this);
         Messenger.Register<MailFollowUpChanged>(this);
-        Messenger.Register<OrganizationStateChangedMessage>(this);
         Messenger.Register<IgnoredThreadChanged>(this);
     }
 
@@ -4254,7 +4248,6 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         Messenger.Unregister<MailSnoozeChanged>(this);
         Messenger.Unregister<ScheduledSendChanged>(this);
         Messenger.Unregister<MailFollowUpChanged>(this);
-        Messenger.Unregister<OrganizationStateChangedMessage>(this);
         Messenger.Unregister<IgnoredThreadChanged>(this);
     }
 

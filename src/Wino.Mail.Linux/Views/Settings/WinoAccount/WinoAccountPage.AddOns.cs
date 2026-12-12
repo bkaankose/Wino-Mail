@@ -37,12 +37,10 @@ internal sealed partial class WinoAccountPage
         var purchasable = vm.IsPurchaseAvailable;
         var get = Settings.Button(Translator.WinoAccount_Management_AiPackGetButton, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, suggested: true);
         WinoA11y.Rename(get, Translator.WinoAccount_Management_AiPackGetButton);
-        Settings.Visible(get, vm, nameof(vm.IsAiPackNotActive), s => s.ShowAiPackPurchase && purchasable);
-        Settings.Visible(get, vm, nameof(vm.ShowAiPackPurchase), s => s.ShowAiPackPurchase && purchasable);
+        Settings.Visible(get, vm, nameof(vm.IsAiPackNotActive), s => s.IsAiPackNotActive && purchasable);
         var renew = Settings.Button(Translator.WinoAccount_Management_Renew, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, suggested: true);
         WinoA11y.Rename(renew, Translator.WinoAccount_Management_Renew);
-        Settings.Visible(renew, vm, nameof(vm.IsAiPackEnded), s => s.ShowAiPackRenew && purchasable);
-        Settings.Visible(renew, vm, nameof(vm.ShowAiPackRenew), s => s.ShowAiPackRenew && purchasable);
+        Settings.Visible(renew, vm, nameof(vm.IsAiPackEnded), s => s.IsAiPackEnded && purchasable);
         var checkout = CheckoutSpinner(addOn);
         foreach (var widget in (Gtk.Widget[])[loading, checkout, active, ended, included, get, renew])
         {
@@ -50,20 +48,6 @@ internal sealed partial class WinoAccountPage
             WinoSettingsRows.Suffix(row, widget);
         }
         return row;
-    }
-
-    /// <summary>An organization provides Wino Intelligence while the member still pays for a personal AI Pack.</summary>
-    private Adw.ActionRow UnusedPersonalPackRow()
-    {
-        var vm = ViewModel;
-        var row = WinoSettingsRows.Action(string.Empty, null, WinoIconGlyph.Info);
-        Settings.Bind(vm, nameof(vm.UnusedPersonalPackText), static s => s.UnusedPersonalPackText, text => row.SetTitle(text ?? string.Empty));
-        Settings.Subtitle(row, vm, nameof(vm.UnusedPersonalPackHint), static s => s.UnusedPersonalPackHint);
-        var manage = Settings.Button(Translator.WinoIntelligence_ManageSubscription, vm.ManagePersonalSubscriptionCommand);
-        WinoA11y.Rename(manage, Translator.WinoIntelligence_ManageSubscription);
-        Settings.Visible(manage, vm, nameof(vm.CanManagePersonalSubscription), static s => s.CanManagePersonalSubscription);
-        WinoSettingsRows.Suffix(row, manage);
-        return Settings.Visible(row, vm, nameof(vm.HasUnusedPersonalPack), static s => s.HasUnusedPersonalPack);
     }
 
     private Adw.ActionRow PlusRow()
@@ -106,7 +90,7 @@ internal sealed partial class WinoAccountPage
         return row;
     }
 
-    /// <summary>Pro, or the upgrade for Plus owners; a seat holder sees it included and nothing to buy.</summary>
+    /// <summary>Pro, or the upgrade for Plus owners.</summary>
     private Adw.ActionRow ProRow()
     {
         var vm = ViewModel;
@@ -146,7 +130,6 @@ internal sealed partial class WinoAccountPage
         redeem.SetValign(Gtk.Align.Center);
         WinoSettingsRows.Suffix(row, busy);
         WinoSettingsRows.Suffix(row, redeem);
-        Settings.Visible(row, vm, nameof(vm.ShowStoreRedeemCard), static s => s.ShowsStoreRedeemOffer);
-        return Settings.Visible(row, vm, nameof(vm.ShowsStoreRedeemOffer), static s => s.ShowsStoreRedeemOffer);
+        return Settings.Visible(row, vm, nameof(vm.ShowStoreRedeemCard), static s => s.ShowStoreRedeemCard);
     }
 }
