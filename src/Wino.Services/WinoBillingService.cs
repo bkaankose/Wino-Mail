@@ -85,6 +85,8 @@ public sealed class WinoBillingService(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        // The local AI entitlement is first checked by a startup initializer, which runs before the runtime opens the database.
+        await databaseService.InitializeAsync().ConfigureAwait(false);
         var account = await databaseService.Connection.Table<WinoAccount>().FirstOrDefaultAsync().ConfigureAwait(false);
 
         // A seat counts only for the Wino Account it was reported for; the API also folds it into the profile, but the
