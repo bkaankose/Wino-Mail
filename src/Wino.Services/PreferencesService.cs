@@ -612,6 +612,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(ComposerMentionFormat), value);
     }
 
+    public string AttachmentSaveFolderPath
+    {
+        get => _configurationService.Get(nameof(AttachmentSaveFolderPath), string.Empty);
+        set => SetPropertyAndSave(nameof(AttachmentSaveFolderPath), value?.Trim() ?? string.Empty);
+    }
+
     public string ComposerSpellCheckLanguageCode
     {
         get

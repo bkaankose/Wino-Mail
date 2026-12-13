@@ -54,6 +54,13 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
                     nameof(vm.CurrentSpellCheckLanguage), s => s.CurrentSpellCheckLanguage, (s, v) => s.CurrentSpellCheckLanguage = v, width: 180)),
             p, nameof(p.IsComposerSpellCheckEnabled), s => s.IsComposerSpellCheckEnabled);
 
+        var attachmentFolder = Bind.Enabled(
+            Card(Translator.SettingsAttachmentSave_Folder_Title, null, WinoIconGlyph.None,
+                WinoLayout.HStack(WinoStyle.Space2,
+                    Bind.Label(vm, nameof(vm.AttachmentSaveFolderText), s => s.AttachmentSaveFolderText, WinoStyle.Description, WinoStyle.SecondaryText),
+                    Bind.Button(Translator.Buttons_Browse, vm.BrowseAttachmentSaveFolderCommand))),
+            vm, nameof(vm.IsAttachmentSaveFolderMode), s => s.IsAttachmentSaveFolderMode);
+
         var mentionsSwitch = Bind.Switch(p, nameof(p.IsComposerMentionSuggestionEnabled), s => s.IsComposerMentionSuggestionEnabled, (s, v) => s.IsComposerMentionSuggestionEnabled = v, Translator.SettingsComposerMentions_Title);
         var mentionRecipient = Bind.Enabled(
             Card(Translator.SettingsComposerMentions_AddTo, Translator.SettingsComposerMentions_AddTo_Description, WinoIconGlyph.None,
@@ -92,7 +99,11 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
             Expander(Translator.SettingsRendering_Folding_Title, Translator.SettingsRendering_Folding_Description, WinoIconGlyph.TextQuote, foldingSwitch,
                 conversationFolding),
             Card(Translator.SettingsRendering_Linkify_Title, Translator.SettingsRendering_Linkify_Description, WinoIconGlyph.Link,
-                Bind.Switch(p, nameof(p.RenderPlaintextLinks), s => s.RenderPlaintextLinks, (s, v) => s.RenderPlaintextLinks = v, Translator.SettingsRendering_Linkify_Title)));
+                Bind.Switch(p, nameof(p.RenderPlaintextLinks), s => s.RenderPlaintextLinks, (s, v) => s.RenderPlaintextLinks = v, Translator.SettingsRendering_Linkify_Title)),
+            Expander(Translator.SettingsAttachmentSave_Title, Translator.SettingsAttachmentSave_Description, WinoIconGlyph.Save,
+                Bind.PopUp(vm, vm.AttachmentSaveModeOptions, nameof(vm.SelectedAttachmentSaveModeIndex),
+                    s => s.SelectedAttachmentSaveModeIndex, (s, v) => s.SelectedAttachmentSaveModeIndex = v, width: 180),
+                attachmentFolder));
 
         AddGroup(Translator.SettingsRendering_SmartContentHeader,
             Expander(Translator.SettingsRendering_ActionCards_Title, Translator.SettingsRendering_ActionCards_Description, WinoIconGlyph.Ticket, actionCardsSwitch,

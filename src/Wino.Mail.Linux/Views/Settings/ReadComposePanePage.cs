@@ -57,7 +57,15 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
                 Settings.Switch(p, Translator.SettingsRendering_ConversationFolding_Title, Translator.SettingsRendering_ConversationFolding_Description, WinoIconGlyph.None,
                     nameof(p.IsConversationFoldingEnabled), static s => s.IsConversationFoldingEnabled, static (s, v) => s.IsConversationFoldingEnabled = v)),
             Settings.Switch(p, Translator.SettingsRendering_Linkify_Title, Translator.SettingsRendering_Linkify_Description, WinoIconGlyph.Link,
-                nameof(p.RenderPlaintextLinks), static s => s.RenderPlaintextLinks, static (s, v) => s.RenderPlaintextLinks = v));
+                nameof(p.RenderPlaintextLinks), static s => s.RenderPlaintextLinks, static (s, v) => s.RenderPlaintextLinks = v),
+            WinoSettingsRows.Expander(Translator.SettingsAttachmentSave_Title, Translator.SettingsAttachmentSave_Description, WinoIconGlyph.Attachment, false,
+                Settings.Choice(vm, Translator.SettingsAttachmentSave_Title, null, WinoIconGlyph.None, [.. vm.AttachmentSaveModeOptions],
+                    nameof(vm.SelectedAttachmentSaveModeIndex), static s => s.SelectedAttachmentSaveModeIndex, static (s, v) => s.SelectedAttachmentSaveModeIndex = v),
+                Settings.Enabled(
+                    Settings.Subtitle(
+                        Settings.Command(Translator.SettingsAttachmentSave_Folder_Title, null, WinoIconGlyph.Folder, vm.BrowseAttachmentSaveFolderCommand),
+                        vm, nameof(vm.AttachmentSaveFolderText), static s => s.AttachmentSaveFolderText),
+                    vm, nameof(vm.IsAttachmentSaveFolderMode), static s => s.IsAttachmentSaveFolderMode)));
 
         AddGroup(Translator.SettingsRendering_SmartContentHeader,
             SwitchExpander(Translator.SettingsRendering_ActionCards_Title, Translator.SettingsRendering_ActionCards_Description, WinoIconGlyph.Ticket,

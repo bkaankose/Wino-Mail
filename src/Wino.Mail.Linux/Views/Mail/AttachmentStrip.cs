@@ -64,7 +64,11 @@ internal sealed class AttachmentStrip : IDisposable
 
     public event Action<MailAttachmentViewModel>? OpenRequested;
     public event Action<MailAttachmentViewModel>? SaveRequested;
+    public event Action<MailAttachmentViewModel>? SaveAsRequested;
     public event Action? SaveAllRequested;
+
+    /// <summary>True when Save uses the folder chosen in Settings, so the menu also offers Save as.</summary>
+    public Func<bool>? CanSaveAs { get; set; }
 
     public void SetAttachments(MailAttachmentViewModel[] attachments)
     {
@@ -92,7 +96,9 @@ internal sealed class AttachmentStrip : IDisposable
         Clear();
         OpenRequested = null;
         SaveRequested = null;
+        SaveAsRequested = null;
         SaveAllRequested = null;
+        CanSaveAs = null;
     }
 
     internal MailAttachmentViewModel? DebugAttachment(int index) => index >= 0 && index < _attachments.Length ? _attachments[index] : null;
@@ -147,9 +153,15 @@ internal sealed class AttachmentStrip : IDisposable
         var tile = new Tile { Attachment = attachment, Button = button, IconSlot = iconSlot, Details = details };
         Refresh(tile);
         tile.Subscriptions.Add(GtkSignals.OnClicked(button, () => OpenRequested?.Invoke(attachment)));
-        tile.Subscriptions.Add(ContextMenu.Attach(button, builder => builder
-            .Item(Translator.Buttons_Open, () => OpenRequested?.Invoke(attachment), icon: WinoIconGlyph.Open)
-            .Item(Translator.Buttons_Save, () => SaveRequested?.Invoke(attachment), icon: WinoIconGlyph.Save)));
+        tile.Subscriptions.Add(ContextMenu.Attach(button, builder =>
+        {
+            builder
+                .Item(Translator.Buttons_Open, () => OpenRequested?.Invoke(attachment), icon: WinoIconGlyph.Open)
+                .Item(Translator.Buttons_Save, () => SaveRequested?.Invoke(attachment), icon: WinoIconGlyph.Save);
+
+            if (CanSaveAs?.Invoke() == true)
+                builder.Item(Translator.Attachment_SaveAs, () => SaveAsRequested?.Invoke(attachment), icon: WinoIconGlyph.Save);
+        }));
         tile.Changed = (_, args) =>
         {
             if (args.PropertyName is not (nameof(MailAttachmentViewModel.IsBusy) or nameof(MailAttachmentViewModel.DetailsText) or null)) return;

@@ -433,7 +433,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Reading pane and reader
 - **What:** Shows the open message. It includes:
   - Sender and recipients ("You" for mail sent to any of your aliases). Clicking a name opens the person hub (see "Person hub").
-  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not.
+  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder".
   - "Unsubscribe".
   - A Junk banner ("This message is in Junk.").
   - Light or dark message view ("Dark" / "Light").
@@ -529,6 +529,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Default font", "Font Family" and "Font Size".
   - "Dark mode for messages", with "How messages are darkened": "Adapt colors (recommended)" or "Invert everything".
   - "Hide earlier messages in replies" and "Fold each earlier message separately".
+  - "Save attachments to" (Windows, macOS and Linux, under Reading): "Ask every time" or "This folder" with "Browse". The folder is kept on this device only: it is not synced or backed up. A folder that is gone (a removed drive) asks again.
   - Under "Writing": "Font for new messages", "Reply style", "Composer spellchecker", "Auto-correct", "Spellchecking language", "Suggest contacts when I type @" with "Add contact to", and "Keep formatting when pasting".
   - "Check before sending".
 - **Where:**

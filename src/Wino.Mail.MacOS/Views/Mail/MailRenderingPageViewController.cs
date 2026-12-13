@@ -565,6 +565,8 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         tile.Menu = new NSMenu();
         tile.Menu.AddItem(new NSMenuItem(Translator.Buttons_Open, (_, _) => Observe(ViewModel.OpenAttachmentCommand.ExecuteAsync(attachment))) { Image = OpenIcon });
         tile.Menu.AddItem(new NSMenuItem(Translator.Buttons_Save, (_, _) => Observe(ViewModel.SaveAttachmentCommand.ExecuteAsync(attachment))) { Image = SaveIcon });
+        if (ViewModel.CanSaveAttachmentAs)
+            tile.Menu.AddItem(new NSMenuItem(Translator.Attachment_SaveAs, (_, _) => Observe(ViewModel.SaveAttachmentAsCommand.ExecuteAsync(attachment))));
         return tile;
     }
 

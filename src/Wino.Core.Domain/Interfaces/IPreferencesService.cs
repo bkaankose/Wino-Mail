@@ -618,6 +618,12 @@ public interface IPreferencesService : INotifyPropertyChanged
     ComposerMentionFormat ComposerMentionFormat { get; set; }
 
     /// <summary>
+    /// Setting: The folder Save puts received attachments in. Empty asks for a folder every time. A path of this device,
+    /// so it is not synced or backed up.
+    /// </summary>
+    string AttachmentSaveFolderPath { get; set; }
+
+    /// <summary>
     /// Setting: BCP-47 language code used by the composer spellchecker.
     /// </summary>
     string ComposerSpellCheckLanguageCode { get; set; }

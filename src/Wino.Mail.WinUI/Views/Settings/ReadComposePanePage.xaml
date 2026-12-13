@@ -137,6 +137,36 @@
                 IsOn="{x:Bind ViewModel.PreferencesService.RenderPlaintextLinks, Mode=TwoWay}" />
         </controls:SettingsCard>
 
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="RenderingAttachmentSaveExpander"
+            Description="{x:Bind domain:Translator.SettingsAttachmentSave_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.SettingsAttachmentSave_Title, Mode=OneTime}">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Attachment" />
+            </controls:SettingsExpander.HeaderIcon>
+            <ComboBox
+                MinWidth="200"
+                AutomationProperties.AutomationId="RenderingAttachmentSaveModeComboBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.SettingsAttachmentSave_Title, Mode=OneTime}"
+                ItemsSource="{x:Bind ViewModel.AttachmentSaveModeOptions}"
+                SelectedIndex="{x:Bind ViewModel.SelectedAttachmentSaveModeIndex, Mode=TwoWay}" />
+            <controls:SettingsExpander.Items>
+                <controls:SettingsCard
+                    AutomationProperties.AutomationId="RenderingAttachmentSaveFolderCard"
+                    Description="{x:Bind ViewModel.AttachmentSaveFolderText, Mode=OneWay}"
+                    Header="{x:Bind domain:Translator.SettingsAttachmentSave_Folder_Title, Mode=OneTime}"
+                    IsEnabled="{x:Bind ViewModel.IsAttachmentSaveFolderMode, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <coreControls:WinoFontIcon Icon="Folder" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <Button
+                        AutomationProperties.AutomationId="RenderingAttachmentSaveBrowseButton"
+                        Command="{x:Bind ViewModel.BrowseAttachmentSaveFolderCommand}"
+                        Content="{x:Bind domain:Translator.Buttons_Browse, Mode=OneTime}" />
+                </controls:SettingsCard>
+            </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+
         <!--  Smart content  -->
         <TextBlock
             Margin="0,16,0,4"

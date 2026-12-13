@@ -43,6 +43,28 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
     [ObservableProperty]
     public partial AppLanguageModel? CurrentSpellCheckLanguage { get; set; }
 
+    private readonly IMailDialogService _dialogService;
+
+    public List<string> AttachmentSaveModeOptions { get; } =
+    [
+        Translator.SettingsAttachmentSave_AskEveryTime,
+        Translator.SettingsAttachmentSave_ToFolder
+    ];
+
+    /// <summary>0 asks for a folder on every save, 1 saves to <see cref="AttachmentSaveFolderPath"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAttachmentSaveFolderMode))]
+    public partial int SelectedAttachmentSaveModeIndex { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AttachmentSaveFolderText))]
+    public partial string AttachmentSaveFolderPath { get; set; } = string.Empty;
+
+    public string AttachmentSaveFolderText
+        => string.IsNullOrWhiteSpace(AttachmentSaveFolderPath) ? Translator.SettingsAttachmentSave_NoFolder : AttachmentSaveFolderPath;
+
+    public bool IsAttachmentSaveFolderMode => SelectedAttachmentSaveModeIndex == 1;
+
     private static readonly MailContentTheme[] ReaderContentThemes =
         [MailContentTheme.FollowApplication, MailContentTheme.Light, MailContentTheme.Dark];
     private static readonly MailDarkModeMethod[] ReaderDarkModeMethods =
@@ -105,6 +127,9 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
                                     IEnumerable<IMailFontSource> fontSources) : base(messenger)
     {
         PreferencesService = preferencesService;
+        _dialogService = dialogService;
+        AttachmentSaveFolderPath = preferencesService.AttachmentSaveFolderPath;
+        SelectedAttachmentSaveModeIndex = string.IsNullOrWhiteSpace(AttachmentSaveFolderPath) ? 0 : 1;
 
         var rendererFonts = fontSources.FirstOrDefault()?.GetFontFamilies() ?? [];
         AvailableFonts = rendererFonts.Count > 0 ? [.. rendererFonts] : FontService.GetFonts();
@@ -176,6 +201,36 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
 
         if (PreferencesService.ReaderDarkModeMethod != ReaderDarkModeMethods[value])
             PreferencesService.ReaderDarkModeMethod = ReaderDarkModeMethods[value];
+    }
+
+    // Choosing the folder mode without a folder asks for one at once; cancelling goes back to asking every time.
+    partial void OnSelectedAttachmentSaveModeIndexChanged(int value)
+    {
+        if (value == 0)
+        {
+            AttachmentSaveFolderPath = string.Empty;
+            PreferencesService.AttachmentSaveFolderPath = string.Empty;
+        }
+        else if (value == 1 && string.IsNullOrWhiteSpace(AttachmentSaveFolderPath))
+        {
+            _ = BrowseAttachmentSaveFolderAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task BrowseAttachmentSaveFolderAsync()
+    {
+        var folder = await _dialogService.PickFolderAsync();
+
+        if (!string.IsNullOrWhiteSpace(folder))
+        {
+            AttachmentSaveFolderPath = folder;
+            PreferencesService.AttachmentSaveFolderPath = folder;
+        }
+        else if (string.IsNullOrWhiteSpace(AttachmentSaveFolderPath))
+        {
+            SelectedAttachmentSaveModeIndex = 0;
+        }
     }
 
     [RelayCommand]
