@@ -718,6 +718,12 @@
       "material": "format_align_justify",
       "framework7": "text_justify"
     },
+    "TextDirectionLeftToRight": {
+      "material": "format_textdirection_l_to_r"
+    },
+    "TextDirectionRightToLeft": {
+      "material": "format_textdirection_r_to_l"
+    },
     "TextLineSpacing": {
       "material": "format_line_spacing",
       "framework7": "arrow_up_arrow_down"

@@ -58,7 +58,8 @@ public enum EditorCommandKind
     SetSpellCheckLanguage,
     ToggleAutoCorrect,
     Undo,
-    Redo
+    Redo,
+    SetTextDirection
 }
 
 public enum EditorTextAlignment
@@ -67,6 +68,12 @@ public enum EditorTextAlignment
     Center,
     Right,
     Justify
+}
+
+public enum EditorTextDirection
+{
+    LeftToRight,
+    RightToLeft
 }
 
 public sealed record class EditorCommand(EditorCommandKind Kind, object? Value = null)
@@ -80,6 +87,7 @@ public sealed record class EditorCommand(EditorCommandKind Kind, object? Value =
     public static EditorCommand Indent() => new(EditorCommandKind.Indent);
     public static EditorCommand Outdent() => new(EditorCommandKind.Outdent);
     public static EditorCommand SetAlignment(EditorTextAlignment alignment) => new(EditorCommandKind.SetAlignment, alignment);
+    public static EditorCommand SetTextDirection(EditorTextDirection direction) => new(EditorCommandKind.SetTextDirection, direction);
     public static EditorCommand SetFontFamily(string fontFamily) => new(EditorCommandKind.SetFontFamily, fontFamily);
     public static EditorCommand SetFontSize(int fontSize) => new(EditorCommandKind.SetFontSize, fontSize);
     public static EditorCommand SetParagraphStyle(string tagName) => new(EditorCommandKind.SetParagraphStyle, tagName);
@@ -141,6 +149,7 @@ public sealed record class EditorState
     public bool IsBuiltInToolbarVisible { get; init; }
     public bool IsSpellCheckEnabled { get; init; } = true;
     public EditorTextAlignment Alignment { get; init; } = EditorTextAlignment.Left;
+    public EditorTextDirection TextDirection { get; init; } = EditorTextDirection.LeftToRight;
     public string? FontFamily { get; init; }
     public int? FontSize { get; init; }
     public string? ParagraphStyle { get; init; }

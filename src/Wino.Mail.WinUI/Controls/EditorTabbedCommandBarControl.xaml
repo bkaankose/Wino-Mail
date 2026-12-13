@@ -386,6 +386,29 @@
                     </AppBarToggleButton.Icon>
                 </AppBarToggleButton>
 
+                <!--  Direction works like alignment: the checked button is the direction of the caret paragraph.  -->
+                <AppBarToggleButton
+                    x:Name="TextDirectionLeftToRightButton"
+                    AutomationProperties.AutomationId="TextDirectionLeftToRightButton"
+                    Click="TextDirectionButton_Click"
+                    Label="{x:Bind domain:Translator.Composer_TextDirectionLeftToRight, Mode=OneTime}"
+                    ToolTipService.ToolTip="{x:Bind TextDirectionLeftToRightTooltip, Mode=OneTime}">
+                    <AppBarToggleButton.Icon>
+                        <controls:WinoFontIcon Icon="TextDirectionLeftToRight" />
+                    </AppBarToggleButton.Icon>
+                </AppBarToggleButton>
+
+                <AppBarToggleButton
+                    x:Name="TextDirectionRightToLeftButton"
+                    AutomationProperties.AutomationId="TextDirectionRightToLeftButton"
+                    Click="TextDirectionButton_Click"
+                    Label="{x:Bind domain:Translator.Composer_TextDirectionRightToLeft, Mode=OneTime}"
+                    ToolTipService.ToolTip="{x:Bind TextDirectionRightToLeftTooltip, Mode=OneTime}">
+                    <AppBarToggleButton.Icon>
+                        <controls:WinoFontIcon Icon="TextDirectionRightToLeft" />
+                    </AppBarToggleButton.Icon>
+                </AppBarToggleButton>
+
                 <AppBarButton
                     x:Name="LineSpacingButton"
                     AutomationProperties.AutomationId="LineSpacingButton"

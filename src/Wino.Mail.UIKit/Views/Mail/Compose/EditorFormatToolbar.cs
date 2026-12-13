@@ -117,6 +117,9 @@ internal sealed class EditorFormatToolbar : UIInputView
         _formatItems.Add(Command(WinoIconGlyph.TextIndentIncrease, Translator.Composer_Indent, () => Run(EditorCommand.Indent())));
         _alignment = new EditorToolbarButton(WinoIconGlyph.TextAlignLeft, Translator.Composer_AlignLeft, null, BuildAlignmentMenu);
         _formatItems.Add(new EditorToolbarItem(_alignment));
+        _formatItems.Add(Direction("ltr", WinoIconGlyph.TextDirectionLeftToRight, Translator.Composer_TextDirectionLeftToRight, EditorTextDirection.LeftToRight));
+        _formatItems.Add(Direction("rtl", WinoIconGlyph.TextDirectionRightToLeft, Translator.Composer_TextDirectionRightToLeft, EditorTextDirection.RightToLeft));
+        _toggles["ltr"].IsActive = true;
         _formatItems.Add(Menu(WinoIconGlyph.TextLineSpacing, Translator.Composer_LineSpacing, BuildLineSpacingMenu));
 
         // ---- Insert ----
@@ -303,6 +306,7 @@ internal sealed class EditorFormatToolbar : UIInputView
         SetActive("numbers", state.IsOrderedList);
         var alignment = Alignments.FirstOrDefault(item => item.Value == state.Alignment);
         if (alignment.Name is not null) _alignment.SetGlyph(alignment.Glyph, alignment.Name());
+        SetDirectionActive(state.TextDirection);
         _removeLink.Enabled = CanRemoveLink;
         _imageProperties.Enabled = state.IsImageSelected;
         _spellCheck.IsActive = state.IsSpellCheckEnabled;
@@ -347,6 +351,19 @@ internal sealed class EditorFormatToolbar : UIInputView
         var button = new EditorToolbarButton(glyph, label, () => Run(command()));
         _toggles[key] = button;
         return new EditorToolbarItem(button);
+    }
+
+    private EditorToolbarItem Direction(string key, WinoIconGlyph glyph, string label, EditorTextDirection direction)
+    {
+        var button = new EditorToolbarButton(glyph, label, () => { SetDirectionActive(direction); Run(EditorCommand.SetTextDirection(direction)); });
+        _toggles[key] = button;
+        return new EditorToolbarItem(button);
+    }
+
+    private void SetDirectionActive(EditorTextDirection direction)
+    {
+        SetActive("ltr", direction == EditorTextDirection.LeftToRight);
+        SetActive("rtl", direction == EditorTextDirection.RightToLeft);
     }
 
     private static EditorToolbarItem Command(WinoIconGlyph glyph, string label, Action action)

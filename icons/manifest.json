@@ -2523,6 +2523,18 @@
       "codepoint": "E0DD",
       "svg": "Code.svg",
       "source": "fluent:code"
+    },
+    {
+      "name": "TextDirectionLeftToRight",
+      "codepoint": "E0DE",
+      "svg": "TextDirectionLeftToRight.svg",
+      "source": "fluent:text_paragraph_direction_right"
+    },
+    {
+      "name": "TextDirectionRightToLeft",
+      "codepoint": "E0DF",
+      "svg": "TextDirectionRightToLeft.svg",
+      "source": "fluent:text_paragraph_direction_left"
     }
   ]
 }

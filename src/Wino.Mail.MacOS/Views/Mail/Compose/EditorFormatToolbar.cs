@@ -160,7 +160,10 @@ internal sealed class EditorFormatToolbar : NSView
             _formatItems.Add(Alignment("center", WinoIconGlyph.TextAlignCenter, Translator.Composer_AlignCenter, EditorTextAlignment.Center));
             _formatItems.Add(Alignment("right", WinoIconGlyph.TextAlignRight, Translator.Composer_AlignRight, EditorTextAlignment.Right));
             _formatItems.Add(Alignment("justify", WinoIconGlyph.TextAlignJustify, Translator.Composer_AlignJustify, EditorTextAlignment.Justify));
+            _formatItems.Add(Direction("ltr", WinoIconGlyph.TextDirectionLeftToRight, Translator.Composer_TextDirectionLeftToRight, EditorTextDirection.LeftToRight));
+            _formatItems.Add(Direction("rtl", WinoIconGlyph.TextDirectionRightToLeft, Translator.Composer_TextDirectionRightToLeft, EditorTextDirection.RightToLeft));
             _toggles["left"].IsActive = true;
+            _toggles["ltr"].IsActive = true;
         }
         if (features.LineSpacing) _formatItems.Add(LineSpacingItem());
 
@@ -366,6 +369,7 @@ internal sealed class EditorFormatToolbar : NSView
         SetActive("center", state.Alignment == EditorTextAlignment.Center);
         SetActive("right", state.Alignment == EditorTextAlignment.Right);
         SetActive("justify", state.Alignment == EditorTextAlignment.Justify);
+        SetDirectionActive(state.TextDirection);
         SelectTypography(state.FontFamily, state.FontSize);
         if (_paragraphPopup is not null)
         {
@@ -446,6 +450,19 @@ internal sealed class EditorFormatToolbar : NSView
         SetActive("center", alignment == EditorTextAlignment.Center);
         SetActive("right", alignment == EditorTextAlignment.Right);
         SetActive("justify", alignment == EditorTextAlignment.Justify);
+    }
+
+    private EditorToolbarItem Direction(string key, WinoIconGlyph glyph, string label, EditorTextDirection direction)
+    {
+        var button = new EditorFormatButton(glyph, label, () => { SetDirectionActive(direction); Run(EditorCommand.SetTextDirection(direction)); });
+        _toggles[key] = button;
+        return new EditorToolbarItem(button, () => Radio(label, _state.TextDirection == direction, () => Run(EditorCommand.SetTextDirection(direction))));
+    }
+
+    private void SetDirectionActive(EditorTextDirection direction)
+    {
+        SetActive("ltr", direction == EditorTextDirection.LeftToRight);
+        SetActive("rtl", direction == EditorTextDirection.RightToLeft);
     }
 
     private static EditorToolbarItem Command(WinoIconGlyph glyph, string label, Action action, string? shortcut = null, string? tooltip = null)

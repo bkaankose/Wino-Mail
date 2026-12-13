@@ -87,6 +87,10 @@ public sealed partial class EngineMailEditorSession
                 var alignment = command.Value is EditorTextAlignment value ? value : EditorTextAlignment.Left;
                 return _view.Execute(EditCommandKind.SetAlignment, new AlignmentArgs(EngineEditorMapping.ToEngineAlignment(alignment)));
 
+            case EditorCommandKind.SetTextDirection:
+                var direction = command.Value is EditorTextDirection directionValue ? directionValue : EditorTextDirection.LeftToRight;
+                return _view.Execute(EditCommandKind.SetDirection, new DirectionArgs(EngineEditorMapping.ToEngineDirection(direction)));
+
             case EditorCommandKind.SetFontFamily when command.Value is string { Length: > 0 } fontFamily:
                 _pickedFontFamily = fontFamily;
                 return _view.Execute(EditCommandKind.SetFontFamily, new FontFamilyArgs(fontFamily));

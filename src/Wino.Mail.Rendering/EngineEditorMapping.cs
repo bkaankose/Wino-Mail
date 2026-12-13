@@ -87,6 +87,7 @@ internal static class EngineEditorMapping
             IsBuiltInToolbarVisible = false,
             IsSpellCheckEnabled = isSpellCheckEnabled,
             Alignment = ToEditorAlignment(state.Alignment),
+            TextDirection = state.Direction == BlockDirection.Rtl ? EditorTextDirection.RightToLeft : EditorTextDirection.LeftToRight,
             FontFamily = FirstFontFamily(state.FontFamily) ?? defaultFontFamily,
             FontSize = state.FontSizePx ?? defaultFontSize,
             ParagraphStyle = ToTag(state.ParagraphStyle),
@@ -115,6 +116,9 @@ internal static class EngineEditorMapping
         TextAlignment.Justify => EditorTextAlignment.Justify,
         _ => EditorTextAlignment.Left
     };
+
+    public static BlockDirection ToEngineDirection(EditorTextDirection direction)
+        => direction == EditorTextDirection.RightToLeft ? BlockDirection.Rtl : BlockDirection.Ltr;
 
     public static ParagraphStyle ToParagraphStyle(string? tag) => tag?.Trim().ToLowerInvariant() switch
     {

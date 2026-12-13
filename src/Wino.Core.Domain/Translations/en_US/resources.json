@@ -3728,6 +3728,8 @@
   "Composer_AlignCenter": "Center",
   "Composer_AlignRight": "Align right",
   "Composer_AlignJustify": "Justify",
+  "Composer_TextDirectionLeftToRight": "Left-to-right text",
+  "Composer_TextDirectionRightToLeft": "Right-to-left text",
   "Composer_LineSpacing": "Line spacing",
   "Composer_LineSpacingDefault": "Default",
   "Composer_InsertPicture": "Picture",

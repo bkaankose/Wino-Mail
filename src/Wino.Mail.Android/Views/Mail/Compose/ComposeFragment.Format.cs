@@ -16,7 +16,7 @@ namespace Wino.Mail.Android.Views.Mail.Compose;
 
 /// <summary>
 /// The format bar above the keyboard (canvas board Compose; the iOS keyboard accessory and the Windows Format tab, in the
-/// same order): bold, italic, underline, strikethrough | bulleted and numbered lists, outdent, indent | alignment |
+/// same order): bold, italic, underline, strikethrough | bulleted and numbered lists, outdent, indent | alignment, text direction |
 /// link, picture, clear formatting | undo, redo. It scrolls sideways on narrow screens. The buttons never take focus,
 /// so the keyboard stays open; toggles follow the editor's selection state. The link dialog uses the shared
 /// <see cref="EditorLinkRules"/>.
@@ -45,6 +45,8 @@ public sealed partial class ComposeFragment
         Toggle(bar, context, WinoIconGlyph.TextAlignLeft, Translator.Composer_AlignLeft, EditorCommand.SetAlignment(EditorTextAlignment.Left), s => s.Alignment == EditorTextAlignment.Left);
         Toggle(bar, context, WinoIconGlyph.TextAlignCenter, Translator.Composer_AlignCenter, EditorCommand.SetAlignment(EditorTextAlignment.Center), s => s.Alignment == EditorTextAlignment.Center);
         Toggle(bar, context, WinoIconGlyph.TextAlignRight, Translator.Composer_AlignRight, EditorCommand.SetAlignment(EditorTextAlignment.Right), s => s.Alignment == EditorTextAlignment.Right);
+        Toggle(bar, context, WinoIconGlyph.TextDirectionLeftToRight, Translator.Composer_TextDirectionLeftToRight, EditorCommand.SetTextDirection(EditorTextDirection.LeftToRight), s => s.TextDirection == EditorTextDirection.LeftToRight);
+        Toggle(bar, context, WinoIconGlyph.TextDirectionRightToLeft, Translator.Composer_TextDirectionRightToLeft, EditorCommand.SetTextDirection(EditorTextDirection.RightToLeft), s => s.TextDirection == EditorTextDirection.RightToLeft);
         Divider(bar, context);
         Button(bar, context, WinoIconGlyph.Link, Translator.Composer_InsertLink, ShowLinkDialog);
         Button(bar, context, WinoIconGlyph.ImageAdd, Translator.Composer_InsertPictureDescription, () => Run(EditorCommand.InsertImage()));

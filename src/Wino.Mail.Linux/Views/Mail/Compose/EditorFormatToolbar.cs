@@ -157,7 +157,10 @@ internal sealed class EditorFormatToolbar : IDisposable
             _formatItems.Add(Alignment("center", WinoIconGlyph.TextAlignCenter, Translator.Composer_AlignCenter, EditorTextAlignment.Center));
             _formatItems.Add(Alignment("right", WinoIconGlyph.TextAlignRight, Translator.Composer_AlignRight, EditorTextAlignment.Right));
             _formatItems.Add(Alignment("justify", WinoIconGlyph.TextAlignJustify, Translator.Composer_AlignJustify, EditorTextAlignment.Justify));
+            _formatItems.Add(Direction("ltr", WinoIconGlyph.TextDirectionLeftToRight, Translator.Composer_TextDirectionLeftToRight, EditorTextDirection.LeftToRight, "Ctrl+Left Shift"));
+            _formatItems.Add(Direction("rtl", WinoIconGlyph.TextDirectionRightToLeft, Translator.Composer_TextDirectionRightToLeft, EditorTextDirection.RightToLeft, "Ctrl+Right Shift"));
             _toggles["left"].IsActive = true;
+            _toggles["ltr"].IsActive = true;
         }
         if (features.LineSpacing) _formatItems.Add(LineSpacingItem());
 
@@ -333,6 +336,7 @@ internal sealed class EditorFormatToolbar : IDisposable
             SetActive("bullets", state.IsUnorderedList);
             SetActive("numbers", state.IsOrderedList);
             SetAlignmentActive(state.Alignment);
+            SetDirectionActive(state.TextDirection);
             SelectTypography(state.FontFamily, state.FontSize);
             if (_paragraphDropDown is { } paragraph)
             {
@@ -355,6 +359,12 @@ internal sealed class EditorFormatToolbar : IDisposable
         SetActive("center", alignment == EditorTextAlignment.Center);
         SetActive("right", alignment == EditorTextAlignment.Right);
         SetActive("justify", alignment == EditorTextAlignment.Justify);
+    }
+
+    private void SetDirectionActive(EditorTextDirection direction)
+    {
+        SetActive("ltr", direction == EditorTextDirection.LeftToRight);
+        SetActive("rtl", direction == EditorTextDirection.RightToLeft);
     }
 
     private void SelectTypography(string? fontFamily, int? size)
@@ -421,6 +431,20 @@ internal sealed class EditorFormatToolbar : IDisposable
         }, toggle: true));
         _toggles[key] = button;
         return new EditorToolbarItem(button.Root, menu => menu.Radio("alignment", label, _state.Alignment == alignment, () => Run(EditorCommand.SetAlignment(alignment)), icon: glyph));
+    }
+
+    // The shortcut is a lone Shift key with Ctrl held, which a GTK accelerator cannot spell, so the tooltip names it.
+    private EditorToolbarItem Direction(string key, WinoIconGlyph glyph, string label, EditorTextDirection direction, string shortcut)
+    {
+        var button = Track(new EditorFormatButton(glyph, label, () =>
+        {
+            _applying = true;
+            try { SetDirectionActive(direction); }
+            finally { _applying = false; }
+            Run(EditorCommand.SetTextDirection(direction));
+        }, toggle: true, $"{label} ({shortcut})"));
+        _toggles[key] = button;
+        return new EditorToolbarItem(button.Root, menu => menu.Radio("direction", label, _state.TextDirection == direction, () => Run(EditorCommand.SetTextDirection(direction)), icon: glyph));
     }
 
     private EditorToolbarItem Command(WinoIconGlyph glyph, string label, Action action)

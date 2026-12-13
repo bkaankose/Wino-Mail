@@ -68,6 +68,8 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
     public string ItalicTooltip => $"{Translator.Composer_Italic} (Ctrl+I)";
     public string UnderlineTooltip => $"{Translator.Composer_Underline} (Ctrl+U)";
     public string LinkTooltip => $"{Translator.Composer_InsertLink} (Ctrl+K)";
+    public string TextDirectionLeftToRightTooltip => $"{Translator.Composer_TextDirectionLeftToRight} (Ctrl+Left Shift)";
+    public string TextDirectionRightToLeftTooltip => $"{Translator.Composer_TextDirectionRightToLeft} (Ctrl+Right Shift)";
 
     public EditorTabbedCommandBarControl()
     {
@@ -334,6 +336,7 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
         SpellCheckButton.IsChecked = state.IsSpellCheckEnabled;
 
         ApplyAlignmentState(state.Alignment);
+        ApplyTextDirectionState(state.TextDirection);
         ApplyLineSpacingState(state.LineHeight);
 
         FontFamilyComboBox.SelectedItem = MatchFontItem(state.FontFamily);
@@ -351,6 +354,12 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
         AlignCenterButton.IsChecked = alignment == EditorTextAlignment.Center;
         AlignRightButton.IsChecked = alignment == EditorTextAlignment.Right;
         AlignJustifyButton.IsChecked = alignment == EditorTextAlignment.Justify;
+    }
+
+    private void ApplyTextDirectionState(EditorTextDirection direction)
+    {
+        TextDirectionLeftToRightButton.IsChecked = direction == EditorTextDirection.LeftToRight;
+        TextDirectionRightToLeftButton.IsChecked = direction == EditorTextDirection.RightToLeft;
     }
 
     private void ApplyLineSpacingState(string? lineHeight)
@@ -524,6 +533,20 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
         button.IsChecked = true;
 
         await ExecuteAsync(EditorCommand.SetAlignment(GetAlignment(button)));
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(AppBarToggleButton))]
+    private async void TextDirectionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isApplyingState || sender is not AppBarToggleButton button)
+        {
+            return;
+        }
+
+        button.IsChecked = true;
+
+        var direction = button == TextDirectionRightToLeftButton ? EditorTextDirection.RightToLeft : EditorTextDirection.LeftToRight;
+        await ExecuteAsync(EditorCommand.SetTextDirection(direction));
     }
 
     private async void LineSpacingMenuItem_Click(object sender, RoutedEventArgs e)

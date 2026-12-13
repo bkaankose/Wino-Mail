@@ -568,6 +568,18 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.ViewModels/ComposePageViewModel.cs`, `src/Wino.Mail.Linux/Views/Mail/Compose/`
 
+### Text direction
+- **What:** Write a paragraph left to right or right to left, for example Arabic, Hebrew or Persian. Two toggle buttons, "Left-to-right text" and "Right-to-left text", set the direction of the paragraphs in the selection; the button that matches the paragraph at the caret is checked, like the alignment buttons. The direction goes out with the message. There is no default-direction setting.
+- **Where:**
+  - Windows: the composer's Format tab, right after the alignment buttons. Ctrl+Left Shift makes the paragraph left to right, Ctrl+Right Shift right to left; the tooltips show the shortcuts.
+  - macOS: the format toolbar, right after the alignment buttons.
+  - iPhone, iPad: the format bar above the keyboard, right after the alignment menu.
+  - Android: the format bar above the keyboard, right after the alignment buttons.
+  - Linux: the format toolbar, right after the alignment buttons, with the same Ctrl+Left Shift and Ctrl+Right Shift shortcuts as Windows.
+  - Windows, macOS, iPhone, iPad and Linux: the signature, template and event notes editors share the toolbar and have the buttons too.
+- **Needs:** The native mail renderer (Tuval) with paragraph direction support.
+- **Code:** `controls/Wino.Editor.Abstractions/EditorCommanding.cs` (`EditorCommand.SetTextDirection`, `EditorState.TextDirection`), `src/Wino.Mail.Rendering/EngineMailEditorSession.Commands.cs`, `src/Wino.Mail.WinUI/Controls/EditorTabbedCommandBarControl.xaml`
+
 ### Draft upload retry
 - **What:** If a draft can't reach the server, it stays local with "Draft upload failed". Use "Retry upload" or "Send to server".
 - **Where:** All platforms: the composer, and the message context menu.
