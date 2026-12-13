@@ -531,12 +531,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Hide earlier messages in replies" and "Fold each earlier message separately".
   - "Save attachments to" (Windows, macOS and Linux, under Reading): "Ask every time" or "This folder" with "Browse". The folder is kept on this device only: it is not synced or backed up. A folder that is gone (a removed drive) asks again.
   - Under "Writing": "Font for new messages", "Reply style", "Composer spellchecker", "Auto-correct", "Spellchecking language", "Suggest contacts when I type @" with "Add contact to", and "Keep formatting when pasting".
+  - Windows, macOS and Linux: "Spellchecking languages" has a check box (a switch on Linux) per installed language, and the composer's spell check menu checks several too. A word is marked only when none of the checked languages knows it, so mail in two languages (Hebrew and English, Turkish and English) is checked in both; text in another alphabet is rejected by the other dictionaries, so each word is checked by its own language. Auto-correct uses the first checked language and leaves words another checked language knows. iPhone, iPad and Android pick one language; picking one there replaces the list.
   - "Check before sending".
 - **Where:**
   - All platforms: Settings > Mail > Rendering.
   - Linux: the page has the sections "Reading", "Smart content", "Writing" and "Related", as on the other platforms; spell checking needs Enchant 2 and a dictionary.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`, `src/Wino.Mail.Linux/Views/Settings/ReadComposePanePage.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`, `src/Wino.Mail.Linux/Views/Settings/ReadComposePanePage.cs`, `src/Wino.Mail.ViewModels/ReadComposePanePageViewModel.cs`, `src/Wino.Core.Domain/Models/Settings/SpellCheckLanguageCodes.cs`, `src/Wino.Mail.Rendering/EngineSpellCheckLanguages.cs`, `src/Wino.Mail.ViewModels/Common/Attachments/MailAttachmentActions.cs`
 
 ### Mail preferences
 - **What:** These are all on the Mail Preferences page:

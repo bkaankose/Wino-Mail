@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Serilog;
+using Wino.Core.Domain.Models.Settings;
 
 namespace Wino.Mail.Rendering;
 
@@ -57,6 +58,16 @@ public static class EngineSpellCheckLanguages
     }
 
     public static string? Resolve(string? savedCode, MailEngineHost engineHost) => Resolve(savedCode, GetInstalledCodes(engineHost));
+
+    /// <summary>
+    /// The installed languages a saved list stands for, in the saved order, without the ones the system cannot check.
+    /// The first is the main language; the engine checks the others with it.
+    /// </summary>
+    public static string[] ResolveAll(string? savedCodes, IReadOnlyList<string> installedCodes)
+        => [.. SpellCheckLanguageCodes.Split(savedCodes)
+            .Select(code => Resolve(code, installedCodes))
+            .OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
 
     private static string PrimaryLanguage(string code)
     {

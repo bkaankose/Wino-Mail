@@ -14,6 +14,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Reader;
+using Wino.Core.Domain.Models.Settings;
 using Wino.Core.Domain.Models.Tasks;
 using Wino.Core.Domain.Messaging.Client.Shell;
 
@@ -626,24 +627,16 @@ public partial class PreferencesService(IConfigurationService configurationServi
                 nameof(ComposerSpellCheckLanguageCode),
                 TranslationService.DefaultLanguageCode);
 
-            return IsLanguageTag(languageCode)
-                ? languageCode
-                : TranslationService.DefaultLanguageCode;
+            return NormalizeSpellCheckLanguages(languageCode);
         }
-        set => SetPropertyAndSave(
-            nameof(ComposerSpellCheckLanguageCode),
-            IsLanguageTag(value)
-                ? value
-                : TranslationService.DefaultLanguageCode);
+        set => SetPropertyAndSave(nameof(ComposerSpellCheckLanguageCode), NormalizeSpellCheckLanguages(value));
     }
 
-    // The composer checks spelling in the languages the platform has installed, which need not be app languages,
-    // so any well-formed tag is kept (en-GB, pt-PT, sr-Latn-RS).
-    private static bool IsLanguageTag(string? value)
-        => value is { Length: >= 2 and <= 35 } &&
-           char.IsAsciiLetter(value[0]) &&
-           char.IsAsciiLetterOrDigit(value[^1]) &&
-           value.All(character => char.IsAsciiLetterOrDigit(character) || character == '-');
+    private static string NormalizeSpellCheckLanguages(string? value)
+    {
+        var codes = SpellCheckLanguageCodes.Split(value);
+        return codes.Length > 0 ? SpellCheckLanguageCodes.Join(codes) : TranslationService.DefaultLanguageCode;
+    }
 
     public bool IsNavigationPaneOpened
     {

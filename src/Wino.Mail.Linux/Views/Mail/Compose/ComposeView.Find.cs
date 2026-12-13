@@ -1,5 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.Linux.Rendering;
 using Wino.Presentation.Linux;
@@ -204,13 +205,22 @@ internal sealed partial class ComposeView : IFindInPageTarget
         var enabled = preferences.IsComposerSpellCheckEnabled;
         var current = preferences.ComposerSpellCheckLanguageCode ?? string.Empty;
         menu.Check(Translator.Composer_SpellCheck, enabled, value => SetSpellCheck(value, current), icon: WinoIconGlyph.TextProofingTools);
-        menu.Separator(Translator.SettingsComposerSpellCheckLanguage_Title);
-        menu.Radio("spell-language", Translator.ComposerParity_SpellCheckAutomatic, current.Length == 0, () => SetSpellCheck(true, string.Empty));
+        menu.Separator(Translator.SettingsComposerSpellCheckLanguages_Title);
+        var selected = SpellCheckLanguageCodes.Split(current).ToList();
         foreach (var language in _translations.GetAvailableLanguages())
         {
             var code = language.Code;
-            menu.Radio("spell-language", language.DisplayName, string.Equals(code, current, StringComparison.OrdinalIgnoreCase), () => SetSpellCheck(true, code));
+            var isChecked = selected.Contains(code, StringComparer.OrdinalIgnoreCase);
+            menu.Check(language.DisplayName, isChecked, value => SetSpellCheck(true, ToggleSpellCheckLanguage(selected, code, value)));
         }
+    }
+
+    // Several languages can be checked; a word passes when any of them knows it. The last checked one stays checked.
+    private static string ToggleSpellCheckLanguage(List<string> selected, string code, bool isChecked)
+    {
+        var codes = selected.Where(other => !string.Equals(other, code, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (isChecked || codes.Count == 0) codes.Add(code);
+        return SpellCheckLanguageCodes.Join(codes);
     }
 
     /// <summary>Spell check and its language are the composer preferences, like Windows and Mac.</summary>

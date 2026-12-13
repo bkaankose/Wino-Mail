@@ -5,6 +5,7 @@ using ObjCRuntime;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Settings;
 using Wino.Editor;
 using AppKitHtmlMailEditorSession = Wino.Mail.MacOS.Views.Mail.Compose.MacEngineEditor;
 using Wino.Presentation.AppKit;
@@ -560,14 +561,30 @@ internal sealed class EditorFormatToolbar : NSView
         if (_translations is null) return menu;
 
         menu.AddItem(NSMenuItem.SeparatorItem);
-        menu.AddItem(new NSMenuItem(Translator.SettingsComposerSpellCheckLanguage_Title) { Enabled = false });
-        menu.AddItem(Radio(Translator.ComposerParity_SpellCheckAutomatic, string.IsNullOrEmpty(_spellLanguage), () => SetSpellCheckLanguage(string.Empty)));
+        menu.AddItem(new NSMenuItem(Translator.SettingsComposerSpellCheckLanguages_Title) { Enabled = false });
+        var selected = SpellCheckLanguageCodes.Split(_spellLanguage);
         foreach (var language in _translations.GetAvailableLanguages())
         {
             var code = language.Code;
-            menu.AddItem(Radio(language.DisplayName, string.Equals(code, _spellLanguage, StringComparison.OrdinalIgnoreCase), () => SetSpellCheckLanguage(code)));
+            var isOn = selected.Contains(code, StringComparer.OrdinalIgnoreCase);
+            menu.AddItem(Check(language.DisplayName, isOn, () => ToggleSpellCheckLanguage(code, !isOn)));
         }
         return menu;
+    }
+
+    /// <summary>Adds or removes one spellchecking language; the last checked language stays, as on Windows.</summary>
+    private void ToggleSpellCheckLanguage(string code, bool isOn)
+    {
+        var selected = SpellCheckLanguageCodes.Split(_spellLanguage).ToList();
+        if (isOn)
+        {
+            if (!selected.Contains(code, StringComparer.OrdinalIgnoreCase)) selected.Add(code);
+        }
+        else if (selected.Count > 1)
+        {
+            selected.RemoveAll(item => string.Equals(item, code, StringComparison.OrdinalIgnoreCase));
+        }
+        SetSpellCheckLanguage(SpellCheckLanguageCodes.Join(selected));
     }
 
     /// <summary>Turns spell check on or off and keeps it as the composer preference, like Windows.</summary>

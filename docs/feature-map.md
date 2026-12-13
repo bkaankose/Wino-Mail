@@ -73,6 +73,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Read receipts](feature-guide.md#read-receipts) | Answer read receipt requests and choose a default. | yes | yes | yes | yes | yes | yes |
 | [Smart content in messages](feature-guide.md#smart-content-in-messages) | Booking cards, copy code, dates and clickable links. | partial | yes | partial | partial | partial | partial |
 | [Rendering settings](feature-guide.md#rendering-settings) | Fonts, message dark mode, earlier messages and writing options. | yes | yes | yes | yes | yes | yes |
+| [Spell check in several languages](feature-guide.md#rendering-settings) | Check spelling in more than one language at once. | yes | yes | no | no | no | yes |
 | [Mail preferences](feature-guide.md#mail-preferences) | Startup item, sync interval, undo, mark as read, delete protection. | yes | yes | yes | yes | yes | yes |
 | [Compose](feature-guide.md#compose) | Write, reply and forward with formatting and attachments. | yes | yes | partial | partial | partial | yes |
 | [Draft upload retry](feature-guide.md#draft-upload-retry) | Retry a draft that could not reach the server. | yes | yes | yes | yes | yes | yes |

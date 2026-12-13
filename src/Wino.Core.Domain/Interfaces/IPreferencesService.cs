@@ -624,7 +624,7 @@ public interface IPreferencesService : INotifyPropertyChanged
     string AttachmentSaveFolderPath { get; set; }
 
     /// <summary>
-    /// Setting: BCP-47 language code used by the composer spellchecker.
+    /// Setting: BCP-47 language codes used by the composer spellchecker, separated by commas (see SpellCheckLanguageCodes).
     /// </summary>
     string ComposerSpellCheckLanguageCode { get; set; }
 

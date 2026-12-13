@@ -14,6 +14,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Settings;
 using Wino.Core.Domain.Models.Translations;
 using Wino.Core.Services;
+using Wino.Mail.ViewModels.Data;
 using Wino.Core.Domain.Messaging.Client.Navigation;
 
 namespace Wino.Mail.ViewModels;
@@ -23,6 +24,12 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
     public IPreferencesService PreferencesService { get; set; }
     public List<string> AvailableFonts { get; }
     public List<AppLanguageModel> AvailableSpellCheckLanguages { get; }
+
+    /// <summary>The spell-check languages with a check box each; the composer checks every selected one.</summary>
+    public List<SpellCheckLanguageChoice> SpellCheckLanguageChoices { get; }
+
+    // The selected codes in the order they were picked; the first is the main language.
+    private readonly List<string> _spellCheckLanguageOrder;
 
     [ObservableProperty]
     [NotifyPropertyChangedRecipients]
@@ -144,9 +151,20 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
             ? [.. platformLanguages.Select(language => new AppLanguageModel(AppLanguage.None, language.DisplayName, language.Code))]
             : translationService.GetAvailableLanguages();
 
-        var selectedCode = spellCheckSource is not null && platformLanguages.Count > 0
-            ? spellCheckSource.Resolve(savedSpellCheckCode)
-            : savedSpellCheckCode;
+        var savedCodes = SpellCheckLanguageCodes.Split(savedSpellCheckCode);
+        var selectedCodes = spellCheckSource is not null && platformLanguages.Count > 0
+            ? savedCodes.Select(spellCheckSource.Resolve).OfType<string>().ToList()
+            : [.. savedCodes];
+        var selectedCode = selectedCodes.FirstOrDefault();
+
+        _spellCheckLanguageOrder = [.. selectedCodes.Distinct(StringComparer.OrdinalIgnoreCase)];
+        SpellCheckLanguageChoices = [.. AvailableSpellCheckLanguages.Select(language => new SpellCheckLanguageChoice(language.Code, language.DisplayName)
+        {
+            IsSelected = selectedCodes.Contains(language.Code, StringComparer.OrdinalIgnoreCase)
+        })];
+
+        foreach (var choice in SpellCheckLanguageChoices)
+            choice.PropertyChanged += SpellCheckLanguageChoiceChanged;
 
         CurrentReaderFont = preferencesService.ReaderFont;
         CurrentReaderFontSize = preferencesService.ReaderFontSize;
@@ -273,11 +291,32 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
         }
     }
 
+    // Heads with a single language picker replace the whole list with the one language.
     partial void OnCurrentSpellCheckLanguageChanged(AppLanguageModel? value)
     {
         if (value != null && PreferencesService.ComposerSpellCheckLanguageCode != value.Code)
         {
             PreferencesService.ComposerSpellCheckLanguageCode = value.Code;
         }
+    }
+
+    // The saved order keeps the languages picked earlier first, so the main language stays the same while others are added.
+    private void SpellCheckLanguageChoiceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SpellCheckLanguageChoice.IsSelected) || sender is not SpellCheckLanguageChoice choice)
+            return;
+
+        // At least one language stays checked: with none the composer would fall back to the system language silently.
+        if (!choice.IsSelected && !SpellCheckLanguageChoices.Exists(other => other.IsSelected))
+        {
+            choice.IsSelected = true;
+            return;
+        }
+
+        _spellCheckLanguageOrder.RemoveAll(code => string.Equals(code, choice.Code, StringComparison.OrdinalIgnoreCase));
+        if (choice.IsSelected)
+            _spellCheckLanguageOrder.Add(choice.Code);
+
+        PreferencesService.ComposerSpellCheckLanguageCode = SpellCheckLanguageCodes.Join(_spellCheckLanguageOrder);
     }
 }

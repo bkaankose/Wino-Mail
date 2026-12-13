@@ -58,6 +58,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(SnoozePresetOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(QuietHoursDayViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AppLockMethodOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SpellCheckLanguageChoice))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SpellCheckLanguageChoice>))]
 
 [assembly: GeneratedWinRTExposedExternalType(typeof(AliasManagementItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AliasManagementItemList))]
