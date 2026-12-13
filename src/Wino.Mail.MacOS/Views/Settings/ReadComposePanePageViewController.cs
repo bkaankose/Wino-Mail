@@ -5,7 +5,6 @@ using AppKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Core.Domain.Models.Translations;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.AppKit;
 
@@ -48,11 +47,18 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
             Card(Translator.SettingsComposerAutoCorrect_Title, Translator.SettingsComposerAutoCorrect_Description, WinoIconGlyph.None,
                 Bind.Switch(p, nameof(p.IsComposerAutoCorrectEnabled), s => s.IsComposerAutoCorrectEnabled, (s, v) => s.IsComposerAutoCorrectEnabled = v, Translator.SettingsComposerAutoCorrect_Title)),
             p, nameof(p.IsComposerSpellCheckEnabled), s => s.IsComposerSpellCheckEnabled);
-        var spellCheckLanguage = Bind.Enabled(
-            Card(Translator.SettingsComposerSpellCheckLanguage_Title, null, WinoIconGlyph.None,
-                Bind.PopUp<ReadComposePanePageViewModel, AppLanguageModel>(vm, s => s.AvailableSpellCheckLanguages, language => language.DisplayName,
-                    nameof(vm.CurrentSpellCheckLanguage), s => s.CurrentSpellCheckLanguage, (s, v) => s.CurrentSpellCheckLanguage = v, width: 180)),
+        var spellCheckLanguages = Bind.Enabled(
+            Card(Translator.SettingsComposerSpellCheckLanguages_Title, Translator.SettingsComposerSpellCheckLanguages_Description, WinoIconGlyph.None,
+                WinoLayout.VStack(WinoStyle.Space2, [.. vm.SpellCheckLanguageChoices.Select(choice =>
+                    (NSView)Bind.Checkbox(choice, choice.DisplayName, nameof(choice.IsSelected), s => s.IsSelected, (s, v) => s.IsSelected = v))])),
             p, nameof(p.IsComposerSpellCheckEnabled), s => s.IsComposerSpellCheckEnabled);
+
+        var attachmentFolder = Bind.Enabled(
+            Card(Translator.SettingsAttachmentSave_Folder_Title, null, WinoIconGlyph.None,
+                WinoLayout.HStack(WinoStyle.Space2,
+                    Bind.Label(vm, nameof(vm.AttachmentSaveFolderText), s => s.AttachmentSaveFolderText, WinoStyle.Description, WinoStyle.SecondaryText),
+                    Bind.Button(Translator.Buttons_Browse, vm.BrowseAttachmentSaveFolderCommand))),
+            vm, nameof(vm.IsAttachmentSaveFolderMode), s => s.IsAttachmentSaveFolderMode);
 
         var mentionsSwitch = Bind.Switch(p, nameof(p.IsComposerMentionSuggestionEnabled), s => s.IsComposerMentionSuggestionEnabled, (s, v) => s.IsComposerMentionSuggestionEnabled = v, Translator.SettingsComposerMentions_Title);
         var mentionRecipient = Bind.Enabled(
@@ -92,7 +98,11 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
             Expander(Translator.SettingsRendering_Folding_Title, Translator.SettingsRendering_Folding_Description, WinoIconGlyph.TextQuote, foldingSwitch,
                 conversationFolding),
             Card(Translator.SettingsRendering_Linkify_Title, Translator.SettingsRendering_Linkify_Description, WinoIconGlyph.Link,
-                Bind.Switch(p, nameof(p.RenderPlaintextLinks), s => s.RenderPlaintextLinks, (s, v) => s.RenderPlaintextLinks = v, Translator.SettingsRendering_Linkify_Title)));
+                Bind.Switch(p, nameof(p.RenderPlaintextLinks), s => s.RenderPlaintextLinks, (s, v) => s.RenderPlaintextLinks = v, Translator.SettingsRendering_Linkify_Title)),
+            Expander(Translator.SettingsAttachmentSave_Title, Translator.SettingsAttachmentSave_Description, WinoIconGlyph.Save,
+                Bind.PopUp(vm, vm.AttachmentSaveModeOptions, nameof(vm.SelectedAttachmentSaveModeIndex),
+                    s => s.SelectedAttachmentSaveModeIndex, (s, v) => s.SelectedAttachmentSaveModeIndex = v, width: 180),
+                attachmentFolder));
 
         AddGroup(Translator.SettingsRendering_SmartContentHeader,
             Expander(Translator.SettingsRendering_ActionCards_Title, Translator.SettingsRendering_ActionCards_Description, WinoIconGlyph.Ticket, actionCardsSwitch,
@@ -113,7 +123,7 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
                 Bind.PopUp(vm, vm.ReplyStyleOptions, nameof(vm.SelectedReplyStyleIndex),
                     s => s.SelectedReplyStyleIndex, (s, v) => s.SelectedReplyStyleIndex = v, width: 220)),
             Expander(Translator.SettingsComposerSpellCheck_Title, Translator.SettingsComposerSpellCheck_Description, WinoIconGlyph.TextProofingTools, spellCheckSwitch,
-                autoCorrect, spellCheckLanguage),
+                autoCorrect, spellCheckLanguages),
             Expander(Translator.SettingsComposerMentions_Title, Translator.SettingsComposerMentions_Description, WinoIconGlyph.PersonTag, mentionsSwitch,
                 mentionRecipient, mentionFormat),
             Card(Translator.SettingsRendering_PasteFormatting_Title, Translator.SettingsRendering_PasteFormatting_Description, WinoIconGlyph.ClipboardPaste,

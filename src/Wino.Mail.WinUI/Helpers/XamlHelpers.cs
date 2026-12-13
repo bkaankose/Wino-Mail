@@ -729,6 +729,9 @@ public static class XamlHelpers
             if (projectionGroupKey.IsPinned)
                 return Translator.FolderCustomization_SectionPinned;
 
+            if (projectionGroupKey.IsFlagged)
+                return Translator.MailListGroup_Flagged;
+
             groupObject = projectionGroupKey.Value!;
         }
 
@@ -865,6 +868,7 @@ public static class XamlHelpers
     {
         SortingOptionType.Sender => WinoIconGlyph.SortTextDesc,
         SortingOptionType.ReceiveDate => WinoIconGlyph.SortLinesDesc,
+        SortingOptionType.Flagged => WinoIconGlyph.Flag,
         _ => WinoIconGlyph.None,
     };
 

@@ -344,7 +344,8 @@ public sealed partial class MailListProjection : IDisposable
                 or nameof(IMailListSourceItem.DateSortKey)
                 or nameof(IMailListSourceItem.NameSortKey)
                 or nameof(IMailListSourceItem.IsPinned)
-                or nameof(IMailListSourceItem.IsBackFromSnooze))
+                or nameof(IMailListSourceItem.IsBackFromSnooze)
+            || (_options.IsFlaggedFirst && e.PropertyName == nameof(IMailListSourceItem.IsFlagged)))
         {
             RequestRebuild();
         }
@@ -586,7 +587,8 @@ public sealed partial class MailListProjection : IDisposable
                 rows,
                 threadItems.Max(static threadItem => threadItem.DateSortKey),
                 threadItems.Any(static threadItem => threadItem.IsPinned),
-                threadItems.Any(static threadItem => threadItem.IsBackFromSnooze));
+                threadItems.Any(static threadItem => threadItem.IsBackFromSnooze),
+                threadItems.Any(static threadItem => threadItem.IsFlagged));
         }
     }
 
@@ -604,6 +606,15 @@ public sealed partial class MailListProjection : IDisposable
             if (pinned != 0)
             {
                 return pinned;
+            }
+        }
+
+        if (_options.IsFlaggedFirst)
+        {
+            var flagged = right.IsFlagged.CompareTo(left.IsFlagged);
+            if (flagged != 0)
+            {
+                return flagged;
             }
         }
 
@@ -632,6 +643,11 @@ public sealed partial class MailListProjection : IDisposable
         if (_options.IsPinnedFirst && block.IsPinned)
         {
             return new MailListProjectionGroupKey(true, null);
+        }
+
+        if (_options.IsFlaggedFirst && block.IsFlagged)
+        {
+            return new MailListProjectionGroupKey(false, null, IsFlagged: true);
         }
 
         object value = _options.GroupMode switch
@@ -769,10 +785,11 @@ public sealed partial class MailListProjection : IDisposable
         IReadOnlyList<MailListRow> Rows,
         DateTimeOffset DateSortKey,
         bool IsPinned,
-        bool IsBackFromSnooze)
+        bool IsBackFromSnooze,
+        bool IsFlagged)
     {
         public static RowBlock ForSingle(IMailListSourceItem item, MailListRow row) =>
-            new(item, (MailListRow[])[row], item.DateSortKey, item.IsPinned, item.IsBackFromSnooze);
+            new(item, (MailListRow[])[row], item.DateSortKey, item.IsPinned, item.IsBackFromSnooze, item.IsFlagged);
     }
 
     private sealed record DesiredGroup(object Key, IReadOnlyList<MailListRow> Rows);

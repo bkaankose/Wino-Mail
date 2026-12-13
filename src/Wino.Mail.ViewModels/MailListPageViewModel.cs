@@ -143,6 +143,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     [
         new(Translator.SortingOption_Date, SortingOptionType.ReceiveDate),
         new(Translator.SortingOption_Name, SortingOptionType.Sender),
+        new(Translator.SortingOption_Flagged, SortingOptionType.Flagged),
     ];
 
     public List<FilterOption> FilterOptions { get; } =
@@ -1801,6 +1802,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 ? ThreadMessageOrder.NewestFirst
                 : ThreadMessageOrder.OldestFirst,
             IsPinnedFirst = true,
+            IsFlaggedFirst = SelectedSortingOption?.Type == SortingOptionType.Flagged,
         };
     }
 

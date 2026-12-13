@@ -3,7 +3,6 @@ using System.Text;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Core.Domain.Models.Translations;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels;
@@ -57,7 +56,15 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
                 Settings.Switch(p, Translator.SettingsRendering_ConversationFolding_Title, Translator.SettingsRendering_ConversationFolding_Description, WinoIconGlyph.None,
                     nameof(p.IsConversationFoldingEnabled), static s => s.IsConversationFoldingEnabled, static (s, v) => s.IsConversationFoldingEnabled = v)),
             Settings.Switch(p, Translator.SettingsRendering_Linkify_Title, Translator.SettingsRendering_Linkify_Description, WinoIconGlyph.Link,
-                nameof(p.RenderPlaintextLinks), static s => s.RenderPlaintextLinks, static (s, v) => s.RenderPlaintextLinks = v));
+                nameof(p.RenderPlaintextLinks), static s => s.RenderPlaintextLinks, static (s, v) => s.RenderPlaintextLinks = v),
+            WinoSettingsRows.Expander(Translator.SettingsAttachmentSave_Title, Translator.SettingsAttachmentSave_Description, WinoIconGlyph.Attachment, false,
+                Settings.Choice(vm, Translator.SettingsAttachmentSave_Title, null, WinoIconGlyph.None, [.. vm.AttachmentSaveModeOptions],
+                    nameof(vm.SelectedAttachmentSaveModeIndex), static s => s.SelectedAttachmentSaveModeIndex, static (s, v) => s.SelectedAttachmentSaveModeIndex = v),
+                Settings.Enabled(
+                    Settings.Subtitle(
+                        Settings.Command(Translator.SettingsAttachmentSave_Folder_Title, null, WinoIconGlyph.Folder, vm.BrowseAttachmentSaveFolderCommand),
+                        vm, nameof(vm.AttachmentSaveFolderText), static s => s.AttachmentSaveFolderText),
+                    vm, nameof(vm.IsAttachmentSaveFolderMode), static s => s.IsAttachmentSaveFolderMode)));
 
         AddGroup(Translator.SettingsRendering_SmartContentHeader,
             SwitchExpander(Translator.SettingsRendering_ActionCards_Title, Translator.SettingsRendering_ActionCards_Description, WinoIconGlyph.Ticket,
@@ -78,11 +85,11 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
             ReplyStyleRow(vm),
             SwitchExpander(Translator.SettingsComposerSpellCheck_Title, Translator.SettingsComposerSpellCheck_Description, WinoIconGlyph.TextProofingTools,
                 p, nameof(p.IsComposerSpellCheckEnabled), static s => s.IsComposerSpellCheckEnabled, static (s, v) => s.IsComposerSpellCheckEnabled = v,
-                Settings.Switch(p, Translator.SettingsComposerAutoCorrect_Title, Translator.SettingsComposerAutoCorrect_Description, WinoIconGlyph.None,
+                [Settings.Switch(p, Translator.SettingsComposerAutoCorrect_Title, Translator.SettingsComposerAutoCorrect_Description, WinoIconGlyph.None,
                     nameof(p.IsComposerAutoCorrectEnabled), static s => s.IsComposerAutoCorrectEnabled, static (s, v) => s.IsComposerAutoCorrectEnabled = v),
-                Settings.Choice<ReadComposePanePageViewModel, AppLanguageModel>(vm, Translator.SettingsComposerSpellCheckLanguage_Title, null, WinoIconGlyph.None,
-                    static s => s.AvailableSpellCheckLanguages, static language => language.DisplayName,
-                    nameof(vm.CurrentSpellCheckLanguage), static s => s.CurrentSpellCheckLanguage, static (s, v) => s.CurrentSpellCheckLanguage = v)),
+                WinoSettingsRows.Action(Translator.SettingsComposerSpellCheckLanguages_Title, Translator.SettingsComposerSpellCheckLanguages_Description),
+                    .. vm.SpellCheckLanguageChoices.Select(choice => Settings.Switch(choice, choice.DisplayName, null, WinoIconGlyph.None,
+                        nameof(choice.IsSelected), static s => s.IsSelected, static (s, v) => s.IsSelected = v))]),
             SwitchExpander(Translator.SettingsComposerMentions_Title, Translator.SettingsComposerMentions_Description, WinoIconGlyph.PersonTag,
                 p, nameof(p.IsComposerMentionSuggestionEnabled), static s => s.IsComposerMentionSuggestionEnabled, static (s, v) => s.IsComposerMentionSuggestionEnabled = v,
                 Settings.Choice(vm, Translator.SettingsComposerMentions_AddTo, Translator.SettingsComposerMentions_AddTo_Description, WinoIconGlyph.None, [.. vm.MentionRecipientOptions],

@@ -13,7 +13,8 @@ public sealed record MailFetchCursor(
     SortingOptionType SortingOptionType,
     DateTime CreationDate,
     string SenderName,
-    Guid UniqueId);
+    Guid UniqueId,
+    bool IsFlagged = false);
 
 public sealed record MailFetchPage(
     IReadOnlyList<MailCopy> Items,

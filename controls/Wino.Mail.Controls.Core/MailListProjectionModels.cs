@@ -3,7 +3,7 @@ using System.ComponentModel;
 
 namespace Wino.Mail.Controls.Core;
 
-public sealed record MailListProjectionGroupKey(bool IsPinned, object? Value, bool IsBackFromSnooze = false);
+public sealed record MailListProjectionGroupKey(bool IsPinned, object? Value, bool IsBackFromSnooze = false, bool IsFlagged = false);
 
 public sealed class MailListThread
 {

@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Settings;
 using Wino.Editor;
 using Wino.Mail.WinUI;
 using Wino.Mail.WinUI.Helpers;
@@ -42,7 +43,6 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
     public partial EditorColorOption? SelectedHighlightColorOption { get; set; }
 
     private const string LineSpacingGroupName = "ComposerLineSpacing";
-    private const string SpellCheckLanguageGroupName = "ComposerSpellCheckLanguage";
 
     private bool _isApplyingState;
     private IEditorCommandTarget? _subscribedTarget;
@@ -51,7 +51,7 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
     private EditorColorOption[] _highlightColorOptions = [];
     private readonly List<ICommandBarElement> _injectedInsertCommands = [];
     private readonly List<ICommandBarElement> _injectedOptionsCommands = [];
-    private string _selectedSpellCheckLanguageCode = string.Empty;
+    private List<string> _selectedSpellCheckLanguageCodes = [];
     private bool _areSpellCheckLanguagesConfigured;
     private bool _isEditorDialogOpen;
 
@@ -604,27 +604,24 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
     }
 
     /// <summary>
-    /// Fills the language menu with the spell-check languages installed in Windows and checks the one the saved
-    /// choice stands for. Nothing is checked when Windows has no checker for it; the editor then uses the system language.
+    /// Fills the language menu with the spell-check languages installed in Windows and checks the ones the saved
+    /// choice stands for. Nothing is checked when Windows has no checker for them; the editor then uses the system language.
     /// </summary>
-    public void ConfigureSpellCheckLanguages(string savedLanguageCode)
+    public void ConfigureSpellCheckLanguages(string savedLanguageCodes)
     {
         var languages = EngineSpellCheckLanguages.GetInstalled(WinoApplication.Current.Services.GetRequiredService<MailEngineHost>());
-        var selectedLanguageCode = EngineSpellCheckLanguages.Resolve(savedLanguageCode, languages.Select(language => language.Code).ToArray())
-            ?? string.Empty;
 
-        _selectedSpellCheckLanguageCode = selectedLanguageCode;
+        _selectedSpellCheckLanguageCodes = [.. EngineSpellCheckLanguages.ResolveAll(savedLanguageCodes, languages.Select(language => language.Code).ToArray())];
         _areSpellCheckLanguagesConfigured = true;
         SpellCheckLanguageFlyout.Items.Clear();
 
         foreach (var language in languages)
         {
-            var item = new RadioMenuFlyoutItem
+            var item = new ToggleMenuFlyoutItem
             {
                 Text = language.DisplayName,
-                GroupName = SpellCheckLanguageGroupName,
                 Tag = language.Code,
-                IsChecked = string.Equals(language.Code, selectedLanguageCode, StringComparison.OrdinalIgnoreCase)
+                IsChecked = _selectedSpellCheckLanguageCodes.Contains(language.Code, StringComparer.OrdinalIgnoreCase)
             };
 
             AutomationProperties.SetAutomationId(item, $"SpellCheckLanguage_{language.Code}");
@@ -683,24 +680,38 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
         SpellCheckEnabledChanged?.Invoke(this, new SpellCheckEnabledChangedEventArgs(isEnabled));
     }
 
+    // Each language toggles on its own; a word is accepted when any checked language knows it. The last checked
+    // language cannot be unchecked, since the editor would then quietly use the system language.
     private async void SpellCheckLanguageMenuItem_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not RadioMenuFlyoutItem { Tag: string languageCode } ||
-            string.Equals(languageCode, _selectedSpellCheckLanguageCode, StringComparison.OrdinalIgnoreCase))
+        if (sender is not ToggleMenuFlyoutItem { Tag: string languageCode } item)
         {
             return;
         }
 
-        _selectedSpellCheckLanguageCode = languageCode;
-        await ExecuteAsync(EditorCommand.SetSpellCheckLanguage(languageCode));
+        _selectedSpellCheckLanguageCodes.RemoveAll(code => string.Equals(code, languageCode, StringComparison.OrdinalIgnoreCase));
+
+        if (item.IsChecked)
+        {
+            _selectedSpellCheckLanguageCodes.Add(languageCode);
+        }
+        else if (_selectedSpellCheckLanguageCodes.Count == 0)
+        {
+            _selectedSpellCheckLanguageCodes.Add(languageCode);
+            item.IsChecked = true;
+            return;
+        }
+
+        var languageCodes = SpellCheckLanguageCodes.Join(_selectedSpellCheckLanguageCodes);
+        await ExecuteAsync(EditorCommand.SetSpellCheckLanguage(languageCodes));
 
         var preferencesService = GetPreferencesService();
         if (preferencesService != null)
         {
-            preferencesService.ComposerSpellCheckLanguageCode = languageCode;
+            preferencesService.ComposerSpellCheckLanguageCode = languageCodes;
         }
 
-        SpellCheckLanguageChanged?.Invoke(this, new SpellCheckLanguageChangedEventArgs(languageCode));
+        SpellCheckLanguageChanged?.Invoke(this, new SpellCheckLanguageChangedEventArgs(languageCodes));
     }
 
     private async void LinkButton_Click(object sender, RoutedEventArgs e) => await ShowLinkDialogAsync();

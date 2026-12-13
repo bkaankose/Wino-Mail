@@ -163,6 +163,7 @@ internal sealed partial class MailListView
     {
         SortingOptionType.Sender => WinoIconGlyph.SortTextDesc,
         SortingOptionType.ReceiveDate => WinoIconGlyph.SortLinesDesc,
+        SortingOptionType.Flagged => WinoIconGlyph.Flag,
         _ => WinoIconGlyph.None,
     };
 

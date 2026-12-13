@@ -1261,6 +1261,18 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         await _attachmentActions.SaveAsync(attachmentViewModel);
     }
 
+    /// <summary>True when Save uses the folder chosen in Settings, so Save as is offered to pick another one.</summary>
+    public bool CanSaveAttachmentAs => _attachmentActions?.HasDefaultSaveFolder == true;
+
+    [RelayCommand]
+    private async Task SaveAttachmentAsAsync(MailAttachmentViewModel attachmentViewModel)
+    {
+        if (attachmentViewModel == null || _attachmentActions == null)
+            return;
+
+        await _attachmentActions.SaveAsync(attachmentViewModel, chooseFolder: true);
+    }
+
     [RelayCommand]
     private void ShowAllAttachments()
     {
@@ -1291,7 +1303,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     [RelayCommand]
     private async Task SaveAllAttachmentsAsync()
     {
-        var pickedPath = await _dialogService.PickFolderAsync();
+        var pickedPath = _attachmentActions != null
+            ? await _attachmentActions.GetSaveFolderAsync()
+            : await _dialogService.PickFolderAsync();
 
         if (string.IsNullOrEmpty(pickedPath)) return;
 
@@ -1310,7 +1324,10 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
             if (failedAttachmentCount == 0)
             {
-                _dialogService.InfoBarMessage(Translator.Info_AttachmentSaveSuccessTitle, Translator.Info_AttachmentSaveSuccessMessage, InfoBarMessageType.Success);
+                if (_attachmentActions != null)
+                    _attachmentActions.ShowSaved(pickedPath);
+                else
+                    _dialogService.InfoBarMessage(Translator.Info_AttachmentSaveSuccessTitle, Translator.Info_AttachmentSaveSuccessMessage, InfoBarMessageType.Success);
             }
             else
             {

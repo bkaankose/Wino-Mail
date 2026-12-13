@@ -51,6 +51,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Customize folder list and system folders](feature-guide.md#customize-folder-list-and-system-folders) | Rename, hide, reorder and color folders; map system folders. | yes | yes | yes | yes | yes | yes |
 | [Virtual folders](feature-guide.md#virtual-folders) | Folders that show mail from several folders and accounts, picked by conditions. | yes | yes | yes | yes | yes | yes |
 | [Message list](feature-guide.md#message-list) | Conversation list with multi-select, filters, drag and undo. | yes | partial | partial | partial | partial | partial |
+| [Flagged first sorting](feature-guide.md#message-list) | Sort the message list with flagged mail in a group on top. | yes | yes | yes | yes | yes | yes |
 | [Message list settings](feature-guide.md#message-list-settings) | Density, avatars, preview, grouping, threading and quick actions. | yes | yes | yes | yes | yes | yes |
 | [Mail actions (context menu)](feature-guide.md#mail-actions-context-menu) | Reply, archive, move, flag, snooze, junk, category and more. | yes | yes | yes | yes | ? | partial |
 | [Swipe and hover actions](feature-guide.md#swipe-and-hover-actions) | Run a chosen action by swiping or hovering a message. | yes | yes | partial | partial | partial | yes |
@@ -62,6 +63,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Search](feature-guide.md#search) | Local and online mail search with scope and filters. | yes | yes | yes | yes | yes | yes |
 | [Full-content search](feature-guide.md#full-content-search) | Automatic, with no setting: downloads synchronized mail in the background and searches its full content on the device, with people matched across their addresses and `from:`, `to:`, `cc:`, `bcc:`, `has:attachment` and `filename:` operators. | yes | yes | no | no | no | yes |
 | [Reading pane and reader](feature-guide.md#reading-pane-and-reader) | Shows the open message, attachments and unsubscribe. | yes | yes | partial | ? | partial | yes |
+| [Attachment save folder](feature-guide.md#rendering-settings) | Save attachments straight into a chosen folder instead of asking each time. | yes | yes | no | no | no | yes |
 | [Person hub](feature-guide.md#person-hub) | Everything with one person: overview, messages and files. | yes | yes | yes | yes | yes | yes |
 | [Reader actions](feature-guide.md#reader-actions) | Choose and reorder the buttons above an open message. | yes | yes | yes | yes | yes | yes |
 | [Find in message](feature-guide.md#find-in-message) | Find text in the open message. | yes | yes | yes | yes | yes | yes |
@@ -71,6 +73,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Read receipts](feature-guide.md#read-receipts) | Answer read receipt requests and choose a default. | yes | yes | yes | yes | yes | yes |
 | [Smart content in messages](feature-guide.md#smart-content-in-messages) | Booking cards, copy code, dates and clickable links. | partial | yes | partial | partial | partial | partial |
 | [Rendering settings](feature-guide.md#rendering-settings) | Fonts, message dark mode, earlier messages and writing options. | yes | yes | yes | yes | yes | yes |
+| [Spell check in several languages](feature-guide.md#rendering-settings) | Check spelling in more than one language at once. | yes | yes | no | no | no | yes |
 | [Mail preferences](feature-guide.md#mail-preferences) | Startup item, sync interval, undo, mark as read, delete protection. | yes | yes | yes | yes | yes | yes |
 | [Compose](feature-guide.md#compose) | Write, reply and forward with formatting and attachments. | yes | yes | partial | partial | partial | yes |
 | [Text direction](feature-guide.md#text-direction) | Left-to-right or right-to-left paragraphs in the composer; Ctrl+Left Shift and Ctrl+Right Shift on Windows and Linux. | yes | yes | yes | yes | yes | yes |

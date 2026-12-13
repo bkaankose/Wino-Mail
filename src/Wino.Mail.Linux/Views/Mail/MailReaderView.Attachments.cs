@@ -19,7 +19,9 @@ internal sealed partial class MailReaderView
         if (_attachments is not { } strip) return;
         strip.OpenRequested += attachment => Observe(ViewModel.OpenAttachmentCommand.ExecuteAsync(attachment));
         strip.SaveRequested += attachment => Observe(ViewModel.SaveAttachmentCommand.ExecuteAsync(attachment));
+        strip.SaveAsRequested += attachment => Observe(ViewModel.SaveAttachmentAsCommand.ExecuteAsync(attachment));
         strip.SaveAllRequested += () => Observe(ViewModel.SaveAllAttachmentsCommand.ExecuteAsync(null));
+        strip.CanSaveAs = () => ViewModel.CanSaveAttachmentAs;
         Bind.BindCollection(ViewModel.Attachments, UpdateAttachments);
         Bind.Bind(nameof(MailRenderingPageViewModel.CurrentRenderModel), static vm => vm.CurrentRenderModel, _ => UpdateAttachments());
         WhenWidthChanged((_, state) => strip.SetCompact(state == ReaderWidthState.Compact));

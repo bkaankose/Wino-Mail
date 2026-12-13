@@ -14,6 +14,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Settings;
 using Wino.Core.Domain.Models.Translations;
 using Wino.Core.Services;
+using Wino.Mail.ViewModels.Data;
 using Wino.Core.Domain.Messaging.Client.Navigation;
 
 namespace Wino.Mail.ViewModels;
@@ -23,6 +24,12 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
     public IPreferencesService PreferencesService { get; set; }
     public List<string> AvailableFonts { get; }
     public List<AppLanguageModel> AvailableSpellCheckLanguages { get; }
+
+    /// <summary>The spell-check languages with a check box each; the composer checks every selected one.</summary>
+    public List<SpellCheckLanguageChoice> SpellCheckLanguageChoices { get; }
+
+    // The selected codes in the order they were picked; the first is the main language.
+    private readonly List<string> _spellCheckLanguageOrder;
 
     [ObservableProperty]
     [NotifyPropertyChangedRecipients]
@@ -42,6 +49,28 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
 
     [ObservableProperty]
     public partial AppLanguageModel? CurrentSpellCheckLanguage { get; set; }
+
+    private readonly IMailDialogService _dialogService;
+
+    public List<string> AttachmentSaveModeOptions { get; } =
+    [
+        Translator.SettingsAttachmentSave_AskEveryTime,
+        Translator.SettingsAttachmentSave_ToFolder
+    ];
+
+    /// <summary>0 asks for a folder on every save, 1 saves to <see cref="AttachmentSaveFolderPath"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAttachmentSaveFolderMode))]
+    public partial int SelectedAttachmentSaveModeIndex { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AttachmentSaveFolderText))]
+    public partial string AttachmentSaveFolderPath { get; set; } = string.Empty;
+
+    public string AttachmentSaveFolderText
+        => string.IsNullOrWhiteSpace(AttachmentSaveFolderPath) ? Translator.SettingsAttachmentSave_NoFolder : AttachmentSaveFolderPath;
+
+    public bool IsAttachmentSaveFolderMode => SelectedAttachmentSaveModeIndex == 1;
 
     private static readonly MailContentTheme[] ReaderContentThemes =
         [MailContentTheme.FollowApplication, MailContentTheme.Light, MailContentTheme.Dark];
@@ -105,6 +134,9 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
                                     IEnumerable<IMailFontSource> fontSources) : base(messenger)
     {
         PreferencesService = preferencesService;
+        _dialogService = dialogService;
+        AttachmentSaveFolderPath = preferencesService.AttachmentSaveFolderPath;
+        SelectedAttachmentSaveModeIndex = string.IsNullOrWhiteSpace(AttachmentSaveFolderPath) ? 0 : 1;
 
         var rendererFonts = fontSources.FirstOrDefault()?.GetFontFamilies() ?? [];
         AvailableFonts = rendererFonts.Count > 0 ? [.. rendererFonts] : FontService.GetFonts();
@@ -119,9 +151,20 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
             ? [.. platformLanguages.Select(language => new AppLanguageModel(AppLanguage.None, language.DisplayName, language.Code))]
             : translationService.GetAvailableLanguages();
 
-        var selectedCode = spellCheckSource is not null && platformLanguages.Count > 0
-            ? spellCheckSource.Resolve(savedSpellCheckCode)
-            : savedSpellCheckCode;
+        var savedCodes = SpellCheckLanguageCodes.Split(savedSpellCheckCode);
+        var selectedCodes = spellCheckSource is not null && platformLanguages.Count > 0
+            ? savedCodes.Select(spellCheckSource.Resolve).OfType<string>().ToList()
+            : [.. savedCodes];
+        var selectedCode = selectedCodes.FirstOrDefault();
+
+        _spellCheckLanguageOrder = [.. selectedCodes.Distinct(StringComparer.OrdinalIgnoreCase)];
+        SpellCheckLanguageChoices = [.. AvailableSpellCheckLanguages.Select(language => new SpellCheckLanguageChoice(language.Code, language.DisplayName)
+        {
+            IsSelected = selectedCodes.Contains(language.Code, StringComparer.OrdinalIgnoreCase)
+        })];
+
+        foreach (var choice in SpellCheckLanguageChoices)
+            choice.PropertyChanged += SpellCheckLanguageChoiceChanged;
 
         CurrentReaderFont = preferencesService.ReaderFont;
         CurrentReaderFontSize = preferencesService.ReaderFontSize;
@@ -178,6 +221,36 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
             PreferencesService.ReaderDarkModeMethod = ReaderDarkModeMethods[value];
     }
 
+    // Choosing the folder mode without a folder asks for one at once; cancelling goes back to asking every time.
+    partial void OnSelectedAttachmentSaveModeIndexChanged(int value)
+    {
+        if (value == 0)
+        {
+            AttachmentSaveFolderPath = string.Empty;
+            PreferencesService.AttachmentSaveFolderPath = string.Empty;
+        }
+        else if (value == 1 && string.IsNullOrWhiteSpace(AttachmentSaveFolderPath))
+        {
+            _ = BrowseAttachmentSaveFolderAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task BrowseAttachmentSaveFolderAsync()
+    {
+        var folder = await _dialogService.PickFolderAsync();
+
+        if (!string.IsNullOrWhiteSpace(folder))
+        {
+            AttachmentSaveFolderPath = folder;
+            PreferencesService.AttachmentSaveFolderPath = folder;
+        }
+        else if (string.IsNullOrWhiteSpace(AttachmentSaveFolderPath))
+        {
+            SelectedAttachmentSaveModeIndex = 0;
+        }
+    }
+
     [RelayCommand]
     private void OpenReaderActions()
         => Messenger.Send(new BreadcrumbNavigationRequested(Translator.ReaderActions_Title, WinoPage.ReaderActionsPage));
@@ -218,11 +291,32 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
         }
     }
 
+    // Heads with a single language picker replace the whole list with the one language.
     partial void OnCurrentSpellCheckLanguageChanged(AppLanguageModel? value)
     {
         if (value != null && PreferencesService.ComposerSpellCheckLanguageCode != value.Code)
         {
             PreferencesService.ComposerSpellCheckLanguageCode = value.Code;
         }
+    }
+
+    // The saved order keeps the languages picked earlier first, so the main language stays the same while others are added.
+    private void SpellCheckLanguageChoiceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SpellCheckLanguageChoice.IsSelected) || sender is not SpellCheckLanguageChoice choice)
+            return;
+
+        // At least one language stays checked: with none the composer would fall back to the system language silently.
+        if (!choice.IsSelected && !SpellCheckLanguageChoices.Exists(other => other.IsSelected))
+        {
+            choice.IsSelected = true;
+            return;
+        }
+
+        _spellCheckLanguageOrder.RemoveAll(code => string.Equals(code, choice.Code, StringComparison.OrdinalIgnoreCase));
+        if (choice.IsSelected)
+            _spellCheckLanguageOrder.Add(choice.Code);
+
+        PreferencesService.ComposerSpellCheckLanguageCode = SpellCheckLanguageCodes.Join(_spellCheckLanguageOrder);
     }
 }

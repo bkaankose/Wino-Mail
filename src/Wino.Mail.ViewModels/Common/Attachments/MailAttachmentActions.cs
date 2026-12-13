@@ -23,7 +23,8 @@ public sealed class MailAttachmentActions(
     IMimeFileService mimeFiles,
     IMailService mailService,
     ISynchronizationManager synchronizationManager,
-    IMailAttachmentIndexService attachmentIndex)
+    IMailAttachmentIndexService attachmentIndex,
+    IExternalLauncher launcher)
 {
     public async Task OpenAsync(MailAttachmentViewModel attachment, string workingFolderPath)
     {
@@ -72,7 +73,30 @@ public sealed class MailAttachmentActions(
         }
     }
 
-    public async Task SaveAsync(MailAttachmentViewModel attachment)
+    /// <summary>True when Save writes to the folder chosen in Settings instead of asking; the reader then offers Save as.</summary>
+    public bool HasDefaultSaveFolder => !string.IsNullOrWhiteSpace(preferences.AttachmentSaveFolderPath);
+
+    /// <summary>
+    /// The folder to save into: the one chosen in Settings, else (or with <paramref name="chooseFolder"/>) one the user
+    /// picks. A chosen folder that no longer exists, such as a removed drive, asks instead. Null when the user cancels.
+    /// </summary>
+    public async Task<string?> GetSaveFolderAsync(bool chooseFolder = false)
+    {
+        var defaultFolder = preferences.AttachmentSaveFolderPath;
+
+        if (!chooseFolder && !string.IsNullOrWhiteSpace(defaultFolder))
+        {
+            if (Directory.Exists(defaultFolder))
+                return defaultFolder;
+
+            Log.Warning("The attachment save folder is unavailable; asking for a folder instead.");
+        }
+
+        var pickedPath = await dialogs.PickFolderAsync();
+        return string.IsNullOrEmpty(pickedPath) ? null : pickedPath;
+    }
+
+    public async Task SaveAsync(MailAttachmentViewModel attachment, bool chooseFolder = false)
     {
         ArgumentNullException.ThrowIfNull(attachment);
 
@@ -80,16 +104,16 @@ public sealed class MailAttachmentActions(
         {
             attachment.IsBusy = true;
 
-            var pickedPath = await dialogs.PickFolderAsync();
+            var folder = await GetSaveFolderAsync(chooseFolder);
 
-            if (string.IsNullOrEmpty(pickedPath)) return;
+            if (folder == null) return;
 
-            var result = await files.SaveAsync(attachment.CreateFileSource(AttachmentFileOrigin.Received), pickedPath);
+            var result = await files.SaveAsync(attachment.CreateFileSource(AttachmentFileOrigin.Received), folder);
 
             if (!result.IsSuccess)
                 throw new IOException(result.ErrorMessage);
 
-            dialogs.InfoBarMessage(Translator.Info_AttachmentSaveSuccessTitle, Translator.Info_AttachmentSaveSuccessMessage, InfoBarMessageType.Success);
+            ShowSaved(folder);
         }
         catch (Exception ex)
         {
@@ -151,6 +175,19 @@ public sealed class MailAttachmentActions(
             ShowOpenFailed();
             return null;
         }
+    }
+
+    /// <summary>The success info bar, with an action that shows the folder in the file manager.</summary>
+    public void ShowSaved(string folder)
+        => dialogs.InfoBarMessage(Translator.Info_AttachmentSaveSuccessTitle, Translator.Info_AttachmentSaveSuccessMessage, InfoBarMessageType.Success,
+            Translator.Attachment_OpenFolder, () => _ = OpenFolderAsync(folder));
+
+    private async Task OpenFolderAsync(string folder)
+    {
+        var result = await launcher.LaunchFolderAsync(folder);
+
+        if (result.Status != PlatformOperationStatus.Succeeded)
+            Log.Warning("The attachment folder could not be shown: {Status}.", result.Status);
     }
 
     private void ShowOpenFailed()

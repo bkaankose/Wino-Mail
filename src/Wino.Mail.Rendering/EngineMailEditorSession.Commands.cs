@@ -48,9 +48,11 @@ public sealed partial class EngineMailEditorSession
             // The saved choice may name a language the system cannot check here: a preference from before the list came
             // from the system, or one made on another device.
             case EditorCommandKind.SetSpellCheckLanguage:
-                _spellCheckLanguage = EngineSpellCheckLanguages.Resolve(
+                var languages = EngineSpellCheckLanguages.ResolveAll(
                     command.Value as string,
                     EngineSpellCheckLanguages.GetInstalledCodes(_engineHost));
+                _spellCheckLanguage = languages.Length > 0 ? languages[0] : null;
+                _additionalSpellCheckLanguages = languages.Length > 1 ? languages[1..] : [];
                 ApplySpelling();
                 return true;
             case EditorCommandKind.ToggleAutoCorrect:

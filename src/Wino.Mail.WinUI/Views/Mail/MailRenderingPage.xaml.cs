@@ -828,7 +828,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         if (sender is not FrameworkElement { DataContext: MailAttachmentViewModel attachment } target)
             return;
 
-        WinoContextFlyoutHelper.Show(target, args, (ContextFlyoutMenuEntry[])
+        List<ContextFlyoutMenuEntry> entries =
         [
             new ContextFlyoutCommandEntry
             {
@@ -847,7 +847,21 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 Shortcut = new ContextFlyoutShortcut("Ctrl+S", "S", Control: true),
                 AutomationId = "MailRenderingAttachmentSave"
             }
-        ], FlyoutPlacementMode.Right);
+        ];
+
+        if (ViewModel.CanSaveAttachmentAs)
+        {
+            entries.Add(new ContextFlyoutCommandEntry
+            {
+                Text = Translator.Attachment_SaveAs,
+                Icon = new ContextFlyoutIcon(WinoIconGlyphs.GetGlyph(WinoIconGlyph.Save)),
+                Command = ViewModel.SaveAttachmentAsCommand,
+                CommandParameter = attachment,
+                AutomationId = "MailRenderingAttachmentSaveAs"
+            });
+        }
+
+        WinoContextFlyoutHelper.Show(target, args, entries.ToArray(), FlyoutPlacementMode.Right);
     }
 
     protected override void RegisterRecipients()

@@ -47,6 +47,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
     private string? _pickedFontFamily;
     private bool _isPickedFontQueued;
     private string? _spellCheckLanguage;
+    private string[] _additionalSpellCheckLanguages = [];
     private bool _isDarkMode;
     private bool _isHighContrast;
     private bool _isSpellCheckEnabled = true;
@@ -382,6 +383,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
             SpellCheck = _isSpellCheckEnabled,
             AutoCorrect = _isSpellCheckEnabled && _isAutoCorrectEnabled,
             SpellCheckLanguage = _spellCheckLanguage,
+            AdditionalSpellCheckLanguages = _additionalSpellCheckLanguages,
             PasteAsHtml = _pasteAsHtml,
             Mentions = _mentionOptions,
             TextAnalyzer = ComposerTextAnalyzer,
@@ -436,6 +438,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         if (_view.Composer is not { } composer) return;
 
         composer.SpellCheckLanguage = _spellCheckLanguage;
+        composer.AdditionalSpellCheckLanguages = _additionalSpellCheckLanguages;
         composer.SpellCheck = _isSpellCheckEnabled;
         composer.AutoCorrect = _isSpellCheckEnabled && _isAutoCorrectEnabled;
     }
