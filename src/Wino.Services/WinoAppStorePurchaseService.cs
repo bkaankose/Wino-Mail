@@ -291,7 +291,7 @@ public sealed class WinoAppStorePurchaseService(
                 t.AppAccountToken is null &&
                 GetProductType(t.ProductId) is { } type &&
                 ((WinoPlanRules.GrantsUnlimitedAccounts(type) && !account.IsUnlimitedAccountsEnabled) ||
-                 (WinoPlanRules.GrantsPro(type, t.OriginalPurchaseDate, WinoLaunch.ProLaunchUtc) && !account.IsProEnabled)) &&
+                 (WinoPlanRules.GrantsPro(type) && !account.IsProEnabled)) &&
                 !configuration.Get(HiddenRedeemKeyPrefix + t.OriginalId, false));
         }
         catch (Exception ex)

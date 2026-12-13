@@ -11,20 +11,14 @@ public static class WinoPlanRules
         => productType is WinoAddOnProductType.UNLIMITED_ACCOUNTS or WinoAddOnProductType.PLUS or WinoAddOnProductType.PRO;
 
     /// <summary>
-    /// <c>PRO</c> and <c>PLUS_UPGRADE</c> grant Pro. Unlimited Accounts grants Pro only when it was bought before
-    /// <paramref name="launchUtc"/>; before the launch moment is set every purchase counts. A purchase without a date after
-    /// launch is not given Pro, because the device cannot prove when it was made; linking it to a Wino Account lets the API decide.
+    /// <c>PRO</c> and <c>PLUS_UPGRADE</c> grant Pro. Unlimited Accounts grants unlimited accounts only: its owners are
+    /// moved to Pro on their Wino Account by hand, so a device never decides that from a store purchase.
     /// </summary>
-    public static bool GrantsPro(WinoAddOnProductType productType, DateTimeOffset? purchasedUtc, DateTimeOffset? launchUtc)
-        => productType switch
-        {
-            WinoAddOnProductType.PRO or WinoAddOnProductType.PLUS_UPGRADE => true,
-            WinoAddOnProductType.UNLIMITED_ACCOUNTS => launchUtc is not { } launch || purchasedUtc is { } purchased && purchased < launch,
-            _ => false
-        };
+    public static bool GrantsPro(WinoAddOnProductType productType)
+        => productType is WinoAddOnProductType.PRO or WinoAddOnProductType.PLUS_UPGRADE;
 
     public static bool GrantsPro(WinoOwnedStoreProduct product)
-        => GrantsPro(product.ProductType, product.PurchasedUtc, WinoLaunch.ProLaunchUtc);
+        => GrantsPro(product.ProductType);
 
     /// <summary>The checkout code the Wino Account API and the App Store use for a product.</summary>
     public static string GetProductCode(WinoAddOnProductType productType)
