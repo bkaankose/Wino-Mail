@@ -54,7 +54,11 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
         _reader.Attach();
     }
 
-    private void Reader_InsightsChanged(object? sender, MailReaderInsights insights) => ViewModel.ShowInsights(insights);
+    private void Reader_InsightsChanged(object? sender, MailReaderInsights insights)
+    {
+        ViewModel.ShowInsights(insights);
+        _intelligence?.SetReaderInsights(insights);
+    }
 
     private void Reader_TrackersChanged(object? sender, MailTrackerReport report) => ViewModel.ShowTrackers(report);
 

@@ -149,7 +149,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [AI Features](feature-guide.md#ai-features) | Pro: one switch for Wino's own small models, built into the app, that run on the device and read all seven languages. | yes | yes | no | no | no | yes |
-| [Smart labels on this device](feature-guide.md#smart-labels-on-this-device) | Pro: the local model reads every downloaded mail once and shows smart label chips in the mail list, without Wino Intelligence: categories, the action to take ("Pay", "Sign") and potential junk. | yes | yes | ? | ? | no | yes |
+| [Smart labels on this device](feature-guide.md#smart-labels-on-this-device) | Pro: the local model reads every downloaded mail once and shows smart label chips in the mail list, without Wino Intelligence: categories, the action to take ("Sign", "Reply"), a one-time code to copy and potential junk. | yes | yes | ? | ? | no | yes |
 | [Dates found in messages](feature-guide.md#dates-found-in-messages) | Dates the local model finds in a message are underlined, with Add to calendar, Create task and Copy. | yes | yes | no | no | no | yes |
 | [Checks when you send](feature-guide.md#checks-when-you-send) | Marked dates in your own text, a missing attachment, and a task for a promise you made. | yes | yes | no | no | no | yes |
 | [Suggestion pills](feature-guide.md#suggestion-pills) | Pills above To Do quick add and the quick event name show what the local model read; a clicked pill fills that detail. | yes | yes | no | no | no | yes |

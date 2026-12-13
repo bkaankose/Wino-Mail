@@ -698,7 +698,11 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         {
             FoldRowTemplate = AndroidFoldRowTemplate.Instance,
         };
-        _messageReader.InsightsChanged += (_, insights) => viewModel.ShowInsights(insights);
+        _messageReader.InsightsChanged += (_, insights) =>
+        {
+            viewModel.ShowInsights(insights);
+            _intelligence?.SetReaderInsights(insights);
+        };
         _messageReader.TrackersChanged += (_, report) => viewModel.ShowTrackers(report);
         _messageReader.Attach();
         viewModel.PrintPresenter = new AndroidMailPrintPresenter(services.GetRequiredService<MailEngineHost>(), () => Activity,

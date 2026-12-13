@@ -12,15 +12,18 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Intelligence;
+using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.SemanticIndexing;
 using Wino.Mail.Controls.Core.IntelligenceHeader;
 using Wino.Mail.Controls.Core.IntelligenceTileBar;
 using Wino.Mail.ViewModels.Data;
+using Wino.Mail.ViewModels.Suggestions;
 using Wino.Services.Extensions;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Interfaces;
 using Wino.Mail.Contracts.Content;
 using Wino.Services.ContentProcessing;
+using Wino.Services.LocalAi;
 
 namespace Wino.Mail.ViewModels.Intelligence;
 
@@ -59,6 +62,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     private IReadOnlyDictionary<string, string>? _translationMap;
     private string? _translationMapLanguagePair;
     private string? _translationLanguage;
+    private string? _readerCode;
     private MailItemViewModel? _currentMailItem;
     private WinoIntelligenceContext? _intelligenceContext;
     private WinoIntelligenceSnapshot? _intelligenceSnapshot;
@@ -245,12 +249,27 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     public void BeginMailItem(MailItemViewModel? mailItem)
     {
         ClearContext();
+        _readerCode = null;
         _currentMailItem = mailItem;
         ShowIntelligenceHeaderImmediately(mailItem);
     }
 
     /// <summary>Forgets the current message without touching the header, for example when the reader goes idle.</summary>
-    public void ForgetMailItem() => _currentMailItem = null;
+    public void ForgetMailItem()
+    {
+        _currentMailItem = null;
+        _readerCode = null;
+    }
+
+    /// <summary>
+    /// Takes the one-time code from the reader's own analysis of the shown message, for mail the device has not
+    /// labelled yet. A code stored with the local verdict wins.
+    /// </summary>
+    public void SetReaderInsights(MailReaderInsights? insights)
+    {
+        _readerCode = LocalMailAction.FindOneTimeCode((insights as AnalyzedReaderInsights)?.Analysis);
+        VerificationCode = ResolveVerificationCode(_currentMailItem?.MailCopy?.IntelligenceMetadata);
+    }
 
     /// <summary>
     /// Records the HTML that is about to be rendered and prepares its projections. Any previous
@@ -547,6 +566,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
             BriefingFactText = string.Empty;
             DeadlineText = string.Empty;
             DeadlineDetailText = string.Empty;
+            VerificationCode = ResolveVerificationCode(null);
         }
         if (!string.IsNullOrWhiteSpace(snapshot.CachedSummary))
             SummaryText = snapshot.CachedSummary;
@@ -563,7 +583,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         BriefingFactText = showBriefing ? metadata.Headline : string.Empty;
         DeadlineText = string.Empty;
         DeadlineDetailText = string.Empty;
-        VerificationCode = string.Empty;
+        VerificationCode = ResolveVerificationCode(metadata);
     }
 
     private void ClearPassiveIntelligenceMetadata()
@@ -571,7 +591,17 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         BriefingFactText = string.Empty;
         DeadlineText = string.Empty;
         DeadlineDetailText = string.Empty;
-        VerificationCode = string.Empty;
+        VerificationCode = ResolveVerificationCode(null);
+    }
+
+    // Potential junk never offers its code: a scam's code is not one to use.
+    private string ResolveVerificationCode(MailIntelligenceMetadata? metadata)
+    {
+        var stored = LocalMailAction.Parse(metadata?.LocalAction);
+        if (stored is { IsPotentialJunk: true })
+            return string.Empty;
+
+        return stored is { HasCode: true, Code: { } code } ? code : _readerCode ?? string.Empty;
     }
 
     /// <summary>Cancels every request of the current context and hides the header.</summary>

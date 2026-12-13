@@ -8,6 +8,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.ViewModels.Helpers;
+using Wino.Services.LocalAi;
 
 namespace Wino.Mail.ViewModels.Suggestions;
 
@@ -34,7 +35,7 @@ public static class ReaderSuggestionBuilder
     public const float MinimumConfidence = SuggestionConfidence.SureConfidence;
 
     /// <summary>A wrong code is worse than none.</summary>
-    public const float MinimumCodeConfidence = 0.9f;
+    public const float MinimumCodeConfidence = LocalMailAction.MinimumCodeConfidence;
 
     /// <summary>
     /// The actions for a message: a meeting request with a day becomes Add to calendar, a deadline (or a promise in a

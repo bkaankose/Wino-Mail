@@ -91,8 +91,11 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
         _messenger = messenger;
     }
 
-    /// <summary>The model pack the results are stored for; a different pack is analysed again once.</summary>
-    public static string PackVersion => WinoAiOptions.BundledNluVersion;
+    /// <summary>
+    /// The model pack the results are stored for, and after "+" the version of what is stored per mail; a different
+    /// value is analysed again once. Storage 2 keeps the one-time code with the verdict.
+    /// </summary>
+    public static string PackVersion => WinoAiOptions.BundledNluVersion + "+2";
 
     // Only where the MIME of all mail is downloaded (Windows, macOS, Linux). The phones analyse a mail when it is opened.
     private bool AnalysesStoredMail => _capabilities.LocalSearch;
@@ -349,7 +352,7 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                     var labelSet = LocalMailLabels.Map(result.Labels);
                     var action = result.Insights.Action;
                     var labels = labelSet.WithAction(action).LabelNames;
-                    var localAction = LocalMailAction.Format(action, labelSet.IsPotentialJunk);
+                    var localAction = LocalMailAction.Format(action, labelSet.IsPotentialJunk, LocalMailAction.FindOneTimeCode(result.Insights));
                     var scores = result.Labels.Scores.Select(static score => score.Probability).ToArray();
                     var json = result.Insights.Entities.Count == 0 && result.Insights.Signals.Count == 0 && action is not { Status: not MailActionStatus.None }
                         ? null

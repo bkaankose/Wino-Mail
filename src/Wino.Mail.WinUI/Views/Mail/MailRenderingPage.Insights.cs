@@ -24,7 +24,10 @@ namespace Wino.Mail.WinUI.Views.Mail;
 public sealed partial class MailRenderingPage
 {
     private void MessageReader_InsightsChanged(object? sender, MailReaderInsights insights)
-        => ViewModel.ShowInsights(insights);
+    {
+        ViewModel.ShowInsights(insights);
+        _intelligence.SetReaderInsights(insights);
+    }
 
     private void MessageReader_TrackersChanged(object? sender, MailTrackerReport report)
         => ViewModel.ShowTrackers(report);

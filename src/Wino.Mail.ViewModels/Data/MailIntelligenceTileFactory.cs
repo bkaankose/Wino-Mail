@@ -14,8 +14,8 @@ namespace Wino.Mail.ViewModels.Data;
 /// Builds the indicator tiles shown on a mail row.
 /// Only priority and smart labels remain: deadlines, needs-reply and the briefing-fact
 /// category all came from inferences the decision model cannot make. On rows only the device labelled, the local
-/// model's verdict adds two things: the action label reads as the action's verb, and potential junk replaces every
-/// other chip.
+/// model's verdict adds three things: a one-time code shows as a Copy code chip in place of the action, the action label
+/// reads as the action's verb, and potential junk replaces every other chip.
 /// </summary>
 public static class MailIntelligenceTileFactory
 {
@@ -25,6 +25,8 @@ public static class MailIntelligenceTileFactory
     public static readonly string FallbackSmartLabelGlyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.Flag);
 
     public static readonly string PotentialJunkGlyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.ShieldError);
+
+    public static readonly string CopyCodeGlyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.Copy);
 
     public static IReadOnlyList<WinoIntelligenceTile> Create(MailIntelligenceMetadata metadata)
         => Create(metadata, excludedIndicatorIds: null);
@@ -50,6 +52,7 @@ public static class MailIntelligenceTileFactory
         }
 
         var tiles = new List<WinoIntelligenceTile>();
+        var showsCode = localAction is { HasCode: true } && !IsExcluded(IntelligenceIndicatorId.ForSmartLabel(MailSmartLabel.Action).Value, excludedIndicatorIds);
 
         if (metadata.IsHighPriority && !IsExcluded(IntelligenceIndicatorId.Priority, excludedIndicatorIds))
         {
@@ -72,6 +75,13 @@ public static class MailIntelligenceTileFactory
                 continue;
             }
 
+            if (label == MailSmartLabel.Action && showsCode && localAction is { } codeAction)
+            {
+                tiles.Add(CreateCopyCodeTile(codeAction));
+                showsCode = false;
+                continue;
+            }
+
             if (label == MailSmartLabel.Action && localAction is { NeedsAction: true } action)
             {
                 tiles.Add(CreateActionTile(action));
@@ -87,7 +97,18 @@ public static class MailIntelligenceTileFactory
                 isWarning: label == MailSmartLabel.Important));
         }
 
+        // A mail with a code and no action label still offers the code, first among its labels.
+        if (showsCode && localAction is { } codeOnly)
+            tiles.Insert(tiles.Count > 0 && tiles[0].Kind == WinoIntelligenceTileKind.Priority ? 1 : 0, CreateCopyCodeTile(codeOnly));
+
         return tiles;
+    }
+
+    // List tiles cannot be clicked; the reader header's Copy code button copies the code.
+    private static WinoIntelligenceTile CreateCopyCodeTile(LocalMailAction action)
+    {
+        var text = Translator.Intelligence_ActionCopyCode;
+        return new(WinoIntelligenceTileKind.SmartLabel, CopyCodeGlyph, text, text, isWarning: action.Status == MailActionStatus.Required);
     }
 
     private static WinoIntelligenceTile CreateActionTile(LocalMailAction action)
@@ -101,14 +122,15 @@ public static class MailIntelligenceTileFactory
             isWarning: action.Status == MailActionStatus.Required);
     }
 
-    /// <summary>The chip text for an action type, a short verb; null for <see cref="MailActionType.None"/>.</summary>
+    /// <summary>
+    /// The chip text for an action type, a short verb; null for <see cref="MailActionType.None"/> and for Pay, Update
+    /// details and Approve, which misled on real mail and read as "Action required".
+    /// </summary>
     public static string GetActionVerb(MailActionType type) => type switch
     {
         MailActionType.Reply => Translator.IntelligenceTile_ActionReply,
-        MailActionType.Pay => Translator.IntelligenceTile_ActionPay,
         MailActionType.Submit => Translator.IntelligenceTile_ActionSubmit,
         MailActionType.Sign => Translator.IntelligenceTile_ActionSign,
-        MailActionType.Approve => Translator.IntelligenceTile_ActionApprove,
         MailActionType.Verify => Translator.IntelligenceTile_ActionVerify,
         MailActionType.Confirm => Translator.IntelligenceTile_ActionConfirm,
         MailActionType.Upload => Translator.IntelligenceTile_ActionUpload,
@@ -119,7 +141,6 @@ public static class MailIntelligenceTileFactory
         MailActionType.Attend => Translator.IntelligenceTile_ActionAttend,
         MailActionType.Collect => Translator.IntelligenceTile_ActionCollect,
         MailActionType.Renew => Translator.IntelligenceTile_ActionRenew,
-        MailActionType.UpdateInformation => Translator.IntelligenceTile_ActionUpdateInformation,
         MailActionType.ResolveIssue => Translator.IntelligenceTile_ActionResolveIssue,
         MailActionType.ReviewDocument => Translator.IntelligenceTile_ActionReviewDocument,
         MailActionType.ContactSupport => Translator.IntelligenceTile_ActionContactSupport,

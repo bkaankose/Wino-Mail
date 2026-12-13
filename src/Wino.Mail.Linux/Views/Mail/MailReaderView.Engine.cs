@@ -45,7 +45,9 @@ internal sealed partial class MailReaderView : IMailMessageReader
         EventHandler<LinkHoverEventArgs> hovered = (_, args) => ShowHoveredLink(args);
         EventHandler<MailReaderInsights> insights = (_, value) => RunOnUI(() =>
         {
-            if (!IsReleased) ViewModel.ShowInsights(value);
+            if (IsReleased) return;
+            ViewModel.ShowInsights(value);
+            _intelligence?.SetReaderInsights(value);
         });
         EventHandler<MailTrackerReport> trackers = (_, report) => RunOnUI(() =>
         {
