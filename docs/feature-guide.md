@@ -305,6 +305,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** The list of conversations in a folder. You can:
   - Select several ("Select Multiple", "Select all messages").
   - Use "Filter messages" and "Undo".
+  - Sort "by date", "by name" or "flagged first" (in "Filter messages" on Windows). "flagged first" shows flagged conversations in a "Flagged" group under the pinned ones, then the rest by date; flagging or unflagging a message moves it. The "Flagged" filter still shows only flagged mail.
   - Drag messages onto folders (Windows, macOS, Linux).
   - Resize the list (Windows: "Resize message list").
   - Open the date jump list (Windows).

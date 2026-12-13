@@ -324,6 +324,7 @@ public static class MailRowPresentation
         {
             if (projected.IsBackFromSnooze) return Translator.MailListGroup_BackFromSnooze;
             if (projected.IsPinned) return Translator.FolderCustomization_SectionPinned;
+            if (projected.IsFlagged) return Translator.MailListGroup_Flagged;
             key = projected.Value;
         }
 

@@ -3,5 +3,8 @@
 public enum SortingOptionType
 {
     ReceiveDate,
-    Sender
+    Sender,
+
+    /// <summary>Flagged mail first, then the rest; each part by receive date.</summary>
+    Flagged
 }

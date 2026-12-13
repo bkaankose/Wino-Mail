@@ -47,6 +47,9 @@ public sealed partial record MailListProjectionOptions
 
     public bool IsPinnedFirst { get; init; } = true;
 
+    /// <summary>Flagged items come after the pinned ones and before the rest, in a group of their own.</summary>
+    public bool IsFlaggedFirst { get; init; }
+
     /// <summary>
     /// The local day that <see cref="MailListGroupMode.DayGroups"/> measures from. Null uses the
     /// current day, read once per rebuild.

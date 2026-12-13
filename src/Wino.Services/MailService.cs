@@ -594,6 +594,19 @@ public partial class MailService : BaseDatabaseService, IMailService
                 parameters.Add(cursor.CreationDate);
                 parameters.Add(cursor.UniqueId);
             }
+            else if (options.SortingOptionType == SortingOptionType.Flagged)
+            {
+                whereClauses.Add(
+                    "(MailCopy.IsFlagged < ? OR " +
+                    "(MailCopy.IsFlagged = ? AND " +
+                    "(MailCopy.CreationDate < ? OR " +
+                    "(MailCopy.CreationDate = ? AND MailCopy.UniqueId > ?))))");
+                parameters.Add(cursor.IsFlagged);
+                parameters.Add(cursor.IsFlagged);
+                parameters.Add(cursor.CreationDate);
+                parameters.Add(cursor.CreationDate);
+                parameters.Add(cursor.UniqueId);
+            }
             else
             {
                 whereClauses.Add(
@@ -625,6 +638,8 @@ public partial class MailService : BaseDatabaseService, IMailService
             sql.Append(" ORDER BY IsPinned DESC, CreationDate DESC, UniqueId ASC");
         else if (options.SortingOptionType == SortingOptionType.Sender)
             sql.Append(" ORDER BY IsPinned DESC, COALESCE(FromName, '') ASC, CreationDate DESC, UniqueId ASC");
+        else if (options.SortingOptionType == SortingOptionType.Flagged)
+            sql.Append(" ORDER BY IsPinned DESC, IsFlagged DESC, CreationDate DESC, UniqueId ASC");
 
         // Pagination
         if (!pinnedOnly)
@@ -860,6 +875,10 @@ public partial class MailService : BaseDatabaseService, IMailService
                 SortingOptionType.Sender => query
                     .OrderByDescending(m => m.IsPinned)
                     .ThenBy(m => m.FromName)
+                    .ThenByDescending(m => m.CreationDate),
+                SortingOptionType.Flagged => query
+                    .OrderByDescending(m => m.IsPinned)
+                    .ThenByDescending(m => m.IsFlagged)
                     .ThenByDescending(m => m.CreationDate),
                 _ => query
                     .OrderByDescending(m => m.IsPinned)
@@ -1170,7 +1189,8 @@ public partial class MailService : BaseDatabaseService, IMailService
             sortingOptionType,
             mail.CreationDate,
             mail.FromName ?? string.Empty,
-            mail.UniqueId);
+            mail.UniqueId,
+            mail.IsFlagged);
 
     /// <summary>
     /// Assigns AssignedFolder, AssignedAccount, and SenderContact to each mail from pre-loaded

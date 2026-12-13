@@ -18,6 +18,9 @@ public interface IMailListSourceItem : INotifyPropertyChanged
 
     bool IsPinned { get; }
 
+    /// <summary>The item is flagged; with <see cref="MailListProjectionOptions.IsFlaggedFirst"/> the list shows it in a group above the rest.</summary>
+    bool IsFlagged => false;
+
     /// <summary>The item's snooze time came; the list shows it in a group above the pinned items.</summary>
     bool IsBackFromSnooze => false;
 
