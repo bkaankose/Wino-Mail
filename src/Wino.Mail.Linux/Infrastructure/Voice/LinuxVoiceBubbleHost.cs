@@ -4,16 +4,16 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models;
 using Wino.Mail.Controls.Core.VoiceBubble;
 using Wino.Mail.Controls.Linux.VoiceBubble;
+using Wino.Mail.Linux.Infrastructure.Overlay;
 using Wino.Mail.ViewModels.Voice;
 using Wino.Platform.Linux.Voice;
-using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Infrastructure.Voice;
 
 /// <summary>
-/// The Linux window around the voice bubble: a small undecorated, non-resizable top-level window with a transparent
-/// background that follows the bubble's natural size, transient for the main window while it is shown. Wayland lets no
-/// client place a window, so <see cref="Show"/> ignores the position and the compositor decides.
+/// The Linux window around the voice bubble: an <see cref="OverlayWindow"/> with a transparent background that follows
+/// the bubble's natural size. Wayland lets no client place a window, so <see cref="Show"/> ignores the position and the
+/// compositor decides.
 ///
 /// The desktop owns the keys (GlobalShortcuts portal): <see cref="TrySetHotKey"/> only records whether a mode's
 /// shortcut is on and binds the portal session once; an activation of a mode that is off is dropped. The same two
@@ -26,10 +26,9 @@ internal sealed class LinuxVoiceBubbleHost : IVoiceBubbleHost, IDisposable
 
     private readonly int _mainThreadId = Environment.CurrentManagedThreadId;
     private readonly LinuxGlobalShortcuts _shortcuts;
-    private readonly Func<Gtk.Window?> _mainWindow;
     private readonly Action _shortcutsChanged;
     private readonly WinoVoiceBubble _bubble;
-    private readonly Gtk.Window _window;
+    private readonly OverlayWindow _window;
     private readonly Stopwatch _frameClock = new();
     private bool _voiceEnabled;
     private bool _textEnabled;
@@ -43,21 +42,12 @@ internal sealed class LinuxVoiceBubbleHost : IVoiceBubbleHost, IDisposable
     public LinuxVoiceBubbleHost(Gtk.Application application, Func<Gtk.Window?> mainWindow, LinuxGlobalShortcuts shortcuts, Action shortcutsChanged)
     {
         _shortcuts = shortcuts;
-        _mainWindow = mainWindow;
         _shortcutsChanged = shortcutsChanged;
         _bubble = new WinoVoiceBubble(Program.ApplicationId);
 
-        _window = Gtk.Window.New();
-        _window.SetTitle(Translator.VoiceControlSettings_Title);
-        _window.SetDecorated(false);
-        _window.SetResizable(false);
-        _window.AddCssClass(WinoVoiceBubble.WindowCssClass);
-        _window.SetChild(_bubble.Root);
-        _window.SetApplication(application);
-        WinoA11y.Label(_window, Translator.VoiceControlSettings_Title);
-        // The bubble ends itself (Escape, Cancel, the dismiss countdown); a compositor close would leave the controller
-        // in a state no window shows, so the request is refused. The window lives as long as this host.
-        _window.OnCloseRequest += static (_, _) => true;
+        // The bubble ends itself (Escape, Cancel, the dismiss countdown); the window refuses a compositor close, which
+        // would leave the controller in a state no window shows.
+        _window = new OverlayWindow(Translator.VoiceControlSettings_Title, WinoVoiceBubble.WindowCssClass, _bubble.Root, application, mainWindow);
 
         _shortcuts.Activated += ShortcutActivated;
     }
@@ -70,7 +60,7 @@ internal sealed class LinuxVoiceBubbleHost : IVoiceBubbleHost, IDisposable
 
     public event EventHandler<double>? FrameRendered;
 
-    public bool IsShown => !_disposed && _window.GetVisible();
+    public bool IsShown => !_disposed && _window.IsShown;
 
     public bool IsEnabled(VoiceBubbleInputMode mode) => mode == VoiceBubbleInputMode.Text ? _textEnabled : _voiceEnabled;
 
@@ -78,19 +68,17 @@ internal sealed class LinuxVoiceBubbleHost : IVoiceBubbleHost, IDisposable
     {
         if (_disposed) return;
 
-        var main = _mainWindow();
-        _window.SetTransientFor(main is not null && main.GetVisible() ? main : null);
         // Without the portal's activation token GNOME may show the bubble unfocused behind another app's window.
-        if (_activationToken is { } token) _window.SetStartupId(token);
+        var token = _activationToken;
         _activationToken = null;
-        _window.Present();
+        _window.Show(token);
         UpdateFrameSource();
     }
 
     public void Hide()
     {
         if (_disposed) return;
-        _window.SetVisible(false);
+        _window.Hide();
         UpdateFrameSource();
     }
 
@@ -143,7 +131,7 @@ internal sealed class LinuxVoiceBubbleHost : IVoiceBubbleHost, IDisposable
     }
 
     public string Describe()
-        => $"shown={IsShown} active={_window.IsActive} transient={_window.GetTransientFor() is not null} frames={_frameSource != 0} " +
+        => $"shown={IsShown} active={_window.IsActive} transient={_window.Window.GetTransientFor() is not null} frames={_frameSource != 0} " +
            $"voiceKey={_voiceEnabled} textKey={_textEnabled} portal={_shortcuts.IsAvailable} bound={_shortcuts.IsBound} " +
            $"voiceTrigger={_shortcuts.TriggerDescription(LinuxGlobalShortcuts.VoiceShortcutId) ?? "-"} textTrigger={_shortcuts.TriggerDescription(LinuxGlobalShortcuts.TextShortcutId) ?? "-"} " +
            $"bubble[{_bubble.Describe()}]";
@@ -156,8 +144,7 @@ internal sealed class LinuxVoiceBubbleHost : IVoiceBubbleHost, IDisposable
         _wantsFrames = false;
         RemoveFrameSource();
         _bubble.Dispose();
-        _window.SetVisible(false);
-        _window.Destroy();
+        _window.Dispose();
     }
 
     private async Task BindAsync()

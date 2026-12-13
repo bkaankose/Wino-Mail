@@ -433,6 +433,20 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
     public string ComposerPlaceholder
         => IsMyDaySelected ? Translator.ToDoPage_AddTaskToMyDayPlaceholder : Translator.ToDoPage_AddTaskPlaceholder;
 
+    /// <summary>Expands the quick-add composer and asks the view to focus it. False when no task can be created here.</summary>
+    public async Task<bool> OpenTaskComposerAsync()
+    {
+        if (!CanCreateTask || !IsQuickAddVisible)
+            return false;
+
+        await ExecuteUIThread(() =>
+        {
+            IsComposerExpanded = true;
+            TaskComposerFocusRequested?.Invoke(this, TaskComposerFocusRequestedEventArgs.Default);
+        });
+        return true;
+    }
+
     public override async Task KeyboardShortcutHook(KeyboardShortcutTriggerDetails args)
     {
         if (args.Handled || args.Mode != WinoApplicationMode.Tasks ||
@@ -443,15 +457,8 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
         if (args.Action == KeyboardShortcutAction.NewTask)
         {
-            if (!CanCreateTask || !IsQuickAddVisible)
-                return;
-
-            await ExecuteUIThread(() =>
-            {
-                IsComposerExpanded = true;
-                TaskComposerFocusRequested?.Invoke(this, TaskComposerFocusRequestedEventArgs.Default);
-            });
-            args.Handled = true;
+            if (await OpenTaskComposerAsync())
+                args.Handled = true;
             return;
         }
 

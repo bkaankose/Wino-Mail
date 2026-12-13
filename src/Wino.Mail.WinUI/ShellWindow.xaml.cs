@@ -306,9 +306,21 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     private void AppLockServiceStateChanged(object? sender, EventArgs e)
         => DispatcherQueue.TryEnqueue(() =>
         {
-            if (_isAppLocked && !_isPreparedForClose && !AppLockService.IsLocked)
+            if (_isPreparedForClose)
+                return;
+
+            if (_isAppLocked && !AppLockService.IsLocked)
                 CompleteAppUnlock();
+            else if (!_isAppLocked && AppLockService.IsLocked)
+                LockOpenWindow();
         });
+
+    /// <summary>The session was locked while this window is open (Lock Wino now in the command palette).</summary>
+    private void LockOpenWindow()
+    {
+        _isAppLocked = true;
+        ShowAppLock();
+    }
 
     private void CompleteAppUnlock()
     {

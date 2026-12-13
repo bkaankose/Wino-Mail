@@ -117,4 +117,10 @@ public interface IPlatformCapabilities
     /// Linux and iOS; never Android. Heads with a Settings > General page show the AI Features switch there.
     /// </summary>
     bool LocalAi => false;
+
+    /// <summary>
+    /// The head hosts the command palette and its Settings > General page (Windows, macOS and Linux). A head turns it
+    /// on once it has the palette window and the page.
+    /// </summary>
+    bool CommandPalette => false;
 }

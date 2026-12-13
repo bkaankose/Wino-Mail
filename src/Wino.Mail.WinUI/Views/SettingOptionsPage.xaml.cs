@@ -71,7 +71,7 @@ public sealed partial class SettingOptionsPage : SettingOptionsPageAbstract
 
     private void SettingsSearchSuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
     {
-        if (args.SelectedItem is SettingsNavigationItemInfo selectedSetting)
+        if (args.SelectedItem is SettingsSearchEntry selectedSetting)
         {
             ViewModel.SearchQuery = selectedSetting.Title;
         }
@@ -79,7 +79,7 @@ public sealed partial class SettingOptionsPage : SettingOptionsPageAbstract
 
     private void SettingsSearchQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
-        var selectedSetting = args.ChosenSuggestion as SettingsNavigationItemInfo
+        var selectedSetting = args.ChosenSuggestion as SettingsSearchEntry
                               ?? ViewModel.GetBestSearchSuggestion(args.QueryText);
 
         ViewModel.NavigateToSetting(selectedSetting);

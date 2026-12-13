@@ -236,7 +236,7 @@ public partial class SettingsMenuProvider(IMessenger messenger,
     public bool IsPageAvailable(WinoPage page)
         => SettingsPageAvailability.IsAvailable(page, platformCapabilities);
 
-    private static SettingsShellPageMenuItem CreatePageMenuItem(SettingsNavigationItemInfo item, IMenuItem parentMenuItem = null)
+    private static SettingsShellPageMenuItem CreatePageMenuItem(SettingsSearchEntry item, IMenuItem parentMenuItem = null)
         => new(item.PageType.Value, item.Title, item.Description, item.Icon, parentMenuItem);
 
     private void SetSelectedRootPage(WinoPage pageType)

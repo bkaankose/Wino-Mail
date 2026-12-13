@@ -28,6 +28,12 @@ public interface ISettingsCatalog
     /// <summary>The list in the Windows pane order: the untitled account rows first, then each titled group. Empty groups are dropped.</summary>
     List<SettingsCatalogSection> GetSections();
 
+    /// <summary>
+    /// The pages and individual settings this platform lists, with breadcrumbs and ids, for the command palette and
+    /// settings search. Pages follow <see cref="IsVisible"/>; settings also need their <see cref="PlatformSetting"/>.
+    /// </summary>
+    IReadOnlyList<SettingsSearchEntry> GetSearchEntries();
+
     /// <summary>Search results in the shared ranking (title, keywords, description), without headers.</summary>
     List<SettingsCatalogEntry> Search(string query);
 

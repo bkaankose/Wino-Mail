@@ -46,6 +46,13 @@ public sealed class SettingsCatalogService(IPlatformCapabilities capabilities, I
         return sections.Where(section => section.Entries.Count > 0).ToList();
     }
 
+    public IReadOnlyList<SettingsSearchEntry> GetSearchEntries()
+        => SettingsNavigationInfoProvider.GetSearchEntries()
+            .Where(entry => entry.PageType is { } page
+                && IsVisible(page)
+                && (entry.Availability is not { } setting || SettingAvailability.IsAvailable(setting, Capabilities)))
+            .ToList();
+
     public List<SettingsCatalogEntry> Search(string query)
         => SettingsNavigationInfoProvider.Search(query ?? string.Empty)
             .Where(item => item.PageType is { } page && IsVisible(page))
@@ -72,7 +79,7 @@ public sealed class SettingsCatalogService(IPlatformCapabilities capabilities, I
     public string BreadcrumbDescription(WinoPage page)
         => Description(page) is { Length: > 0 } own ? own : RootDescription(SettingsCatalog.RootPage(page));
 
-    private SettingsCatalogEntry Entry(SettingsNavigationItemInfo item, WinoPage page)
+    private SettingsCatalogEntry Entry(SettingsSearchEntry item, WinoPage page)
         => new(item.Title, page, item.Icon, PlatformDescription(page) ?? item.Description ?? string.Empty, item.SearchKeywords ?? string.Empty);
 
     /// <summary>

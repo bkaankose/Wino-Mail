@@ -3,14 +3,21 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.Client.Shell;
+using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models;
+using Wino.Mail.Controls.HotKeyInput;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.CommandPalette;
+using Wino.Mail.WinUI.Services.CommandPalette;
 using Wino.Mail.WinUI.Views.Mail;
 using WinRT;
 
@@ -32,6 +39,9 @@ internal sealed partial class KeyboardShortcutController : IDisposable
     private readonly bool _isPopOut;
     private readonly Dictionary<KeyboardAccelerator, KeyboardShortcutSnapshot> _registrations = [];
     private readonly KeyEventHandler _previewKeyDownHandler;
+    private readonly ICommandPaletteService? _commandPalette;
+    private readonly IMessenger _messenger;
+    private KeyboardAccelerator? _commandPaletteAccelerator;
     private VirtualKey _lastKeyDown;
     private bool _lastKeyDownWasRepeat;
     private int _isExecuting;
@@ -63,6 +73,13 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         _previewKeyDownHandler = Root_PreviewKeyDown;
         _root.AddHandler(UIElement.PreviewKeyDownEvent, _previewKeyDownHandler, true);
         _shortcutService.KeyboardShortcutsChanged += ShortcutService_KeyboardShortcutsChanged;
+
+        var services = WinoApplication.Current.Services;
+        _messenger = services.GetRequiredService<IMessenger>();
+        _commandPalette = services.GetService<ICommandPaletteService>();
+        services.GetService<CommandPaletteHost>()?.EnsureStarted();
+        _messenger.Register<KeyboardShortcutController, PreferenceChangedMessage>(this, static (controller, message) => controller.OnPreferenceChanged(message));
+
         Refresh();
     }
 
@@ -86,6 +103,8 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         _registrations.Clear();
         _lastKeyDown = VirtualKey.None;
 
+        RefreshCommandPaletteAccelerator();
+
         var mode = _modeProvider();
         foreach (var shortcut in _shortcutService.EnabledShortcutsSnapshot.Where(item => item.Mode == mode))
         {
@@ -94,6 +113,10 @@ internal sealed partial class KeyboardShortcutController : IDisposable
                 continue;
 
             if (!Enum.TryParse(shortcut.Key, true, out VirtualKey key) || key == VirtualKey.None)
+                continue;
+
+            // The palette shortcut wins; Settings refuses a conflict, so a match here is a stale synced gesture.
+            if (_commandPalette?.IsPaletteGesture(shortcut.Key, shortcut.ModifierKeys) == true)
                 continue;
 
             var accelerator = new KeyboardAccelerator
@@ -108,6 +131,67 @@ internal sealed partial class KeyboardShortcutController : IDisposable
     }
 
     private void ShortcutService_KeyboardShortcutsChanged(object sender, EventArgs e) => Refresh();
+
+    private void OnPreferenceChanged(PreferenceChangedMessage message)
+    {
+        if (message.PropertyName is nameof(IPreferencesService.IsCommandPaletteEnabled)
+            or nameof(IPreferencesService.CommandPaletteHotKeyKey)
+            or nameof(IPreferencesService.CommandPaletteHotKeyModifiers))
+        {
+            Refresh();
+        }
+    }
+
+    private void RefreshCommandPaletteAccelerator()
+    {
+        if (_commandPaletteAccelerator is not null)
+        {
+            _commandPaletteAccelerator.Invoked -= CommandPaletteAccelerator_Invoked;
+            _root.KeyboardAccelerators.Remove(_commandPaletteAccelerator);
+            _commandPaletteAccelerator = null;
+        }
+
+        if (_commandPalette is not { IsEnabled: true } palette)
+            return;
+
+        var gesture = palette.Gesture.Normalize();
+        if (!gesture.IsValid ||
+            gesture.Modifiers.HasFlag(ModifierKeys.Command) ||
+            !Enum.TryParse(gesture.Key, true, out VirtualKey key) ||
+            key == VirtualKey.None)
+        {
+            return;
+        }
+
+        _commandPaletteAccelerator = new KeyboardAccelerator
+        {
+            Key = key,
+            Modifiers = ToVirtualKeyModifiers(gesture.Modifiers)
+        };
+        _commandPaletteAccelerator.Invoked += CommandPaletteAccelerator_Invoked;
+        _root.KeyboardAccelerators.Add(_commandPaletteAccelerator);
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(WinoHotKeyInput))]
+    private void CommandPaletteAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (_disposed || Helpers.AltGrKeys.IsAltGrChord(sender.Modifiers))
+            return;
+
+        // A shortcut recorder that is listening takes the keys itself.
+        var focusedElement = _root.XamlRoot is null ? null : FocusManager.GetFocusedElement(_root.XamlRoot);
+        if (focusedElement is WinoHotKeyInput { IsCapturing: true })
+            return;
+
+        args.Handled = true;
+
+        var isRepeat = _lastKeyDown == sender.Key && _lastKeyDownWasRepeat;
+        _lastKeyDown = VirtualKey.None;
+        if (isRepeat)
+            return;
+
+        _messenger.Send(new CommandPaletteToggleRequested());
+    }
 
     private void Root_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -279,6 +363,7 @@ internal sealed partial class KeyboardShortcutController : IDisposable
             return;
 
         _disposed = true;
+        _messenger.Unregister<PreferenceChangedMessage>(this);
         _shortcutService.KeyboardShortcutsChanged -= ShortcutService_KeyboardShortcutsChanged;
         _root.RemoveHandler(UIElement.PreviewKeyDownEvent, _previewKeyDownHandler);
 
@@ -289,5 +374,12 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         }
 
         _registrations.Clear();
+
+        if (_commandPaletteAccelerator is not null)
+        {
+            _commandPaletteAccelerator.Invoked -= CommandPaletteAccelerator_Invoked;
+            _root.KeyboardAccelerators.Remove(_commandPaletteAccelerator);
+            _commandPaletteAccelerator = null;
+        }
     }
 }

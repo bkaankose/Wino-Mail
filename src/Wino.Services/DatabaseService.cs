@@ -328,6 +328,7 @@ VALUES
             Connection.CreateTableAsync<MailAccountAlias>(),
             Connection.CreateTableAsync<Thumbnail>(),
             Connection.CreateTableAsync<KeyboardShortcut>(),
+            Connection.CreateTableAsync<CommandPaletteUsage>(),
             Connection.CreateTableAsync<AccountCalendar>(),
             Connection.CreateTableAsync<CalendarEventAttendee>(),
             Connection.CreateTableAsync<CalendarItem>(),

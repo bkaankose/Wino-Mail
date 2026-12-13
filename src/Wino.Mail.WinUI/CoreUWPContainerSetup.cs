@@ -55,7 +55,7 @@ public static class CoreUWPContainerSetup
             ConfigurableSyncIntervals: true, BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, WidgetsAndLiveTiles: true,
             AttachmentSecurityCheck: true, VoiceControl: true, AppLock: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            VirtualFolderBlockSeparatorItem: true, LocalSearch: true, LocalAi: true));
+            VirtualFolderBlockSeparatorItem: true, LocalSearch: true, LocalAi: true, CommandPalette: true));
         // The desktop socket (Wino.PushRelay.Socket): the key is a DPAPI-protected file. ApplicationRuntimeInitialization
         // starts the socket after the relay registration in background startup.
         services.AddSingleton<IPushRelaySocketKeyStore, ProtectedFilePushRelaySocketKeyStore>();
@@ -68,6 +68,7 @@ public static class CoreUWPContainerSetup
         services.AddSingleton<ILegacyCredentialFileMigration>(provider => provider.GetRequiredService<WindowsMigratingGoogleTokenStore>());
         services.AddSingleton<IOAuthTokenStore, SecureItemOAuthTokenStore>();
         services.AddSingleton<INewThemeService, NewThemeService>();
+        services.AddSingleton<Services.CommandPalette.CommandPaletteHost>();
         services.AddSingleton<IStatePersistanceService, StatePersistenceService>();
 
         // One dialog stack, one presentation semaphore: the base interface forwards to the mail dialog service.

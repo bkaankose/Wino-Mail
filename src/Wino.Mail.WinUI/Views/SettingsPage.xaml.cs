@@ -589,7 +589,7 @@ public sealed partial class SettingsPage : SettingsPageAbstract,
     {
         SearchText = queryText;
 
-        var selectedSetting = chosenSuggestion?.Tag as SettingsNavigationItemInfo
+        var selectedSetting = chosenSuggestion?.Tag as SettingsSearchEntry
                               ?? (await ViewModel.SearchSettingsAsync(queryText)).FirstOrDefault();
 
         if (selectedSetting?.NavigationRoute is SettingsNavigationRoute route)

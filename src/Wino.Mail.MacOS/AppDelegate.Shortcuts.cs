@@ -376,18 +376,27 @@ public sealed partial class AppDelegate
 
     /// <summary>Maps a stored shortcut onto an AppKit key equivalent; false when the menu should not own it.</summary>
     internal static bool TryGetKeyEquivalent(KeyboardShortcutSnapshot shortcut, out string key, out NSEventModifierMask mask)
+        => TryGetKeyEquivalent(shortcut.Key, shortcut.ModifierKeys, out key, out mask);
+
+    /// <summary>
+    /// Maps a key and its modifiers onto an AppKit key equivalent. Without <paramref name="allowOptionOnly"/> it needs
+    /// Command or Control, so Option combinations keep typing their characters.
+    /// </summary>
+    internal static bool TryGetKeyEquivalent(string? storedKey, ModifierKeys modifiers, out string key, out NSEventModifierMask mask, bool allowOptionOnly = false)
     {
         key = string.Empty;
         mask = 0;
 
-        if (shortcut.ModifierKeys.HasFlag(ModifierKeys.Command)) mask |= NSEventModifierMask.CommandKeyMask;
-        if (shortcut.ModifierKeys.HasFlag(ModifierKeys.Control)) mask |= NSEventModifierMask.ControlKeyMask;
-        if (shortcut.ModifierKeys.HasFlag(ModifierKeys.Alt)) mask |= NSEventModifierMask.AlternateKeyMask;
-        if (shortcut.ModifierKeys.HasFlag(ModifierKeys.Shift)) mask |= NSEventModifierMask.ShiftKeyMask;
+        if (modifiers.HasFlag(ModifierKeys.Command)) mask |= NSEventModifierMask.CommandKeyMask;
+        if (modifiers.HasFlag(ModifierKeys.Control)) mask |= NSEventModifierMask.ControlKeyMask;
+        if (modifiers.HasFlag(ModifierKeys.Alt)) mask |= NSEventModifierMask.AlternateKeyMask;
+        if (modifiers.HasFlag(ModifierKeys.Shift)) mask |= NSEventModifierMask.ShiftKeyMask;
 
-        if ((mask & (NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ControlKeyMask)) == 0) return false;
+        var required = NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ControlKeyMask;
+        if (allowOptionOnly) required |= NSEventModifierMask.AlternateKeyMask;
+        if ((mask & required) == 0) return false;
 
-        var name = shortcut.Key?.Trim().ToUpperInvariant() ?? string.Empty;
+        var name = storedKey?.Trim().ToUpperInvariant() ?? string.Empty;
         key = name switch
         {
             "ENTER" or "RETURN" => "\r",

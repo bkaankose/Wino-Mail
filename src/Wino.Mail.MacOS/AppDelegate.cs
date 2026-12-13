@@ -66,6 +66,12 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
     /// <summary>At the start of quitting: stop following shortcut changes.</summary>
     partial void ShortcutMenusStopping();
 
+    /// <summary>After the runtime started: the command palette and its View menu shortcut (AppDelegate.CommandPalette.cs).</summary>
+    partial void CommandPaletteServicesReady();
+
+    /// <summary>At the start of quitting: close and release the command palette.</summary>
+    partial void CommandPaletteStopping();
+
     /// <summary>At the start of quitting, while services are still alive.</summary>
     partial void CompanionStopping();
 
@@ -132,6 +138,7 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
         DockServicesReady();
         CompanionServicesReady();
         ShortcutMenusServicesReady();
+        CommandPaletteServicesReady();
         AppStoreServicesReady();
         PushRelayServicesReady();
         return Task.CompletedTask;
@@ -151,6 +158,7 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
     {
         CompanionStopping();
         ShortcutMenusStopping();
+        CommandPaletteStopping();
         if (runtimeStarted)
         {
             Task? notificationsStopping = null;
@@ -347,6 +355,8 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
             () => Observe(ChangeModeAsync(WinoApplicationMode.Contacts))));
         view.AddItem(Item(Translator.KeyboardShortcuts_ModeTasks, "4", NSEventModifierMask.CommandKeyMask,
             () => Observe(ChangeModeAsync(WinoApplicationMode.Tasks))));
+        view.AddItem(NSMenuItem.SeparatorItem);
+        view.AddItem(CommandPaletteMenuItem(install));
         view.AddItem(NSMenuItem.SeparatorItem);
         view.AddItem(Item(Translator.MacOSMenu_ToggleSidebar, "s", NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ControlKeyMask, () => Shell()?.ToggleSidebar()));
         view.AddItem(new NSMenuItem(Translator.MacOSMenu_EnterFullScreen, new ObjCRuntime.Selector("toggleFullScreen:"), "f")

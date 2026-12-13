@@ -1,0 +1,393 @@
+﻿<UserControl
+    x:Class="Wino.Mail.WinUI.Views.CommandPalette.CommandPaletteView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:accountIcon="using:Wino.Mail.Controls.AccountIcon"
+    xmlns:commandPalette="using:Wino.Mail.ViewModels.CommandPalette"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:helpers="using:Wino.Mail.WinUI.Helpers"
+    xmlns:local="using:Wino.Mail.WinUI.Views.CommandPalette"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Width="620"
+    AutomationProperties.AutomationId="CommandPalette"
+    AutomationProperties.Name="{x:Bind domain:Translator.CommandPalette_Title, Mode=OneTime}"
+    PreviewKeyDown="Palette_PreviewKeyDown"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <!--  The palette lives in its own XAML island, where the application's implicit styles do not apply.  -->
+        <Style TargetType="coreControls:WinoFontIcon">
+            <Setter Property="FontFamily" Value="{ThemeResource WinoIconFontFamily}" />
+        </Style>
+
+        <Style
+            x:Key="CommandPaletteHeaderRowStyle"
+            BasedOn="{StaticResource DefaultListViewItemStyle}"
+            TargetType="ListViewItem">
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="AllowFocusOnInteraction" Value="False" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+
+        <Style
+            x:Key="CommandPaletteItemRowStyle"
+            BasedOn="{StaticResource DefaultListViewItemStyle}"
+            TargetType="ListViewItem">
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="AllowFocusOnInteraction" Value="False" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="10,0,6,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+
+        <DataTemplate x:Key="CommandPaletteKeycapTemplate" x:DataType="x:String">
+            <Border
+                Padding="6,3"
+                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1,1,1,2"
+                CornerRadius="4">
+                <TextBlock
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind}" />
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="CommandPaletteSectionTemplate" x:DataType="commandPalette:CommandPaletteRowViewModel">
+            <Grid Margin="0,12,0,2" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Title, Mode=OneWay}" />
+                <Rectangle
+                    Grid.Column="1"
+                    Height="1"
+                    VerticalAlignment="Center"
+                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="CommandPaletteHeaderTemplate" x:DataType="commandPalette:CommandPaletteRowViewModel">
+            <TextBlock
+                Margin="0,10,0,4"
+                FontWeight="SemiBold"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource CaptionTextBlockStyle}"
+                Text="{x:Bind Title, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="CommandPaletteAccountHeaderTemplate" x:DataType="commandPalette:CommandPaletteRowViewModel">
+            <Grid Margin="0,10,0,4" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <accountIcon:WinoAccountIcon
+                    VerticalAlignment="Center"
+                    Account="{x:Bind AccountIcon}"
+                    IconSize="22" />
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Title, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind AccountAddress}"
+                    TextTrimming="CharacterEllipsis" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="CommandPaletteItemTemplate" x:DataType="commandPalette:CommandPaletteRowViewModel">
+            <Grid
+                MinHeight="40"
+                AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
+                Background="Transparent"
+                ColumnSpacing="10"
+                Opacity="{x:Bind local:CommandPaletteViewHelpers.RowOpacity(IsEnabled)}"
+                PointerEntered="ItemRow_PointerEntered"
+                PointerExited="ItemRow_PointerExited">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Grid VerticalAlignment="Center">
+                    <coreControls:WinoFontIcon
+                        HorizontalAlignment="Center"
+                        FontSize="16"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Icon="{x:Bind Glyph}" />
+                    <accountIcon:WinoAccountIcon
+                        x:Name="AccountBadge"
+                        Margin="0,0,-6,-5"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        x:Load="{x:Bind HasAccountIcon}"
+                        Account="{x:Bind AccountIcon}"
+                        IconSize="13" />
+                </Grid>
+
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Spacing="0">
+                    <TextBlock
+                        MaxLines="1"
+                        Text="{x:Bind Title, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        x:Name="SubtitleText"
+                        x:Load="{x:Bind HasSubtitle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        MaxLines="1"
+                        Style="{ThemeResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Subtitle}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <StackPanel
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <TextBlock
+                        x:Name="UnreadCountText"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind HasUnreadCount}"
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Text="{x:Bind UnreadCount}" />
+
+                    <ItemsControl
+                        x:Name="ShortcutKeys"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind HasShortcut}"
+                        IsTabStop="False"
+                        ItemTemplate="{StaticResource CommandPaletteKeycapTemplate}"
+                        ItemsSource="{x:Bind local:CommandPaletteViewHelpers.SplitShortcut(ShortcutText)}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="3" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <Border
+                        x:Name="ChoiceValue"
+                        Padding="8,2"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind IsChoice}"
+                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Visibility="{x:Bind local:CommandPaletteViewHelpers.ChoiceValueVisibility(IsChoice, IsEditingChoice), Mode=OneWay}">
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind SelectedOptionTitle, Mode=OneWay}" />
+                    </Border>
+
+                    <ComboBox
+                        x:Name="ChoiceBox"
+                        MinWidth="180"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind IsEditingChoice, Mode=OneWay}"
+                        AllowFocusOnInteraction="True"
+                        AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
+                        ItemsSource="{x:Bind Options}"
+                        PreviewKeyDown="ChoiceBox_PreviewKeyDown"
+                        SelectedItem="{x:Bind SelectedOption, Mode=OneWay}"
+                        SelectionChanged="ChoiceBox_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="commandPalette:CommandPaletteOption">
+                                <TextBlock Text="{x:Bind Title}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <ToggleSwitch
+                        x:Name="ToggleState"
+                        MinWidth="0"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind IsToggle}"
+                        AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
+                        IsHitTestVisible="False"
+                        IsOn="{x:Bind IsOn, Mode=OneWay}"
+                        IsTabStop="False"
+                        OffContent=""
+                        OnContent="" />
+
+                    <Button
+                        x:Name="PinButton"
+                        Width="28"
+                        Height="28"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind CanPin}"
+                        AllowFocusOnInteraction="False"
+                        AutomationProperties.Name="{x:Bind PinToolTip, Mode=OneWay}"
+                        Click="PinButton_Click"
+                        IsTabStop="False"
+                        Opacity="{x:Bind local:CommandPaletteViewHelpers.PinButtonOpacity(IsSelected, IsPinned), Mode=OneWay}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="{x:Bind PinToolTip, Mode=OneWay}">
+                        <Grid>
+                            <coreControls:WinoFontIcon
+                                FontSize="14"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Icon="Pin"
+                                Visibility="{x:Bind IsPinned, Mode=OneWay}" />
+                            <coreControls:WinoFontIcon
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Icon="Pin"
+                                Visibility="{x:Bind helpers:XamlHelpers.ReverseBoolToVisibilityConverter(IsPinned), Mode=OneWay}" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <local:CommandPaletteRowTemplateSelector
+            x:Key="CommandPaletteRowTemplateSelector"
+            AccountHeaderTemplate="{StaticResource CommandPaletteAccountHeaderTemplate}"
+            HeaderTemplate="{StaticResource CommandPaletteHeaderTemplate}"
+            ItemTemplate="{StaticResource CommandPaletteItemTemplate}"
+            SectionTemplate="{StaticResource CommandPaletteSectionTemplate}" />
+
+        <local:CommandPaletteRowStyleSelector
+            x:Key="CommandPaletteRowStyleSelector"
+            HeaderStyle="{StaticResource CommandPaletteHeaderRowStyle}"
+            ItemStyle="{StaticResource CommandPaletteItemRowStyle}" />
+
+        <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
+        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+        <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
+        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+    </UserControl.Resources>
+
+    <Border
+        Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
+        BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+        BorderThickness="1"
+        CornerRadius="{ThemeResource OverlayCornerRadius}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid
+                Padding="14,6"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1"
+                ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <coreControls:WinoFontIcon
+                    VerticalAlignment="Center"
+                    FontSize="16"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Icon="Find" />
+                <TextBox
+                    x:Name="SearchBox"
+                    Grid.Column="1"
+                    Padding="0,6"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="CommandPaletteSearchBox"
+                    AutomationProperties.Name="{x:Bind ViewModel.Placeholder, Mode=OneWay}"
+                    BorderThickness="0"
+                    FontSize="16"
+                    IsSpellCheckEnabled="False"
+                    IsTextPredictionEnabled="False"
+                    PlaceholderText="{x:Bind ViewModel.Placeholder, Mode=OneWay}"
+                    PreviewKeyDown="SearchBox_PreviewKeyDown"
+                    Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Border
+                    Grid.Column="2"
+                    Padding="8,2"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                    CornerRadius="10"
+                    Visibility="{x:Bind ViewModel.HasScope, Mode=OneWay}">
+                    <TextBlock
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Text="{x:Bind ViewModel.ScopeLabel, Mode=OneWay}" />
+                </Border>
+            </Grid>
+
+            <ListView
+                x:Name="ResultsList"
+                Grid.Row="1"
+                MaxHeight="480"
+                Padding="0,4,0,6"
+                AutomationProperties.AutomationId="CommandPaletteResults"
+                AutomationProperties.Name="{x:Bind domain:Translator.CommandPalette_ResultsName, Mode=OneTime}"
+                IsItemClickEnabled="True"
+                IsTabStop="False"
+                ItemClick="ResultsList_ItemClick"
+                ItemContainerStyleSelector="{StaticResource CommandPaletteRowStyleSelector}"
+                ItemTemplateSelector="{StaticResource CommandPaletteRowTemplateSelector}"
+                ItemsSource="{x:Bind ViewModel.Rows}"
+                SelectionMode="Single" />
+
+            <TextBlock
+                Grid.Row="2"
+                Padding="14,22"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
+                TextWrapping="WrapWholeWords"
+                Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+
+            <StackPanel
+                Grid.Row="3"
+                Padding="14,8"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0"
+                Spacing="4">
+                <TextBlock
+                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.FooterText, Mode=OneWay}"
+                    TextWrapping="WrapWholeWords"
+                    Visibility="{x:Bind ViewModel.HasFooterWarning, Mode=OneWay}" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.FooterHints, Mode=OneWay}"
+                    TextWrapping="WrapWholeWords" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

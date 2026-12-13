@@ -144,6 +144,21 @@ public interface IPreferencesService : INotifyPropertyChanged
     ModifierKeys VoiceHotKeyModifiers { get; set; }
 
     /// <summary>
+    /// Setting: Whether the command palette opens with its shortcut. Default on.
+    /// </summary>
+    bool IsCommandPaletteEnabled { get; set; }
+
+    /// <summary>
+    /// Setting: The key of the command palette shortcut. Empty uses the default gesture.
+    /// </summary>
+    string CommandPaletteHotKeyKey { get; set; }
+
+    /// <summary>
+    /// Setting: The modifiers of the command palette shortcut. Read only when <see cref="CommandPaletteHotKeyKey"/> is set.
+    /// </summary>
+    ModifierKeys CommandPaletteHotKeyModifiers { get; set; }
+
+    /// <summary>
     /// Setting: Whether the system-wide shortcut that opens Wino Assistant for typing is registered.
     /// </summary>
     bool IsVoiceTextHotKeyEnabled { get; set; }

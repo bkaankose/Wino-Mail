@@ -96,6 +96,11 @@ public static class WinoViewModelRegistration
         services.AddTransient<CalendarEventComposePageViewModel>();
         services.AddTransient<ContactEditPageViewModel>();
 
+        // The command palette. Each head creates its CommandPaletteController once its palette window exists.
+        services.AddSingleton<CommandPalette.CommandPaletteService>();
+        services.AddSingleton<CommandPalette.ICommandPaletteService>(provider => provider.GetRequiredService<CommandPalette.CommandPaletteService>());
+        services.AddSingleton<CommandPalette.CommandPaletteViewModel>();
+
         // Extras.
         services.AddTransient<DailyBriefingPanelViewModel>();
         services.AddTransient<Common.Attachments.MailAttachmentActions>();
@@ -125,6 +130,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<UnreadBadgeSettingsPageViewModel>();
         services.AddTransient<AccountUnreadBadgePageViewModel>();
         services.AddTransient<KeyboardShortcutsPageViewModel>();
+        services.AddTransient<CommandPalette.CommandPaletteSettingsPageViewModel>();
         services.AddTransient<BackupRestorePageViewModel>();
         services.AddTransient<CompanionSettingsPageViewModel>();
         services.AddTransient<StoragePageViewModel>();

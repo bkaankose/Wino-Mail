@@ -17,6 +17,7 @@ using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.ActionCards;
 using Wino.Mail.ViewModels.AccountSettings;
 using Wino.Mail.ViewModels.Collections;
+using Wino.Mail.ViewModels.CommandPalette;
 using Wino.Mail.ViewModels.Companion;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.FlaggedMail;
@@ -205,8 +206,17 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<TaskListPreferenceOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<MailSearchFilterChip>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(KnownImapProviderRegion[]))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(SettingsNavigationItemInfo[]))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SettingsSearchEntry[]))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(BriefingLabelChip[]))]
+
+// The command palette window and its settings page.
+
+[assembly: GeneratedWinRTExposedExternalType(typeof(CommandPaletteViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(CommandPaletteRowViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<CommandPaletteRowViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(CommandPaletteOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<CommandPaletteOption>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(CommandPaletteSettingsPageViewModel))]
 
 // Items linked to the open message, task or event.
 [assembly: GeneratedWinRTExposedExternalType(typeof(LinkedItemViewModel))]

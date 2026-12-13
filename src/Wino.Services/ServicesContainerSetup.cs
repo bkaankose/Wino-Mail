@@ -117,6 +117,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<IKnownImapProviderCatalog, EmbeddedKnownImapProviderCatalog>();
         services.AddTransient<ISpecialImapProviderConfigResolver, SpecialImapProviderConfigResolver>();
         services.AddSingleton<IKeyboardShortcutService, KeyboardShortcutService>();
+        services.AddSingleton<ICommandPaletteUsageService, CommandPaletteUsageService>();
         services.AddSingleton<IWinoAccountSessionService, WinoAccountSessionService>();
         services.AddSingleton<IWinoAccountApiClient, WinoAccountApiClient>();
         RegisterAssistantServices(services);

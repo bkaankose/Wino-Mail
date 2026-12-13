@@ -85,7 +85,7 @@ internal sealed class SettingsSidebarView : IDisposable
     public event Action<SettingsNavigationRoute>? RouteSelected;
 
     /// <summary>The account results for a query, set by the presenter; null shows the catalog's results only.</summary>
-    public Func<string, Task<SettingsNavigationItemInfo[]>>? AccountSearch { get; set; }
+    public Func<string, Task<SettingsSearchEntry[]>>? AccountSearch { get; set; }
 
     public SettingsCatalogEntry[] Entries => [.. _rows.Select(row => row.Entry)];
 
@@ -132,9 +132,9 @@ internal sealed class SettingsSidebarView : IDisposable
 
     public void FocusSearch() => _search.GrabFocus();
 
-    private async Task AppendAccountResultsAsync(Func<string, Task<SettingsNavigationItemInfo[]>> search, string query, int generation)
+    private async Task AppendAccountResultsAsync(Func<string, Task<SettingsSearchEntry[]>> search, string query, int generation)
     {
-        SettingsNavigationItemInfo[] items;
+        SettingsSearchEntry[] items;
         try { items = await search(query); }
         catch (Exception exception)
         {

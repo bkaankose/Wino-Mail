@@ -10,6 +10,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Mail.ViewModels.CommandPalette;
 using Wino.Mail.ViewModels.Common.Data;
 
 namespace Wino.Mail.ViewModels.Common;
@@ -21,6 +22,7 @@ public partial class KeyboardShortcutsPageViewModel : CoreBaseViewModel
 {
     private readonly IKeyboardShortcutService _keyboardShortcutService;
     private readonly IMailDialogService _dialogService;
+    private readonly ICommandPaletteService _commandPalette;
 
     [ObservableProperty]
     public partial ObservableCollection<KeyboardShortcutViewModel> Shortcuts { get; set; } = new();
@@ -37,10 +39,11 @@ public partial class KeyboardShortcutsPageViewModel : CoreBaseViewModel
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public KeyboardShortcutsPageViewModel(IMessenger messenger, IKeyboardShortcutService keyboardShortcutService,
-                                        IMailDialogService dialogService) : base(messenger)
+                                        IMailDialogService dialogService, ICommandPaletteService commandPalette) : base(messenger)
     {
         _keyboardShortcutService = keyboardShortcutService;
         _dialogService = dialogService;
+        _commandPalette = commandPalette;
     }
 
     public override async void OnNavigatedTo(NavigationMode mode, object? parameters)
@@ -93,6 +96,12 @@ public partial class KeyboardShortcutsPageViewModel : CoreBaseViewModel
                 if (_keyboardShortcutService.IsReservedShortcut(result.Mode, result.Key, result.ModifierKeys))
                 {
                     await _dialogService.ShowMessageAsync(Translator.KeyboardShortcuts_ReservedUndoShortcut, Translator.GeneralTitle_Error, WinoCustomMessageDialogIcon.Error);
+                    return;
+                }
+
+                if (_commandPalette.IsPaletteGesture(result.Key, result.ModifierKeys))
+                {
+                    await _dialogService.ShowMessageAsync(Translator.KeyboardShortcuts_UsedByCommandPalette, Translator.GeneralTitle_Error, WinoCustomMessageDialogIcon.Error);
                     return;
                 }
 
@@ -152,6 +161,12 @@ public partial class KeyboardShortcutsPageViewModel : CoreBaseViewModel
                 if (_keyboardShortcutService.IsReservedShortcut(result.Mode, result.Key, result.ModifierKeys))
                 {
                     await _dialogService.ShowMessageAsync(Translator.KeyboardShortcuts_ReservedUndoShortcut, Translator.GeneralTitle_Error, WinoCustomMessageDialogIcon.Error);
+                    return;
+                }
+
+                if (_commandPalette.IsPaletteGesture(result.Key, result.ModifierKeys))
+                {
+                    await _dialogService.ShowMessageAsync(Translator.KeyboardShortcuts_UsedByCommandPalette, Translator.GeneralTitle_Error, WinoCustomMessageDialogIcon.Error);
                     return;
                 }
 

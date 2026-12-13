@@ -8,6 +8,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Mail.Controls.AppKit.VoiceBubble;
 using Wino.Mail.Controls.Core.VoiceBubble;
+using Wino.Mail.MacOS.Infrastructure.Overlay;
 using Wino.Mail.ViewModels.Voice;
 using Wino.Platform.MacOS.Services;
 using Wino.Presentation.AppKit;
@@ -28,7 +29,7 @@ internal sealed class MacVoiceBubbleHost : IVoiceBubbleHost, IDisposable
     private const double MenuBarGap = 6;
     private const double FrameInterval = 1.0 / 60;
 
-    private readonly VoiceBubblePanel _panel;
+    private readonly OverlayPanel _panel;
     private readonly WinoVoiceBubbleView _bubble;
     private const uint TextHotKeySignature = 0x57494E54; // 'WINT'
     private readonly MacGlobalHotKeyService _hotKeys = new(VoiceHotKeySignature);
@@ -55,7 +56,7 @@ internal sealed class MacVoiceBubbleHost : IVoiceBubbleHost, IDisposable
         _menuBarIconFrame = menuBarIconFrame;
         _preferences = preferences;
         _bubble = new WinoVoiceBubbleView();
-        _panel = new VoiceBubblePanel(_bubble);
+        _panel = new OverlayPanel(_bubble, new CGSize(44, 44)) { AlphaValue = 0 };
         _bubble.TargetSizeChanged += BubbleTargetSizeChanged;
         _hotKeys.Pressed += HotKeysPressed;
         _textHotKeys.Pressed += TextHotKeysPressed;
@@ -84,9 +85,7 @@ internal sealed class MacVoiceBubbleHost : IVoiceBubbleHost, IDisposable
         if (!_panel.IsVisible)
             _panel.AlphaValue = 0;
 
-        _panel.SetFrame(FrameFor(_bubble.TargetSize), false);
-        _panel.OrderFrontRegardless();
-        _panel.MakeKeyWindow();
+        _panel.Present(FrameFor(_bubble.TargetSize));
     }
 
     public void Hide()
@@ -250,36 +249,5 @@ internal sealed class MacVoiceBubbleHost : IVoiceBubbleHost, IDisposable
         var point = new CGPoint(rect.GetMidX(), rect.GetMidY());
         return NSScreen.Screens.FirstOrDefault(screen => screen.Frame.Contains(point))
                ?? NSScreen.Screens.FirstOrDefault(screen => screen.Frame.IntersectsWith(rect));
-    }
-
-    /// <summary>
-    /// Floats above other apps and full-screen spaces and takes the keyboard without activating Wino; its shadow
-    /// follows the bubble's rounded material.
-    /// </summary>
-    private sealed class VoiceBubblePanel : NSPanel
-    {
-        public VoiceBubblePanel(WinoVoiceBubbleView bubble)
-            : base(new CGRect(0, 0, 44, 44), NSWindowStyle.Borderless | NSWindowStyle.NonactivatingPanel, NSBackingStore.Buffered, false)
-        {
-            Level = NSWindowLevel.Floating;
-            CollectionBehavior = NSWindowCollectionBehavior.CanJoinAllSpaces | NSWindowCollectionBehavior.FullScreenAuxiliary | NSWindowCollectionBehavior.IgnoresCycle;
-            BackgroundColor = NSColor.Clear;
-            IsOpaque = false;
-            HasShadow = true;
-            HidesOnDeactivate = false;
-            FloatingPanel = true;
-            BecomesKeyOnlyIfNeeded = false;
-            WorksWhenModal = true;
-            AnimationBehavior = NSWindowAnimationBehavior.None;
-            bubble.Frame = new CGRect(0, 0, 44, 44);
-            bubble.AutoresizingMask = NSViewResizingMask.WidthSizable | NSViewResizingMask.HeightSizable;
-            ContentView = bubble;
-            AlphaValue = 0;
-            ReleaseWhenClosed(false);
-        }
-
-        public override bool CanBecomeKeyWindow => true;
-
-        public override bool CanBecomeMainWindow => false;
     }
 }

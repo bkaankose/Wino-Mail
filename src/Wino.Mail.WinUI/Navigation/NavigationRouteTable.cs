@@ -69,6 +69,7 @@ public static class NavigationRouteTable
         Settings(WinoPage.ReadComposePanePage, typeof(ReadComposePanePage)),
         Settings(WinoPage.ReaderActionsPage, typeof(ReaderActionsPage)),
         Settings(WinoPage.AppPreferencesPage, typeof(AppPreferencesPage)),
+        Settings(WinoPage.CommandPaletteSettingsPage, typeof(CommandPaletteSettingsPage)),
         Settings(WinoPage.CompanionSettingsPage, typeof(CompanionSettingsPage)),
         Settings(WinoPage.VoiceControlSettingsPage, typeof(VoiceControlSettingsPage)),
         Settings(WinoPage.VoiceBrainPage, typeof(VoiceBrainPage)),

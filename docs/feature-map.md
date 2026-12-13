@@ -200,6 +200,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Keyboard shortcuts](feature-guide.md#keyboard-shortcuts-1) | Configurable shortcuts per mode. | yes | yes | no | yes | no | yes |
+| [Command palette](feature-guide.md#command-palette) | Open folders, settings, modes and quick actions from one search box. | yes | yes | no | no | no | yes |
 
 ## Troubleshooting
 

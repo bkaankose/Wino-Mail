@@ -1200,6 +1200,24 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(VoiceHotKeyModifiers), value);
     }
 
+    public bool IsCommandPaletteEnabled
+    {
+        get => _configurationService.Get(nameof(IsCommandPaletteEnabled), true);
+        set => SetPropertyAndSave(nameof(IsCommandPaletteEnabled), value);
+    }
+
+    public string CommandPaletteHotKeyKey
+    {
+        get => _configurationService.Get(nameof(CommandPaletteHotKeyKey), string.Empty);
+        set => SetPropertyAndSave(nameof(CommandPaletteHotKeyKey), value ?? string.Empty);
+    }
+
+    public ModifierKeys CommandPaletteHotKeyModifiers
+    {
+        get => _configurationService.Get(nameof(CommandPaletteHotKeyModifiers), ModifierKeys.None);
+        set => SetPropertyAndSave(nameof(CommandPaletteHotKeyModifiers), value);
+    }
+
     public bool IsVoiceTextHotKeyEnabled
     {
         get => _configurationService.Get(nameof(IsVoiceTextHotKeyEnabled), true);

@@ -31,6 +31,7 @@ public static class SettingsPageAvailability
         WinoPage.KeyboardShortcutsPage => capabilities.KeyboardShortcuts,
         WinoPage.BackupRestorePage => capabilities.FileBackup,
         WinoPage.AppLockPage => capabilities.AppLock,
+        WinoPage.CommandPaletteSettingsPage => capabilities.CommandPalette,
         WinoPage.SharedMailboxesPage => capabilities.SharedMailboxSettings,
         WinoPage.VirtualFoldersPage => capabilities.VirtualFolders,
         WinoPage.VirtualFolderEditorPage => capabilities.VirtualFolders,

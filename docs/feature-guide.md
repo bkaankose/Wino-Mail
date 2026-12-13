@@ -1212,7 +1212,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Search all settings pages by name and keyword.
 - **Where:** The Settings search box on Windows, macOS, Android and Linux. iPhone and iPad are unverified.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Core.Domain/Models/Settings/SettingsNavigationItemInfo.cs` (`Search`)
+- **Code:** `src/Wino.Core.Domain/Models/Settings/SettingsSearchEntry.cs` (`Search`)
 
 ---
 
@@ -1290,6 +1290,22 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, Android: not available.
 - **Needs:** A hardware keyboard.
 - **Code:** `src/Wino.Services/KeyboardShortcutService.cs`, `src/Wino.Mail.WinUI/Views/Settings/KeyboardShortcutsPage.xaml`, `src/Wino.Mail.Linux/Infrastructure/LinuxKeymap.cs`
+
+### Command palette
+- **What:** A search box over the app, opened with Ctrl+Shift+O (Cmd+Shift+O on the Mac) while Wino Mail is in front. The same shortcut or a click outside closes it.
+  - **Empty box:** "Pinned" (up to 8, in your order), "Recent" (the 3 last used), then "Suggested": each account with up to 3 folders (Inbox, then your most used and pinned folders, in folder pane order), then "Go to", "Quick actions", "Create" and "Settings". 20 items at most.
+  - **Typing:** every match. Folders are grouped under their account; typing an account's name lists its special and pinned folders first. Letters in order also match from three letters ("inbx"). Pinned and often used items rank higher.
+  - **Dates:** "today", "tomorrow", a weekday, "next friday", "dec 25", "25 dec" or 2026-12-25 adds "Open …", which shows that day in Calendar.
+  - **Wino Assistant:** from three letters, "Ask Wino Assistant: “…”" opens the assistant with the text, when Wino Intelligence and voice control are on.
+  - **Prefixes:** `>` quick actions, modes and create items; `@` folders; `#` settings pages and settings.
+  - **Quick actions:** dark or light theme, element theme, conversation threading, preview text, mail spacing, mark as read, calendar view, display language, pause notifications for 1 hour, synchronize all accounts, lock Wino now, show today in Calendar, What's new, open the logs folder. Switches flip in place and the palette stays open; a choice opens an inline list that applies at once.
+  - **Keys:** Up and Down move, Enter runs, Esc clears the text and then closes, Tab on a folder limits the search to its account, Ctrl+P (Cmd+P) pins or unpins, Alt+Up and Alt+Down (Option on the Mac) reorder pins.
+  - Items that cannot run now stay listed and the footer says why (the theme switch under a theme that sets its own mode, Lock Wino now without an app lock).
+- **Where:**
+  - Windows, macOS, Linux: Settings > General > Command palette ("Command palette" switch, "Shortcut", "Reset to default", "Clear history"). Clearing the history keeps pins.
+  - iPhone, iPad, Android: not available.
+- **Needs:** A hardware keyboard.
+- **Code:** `src/Wino.Mail.ViewModels/CommandPalette/`, `src/Wino.Services/CommandPaletteUsageService.cs`, `src/Wino.Core.Domain/Models/Settings/SettingsSearchEntry.cs` (`GetSearchEntries`)
 
 ---
 

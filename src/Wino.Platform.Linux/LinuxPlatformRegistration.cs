@@ -129,6 +129,7 @@ public static class LinuxPlatformRegistration
             AdditionalWindows: true,
             AddressFirstAccountSetup: true,
             AppLock: true,
+            CommandPalette: true,
             ConfigurableSyncIntervals: true,
             FileBackup: true,
             FlaggedMailTaskView: true,

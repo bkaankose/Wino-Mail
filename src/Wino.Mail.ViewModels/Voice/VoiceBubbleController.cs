@@ -166,6 +166,7 @@ public sealed partial class VoiceBubbleController : IDisposable
         messenger.Register<VoiceBubbleController, PreferenceChangedMessage>(this, static (controller, message) => controller._host.Post(() => controller.PreferenceChanged(message.PropertyName)));
         messenger.Register<VoiceBubbleController, WinoIntelligenceEntitlementChanged>(this, static (controller, message) => controller._host.Post(() => controller.ApplyAccess(message.Entitlement.CanAccessSurfaces)));
         messenger.Register<VoiceBubbleController, VoiceSelectionRequested>(this, static (controller, message) => controller._host.Post(() => controller.OpenForSelection(message.Selection)));
+        messenger.Register<VoiceBubbleController, AssistantOpenRequested>(this, static (controller, message) => controller._host.Post(() => controller.OpenWithText(message.Text)));
 
         ApplyHotKey();
         _ = RefreshAccessAsync();
@@ -173,7 +174,16 @@ public sealed partial class VoiceBubbleController : IDisposable
 
     private VoiceBubbleState State => _host.Bubble.State;
 
-    private bool IsUsable => _hasAccess && _preferences.IsVoiceControlEnabled;
+    private bool IsUsable => IsUsableWith(_hasAccess, _preferences);
+
+    private static bool IsUsableWith(bool hasAccess, IPreferencesService preferences) => hasAccess && preferences.IsVoiceControlEnabled;
+
+    /// <summary>
+    /// Whether the assistant can be opened now: the Wino Account has Wino Intelligence and voice control is on. The same
+    /// rule decides whether the bubble opens, so callers that offer the assistant (the command palette) agree with it.
+    /// </summary>
+    public static bool IsAssistantUsable(IWinoAccountIntelligenceSnapshotService entitlements, IPreferencesService preferences)
+        => IsUsableWith(entitlements.CurrentEntitlement.CanAccessSurfaces, preferences);
 
     /// <summary>
     /// Tries a shortcut before Settings saves it. The shortcut is registered only while voice control is on and the
@@ -210,6 +220,16 @@ public sealed partial class VoiceBubbleController : IDisposable
 
         if (_voiceExhausted)
             _ = RecheckVoiceAllowanceAsync();
+    }
+
+    /// <summary>Opens the bubble for typing with <paramref name="text"/> in the box, ready to send.</summary>
+    public void OpenWithText(string text)
+    {
+        if (_disposed || !IsUsable || ShowLockedIfLocked())
+            return;
+
+        ClearSelection();
+        StartComposing(text ?? string.Empty, null);
     }
 
     /// <summary>

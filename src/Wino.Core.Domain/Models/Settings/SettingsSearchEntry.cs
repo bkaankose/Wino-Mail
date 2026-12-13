@@ -6,14 +6,27 @@ using Wino.Core.Domain.Models.Navigation;
 
 namespace Wino.Core.Domain.Models.Settings;
 
-public sealed class SettingsNavigationItemInfo(
+/// <summary>An option of a <see cref="SettingsSearchEntryKind.Choice"/> entry: the stored value and its title.</summary>
+public sealed record SettingsSearchOption(string Value, string Title);
+
+/// <summary>
+/// One searchable settings entry: a page of the settings pane, a separator, or a single setting on a page. A setting's
+/// <see cref="PageType"/> is the page that shows it, so anything that navigates by page opens the right one.
+/// </summary>
+public sealed class SettingsSearchEntry(
     WinoPage? pageType,
     string title,
     string description,
     WinoIconGlyph icon = WinoIconGlyph.None,
     bool isSeparator = false,
     string searchKeywords = "",
-    SettingsNavigationRoute navigationRoute = null)
+    SettingsNavigationRoute navigationRoute = null,
+    string id = null,
+    SettingsSearchEntryKind kind = SettingsSearchEntryKind.Page,
+    string breadcrumb = "",
+    string preferenceKey = "",
+    SettingsSearchOption[] options = null,
+    PlatformSetting? availability = null)
 {
     public WinoPage? PageType { get; } = pageType;
     public string Title { get; } = title;
@@ -22,6 +35,34 @@ public sealed class SettingsNavigationItemInfo(
     public bool IsSeparator { get; } = isSeparator;
     public string SearchKeywords { get; } = searchKeywords;
     public SettingsNavigationRoute NavigationRoute { get; } = navigationRoute;
+
+    /// <summary><c>page:{WinoPage}</c> for a page, <c>setting:{key}</c> for a setting; empty for a separator.</summary>
+    public string Id { get; } = id ?? (pageType is { } page && !isSeparator ? SettingsSearchIds.Page(page) : string.Empty);
+
+    public SettingsSearchEntryKind Kind { get; } = kind;
+
+    /// <summary>Where the entry lives, for example "Settings › General › Personalization".</summary>
+    public string Breadcrumb { get; } = breadcrumb ?? string.Empty;
+
+    /// <summary>The <see cref="Interfaces.IPreferencesService"/> property a setting reads and writes; empty for a page.</summary>
+    public string PreferenceKey { get; } = preferenceKey ?? string.Empty;
+
+    /// <summary>The options of a choice; empty when the reader fills them at run time (the display languages).</summary>
+    public SettingsSearchOption[] Options { get; } = options ?? [];
+
+    /// <summary>The platform support the setting needs, or null when every platform has it.</summary>
+    public PlatformSetting? Availability { get; } = availability;
+
+    public SettingsSearchEntry WithBreadcrumb(string value)
+        => new(PageType, Title, Description, Icon, IsSeparator, SearchKeywords, NavigationRoute, Id, Kind, value, PreferenceKey, Options, Availability);
+}
+
+/// <summary>The ids of settings search entries, shared with the command palette's usage history.</summary>
+public static class SettingsSearchIds
+{
+    public static string Page(WinoPage page) => "page:" + page;
+
+    public static string Setting(string preferenceKey) => "setting:" + preferenceKey;
 }
 
 /// <summary>
@@ -29,14 +70,14 @@ public sealed class SettingsNavigationItemInfo(
 /// </summary>
 public sealed class SettingsNavigationPaneNode
 {
-    public SettingsNavigationPaneNode(SettingsNavigationItemInfo item)
+    public SettingsNavigationPaneNode(SettingsSearchEntry item)
     {
         Item = item;
         Title = item.Title;
         Icon = item.Icon;
     }
 
-    public SettingsNavigationPaneNode(string title, WinoIconGlyph icon, IReadOnlyList<SettingsNavigationItemInfo> children)
+    public SettingsNavigationPaneNode(string title, WinoIconGlyph icon, IReadOnlyList<SettingsSearchEntry> children)
     {
         Title = title;
         Icon = icon;
@@ -44,21 +85,21 @@ public sealed class SettingsNavigationPaneNode
     }
 
     /// <summary>The page this row navigates to. Null for a group.</summary>
-    public SettingsNavigationItemInfo Item { get; }
+    public SettingsSearchEntry Item { get; }
 
     public string Title { get; }
 
     public WinoIconGlyph Icon { get; }
 
     /// <summary>The pages inside this group. Null for a root-level page.</summary>
-    public IReadOnlyList<SettingsNavigationItemInfo> Children { get; }
+    public IReadOnlyList<SettingsSearchEntry> Children { get; }
 
     public bool IsGroup => Children is not null;
 }
 
 public static class SettingsNavigationInfoProvider
 {
-    public static IReadOnlyList<SettingsNavigationItemInfo> GetNavigationItems(string manageAccountsDescription = "")
+    public static IReadOnlyList<SettingsSearchEntry> GetNavigationItems(string manageAccountsDescription = "")
     {
         return
         [
@@ -87,6 +128,11 @@ public static class SettingsNavigationInfoProvider
                 Translator.SettingsGeneral_Description,
                 WinoIconGlyph.Desktop,
                 searchKeywords: Translator.SettingsSearch_General_Keywords),
+            new(WinoPage.CommandPaletteSettingsPage,
+                Translator.CommandPaletteSettings_Title,
+                Translator.CommandPaletteSettings_Description,
+                WinoIconGlyph.Find,
+                searchKeywords: Translator.CommandPaletteSettings_SearchKeywords),
             new(WinoPage.NotificationSettingsPage,
                 Translator.NotificationSettings_Title,
                 Translator.NotificationSettings_Description,
@@ -211,7 +257,7 @@ public static class SettingsNavigationInfoProvider
     public static IReadOnlyList<SettingsNavigationPaneNode> GetPaneNodes(string manageAccountsDescription = "")
     {
         var nodes = new List<SettingsNavigationPaneNode>();
-        List<SettingsNavigationItemInfo> currentGroupItems = null;
+        List<SettingsSearchEntry> currentGroupItems = null;
 
         foreach (var item in GetNavigationItems(manageAccountsDescription))
         {
@@ -255,13 +301,13 @@ public static class SettingsNavigationInfoProvider
         return null;
     }
 
-    public static IReadOnlyList<SettingsNavigationItemInfo> Search(string query, string manageAccountsDescription = "")
+    public static IReadOnlyList<SettingsSearchEntry> Search(string query, string manageAccountsDescription = "")
         => Search(query, manageAccountsDescription, []);
 
-    public static IReadOnlyList<SettingsNavigationItemInfo> Search(
+    public static IReadOnlyList<SettingsSearchEntry> Search(
         string query,
         string manageAccountsDescription,
-        IEnumerable<SettingsNavigationItemInfo> additionalItems)
+        IEnumerable<SettingsSearchEntry> additionalItems)
     {
         if (string.IsNullOrWhiteSpace(query))
             return [];
@@ -288,7 +334,130 @@ public static class SettingsNavigationInfoProvider
             .ToList();
     }
 
-    public static SettingsNavigationItemInfo GetInfo(WinoPage pageType, string manageAccountsDescription = "")
+    /// <summary>
+    /// The individual settings that search and the command palette can change in place. Values are read and written
+    /// by the caller through <see cref="SettingsSearchEntry.PreferenceKey"/>.
+    /// </summary>
+    public static IReadOnlyList<SettingsSearchEntry> GetSettingEntries()
+    {
+        return
+        [
+            new(WinoPage.PersonalizationPage,
+                Translator.SettingsElementTheme_Title,
+                Translator.SettingsElementTheme_SelectThemeDescription,
+                WinoIconGlyph.DarkTheme,
+                searchKeywords: Translator.CommandPalette_Keywords_ElementTheme,
+                id: SettingsSearchIds.Setting(ElementThemeKey),
+                kind: SettingsSearchEntryKind.Choice,
+                preferenceKey: ElementThemeKey,
+                options:
+                [
+                    new(nameof(ApplicationElementTheme.Light), Translator.ElementTheme_Light),
+                    new(nameof(ApplicationElementTheme.Dark), Translator.ElementTheme_Dark),
+                    new(nameof(ApplicationElementTheme.Default), Translator.ElementTheme_Default)
+                ]),
+            new(WinoPage.MessageListPage,
+                Translator.SettingsThreads_Enabled_Title,
+                Translator.SettingsThreads_Enabled_Description,
+                WinoIconGlyph.List,
+                searchKeywords: Translator.CommandPalette_Keywords_Threading,
+                id: SettingsSearchIds.Setting(nameof(Interfaces.IPreferencesService.IsThreadingEnabled)),
+                kind: SettingsSearchEntryKind.Toggle,
+                preferenceKey: nameof(Interfaces.IPreferencesService.IsThreadingEnabled)),
+            new(WinoPage.MessageListPage,
+                Translator.SettingsShowPreviewText_Title,
+                Translator.SettingsShowPreviewText_Description,
+                WinoIconGlyph.List,
+                searchKeywords: Translator.CommandPalette_Keywords_Preview,
+                id: SettingsSearchIds.Setting(nameof(Interfaces.IPreferencesService.IsShowPreviewEnabled)),
+                kind: SettingsSearchEntryKind.Toggle,
+                preferenceKey: nameof(Interfaces.IPreferencesService.IsShowPreviewEnabled)),
+            new(WinoPage.MessageListPage,
+                Translator.SettingsMailSpacing_Title,
+                Translator.SettingsMailSpacing_Description,
+                WinoIconGlyph.List,
+                searchKeywords: Translator.CommandPalette_Keywords_Density,
+                id: SettingsSearchIds.Setting(nameof(Interfaces.IPreferencesService.MailItemDisplayMode)),
+                kind: SettingsSearchEntryKind.Choice,
+                preferenceKey: nameof(Interfaces.IPreferencesService.MailItemDisplayMode),
+                options:
+                [
+                    new(nameof(MailListDisplayMode.Compact), Translator.SettingsPersonalizationMailDisplayCompactMode),
+                    new(nameof(MailListDisplayMode.Medium), Translator.SettingsPersonalizationMailDisplayMediumMode),
+                    new(nameof(MailListDisplayMode.Spacious), Translator.SettingsPersonalizationMailDisplaySpaciousMode)
+                ],
+                availability: PlatformSetting.MailListDensity),
+            new(WinoPage.MessageListPage,
+                Translator.SettingsMarkAsRead_Title,
+                Translator.SettingsMarkAsRead_Description,
+                WinoIconGlyph.MarkRead,
+                searchKeywords: Translator.CommandPalette_Keywords_MarkAsRead,
+                id: SettingsSearchIds.Setting(nameof(Interfaces.IPreferencesService.MarkAsPreference)),
+                kind: SettingsSearchEntryKind.Choice,
+                preferenceKey: nameof(Interfaces.IPreferencesService.MarkAsPreference),
+                options:
+                [
+                    new(nameof(MailMarkAsOption.WhenSelected), Translator.SettingsMarkAsRead_WhenSelected),
+                    new(nameof(MailMarkAsOption.AfterDelay), Translator.SettingsMarkAsRead_Timer),
+                    new(nameof(MailMarkAsOption.DontMark), Translator.SettingsMarkAsRead_DontChange)
+                ]),
+            new(WinoPage.AppPreferencesPage,
+                Translator.SettingsLanguage_Title,
+                Translator.SettingsLanguage_Description,
+                WinoIconGlyph.Globe,
+                searchKeywords: Translator.CommandPalette_Keywords_Language,
+                id: SettingsSearchIds.Setting(nameof(Interfaces.IPreferencesService.CurrentLanguage)),
+                kind: SettingsSearchEntryKind.Choice,
+                preferenceKey: nameof(Interfaces.IPreferencesService.CurrentLanguage))
+        ];
+    }
+
+    /// <summary>The key of the element theme setting, which the theme service stores rather than the preferences.</summary>
+    public const string ElementThemeKey = "ElementTheme";
+
+    /// <summary>
+    /// Every page of <see cref="GetNavigationItems"/> (no separators and no Settings home) followed by
+    /// <see cref="GetSettingEntries"/>, each with its breadcrumb. Callers filter by platform availability.
+    /// </summary>
+    public static IReadOnlyList<SettingsSearchEntry> GetSearchEntries(string manageAccountsDescription = "")
+    {
+        var entries = new List<SettingsSearchEntry>();
+        var pageGroups = new Dictionary<WinoPage, string>();
+        string group = null;
+
+        foreach (var item in GetNavigationItems(manageAccountsDescription))
+        {
+            if (item.IsSeparator)
+            {
+                group = item.Title;
+                continue;
+            }
+
+            if (item.PageType is not { } page || page == WinoPage.SettingOptionsPage)
+                continue;
+
+            pageGroups[page] = group;
+            entries.Add(item.WithBreadcrumb(Breadcrumb(group, item.Title)));
+        }
+
+        foreach (var setting in GetSettingEntries())
+        {
+            var page = setting.PageType ?? WinoPage.AppPreferencesPage;
+            pageGroups.TryGetValue(page, out var settingGroup);
+            entries.Add(setting.WithBreadcrumb(Breadcrumb(settingGroup, GetPageTitle(page))));
+        }
+
+        return entries;
+    }
+
+    private static string Breadcrumb(string group, string title)
+        => string.IsNullOrEmpty(group)
+            ? string.Join(BreadcrumbSeparator, Translator.MenuSettings, title)
+            : string.Join(BreadcrumbSeparator, Translator.MenuSettings, group, title);
+
+    private const string BreadcrumbSeparator = " › ";
+
+    public static SettingsSearchEntry GetInfo(WinoPage pageType, string manageAccountsDescription = "")
     {
         var rootPage = GetRootPage(pageType);
         return GetNavigationItems(manageAccountsDescription)
@@ -328,6 +497,7 @@ public static class SettingsNavigationInfoProvider
             WinoPage.ReaderActionsPage => Translator.ReaderActions_Title,
             WinoPage.AppPreferencesPage => Translator.SettingsGeneral_Title,
             WinoPage.CompanionSettingsPage => Translator.CompanionSettings_Title,
+            WinoPage.CommandPaletteSettingsPage => Translator.CommandPaletteSettings_Title,
             WinoPage.VoiceControlSettingsPage => Translator.VoiceControlSettings_Title,
             WinoPage.VoiceBrainPage => Translator.VoiceBrain_Title,
             WinoPage.MailClassificationPage => Translator.WinoIntelligence_MailClassification_Title,
@@ -387,7 +557,7 @@ public static class SettingsNavigationInfoProvider
             _ => pageType
         };
 
-    private static int CalculateSearchScore(SettingsNavigationItemInfo item, string normalizedQuery, IReadOnlyList<string> queryTerms)
+    private static int CalculateSearchScore(SettingsSearchEntry item, string normalizedQuery, IReadOnlyList<string> queryTerms)
     {
         var title = NormalizeSearchText(item.Title);
         var description = NormalizeSearchText(item.Description);

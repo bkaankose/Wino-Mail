@@ -1,7 +1,9 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.UI;
 using Wino.Mail.Controls.Core.VoiceBubble;
 using Wino.Mail.Linux.Infrastructure.Updates;
 using Wino.Mail.Linux.Infrastructure.Voice;
@@ -34,6 +36,7 @@ internal static class AppActions
     public const string CheckForUpdates = "check-updates";
     public const string AssistantVoice = "assistant-voice";
     public const string AssistantText = "assistant-text";
+    public const string CommandPalette = "command-palette";
 
     private const string DeveloperName = "Burak Kaan Köse";
 
@@ -66,6 +69,12 @@ internal static class AppActions
         // LinuxVoiceCoordinator enables them while Wino Assistant runs and voice control is on.
         AddUnguarded(application, AssistantVoice, () => services()?.GetService<LinuxVoiceCoordinator>()?.PressShortcut(VoiceBubbleInputMode.Voice));
         AddUnguarded(application, AssistantText, () => services()?.GetService<LinuxVoiceCoordinator>()?.PressShortcut(VoiceBubbleInputMode.Text));
+        // The palette window is not an application window, so its own key handler closes it with the same keys.
+        AddUnguarded(application, CommandPalette, () =>
+        {
+            if (window()?.Window is { IsActive: true }) services()?.GetService<IMessenger>()?.Send(new CommandPaletteToggleRequested());
+            else Serilog.Log.Debug("The command palette shortcut was ignored: the main window is not active.");
+        });
         foreach (var name in new[] { ToggleSidebar, Synchronize, Back, Briefing, Agenda, Account })
         {
             Add(application, window, name, () => Shell(services())?.HandleAction(name));
@@ -82,6 +91,7 @@ internal static class AppActions
         SetEnabled(application, CheckForUpdates, HasUpdates);
         SetEnabled(application, AssistantVoice, false);
         SetEnabled(application, AssistantText, false);
+        SetEnabled(application, CommandPalette, false);
 
         foreach (var key in LinuxKeymap.All)
         {
@@ -93,6 +103,13 @@ internal static class AppActions
     public static void SetEnabled(Gio.Application? application, string name, bool enabled)
     {
         if (application?.LookupAction(name) is Gio.SimpleAction action) action.SetEnabled(enabled);
+    }
+
+    /// <summary>The palette's configurable shortcut; LinuxCommandPaletteCoordinator sets it at start and when its preferences change.</summary>
+    public static void SetCommandPaletteAccelerator(Gtk.Application application, string? accelerator)
+    {
+        SetEnabled(application, CommandPalette, accelerator is not null);
+        application.SetAccelsForAction(Detailed(CommandPalette), accelerator is null ? [] : [accelerator]);
     }
 
     /// <summary>The window of the application that has the keyboard focus; null when none has (Settings is not an application window).</summary>

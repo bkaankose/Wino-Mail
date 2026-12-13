@@ -45,7 +45,7 @@ public partial class SettingOptionsPageViewModel : CoreBaseViewModel
     public string WebsiteUrl => AppUrls.Website;
     public string PrivacyPolicyUrl => AppUrls.PrivacyPolicy;
 
-    public ObservableCollection<SettingsNavigationItemInfo> SearchSuggestions { get; } = [];
+    public ObservableCollection<SettingsSearchEntry> SearchSuggestions { get; } = [];
     public ObservableCollection<IAccountProviderDetailViewModel> Accounts { get; } = [];
     public ObservableCollection<AppColorViewModel> Colors { get; } = [];
 
@@ -198,10 +198,10 @@ public partial class SettingOptionsPageViewModel : CoreBaseViewModel
         }
     }
 
-    public SettingsNavigationItemInfo GetBestSearchSuggestion(string query)
+    public SettingsSearchEntry GetBestSearchSuggestion(string query)
         => SettingsNavigationInfoProvider.Search(query, AccountSummaryText).FirstOrDefault();
 
-    public void NavigateToSetting(SettingsNavigationItemInfo item)
+    public void NavigateToSetting(SettingsSearchEntry item)
     {
         if (item?.PageType is WinoPage pageType)
         {

@@ -286,7 +286,7 @@ internal sealed class SettingsWindowPresenter : ISettingsWindowPresenter
     }
 
     /// <summary>The account results of the shared settings search (Windows' search box); a fresh index for every query, so renamed accounts show at once.</summary>
-    private async Task<SettingsNavigationItemInfo[]> SearchAccountSettingsAsync(string query)
+    private async Task<SettingsSearchEntry[]> SearchAccountSettingsAsync(string query)
     {
         var search = _services.GetRequiredService<SettingsPageViewModel>();
         var items = await search.SearchSettingsAsync(query).ConfigureAwait(false);

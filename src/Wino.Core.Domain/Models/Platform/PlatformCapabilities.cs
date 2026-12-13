@@ -39,4 +39,5 @@ public sealed record PlatformCapabilities(
     bool VirtualFolders = false,
     bool VirtualFolderBlockSeparatorItem = false,
     bool LocalSearch = false,
-    bool LocalAi = false) : IPlatformCapabilities;
+    bool LocalAi = false,
+    bool CommandPalette = false) : IPlatformCapabilities;

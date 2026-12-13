@@ -24,7 +24,7 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
     private readonly IAccountService _accountService;
     private readonly IWinoAccountIntelligenceSnapshotService _entitlementService;
     private readonly IMailProviderRegistry _providers;
-    private IReadOnlyList<SettingsNavigationItemInfo> _accountSearchItems = [];
+    private IReadOnlyList<SettingsSearchEntry> _accountSearchItems = [];
     private bool _isAccountSearchIndexInitialized;
     private int _activePageGeneration;
 
@@ -77,7 +77,7 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
         });
     }
 
-    public async Task<IReadOnlyList<SettingsNavigationItemInfo>> SearchSettingsAsync(string query)
+    public async Task<IReadOnlyList<SettingsSearchEntry>> SearchSettingsAsync(string query)
     {
         if (!_isAccountSearchIndexInitialized)
             await RefreshAccountSummaryAsync().ConfigureAwait(false);
@@ -92,7 +92,7 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
                 .ToArray();
     }
 
-    private IEnumerable<SettingsNavigationItemInfo> CreateAccountSearchItems(MailAccount account)
+    private IEnumerable<SettingsSearchEntry> CreateAccountSearchItems(MailAccount account)
     {
         var accountTitle = !string.IsNullOrWhiteSpace(account.Name)
             ? account.Name
@@ -259,7 +259,7 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
         return routeSteps;
     }
 
-    private static SettingsNavigationItemInfo CreateAccountSearchItem(
+    private static SettingsSearchEntry CreateAccountSearchItem(
         MailAccount account,
         string title,
         string description,
@@ -278,7 +278,7 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
         var accountName = !string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.Address;
         var contextualDescription = string.Format(Translator.SettingsAccountSubpage_Subtitle, title, accountName);
 
-        return new SettingsNavigationItemInfo(
+        return new SettingsSearchEntry(
             destinationPage,
             title,
             contextualDescription,
