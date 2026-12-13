@@ -17,7 +17,7 @@ using Wino.Core.Domain.Messaging.Client.Calendar;
 
 namespace Wino.Services;
 
-public class CalendarService : BaseDatabaseService, ICalendarService
+public partial class CalendarService : BaseDatabaseService, ICalendarService
 {
     // Predefined reminder options in minutes
     private static readonly int[] PredefinedReminderMinutes = [60, 30, 15, 5, 1];

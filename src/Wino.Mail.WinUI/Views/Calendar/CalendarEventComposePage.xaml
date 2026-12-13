@@ -44,6 +44,25 @@
             <Setter Property="MinHeight" Value="32" />
         </Style>
 
+        <Style
+            x:Key="ComposeTitleTextBoxStyle"
+            BasedOn="{StaticResource AutoSuggestBoxTextBoxStyle}"
+            TargetType="TextBox">
+            <Setter Property="Padding" Value="10,6,6,10" />
+        </Style>
+
+        <DataTemplate x:Key="EventTitleSuggestionTemplate" x:DataType="calendarData:CalendarEventTitleSuggestion">
+            <StackPanel Padding="0,6" Spacing="2">
+                <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind DetailText}"
+                    TextTrimming="CharacterEllipsis"
+                    Visibility="{x:Bind HasDetailText}" />
+            </StackPanel>
+        </DataTemplate>
+
         <Style x:Key="SidePaneListViewItemStyle" TargetType="ListViewItem">
             <Setter Property="Padding" Value="6,4" />
             <Setter Property="MinHeight" Value="0" />
@@ -296,21 +315,21 @@
                     Padding="32,24,32,32"
                     Spacing="20">
 
-                    <TextBox
+                    <!--  AutoSuggestBox hands its own font, background and border to the inner TextBox, so they are set here.  -->
+                    <AutoSuggestBox
+                        x:Name="TitleBox"
                         AutomationProperties.AutomationId="CalendarEventComposePageTextBox"
                         AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_Title, Mode=OneTime}"
+                        Background="Transparent"
+                        BorderThickness="0,0,0,1"
                         FontSize="24"
                         FontWeight="SemiBold"
+                        ItemTemplate="{StaticResource EventTitleSuggestionTemplate}"
                         PlaceholderText="{x:Bind domain:Translator.CalendarEventCompose_TitlePlaceholder, Mode=OneTime}"
-                        Text="{x:Bind ViewModel.Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                        <TextBox.Style>
-                            <Style BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="TextBox">
-                                <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="BorderThickness" Value="0,0,0,1" />
-                                <Setter Property="Padding" Value="10,6,6,10" />
-                            </Style>
-                        </TextBox.Style>
-                    </TextBox>
+                        QuerySubmitted="TitleBoxQuerySubmitted"
+                        Text="{x:Bind ViewModel.Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        TextBoxStyle="{StaticResource ComposeTitleTextBoxStyle}"
+                        UpdateTextOnSelect="False" />
 
                     <!--  When  -->
                     <Grid ColumnSpacing="12">
@@ -604,7 +623,8 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <TextBox
+                                <AutoSuggestBox
+                                    x:Name="LocationBox"
                                     AutomationProperties.AutomationId="CalendarEventComposePageTextBox2"
                                     AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_Location, Mode=OneTime}"
                                     PlaceholderText="{x:Bind domain:Translator.CalendarEventCompose_LocationPlaceholder, Mode=OneTime}"

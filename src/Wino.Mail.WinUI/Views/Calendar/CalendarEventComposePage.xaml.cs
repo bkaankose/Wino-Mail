@@ -32,6 +32,10 @@ public sealed partial class CalendarEventComposePage : CalendarEventComposePageA
     private readonly List<IDisposable> _disposables = [];
     private string _openedNotesHtml = string.Empty;
 
+    // Notes follow picked suggestions only while they are empty or still hold a suggestion's notes.
+    private bool _notesFollowSuggestions;
+    private string _notesBaselineHtml;
+
     public CalendarEventComposePage()
     {
         InitializeComponent();
@@ -58,11 +62,16 @@ public sealed partial class CalendarEventComposePage : CalendarEventComposePageA
         base.OnNavigatedTo(e);
 
         _disposables.Add(GetSuggestionBoxDisposable(InviteBox));
+        _disposables.Add(new SuggestionBoxTextDebouncer(TitleBox, TimeSpan.FromMilliseconds(150), UpdateTitleSuggestions));
+        _disposables.Add(new SuggestionBoxTextDebouncer(LocationBox, TimeSpan.FromMilliseconds(150), UpdateLocationSuggestions));
 
         var args = e.Parameter as CalendarEventComposeNavigationArgs;
         var session = NotesEditor.Session;
         _openedNotesHtml = args?.NotesHtml ?? string.Empty;
+        _notesFollowSuggestions = args?.EditCalendarItemId == null && string.IsNullOrWhiteSpace(_openedNotesHtml);
+        _notesBaselineHtml = null;
         ViewModel.GetHtmlNotesAsync = GetNotesHtmlAsync;
+        ViewModel.ReplaceUntouchedNotesAsync = ReplaceUntouchedNotesAsync;
 
         try
         {
@@ -73,6 +82,9 @@ public sealed partial class CalendarEventComposePage : CalendarEventComposePageA
             await session.SetDefaultTypographyAsync(ViewModel.ComposerFont, ViewModel.ComposerFontSize);
 
             await session.RenderHtmlAsync(_openedNotesHtml);
+
+            if (_notesFollowSuggestions)
+                _notesBaselineHtml = await session.GetHtmlBodyAsync() ?? string.Empty;
         }
         catch (ObjectDisposedException exception)
         {
@@ -98,6 +110,70 @@ public sealed partial class CalendarEventComposePage : CalendarEventComposePageA
             // The editor never showed the notes, so the event keeps the notes it was opened with.
             return _openedNotesHtml;
         }
+    }
+
+    private async Task ReplaceUntouchedNotesAsync(string html)
+    {
+        if (!_notesFollowSuggestions || _notesBaselineHtml == null)
+            return;
+
+        try
+        {
+            var session = NotesEditor.Session;
+            var current = await session.GetHtmlBodyAsync() ?? string.Empty;
+
+            if (!string.Equals(current, _notesBaselineHtml, StringComparison.Ordinal))
+            {
+                _notesFollowSuggestions = false;
+                return;
+            }
+
+            _openedNotesHtml = html ?? string.Empty;
+            await session.RenderHtmlAsync(_openedNotesHtml);
+            _notesBaselineHtml = await session.GetHtmlBodyAsync() ?? string.Empty;
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            Log.Debug(exception, "Calendar notes editor was closed before a suggestion's notes were shown.");
+        }
+    }
+
+    private async void UpdateTitleSuggestions(AutoSuggestBox box, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput)
+            return;
+
+        var text = box.Text;
+        var suggestions = await ViewModel.SuggestTitlesAsync(text);
+
+        // A newer keystroke owns the list.
+        if (!string.Equals(box.Text, text, StringComparison.Ordinal))
+            return;
+
+        box.ItemsSource = suggestions.Count > 0 ? suggestions : null;
+    }
+
+    private async void UpdateLocationSuggestions(AutoSuggestBox box, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput)
+            return;
+
+        var text = box.Text;
+        var suggestions = await ViewModel.SuggestLocationsAsync(text);
+
+        if (!string.Equals(box.Text, text, StringComparison.Ordinal))
+            return;
+
+        box.ItemsSource = suggestions.Count > 0 ? suggestions : null;
+    }
+
+    private async void TitleBoxQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        if (args.ChosenSuggestion is not CalendarEventTitleSuggestion suggestion)
+            return;
+
+        sender.ItemsSource = null;
+        await ViewModel.ApplyTitleSuggestionAsync(suggestion);
     }
 
     protected override async void OnNavigatingFrom(NavigatingCancelEventArgs e)

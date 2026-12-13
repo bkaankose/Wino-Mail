@@ -191,6 +191,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<AgendaPaneItem>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AgendaPaneDay))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AgendaPaneDay>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(CalendarEventTitleSuggestion))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<CalendarEventTitleSuggestion>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<AccountContactViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountContactViewModel[]))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<ContactFilterViewModel>))]

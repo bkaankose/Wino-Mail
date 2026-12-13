@@ -438,6 +438,7 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
 
         ApplyNavigationArgs(args);
         UpdateRecurrenceSummary();
+        ResetSuggestionState(args);
     }
 
     private async Task LoadEditTargetAsync(Guid calendarItemId)
@@ -697,10 +698,13 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
             return;
         }
 
-        SelectedShowAsOption = ShowAsOptions.FirstOrDefault(option => option.ShowAs == value.DefaultShowAs)
-                               ?? ShowAsOptions.FirstOrDefault();
+        if (!_isApplyingSuggestion)
+            _isCalendarChosen = true;
 
-        if (!IsEditMode && !_hasChosenReminders)
+        SetShowAsDefault(ShowAsOptions.FirstOrDefault(option => option.ShowAs == value.DefaultShowAs)
+                         ?? ShowAsOptions.FirstOrDefault());
+
+        if (!IsEditMode && !_hasChosenReminders && !_remindersFromSuggestion)
             SelectReminders(GetDefaultReminders(value));
 
         // The provider's fixed set (conservative for CalDAV) applies until the server's answer arrives.
@@ -809,6 +813,7 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
     {
         if (!_isSyncingDateRange)
         {
+            NoteUserChoice(ref _isAllDayChosen);
             _isSyncingDateRange = true;
 
             try
@@ -846,17 +851,29 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
 
     partial void OnStartTimeChanged(TimeSpan value)
     {
+        if (!_isSyncingDateRange)
+            NoteUserChoice(ref _isStartTimeChosen);
+
         MoveEndWithStart();
         UpdateDateState();
     }
 
     partial void OnEndDateChanged(DateTimeOffset value)
     {
+        if (!_isSyncingDateRange)
+            NoteUserChoice(ref _isEndChosen);
+
         OnPropertyChanged(nameof(EndDateValue));
         UpdateDateState();
     }
 
-    partial void OnEndTimeChanged(TimeSpan value) => UpdateDateState();
+    partial void OnEndTimeChanged(TimeSpan value)
+    {
+        if (!_isSyncingDateRange)
+            NoteUserChoice(ref _isEndChosen);
+
+        UpdateDateState();
+    }
 
     partial void OnSelectedTimeZoneOptionChanged(CalendarComposeTimeZoneOption value) => UpdateDateState();
 

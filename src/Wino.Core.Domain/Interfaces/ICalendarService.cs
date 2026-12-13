@@ -68,6 +68,9 @@ public interface ICalendarService
     Task<List<CalendarEventAttendee>> ManageEventAttendeesAsync(Guid calendarItemId, List<CalendarEventAttendee> allAttendees);
     Task UpdateCalendarItemAsync(CalendarItem calendarItem, List<CalendarEventAttendee> attendees);
     Task<List<CalendarItem>> SearchCalendarItemsAsync(string searchQuery, int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>The titles and locations of past events that a new event can be filled from.</summary>
+    Task<CalendarEventSuggestionIndex> LoadEventSuggestionIndexAsync(CancellationToken cancellationToken = default);
     Task<List<Reminder>> GetRemindersAsync(Guid calendarItemId);
     Task SaveRemindersAsync(Guid calendarItemId, List<Reminder> reminders);
     Task SnoozeCalendarItemAsync(Guid calendarItemId, DateTime snoozedUntilLocal);

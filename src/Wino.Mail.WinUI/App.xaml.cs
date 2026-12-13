@@ -556,6 +556,7 @@ public partial class App : WinoApplication,
             SelectedCalendarId = calendarId,
             StartDate = start,
             EndDate = start.AddHours(1),
+            UsesDefaultTime = startAt == null,
             RequireCalendarPickerWhenUnresolved = calendarId == null
         };
 

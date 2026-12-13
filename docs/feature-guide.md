@@ -766,6 +766,18 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** The online meeting link depends on the provider (unverified which ones).
 - **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarEventComposePage.xaml`, `src/Wino.Mail.WinUI/Controls/Calendar/CalendarPeriodControl.Input.cs`
 
+### Fill a new event from a past one
+- **What:** While you type the title of a new event, the full editor lists past events with a matching title, with their calendar, length and location. Picking one copies its title, length, time of day, all day, calendar, location, notes, reminders, "Show as", "Private" and attendees (not its repeat rule). It keeps what is already set:
+  - The day never changes.
+  - The start time stays when the editor was opened from a time slot, a mail or a task, or you changed it; the end still follows the past event's length unless you moved the end yourself.
+  - The calendar stays when you picked it in the New event calendar picker or in the editor.
+  - Location and notes are filled only while empty (or still holding an earlier pick); people you added stay.
+  - Matches rank by how the title matches (whole title, start, start of a word, anywhere), then events from the selected calendar, then its account, then how often and how recently the title was used. Case, accents and width are ignored in the app's language.
+  - The "Location" box suggests past event locations the same way.
+- **Where:** Windows: Calendar > New event (or a time slot > "More details"), type at least two letters of the title or location. Not on editing an existing event.
+- **Needs:** Events already synchronized on the device; nothing is sent anywhere.
+- **Code:** `src/Wino.Core.Domain/Models/Calendar/CalendarEventSuggestionIndex.cs`, `src/Wino.Services/CalendarService.Suggestions.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarEventComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarEventComposePage.xaml`
+
 ### Event details and responses
 - **What:** Event details show the title, date and time, location, repeat rule, description, people and attachments, with "Join Online", "Accept", "Tentative" and "Decline", "Show as", "Reminder" ("Customize reminders..."), "Edit Series", "Add follow-up task", "Print" and "Delete".
 - **Where:**
