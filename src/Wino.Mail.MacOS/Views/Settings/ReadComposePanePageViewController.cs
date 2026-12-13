@@ -49,8 +49,7 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
             p, nameof(p.IsComposerSpellCheckEnabled), s => s.IsComposerSpellCheckEnabled);
         var spellCheckLanguages = Bind.Enabled(
             Card(Translator.SettingsComposerSpellCheckLanguages_Title, Translator.SettingsComposerSpellCheckLanguages_Description, WinoIconGlyph.None,
-                WinoLayout.VStack(WinoStyle.Space2, [.. vm.SpellCheckLanguageChoices.Select(choice =>
-                    (NSView)Bind.Checkbox(choice, choice.DisplayName, nameof(choice.IsSelected), s => s.IsSelected, (s, v) => s.IsSelected = v))])),
+                SpellCheckLanguagesPopUp(vm)),
             p, nameof(p.IsComposerSpellCheckEnabled), s => s.IsComposerSpellCheckEnabled);
 
         var attachmentFolder = Bind.Enabled(
@@ -152,5 +151,40 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
     {
         var pointSize = Math.Clamp(size <= 0 ? 13 : size, 8, 48);
         return (string.IsNullOrWhiteSpace(family) ? null : NSFont.FromFontName(family, pointSize)) ?? NSFont.SystemFontOfSize(pointSize);
+    }
+
+    // A pull-down whose items carry check marks: a pop-up button picks only one language.
+    private NSPopUpButton SpellCheckLanguagesPopUp(ReadComposePanePageViewModel vm)
+    {
+        var popup = new NSPopUpButton(new CoreGraphics.CGRect(0, 0, 220, 24), true)
+        {
+            TranslatesAutoresizingMaskIntoConstraints = false,
+            ControlSize = NSControlSize.Small,
+            Font = NSFont.SystemFontOfSize(NSFont.SmallSystemFontSize),
+            AutoEnablesItems = false
+        };
+        popup.WidthAnchor.ConstraintGreaterThanOrEqualTo(220).Active = true;
+        popup.WidthAnchor.ConstraintLessThanOrEqualTo(320).Active = true;
+        WinoAccessibility.Label(popup, Translator.SettingsComposerSpellCheckLanguages_Title);
+
+        var title = new NSMenuItem(string.Empty);
+        popup.Menu!.AddItem(title);
+        Bind.Bind(vm, nameof(vm.SpellCheckLanguagesSummary), s => s.SpellCheckLanguagesSummary, value => title.Title = value);
+
+        var choices = vm.SpellCheckLanguageChoices;
+        foreach (var choice in choices)
+        {
+            var item = new NSMenuItem(choice.DisplayName);
+            popup.Menu.AddItem(item);
+            Bind.Bind(choice, nameof(choice.IsSelected), s => s.IsSelected, value => item.State = value ? NSCellStateValue.On : NSCellStateValue.Off);
+        }
+
+        Bind.OnActivated(popup, () =>
+        {
+            var index = (int)popup.IndexOfSelectedItem - 1;
+            if (index >= 0 && index < choices.Count)
+                choices[index].IsSelected = !choices[index].IsSelected;
+        });
+        return popup;
     }
 }

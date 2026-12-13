@@ -6,6 +6,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels;
+using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Settings;
 
@@ -87,9 +88,7 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
                 p, nameof(p.IsComposerSpellCheckEnabled), static s => s.IsComposerSpellCheckEnabled, static (s, v) => s.IsComposerSpellCheckEnabled = v,
                 [Settings.Switch(p, Translator.SettingsComposerAutoCorrect_Title, Translator.SettingsComposerAutoCorrect_Description, WinoIconGlyph.None,
                     nameof(p.IsComposerAutoCorrectEnabled), static s => s.IsComposerAutoCorrectEnabled, static (s, v) => s.IsComposerAutoCorrectEnabled = v),
-                WinoSettingsRows.Action(Translator.SettingsComposerSpellCheckLanguages_Title, Translator.SettingsComposerSpellCheckLanguages_Description),
-                    .. vm.SpellCheckLanguageChoices.Select(choice => Settings.Switch(choice, choice.DisplayName, null, WinoIconGlyph.None,
-                        nameof(choice.IsSelected), static s => s.IsSelected, static (s, v) => s.IsSelected = v))]),
+                SpellCheckLanguagesRow(vm)]),
             SwitchExpander(Translator.SettingsComposerMentions_Title, Translator.SettingsComposerMentions_Description, WinoIconGlyph.PersonTag,
                 p, nameof(p.IsComposerMentionSuggestionEnabled), static s => s.IsComposerMentionSuggestionEnabled, static (s, v) => s.IsComposerMentionSuggestionEnabled = v,
                 Settings.Choice(vm, Translator.SettingsComposerMentions_AddTo, Translator.SettingsComposerMentions_AddTo_Description, WinoIconGlyph.None, [.. vm.MentionRecipientOptions],
@@ -129,6 +128,50 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
         var choice = WinoSettingsRows.Suffix(row, Settings.ChoiceSuffix(vm, Translator.SettingsComposer_ReplyStyle_Title, [.. vm.ReplyStyleOptions],
             nameof(vm.SelectedReplyStyleIndex), static s => s.SelectedReplyStyleIndex, static (s, v) => s.SelectedReplyStyleIndex = v));
         row.SetActivatableWidget(choice);
+        return row;
+    }
+
+    // A menu button with a check box per language: a combo row picks only one.
+    private Adw.ActionRow SpellCheckLanguagesRow(ReadComposePanePageViewModel vm)
+    {
+        var row = WinoSettingsRows.Action(Translator.SettingsComposerSpellCheckLanguages_Title, Translator.SettingsComposerSpellCheckLanguages_Description);
+        var label = Gtk.Label.New(null);
+        label.SetEllipsize(Pango.EllipsizeMode.End);
+        label.SetMaxWidthChars(28);
+        label.SetXalign(0);
+        Settings.Bind(vm, nameof(vm.SpellCheckLanguagesSummary), static s => s.SpellCheckLanguagesSummary, value => label.SetText(value));
+
+        var choices = Gtk.Box.New(Gtk.Orientation.Vertical, 2);
+        foreach (var choice in vm.SpellCheckLanguageChoices)
+        {
+            var check = Gtk.CheckButton.NewWithLabel(choice.DisplayName);
+            Settings.Bind(choice, nameof(choice.IsSelected), static s => s.IsSelected, value =>
+            {
+                if (check.GetActive() != value) check.SetActive(value);
+            });
+            Settings.Own(GtkSignals.OnToggled(check, () =>
+            {
+                choice.IsSelected = check.GetActive();
+                if (check.GetActive() != choice.IsSelected) check.SetActive(choice.IsSelected);
+            }));
+            choices.Append(check);
+        }
+
+        var scroller = Gtk.ScrolledWindow.New();
+        scroller.SetPolicy(Gtk.PolicyType.Never, Gtk.PolicyType.Automatic);
+        scroller.SetPropagateNaturalHeight(true);
+        scroller.SetMaxContentHeight(360);
+        scroller.SetChild(choices);
+        var popover = Gtk.Popover.New();
+        popover.SetChild(scroller);
+
+        var button = Gtk.MenuButton.New();
+        button.SetChild(label);
+        button.SetValign(Gtk.Align.Center);
+        button.SetPopover(popover);
+        WinoA11y.Label(button, Translator.SettingsComposerSpellCheckLanguages_Title);
+        WinoSettingsRows.Suffix(row, button);
+        row.SetActivatableWidget(button);
         return row;
     }
 

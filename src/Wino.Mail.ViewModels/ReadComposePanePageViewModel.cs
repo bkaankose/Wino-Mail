@@ -28,6 +28,11 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
     /// <summary>The spell-check languages with a check box each; the composer checks every selected one.</summary>
     public List<SpellCheckLanguageChoice> SpellCheckLanguageChoices { get; }
 
+    public string SpellCheckLanguagesSummary
+        => string.Join(", ", _spellCheckLanguageOrder
+            .Select(code => SpellCheckLanguageChoices.Find(choice => string.Equals(choice.Code, code, StringComparison.OrdinalIgnoreCase))?.DisplayName)
+            .OfType<string>());
+
     // The selected codes in the order they were picked; the first is the main language.
     private readonly List<string> _spellCheckLanguageOrder;
 
@@ -318,5 +323,6 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
             _spellCheckLanguageOrder.Add(choice.Code);
 
         PreferencesService.ComposerSpellCheckLanguageCode = SpellCheckLanguageCodes.Join(_spellCheckLanguageOrder);
+        OnPropertyChanged(nameof(SpellCheckLanguagesSummary));
     }
 }

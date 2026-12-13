@@ -304,25 +304,37 @@
                         IsOn="{x:Bind ViewModel.PreferencesService.IsComposerAutoCorrectEnabled, Mode=TwoWay}" />
                 </controls:SettingsCard>
                 <controls:SettingsCard
-                    HorizontalContentAlignment="Left"
                     AutomationProperties.AutomationId="RenderingSpellCheckLanguageCard"
-                    ContentAlignment="Vertical"
                     Description="{x:Bind domain:Translator.SettingsComposerSpellCheckLanguages_Description, Mode=OneTime}"
                     Header="{x:Bind domain:Translator.SettingsComposerSpellCheckLanguages_Title, Mode=OneTime}"
                     IsEnabled="{x:Bind SpellCheckToggle.IsOn, Mode=OneWay}">
-                    <ItemsRepeater AutomationProperties.AutomationId="RenderingSpellCheckLanguageList" ItemsSource="{x:Bind ViewModel.SpellCheckLanguageChoices}">
-                        <ItemsRepeater.Layout>
-                            <StackLayout Spacing="2" />
-                        </ItemsRepeater.Layout>
-                        <ItemsRepeater.ItemTemplate>
-                            <DataTemplate x:DataType="data:SpellCheckLanguageChoice">
-                                <CheckBox
-                                    AutomationProperties.AutomationId="{x:Bind Code}"
-                                    Content="{x:Bind DisplayName}"
-                                    IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
-                            </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
-                    </ItemsRepeater>
+                    <DropDownButton
+                        MinWidth="200"
+                        MaxWidth="320"
+                        HorizontalContentAlignment="Left"
+                        AutomationProperties.AutomationId="RenderingSpellCheckLanguageDropDown"
+                        AutomationProperties.Name="{x:Bind domain:Translator.SettingsComposerSpellCheckLanguages_Title, Mode=OneTime}">
+                        <TextBlock Text="{x:Bind ViewModel.SpellCheckLanguagesSummary, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        <DropDownButton.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <ScrollViewer MaxHeight="360">
+                                    <ItemsRepeater AutomationProperties.AutomationId="RenderingSpellCheckLanguageList" ItemsSource="{x:Bind ViewModel.SpellCheckLanguageChoices}">
+                                        <ItemsRepeater.Layout>
+                                            <StackLayout Spacing="2" />
+                                        </ItemsRepeater.Layout>
+                                        <ItemsRepeater.ItemTemplate>
+                                            <DataTemplate x:DataType="data:SpellCheckLanguageChoice">
+                                                <CheckBox
+                                                    AutomationProperties.AutomationId="{x:Bind Code}"
+                                                    Content="{x:Bind DisplayName}"
+                                                    IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
+                                            </DataTemplate>
+                                        </ItemsRepeater.ItemTemplate>
+                                    </ItemsRepeater>
+                                </ScrollViewer>
+                            </Flyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
                 </controls:SettingsCard>
             </controls:SettingsExpander.Items>
         </controls:SettingsExpander>
