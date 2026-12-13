@@ -29,9 +29,18 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
     public List<SpellCheckLanguageChoice> SpellCheckLanguageChoices { get; }
 
     public string SpellCheckLanguagesSummary
-        => string.Join(", ", _spellCheckLanguageOrder
-            .Select(code => SpellCheckLanguageChoices.Find(choice => string.Equals(choice.Code, code, StringComparison.OrdinalIgnoreCase))?.DisplayName)
-            .OfType<string>());
+    {
+        get
+        {
+            var selected = SpellCheckLanguageChoices.FindAll(choice => choice.IsSelected);
+            return selected.Count switch
+            {
+                0 => Translator.SettingsComposerSpellCheckLanguages_None,
+                1 => selected[0].DisplayName,
+                _ => string.Format(Translator.SettingsComposerSpellCheckLanguages_Count, selected.Count)
+            };
+        }
+    }
 
     // The selected codes in the order they were picked; the first is the main language.
     private readonly List<string> _spellCheckLanguageOrder;

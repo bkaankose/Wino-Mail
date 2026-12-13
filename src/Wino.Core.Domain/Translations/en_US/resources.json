@@ -3793,6 +3793,8 @@
   "Attachment_OpenFolder": "Open folder",
   "SettingsComposerSpellCheckLanguages_Title": "Spellchecking languages",
   "SettingsComposerSpellCheckLanguages_Description": "Check one or more languages. A word is only marked when none of the checked languages knows it, so you can write in several languages in one message.",
+  "SettingsComposerSpellCheckLanguages_None": "No languages",
+  "SettingsComposerSpellCheckLanguages_Count": "{0} languages selected",
   "Composer_SavingDraft": "Saving draft...",
   "Composer_DraftSavedAnnouncement": "Draft saved",
   "Composer_AttachFiles": "Attach files",
