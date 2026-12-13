@@ -155,7 +155,10 @@
                     Description="{x:Bind PlusSubtitleText, Mode=OneWay}"
                     Header="{x:Bind domain:Translator.WinoAddOn_PLUS_Name, Mode=OneTime}">
                     <controls:SettingsCard.HeaderIcon>
-                        <coreControls:WinoFontIcon Foreground="{StaticResource UnlimitedAccountsMarkBrush}" Icon="People" />
+                        <coreControls:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            Foreground="{StaticResource UnlimitedAccountsMarkBrush}"
+                            Icon="People" />
                     </controls:SettingsCard.HeaderIcon>
 
                     <StackPanel Orientation="Horizontal" Spacing="16">
@@ -208,7 +211,10 @@
                     Description="{x:Bind ProSubtitleText, Mode=OneWay}"
                     Header="{x:Bind domain:Translator.WinoAddOn_PRO_Name, Mode=OneTime}">
                     <controls:SettingsCard.HeaderIcon>
-                        <coreControls:WinoFontIcon Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Icon="Sparkle" />
+                        <coreControls:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Icon="Sparkle" />
                     </controls:SettingsCard.HeaderIcon>
 
                     <StackPanel Orientation="Horizontal" Spacing="16">
