@@ -8,7 +8,7 @@
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). -->
     <WinoRendererVersion>0.1.0-preview.18</WinoRendererVersion>
     <!-- Wino's local models (repository bkaankose/Wino-AI): Wino.AI and Wino.AI.Abstractions share one version. -->
-    <WinoAiVersion>0.1.0-preview.10.dev.3</WinoAiVersion>
+    <WinoAiVersion>0.1.0-preview.10</WinoAiVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Wino.AI" Version="$(WinoAiVersion)" />
