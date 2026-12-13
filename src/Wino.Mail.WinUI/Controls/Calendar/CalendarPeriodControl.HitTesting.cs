@@ -64,21 +64,16 @@ public sealed partial class CalendarPeriodControl
 
         var anchorPoint = MonthViewport.TransformToVisual(Root).TransformPoint(position);
 
-        // The quick event popup dismisses on the next press outside it, so opening it on the first
-        // click of a double-click would close it again on the second. The tap waits until a
-        // double-click can no longer follow.
-        _pendingMonthTap = new CalendarEmptySlotTappedEventArgs(
+        QueueDayTap(new CalendarEmptySlotTappedEventArgs(
             date.ToDateTime(TimeOnly.MinValue),
             anchorPoint,
-            new Size(_monthCellWidth, _unitSize));
-        _monthTapTimer.Interval = TimeSpan.FromMilliseconds(GetDoubleClickMilliseconds());
-        _monthTapTimer.Start();
-        WatchPressesOutside();
+            new Size(_monthCellWidth, _unitSize),
+            isAllDay: true));
     }
 
     private void MonthInteractionLayerDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        CancelPendingMonthTap();
+        CancelPendingDayTap();
 
         if (_suppressRangeTap || !TryResolveMonthCell(e.GetPosition(MonthViewport), out _, out var date))
         {
@@ -86,27 +81,89 @@ public sealed partial class CalendarPeriodControl
         }
 
         e.Handled = true;
-        MonthDayDoubleTapped?.Invoke(this, new CalendarPeriodEventArgs(CalendarDisplayType.Day, date));
+        DayDoubleTapped?.Invoke(this, new CalendarPeriodEventArgs(CalendarDisplayType.Day, date));
     }
 
-    private void MonthTapTimerTick(DispatcherQueueTimer sender, object args)
+    private void TimedAllDayHostTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (_suppressRangeTap)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (IsCalendarItemSource(e.OriginalSource))
+        {
+            return;
+        }
+
+        var position = e.GetPosition(TimedAllDayHost);
+
+        if (!TryResolveTimedColumn(position.X, out _, out var date))
+        {
+            return;
+        }
+
+        var anchorPoint = TimedAllDayHost.TransformToVisual(Root).TransformPoint(position);
+
+        QueueDayTap(new CalendarEmptySlotTappedEventArgs(
+            date.ToDateTime(TimeOnly.MinValue),
+            anchorPoint,
+            new Size(_unitSize, TimedAllDayHeight),
+            isAllDay: true));
+    }
+
+    // The day header and the all-day strip open a day of the week view in the Day view, like a month day.
+    [DynamicWindowsRuntimeCast(typeof(UIElement))]
+    private void TimedDayAreaDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (VisibleRange?.DisplayType is not (CalendarDisplayType.Week or CalendarDisplayType.WorkWeek) ||
+            IsCalendarItemSource(e.OriginalSource))
+        {
+            return;
+        }
+
+        CancelPendingDayTap();
+
+        if (_suppressRangeTap || sender is not UIElement element || !TryResolveTimedColumn(e.GetPosition(element).X, out _, out var date))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        DayDoubleTapped?.Invoke(this, new CalendarPeriodEventArgs(CalendarDisplayType.Day, date));
+    }
+
+    // The quick event popup dismisses on the next press outside it, so opening it on the first
+    // click of a double-click would close it again on the second. The tap waits until a
+    // double-click can no longer follow.
+    private void QueueDayTap(CalendarEmptySlotTappedEventArgs tap)
+    {
+        _pendingDayTap = tap;
+        _pendingDayTapDisplayType = VisibleRange?.DisplayType;
+        _dayTapTimer.Interval = TimeSpan.FromMilliseconds(GetDoubleClickMilliseconds());
+        _dayTapTimer.Start();
+        WatchPressesOutside();
+    }
+
+    private void DayTapTimerTick(DispatcherQueueTimer sender, object args)
     {
         sender.Stop();
 
-        var pending = _pendingMonthTap;
-        _pendingMonthTap = null;
+        var pending = _pendingDayTap;
+        _pendingDayTap = null;
         StopWatchingPressesOutside();
 
-        if (pending != null && IsLoaded && VisibleRange?.DisplayType == CalendarDisplayType.Month)
+        if (pending != null && IsLoaded && _pendingDayTapDisplayType != null && VisibleRange?.DisplayType == _pendingDayTapDisplayType)
         {
             EmptySlotTapped?.Invoke(this, pending);
         }
     }
 
-    private void CancelPendingMonthTap()
+    private void CancelPendingDayTap()
     {
-        _monthTapTimer.Stop();
-        _pendingMonthTap = null;
+        _dayTapTimer.Stop();
+        _pendingDayTap = null;
         StopWatchingPressesOutside();
     }
 
@@ -142,7 +199,7 @@ public sealed partial class CalendarPeriodControl
 
         if (source == null)
         {
-            CancelPendingMonthTap();
+            CancelPendingDayTap();
         }
     }
 
@@ -150,7 +207,7 @@ public sealed partial class CalendarPeriodControl
     /// Drops a month click that is still waiting to open the quick event popup. The page calls it
     /// whenever something else takes over: a dialog, a command, navigation or a closed popup.
     /// </summary>
-    public void CancelPendingTap() => CancelPendingMonthTap();
+    public void CancelPendingTap() => CancelPendingDayTap();
 
     // Exits bubble up from every child, so only a pointer that really left the surface counts.
     private void ControlPointerExited(object sender, PointerRoutedEventArgs e)
@@ -159,7 +216,7 @@ public sealed partial class CalendarPeriodControl
 
         if (position.X < 0d || position.Y < 0d || position.X >= ActualWidth || position.Y >= ActualHeight)
         {
-            CancelPendingMonthTap();
+            CancelPendingDayTap();
         }
     }
 
@@ -208,7 +265,7 @@ public sealed partial class CalendarPeriodControl
         }
 
         e.Handled = true;
-        CancelPendingMonthTap();
+        CancelPendingDayTap();
         EmptyAreaContextRequested?.Invoke(this, new CalendarEmptyAreaContextRequestedEventArgs(target, hasTime, e.GetPosition(this)));
     }
 

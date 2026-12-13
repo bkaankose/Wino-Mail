@@ -104,6 +104,7 @@
                 Grid.Column="1"
                 Height="44"
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
+                DoubleTapped="TimedDayAreaDoubleTapped"
                 RightTapped="TimedDayAreaRightTapped"
                 SizeChanged="RailHostSizeChanged">
                 <Grid.Clip>
@@ -136,6 +137,7 @@
                 Height="{x:Bind TimedAllDayHeight, Mode=OneWay}"
                 AllowDrop="True"
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
+                DoubleTapped="TimedDayAreaDoubleTapped"
                 DragLeave="CalendarDropTargetDragLeave"
                 DragOver="TimedAllDayHostDragOver"
                 Drop="TimedAllDayHostDrop"
@@ -143,6 +145,7 @@
                 PointerMoved="TimedAllDayHostPointerMoved"
                 RightTapped="TimedDayAreaRightTapped"
                 SizeChanged="RailHostSizeChanged"
+                Tapped="TimedAllDayHostTapped"
                 Visibility="{x:Bind HasTimedAllDayItems, Mode=OneWay}">
                 <Grid.Clip>
                     <RectangleGeometry x:Name="TimedAllDayClip" />

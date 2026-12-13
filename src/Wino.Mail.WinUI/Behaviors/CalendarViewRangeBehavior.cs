@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Mail.ViewModels.Shell.Contracts;
+using Wino.Mail.WinUI.Helpers;
 using WinRT;
 
 namespace Wino.Mail.WinUI.Behaviors;
@@ -143,7 +144,7 @@ public static class CalendarViewRangeBehavior
 
             try
             {
-                calendarView.FirstDayOfWeek = MapFirstDayOfWeek(
+                calendarView.FirstDayOfWeek = XamlHelpers.ToGlobalizationDayOfWeek(
                     WinoApplication.Current.Services.GetRequiredService<IPreferencesService>().FirstDayOfWeek);
 
                 calendarView.SelectedDates.Clear();
@@ -187,18 +188,5 @@ public static class CalendarViewRangeBehavior
                 Client.DateClickedCommand.Execute(clickedArgs);
             }
         }
-
-        private static Windows.Globalization.DayOfWeek MapFirstDayOfWeek(DayOfWeek dayOfWeek)
-            => dayOfWeek switch
-            {
-                DayOfWeek.Sunday => Windows.Globalization.DayOfWeek.Sunday,
-                DayOfWeek.Monday => Windows.Globalization.DayOfWeek.Monday,
-                DayOfWeek.Tuesday => Windows.Globalization.DayOfWeek.Tuesday,
-                DayOfWeek.Wednesday => Windows.Globalization.DayOfWeek.Wednesday,
-                DayOfWeek.Thursday => Windows.Globalization.DayOfWeek.Thursday,
-                DayOfWeek.Friday => Windows.Globalization.DayOfWeek.Friday,
-                DayOfWeek.Saturday => Windows.Globalization.DayOfWeek.Saturday,
-                _ => Windows.Globalization.DayOfWeek.Monday
-            };
     }
 }

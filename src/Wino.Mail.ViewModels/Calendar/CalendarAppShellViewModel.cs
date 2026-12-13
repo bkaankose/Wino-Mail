@@ -879,7 +879,30 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         }
     }
 
-    private static (DateTime StartDate, DateTime EndDate) GetDefaultComposeDateRange()
+    private (DateTime StartDate, DateTime EndDate) GetDefaultComposeDateRange()
+    {
+        var (startDate, endDate) = GetNextHalfHourRange();
+        var today = _dateContextProvider.GetToday();
+        var targetDate = GetNewEventDate(CalendarPage.CurrentVisibleRange, today);
+        var dayShift = TimeSpan.FromDays(targetDate.DayNumber - today.DayNumber);
+
+        return (startDate + dayShift, endDate + dayShift);
+    }
+
+    internal static DateOnly GetNewEventDate(VisibleDateRange visibleRange, DateOnly today)
+    {
+        if (visibleRange == null)
+            return today;
+
+        return visibleRange.DisplayType switch
+        {
+            CalendarDisplayType.Day => visibleRange.StartDate,
+            CalendarDisplayType.Week or CalendarDisplayType.WorkWeek => visibleRange.Contains(today) ? today : visibleRange.StartDate,
+            _ => today
+        };
+    }
+
+    private static (DateTime StartDate, DateTime EndDate) GetNextHalfHourRange()
     {
         var localNow = DateTime.Now;
         var roundedMinutes = localNow.Minute switch

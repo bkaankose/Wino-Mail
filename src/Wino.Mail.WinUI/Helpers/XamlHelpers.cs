@@ -961,6 +961,20 @@ public static class XamlHelpers
 
     #region Internationalization
 
+    // Calendar pickers otherwise start the week where the display language does, not where the calendar setting says.
+    public static Windows.Globalization.DayOfWeek ToGlobalizationDayOfWeek(DayOfWeek dayOfWeek)
+        => dayOfWeek switch
+        {
+            DayOfWeek.Sunday => Windows.Globalization.DayOfWeek.Sunday,
+            DayOfWeek.Monday => Windows.Globalization.DayOfWeek.Monday,
+            DayOfWeek.Tuesday => Windows.Globalization.DayOfWeek.Tuesday,
+            DayOfWeek.Wednesday => Windows.Globalization.DayOfWeek.Wednesday,
+            DayOfWeek.Thursday => Windows.Globalization.DayOfWeek.Thursday,
+            DayOfWeek.Friday => Windows.Globalization.DayOfWeek.Friday,
+            DayOfWeek.Saturday => Windows.Globalization.DayOfWeek.Saturday,
+            _ => Windows.Globalization.DayOfWeek.Monday
+        };
+
     public static string GetOperationString(MailOperation operation)
     {
         return operation switch

@@ -56,8 +56,9 @@ public sealed partial class CalendarPeriodControl : UserControl, INotifyProperty
     private DayOfWeek _lastFirstDayOfWeek = DayOfWeek.Monday;
     private readonly DispatcherQueueTimer _sizeRefreshTimer;
     private readonly DispatcherQueueTimer _wheelSettleTimer;
-    private readonly DispatcherQueueTimer _monthTapTimer;
-    private CalendarEmptySlotTappedEventArgs? _pendingMonthTap;
+    private readonly DispatcherQueueTimer _dayTapTimer;
+    private CalendarEmptySlotTappedEventArgs? _pendingDayTap;
+    private CalendarDisplayType? _pendingDayTapDisplayType;
     private UIElement? _pressWatchRoot;
     private PointerEventHandler? _outsidePressHandler;
     private VisibleDateRange? _shownRange;
@@ -118,9 +119,9 @@ public sealed partial class CalendarPeriodControl : UserControl, INotifyProperty
         _wheelSettleTimer.IsRepeating = false;
         _wheelSettleTimer.Tick += WheelSettleTimerTick;
 
-        _monthTapTimer = DispatcherQueue.CreateTimer();
-        _monthTapTimer.IsRepeating = false;
-        _monthTapTimer.Tick += MonthTapTimerTick;
+        _dayTapTimer = DispatcherQueue.CreateTimer();
+        _dayTapTimer.IsRepeating = false;
+        _dayTapTimer.Tick += DayTapTimerTick;
 
         Loaded += ControlLoaded;
     }
@@ -146,9 +147,9 @@ public sealed partial class CalendarPeriodControl : UserControl, INotifyProperty
     public event EventHandler? TodayRequested;
 
     /// <summary>
-    /// Raised when a month day is double-clicked; its anchor is that day.
+    /// Raised when a month day, or a day header or all-day strip day of the week view, is double-clicked; its anchor is that day.
     /// </summary>
-    public event EventHandler<CalendarPeriodEventArgs>? MonthDayDoubleTapped;
+    public event EventHandler<CalendarPeriodEventArgs>? DayDoubleTapped;
 
     /// <summary>
     /// Raised when an empty hour slot, day header, all-day strip day or month day is right-clicked.
@@ -193,7 +194,7 @@ public sealed partial class CalendarPeriodControl : UserControl, INotifyProperty
             newValue.StartDate != _shownRange.StartDate ||
             newValue.EndDate != _shownRange.EndDate)
         {
-            CancelPendingMonthTap();
+            CancelPendingDayTap();
         }
 
         _shownRange = newValue;
@@ -487,7 +488,7 @@ public sealed partial class CalendarPeriodControl : UserControl, INotifyProperty
         StopWheelScrolling();
         DetachCurrentItemsSource();
         _sizeRefreshTimer.Stop();
-        CancelPendingMonthTap();
+        CancelPendingDayTap();
         StopCurrentTimeTimer();
     }
 
@@ -502,7 +503,7 @@ public sealed partial class CalendarPeriodControl : UserControl, INotifyProperty
         ControlUnloaded(this, new RoutedEventArgs());
         _sizeRefreshTimer.Tick -= SizeRefreshTimerTick;
         _wheelSettleTimer.Tick -= WheelSettleTimerTick;
-        _monthTapTimer.Tick -= MonthTapTimerTick;
+        _dayTapTimer.Tick -= DayTapTimerTick;
         ReleaseCanvases();
         ReleaseRail();
     }

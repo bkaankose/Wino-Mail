@@ -205,7 +205,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         if (!ViewModel.Readiness.IsReady || !IsLoaded || HasOpenDialog())
             return;
 
-        var isAllDay = ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Month;
+        var isAllDay = e.IsAllDay || ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Month;
         ViewModel.SelectQuickEventRange(e.ClickedDate,
             e.EndDate ?? (isAllDay ? e.ClickedDate.Date.AddDays(1) : e.ClickedDate.AddMinutes(30)), isAllDay);
 
@@ -217,7 +217,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
 
         // In the day view the popup opens below the click; dropping the anchor by one slot keeps the
         // clicked slot visible above it.
-        var anchorDrop = ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Day ? e.CellSize.Height : 0d;
+        var anchorDrop = ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Day && !e.IsAllDay ? e.CellSize.Height : 0d;
 
         Canvas.SetLeft(TeachingTipPositionerGrid, canvasPoint.X);
         Canvas.SetTop(TeachingTipPositionerGrid, canvasPoint.Y + anchorDrop);
@@ -479,7 +479,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         }.ShowAt(CalendarSurface, WinoContextFlyoutHelper.CreatePointerAlignedOptions(e.Position));
     }
 
-    private void CalendarSurfaceMonthDayDoubleTapped(object? sender, CalendarPeriodEventArgs e)
+    private void CalendarSurfaceDayDoubleTapped(object? sender, CalendarPeriodEventArgs e)
     {
         CloseQuickEventPopup(clearSelection: true);
         CalendarShellClient.OpenDayView(e.AnchorDate);
@@ -556,7 +556,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         CalendarToolbar.NextDateRequested += CalendarToolbarNextDateRequested;
         CalendarSurface.PeriodSettled += CalendarSurfacePeriodSettled;
         CalendarSurface.TodayRequested += CalendarSurfaceTodayRequested;
-        CalendarSurface.MonthDayDoubleTapped += CalendarSurfaceMonthDayDoubleTapped;
+        CalendarSurface.DayDoubleTapped += CalendarSurfaceDayDoubleTapped;
         CalendarYearSurface.DateInvoked += CalendarYearSurfaceDateInvoked;
         CalendarYearSurface.MonthInvoked += CalendarYearSurfaceMonthInvoked;
         CalendarSurface.EmptyAreaContextRequested += CalendarSurfaceEmptyAreaContextRequested;
@@ -583,7 +583,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         CalendarToolbar.NextDateRequested -= CalendarToolbarNextDateRequested;
         CalendarSurface.PeriodSettled -= CalendarSurfacePeriodSettled;
         CalendarSurface.TodayRequested -= CalendarSurfaceTodayRequested;
-        CalendarSurface.MonthDayDoubleTapped -= CalendarSurfaceMonthDayDoubleTapped;
+        CalendarSurface.DayDoubleTapped -= CalendarSurfaceDayDoubleTapped;
         CalendarYearSurface.DateInvoked -= CalendarYearSurfaceDateInvoked;
         CalendarYearSurface.MonthInvoked -= CalendarYearSurfaceMonthInvoked;
         CalendarSurface.EmptyAreaContextRequested -= CalendarSurfaceEmptyAreaContextRequested;
