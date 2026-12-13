@@ -644,6 +644,7 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         var pickedCalendar = availableGroups is [{ Calendars: [var onlyCalendar] }]
             ? onlyCalendar
             : TryResolveConfiguredNewEventCalendar();
+        var isCalendarChosen = false;
 
         if (pickedCalendar == null)
         {
@@ -664,6 +665,7 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
             }
 
             pickedCalendar = pickingResult.PickedCalendar;
+            isCalendarChosen = true;
         }
 
         if (pickedCalendar == null)
@@ -674,8 +676,10 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         NavigationService.Navigate(WinoPage.CalendarEventComposePage, new CalendarEventComposeNavigationArgs
         {
             SelectedCalendarId = pickedCalendar.Id,
+            IsCalendarChosen = isCalendarChosen,
             StartDate = startDate,
-            EndDate = endDate
+            EndDate = endDate,
+            UsesDefaultTime = true
         });
     }
 

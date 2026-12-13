@@ -104,6 +104,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Calendar views](feature-guide.md#calendar-views) | Day, week, work week, month and year views. | yes | yes | partial | yes | partial | yes |
 | [Create and edit events](feature-guide.md#create-and-edit-events) | Quick event popup and full event editor. | yes | yes | partial | partial | partial | yes |
 | [Event details and responses](feature-guide.md#event-details-and-responses) | Event details with join, respond, reminder, print, delete. | yes | yes | partial | ? | partial | yes |
+| [Fill a new event from a past one](feature-guide.md#fill-a-new-event-from-a-past-one) | Typing an event title suggests past events; picking one fills the details you have not set. Location suggests past locations. | yes | no | no | no | no | no |
 | [Print the calendar](feature-guide.md#print-the-calendar) | Print or save the calendar as a list or month grid. | yes | yes | yes | yes | yes | yes |
 | [Calendar settings](feature-guide.md#calendar-settings) | Calendar preferences, rendering and per-calendar settings. | yes | yes | yes | yes | yes | yes |
 | [Calendar sources](feature-guide.md#calendar-sources) | Outlook, Google, Exchange, CalDAV, local and webcal calendars. | yes | yes | ? | ? | ? | ? |

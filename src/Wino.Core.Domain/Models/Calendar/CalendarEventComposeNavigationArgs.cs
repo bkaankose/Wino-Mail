@@ -25,6 +25,12 @@ public class CalendarEventComposeNavigationArgs
     public bool HasPendingInput { get; set; }
     public Guid? EditCalendarItemId { get; set; }
 
+    /// <summary>The start is a proposal (New event), not a time the user picked; a past event the user picks may move it.</summary>
+    public bool UsesDefaultTime { get; set; }
+
+    /// <summary>The user picked <see cref="SelectedCalendarId"/> before the page opened; a past event the user picks keeps it.</summary>
+    public bool IsCalendarChosen { get; set; }
+
     /// <summary>Links to the mail or task the event is created from, stored once the server confirms the event.</summary>
     public List<ItemLink> PendingLinks { get; set; } = [];
 }

@@ -175,7 +175,8 @@ public sealed partial class AgendaPaneViewModel : ObservableObject, IDisposable
                 SelectedCalendarId = calendar?.Id,
                 RequireCalendarPickerWhenUnresolved = calendar is null,
                 StartDate = start,
-                EndDate = start.AddHours(1)
+                EndDate = start.AddHours(1),
+                UsesDefaultTime = true
             };
 
             await _dispatcher.ExecuteOnUIThread(() =>
