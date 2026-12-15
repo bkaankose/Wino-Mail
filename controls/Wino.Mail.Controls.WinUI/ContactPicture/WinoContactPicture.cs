@@ -266,6 +266,7 @@ public sealed partial class WinoContactPicture : PersonPicture
         try
         {
             // The initials stay until the picture is fully decoded and uploaded, so the circle never shows empty.
+            // The bitmap is not disposed here: the image source may still read it after SetBitmapAsync returns.
             var source = new SoftwareBitmapSource();
             await source.SetBitmapAsync(bitmap);
             Remember(request.IdentityKey, source);
@@ -281,10 +282,6 @@ public sealed partial class WinoContactPicture : PersonPicture
         catch
         {
             // Undecodable cache payload; initials placeholder remains.
-        }
-        finally
-        {
-            bitmap.Dispose();
         }
     }
 

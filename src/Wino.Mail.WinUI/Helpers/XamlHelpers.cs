@@ -705,6 +705,10 @@ public static class XamlHelpers
     public static bool GetMailItemSenderPictureVisibility()
         => PreferencesService?.IsShowSenderPicturesEnabled ?? true;
 
+    // A fixed width keeps the row text in place while the phased sender picture is still being created.
+    public static GridLength GetSenderPictureColumnWidth(double width)
+        => GetMailItemSenderPictureVisibility() ? new GridLength(width) : new GridLength(0);
+
     public static string GetCreationDateString(DateTime date, TimeFormatPreference timeFormatPreference)
     {
         // The reader binds this before the MIME is parsed. An unset date must read as nothing,

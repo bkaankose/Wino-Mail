@@ -359,7 +359,7 @@
                     Background="Transparent"
                     ContextRequested="MailItemContextRequested">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(44), Mode=OneTime}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <mailControls:WinoContactPicture
@@ -390,7 +390,7 @@
                     Background="Transparent"
                     ContextRequested="MailItemContextRequested">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(52), Mode=OneTime}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <mailControls:WinoContactPicture
@@ -421,7 +421,7 @@
                     Background="Transparent"
                     ContextRequested="MailItemContextRequested">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(60), Mode=OneTime}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <mailControls:WinoContactPicture
@@ -449,7 +449,7 @@
             <DataTemplate x:Key="CompactThreadMailRowTemplate" x:DataType="mailListCore:MailListRow">
                 <Grid Background="Transparent" ContextRequested="MailItemContextRequested">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(44), Mode=OneTime}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <mailControls:WinoContactPicture
@@ -477,7 +477,7 @@
             <DataTemplate x:Key="MediumThreadMailRowTemplate" x:DataType="mailListCore:MailListRow">
                 <Grid Background="Transparent" ContextRequested="MailItemContextRequested">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(52), Mode=OneTime}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <mailControls:WinoContactPicture
@@ -505,7 +505,7 @@
             <DataTemplate x:Key="SpaciousThreadMailRowTemplate" x:DataType="mailListCore:MailListRow">
                 <Grid Background="Transparent" ContextRequested="MailItemContextRequested">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(60), Mode=OneTime}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <mailControls:WinoContactPicture
@@ -540,7 +540,7 @@
                     Background="Transparent"
                     ContextRequested="MailItemContextRequested">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(44), Mode=OneTime}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <mailControls:WinoContactPicture
@@ -573,7 +573,7 @@
                     Background="Transparent"
                     ContextRequested="MailItemContextRequested">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(52), Mode=OneTime}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <mailControls:WinoContactPicture
@@ -606,7 +606,7 @@
                     Background="Transparent"
                     ContextRequested="MailItemContextRequested">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(60), Mode=OneTime}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <mailControls:WinoContactPicture
