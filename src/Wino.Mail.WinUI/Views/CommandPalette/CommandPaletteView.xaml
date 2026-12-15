@@ -52,8 +52,8 @@
                 TargetType="ListViewItem">
                 <Setter Property="IsTabStop" Value="False" />
                 <Setter Property="AllowFocusOnInteraction" Value="False" />
-                <Setter Property="MinHeight" Value="40" />
-                <Setter Property="Padding" Value="10,0,6,0" />
+                <Setter Property="MinHeight" Value="46" />
+                <Setter Property="Padding" Value="12,5,8,5" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             </Style>
 

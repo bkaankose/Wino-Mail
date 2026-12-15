@@ -396,13 +396,67 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
             if (version != _queryVersion)
                 return;
 
-            Rows.Clear();
-            foreach (var row in rows)
-                Rows.Add(row);
+            SyncRows(rows);
 
-            var items = rows.Where(row => row.IsItem).ToList();
+            var items = Rows.Where(row => row.IsItem).ToList();
             Selected = (selectId is null ? null : items.FirstOrDefault(row => row.Id == selectId)) ?? items.FirstOrDefault();
             IsEmpty = items.Count == 0 && text.Trim().Length > 0;
         });
     }
+
+    // Rows that stay are kept as the same instances and only the difference is applied, so the list does not
+    // rebuild every visible row on each keystroke.
+    private void SyncRows(List<CommandPaletteRowViewModel> target)
+    {
+        var targetKeys = new HashSet<string>(target.Select(RowKey), StringComparer.Ordinal);
+        for (var i = Rows.Count - 1; i >= 0; i--)
+        {
+            if (!targetKeys.Contains(RowKey(Rows[i])))
+                Rows.RemoveAt(i);
+        }
+
+        for (var i = 0; i < target.Count; i++)
+        {
+            var key = RowKey(target[i]);
+            if (i < Rows.Count && RowKey(Rows[i]) == key)
+            {
+                CopyState(target[i], Rows[i]);
+                continue;
+            }
+
+            var existing = -1;
+            for (var j = i + 1; j < Rows.Count; j++)
+            {
+                if (RowKey(Rows[j]) == key)
+                {
+                    existing = j;
+                    break;
+                }
+            }
+
+            if (existing >= 0)
+            {
+                Rows.Move(existing, i);
+                CopyState(target[i], Rows[i]);
+            }
+            else
+                Rows.Insert(i, target[i]);
+        }
+
+        while (Rows.Count > target.Count)
+            Rows.RemoveAt(Rows.Count - 1);
+    }
+
+    private static void CopyState(CommandPaletteRowViewModel source, CommandPaletteRowViewModel kept)
+    {
+        kept.IsOn = source.IsOn;
+        kept.SelectedOption = source.SelectedOption is { } option
+            ? kept.Options.FirstOrDefault(candidate => candidate.Value == option.Value) ?? option
+            : null;
+    }
+
+    private static string RowKey(CommandPaletteRowViewModel row)
+        => row.IsSectionHeader ? "s|" + row.Title
+            : row.IsHeader ? "h|" + row.Title + "|" + row.AccountAddress
+            : string.Join('|', "i", row.Id, row.Title, row.Subtitle, row.UnreadCount, row.DisabledReason, row.IsPinned, row.ShortcutText);
 }
