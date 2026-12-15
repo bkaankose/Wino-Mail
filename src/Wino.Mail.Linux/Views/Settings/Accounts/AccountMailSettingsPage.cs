@@ -12,7 +12,7 @@ namespace Wino.Mail.Linux.Views.Settings.Accounts;
 
 /// <summary>
 /// The Mail app of an account (Windows AccountMailSettingsPage, macOS AccountMailPageViewController): sending (sender name,
-/// aliases, shared mailboxes, signature, automatic replies, sent copies), organizing (folder options with each folder's Synchronize switch, filters, categories,
+/// aliases, shared mailboxes, signature, automatic replies, sent copies), organizing (folder options with Folders to synchronize and each folder's Synchronize switch, filters, categories,
 /// Focused Inbox, Wino Intelligence, notifications), then POP3. The Windows Jump List and macOS Dock menu columns have no
 /// Linux counterpart.
 /// </summary>
@@ -84,7 +84,14 @@ internal sealed class AccountMailSettingsPage(AccountMailSettingsPageViewModel v
         Settings.Visible(appendSent, vm, nameof(vm.IsAppendMessageSettingVisible), static s => s.IsAppendMessageSettingVisible);
         Page.AddGroup(Translator.AccountMail_SendingHeader, null, senderName, aliases, sharedMailboxes, signature, automaticReplies, appendSent);
 
+        // A drop-down suffix keeps the whole value readable; a combo row ellipsized it beside the long subtitle.
+        var folderSyncMode = WinoSettingsRows.Action(Translator.SettingsFolderSyncMode_Title, Translator.SettingsFolderSyncMode_Description, WinoIconGlyph.FolderSync);
+        folderSyncMode.SetActivatableWidget(WinoSettingsRows.Suffix(folderSyncMode, Settings.ChoiceSuffix(vm, Translator.SettingsFolderSyncMode_Title,
+            [.. vm.FolderSynchronizationModeLabels], nameof(vm.SelectedFolderSynchronizationModeIndex),
+            static s => s.SelectedFolderSynchronizationModeIndex, static (s, v) => s.SelectedFolderSynchronizationModeIndex = v)));
+        Settings.Visible(folderSyncMode, vm, nameof(vm.IsFolderSynchronizationModeVisible), static s => s.IsFolderSynchronizationModeVisible);
         _folderOptions = WinoSettingsRows.Expander(Translator.SettingsFolderOptions_Title, Translator.SettingsFolderOptions_Description, WinoIconGlyph.FolderSync, false,
+            folderSyncMode,
             Settings.Command(Translator.FolderCustomization_EntryCardTitle, Translator.FolderCustomization_EntryCardDescription, WinoIconGlyph.List, vm.CustomizeFolderListCommand),
             Settings.Command(Translator.SettingsConfigureSpecialFolders_Title, Translator.SettingsConfigureSpecialFolders_Description, WinoIconGlyph.Settings, vm.SetupSpecialFoldersCommand));
         Settings.Collection(vm.CurrentFolders, RebuildFolders);
@@ -192,6 +199,7 @@ internal sealed class AccountMailSettingsPage(AccountMailSettingsPageViewModel v
         var vm = ViewModel;
         return $"sender={vm.SenderName} editable={vm.IsSenderNameEditable} signature={vm.IsSignatureEnabled} append={vm.IsAppendMessageSettingVisible}:{vm.IsAppendMessageSettingEnabled}"
                + $" automaticReplies={vm.IsAutomaticRepliesEntryVisible}:'{vm.AutomaticRepliesStatusText}'"
+               + $" folderSyncMode={vm.IsFolderSynchronizationModeVisible}:{vm.SelectedFolderSynchronizationModeIndex}"
                + $" focused={vm.IsFocusedInboxSupported} pop3={vm.IsPop3}:{vm.Pop3LeaveOnServer}:{vm.SelectedPop3DeleteAfterDaysIndex}:{vm.Pop3DeleteWithLocal}\n"
                + "folders=" + string.Join(" ; ", _folderSwitches.Select(static entry => $"{entry.Folder.ResolvedDisplayName}:{(entry.Row.GetActive() ? "on" : "off")}")) + "\n";
     }

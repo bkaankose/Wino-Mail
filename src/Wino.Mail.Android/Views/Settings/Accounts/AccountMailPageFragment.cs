@@ -18,7 +18,7 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 
 /// <summary>
 /// The Mail app of an account (iOS AccountMailPageViewController, Windows AccountMailSettingsPage): sending, the folder
-/// and filter tools, and the synchronized folders as switches. Folder switches follow the mailbox's folders; a folder that
+/// and filter tools, which folders the account synchronizes, and the synchronized folders as switches. Folder switches follow the mailbox's folders; a folder that
 /// cannot hold mail has no switch.
 /// </summary>
 public sealed class AccountMailPageFragment : AccountAppPageFragment<AccountMailSettingsPageViewModel>
@@ -60,6 +60,13 @@ public sealed class AccountMailPageFragment : AccountAppPageFragment<AccountMail
             CommandCard(Translator.SettingsMailCategories_Title, null, WinoIconGlyph.Tag, vm.EditCategoriesCommand),
             CommandCard(Translator.Mobile_AccountMail_Filters, null, WinoIconGlyph.Filter, vm.ManageMailFiltersCommand),
             CommandCard(Translator.SemanticIndex_Title, null, WinoIconGlyph.WinoIntelligence, vm.ManageWinoIntelligenceCommand));
+
+        var folderMode = AddGroup(null,
+            Card(Translator.SettingsFolderSyncMode_Title, null, WinoIconGlyph.FolderSync,
+                Bind.PopUp(vm, vm.FolderSynchronizationModeLabels, nameof(vm.SelectedFolderSynchronizationModeIndex),
+                    s => s.SelectedFolderSynchronizationModeIndex, (s, v) => s.SelectedFolderSynchronizationModeIndex = v)));
+        folderMode.Footer = Translator.SettingsFolderSyncMode_Description;
+        Bind.Visible(folderMode, vm, nameof(vm.IsFolderSynchronizationModeVisible), s => s.IsFolderSynchronizationModeVisible);
 
         _synchronize = Group(Translator.SettingsFolderSynchronize_Title);
         _synchronize.Footer = Translator.Mobile_AccountMail_SyncFooter;

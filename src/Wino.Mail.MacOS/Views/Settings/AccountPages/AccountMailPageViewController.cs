@@ -64,7 +64,14 @@ public sealed class AccountMailPageViewController(AccountMailSettingsPageViewMod
         _folderRows.WidthAnchor.ConstraintEqualTo(folderTable.WidthAnchor).Active = true;
         Bind.Collection(vm.CurrentFolders, RebuildFolderRows);
 
+        var folderSyncModePopUp = Bind.PopUp<AccountMailSettingsPageViewModel>(vm, vm.FolderSynchronizationModeLabels, nameof(vm.SelectedFolderSynchronizationModeIndex),
+            s => s.SelectedFolderSynchronizationModeIndex, (s, v) => s.SelectedFolderSynchronizationModeIndex = v, width: 180);
+        WinoAccessibility.Label(folderSyncModePopUp, Translator.SettingsFolderSyncMode_Title);
+        var folderSyncMode = Card(Translator.SettingsFolderSyncMode_Title, Translator.SettingsFolderSyncMode_Description, WinoIconGlyph.FolderSync, folderSyncModePopUp);
+        Bind.Visible(folderSyncMode, vm, nameof(vm.IsFolderSynchronizationModeVisible), s => s.IsFolderSynchronizationModeVisible);
+
         var folderOptions = Expander(Translator.SettingsFolderOptions_Title, Translator.SettingsFolderOptions_Description, WinoIconGlyph.FolderSync, null,
+            folderSyncMode,
             CommandCard(Translator.FolderCustomization_EntryCardTitle, Translator.FolderCustomization_EntryCardDescription, WinoIconGlyph.List, vm.CustomizeFolderListCommand),
             CommandCard(Translator.SettingsConfigureSpecialFolders_Title, Translator.SettingsConfigureSpecialFolders_Description, WinoIconGlyph.Settings, vm.SetupSpecialFoldersCommand),
             folderTable);

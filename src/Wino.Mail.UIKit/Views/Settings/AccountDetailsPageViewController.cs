@@ -10,6 +10,7 @@ using Wino.Mail.Controls.UIKit.Common;
 using Wino.Mail.Controls.UIKit.Settings;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.AccountSettings;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Bindings;
 using Wino.Presentation.UIKit;
@@ -21,13 +22,19 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// on its own page with a main switch, the alerts, the server settings for IMAP and Exchange, and delete. The title
 /// follows the account name. Wide controls (the folder table, the Exchange sign-in) keep their content on the app page.
 /// </summary>
-public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel viewModel, IPictureStorageService pictures, IDispatcher dispatcher, IWinoLogger logger)
+/// <remarks>
+/// The folder page reads the account's mail settings from <see cref="AccountMailSettingsPageViewModel"/>, the shared mail
+/// settings that the desktop Mail page uses, so "Folders to synchronize" and the folder switches it resets come from one place.
+/// </remarks>
+public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel viewModel, AccountMailSettingsPageViewModel mailSettings,
+    IPictureStorageService pictures, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<AccountDetailsPageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
 {
     private const double FolderCheckColumnWidth = 96;
     private readonly UIStackView _folderRows = WinoLayout.VStack(0);
     private BindingScope? _folderScope;
     private BindingScope? _calendarScope;
+    private bool _mailSettingsStarted;
 
     public string? PageTitle => ViewModel.Account?.Name;
     public event EventHandler? PageTitleChanged;
@@ -150,10 +157,19 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         AddSection(Translator.Mobile_MessageList_Inbox, null, focused);
     }
 
-    /// <summary>The folder list: the folder tree with its Synchronize switches, and the folder list and special folder actions.</summary>
+    /// <summary>
+    /// The folder list: which folders synchronize, the folder list and special folder actions, and the folder tree with its
+    /// Synchronize switches.
+    /// </summary>
     private void BuildFolders()
     {
         var vm = ViewModel;
+        var mail = StartMailSettings();
+        var syncMode = AddSection(null, Translator.SettingsFolderSyncMode_Description,
+            Bind.ChoiceRow(mail, Translator.SettingsFolderSyncMode_Title, mail.FolderSynchronizationModeLabels, nameof(mail.SelectedFolderSynchronizationModeIndex),
+                s => s.SelectedFolderSynchronizationModeIndex, (s, v) => s.SelectedFolderSynchronizationModeIndex = v));
+        Bind.Visible(syncMode, mail, nameof(mail.IsFolderSynchronizationModeVisible), s => s.IsFolderSynchronizationModeVisible);
+
         AddSection(null, null,
             NavigationRow(Translator.Mobile_AccountMail_FolderList, () => vm.CustomizeFolderListCommand.Execute(null)),
             NavigationRow(Translator.Mobile_AccountMail_SystemFolders, () => vm.SetupSpecialFoldersCommand.Execute(null)));
@@ -161,8 +177,25 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         _folderRows.Alignment = UIStackViewAlignment.Fill;
         var folderTable = WinoLayout.VStack(0, FolderColumnHeader(), _folderRows);
         folderTable.Alignment = UIStackViewAlignment.Fill;
-        Bind.Collection(vm.CurrentFolders, RebuildFolderRows);
+        Bind.Collection(mail.CurrentFolders, RebuildFolderRows);
         Add(folderTable);
+    }
+
+    /// <summary>Loads the account's mail settings the first time the folder page opens; they stay loaded until this page closes.</summary>
+    private AccountMailSettingsPageViewModel StartMailSettings()
+    {
+        if (_mailSettingsStarted || ViewModel.Account is not { } account) return mailSettings;
+        _mailSettingsStarted = true;
+        mailSettings.Dispatcher = Dispatcher;
+        Bindings.Own(new ActionDisposable(() => mailSettings.OnNavigatedFrom(NavigationMode.Back, null)));
+        _ = LoadMailSettingsAsync(account.Id);
+        return mailSettings;
+    }
+
+    private async Task LoadMailSettingsAsync(Guid accountId)
+    {
+        try { await mailSettings.InitializeAsync(NavigationMode.New, accountId); }
+        catch (Exception exception) { ReportError(exception); }
     }
 
     private void BuildCalendarApp()
@@ -351,7 +384,7 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         _folderScope = Bindings.Own(new BindingScope());
         var rows = Bind.Child(_folderScope);
         foreach (var view in _folderRows.ArrangedSubviews) { _folderRows.RemoveArrangedSubview(view); view.RemoveFromSuperview(); }
-        foreach (var folder in ViewModel.CurrentFolders.ToList()) AddFolderRows(rows, folder, 0);
+        foreach (var folder in mailSettings.CurrentFolders.ToList()) AddFolderRows(rows, folder, 0);
     }
 
     private void AddFolderRows(SettingsBinder rows, IMailItemFolder folder, int depth)
@@ -370,7 +403,7 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
 
         // Folders that cannot hold mail (IsSelectable false) have no checks on Windows either.
         var sync = FolderCheck(rows, folder, Translator.SettingsFolderSynchronize_Title, folder.IsSynchronizationEnabled,
-            isOn => ViewModel.FolderSyncToggledAsync(folder, isOn));
+            isOn => mailSettings.FolderSyncToggledAsync(folder, isOn));
 
         var row = WinoLayout.HStack(WinoStyle.Space2, icon, name, sync);
         var host = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
