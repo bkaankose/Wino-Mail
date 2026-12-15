@@ -945,6 +945,14 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
 
     protected override void Dispose(bool disposing)
     {
+        // Quitting disposes the service scope off the main thread; the AppKit teardown below would throw there and
+        // cancel the quit.
+        if (disposing && !NSThread.IsMain)
+        {
+            InvokeOnMainThread(() => Dispose(true));
+            return;
+        }
+
         if (disposing)
         {
             DetachCommandTarget();
