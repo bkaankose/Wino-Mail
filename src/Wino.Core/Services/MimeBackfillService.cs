@@ -1022,9 +1022,11 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         {
             if (!_runs.TryGetValue(accountId, out var run))
             {
+                // The jitter only spreads the first requests of several accounts; a single account starts at once.
+                var jitter = _accounts.Count > 1 ? MaximumStartJitter * Random.Shared.NextDouble() : TimeSpan.Zero;
                 run = new AccountRun(accountId)
                 {
-                    NotBefore = now + MaximumStartJitter * Random.Shared.NextDouble()
+                    NotBefore = now + jitter
                 };
                 _runs[accountId] = run;
             }
