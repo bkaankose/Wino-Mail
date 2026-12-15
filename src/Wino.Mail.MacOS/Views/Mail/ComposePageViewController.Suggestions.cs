@@ -22,10 +22,16 @@ public sealed partial class ComposePageViewController
 
         var host = _suggestionHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
         WinoLayout.Fill(strip, host, 8, 12, 0, 12);
+        return host;
+    }
+
+    private void InitializeSuggestions()
+    {
+        if (_suggestionStrip is not { } strip) return;
+        ViewModel.Suggestions.CollectionChanged -= SuggestionsChanged;
+        ViewModel.Suggestions.CollectionChanged += SuggestionsChanged;
         strip.Source = ViewModel.Suggestions;
         UpdateSuggestionHost();
-        ViewModel.Suggestions.CollectionChanged += SuggestionsChanged;
-        return host;
     }
 
     private void SuggestionsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)

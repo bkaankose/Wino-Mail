@@ -6,8 +6,8 @@ namespace Wino.Mail.MacOS.Infrastructure;
 
 /// <summary>
 /// Shows the <see cref="InfoBarMessageRequested"/> messages of the shared services and ViewModels inline (Windows
-/// ShellWindow, Linux InfoBarMessageRelay), such as the offer to create a task after sending a promise, and closes a
-/// keyed one on <see cref="InfoBarCloseRequested"/>. The messenger holds it weakly; the container keeps the singleton.
+/// ShellWindow, Linux InfoBarMessageRelay), and closes a keyed one on <see cref="InfoBarCloseRequested"/>. The
+/// messenger holds it weakly; the container keeps the singleton.
 /// </summary>
 internal sealed class MacInfoBarMessageRelay
 {

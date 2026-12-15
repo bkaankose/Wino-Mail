@@ -110,7 +110,8 @@ internal sealed class MailSuggestionStrip : WinoSurfaceView
         if (_disposed) return;
         foreach (var view in _chips.ArrangedSubviews)
         {
-            _chips.RemoveView(view);
+            _chips.RemoveArrangedSubview(view);
+            view.RemoveFromSuperview();
             view.Dispose();
         }
 

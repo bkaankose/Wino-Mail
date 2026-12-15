@@ -290,6 +290,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         IntelligenceBeginItem(_currentItem);
         InitializeEngineReader();
         InitializeActionCards();
+        InitializeSuggestions();
         _commandBar.ShowsLabels = ViewModel.PreferencesService.IsShowActionLabelsEnabled;
         ViewModel.PreferencesService.PreferenceChanged -= PreferenceChanged;
         ViewModel.PreferencesService.PreferenceChanged += PreferenceChanged;

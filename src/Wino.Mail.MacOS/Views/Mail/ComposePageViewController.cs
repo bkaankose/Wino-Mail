@@ -305,7 +305,8 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         ViewModel.BodyWriter = _editor.Engine;
         ViewModel.DraftChecks = _editor.Engine;
         ViewModel.Mentions = _editor.Engine;
-        // The local model marks dates in the user's own text and reads it once at Send (missing attachment, promises).
+        InitializeSuggestions();
+        // The local model marks dates in the user's own text and reads it once at Send (missing attachment).
         _ = _editor.Engine.EnableTextAnalysisAsync();
         _editor.DateActionRequested += (_, action) =>
         {
