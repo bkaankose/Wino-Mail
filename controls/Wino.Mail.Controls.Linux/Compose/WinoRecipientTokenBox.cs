@@ -198,7 +198,10 @@ public sealed class WinoRecipientTokenBox : IDisposable
         return chip is null || (IsCopyHeld(drop) && chip.Value.Source != Id) ? Gdk.DragAction.Copy : Gdk.DragAction.Move;
     }
 
-    private static bool IsCopyHeld(Gtk.DropTarget drop) => (drop.GetCurrentEventState() & Gdk.ModifierType.ControlMask) != 0;
+    // Wayland drag events carry no modifier state; the compositor applies Ctrl by narrowing the drop's action to Copy.
+    private static bool IsCopyHeld(Gtk.DropTarget drop)
+        => (drop.GetCurrentEventState() & Gdk.ModifierType.ControlMask) != 0
+           || drop.GetCurrentDrop()?.GetActions() == Gdk.DragAction.Copy;
 
     /// <summary>The recipient index before (<paramref name="x"/>, <paramref name="y"/>) in reading order: chips wrap, so a chip on an earlier line, or on this line with its middle to the left, comes first.</summary>
     private int DropIndex(double x, double y)
@@ -293,8 +296,20 @@ public sealed class WinoRecipientTokenBox : IDisposable
         chip.MenuRequested += (sender, x, y) => ChipMenuRequested?.Invoke(this, sender, x, y);
         var source = Gtk.DragSource.New();
         source.SetActions(Gdk.DragAction.Move | Gdk.DragAction.Copy);
+        double pressX = 0, pressY = 0;
         chip.Own(GtkSignals.ConnectReturning<Gtk.DragSource, Gtk.DragSource.PrepareSignalArgs, Gdk.ContentProvider?>(
-            h => source.OnPrepare += h, h => source.OnPrepare -= h, (_, _) => Gdk.ContentProvider.NewForValue(new GObject.Value(Payload(chip))), null));
+            h => source.OnPrepare += h, h => source.OnPrepare -= h, (_, args) =>
+            {
+                pressX = args.X;
+                pressY = args.Y;
+                return Gdk.ContentProvider.NewForValue(new GObject.Value(Payload(chip)));
+            }, null));
+        // Without an icon GTK draws the string payload itself, which shows the internal drag marker and box id.
+        chip.Own(GtkSignals.Connect<Gtk.DragSource, Gtk.DragSource.DragBeginSignalArgs>(
+            h => source.OnDragBegin += h, h => source.OnDragBegin -= h, (sender, _) =>
+            {
+                if (Gtk.WidgetPaintable.New(chip.Root).GetCurrentImage() is { } image) sender.SetIcon(image, (int)pressX, (int)pressY);
+            }));
         chip.Root.AddController(source);
         _chips.Add(chip);
         _root.Remove(Entry);
