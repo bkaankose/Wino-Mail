@@ -27,8 +27,8 @@ namespace Wino.Services.LocalAi;
 /// Analyses every stored MIME once with the on-device model. Saved mail is queued and drained in batches; a catch-up
 /// sweep covers MIME that was on disk before (and after a model or database change); the reader asks for one mail and
 /// gets the stored result. A missing row is the "not analysed" marker, so nothing here keeps state of its own on disk.
-/// Mail Wino Intelligence is going to classify keeps only its insights: the model's labels for it would be replaced, so
-/// no local label row is written for it.
+/// The model does not classify: it stores spans, signals and the one-time code only. Labels come from Wino Intelligence,
+/// so mail it is going to classify gets no local row besides its insights.
 /// </summary>
 public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStartupInitializer, IDisposable
 {
@@ -348,21 +348,16 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                 for (var i = 0; i < readable.Count; i++)
                 {
                     var (fileId, contentHash) = readable[i];
-                    var result = results[i];
-                    var labelSet = LocalMailLabels.Map(result.Labels);
-                    var action = result.Insights.Action;
-                    var labels = labelSet.WithAction(action).LabelNames;
-                    var localAction = LocalMailAction.Format(action, labelSet.IsPotentialJunk, LocalMailAction.FindOneTimeCode(result.Insights));
-                    var scores = result.Labels.Scores.Select(static score => score.Probability).ToArray();
-                    var json = result.Insights.Entities.Count == 0 && result.Insights.Signals.Count == 0 && action is not { Status: not MailActionStatus.None }
-                        ? null
-                        : TextAnalysisJson.Serialize(result.Insights);
+                    // The on-device model does not classify: labels, junk and the action verdict come from Wino Intelligence only.
+                    var analysis = results[i].Insights with { Action = null };
+                    var localAction = LocalMailAction.Format(null, isPotentialJunk: false, LocalMailAction.FindOneTimeCode(analysis));
+                    var json = analysis.Entities.Count == 0 && analysis.Signals.Count == 0 ? null : TextAnalysisJson.Serialize(analysis);
 
                     foreach (var copy in files.First(file => file.Key == fileId))
-                        writes.Add(new LocalAnalysisWrite(copy.RemoteMessageId, contentHash, labels, scores, PackVersion, json,
+                        writes.Add(new LocalAnalysisWrite(copy.RemoteMessageId, contentHash, [], [], PackVersion, json,
                             SaveLabels: !labelFree.Contains(copy.RemoteMessageId), LocalAction: localAction));
 
-                    insights[fileId] = result.Insights;
+                    insights[fileId] = analysis;
                 }
             }
 

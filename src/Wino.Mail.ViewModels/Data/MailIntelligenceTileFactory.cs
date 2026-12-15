@@ -24,7 +24,6 @@ public static class MailIntelligenceTileFactory
     /// <summary>Glyph used for a smart label that has no recognizable icon of its own.</summary>
     public static readonly string FallbackSmartLabelGlyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.Flag);
 
-    public static readonly string PotentialJunkGlyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.ShieldError);
 
     public static readonly string CopyCodeGlyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.Copy);
 
@@ -41,16 +40,6 @@ public static class MailIntelligenceTileFactory
         }
 
         var localAction = LocalMailAction.Parse(metadata.LocalAction);
-        if (localAction is { IsPotentialJunk: true })
-        {
-            // Junk shows nothing else, so a scam never carries a reassuring category or a call to act.
-            if (IsExcluded(IntelligenceIndicatorId.PotentialJunk, excludedIndicatorIds))
-                return [];
-
-            var junk = Translator.IntelligenceTile_LabelPotentialJunk;
-            return new WinoIntelligenceTile[] { new(WinoIntelligenceTileKind.SmartLabel, PotentialJunkGlyph, junk, junk, isWarning: true) };
-        }
-
         var tiles = new List<WinoIntelligenceTile>();
         var showsCode = localAction is { HasCode: true } && !IsExcluded(IntelligenceIndicatorId.ForSmartLabel(MailSmartLabel.Action).Value, excludedIndicatorIds);
 

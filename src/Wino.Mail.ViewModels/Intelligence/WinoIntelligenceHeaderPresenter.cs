@@ -597,16 +597,12 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         VerificationCode = ResolveVerificationCode(null);
     }
 
-    // Potential junk never offers its code: a scam's code is not one to use.
     private string ResolveVerificationCode(MailIntelligenceMetadata? metadata)
     {
         if (!OffersLocalCode)
             return string.Empty;
 
         var stored = LocalMailAction.Parse(metadata?.LocalAction);
-        if (stored is { IsPotentialJunk: true })
-            return string.Empty;
-
         return stored is { HasCode: true, Code: { } code } ? code : _readerCode ?? string.Empty;
     }
 

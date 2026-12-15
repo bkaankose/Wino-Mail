@@ -73,7 +73,6 @@ public static class IntelligenceIndicatorSettingsCatalog
     [
         (IntelligenceIndicatorIds.Priority, Translator.IntelligenceSettings_Priority, MailIntelligenceTileFactory.PriorityGlyph),
         (IntelligenceIndicatorIds.Briefing, Translator.IntelligenceSettings_BriefingFact, DailyBriefingIcons.Information),
-        (IntelligenceIndicatorIds.PotentialJunk, Translator.IntelligenceTile_LabelPotentialJunk, MailIntelligenceTileFactory.PotentialJunkGlyph),
     ];
 
     public static ObservableCollection<IntelligenceIndicatorSettingsItem> Create(

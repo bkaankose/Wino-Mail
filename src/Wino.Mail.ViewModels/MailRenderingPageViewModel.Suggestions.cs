@@ -32,9 +32,9 @@ public partial class MailRenderingPageViewModel
         Suggestions.Clear();
         UpdateSuggestionState();
 
-        // Potential junk offers nothing: a scam's code or date is not one to act on.
+        // Mail in the Junk folder offers nothing: a scam's code or date is not one to act on.
         if (insights is AnalyzedReaderInsights analyzed && initializedMailItemViewModel?.MailCopy is { IsDraft: false } mail &&
-            Wino.Services.LocalAi.LocalMailAction.Parse(mail.IntelligenceMetadata?.LocalAction) is not { IsPotentialJunk: true })
+            mail.AssignedFolder?.SpecialFolderType != SpecialFolderType.Junk)
             _ = ShowSuggestionsAsync(analyzed, mail);
     }
 
