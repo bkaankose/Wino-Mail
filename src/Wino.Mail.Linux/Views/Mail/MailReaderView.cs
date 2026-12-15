@@ -202,7 +202,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         EventHandler<string?> pictureChanged = (_, address) =>
         {
             if (IsReleased) return;
-            if (address is null || address == LinuxSenderPictureProvider.Normalize(ViewModel.FromAddress)) _header.SetSenderPicture(_pictures.Get(ViewModel.FromAddress));
+            if (address is null || address == LinuxSenderPictureProvider.Normalize(ViewModel.FromAddress)) _header.SetSenderPicture(_pictures.Get(ViewModel.FromAddress, SenderPictureMessages.For(ViewModel.CurrentMailAccountId, ViewModel.CurrentMailFileId)));
         };
         _pictures.PictureChanged += pictureChanged;
         Bindings.Own(new ActionDisposable(() => _pictures.PictureChanged -= pictureChanged));
@@ -303,7 +303,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private void UpdateSender()
     {
         _header.SetSender(ViewModel.FromName, ViewModel.FromAddress);
-        _header.SetSenderPicture(_pictures.Get(ViewModel.FromAddress));
+        _header.SetSenderPicture(_pictures.Get(ViewModel.FromAddress, SenderPictureMessages.For(ViewModel.CurrentMailAccountId, ViewModel.CurrentMailFileId)));
     }
 
     private void UpdateRecipients()

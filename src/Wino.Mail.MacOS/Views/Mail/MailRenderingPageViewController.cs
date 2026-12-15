@@ -387,7 +387,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _senderName.StringValue = name ?? string.Empty;
         _senderAddress.StringValue = string.Equals(name, ViewModel.FromAddress, StringComparison.OrdinalIgnoreCase) ? string.Empty : ViewModel.FromAddress ?? string.Empty;
         _avatar.SetIdentity(name, ViewModel.FromAddress);
-        _avatar.Image = _pictures.Get(ViewModel.FromAddress);
+        _avatar.Image = _pictures.Get(ViewModel.FromAddress, Wino.Mail.ViewModels.Data.SenderPictureMessages.For(ViewModel.CurrentMailAccountId, ViewModel.CurrentMailFileId));
     }
 
     private void UpdateRecipients()

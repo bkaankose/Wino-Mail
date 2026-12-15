@@ -299,6 +299,13 @@ public static class XamlHelpers
         AccountContact? contact,
         string? displayName,
         string? address)
+        => GetContactPicture(contact, displayName, address, null);
+
+    private static object GetContactPicture(
+        AccountContact? contact,
+        string? displayName,
+        string? address,
+        SenderMessageKey? message)
     {
         var resolvedName = !string.IsNullOrWhiteSpace(contact?.Name)
             ? contact.Name
@@ -313,13 +320,13 @@ public static class XamlHelpers
                 : null)
             ?? AccountSenderPictureDirectory.GetProfilePicturePath(resolvedAddress);
 
-        return new ContactPictureIdentity(resolvedName, resolvedAddress, localImagePath);
+        return new ContactPictureIdentity(resolvedName, resolvedAddress, localImagePath, message);
     }
 
     public static object GetContactPicture(IMailItemDisplayInformation? item)
         => item is null
             ? new ContactPictureIdentity(string.Empty, string.Empty)
-            : GetContactPicture(item.SenderContact, item.FromName, item.FromAddress);
+            : GetContactPicture(item.SenderContact, item.FromName, item.FromAddress, SenderPictureMessages.For(item));
 
     /// <summary>
     /// Resolves the avatar identity from a projected row's untyped source item. The mail list

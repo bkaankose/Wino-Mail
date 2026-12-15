@@ -25,4 +25,10 @@ public interface IContactPicture
     /// This takes priority over downloaded thumbnails.
     /// </summary>
     string? LocalImagePath { get; }
+
+    /// <summary>
+    /// The message this picture is shown for, or null for a person without a message (contacts, recipients).
+    /// Only a picture with a message can show the sender's brand logo.
+    /// </summary>
+    SenderMessageKey? Message => null;
 }

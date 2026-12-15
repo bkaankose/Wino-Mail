@@ -8,6 +8,7 @@ using Wino.Core.Domain.Models.Platform;
 using Wino.Core.Domain.Models.Printing;
 using Wino.Platform.iOS.Services;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Mail.Controls.Core;
 
 namespace Wino.Mail.UIKit.Infrastructure;
 
@@ -74,7 +75,7 @@ public sealed class UIKitFilePresenter(IDispatcher dispatcher, IUIKitShellHost h
 }
 
 /// <summary>
-/// Sender pictures (Gravatar, then favicon) for UIKit avatars, the Mac MacSenderPictureProvider. <see cref="IThumbnailService"/>
+/// Sender pictures (a message's brand logo, then Gravatar, then favicon) for UIKit avatars, the Mac MacSenderPictureProvider. <see cref="IThumbnailService"/>
 /// downloads and caches the files; this keeps the decoded images by address. A finished lookup that found or removed a
 /// picture raises <see cref="PictureChanged"/> on the main thread with the address, or null after a preference change
 /// that resets every picture. All state is main-thread only.
@@ -82,12 +83,16 @@ public sealed class UIKitFilePresenter(IDispatcher dispatcher, IUIKitShellHost h
 public sealed class UIKitSenderPictureProvider : IRecipient<ThumbnailAdded>
 {
     private readonly IThumbnailService _thumbnails;
+    private readonly IBrandIndicatorService _brandIndicators;
     private readonly Dictionary<string, UIImage?> _images = new(StringComparer.Ordinal);
     private readonly Dictionary<string, object> _loading = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, UIImage?> _brandImages = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, object> _brandLoading = new(StringComparer.Ordinal);
 
-    public UIKitSenderPictureProvider(IThumbnailService thumbnails, IPreferencesService preferences)
+    public UIKitSenderPictureProvider(IThumbnailService thumbnails, IBrandIndicatorService brandIndicators, IPreferencesService preferences)
     {
         _thumbnails = thumbnails;
+        _brandIndicators = brandIndicators;
         preferences.PreferenceChanged += PreferenceChanged;
         WeakReferenceMessenger.Default.Register(this);
     }
@@ -102,6 +107,38 @@ public sealed class UIKitSenderPictureProvider : IRecipient<ThumbnailAdded>
         if (_images.TryGetValue(key, out var image)) return image;
         if (!_loading.ContainsKey(key)) Load(key);
         return null;
+    }
+
+    /// <summary>
+    /// The picture of a message's sender: the sender's brand logo (BIMI) for that message when it has one, otherwise
+    /// the address's picture. An unknown message starts a lookup; <see cref="PictureChanged"/> follows with the address
+    /// if it finds a logo.
+    /// </summary>
+    public UIImage? Get(string? address, SenderMessageKey? message)
+    {
+        if (message is null || Normalize(address) is not { } addressKey) return Get(address);
+        var key = $"{message.AccountId:N}:{message.FileId:N}";
+        if (_brandImages.TryGetValue(key, out var logo)) return logo ?? Get(address);
+        if (!_brandLoading.ContainsKey(key)) LoadBrand(key, addressKey, message);
+        return Get(address);
+    }
+
+    private async void LoadBrand(string key, string address, SenderMessageKey message)
+    {
+        var token = new object();
+        _brandLoading[key] = token;
+        string? path = null;
+        try { path = await _brandIndicators.GetLogoPathAsync(message.AccountId, message.FileId, address).ConfigureAwait(false); }
+        catch (Exception exception) { Serilog.Log.Debug(exception, "The brand logo lookup failed."); }
+        OnMain(() =>
+        {
+            if (!_brandLoading.TryGetValue(key, out var current) || !ReferenceEquals(current, token)) return;
+            _brandLoading.Remove(key);
+            var image = path is not null && File.Exists(path) ? UIImage.FromFile(path) : null;
+            if (_brandImages.Count >= 512) _brandImages.Clear();
+            _brandImages[key] = image;
+            if (image is not null) PictureChanged?.Invoke(this, address);
+        });
     }
 
     public void Receive(ThumbnailAdded message)
@@ -119,6 +156,8 @@ public sealed class UIKitSenderPictureProvider : IRecipient<ThumbnailAdded>
         {
             _images.Clear();
             _loading.Clear();
+            _brandImages.Clear();
+            _brandLoading.Clear();
             PictureChanged?.Invoke(this, null);
         });
     }

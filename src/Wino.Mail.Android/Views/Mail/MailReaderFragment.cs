@@ -609,7 +609,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         if (_avatar is not null)
         {
             _avatar.SetIdentity(name, viewModel.FromAddress);
-            _avatar.Image = _pictures?.Get(viewModel.FromAddress);
+            _avatar.Image = _pictures?.Get(viewModel.FromAddress, Wino.Mail.ViewModels.Data.SenderPictureMessages.For(viewModel.CurrentMailAccountId, viewModel.CurrentMailFileId));
         }
     }
 

@@ -3,11 +3,12 @@ using CommunityToolkit.Mvvm.Messaging;
 using Foundation;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Mail.Controls.Core;
 
 namespace Wino.Mail.MacOS.Infrastructure;
 
 /// <summary>
-/// Sender pictures (Gravatar, then favicon) for AppKit avatars, the role the Windows
+/// Sender pictures (a message's brand logo, then Gravatar, then favicon) for AppKit avatars, the role the Windows
 /// WinoContactPicture lookup plays. <see cref="IThumbnailService"/> downloads and caches the files;
 /// this keeps the decoded images by address. A finished lookup that found or removed a picture raises
 /// <see cref="PictureChanged"/> on the main thread with the address, or null after a preference
@@ -16,12 +17,16 @@ namespace Wino.Mail.MacOS.Infrastructure;
 public sealed class MacSenderPictureProvider : IRecipient<ThumbnailAdded>
 {
     private readonly IThumbnailService _thumbnails;
+    private readonly IBrandIndicatorService _brandIndicators;
     private readonly Dictionary<string, NSImage?> _images = new(StringComparer.Ordinal);
     private readonly Dictionary<string, object> _loading = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, NSImage?> _brandImages = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, object> _brandLoading = new(StringComparer.Ordinal);
 
-    public MacSenderPictureProvider(IThumbnailService thumbnails, IPreferencesService preferences)
+    public MacSenderPictureProvider(IThumbnailService thumbnails, IBrandIndicatorService brandIndicators, IPreferencesService preferences)
     {
         _thumbnails = thumbnails;
+        _brandIndicators = brandIndicators;
         preferences.PreferenceChanged += PreferenceChanged;
         WeakReferenceMessenger.Default.Register(this);
     }
@@ -42,6 +47,42 @@ public sealed class MacSenderPictureProvider : IRecipient<ThumbnailAdded>
     }
 
     /// <summary>The thumbnail service stored new files for an address: look it up again.</summary>
+    /// <summary>
+    /// The picture of a message's sender: the sender's brand logo (BIMI) for that message when it has one, otherwise
+    /// the address's picture. An unknown message starts a lookup; <see cref="PictureChanged"/> follows with the address
+    /// if it finds a logo.
+    /// </summary>
+    public NSImage? Get(string? address, SenderMessageKey? message)
+    {
+        if (message is null || Normalize(address) is not { } addressKey) return Get(address);
+        var key = $"{message.AccountId:N}:{message.FileId:N}";
+        if (_brandImages.TryGetValue(key, out var logo)) return logo ?? Get(address);
+        if (!_brandLoading.ContainsKey(key)) LoadBrand(key, addressKey, message);
+        return Get(address);
+    }
+
+    private async void LoadBrand(string key, string address, SenderMessageKey message)
+    {
+        var token = new object();
+        _brandLoading[key] = token;
+        NSImage? image = null;
+        try
+        {
+            var path = await _brandIndicators.GetLogoPathAsync(message.AccountId, message.FileId, address).ConfigureAwait(false);
+            image = path is not null && File.Exists(path) ? new NSImage(path) : null;
+            if (image is { IsValid: false }) image = null;
+        }
+        catch (Exception exception) { Serilog.Log.Debug(exception, "The brand logo lookup failed."); }
+        OnMain(() =>
+        {
+            if (!_brandLoading.TryGetValue(key, out var current) || !ReferenceEquals(current, token)) return;
+            _brandLoading.Remove(key);
+            if (_brandImages.Count >= 512) _brandImages.Clear();
+            _brandImages[key] = image;
+            if (image is not null) PictureChanged?.Invoke(this, address);
+        });
+    }
+
     public void Receive(ThumbnailAdded message)
     {
         if (Normalize(message.Email) is not { } key) return;
@@ -58,6 +99,8 @@ public sealed class MacSenderPictureProvider : IRecipient<ThumbnailAdded>
         {
             _images.Clear();
             _loading.Clear();
+            _brandImages.Clear();
+            _brandLoading.Clear();
             PictureChanged?.Invoke(this, null);
         });
     }

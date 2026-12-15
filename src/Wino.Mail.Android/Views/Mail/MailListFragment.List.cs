@@ -118,7 +118,7 @@ public sealed partial class MailListFragment
         if (_preferences is null || ViewModel is not { } viewModel) return null;
         var density = Wino.Mail.ViewModels.Collections.MailRowPresentation.Density(_preferences.MailItemDisplayMode);
         var model = MailRowMapper.TryMap(row, _preferences, viewModel.IsMergedAccountView, density);
-        return model is { ShowPicture: true } ? model with { Picture = _pictures?.Get(model.SenderAddress) } : model;
+        return model is { ShowPicture: true } ? model with { Picture = _pictures?.Get(model.SenderAddress, Wino.Mail.ViewModels.Data.SenderPictureMessages.For(row.SourceItem, model.SenderAddress)) } : model;
     }
 
     private void PreferenceChanged(object? sender, string name)

@@ -56,7 +56,7 @@ internal static class MailRowMapper
             // The ViewModel decides per view: the merged inbox follows the preference, a virtual folder over several accounts
             // shows the chip even when the preference is off, a single folder never.
             NicknamePosition = leaves.Length > 0 ? leaves[0].AccountNicknamePosition : AccountNicknamePosition.None,
-            Picture = preferences.IsShowSenderPicturesEnabled ? pictures?.Get(content.SenderAddress) : null,
+            Picture = preferences.IsShowSenderPicturesEnabled ? pictures?.Get(content.SenderAddress, SenderPictureMessages.For(row.SourceItem, content.SenderAddress)) : null,
             ShowPicture = preferences.IsShowSenderPicturesEnabled,
             ShowPreview = preferences.IsShowPreviewEnabled,
             AccessibilityText = content.AccessibilityText,

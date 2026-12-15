@@ -53,6 +53,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Message list](feature-guide.md#message-list) | Conversation list with multi-select, filters, drag and undo. | yes | partial | partial | partial | partial | partial |
 | [Flagged first sorting](feature-guide.md#message-list) | Sort the message list with flagged mail in a group on top. | yes | yes | yes | yes | yes | yes |
 | [Message list settings](feature-guide.md#message-list-settings) | Density, avatars, preview, grouping, threading and quick actions. | yes | yes | yes | yes | yes | yes |
+| [Brand logos (BIMI)](feature-guide.md#brand-logos-bimi) | Verified senders show their brand logo instead of Gravatar or favicon. | yes | yes | yes | yes | yes | yes |
 | [Mail actions (context menu)](feature-guide.md#mail-actions-context-menu) | Reply, archive, move, flag, snooze, junk, category and more. | yes | yes | yes | yes | ? | partial |
 | [Swipe and hover actions](feature-guide.md#swipe-and-hover-actions) | Run a chosen action by swiping or hovering a message. | yes | yes | partial | partial | partial | yes |
 | [Snooze](feature-guide.md#snooze) | Hide a conversation until a chosen time. | yes | yes | yes | yes | yes | yes |

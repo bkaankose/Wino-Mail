@@ -1,12 +1,13 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using Wino.Mail.Controls.Core;
 
 namespace Wino.Mail.Controls.ContactPicture;
 
 /// <summary>
 /// Self-contained avatar resolution pipeline used by <see cref="WinoContactPicture"/>:
-/// Gravatar -> Favicon -> null (caller falls back to initials).
+/// brand logo of the message (through <see cref="BrandLogoResolver"/>) -> Gravatar -> Favicon -> null (caller falls back to initials).
 /// Downloads are cached to disk permanently; a definitive "not found" answer is
 /// also persisted (as an empty .miss marker) and never retried. Only transient
 /// failures (network down, timeouts) are retried, after an in-memory backoff.
@@ -74,6 +75,12 @@ public static class ContactThumbnailLoader
             }
         }
     }
+
+    /// <summary>
+    /// Resolves the sender's brand logo (BIMI) for one message: the path of a cached image, or null when the message
+    /// has none. Set by the app at startup; while null, no brand logos are shown.
+    /// </summary>
+    public static Func<SenderMessageKey, string, CancellationToken, Task<string?>>? BrandLogoResolver { get; set; }
 
     /// <summary>
     /// How long a transient fetch failure (offline, timeout) suppresses retries

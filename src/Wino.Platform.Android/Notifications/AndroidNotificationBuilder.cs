@@ -337,7 +337,7 @@ public sealed class AndroidNotificationBuilder : INotificationBuilder
                 ? _pictureStorageService.GetPicturePath(PictureKind.Contact, fileId)
                 : null;
             if (imagePath is null && !string.IsNullOrWhiteSpace(mailItem.FromAddress))
-                imagePath = (await _thumbnailService.GetThumbnailAsync(mailItem.FromAddress, awaitLoad: true).ConfigureAwait(false))?.FilePath;
+                imagePath = (await _thumbnailService.GetSenderPictureAsync(mailItem.FromAddress, Wino.Core.Domain.Extensions.MailConversationIdentity.AccountId(mailItem), mailItem.FileId, awaitLoad: true).ConfigureAwait(false))?.FilePath;
         }
 
         // Hidden-content accounts say only that new mail arrived (Windows NotificationBuilder).

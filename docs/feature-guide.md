@@ -317,7 +317,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Message list settings
 - **What:** These are all on the Message List page:
   - Mail density ("Mail Spacing": Compact, Medium, Spacious).
-  - "Show Sender Avatars", with "Gravatar" and "Domain icons (Favicons)", and "Clear cached avatars".
+  - "Show Sender Avatars", with "Gravatar" and "Domain icons (Favicons)", and "Clear cached avatars". Senders with a verified brand logo show it instead ([Brand logos (BIMI)](#brand-logos-bimi)).
   - "Show Preview Text" and "Clock format".
   - "Show account name in combined account groups".
   - "Hover Actions" (left, center, right).
@@ -332,6 +332,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Hover actions are on Windows, macOS and Linux only. Density is on every platform, including iPhone, iPad and Android, where a phone that never chose a density starts at Medium.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/MessageListPage.xaml`, `src/Wino.Mail.ViewModels/MessageListPageViewModel.cs`
+
+### Brand logos (BIMI)
+- **What:** A sender that publishes a BIMI logo shows it as its picture in the message list, the reader header and new-mail notifications, in place of Gravatar or the favicon. An account or contact picture still comes first. The logo shows only for a message that passed DMARC: the provider's verdict for Gmail and Outlook accounts, otherwise Wino's own DKIM check of the message's MIME on the device. A row whose MIME is not on the device keeps Gravatar or the favicon. No mark certificate is required.
+- **Where:** All platforms: follows "Show Sender Avatars" in Settings > Mail > Message List; "Clear cached avatars" also clears the logos and their checks.
+- **Needs:** "Show Sender Avatars" on, and the domain enforcing DMARC (quarantine or reject) with a valid SVG Tiny PS logo. Domain checks are cached for a day.
+- **Code:** `src/Wino.Services/BrandIndicators/BrandIndicatorService.cs`, `src/Wino.Mail.Rendering/EngineVectorLogoRasterizer.cs`, `controls/Wino.Mail.Controls.WinUI/ContactPicture/WinoContactPicture.cs`, `src/Wino.Mail.ViewModels/Data/SenderPictureMessages.cs`
 
 ### Mail actions (context menu)
 - **What:** The right-click menu holds these actions:

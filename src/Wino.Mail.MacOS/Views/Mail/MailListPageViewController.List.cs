@@ -820,7 +820,7 @@ public sealed partial class MailListPageViewController
     private WinoMailRowModel MapRow(MailListRow row)
     {
         var model = MailRowMapper.Map(row, _preferences, ViewModel.IsMergedAccountView, _densityOverride, ViewModel.ActiveFolder is Wino.Mail.ViewModels.MenuItems.VirtualFolderMenuItem { SpansSeveralFolders: true });
-        return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress) } : model;
+        return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress, Wino.Mail.ViewModels.Data.SenderPictureMessages.For(row.SourceItem, model.SenderAddress)) } : model;
     }
 
     /// <summary>A sender picture arrived or changed: re-apply the visible rows from that sender (all rows when null).</summary>

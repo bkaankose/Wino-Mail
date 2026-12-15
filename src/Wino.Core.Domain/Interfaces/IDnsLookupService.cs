@@ -7,12 +7,15 @@ using Wino.Core.Domain.Models.Connectivity;
 namespace Wino.Core.Domain.Interfaces;
 
 /// <summary>
-/// DNS queries for account setup. Failures and missing records return empty results; only cancellation throws.
+/// DNS queries for account setup and sender verification. Failures and missing records return empty results; only cancellation throws.
 /// </summary>
 public interface IDnsLookupService
 {
     /// <summary>The raw answer data of every record of <paramref name="type"/> for <paramref name="name"/>.</summary>
     Task<IReadOnlyList<string>> QueryAsync(string name, DnsRecordType type, CancellationToken cancellationToken = default);
+
+    /// <summary>Like <see cref="QueryAsync"/>, but tells a name without such records apart from a lookup that failed.</summary>
+    Task<DnsAnswer> QueryAnswerAsync(string name, DnsRecordType type, CancellationToken cancellationToken = default);
 
     /// <summary>The domain's MX records, most preferred first.</summary>
     Task<IReadOnlyList<DnsMxRecord>> GetMxRecordsAsync(string domain, CancellationToken cancellationToken = default);

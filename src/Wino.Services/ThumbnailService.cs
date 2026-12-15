@@ -22,7 +22,8 @@ public class ThumbnailService(
     IDatabaseService databaseService,
     IApplicationConfiguration applicationConfiguration,
     IApplicationResourceResolver resources,
-    IMessenger messenger) : IThumbnailService
+    IMessenger messenger,
+    IBrandIndicatorService? brandIndicators = null) : IThumbnailService
 {
     private readonly IMessenger _messenger = messenger;
     private readonly IPreferencesService _preferencesService = preferencesService;
@@ -85,6 +86,18 @@ public class ThumbnailService(
         return null;
     }
 
+    public async ValueTask<ThumbnailResult?> GetSenderPictureAsync(string email, Guid accountId, Guid fileId, bool awaitLoad = false)
+    {
+        if (brandIndicators is not null &&
+            await brandIndicators.GetLogoPathAsync(accountId, fileId, email).ConfigureAwait(false) is { } logoPath &&
+            BuildThumbnailResult(Path.GetFileName(logoPath), ThumbnailKind.BrandIndicator) is { } logo)
+        {
+            return logo;
+        }
+
+        return await GetThumbnailAsync(email, awaitLoad).ConfigureAwait(false);
+    }
+
     public async Task ClearCache()
     {
         _cache.Clear();
@@ -93,6 +106,9 @@ public class ThumbnailService(
 
         ClearThumbnailFiles();
         EnsureThumbnailCacheFolder();
+
+        if (brandIndicators is not null)
+            await brandIndicators.ClearCacheAsync().ConfigureAwait(false);
     }
 
     private async ValueTask<ThumbnailCacheEntry> GetThumbnailInternal(string email, bool awaitLoad)

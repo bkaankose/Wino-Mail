@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Wino.Core.Domain.Interfaces;
 using Wino.Mail.ViewModels;
 using Wino.Services.Interfaces;
 
@@ -14,6 +15,7 @@ public static class MailRenderingRegistration
         services.AddSingleton<MailEngineHost>();
         services.AddSingleton<ISpellCheckLanguageSource, EngineSpellCheckLanguageSource>();
         services.AddSingleton<IMailFontSource, EngineMailFontSource>();
+        services.AddSingleton<IVectorLogoRasterizer, EngineVectorLogoRasterizer>();
         return services;
     }
 }
