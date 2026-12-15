@@ -175,7 +175,7 @@ public sealed partial class ComposePageViewController
         // Runs after AppKit commits the new token into the field's object value.
         NSApplication.SharedApplication.BeginInvokeOnMainThread(() =>
         {
-            if (Bindings.IsDisposed) return;
+            if (Bindings.IsDisposed || ReferenceEquals(_recipientDrag?.Source, field)) return;
             var tokens = ReadTokens(field);
             Observe(SyncRecipientsAsync(field, tokens));
             ScheduleAutosave();
