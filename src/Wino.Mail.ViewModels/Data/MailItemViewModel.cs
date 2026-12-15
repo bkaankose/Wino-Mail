@@ -333,8 +333,11 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
 
     public bool HasCategories => Categories.Count > 0;
 
+    // Mail in the Junk folder never offers the on-device model's code.
     public IReadOnlyList<WinoIntelligenceTile> IntelligenceTiles => MailIntelligenceTileFactory.Create(
-        MailCopy?.IntelligenceMetadata,
+        MailCopy?.AssignedFolder?.SpecialFolderType == SpecialFolderType.Junk && MailCopy.IntelligenceMetadata is { } metadata
+            ? metadata with { LocalAction = null }
+            : MailCopy?.IntelligenceMetadata,
         MailCopy?.AssignedAccount?.Preferences?.ExcludedIntelligenceIndicatorIds);
 
     public bool HasIntelligenceTiles => CanShowIntelligence && IntelligenceTiles.Count > 0;
