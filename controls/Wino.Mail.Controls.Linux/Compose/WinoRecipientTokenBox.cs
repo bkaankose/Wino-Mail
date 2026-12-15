@@ -13,6 +13,7 @@ public readonly record struct RecipientToken(string Address, string? Name);
 /// </summary>
 public sealed class WinoRecipientTokenBox : IDisposable
 {
+    private const string PayloadMarker = "wino-recipient-chip";
     private const uint KeyReturn = 0xff0d, KeyPadEnter = 0xff8d, KeyTab = 0xff09, KeyBackSpace = 0xff08, KeyComma = 0x2c, KeySemicolon = 0x3b;
     private static readonly char[] Separators = [',', ';', '\n', '\r'];
     private readonly Adw.WrapBox _root = Adw.WrapBox.New();
@@ -56,9 +57,21 @@ public sealed class WinoRecipientTokenBox : IDisposable
         Entry.AddController(focus);
         _subscriptions.Add(GtkSignals.OnChanged(Entry, TextEdited));
 
-        var drop = Gtk.DropTarget.New(GObject.Type.String, Gdk.DragAction.Move);
+        // Capture phase: the entry's own text drop target would otherwise take a drop over it and insert the payload.
+        var drop = Gtk.DropTarget.New(GObject.Type.String, Gdk.DragAction.Move | Gdk.DragAction.Copy);
+        drop.SetPropagationPhase(Gtk.PropagationPhase.Capture);
+        drop.SetPreload(true);
+        _subscriptions.Add(GtkSignals.ConnectReturning<Gtk.DropTarget, Gtk.DropTarget.EnterSignalArgs, Gdk.DragAction>(
+            h => drop.OnEnter += h, h => drop.OnEnter -= h, (_, _) => DragOver(drop), default));
+        _subscriptions.Add(GtkSignals.ConnectReturning<Gtk.DropTarget, Gtk.DropTarget.MotionSignalArgs, Gdk.DragAction>(
+            h => drop.OnMotion += h, h => drop.OnMotion -= h, (_, _) => DragOver(drop), default));
+        _subscriptions.Add(GtkSignals.Connect<Gtk.DropTarget>(h => drop.OnLeave += h, h => drop.OnLeave -= h, (_, _) => _root.RemoveCssClass(WinoCssClass.DropTarget)));
         _subscriptions.Add(GtkSignals.ConnectReturning<Gtk.DropTarget, Gtk.DropTarget.DropSignalArgs, bool>(
-            h => drop.OnDrop += h, h => drop.OnDrop -= h, (_, args) => AcceptDrop(args.Value.GetString()), false));
+            h => drop.OnDrop += h, h => drop.OnDrop -= h, (_, args) =>
+            {
+                _root.RemoveCssClass(WinoCssClass.DropTarget);
+                return AcceptDrop(args.Value.GetString(), DropIndex(args.X, args.Y), IsCopyHeld(drop));
+            }, false));
         _root.AddController(drop);
     }
 
@@ -84,7 +97,11 @@ public sealed class WinoRecipientTokenBox : IDisposable
     public event Action<WinoRecipientTokenBox, string>? Refused;
     public event Action<WinoRecipientTokenBox>? TextChanged;
     public event Action<WinoRecipientTokenBox>? FocusLeft;
-    public event Action<WinoRecipientTokenBox, string, string?, string>? DroppedFrom;
+    /// <summary>A chip of the same group was dropped: address, name, source box id, recipient index before which it lands, and whether Ctrl asked for a copy.</summary>
+    public event Action<WinoRecipientTokenBox, string, string?, string, int, bool>? DroppedFrom;
+
+    /// <summary>Text from outside the composer was dropped before the recipient index; the head turns it into recipients.</summary>
+    public event Action<WinoRecipientTokenBox, string, int>? TextDropped;
     public event Action<WinoRecipientTokenBox, WinoRecipientChip, double?, double?>? ChipMenuRequested;
 
     public void SetRecipients(RecipientToken[] recipients)
@@ -142,18 +159,62 @@ public sealed class WinoRecipientTokenBox : IDisposable
         }
     }
 
-    /// <summary>The drag payload of a chip: group, box, address and name on separate lines.</summary>
+    /// <summary>The drag payload of a chip: a marker, group, box, address and name on separate lines.</summary>
     public string DragPayload(int index) => Payload(_chips[index]);
 
-    /// <summary>Accepts a payload as a drop would; false when it belongs to another group or to this box.</summary>
-    public bool AcceptDrop(string? payload)
+    /// <summary>
+    /// Accepts a payload as a drop before recipient <paramref name="index"/> would (-1 is the end). A chip of this group,
+    /// also from this box, raises <see cref="DroppedFrom"/>; other text raises <see cref="TextDropped"/> when the head
+    /// listens. False when nothing takes it.
+    /// </summary>
+    public bool AcceptDrop(string? payload, int index = -1, bool copy = false)
     {
-        if (payload?.Split('\n') is not [var group, var source, var address, var name] || group != _dragGroup || source == Id || address.Length == 0) return false;
-        DroppedFrom?.Invoke(this, address, name.Length == 0 ? null : name, source);
+        if (string.IsNullOrWhiteSpace(payload)) return false;
+        if (index < 0 || index > _chips.Count) index = _chips.Count;
+        if (TryReadPayload(payload) is { } chip)
+        {
+            if (chip.Group != _dragGroup || chip.Address.Length == 0) return false;
+            DroppedFrom?.Invoke(this, chip.Address, chip.Name.Length == 0 ? null : chip.Name, chip.Source, index, copy && chip.Source != Id);
+            return true;
+        }
+        if (TextDropped is not { } textDropped) return false;
+        textDropped(this, payload, index);
         return true;
     }
 
-    private string Payload(WinoRecipientChip chip) => $"{_dragGroup}\n{Id}\n{chip.Address}\n{chip.DisplayName}";
+    private static (string Group, string Source, string Address, string Name)? TryReadPayload(string payload)
+        => payload.Split('\n') is [PayloadMarker, var group, var source, var address, var name] ? (group, source, address, name) : null;
+
+    private Gdk.DragAction DragOver(Gtk.DropTarget drop)
+    {
+        var payload = drop.GetValue()?.GetString();
+        var chip = payload is null ? null : TryReadPayload(payload);
+        if (chip is { } own ? own.Group != _dragGroup : TextDropped is null)
+        {
+            _root.RemoveCssClass(WinoCssClass.DropTarget);
+            return default;
+        }
+        _root.AddCssClass(WinoCssClass.DropTarget);
+        return chip is null || (IsCopyHeld(drop) && chip.Value.Source != Id) ? Gdk.DragAction.Copy : Gdk.DragAction.Move;
+    }
+
+    private static bool IsCopyHeld(Gtk.DropTarget drop) => (drop.GetCurrentEventState() & Gdk.ModifierType.ControlMask) != 0;
+
+    /// <summary>The recipient index before (<paramref name="x"/>, <paramref name="y"/>) in reading order: chips wrap, so a chip on an earlier line, or on this line with its middle to the left, comes first.</summary>
+    private int DropIndex(double x, double y)
+    {
+        var index = 0;
+        foreach (var chip in _chips)
+        {
+            if (!chip.Root.ComputeBounds(_root, out var bounds)) continue;
+            var top = bounds.GetY();
+            var bottom = top + bounds.GetHeight();
+            if (y > bottom || (y >= top && x >= bounds.GetX() + bounds.GetWidth() / 2)) index++;
+        }
+        return index;
+    }
+
+    private string Payload(WinoRecipientChip chip) => $"{PayloadMarker}\n{_dragGroup}\n{Id}\n{chip.Address}\n{chip.DisplayName}";
 
     private bool HandleKey(uint keyval, Gdk.ModifierType state)
     {
@@ -231,7 +292,7 @@ public sealed class WinoRecipientTokenBox : IDisposable
         chip.Activated += static chip => chip.IsSelected = !chip.IsSelected;
         chip.MenuRequested += (sender, x, y) => ChipMenuRequested?.Invoke(this, sender, x, y);
         var source = Gtk.DragSource.New();
-        source.SetActions(Gdk.DragAction.Move);
+        source.SetActions(Gdk.DragAction.Move | Gdk.DragAction.Copy);
         chip.Own(GtkSignals.ConnectReturning<Gtk.DragSource, Gtk.DragSource.PrepareSignalArgs, Gdk.ContentProvider?>(
             h => source.OnPrepare += h, h => source.OnPrepare -= h, (_, _) => Gdk.ContentProvider.NewForValue(new GObject.Value(Payload(chip))), null));
         chip.Root.AddController(source);
@@ -287,7 +348,7 @@ public sealed class WinoRecipientTokenBox : IDisposable
         _disposed = true;
         if (_focusIdle != 0) GLib.Functions.SourceRemove(_focusIdle);
         _focusIdle = 0;
-        Committed = null; Removed = null; MoveRequested = null; Refused = null; TextChanged = null; FocusLeft = null; DroppedFrom = null; ChipMenuRequested = null;
+        Committed = null; Removed = null; MoveRequested = null; Refused = null; TextChanged = null; FocusLeft = null; DroppedFrom = null; TextDropped = null; ChipMenuRequested = null;
         Parse = null; Validate = null; KeyFilter = null;
         foreach (var subscription in _subscriptions) subscription.Dispose();
         _subscriptions.Clear();

@@ -78,6 +78,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Mail preferences](feature-guide.md#mail-preferences) | Startup item, sync interval, undo, mark as read, delete protection. | yes | yes | yes | yes | yes | yes |
 | [Compose](feature-guide.md#compose) | Write, reply and forward with formatting and attachments. | yes | yes | partial | partial | partial | yes |
 | [Text direction](feature-guide.md#text-direction) | Left-to-right or right-to-left paragraphs in the composer; Ctrl+Left Shift and Ctrl+Right Shift on Windows and Linux. | yes | yes | yes | yes | yes | yes |
+| [Drag recipients between fields](feature-guide.md#drag-recipients-between-fields) | Drag a recipient between To, Cc and Bcc to move it, with a modifier to copy; reorder in a field. | yes | yes | no | no | no | yes |
 | [Draft upload retry](feature-guide.md#draft-upload-retry) | Retry a draft that could not reach the server. | yes | yes | yes | yes | yes | yes |
 | [Send later](feature-guide.md#send-later) | Schedule a message to send at a chosen time. | yes | yes | yes | yes | yes | yes |
 | [Check before sending](feature-guide.md#check-before-sending) | Warn about missing picture text, hard colors, large messages. | yes | yes | yes | yes | yes | yes |

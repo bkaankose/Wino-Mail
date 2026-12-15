@@ -589,6 +589,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** The native mail renderer (Tuval) with paragraph direction support.
 - **Code:** `controls/Wino.Editor.Abstractions/EditorCommanding.cs` (`EditorCommand.SetTextDirection`, `EditorState.TextDirection`), `src/Wino.Mail.Rendering/EngineMailEditorSession.Commands.cs`, `src/Wino.Mail.WinUI/Controls/EditorTabbedCommandBarControl.xaml`
 
+### Drag recipients between fields
+- **What:** Drag a recipient from "To", "Cc" or "Bcc" to another of these fields to move it there; hold the copy key while dropping to keep it in both. Dropping inside the same field reorders it. A field that already has the address does not get it twice (a move then only removes it from the first field). An address dragged in from another app (or text such as "Name <address>", several separated by commas, semicolons or lines) becomes recipients. To drop into "Cc" or "Bcc", open them first with "Cc & Bcc".
+- **Where:**
+  - Windows: drag a recipient token; hold Ctrl to copy. The field under the pointer is highlighted and the drag shows "Move here", "Copy here" or "Add as recipient". Several selected tokens move together.
+  - macOS: click a token to select it, then drag it; hold Option to copy. The field shows its insertion point while dragging. Pasting addresses works the same way.
+  - Linux: drag a recipient chip; hold Ctrl to copy. The field under the pointer is highlighted.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.ViewModels/ComposePageViewModel.RecipientDrag.cs` (`DropRecipient`, `DropRecipients`, `DropRecipientTextAsync`), `src/Wino.Mail.WinUI/Views/Mail/ComposePage.RecipientDrag.cs`, `src/Wino.Mail.MacOS/Views/Mail/ComposePageViewController.RecipientDrag.cs`, `controls/Wino.Mail.Controls.Linux/Compose/WinoRecipientTokenBox.cs`
+
 ### Draft upload retry
 - **What:** If a draft can't reach the server, it stays local with "Draft upload failed". Use "Retry upload" or "Send to server".
 - **Where:** All platforms: the composer, and the message context menu.

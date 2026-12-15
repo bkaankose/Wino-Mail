@@ -492,9 +492,16 @@ public sealed partial class ComposePageViewController
 
         public override NSArray ShouldAddObjects(NSTokenField tokenField, NSArray tokens, nuint index)
         {
+            if (owner.TakeRecipientDrop(tokenField, tokens, index)) return new NSArray();
             owner.ScheduleRecipientSync(tokenField);
             return tokens;
         }
+
+        public override bool WriteRepresented(NSTokenField tokenField, NSArray objects, NSPasteboard pboard)
+            => owner.WriteRecipientDrag(tokenField, objects, pboard);
+
+        public override NSObject[] Read(NSTokenField tokenField, NSPasteboard pboard)
+            => owner.ReadRecipientDrop(tokenField, pboard);
 
         public override bool HasMenu(NSTokenField tokenField, NSObject representedObject) => !string.IsNullOrWhiteSpace(representedObject?.ToString());
 
