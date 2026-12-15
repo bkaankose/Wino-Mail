@@ -243,8 +243,8 @@
                             HorizontalAlignment="Right"
                             VerticalAlignment="Bottom"
                             AutomationProperties.AutomationId="AccountManagementPageButton2"
-                            AutomationProperties.Name="{x:Bind domain:Translator.WinoUpgradeMessage, Mode=OneTime}"
-                            Command="{x:Bind ViewModel.PurchaseUnlimitedAccountCommand}"
+                            AutomationProperties.Name="{x:Bind domain:Translator.WinoUpgradeButton, Mode=OneTime}"
+                            Command="{x:Bind ViewModel.UpgradeCommand}"
                             Style="{StaticResource AccentButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <coreControls:WinoFontIcon
@@ -252,7 +252,7 @@
                                     VerticalAlignment="Center"
                                     Icon="Sparkle" />
                                 <TextBlock
-                                    Text="{x:Bind domain:Translator.WinoUpgradeMessage}"
+                                    Text="{x:Bind domain:Translator.WinoUpgradeButton}"
                                     TextAlignment="Center"
                                     TextWrapping="WrapWholeWords" />
                             </StackPanel>

@@ -45,6 +45,9 @@ public sealed partial class AppKitDialogService
         };
     }
 
+    public Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
+        => PresentOnTopAsync(window => new UpgradeSheet(offer).PresentAsync(window));
+
     public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {
         var capabilities = services?.GetService<IPlatformCapabilities>();

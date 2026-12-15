@@ -190,6 +190,36 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
     [RelayCommand]
     private Task PurchaseUnlimitedAccountAsync() => PurchasePlanAsync(WinoAddOnProductType.PLUS);
 
+    /// <summary>The Manage accounts panel's Upgrade button: a dialog offering Wino Plus and Wino Pro for the current plan.</summary>
+    [RelayCommand]
+    private async Task UpgradeAsync()
+    {
+        var plan = await GetPlanForUpgradeAsync();
+        if (plan.HasPro)
+        {
+            await ManageStorePurchasesAsync();
+            return;
+        }
+
+        var product = await MailDialogService.ShowUpgradeDialogAsync(WinoUpgradeOffer.FromPlan(plan));
+        if (product is not { } productType) return;
+
+        await PurchasePlanAsync(productType);
+    }
+
+    private async Task<WinoPlanSnapshot> GetPlanForUpgradeAsync()
+    {
+        try
+        {
+            return await BillingService.GetPlanAsync();
+        }
+        catch (Exception ex)
+        {
+            _winoLogger.CaptureException(ex, nameof(GetPlanForUpgradeAsync));
+            return new WinoPlanSnapshot(HasUnlimitedAccountProduct, false, Array.Empty<WinoOwnedStoreProduct>());
+        }
+    }
+
     private async Task PurchasePlanAsync(WinoAddOnProductType productType)
     {
         var outcome = await WinoPlanPurchase.PurchaseAsync(productType, new WinoPlanPurchaseContext(

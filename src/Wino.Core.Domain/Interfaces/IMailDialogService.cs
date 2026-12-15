@@ -227,6 +227,15 @@ public interface IMailDialogService : IDialogServiceBase
             : null;
 
     /// <summary>
+    /// The Upgrade dialog of the Manage accounts page: Wino Plus and Wino Pro side by side. Returns the product the user
+    /// chose to buy, or null when they closed the dialog. Heads without their own dialog offer Pro only.
+    /// </summary>
+    async Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
+        => await ShowConfirmationDialogAsync(offer.ProDescription, Translator.WinoUpgradeDialog_Title, offer.ProButtonText).ConfigureAwait(false)
+            ? offer.ProProduct
+            : null;
+
+    /// <summary>
     /// Shows where a link from a message goes before it opens.
     /// </summary>
     /// <param name="linkText">The anchor's visible text, or null when the renderer had no anchor.</param>

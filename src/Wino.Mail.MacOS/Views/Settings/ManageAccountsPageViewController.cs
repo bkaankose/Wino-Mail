@@ -126,7 +126,7 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
         meterStack.Alignment = NSLayoutAttribute.Leading;
         meter.WidthAnchor.ConstraintEqualTo(meterStack.WidthAnchor).Active = true;
 
-        var purchase = Bind.Button(Translator.WinoUpgradeMessage, vm.PurchaseUnlimitedAccountCommand, primary: true, icon: WinoIconGlyph.Sparkle);
+        var purchase = Bind.Button(Translator.WinoUpgradeButton, vm.UpgradeCommand, primary: true, icon: WinoIconGlyph.Sparkle);
         purchase.SetValueForKey(new Foundation.NSString("AccountManagementPagePurchaseButton"), new Foundation.NSString("accessibilityIdentifier"));
         // Two lines, so the card stays narrow enough to sit beside the tile: price and restore, then the purchase.
         var footer = WinoLayout.VStack(8);

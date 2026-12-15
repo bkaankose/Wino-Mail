@@ -84,8 +84,8 @@ internal sealed class ManageAccountsPage(AccountManagementViewModel viewModel, W
         Settings.Bind(vm, nameof(vm.IsAccountCreationBlocked), static s => s.IsAccountCreationBlocked, _ => Update());
         Settings.Bind(vm, nameof(vm.HasUnlimitedAccountProduct), static s => s.HasUnlimitedAccountProduct, _ => Update());
 
-        var purchase = WinoSettingsRows.Action(Translator.WinoUpgradeMessage);
-        WinoSettingsRows.Suffix(purchase, Settings.Button(Translator.Buttons_Purchase, vm.PurchaseUnlimitedAccountCommand, suggested: true, icon: WinoIconGlyph.Sparkle));
+        var purchase = WinoSettingsRows.Action(Translator.WinoUpgradeDialog_Title, Translator.WinoUpgradeDialog_Description);
+        WinoSettingsRows.Suffix(purchase, Settings.Button(Translator.WinoUpgradeButton, vm.UpgradeCommand, suggested: true, icon: WinoIconGlyph.Sparkle));
         return Page.AddGroup(null, null, channels, usage, purchase);
     }
 
