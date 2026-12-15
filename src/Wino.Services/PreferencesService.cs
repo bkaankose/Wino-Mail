@@ -289,7 +289,6 @@ public partial class PreferencesService(IConfigurationService configurationServi
         get => _configurationService.Get(nameof(IsDateDetectionEnabled), true);
         set => SetPropertyAndSave(nameof(IsDateDetectionEnabled), value);
     }
-
     public bool RenderPlaintextLinks
     {
         get => _configurationService.Get(nameof(RenderPlaintextLinks), true);

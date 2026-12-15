@@ -55,7 +55,7 @@ public sealed partial class ConnectedItemsCoordinator(
 
         return operation switch
         {
-            MailOperation.CreateTask => CreateTaskFromMailAsync(mail),
+            MailOperation.CreateTask => (Task)CreateTaskFromMailAsync(mail),
             MailOperation.CreateEvent => CreateEventFromMailAsync(mail),
             _ => Task.CompletedTask
         };
@@ -63,9 +63,10 @@ public sealed partial class ConnectedItemsCoordinator(
 
     /// <summary>
     /// Creates a task linked to <paramref name="mail"/>. A date or a title found in the message (a due date, an
-    /// invoice) starts the task with them; otherwise it starts with the subject and no due date.
+    /// invoice) starts the task with them; otherwise it starts with the subject and no due date. False when no task
+    /// was sent to the server: no list to hold it, the user closed the dialog, or the request failed.
     /// </summary>
-    public async Task CreateTaskFromMailAsync(MailCopy mail, DateTime? dueDate = null, string? title = null)
+    public async Task<bool> CreateTaskFromMailAsync(MailCopy mail, DateTime? dueDate = null, string? title = null, bool onlyMailAccount = false)
     {
         ArgumentNullException.ThrowIfNull(mail);
 
@@ -73,8 +74,8 @@ public sealed partial class ConnectedItemsCoordinator(
         title = !string.IsNullOrWhiteSpace(title) ? title.Trim()
             : string.IsNullOrWhiteSpace(mail.Subject) ? Translator.MailItemNoSubject : mail.Subject.Trim();
 
-        await CreateTaskAsync(
-            new TaskSeed(title, Snippet(mail.PreviewText), dueDate?.Date, mailAccountId),
+        return await CreateTaskAsync(
+            new TaskSeed(title, Snippet(mail.PreviewText), dueDate?.Date, mailAccountId, onlyMailAccount),
             new ItemLink
             {
                 SourceKind = ItemLinkKind.Mail,
@@ -90,10 +91,10 @@ public sealed partial class ConnectedItemsCoordinator(
     /// <summary>
     /// Shows the prefilled task, then queues its create. The link is held until the provider confirms the task.
     /// </summary>
-    private async Task CreateTaskAsync(TaskSeed seed, ItemLink link)
+    private async Task<bool> CreateTaskAsync(TaskSeed seed, ItemLink link)
     {
         var lists = (await taskService.GetTaskListsAsync().ConfigureAwait(false) ?? [])
-            .Where(static list => !list.IsReadOnly)
+            .Where(list => !list.IsReadOnly && (!seed.OnlyPreferredAccount || list.MailAccountId == seed.PreferredAccountId))
             .ToList();
 
         var accounts = await accountService.GetAccountsAsync().ConfigureAwait(false) ?? [];
@@ -115,7 +116,7 @@ public sealed partial class ConnectedItemsCoordinator(
                 dialogService.InfoBarMessage(Translator.ConnectedItems_NoTaskListTitle, Translator.ConnectedItems_NoTaskListMessage, InfoBarMessageType.Warning);
             }
 
-            return;
+            return false;
         }
 
         var orderedLists = lists
@@ -131,12 +132,12 @@ public sealed partial class ConnectedItemsCoordinator(
             DueDate = seed.DueDate,
             Lists = orderedLists,
             Accounts = accounts,
-            SelectedListId = ChooseDefaultList(orderedLists, seed.PreferredAccountId)?.Id
+            SelectedListId = (seed.OnlyPreferredAccount ? ChooseAccountList(orderedLists) : ChooseDefaultList(orderedLists, seed.PreferredAccountId))?.Id
         };
 
         var result = await ShowTaskDialogAsync(draft).ConfigureAwait(false);
         if (result?.List is not { } destination)
-            return;
+            return false;
 
         var title = string.IsNullOrWhiteSpace(result.Title) ? seed.Title : result.Title.Trim();
         var task = new AccountTask
@@ -163,14 +164,14 @@ public sealed partial class ConnectedItemsCoordinator(
         {
             itemLinks.DiscardPendingLinks(task.Id);
             dialogService.InfoBarMessage(Translator.AppLock_LockedTitle, Translator.AppLock_ActionDenied, InfoBarMessageType.Warning);
-            return;
+            return false;
         }
         catch (Exception ex)
         {
             itemLinks.DiscardPendingLinks(task.Id);
             _logger.Error(ex, "Could not queue a task created from a {Kind}.", link.SourceKind);
             dialogService.InfoBarMessage(Translator.Info_RequestCreationFailedTitle, ex.Message, InfoBarMessageType.Error);
-            return;
+            return false;
         }
 
         preferencesService.LastUsedTaskListId = destination.Id;
@@ -180,6 +181,7 @@ public sealed partial class ConnectedItemsCoordinator(
             InfoBarMessageType.Success,
             Translator.Buttons_Open,
             () => _ = OpenTaskAsync(task.Id));
+        return true;
     }
 
     private AccountTaskList? ChooseDefaultList(IReadOnlyList<AccountTaskList> lists, Guid? preferredAccountId)
@@ -189,6 +191,9 @@ public sealed partial class ConnectedItemsCoordinator(
                : null)
            ?? lists.FirstOrDefault(static list => list.IsDefault)
            ?? lists.FirstOrDefault();
+
+    private static AccountTaskList? ChooseAccountList(IReadOnlyList<AccountTaskList> lists)
+        => lists.FirstOrDefault(static list => list.IsDefault) ?? lists.FirstOrDefault();
 
     #region Linked items
 
@@ -357,5 +362,5 @@ public sealed partial class ConnectedItemsCoordinator(
         return dialog is null ? null : await dialog.ConfigureAwait(false);
     }
 
-    private sealed record TaskSeed(string Title, string Notes, DateTime? DueDate, Guid? PreferredAccountId);
+    private sealed record TaskSeed(string Title, string Notes, DateTime? DueDate, Guid? PreferredAccountId, bool OnlyPreferredAccount = false);
 }

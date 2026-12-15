@@ -34,6 +34,8 @@ public static class WinoViewModelRegistration
         // asks and shows nothing; these hold the dialog and theme services for the ViewModels that start the work.
         services.AddTransient<Requests.WinoRequestCoordinator>();
         services.AddTransient<Links.ConnectedItemsCoordinator>();
+        services.AddSingleton<Suggestions.SuggestionDismissals>();
+        services.AddSingleton<Suggestions.AfterSendSuggestionActions>();
         services.AddTransient<Requests.MailTriageCoordinator>();
         services.AddTransient<Settings.AppearanceSnapshotService>();
 

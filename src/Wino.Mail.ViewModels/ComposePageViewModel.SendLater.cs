@@ -87,7 +87,9 @@ public partial class ComposePageViewModel : IRecipient<ScheduledSendChanged>
 
         try
         {
+            var chosenSuggestions = TakeChosenSuggestionActions();
             await _scheduledSendService.ScheduleAsync(draft, utc);
+            await RunChosenSuggestionActionsAsync(draft, chosenSuggestions, isSentLater: true);
 
             // The reminder waits as an unbound row until the queued send stores its sent copy.
             await ApplyOutgoingFollowUpAsync(account.Id, draft.ThreadId, utc);

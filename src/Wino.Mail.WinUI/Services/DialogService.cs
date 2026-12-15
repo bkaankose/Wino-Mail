@@ -434,9 +434,6 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         };
 
         await HandleDialogPresentationAsync(dialog);
-
-        if (dialog.Copied)
-            InfoBarMessage(Translator.ClipboardTextCopied_Title, string.Format(Translator.ClipboardTextCopied_Message, Translator.MessageSourceDialog_Title), InfoBarMessageType.Information);
     }
 
     public async Task ShowImapValidationFailedDialogAsync(string errorMessage, string protocolLog)
@@ -449,14 +446,6 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         };
 
         await HandleDialogPresentationAsync(dialog);
-
-        if (dialog.Copied)
-        {
-            InfoBarMessage(
-                Translator.ClipboardTextCopied_Title,
-                string.Format(Translator.ClipboardTextCopied_Message, Translator.ImapValidationFailedDialog_Title),
-                InfoBarMessageType.Information);
-        }
     }
 
     public async Task<List<MailClientImportCandidate>?> ShowMailClientImportDialogAsync()

@@ -1135,8 +1135,23 @@
             BorderThickness="1"
             CornerRadius="{ThemeResource ControlCornerRadius}">
             <Grid CornerRadius="{ThemeResource ControlCornerRadius}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!--  What the on-device model found in the user's own text, as a strip above the body.  -->
+                <coreControls:MailSuggestionPresenter
+                    Grid.Row="0"
+                    Margin="8,8,8,0"
+                    ActionInvoked="Suggestions_ActionInvoked"
+                    DismissAllRequested="Suggestions_DismissAllRequested"
+                    DismissRequested="Suggestions_DismissRequested"
+                    ItemsSource="{x:Bind ViewModel.Suggestions, Mode=OneTime}" />
+
                 <rendering:EngineMailEditorView
                     x:Name="ComposeEditor"
+                    Grid.Row="1"
                     AutomationProperties.AutomationId="ComposeMailEditor"
                     DateActionRequested="ComposeEditor_DateActionRequested"
                     FilesReceived="ComposeEditor_FilesReceived"
@@ -1146,6 +1161,7 @@
                 <!--  People for an @mention typed in the body. Nothing in it takes focus, so the caret stays in the editor and the editor hands over the list keys.  -->
                 <Popup
                     x:Name="MentionPopup"
+                    Grid.Row="1"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Top"
                     IsLightDismissEnabled="False">
@@ -1180,6 +1196,7 @@
 
                 <!--  Dropzone for images  -->
                 <Grid
+                    Grid.RowSpan="2"
                     AllowDrop="True"
                     DragEnter="OnImageDropGridDragEnter"
                     DragLeave="OnImageDropGridDragLeave"

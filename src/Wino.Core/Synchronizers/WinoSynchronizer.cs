@@ -584,11 +584,13 @@ public abstract class WinoSynchronizer<TBaseRequest, TMessageType, TCalendarEven
 
                     LogTracedRequests("provider-batch-completed", requestCopies);
                     ReportScheduledSendAttempts(requestCopies, null);
+                    ReportSendAttempts(requestCopies, null);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     LogTracedRequests("provider-batch-failed", requestCopies, ex);
                     ReportScheduledSendAttempts(requestCopies, ex);
+                    ReportSendAttempts(requestCopies, ex);
                     foreach (var createDraftRequest in requestCopies
                                  .OfType<CreateDraftRequest>()
                                  .Where(request => request.Item?.IsLocalDraft == true))
@@ -945,6 +947,15 @@ public abstract class WinoSynchronizer<TBaseRequest, TMessageType, TCalendarEven
 
             var succeeded = exception == null && request.IsUiChangeApplied;
             Messenger.Send(new ScheduledSendAttempted(scheduledSendId, succeeded, succeeded ? null : exception?.Message));
+        }
+    }
+
+    private void ReportSendAttempts(IEnumerable<IRequestBase> requests, Exception exception)
+    {
+        foreach (var request in requests.OfType<SendDraftRequest>())
+        {
+            if (request.Item is { } mail)
+                Messenger.Send(new MailSendAttempted(mail.UniqueId, Account.Id, exception == null && request.IsUiChangeApplied));
         }
     }
 

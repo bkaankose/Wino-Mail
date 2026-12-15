@@ -31,6 +31,7 @@ public partial class MailRenderingPageViewModel
         ArgumentNullException.ThrowIfNull(insights);
 
         ActionCards.Clear();
+        ShowSuggestions(insights);
 
         if (!PreferencesService.IsActionCardsEnabled || Invitation.IsVisible || insights.StructuredData.Count == 0)
             return;

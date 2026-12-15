@@ -1005,6 +1005,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     {
         _intelligence = ActivatorUtilities.CreateInstance<WinoIntelligenceHeaderPresenter>(
             App.Current.Services, new PageQueueDispatcher(this));
+        _intelligence.OffersLocalCode = false;
 
         IntelligenceHeader.TranslationLanguages = _intelligence.TranslationLanguages;
         IntelligenceHeader.SelectedSourceLanguage = _intelligence.SelectedSourceLanguage;

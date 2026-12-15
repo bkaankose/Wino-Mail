@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -47,6 +48,12 @@ public interface IComposeDraftChecks
     /// <see cref="TextAnalysis.Empty"/> when the composer has no local model or it cannot run.
     /// </summary>
     Task<TextAnalysis> AnalyzeOwnTextAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The user edited the body after focusing it, with the local model on. Raised on the UI thread, at most every few
+    /// hundred milliseconds while typing; never for the draft opening.
+    /// </summary>
+    event EventHandler? OwnTextEdited;
 
     /// <summary>The user's own text, without quoted messages and the signature. Empty when the composer cannot give it.</summary>
     Task<string> GetOwnTextAsync(CancellationToken cancellationToken = default) => Task.FromResult(string.Empty);

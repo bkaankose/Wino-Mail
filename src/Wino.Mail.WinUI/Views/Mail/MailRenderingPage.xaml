@@ -1152,6 +1152,14 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!--  What the on-device model found in the message, as a strip above the body.  -->
+            <coreControls:MailSuggestionPresenter
+                Margin="0,6,0,0"
+                ActionInvoked="Suggestions_ActionInvoked"
+                DismissAllRequested="Suggestions_DismissAllRequested"
+                DismissRequested="Suggestions_DismissRequested"
+                ItemsSource="{x:Bind ViewModel.Suggestions, Mode=OneTime}" />
         </StackPanel>
 
         <intelligenceControls:WinoIntelligenceHeader

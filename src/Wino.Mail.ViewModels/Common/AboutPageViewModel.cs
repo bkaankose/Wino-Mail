@@ -92,7 +92,6 @@ public partial class AboutPageViewModel : CoreBaseViewModel,
         try
         {
             (await _clipboardService.CopyTextAsync(PreferencesService.DiagnosticId)).ThrowIfNotSucceeded();
-            _dialogService.InfoBarMessage(Translator.Buttons_Copy, string.Format(Translator.ClipboardTextCopied_Message, "Id"), InfoBarMessageType.Success);
         }
         catch (Exception ex)
         {

@@ -319,8 +319,10 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IMailProviderRegistry providerRegistry = null,
         IContextMenuItemService contextMenuItemService = null,
         IMailAttachmentIndexService attachmentIndex = null,
-        MailAttachmentActions attachmentActions = null) : base(messenger)
+        MailAttachmentActions attachmentActions = null,
+        Suggestions.SuggestionDismissals suggestionDismissals = null) : base(messenger)
     {
+        _suggestionDismissals = suggestionDismissals;
         _attachmentIndex = attachmentIndex;
         _attachmentActions = attachmentActions;
         _connectedItems = connectedItems;
@@ -403,8 +405,6 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         try
         {
             (await _clipboardService.CopyTextAsync(copyText)).ThrowIfNotSucceeded();
-
-            _dialogService.InfoBarMessage(Translator.ClipboardTextCopied_Title, string.Format(Translator.ClipboardTextCopied_Message, copyText), InfoBarMessageType.Information);
         }
         catch (Exception)
         {
@@ -891,9 +891,6 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             _dialogService.InfoBarMessage(Translator.Info_MessageCorruptedTitle, Translator.Info_MessageCorruptedMessage, InfoBarMessageType.Error);
             return;
         }
-
-        if (initializedMailItemViewModel?.MailCopy?.UniqueId != mailItemViewModel.MailCopy.UniqueId)
-            Messenger.Send(new InfoBarCloseRequested(ComposePageViewModel.CommitmentInfoBarKey));
 
         initializedMailItemViewModel = mailItemViewModel;
 

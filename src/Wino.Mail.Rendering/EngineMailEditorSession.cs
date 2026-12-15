@@ -268,6 +268,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         MentionKeyPressed = null;
         ShortcutRequested = null;
         ContentChanged = null;
+        OwnTextEdited = null;
         ApplicationShortcutRequested = null;
         LinkOpenRequested = null;
     }
@@ -555,7 +556,11 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         }
     }
 
-    private void Composer_ContentChanged(object? sender, EventArgs e) => ContentChanged?.Invoke(this, EventArgs.Empty);
+    private void Composer_ContentChanged(object? sender, EventArgs e)
+    {
+        ContentChanged?.Invoke(this, EventArgs.Empty);
+        RaiseOwnTextEdited();
+    }
 
     private void Composer_ApplicationShortcutRequested(object? sender, ShortcutGesture gesture)
     {
