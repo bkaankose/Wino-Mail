@@ -785,6 +785,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - All platforms: Calendar > New event, or click an empty slot.
   - New event starts at the next half hour on the day shown: Day view uses its day; Week and Work week use today when the week shows it, otherwise the week's first day; Month and Year use today. The shared view model decides, so every platform's New event follows it.
   - Windows: clicking an empty spot of the all-day strip in Day, Week and Work week opens the quick event popup as an all-day event (the strip shows only while the days have all-day events), like a month day. Double-clicking a day header or all-day strip day in Week and Work week opens that day in Day view, like a month day. The event editor's date pickers start the week on Calendar settings > "First day of week", like the mini month.
+  - Edit an existing event: event details > "Edit" ("Edit occurrence" for one occurrence of a series) or "Edit Series" on Windows, macOS and Linux, for events you organize on a calendar you can write to. iPhone, iPad and Android have no Edit yet.
   - Drag to move or resize: Windows, macOS, Linux.
   - Android has no drag and no custom recurrence editor.
 - **Needs:** The online meeting link depends on the provider (unverified which ones).
@@ -803,7 +804,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Core.Domain/Models/Calendar/CalendarEventSuggestionIndex.cs`, `src/Wino.Services/CalendarService.Suggestions.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarEventComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarEventComposePage.xaml`
 
 ### Event details and responses
-- **What:** Event details show the title, date and time, location, repeat rule, description, people and attachments, with "Join Online", "Accept", "Tentative" and "Decline", "Show as", "Reminder" ("Customize reminders..."), "Edit Series", "Add follow-up task", "Print" and "Delete".
+- **What:** Event details show the title, date and time, location, repeat rule, description, people and attachments, with "Join Online", "Accept", "Tentative" and "Decline", "Show as", "Reminder" ("Customize reminders..."), "Edit", "Edit Series", "Add follow-up task", "Print" and "Delete".
 - **Where:**
   - All platforms: open an event.
   - It opens in a separate window on Windows, macOS, Linux and iPad (iPad unverified).

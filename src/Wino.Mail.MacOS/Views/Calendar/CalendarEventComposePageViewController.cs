@@ -269,6 +269,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         ViewModel.GetHtmlNotesAsync = GetNotesHtmlAsync;
         ViewModel.OnNavigatedTo(mode, parameter!);
 
+        Bind(nameof(ViewModel.EditPageTitle), vm => vm.EditPageTitle, value => { if (View.Window is { } window) window.Title = string.IsNullOrEmpty(value) ? Translator.CalendarEventCompose_NewEventButton : value; });
         Bind(nameof(ViewModel.Title), vm => vm.Title, value => { if (_title.StringValue != value) _title.StringValue = value ?? string.Empty; });
         Bind(nameof(ViewModel.Location), vm => vm.Location, value => { if (_location.StringValue != value) _location.StringValue = value ?? string.Empty; });
         Bind(nameof(ViewModel.IsAllDay), vm => vm.IsAllDay, value => { _allDay.State = value ? NSCellStateValue.On : NSCellStateValue.Off; _startTime.Hidden = _endTime.Hidden = value; _timeZone.Superview!.Hidden = value; });

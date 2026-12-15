@@ -657,6 +657,8 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
 #endif
         MacDebugBridge.Register("cal-details-customize", _ => _detailsChild is EventDetailsPageViewController details
             ? details.DebugCustomizeRemindersAsync() : Task.FromResult("open an event's details first (cal-details N)"));
+        MacDebugBridge.Register("cal-details-edit", args => _detailsChild is EventDetailsPageViewController details
+            ? details.DebugEditAsync(args.Length > 0 && args[0] == "series") : Task.FromResult("open an event's details first (cal-details N)"));
         MacDebugBridge.Register("cal-details-followup", _ => _detailsChild is EventDetailsPageViewController details
             ? details.DebugFollowUpAsync() : Task.FromResult("open an event's details first (cal-details N)"));
         MacDebugBridge.Register("cal-details-reminder", args => _detailsChild is EventDetailsPageViewController details && args.Length > 0 && int.TryParse(args[^1], out var minutes)

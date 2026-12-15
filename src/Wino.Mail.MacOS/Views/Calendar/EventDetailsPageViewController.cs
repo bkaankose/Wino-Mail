@@ -20,7 +20,7 @@ namespace Wino.Mail.MacOS.Views.Calendar;
 
 /// <summary>
 /// Event details (Windows EventDetailsPage) in the calendar page's 320pt details zone: an action
-/// bar (Join, RSVP, Delete, Edit series, Show as, Reminder), the RSVP panel, the title with the
+/// bar (Join, RSVP, Edit, Delete, Edit series, Show as, Reminder), the RSVP panel, the title with the
 /// calendar colour, detail rows with Wino glyphs, the people card with RSVP glyphs, the
 /// description and attachments. Driven by the shared EventDetailsPageViewModel.
 /// </summary>
@@ -36,6 +36,7 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
     private ActionBarButton _join = null!;
     private ActionBarButton _rsvp = null!;
     private ActionBarButton _delete = null!;
+    private ActionBarButton _edit = null!;
     private ActionBarButton _series = null!;
     private ActionBarButton _followUp = null!;
     private ActionBarButton _print = null!;
@@ -91,7 +92,10 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         _join = Action(WinoIconGlyph.EventJoinOnline, Translator.CalendarEventDetails_JoinOnline, ViewModel.JoinOnlineCommand);
         _rsvp = Action(WinoIconGlyph.EventRespond, Translator.CalendarEventResponse_NotResponded, ViewModel.ToggleRsvpPanelCommand);
         _delete = Action(WinoIconGlyph.Delete, Translator.Buttons_Delete, ViewModel.DeleteCommand);
-        _series = Action(WinoIconGlyph.EventEditSeries, Translator.CalendarEventDetails_EditSeries, ViewModel.ViewSeriesCommand);
+        _edit = Action(WinoIconGlyph.Edit, Translator.CalendarEventDetails_Edit, ViewModel.EditEventCommand);
+        _edit.Hidden = true;
+        _series = Action(WinoIconGlyph.EventEditSeries, Translator.CalendarEventDetails_EditSeries, ViewModel.EditEventSeriesCommand);
+        _series.Hidden = true;
         _followUp = Action(WinoIconGlyph.TaskList, Translator.CalendarContextMenu_CreateTask, ViewModel.CreateFollowUpTaskCommand);
         _followUp.Hidden = !ViewModel.CanCreateFollowUpTask;
         _print = Action(WinoIconGlyph.Print, Translator.MailOperation_Print, ViewModel.PrintEventCommand);
@@ -119,9 +123,9 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         ViewModel.ReminderOptions.CollectionChanged += ReminderOptionsChanged;
         var reminderRow = WinoLayout.HStack(6, new WinoIconView(WinoIconGlyph.Reminder, 16, WinoStyle.SecondaryText), _reminder);
         var actions = new ActionRow { Orientation = NSUserInterfaceLayoutOrientation.Horizontal, Spacing = 2, TranslatesAutoresizingMaskIntoConstraints = false };
-        actions.Collapsible = [_delete, _series, _join];
+        actions.Collapsible = [_delete, _series, _edit, _join];
         actions.Alignment = NSLayoutAttribute.CenterY;
-        foreach (var view in new NSView[] { _join, _rsvp, _followUp, _print, _delete, _series }) actions.AddArrangedSubview(view);
+        foreach (var view in new NSView[] { _join, _rsvp, _edit, _followUp, _print, _delete, _series }) actions.AddArrangedSubview(view);
         actions.AddArrangedSubview(WinoLayout.Spacer());
         actions.AddArrangedSubview(_openInWindow);
         var secondary = WinoLayout.HStack(10, showAsRow, reminderRow, WinoLayout.Spacer());
@@ -261,7 +265,7 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
 
     /// <summary>A one-line summary of the read-only presentation, for the debug bridge.</summary>
     internal string DescribeReadOnlyState()
-        => $"title='{ViewModel.CurrentEvent?.Title}' readOnly={_isReadOnly} bar={!_readOnlyBar.Hidden} delete={!_delete.Hidden} rsvp={!_rsvp.Hidden} showAs={_showAs.Enabled}";
+        => $"title='{ViewModel.CurrentEvent?.Title}' readOnly={_isReadOnly} bar={!_readOnlyBar.Hidden} delete={!_delete.Hidden} edit={!_edit.Hidden} editSeries={!_series.Hidden} rsvp={!_rsvp.Hidden} showAs={_showAs.Enabled}";
 
     private ActionBarButton Action(WinoIconGlyph glyph, string title, System.Windows.Input.ICommand command)
     {
@@ -291,7 +295,9 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         Bind(nameof(ViewModel.RsvpMessage), vm => vm.RsvpMessage, value => { if (_rsvpMessage.StringValue != value) _rsvpMessage.StringValue = value ?? string.Empty; });
         Bind(nameof(ViewModel.SelectedShowAsOption), vm => vm.SelectedShowAsOption, ShowShowAs);
         Bind(nameof(ViewModel.CurrentRsvpText), vm => vm.CurrentRsvpText, _ => ApplyRsvp());
-        Bind(nameof(ViewModel.CanEditSeries), vm => vm.CanEditSeries, can => _series.Hidden = !can);
+        Bind(nameof(ViewModel.CanEditEvent), vm => vm.CanEditEvent, _ => ApplyEditButtons());
+        Bind(nameof(ViewModel.CanEditEventSeries), vm => vm.CanEditEventSeries, _ => ApplyEditButtons());
+        Bind(nameof(ViewModel.EditEventText), vm => vm.EditEventText, _ => ApplyEditButtons());
         Bind(nameof(ViewModel.Reminders), vm => vm.Reminders, _ => QueueReminderMenu());
         Bind(nameof(ViewModel.HasAttachments), vm => vm.HasAttachments, _ => ApplyAttachments());
         Bind(nameof(ViewModel.HasLinkedItems), vm => vm.HasLinkedItems, visible => _linkedCard.Hidden = !visible);
@@ -374,6 +380,17 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         _reminder.Enabled = !_isReadOnly;
         if (_isReadOnly) _rsvpPanel.Hidden = true;
         else _rsvpPanel.Hidden = !ViewModel.IsRsvpPanelVisible;
+        ApplyEditButtons();
+    }
+
+    private void ApplyEditButtons()
+    {
+        var text = ViewModel.EditEventText ?? Translator.CalendarEventDetails_Edit;
+        _edit.Title = text;
+        _edit.AccessibilityLabel = text;
+        _edit.ToolTip = text;
+        _edit.Hidden = !ViewModel.CanEditEvent || _isReadOnly || IsInOwnWindow;
+        _series.Hidden = !ViewModel.CanEditEventSeries || _isReadOnly || IsInOwnWindow;
     }
 
     // ------------------------------------------------------------ commit on change
@@ -489,6 +506,19 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
     }
 
     /// <summary>Debug bridge: runs the "Add follow-up task" action of the details, as its action bar button does.</summary>
+    internal async Task<string> DebugEditAsync(bool series)
+    {
+        var ran = false;
+        await Dispatcher.ExecuteOnUIThread(() =>
+        {
+            var button = series ? _series : _edit;
+            var command = series ? ViewModel.EditEventSeriesCommand : ViewModel.EditEventCommand;
+            ran = !button.Hidden && command.CanExecute(null);
+            if (ran) command.Execute(null);
+        });
+        return ran ? "edit requested" : "edit unavailable";
+    }
+
     internal async Task<string> DebugFollowUpAsync()
     {
         var ran = false;
