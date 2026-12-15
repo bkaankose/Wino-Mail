@@ -49,7 +49,7 @@ public sealed partial class ComposePageViewController
     private NSObject[] ReadRecipientDrop(NSTokenField tokenField, NSPasteboard pboard)
     {
         _pendingRecipientDrop = null;
-        var isDrag = string.Equals(pboard.Name, NSPasteboard.NSPasteboardNameDrag?.ToString(), StringComparison.Ordinal);
+        var isDrag = string.Equals(pboard.Name, NSPasteboardName.Drag.GetConstant()?.ToString(), StringComparison.Ordinal);
 
         // A copied token keeps the private type on the general pasteboard; only a drag moves it.
         if (isDrag && pboard.GetStringForType(RecipientDragType)?.Split('\n') is [var sourceName, .. var dragged]
