@@ -16,7 +16,7 @@ namespace Wino.Mail.MacOS.Views.Mail;
 /// of chips and Dismiss all. The whole chip is the click target: a menu chip opens its actions with Dismiss last, any
 /// other chip acts at once and offers Dismiss on a right-click. The page runs the actions through the events.
 /// </summary>
-internal sealed class MailSuggestionStrip : WinoSurfaceView
+internal sealed partial class MailSuggestionStrip : WinoSurfaceView
 {
     private readonly NSStackView _chips;
     private ObservableCollection<MailSuggestionViewModel>? _source;
@@ -24,6 +24,9 @@ internal sealed class MailSuggestionStrip : WinoSurfaceView
 
     public MailSuggestionStrip()
     {
+#if DEBUG
+        DebugTrack();
+#endif
         TranslatesAutoresizingMaskIntoConstraints = false;
         CornerRadius = 6;
         Fill = WinoBriefingCardView.CardFill;
