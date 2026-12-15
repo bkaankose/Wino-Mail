@@ -266,8 +266,11 @@ internal sealed partial class CommandPaletteViewController : NSViewController
 
     private void ApplyFooter()
     {
+        var isWarning = _viewModel.HasFooterWarning;
+        _footer.MaximumNumberOfLines = isWarning ? 2 : 1;
+        _footer.LineBreakMode = isWarning ? NSLineBreakMode.ByWordWrapping : NSLineBreakMode.TruncatingTail;
         _footer.StringValue = _viewModel.FooterText;
-        _footer.TextColor = _viewModel.HasFooterWarning ? NSColor.SystemOrange : WinoStyle.SecondaryText;
+        _footer.TextColor = isWarning ? NSColor.SystemOrange : WinoStyle.SecondaryText;
         _empty.StringValue = _viewModel.EmptyText;
         _empty.Hidden = !_viewModel.IsEmpty;
         _scroll.Hidden = _viewModel.IsEmpty;

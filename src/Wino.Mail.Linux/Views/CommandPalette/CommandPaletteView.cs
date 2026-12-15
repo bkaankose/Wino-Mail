@@ -120,6 +120,11 @@ internal sealed class CommandPaletteView : IDisposable
         });
         binder.BindText(_footer, nameof(CommandPaletteViewModel.FooterText), static vm => vm.FooterText);
         binder.BindCssClass(_footer, "warning", nameof(CommandPaletteViewModel.HasFooterWarning), static vm => vm.HasFooterWarning);
+        binder.Bind(nameof(CommandPaletteViewModel.HasFooterWarning), static vm => vm.HasFooterWarning, isWarning =>
+        {
+            _footer.SetWrap(isWarning);
+            _footer.SetEllipsize(isWarning ? Pango.EllipsizeMode.None : Pango.EllipsizeMode.End);
+        });
         binder.Bind(nameof(CommandPaletteViewModel.Selected), static vm => vm.Selected, _ => ScrollToSelected());
         binder.Bind(nameof(CommandPaletteViewModel.IsEditingChoice), static vm => vm.IsEditingChoice, editing =>
         {

@@ -135,6 +135,7 @@
                 <Grid VerticalAlignment="Center">
                     <coreControls:WinoFontIcon
                         HorizontalAlignment="Center"
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
                         FontSize="16"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Icon="{x:Bind Glyph}" />
@@ -255,11 +256,13 @@
                         ToolTipService.ToolTip="{x:Bind PinToolTip, Mode=OneWay}">
                         <Grid>
                             <coreControls:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
                                 FontSize="14"
                                 Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                 Icon="Pin"
                                 Visibility="{x:Bind IsPinned, Mode=OneWay}" />
                             <coreControls:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
                                 FontSize="14"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Icon="Pin"
@@ -385,8 +388,10 @@
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{ThemeResource CaptionTextBlockStyle}"
+                    MaxLines="1"
                     Text="{x:Bind ViewModel.FooterHints, Mode=OneWay}"
-                    TextWrapping="WrapWholeWords" />
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
             </StackPanel>
         </Grid>
     </Border>

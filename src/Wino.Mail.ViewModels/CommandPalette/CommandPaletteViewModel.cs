@@ -103,12 +103,17 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
                 string.Format(Translator.CommandPalette_HintPin, _service.FormatGesture(new HotKeyGesture("P", _shortcutPlatform.PrimaryCommandModifier)))
             };
 
-            if (Query.Length == 0 && Selected is { IsPinned: true })
+            var showsReorder = Query.Length == 0 && Selected is { IsPinned: true };
+            if (showsReorder)
                 hints.Add(string.Format(Translator.CommandPalette_HintReorder, isMac ? "⌥↑↓" : "Alt+↑↓"));
 
             hints.Add(Translator.CommandPalette_HintScope);
             hints.Add(Query.Length > 0 ? Translator.CommandPalette_HintClear : Translator.CommandPalette_HintClose);
-            hints.Add(Translator.CommandPalette_HintPrefixes);
+
+            // The footer is one line; the reorder hint takes the place of the prefix hint so the line still fits.
+            if (!showsReorder)
+                hints.Add(Translator.CommandPalette_HintPrefixes);
+
             return hints;
         }
     }

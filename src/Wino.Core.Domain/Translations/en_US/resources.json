@@ -7106,7 +7106,7 @@
   "CommandPalette_HintMove": "↑↓ move",
   "CommandPalette_HintRun": "Enter run",
   "CommandPalette_HintPin": "{0} pin",
-  "CommandPalette_HintReorder": "{0} reorder pins",
+  "CommandPalette_HintReorder": "{0} reorder",
   "CommandPalette_HintScope": "Tab scope to account",
   "CommandPalette_HintClear": "Esc clear",
   "CommandPalette_HintClose": "Esc close",
