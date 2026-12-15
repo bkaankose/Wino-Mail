@@ -17,4 +17,6 @@ internal sealed class LinuxMailEngineBackendFactory : IMailEngineBackendFactory
     public IPlatformBackend Create() => GtkBackend.Create(settings: _settings.Settings);
 
     public string Describe(IPlatformBackend backend) => LinuxBackend.Describe(backend);
+
+    public bool RequiresMainThread => true;
 }

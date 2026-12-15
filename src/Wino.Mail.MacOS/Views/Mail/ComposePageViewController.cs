@@ -219,7 +219,8 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         };
         var rewriteStrip = BuildRewriteStrip();
         var findBar = BuildFindBar();
-        foreach (var view in new NSView[] { syncFailedHost, scheduledSendHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, editorHost, _attachmentHost })
+        var suggestionHost = BuildSuggestionStrip();
+        foreach (var view in new NSView[] { syncFailedHost, scheduledSendHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, suggestionHost, editorHost, _attachmentHost })
         {
             stack.AddArrangedSubview(view);
             view.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
@@ -304,7 +305,8 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         ViewModel.BodyWriter = _editor.Engine;
         ViewModel.DraftChecks = _editor.Engine;
         ViewModel.Mentions = _editor.Engine;
-        // The local model marks dates in the user's own text and reads it once at Send (missing attachment, promises).
+        InitializeSuggestions();
+        // The local model marks dates in the user's own text and reads it once at Send (missing attachment).
         _ = _editor.Engine.EnableTextAnalysisAsync();
         _editor.DateActionRequested += (_, action) =>
         {
@@ -414,6 +416,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
             ViewModel.BodyWriter = null;
             ViewModel.DraftChecks = null;
             ViewModel.Mentions = null;
+            SuggestionsDispose();
             await DisposeEditorAsync();
             ViewModel.OnNavigatedFrom(NavigationMode.New, null);
         }
@@ -698,6 +701,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
             DisposeMentions();
             DisposeAttachments();
             DisposeToolbar();
+            SuggestionsDispose();
             if (!_editorDisposed && _editor is not null) _ = DisposeEditorAsync();
         }
         base.Dispose(disposing);

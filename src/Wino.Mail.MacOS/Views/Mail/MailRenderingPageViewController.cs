@@ -36,7 +36,8 @@ namespace Wino.Mail.MacOS.Views.Mail;
 /// The controller is reused across selections; <see cref="RenavigateAsync"/> loads the next message.
 /// Pop out moves it into its own window (MailRenderingPageViewController.PopOut.cs).
 /// The Wino Intelligence header lives in MailRenderingPageViewController.Intelligence.cs, the calendar invitation
-/// card in MailRenderingPageViewController.Invitation.cs, the read-receipt card in MailRenderingPageViewController.ReadReceipt.cs.
+/// card in MailRenderingPageViewController.Invitation.cs, the read-receipt card in MailRenderingPageViewController.ReadReceipt.cs,
+/// the suggestion strip in MailRenderingPageViewController.Suggestions.cs.
 /// </summary>
 public sealed partial class MailRenderingPageViewController(MailRenderingPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IServiceProvider services)
     : WinoViewController<MailRenderingPageViewModel>(viewModel, dispatcher, logger)
@@ -177,9 +178,10 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         BuildIntelligenceHeader(_intelligenceHost);
 
         var linkedRow = BuildLinkedItemsRow();
-        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard);
+        var suggestionStrip = BuildSuggestionStrip();
+        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, suggestionStrip, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard);
         header.EdgeInsets = new NSEdgeInsets(14, 24, 10, 24);
-        foreach (var view in new NSView[] { senderRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard })
+        foreach (var view in new NSView[] { senderRow, _actionCardsHost, suggestionStrip, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard })
             _headerWidths.Add(view.WidthAnchor.ConstraintEqualTo(header.WidthAnchor, 1, -48));
         // The tile row hugs its chips from the leading edge; it is only capped (and clips) at the header width.
         _headerWidths.Add(_chips.WidthAnchor.ConstraintLessThanOrEqualTo(header.WidthAnchor, 1, -48));
@@ -288,6 +290,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         IntelligenceBeginItem(_currentItem);
         InitializeEngineReader();
         InitializeActionCards();
+        InitializeSuggestions();
         _commandBar.ShowsLabels = ViewModel.PreferencesService.IsShowActionLabelsEnabled;
         ViewModel.PreferencesService.PreferenceChanged -= PreferenceChanged;
         ViewModel.PreferencesService.PreferenceChanged += PreferenceChanged;
@@ -742,6 +745,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         IntelligenceDispose();
         InvitationDispose();
         ReadReceiptDispose();
+        SuggestionsDispose();
         await DisposeReaderAsync();
     }
 
@@ -772,6 +776,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             IntelligenceDispose();
             InvitationDispose();
             ReadReceiptDispose();
+            SuggestionsDispose();
             if (!_disposedReader && _reader is not null) _ = DisposeReaderAsync();
         }
         base.Dispose(disposing);

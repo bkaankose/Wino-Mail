@@ -108,6 +108,11 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         _page.Append(Gtk.Separator.New(Gtk.Orientation.Horizontal));
         _page.Append(BuildFields());
         _page.Append(ToolbarSlot);
+        MailSuggestionSlot.SetMarginTop(8);
+        MailSuggestionSlot.SetMarginStart(12);
+        MailSuggestionSlot.SetMarginEnd(12);
+        MailSuggestionSlot.SetVisible(false);
+        _page.Append(MailSuggestionSlot);
         _page.Append(editorFrame);
         _page.Append(AttachmentSlot);
         _overlay.SetChild(_page);
@@ -121,6 +126,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     internal Gtk.Box PopOutSlot { get; } = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
     internal Gtk.Box ToolbarSlot { get; } = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
     internal Gtk.Box AttachmentSlot { get; } = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
+    internal Adw.Bin MailSuggestionSlot { get; } = Adw.Bin.New();
     internal Gtk.Overlay PageOverlay => _overlay;
     internal Gtk.Widget EditorHost => _editorHost;
     internal bool IsPoppedOut { get; set; }
@@ -153,6 +159,8 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     partial void DeactivateMentions();
     partial void InitializeLocalAi();
     partial void DeactivateLocalAi();
+    partial void InitializeMailSuggestions();
+    partial void DeactivateMailSuggestions();
     partial void ClosePopOutWindow();
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -191,6 +199,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         InitializeFollowUp();
         InitializeMentions();
         InitializeLocalAi();
+        InitializeMailSuggestions();
 
         await editor.InitializeAsync();
         if (IsReleased) return;
@@ -204,6 +213,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
 
     protected override async Task DeactivateAsync()
     {
+        DeactivateMailSuggestions();
         DeactivateLocalAi();
         DeactivateMentions();
         DeactivateFollowUp();

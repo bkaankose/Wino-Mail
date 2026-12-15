@@ -204,6 +204,9 @@ public static class WinoCssClass
     public const string SuggestionPillBar = "wino-suggestion-pill-bar";
     public const string SuggestionPill = "wino-suggestion-pill";
     public const string SuggestionPillCheck = "wino-suggestion-pill-check";
+    public const string SuggestionStrip = "wino-suggestion-strip";
+    public const string SuggestionChip = "wino-suggestion-chip";
+    public const string SuggestionChipTitle = "wino-suggestion-chip-title";
 
     /// <summary>The entrance classes of wino.css: one per stagger step, each with its own delay.</summary>
     public const int SuggestionPillEnterSteps = 6;

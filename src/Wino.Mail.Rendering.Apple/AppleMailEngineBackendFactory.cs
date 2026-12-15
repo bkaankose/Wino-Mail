@@ -12,4 +12,6 @@ public sealed class AppleMailEngineBackendFactory(Func<IPlatformBackend> create)
     public IPlatformBackend Create() => create();
 
     public string Describe(IPlatformBackend backend) => AppleBackend.Describe(backend);
+
+    public bool RequiresMainThread => true;
 }

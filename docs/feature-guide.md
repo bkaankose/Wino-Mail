@@ -1109,9 +1109,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - At most three chips. Messages with an unsubscribe header get codes, numbers and flights only; a message with an invitation gets no meeting chip; days in the past offer nothing. "Dismiss" is the last menu item, and a right-click (or Shift+F10) on a chip without a menu; "Dismiss all" is at the end of the strip. A dismissed chip stays away for that message.
 - **Where:**
   - Windows: the reading pane and pop-out reader, and the composer.
-  - macOS, Linux, iPhone, iPad and Android: no.
+  - macOS (Apple silicon): the reader, under the sender block, and the composer, above the body. The chip menus are pop-up menus; a right-click or Control-click on any chip shows its menu with "Dismiss".
+  - Linux: the reader, under the sender block, and the composer, above the body. A right-click, a long press, the Menu key or Shift+F10 on a chip shows its menu with "Dismiss".
+  - iPhone, iPad and Android: no.
 - **Needs:** AI Features on and available, and the local model on the device. Task items need To Do on with a list, and calendar items need Calendar on with a writable calendar, in the account of the message.
-- **Code:** `src/Wino.Mail.ViewModels/Suggestions/MailSuggestion.cs`, `src/Wino.Mail.ViewModels/Suggestions/MailSuggestionBuilder.cs`, `src/Wino.Mail.ViewModels/Suggestions/SuggestionDismissals.cs`, `src/Wino.Mail.ViewModels/Suggestions/AfterSendSuggestionActions.cs`, `src/Wino.Mail.ViewModels/Links/ConnectedItemsCoordinator.Suggestions.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.Suggestions.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Controls/MailSuggestionPresenter.xaml`
+- **Code:** `src/Wino.Mail.ViewModels/Suggestions/MailSuggestion.cs`, `src/Wino.Mail.ViewModels/Suggestions/MailSuggestionBuilder.cs`, `src/Wino.Mail.ViewModels/Suggestions/SuggestionDismissals.cs`, `src/Wino.Mail.ViewModels/Suggestions/AfterSendSuggestionActions.cs`, `src/Wino.Mail.ViewModels/Links/ConnectedItemsCoordinator.Suggestions.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.Suggestions.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Controls/MailSuggestionPresenter.xaml`, `src/Wino.Mail.MacOS/Views/Mail/MailSuggestionStrip.cs`, `src/Wino.Mail.Linux/Views/Mail/MailSuggestionStrip.cs`
 
 ### Checks when you send
 - **What:** In the mail composer the local model reads your own text (not the quoted message or the signature).

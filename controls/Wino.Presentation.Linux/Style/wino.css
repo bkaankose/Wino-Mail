@@ -429,6 +429,14 @@ listview.wino-person-hub-files { background-color: transparent; }
 .wino-quick-event > contents { padding: 0; }
 .wino-quick-event-header { border-top-left-radius: 12px; border-top-right-radius: 12px; }
 
+/* The suggestion strip above a message and a draft: one card, chips that are whole click targets. */
+.wino-suggestion-strip { padding: 5px 4px 5px 10px; border-radius: 6px; }
+button.wino-suggestion-chip {
+  min-height: 24px; min-width: 0; padding: 0 8px 0 10px; border-radius: 999px;
+  font-size: 12px; font-weight: normal; box-shadow: inset 0 0 0 1px alpha(currentColor, 0.15);
+}
+.wino-suggestion-chip-title { font-weight: 600; }
+
 /* Suggestion pills above To Do quick add and the quick event name. Fill and border share one colour when on, so the
    rounded edge has no seam; the checkmark carries the state without colour. */
 button.wino-suggestion-pill {

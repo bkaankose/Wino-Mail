@@ -24,6 +24,8 @@ internal sealed partial class MailReaderView
     partial void BuildIntelligence()
     {
         var presenter = _intelligence = _provider.GetRequiredService<WinoIntelligenceHeaderPresenter>();
+        // The suggestion strip offers the on-device code, as on Windows.
+        presenter.OffersLocalCode = false;
         var header = _intelligenceHeader = new WinoIntelligenceHeader();
         _intelligenceSlot.SetChild(header.Root);
         Bindings.Own(header);

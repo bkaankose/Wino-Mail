@@ -12,4 +12,10 @@ public interface IMailEngineBackendFactory
 
     /// <summary>One line for the log: which backend draws.</summary>
     string Describe(IPlatformBackend backend);
+
+    /// <summary>
+    /// The backend is made and drawn with on the UI thread only (AppKit, UIKit and GTK read system settings and fonts
+    /// there). Work outside a view, such as a logo drawn for a sender picture, is then moved to that thread.
+    /// </summary>
+    bool RequiresMainThread => false;
 }
