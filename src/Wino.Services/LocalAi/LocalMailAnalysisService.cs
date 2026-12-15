@@ -630,8 +630,15 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
     {
         try
         {
+            // Startup initializers run before the database opens.
+            while (_database.Connection is null)
+                await Task.Delay(TimeSpan.FromMilliseconds(250), _lifetime.Token).ConfigureAwait(false);
+
             foreach (var account in await _accounts.GetAccountsAsync().ConfigureAwait(false))
                 _coverageKeys.TryAdd(account.Id, GetCoverageKey(account));
+        }
+        catch (OperationCanceledException)
+        {
         }
         catch (Exception ex)
         {
