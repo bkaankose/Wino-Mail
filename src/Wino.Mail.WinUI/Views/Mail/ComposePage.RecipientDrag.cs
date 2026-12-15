@@ -149,6 +149,7 @@ public sealed partial class ComposePage
         return index;
     }
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(Brush))]
     private static void ShowRecipientDropTarget(TokenizingTextBox box, bool show)
     {
         if (show && Application.Current.Resources.TryGetValue("SystemControlHighlightListAccentLowBrush", out var brush) && brush is Brush accent)
