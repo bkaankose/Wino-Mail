@@ -105,7 +105,7 @@ public sealed partial class AccountSetupPageFragment
 
     private static void TooltipCompatSet(View view, string text) => AndroidX.AppCompat.Widget.TooltipCompat.SetTooltipText(view, text);
 
-    /// <summary>The account name with the colour button beside it, and the name's error (address and review steps).</summary>
+    /// <summary>The account name with the colour button beside it, and the name's error (local account address step).</summary>
     private void AccountNameRow(Form form, AccountSetupPageViewModel viewModel)
     {
         var context = form.Context;
@@ -117,14 +117,7 @@ public sealed partial class AccountSetupPageFragment
             name.PlaceholderText = Translator.AccountSetup_AccountNamePlaceholder;
             SubmitOnEnter(name.EditText, form.Binder, viewModel);
 
-            var color = new WinoIconView(context)
-            {
-                ContentDescription = Translator.AccountDetailsPage_ColorPicker_Title,
-                Clickable = true,
-                Focusable = true
-            };
-            TooltipCompatSet(color, Translator.AccountDetailsPage_ColorPicker_Title);
-            form.Binder.Click(color, () => ShowColorPicker(viewModel));
+            var color = AccountColorButton(context, form.Binder, viewModel);
             form.Add(color, wrap: true);
             if (color.LayoutParameters is LinearLayout.LayoutParams parameters)
             {
@@ -133,20 +126,43 @@ public sealed partial class AccountSetupPageFragment
                 parameters.Gravity = GravityFlags.CenterVertical;
                 parameters.TopMargin = WinoUnits.Dp(context, 12);
             }
-            form.Binder.BindAny(viewModel, vm => vm.SelectedColor?.Hex, hex =>
-            {
-                var fill = WinoColors.FromHexString(hex);
-                var circle = new GradientDrawable();
-                circle.SetShape(ShapeType.Oval);
-                circle.SetColor(fill ?? global::Android.Graphics.Color.Transparent);
-                circle.SetStroke(WinoUnits.Dp(context, 1), WinoColors.Outline(context));
-                color.Background = new InsetDrawable(circle, WinoUnits.Dp(context, 8));
-                color.Icon = fill is null ? WinoIconGlyph.PaintBrush : WinoIconGlyph.None;
-                color.GlyphSize = 16;
-            });
         });
         if (name is not null)
             form.Binder.BindAny(viewModel, vm => vm.HasAccountNameError ? vm.AccountNameError : null, error => name.Error = error);
+    }
+
+    /// <summary>The round colour button beside the account name: the chosen colour, or an empty ring while none is chosen.</summary>
+    private WinoIconView AccountColorButton(Context context, ViewBinder binder, AccountSetupPageViewModel viewModel)
+    {
+        var color = new WinoIconView(context)
+        {
+            ContentDescription = Translator.AccountDetailsPage_ColorPicker_Title,
+            Clickable = true,
+            Focusable = true
+        };
+        TooltipCompatSet(color, Translator.AccountDetailsPage_ColorPicker_Title);
+        binder.Click(color, () => ShowColorPicker(viewModel));
+        binder.BindAny(viewModel, vm => vm.SelectedColor?.Hex, hex =>
+        {
+            var fill = WinoColors.FromHexString(hex);
+            var circle = new GradientDrawable();
+            circle.SetShape(ShapeType.Oval);
+            if (fill is { } chosen)
+            {
+                circle.SetColor(chosen);
+                circle.SetStroke(WinoUnits.Dp(context, 1), WinoColors.Outline(context));
+                color.Background = new InsetDrawable(circle, WinoUnits.Dp(context, 8));
+            }
+            else
+            {
+                // An empty ring, not a glyph: at this size the paint brush reads as a pencil.
+                circle.SetColor(global::Android.Graphics.Color.Transparent);
+                circle.SetStroke(Math.Max(1, WinoUnits.Dp(context, 1.5)), WinoColors.SecondaryText(context));
+                color.Background = new InsetDrawable(circle, WinoUnits.Dp(context, 15));
+            }
+            color.Icon = WinoIconGlyph.None;
+        });
+        return color;
     }
 
     #endregion
@@ -458,8 +474,6 @@ public sealed partial class AccountSetupPageFragment
         var pop3 = form.InfoBar(WinoInfoBarSeverity.Informational, Translator.POP3Setup_LimitationsTitle);
         pop3.Message = Translator.POP3Setup_LimitationsMessage;
         form.Binder.BindAny(viewModel, vm => vm.IsPop3NoticeVisible, open => { pop3.IsOpen = open; OnboardingViews.Show(pop3, open); });
-
-        AccountNameRow(form, viewModel);
 
         // A browser sign-in returns no display name for IMAP, so the sender name is asked here.
         form.GroupWhen(vm => vm.IsReviewSendAsVisible, () =>

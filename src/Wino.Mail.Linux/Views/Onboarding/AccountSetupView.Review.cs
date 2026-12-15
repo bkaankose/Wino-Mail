@@ -76,11 +76,6 @@ internal sealed partial class AccountSetupView
         Bindings.Own(pop3);
         _form.When(pop3.Root, s => s.IsPop3NoticeVisible);
 
-        var (nameGroup, name) = BuildNameRow();
-        Field("review-name", name);
-        var nameError = _form.Text(OnboardingUi.Error(), s => s.AccountNameError);
-        _form.When(nameError, s => s.HasAccountNameError);
-
         var sendAs = _form.Entry(Translator.AccountSetup_SendAsHeader, nameof(vm.SenderName), s => s.SenderName, (s, v) => s.SenderName = v);
         Field("review-sender", sendAs);
         var sendAsGroup = OnboardingUi.Group(null, Translator.AccountSetup_SendAsDescription);
@@ -110,7 +105,7 @@ internal sealed partial class AccountSetupView
         var statusText = _form.Text(OnboardingUi.Body(), s => s.ReviewStatusText);
         var status = _form.When(OnboardingUi.Centered(spinner, statusText), s => s.IsReviewStatusVisible);
 
-        return OnboardingUi.Column(12, signedIn.Root, pop3.Root, OnboardingUi.Column(4, nameGroup, nameError), sendAsGroup, _appRows,
+        return OnboardingUi.Column(12, signedIn.Root, pop3.Root, sendAsGroup, _appRows,
             useMailSignIn, davGroup, BuildServerDetails(), featuresError, caption, status, BuildFailureBar(offersAnotherOption: false));
     }
 

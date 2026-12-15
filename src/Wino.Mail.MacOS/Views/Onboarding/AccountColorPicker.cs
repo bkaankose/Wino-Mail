@@ -148,6 +148,13 @@ internal sealed class AccountColorButton : NSButton
         set => _picker.Colors = value;
     }
 
+    /// <summary>Shows an empty ring instead of the paint brush while no colour is chosen (account setup).</summary>
+    public bool ShowsRingWhenEmpty
+    {
+        get;
+        set { field = value; UpdateImage(); }
+    }
+
     public string? SelectedHex
     {
         get => _hex;
@@ -169,6 +176,19 @@ internal sealed class AccountColorButton : NSButton
     private void UpdateImage()
     {
         var color = WinoStyle.FromHexString(_hex);
+        if (color is null && ShowsRingWhenEmpty)
+        {
+            Image = NSImage.ImageWithSize(new CGSize(18, 18), false, rect =>
+            {
+                NSColor.SecondaryLabel.SetStroke();
+                var ring = NSBezierPath.FromOvalInRect(rect.Inset(0.75f, 0.75f));
+                ring.LineWidth = 1.5f;
+                ring.Stroke();
+                return true;
+            });
+            Image.AccessibilityDescription = Translator.AccountDetailsPage_ColorPicker_Title;
+            return;
+        }
         Image = color is null
             ? WinoIcons.Image(WinoIconGlyph.PaintBrush, 16, WinoStyle.PrimaryText, Translator.AccountDetailsPage_ColorPicker_Title)
             : NSImage.ImageWithSize(new CGSize(16, 16), false, rect =>

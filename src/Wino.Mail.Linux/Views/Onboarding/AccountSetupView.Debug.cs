@@ -36,6 +36,7 @@ internal sealed partial class AccountSetupView
         text.AppendLine($"serverDetails={vm.IsServerDetailsVisible} incoming='{vm.ServerDetailsIncoming}' outgoing='{vm.ServerDetailsOutgoing}' caldav='{vm.ServerDetailsCalDav}' carddav='{vm.ServerDetailsCardDav}'");
         text.AppendLine($"password={vm.IsPasswordPanelVisible} browser={vm.IsBrowserPanelVisible}/{vm.IsBrowserSignInButtonVisible} exchange={vm.IsExchangePasswordVisible} status={(vm.IsConnectionStatusVisible ? vm.ConnectionStatusText : "hidden")}");
         text.AppendLine($"failure={(vm.IsFailureOpen ? $"{vm.FailureSeverity}:{vm.FailureTitle}:{vm.FailureMessage}" : "none")} retry={vm.IsRetryVisible} another={vm.IsUseAnotherOptionVisible}");
+        text.AppendLine($"nameTitle={vm.IsAccountNameTitle} visible={_nameTitleRow.IsDrawable()} empty={string.IsNullOrWhiteSpace(vm.AccountName)} errorClass={_nameTitle.HasCssClass("error")} shaking={_shake is not null} focused={(_nameTitle.GetRoot() as Gtk.Window)?.GetFocus()?.IsAncestor(_nameTitle) == true}");
         text.AppendLine($"errors identity='{vm.IdentityError}' name='{vm.AccountNameError}' features='{vm.FeaturesError}' reviewCaption='{vm.ReviewCaption}'");
         text.AppendLine($"progress added={vm.IsAddedVisible} failed={vm.IsSetupFailedVisible} steps={string.Join(" | ", vm.Steps.Select(step => $"{step.Kind}:{step.Status}"))}");
         text.AppendLine($"providers={string.Join(",", vm.ProviderChoices.Select(choice => choice.Kind))} current={vm.CurrentProviderChoice?.Kind.ToString() ?? "none"}");

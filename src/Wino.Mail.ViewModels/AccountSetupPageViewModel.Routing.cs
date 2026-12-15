@@ -328,8 +328,7 @@ public partial class AccountSetupPageViewModel
     private bool CanSignInWithProvider() => IsFooterSignInRoute &&
                                             Phase is AccountSetupPhase.Features or AccountSetupPhase.SignIn &&
                                             OAuthState != AccountSetupOAuthState.Waiting &&
-                                            Capabilities.HasAnyCapability &&
-                                            HasAccountName;
+                                            Capabilities.HasAnyCapability;
 
     /// <summary>
     /// Signs the unsaved account in with Google or Microsoft, then reads the mailbox address the provider returned and

@@ -91,6 +91,12 @@ public partial class AccountSetupPageViewModel : CoreBaseViewModel
     public bool HasIdentityError => !string.IsNullOrWhiteSpace(IdentityError);
     public bool HasAccountNameError => !string.IsNullOrWhiteSpace(AccountNameError);
 
+    /// <summary>
+    /// The review step refused an empty or taken name. Views shake the name field once; it stays red through
+    /// <see cref="HasAccountNameError"/> until the name changes.
+    /// </summary>
+    public event EventHandler? AccountNameAttentionRequested;
+
     private bool HasAccountName => !string.IsNullOrWhiteSpace(AccountName);
 
     public bool IsEmailFieldVisible => !IsLocalOnlyMode;

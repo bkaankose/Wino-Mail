@@ -133,11 +133,15 @@ public partial class AccountSetupPageViewModel
         if (name.Length == 0)
         {
             AccountNameError = Translator.AccountSetup_AccountNameRequired;
+            AccountNameAttentionRequested?.Invoke(this, EventArgs.Empty);
             return false;
         }
 
         if (await IsAccountNameTakenAsync(name))
+        {
+            AccountNameAttentionRequested?.Invoke(this, EventArgs.Empty);
             return false;
+        }
 
         return ValidateFeatureSelection();
     }

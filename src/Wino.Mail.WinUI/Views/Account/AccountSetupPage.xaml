@@ -478,66 +478,6 @@
                         Message="{x:Bind domain:Translator.POP3Setup_LimitationsMessage}"
                         Severity="Informational" />
 
-                    <StackPanel Spacing="4">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox
-                                AutomationProperties.AutomationId="AccountSetupReviewAccountName"
-                                Header="{x:Bind domain:Translator.AccountSetup_AccountNameHeader}"
-                                KeyDown="StepTextBoxKeyDown"
-                                PlaceholderText="{x:Bind domain:Translator.AccountSetup_AccountNamePlaceholder}"
-                                Text="{x:Bind ViewModel.AccountName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button
-                                Grid.Column="1"
-                                Width="40"
-                                Height="32"
-                                Padding="0"
-                                VerticalAlignment="Bottom"
-                                AutomationProperties.AutomationId="AccountSetupReviewAccountColor"
-                                AutomationProperties.HelpText="{x:Bind domain:Translator.AccountDetailsPage_ColorPicker_Description}"
-                                AutomationProperties.Name="{x:Bind domain:Translator.AccountDetailsPage_ColorPicker_Title}"
-                                ToolTipService.ToolTip="{x:Bind domain:Translator.AccountDetailsPage_ColorPicker_Title}">
-                                <Grid>
-                                    <coreControls:WinoFontIcon
-                                        FontFamily="{StaticResource WinoIconFontFamily}"
-                                        FontSize="16"
-                                        Icon="PaintBrush"
-                                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsColorSelected), Mode=OneWay}" />
-                                    <Ellipse
-                                        Width="16"
-                                        Height="16"
-                                        Fill="{x:Bind winuiHelpers:XamlHelpers.GetSolidColorBrushFromHex(ViewModel.SelectedColor.Hex), Mode=OneWay}"
-                                        Visibility="{x:Bind ViewModel.IsColorSelected, Mode=OneWay}" />
-                                </Grid>
-                                <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedRight">
-                                        <StackPanel Spacing="8">
-                                            <GridView
-                                                Width="150"
-                                                AutomationProperties.Name="{x:Bind domain:Translator.AccountDetailsPage_ColorPicker_Title}"
-                                                ItemTemplate="{StaticResource AccountColorTemplate}"
-                                                ItemsSource="{x:Bind ViewModel.AvailableColors, Mode=OneWay}"
-                                                SelectedItem="{x:Bind ViewModel.SelectedColor, Mode=TwoWay}" />
-                                            <HyperlinkButton
-                                                HorizontalAlignment="Center"
-                                                Command="{x:Bind ViewModel.SelectColorCommand}"
-                                                Content="{x:Bind domain:Translator.ProviderSelection_ClearColor}"
-                                                Visibility="{x:Bind ViewModel.IsColorSelected, Mode=OneWay}" />
-                                        </StackPanel>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-                        </Grid>
-                        <TextBlock
-                            AutomationProperties.LiveSetting="Assertive"
-                            Style="{StaticResource AccountSetupErrorStyle}"
-                            Text="{x:Bind ViewModel.AccountNameError, Mode=OneWay}"
-                            Visibility="{x:Bind ViewModel.HasAccountNameError, Mode=OneWay}" />
-                    </StackPanel>
-
                     <!--  A browser-signed-in IMAP account: the sign-in returns no display name, so the sender name is asked here.  -->
                     <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.IsReviewSendAsVisible, Mode=OneWay}">
                         <TextBox
@@ -1260,6 +1200,120 @@
                         HorizontalAlignment="Center"
                         AutomationProperties.AccessibilityView="Raw"
                         Stretch="Uniform" />
+                    <!--
+                        Review: the account name is the headline, so it can't be overlooked. The button below stays
+                        enabled; pressing it with no name shakes this field and keeps it red until the name changes.
+                    -->
+                    <StackPanel
+                        x:Name="AccountNameTitle"
+                        Margin="0,0,0,12"
+                        Spacing="2"
+                        Visibility="{x:Bind ViewModel.IsAccountNameTitle, Mode=OneWay}">
+                        <Grid
+                            x:Name="AccountNameTitleRow"
+                            HorizontalAlignment="Center"
+                            ColumnSpacing="8">
+                            <Grid.RenderTransform>
+                                <TranslateTransform x:Name="AccountNameShake" />
+                            </Grid.RenderTransform>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="36" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="1">
+                                <TextBox
+                                    x:Name="AccountNameTitleBox"
+                                    MinWidth="280"
+                                    MaxWidth="420"
+                                    Padding="4,2,4,4"
+                                    AutomationProperties.AutomationId="AccountSetupReviewAccountName"
+                                    AutomationProperties.HelpText="{x:Bind domain:Translator.AccountSetup_Review_NameDescription}"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.AccountSetup_AccountNameHeader}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    FontSize="28"
+                                    FontWeight="SemiBold"
+                                    GotFocus="AccountNameTitleFocusChanged"
+                                    KeyDown="StepTextBoxKeyDown"
+                                    LostFocus="AccountNameTitleFocusChanged"
+                                    PlaceholderText="{x:Bind domain:Translator.AccountSetup_Review_NamePlaceholder}"
+                                    Text="{x:Bind ViewModel.AccountName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    TextAlignment="Center">
+                                    <TextBox.Resources>
+                                        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                                        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                                        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                                        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                                        <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                                    </TextBox.Resources>
+                                </TextBox>
+                                <Border
+                                    x:Name="AccountNameUnderline"
+                                    Height="2"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Bottom"
+                                    IsHitTestVisible="False" />
+                            </Grid>
+                            <Button
+                                Grid.Column="2"
+                                Width="36"
+                                Height="36"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="AccountSetupReviewAccountColor"
+                                AutomationProperties.HelpText="{x:Bind domain:Translator.AccountDetailsPage_ColorPicker_Description}"
+                                AutomationProperties.Name="{x:Bind domain:Translator.AccountDetailsPage_ColorPicker_Title}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                CornerRadius="18"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.AccountDetailsPage_ColorPicker_Title}">
+                                <Grid>
+                                    <Ellipse
+                                        Width="18"
+                                        Height="18"
+                                        Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                                        StrokeThickness="1.5"
+                                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsColorSelected), Mode=OneWay}" />
+                                    <Ellipse
+                                        Width="18"
+                                        Height="18"
+                                        Fill="{x:Bind winuiHelpers:XamlHelpers.GetSolidColorBrushFromHex(ViewModel.SelectedColor.Hex), Mode=OneWay}"
+                                        Visibility="{x:Bind ViewModel.IsColorSelected, Mode=OneWay}" />
+                                </Grid>
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <StackPanel Spacing="8">
+                                            <GridView
+                                                Width="150"
+                                                AutomationProperties.Name="{x:Bind domain:Translator.AccountDetailsPage_ColorPicker_Title}"
+                                                ItemTemplate="{StaticResource AccountColorTemplate}"
+                                                ItemsSource="{x:Bind ViewModel.AvailableColors, Mode=OneWay}"
+                                                SelectedItem="{x:Bind ViewModel.SelectedColor, Mode=TwoWay}" />
+                                            <HyperlinkButton
+                                                HorizontalAlignment="Center"
+                                                Command="{x:Bind ViewModel.SelectColorCommand}"
+                                                Content="{x:Bind domain:Translator.ProviderSelection_ClearColor}"
+                                                Visibility="{x:Bind ViewModel.IsColorSelected, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Style="{StaticResource AccountSetupCaptionStyle}"
+                            Text="{x:Bind domain:Translator.AccountSetup_Review_NameDescription}"
+                            TextAlignment="Center"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.HasAccountNameError), Mode=OneWay}" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            AutomationProperties.LiveSetting="Assertive"
+                            Style="{StaticResource AccountSetupErrorStyle}"
+                            Text="{x:Bind ViewModel.AccountNameError, Mode=OneWay}"
+                            TextAlignment="Center"
+                            Visibility="{x:Bind ViewModel.HasAccountNameError, Mode=OneWay}" />
+                    </StackPanel>
                     <TextBlock
                         x:Name="StepTitleText"
                         HorizontalAlignment="Center"

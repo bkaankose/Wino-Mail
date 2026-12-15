@@ -46,6 +46,7 @@ public sealed partial class AccountSetupPageViewController(AccountSetupPageViewM
     private NSView _logo = null!;
     private NSTextField _title = null!;
     private NSTextField _subtitle = null!;
+    private AccountSetupNameHeadline _nameHeadline = null!;
     private NSButton _primary = null!;
 
     public override bool HasPendingWork => base.HasPendingWork || ViewModel.Phase == AccountSetupPhase.Adding;
@@ -198,9 +199,51 @@ public sealed partial class AccountSetupPageViewController(AccountSetupPageViewM
         // Standard line breaking keeps the last word from sitting alone on its own line.
         _title.LineBreakStrategy = NSLineBreakStrategy.Standard;
         _subtitle.LineBreakStrategy = NSLineBreakStrategy.Standard;
-        var header = AccountSetupUi.Column(6, _logo, _title, _subtitle);
+        var titleFont = _title.Font;
+        // On the review step the account name is the headline, and the step's question becomes the heading of the app rows.
+        _appliers.Add(() =>
+        {
+            var font = ViewModel.IsAccountNameTitle ? WinoStyle.Heading : titleFont;
+            if (!ReferenceEquals(_title.Font, font)) _title.Font = font;
+        });
+
+        _nameHeadline = BuildNameHeadline();
+        var header = AccountSetupUi.Column(6, _logo, _nameHeadline, _title, _subtitle);
         header.SetCustomSpacing(8, _logo);
+        header.SetCustomSpacing(18, _nameHeadline);
         return header;
+    }
+
+    private AccountSetupNameHeadline BuildNameHeadline()
+    {
+        var colors = BuildColorButton();
+        colors.Bordered = false;
+        var headline = new AccountSetupNameHeadline(colors);
+        var field = headline.Field;
+        var binding = Bindings.Own(new PropertyBinding<AccountSetupPageViewModel, string>(ViewModel, nameof(ViewModel.AccountName), vm => vm.AccountName ?? string.Empty,
+            value => { if (field.StringValue != value) field.StringValue = value; }, Dispatcher, ReportError, (vm, value) => vm.AccountName = value));
+        EventHandler changed = (_, _) => binding.UpdateSource(field.StringValue);
+        field.Changed += changed;
+        Bindings.Own(new ActionDisposable(() => field.Changed -= changed));
+
+        Text(headline.Error, vm => vm.AccountNameError);
+        When(headline, vm => vm.IsAccountNameTitle);
+        _appliers.Add(() => headline.HasError = ViewModel.HasAccountNameError);
+
+        EventHandler attention = (_, _) => NSApplication.SharedApplication.BeginInvokeOnMainThread(ShowAccountNameAttention);
+        ViewModel.AccountNameAttentionRequested += attention;
+        Bindings.Own(new ActionDisposable(() => ViewModel.AccountNameAttentionRequested -= attention));
+        return headline;
+    }
+
+    /// <summary>The review refused the name: the field turns red, takes focus and shakes once.</summary>
+    private void ShowAccountNameAttention()
+    {
+        if (Bindings.IsDisposed) return;
+        Refresh();
+        if (!IsShown(_nameHeadline)) return;
+        View.Window?.MakeFirstResponder(_nameHeadline.Field);
+        _nameHeadline.Shake();
     }
 
     private NSView BuildFooter()
@@ -334,6 +377,7 @@ public sealed partial class AccountSetupPageViewController(AccountSetupPageViewM
         _columnWidth = step == AccountSetupStep.Review ? ReviewWidth : StepWidth;
         _columnWidthConstraint.Constant = (nfloat)_columnWidth;
         foreach (var (label, inset) in _wrapping) label.PreferredMaxLayoutWidth = (nfloat)(_columnWidth - inset);
+        _nameHeadline.SetWrapWidth(_columnWidth);
         foreach (var row in _appRowViews) row.SetWrapWidth(_columnWidth);
         foreach (var card in _choiceCards) card.SetWrapWidth(_columnWidth);
         if (_scroll.DocumentView is { } document) document.ScrollPoint(CGPoint.Empty);
@@ -354,6 +398,7 @@ public sealed partial class AccountSetupPageViewController(AccountSetupPageViewM
     private NSView? FocusTarget() => ViewModel.Step switch
     {
         AccountSetupStep.Address => ViewModel.IsLocalOnlyMode ? _localName : _email,
+        AccountSetupStep.Review when string.IsNullOrWhiteSpace(ViewModel.AccountName) => _nameHeadline.Field,
         AccountSetupStep.ServerKind or AccountSetupStep.SignInMethod => _choiceCards.FirstOrDefault(card => card.IsSelected) ?? _choiceCards.FirstOrDefault(),
         AccountSetupStep.SignIn => new NSView?[] { _browserSignIn, _password, _exchangePassword }.FirstOrDefault(view => view is not null && IsShown(view)),
         _ => null

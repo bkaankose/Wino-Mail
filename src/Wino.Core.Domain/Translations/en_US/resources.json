@@ -3706,6 +3706,8 @@
   "AccountSetup_SignIn_Title": "Sign in to {0}",
   "AccountSetup_Review_Title": "Choose what this account is used for",
   "AccountSetup_Review_Subtitle": "Everything Wino found is on. Change only what you want different.",
+  "AccountSetup_Review_NamePlaceholder": "Name this account",
+  "AccountSetup_Review_NameDescription": "Only you see this name. It tells your accounts apart in Wino.",
   "AccountSetup_Title_Address": "Add your account",
   "AccountSetup_Title_Local": "Add a local account",
   "AccountSetup_Subtitle_Local": "Calendar, contacts and To Do stay on this device. No mail and no server.",

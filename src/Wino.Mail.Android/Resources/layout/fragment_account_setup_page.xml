@@ -126,6 +126,15 @@
                   android:scaleType="fitCenter"
                   android:src="@drawable/wino_logo" />
 
+              <!-- The review step's headline: the account name, with the colour button beside it and one caption line. -->
+              <LinearLayout
+                  android:id="@+id/setup_page_name_title"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginBottom="12dp"
+                  android:orientation="vertical"
+                  android:visibility="gone" />
+
               <TextView
                   android:id="@+id/setup_page_title"
                   android:layout_width="match_parent"

@@ -28,7 +28,6 @@ public sealed partial class AccountSetupPageViewController
     private readonly UIStackView _resultRows = AccountSetupUi.Column(0);
     private UITextField _email = null!;
     private UITextField _localName = null!;
-    private UITextField _reviewName = null!;
     private UITextField? _password;
     private UITextField? _exchangePassword;
     private List<AccountSetupProviderShelfItem>? _shownShelf;
@@ -126,10 +125,18 @@ public sealed partial class AccountSetupPageViewController
             Translator.AccountSetup_AccountNamePlaceholder, Translator.AccountSetup_AccountNameHeader);
         name.AutocapitalizationType = UITextAutocapitalizationType.Words;
 
-        var configuration = UIButtonConfiguration.GrayButtonConfiguration;
+        var colors = BuildColorButton(UIButtonConfiguration.GrayButtonConfiguration);
+        WinoLayout.Size(colors, 48, 44);
+        var row = WinoLayout.HStack(8, name, colors);
+        row.Alignment = UIStackViewAlignment.Center;
+        return (row, name);
+    }
+
+    /// <summary>The account colour button: the chosen colour as a dot, or an empty ring while none is chosen; it opens the colour picker.</summary>
+    private UIButton BuildColorButton(UIButtonConfiguration configuration)
+    {
         configuration.ContentInsets = new NSDirectionalEdgeInsets(0, 0, 0, 0);
         var colors = new UIButton { Configuration = configuration, TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Size(colors, 48, 44);
         colors.AccessibilityLabel = Translator.AccountDetailsPage_ColorPicker_Title;
         colors.AccessibilityHint = Translator.AccountDetailsPage_ColorPicker_Description;
         EventHandler pick = (_, _) => ShowColorPicker(colors);
@@ -143,13 +150,23 @@ public sealed partial class AccountSetupPageViewController
             shownHex = hex;
             current.Image = WinoStyle.FromHexString(hex) is { } color
                 ? Swatch(color, 18)
-                : WinoIcons.Image(WinoIconGlyph.PaintBrush, 18, null, Translator.AccountDetailsPage_ColorPicker_Title);
+                : EmptyRing(18);
+            current.BaseForegroundColor = UIColor.SecondaryLabel;
             colors.Configuration = current;
         });
+        return colors;
+    }
 
-        var row = WinoLayout.HStack(8, name, colors);
-        row.Alignment = UIStackViewAlignment.Center;
-        return (row, name);
+    private static UIImage EmptyRing(double size)
+    {
+        var renderer = new UIGraphicsImageRenderer(new CGSize(size, size));
+        return renderer.CreateImage(_ =>
+        {
+            UIColor.Black.SetStroke();
+            var ring = UIBezierPath.FromOval(new CGRect(0.75, 0.75, size - 1.5, size - 1.5));
+            ring.LineWidth = 1.5f;
+            ring.Stroke();
+        }).ImageWithRenderingMode(UIImageRenderingMode.AlwaysTemplate);
     }
 
     private static UIImage Swatch(UIColor color, double size)
@@ -517,14 +534,6 @@ public sealed partial class AccountSetupPageViewController
         var pop3 = new WinoInfoBar(WinoInfoBarSeverity.Informational, Translator.POP3Setup_LimitationsTitle, Translator.POP3Setup_LimitationsMessage);
         When(pop3, s => s.IsPop3NoticeVisible);
 
-        var (nameRow, nameField) = BuildNameRow();
-        _reviewName = nameField;
-        SubmitOnReturn(nameField);
-        var nameError = AccountSetupUi.Error();
-        Text(nameError, s => s.AccountNameError);
-        When(nameError, s => s.HasAccountNameError);
-        var nameGroup = AccountSetupUi.Column(6, AccountSetupUi.Header(Translator.AccountSetup_AccountNameHeader), nameRow, nameError);
-
         var reviewSendAs = Field(nameof(vm.SenderName), s => s.SenderName, (s, v) => s.SenderName = v, Translator.AccountSetup_SendAsHeader, out var reviewSendAsField,
             description: Translator.AccountSetup_SendAsDescription);
         reviewSendAsField.AutocapitalizationType = UITextAutocapitalizationType.Words;
@@ -562,7 +571,7 @@ public sealed partial class AccountSetupPageViewController
         var statusRow = Centered(status);
         When(statusRow, s => s.IsReviewStatusVisible);
 
-        return AccountSetupUi.Column(14, signedIn, pop3, nameGroup, reviewSendAs, _appRows, useMailSignInSwitch, davGroup, BuildServerDetails(),
+        return AccountSetupUi.Column(14, signedIn, pop3, reviewSendAs, _appRows, useMailSignInSwitch, davGroup, BuildServerDetails(),
             featuresError, caption, statusRow, BuildFailureBar(offersAnotherOption: false));
     }
 

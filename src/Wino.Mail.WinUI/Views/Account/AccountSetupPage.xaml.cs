@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
@@ -6,8 +6,10 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.System;
+using Windows.UI.ViewManagement;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.ViewModels.Data;
@@ -28,6 +30,7 @@ public sealed partial class AccountSetupPage : AccountSetupPageAbstract
     private const double ReviewWidth = 560;
 
     private readonly List<FrameworkElement> _focusCandidates = [];
+    private readonly UISettings _uiSettings = new();
 
     private bool _isFocusQueued;
     private AccountSetupStep? _shownStep;
@@ -75,6 +78,9 @@ public sealed partial class AccountSetupPage : AccountSetupPageAbstract
     {
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
         ViewModel.PropertyChanged += ViewModelPropertyChanged;
+        ViewModel.AccountNameAttentionRequested -= AccountNameAttentionRequested;
+        ViewModel.AccountNameAttentionRequested += AccountNameAttentionRequested;
+        RenderAccountNameUnderline();
 
         // Both hosts centre the column horizontally. The welcome window also centres it vertically; Settings starts it
         // at the top, where a growing or shrinking step would otherwise move the whole column.
@@ -87,6 +93,7 @@ public sealed partial class AccountSetupPage : AccountSetupPageAbstract
     private void SetupPageUnloaded(object sender, RoutedEventArgs e)
     {
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
+        ViewModel.AccountNameAttentionRequested -= AccountNameAttentionRequested;
 
         _shownStep = null;
         StepHost.Content = null;
@@ -117,6 +124,9 @@ public sealed partial class AccountSetupPage : AccountSetupPageAbstract
                 break;
             case nameof(ViewModel.SelectedColor):
                 RenderStripMarkForeground();
+                break;
+            case nameof(ViewModel.HasAccountNameError):
+                RenderAccountNameUnderline();
                 break;
         }
     }
@@ -165,6 +175,10 @@ public sealed partial class AccountSetupPage : AccountSetupPageAbstract
     private void FocusFirstCandidate()
     {
         _isFocusQueued = false;
+
+        if (ViewModel.IsAccountNameTitle && string.IsNullOrWhiteSpace(ViewModel.AccountName) &&
+            AccountNameTitleBox.Focus(FocusState.Programmatic))
+            return;
 
         foreach (var candidate in _focusCandidates)
         {
@@ -280,8 +294,14 @@ public sealed partial class AccountSetupPage : AccountSetupPageAbstract
     #region Title
 
     /// <summary>The address step shows the Wino Mail lockup, centred in the column in both hosts; no other step has a logo.</summary>
+    [DynamicWindowsRuntimeCast(typeof(Style))]
     private void ShowHeader(AccountSetupStep step)
     {
+        // On the review step the name is the headline, and the step's question becomes the heading of the app rows.
+        var isNameTitle = step == AccountSetupStep.Review;
+        StepTitleText.Style = (Style)Application.Current.Resources[isNameTitle ? "SubtitleTextBlockStyle" : "TitleTextBlockStyle"];
+        StepTitleText.Margin = isNameTitle ? new Thickness(0, 8, 0, 0) : new Thickness(0);
+
         if (step == AccountSetupStep.Address)
         {
             StepLogo.Source = new SvgImageSource(new Uri("ms-appx:///Assets/AppEntries/Mail.svg"));
@@ -297,6 +317,90 @@ public sealed partial class AccountSetupPage : AccountSetupPageAbstract
     private void ApplyStepWidth(AccountSetupStep step)
     {
         SetupPanel.MaxWidth = step == AccountSetupStep.Review ? ReviewWidth : StepWidth;
+    }
+
+    #endregion
+
+    #region Account name headline
+
+    private void AccountNameTitleFocusChanged(object sender, RoutedEventArgs e) => RenderAccountNameUnderline();
+
+    /// <summary>Dashed while idle, solid accent while typing, solid red while the name is refused.</summary>
+    [DynamicWindowsRuntimeCast(typeof(Brush))]
+    [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]
+    private void RenderAccountNameUnderline()
+    {
+        var resources = Application.Current.Resources;
+        var isFocused = AccountNameTitleBox.FocusState != FocusState.Unfocused;
+
+        if (ViewModel.HasAccountNameError)
+        {
+            AccountNameUnderline.Background = (Brush)resources["SystemFillColorCriticalBrush"];
+            AccountNameTitleBox.PlaceholderForeground = (Brush)resources["SystemFillColorCriticalBrush"];
+        }
+        else
+        {
+            AccountNameUnderline.Background = isFocused
+                ? (Brush)resources["AccentFillColorDefaultBrush"]
+                : CreateDashedBrush(((SolidColorBrush)resources["TextFillColorTertiaryBrush"]).Color);
+            AccountNameTitleBox.ClearValue(TextBox.PlaceholderForegroundProperty);
+        }
+    }
+
+    /// <summary>A repeating two-stop gradient draws the idle dashes; a sized dashed shape would feed its width back into the field's layout.</summary>
+    private static LinearGradientBrush CreateDashedBrush(Windows.UI.Color color)
+    {
+        var brush = new LinearGradientBrush
+        {
+            MappingMode = BrushMappingMode.Absolute,
+            StartPoint = new Windows.Foundation.Point(0, 0),
+            EndPoint = new Windows.Foundation.Point(6, 0),
+            SpreadMethod = GradientSpreadMethod.Repeat
+        };
+
+        brush.GradientStops.Add(new GradientStop { Color = color, Offset = 0 });
+        brush.GradientStops.Add(new GradientStop { Color = color, Offset = 0.5 });
+        brush.GradientStops.Add(new GradientStop { Color = Microsoft.UI.Colors.Transparent, Offset = 0.5 });
+        brush.GradientStops.Add(new GradientStop { Color = Microsoft.UI.Colors.Transparent, Offset = 1 });
+        return brush;
+    }
+
+    private void AccountNameAttentionRequested(object? sender, EventArgs e)
+    {
+        if (!DispatcherQueue.HasThreadAccess)
+        {
+            DispatcherQueue.TryEnqueue(ShowAccountNameAttention);
+            return;
+        }
+
+        ShowAccountNameAttention();
+    }
+
+    private void ShowAccountNameAttention()
+    {
+        RenderAccountNameUnderline();
+        AccountNameTitleBox.Focus(FocusState.Programmatic);
+
+        if (!_uiSettings.AnimationsEnabled)
+            return;
+
+        var shake = new DoubleAnimationUsingKeyFrames();
+        double[] offsets = [-12, 12, -9, 9, -5, 5, 0];
+        for (var i = 0; i < offsets.Length; i++)
+        {
+            shake.KeyFrames.Add(new EasingDoubleKeyFrame
+            {
+                KeyTime = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(60 * (i + 1))),
+                Value = offsets[i]
+            });
+        }
+
+        Storyboard.SetTarget(shake, AccountNameShake);
+        Storyboard.SetTargetProperty(shake, nameof(TranslateTransform.X));
+
+        var storyboard = new Storyboard();
+        storyboard.Children.Add(shake);
+        storyboard.Begin();
     }
 
     #endregion

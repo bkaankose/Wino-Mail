@@ -162,8 +162,16 @@ public sealed partial class AccountSetupPageViewController
         var vm = ViewModel;
         var name = _form.Text(nameof(vm.AccountName), s => s.AccountName, (s, v) => s.AccountName = v,
             Translator.AccountSetup_AccountNamePlaceholder, Translator.AccountSetup_AccountNameHeader);
-        var colors = new AccountColorButton();
+        var colors = BuildColorButton();
         WinoLayout.Size(colors, 40);
+        var row = WinoLayout.HStack(8, name, colors);
+        return (row, name);
+    }
+
+    /// <summary>The account colour button, kept in step with the selected colour.</summary>
+    private AccountColorButton BuildColorButton()
+    {
+        var colors = new AccountColorButton { ShowsRingWhenEmpty = true };
         colors.ColorSelected += (_, hex) =>
         {
             var color = ViewModel.AvailableColors.FirstOrDefault(item => string.Equals(item.Hex, hex, StringComparison.OrdinalIgnoreCase));
@@ -176,8 +184,7 @@ public sealed partial class AccountSetupPageViewController
             var hex = ViewModel.SelectedColor?.Hex;
             if (!string.Equals(colors.SelectedHex, hex, StringComparison.OrdinalIgnoreCase)) colors.SelectedHex = hex;
         });
-        var row = WinoLayout.HStack(8, name, colors);
-        return (row, name);
+        return colors;
     }
 
     #endregion
@@ -488,12 +495,6 @@ public sealed partial class AccountSetupPageViewController
         var pop3 = new WinoInfoBar(WinoInfoBarSeverity.Informational, Translator.POP3Setup_LimitationsTitle, Translator.POP3Setup_LimitationsMessage);
         When(pop3, s => s.IsPop3NoticeVisible);
 
-        var (nameRow, _) = BuildNameRow();
-        var nameError = Wrap(AccountSetupUi.Error(), 0);
-        Text(nameError, s => s.AccountNameError);
-        When(nameError, s => s.HasAccountNameError);
-        var nameGroup = AccountSetupUi.Column(4, AccountSetupUi.Header(Translator.AccountSetup_AccountNameHeader), nameRow, nameError);
-
         var reviewSendAs = Field(nameof(vm.SenderName), s => s.SenderName, (s, v) => s.SenderName = v, Translator.AccountSetup_SendAsHeader, out _,
             description: Translator.AccountSetup_SendAsDescription);
         When(reviewSendAs, s => s.IsReviewSendAsVisible);
@@ -525,7 +526,7 @@ public sealed partial class AccountSetupPageViewController
         var statusRow = Centered(status);
         When(statusRow, s => s.IsReviewStatusVisible);
 
-        return AccountSetupUi.Column(12, signedIn, pop3, nameGroup, reviewSendAs, _appRows, useMailSignIn, davGroup, BuildServerDetails(),
+        return AccountSetupUi.Column(12, signedIn, pop3, reviewSendAs, _appRows, useMailSignIn, davGroup, BuildServerDetails(),
             featuresError, caption, statusRow, BuildFailureBar(offersAnotherOption: false));
     }
 

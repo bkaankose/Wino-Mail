@@ -77,6 +77,9 @@ public partial class AccountSetupPageViewModel
 
     public bool HasStepTitle => !string.IsNullOrEmpty(StepTitle);
 
+    /// <summary>On the review step the account name is the page's headline; the step title becomes the heading of the app rows.</summary>
+    public bool IsAccountNameTitle => Step == AccountSetupStep.Review;
+
     public bool HasStepSubtitle => !string.IsNullOrEmpty(StepSubtitle);
 
     public int SelectedChoiceIndex => SelectedChoice == null ? -1 : StepChoices.IndexOf(SelectedChoice);
@@ -138,7 +141,8 @@ public partial class AccountSetupPageViewModel
     {
         AccountSetupStep.Address => CanContinue(),
         AccountSetupStep.ServerKind => SelectedChoice != null,
-        AccountSetupStep.Review => Phase == AccountSetupPhase.Features && !IsReviewBusy && Capabilities.HasAnyCapability && HasAccountName,
+        // An empty name does not disable the button: pressing it marks the name field, which people otherwise overlook.
+        AccountSetupStep.Review => Phase == AccountSetupPhase.Features && !IsReviewBusy && Capabilities.HasAnyCapability,
         AccountSetupStep.SignIn when IsImapRoute => CanCheckPassword(),
         AccountSetupStep.SignIn when IsSignInValidated => CanAddAccount(),
         AccountSetupStep.SignIn when IsExchangePasswordVisible => CanCheckExchangePassword(),
@@ -405,6 +409,7 @@ public partial class AccountSetupPageViewModel
         OnPropertyChanged(nameof(Step));
         OnPropertyChanged(nameof(StepTitle));
         OnPropertyChanged(nameof(HasStepTitle));
+        OnPropertyChanged(nameof(IsAccountNameTitle));
         OnPropertyChanged(nameof(StepSubtitle));
         OnPropertyChanged(nameof(HasStepSubtitle));
         OnPropertyChanged(nameof(IsBackVisible));

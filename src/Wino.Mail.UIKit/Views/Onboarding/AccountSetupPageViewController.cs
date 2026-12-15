@@ -46,6 +46,7 @@ public sealed partial class AccountSetupPageViewController(AccountSetupPageViewM
     private UIView _logo = null!;
     private UILabel _title = null!;
     private UILabel _subtitle = null!;
+    private AccountSetupNameHeadline _nameHeadline = null!;
     private UIButton _primary = null!;
 
     public override bool HasPendingWork => base.HasPendingWork || ViewModel.Phase == AccountSetupPhase.Adding;
@@ -183,10 +184,56 @@ public sealed partial class AccountSetupPageViewController(AccountSetupPageViewM
         When(_subtitle, vm => vm.HasStepSubtitle);
         _title.TextAlignment = UITextAlignment.Center;
         _subtitle.TextAlignment = UITextAlignment.Center;
+        _title.AdjustsFontForContentSizeCategory = true;
+        // On the review step the account name is the headline, and the step's question becomes the heading of the app rows.
+        bool? shownNameTitle = null;
+        _appliers.Add(() =>
+        {
+            var isNameTitle = ViewModel.IsAccountNameTitle;
+            if (shownNameTitle == isNameTitle) return;
+            shownNameTitle = isNameTitle;
+            _title.Font = isNameTitle ? WinoStyle.BodyStrong : WinoStyle.Heading;
+        });
 
-        var header = AccountSetupUi.Column(6, _logo, _title, _subtitle);
+        _nameHeadline = BuildNameHeadline();
+        var header = AccountSetupUi.Column(6, _logo, _nameHeadline, _title, _subtitle);
         header.SetCustomSpacing(8, _logo);
+        header.SetCustomSpacing(18, _nameHeadline);
         return header;
+    }
+
+    private AccountSetupNameHeadline BuildNameHeadline()
+    {
+        var vm = ViewModel;
+        var field = _form.Text(nameof(vm.AccountName), s => s.AccountName, (s, v) => s.AccountName = v);
+        SubmitOnReturn(field);
+        var colors = BuildColorButton(UIButtonConfiguration.PlainButtonConfiguration);
+        if (colors.Configuration is { } configuration)
+        {
+            configuration.CornerStyle = UIButtonConfigurationCornerStyle.Capsule;
+            colors.Configuration = configuration;
+        }
+        var headline = new AccountSetupNameHeadline(field, WinoStyle.Heading, colors);
+
+        Text(headline.Error, s => s.AccountNameError);
+        When(headline, s => s.IsAccountNameTitle);
+        _appliers.Add(() => headline.HasError = ViewModel.HasAccountNameError);
+
+        EventHandler attention = (_, _) => BeginInvokeOnMainThread(ShowAccountNameAttention);
+        vm.AccountNameAttentionRequested += attention;
+        Bindings.Own(new ActionDisposable(() => vm.AccountNameAttentionRequested -= attention));
+        return headline;
+    }
+
+    /// <summary>The review refused the name: the field turns red, takes focus and shakes once.</summary>
+    private void ShowAccountNameAttention()
+    {
+        if (Bindings.IsDisposed) return;
+        Refresh();
+        if (!IsShown(_nameHeadline)) return;
+        _scroll.ScrollRectToVisible(_scroll.ConvertRectFromView(_nameHeadline.Bounds, _nameHeadline), true);
+        _nameHeadline.Field.BecomeFirstResponder();
+        _nameHeadline.Shake();
     }
 
     /// <summary>The wizard centres the column vertically; Settings starts it at the top, so a changing step does not move it.</summary>
@@ -401,7 +448,10 @@ public sealed partial class AccountSetupPageViewController(AccountSetupPageViewM
         QueueFocus();
     }
 
-    /// <summary>After a step appears, the keyboard goes to its first field: the address, the password, or the name of a local account, which opens on the review.</summary>
+    /// <summary>
+    /// After a step appears, the keyboard goes to its first field: the address, the password, or the name of a local account,
+    /// which opens on the review. The review of other accounts does not raise the keyboard for its empty name.
+    /// </summary>
     private void QueueFocus()
     {
         BeginInvokeOnMainThread(() =>
@@ -415,7 +465,7 @@ public sealed partial class AccountSetupPageViewController(AccountSetupPageViewM
     private UITextField? FocusTarget() => ViewModel.Step switch
     {
         AccountSetupStep.Address => ViewModel.IsLocalOnlyMode ? _localName : _email,
-        AccountSetupStep.Review when ViewModel.IsLocalOnlyMode => _reviewName,
+        AccountSetupStep.Review when ViewModel.IsLocalOnlyMode => _nameHeadline.Field,
         AccountSetupStep.SignIn => new UITextField?[] { _password, _exchangePassword }.FirstOrDefault(field => field is not null && IsShown(field)),
         _ => null
     };

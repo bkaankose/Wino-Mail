@@ -47,6 +47,7 @@ public sealed partial class AccountSetupPageFragment : WinoFragment<AccountSetup
             vm => vm.IsBackVisible || vm.Step == AccountSetupStep.Progress, () => GoBack(viewModel));
 
         BindHeader(view, binder, viewModel);
+        BindAccountNameTitle(view, context, binder, viewModel);
         BindKnownRow(view, context, binder, viewModel);
         BindFooterLinks(view, context, binder, viewModel);
         BindActions(view, context, binder, viewModel);

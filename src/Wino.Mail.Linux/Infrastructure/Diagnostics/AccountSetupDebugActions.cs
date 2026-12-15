@@ -13,8 +13,8 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// context; <c>debug-setup-state 'path'</c> writes the step, the visible parts and the counts (no password);
 /// <c>debug-setup-type "['email'|'name'|field, text]"</c> types into an entry widget (values are not logged; see <see cref="LabValue"/>);
 /// <c>debug-setup-choose 'i'</c> picks a sign-in method card; <c>debug-setup-provider 'Kind'</c> runs the provider
-/// picker's choice; <c>debug-setup-picker ''</c> opens the picker; <c>debug-setup-primary ''</c> and
-/// <c>debug-setup-back ''</c> press the footer buttons.
+/// picker's choice; <c>debug-setup-picker ''</c> opens the picker; <c>debug-setup-primary ''</c>,
+/// <c>debug-setup-signin ''</c> (Sign in with Microsoft or Google) and <c>debug-setup-back ''</c> press the footer buttons.
 /// </summary>
 internal static class AccountSetupDebugActions
 {
@@ -48,6 +48,12 @@ internal static class AccountSetupDebugActions
             var vm = Current().DebugViewModel;
             if (vm.PrimaryCommand.CanExecute(null)) Observe(vm.PrimaryCommand.ExecuteAsync(null));
             else Serilog.Log.Information("Debug action: setup primary is disabled.");
+        });
+        Add(application, "debug-setup-signin", "s", _ =>
+        {
+            var vm = Current().DebugViewModel;
+            if (vm.SignInWithProviderCommand.CanExecute(null)) Observe(vm.SignInWithProviderCommand.ExecuteAsync(null));
+            else Serilog.Log.Information("Debug action: setup sign-in is disabled.");
         });
         Add(application, "debug-setup-back", "s", _ =>
         {

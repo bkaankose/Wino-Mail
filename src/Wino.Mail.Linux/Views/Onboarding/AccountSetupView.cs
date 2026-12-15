@@ -123,10 +123,18 @@ internal sealed partial class AccountSetupView : WinoView<AccountSetupPageViewMo
         title.AccessibleRole = Gtk.AccessibleRole.Heading;
         _form.Text(title, AddressAwareTitle);
         _form.When(title, vm => !string.IsNullOrEmpty(AddressAwareTitle(vm)));
+        // On the review step the account name is the headline, and the step's question becomes the heading of the app rows.
+        _form.Apply(() =>
+        {
+            var isNameTitle = ViewModel.IsAccountNameTitle;
+            if (isNameTitle == title.HasCssClass("title-3")) return;
+            title.RemoveCssClass(isNameTitle ? "title-1" : "title-3");
+            title.AddCssClass(isNameTitle ? "title-3" : "title-1");
+        });
         var subtitle = OnboardingUi.Subtitle();
         _form.Text(subtitle, vm => vm.StepSubtitle);
         _form.When(subtitle, vm => vm.HasStepSubtitle);
-        return OnboardingUi.Column(6, title, subtitle);
+        return OnboardingUi.Column(6, BuildAccountNameTitle(), title, subtitle);
     }
 
     private Gtk.Widget BuildFooter()
@@ -248,6 +256,7 @@ internal sealed partial class AccountSetupView : WinoView<AccountSetupPageViewMo
         AccountSetupStep.Address => ViewModel.IsLocalOnlyMode ? _localName : _email,
         AccountSetupStep.SignInMethod => SelectedChoiceCard(),
         AccountSetupStep.SignIn => SignInFocusTarget(),
+        AccountSetupStep.Review => string.IsNullOrWhiteSpace(ViewModel.AccountName) ? _nameTitle : null,
         _ => null,
     };
 }

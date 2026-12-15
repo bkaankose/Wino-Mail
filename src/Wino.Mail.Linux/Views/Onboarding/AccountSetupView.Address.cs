@@ -83,7 +83,7 @@ internal sealed partial class AccountSetupView
         for (var index = 0; index < items.Count; index++) _shelfItems[index].Apply(items[index]);
     }
 
-    /// <summary>The account name with the account colours under it (local setup and the review).</summary>
+    /// <summary>The account name with the account colours under it (local setup).</summary>
     private (Gtk.Widget Group, Adw.EntryRow Name) BuildNameRow()
     {
         var vm = ViewModel;

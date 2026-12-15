@@ -6,7 +6,7 @@ namespace Wino.Mail.MacOS.Views.Onboarding;
 
 /// <summary>
 /// Debug bridge commands for the address-first setup page: <c>acct-state</c>, <c>acct-email ADDRESS</c>,
-/// <c>acct-name NAME</c>, <c>acct-color first|none</c>, <c>acct-primary</c>, <c>acct-back</c>, <c>acct-local</c>,
+/// <c>acct-name NAME</c>, <c>acct-color first|none</c>, <c>acct-primary</c>, <c>acct-provider-signin</c> (only with an empty name), <c>acct-headline</c>, <c>acct-back</c>, <c>acct-local</c>,
 /// <c>acct-choice INDEX</c>, <c>acct-provider KIND</c>, <c>acct-advanced</c>, <c>acct-serverkind</c> and <c>acct-picker</c>. They only type an address or a name and
 /// press the page's buttons; no credential is ever filled.
 /// </summary>
@@ -31,6 +31,22 @@ public sealed partial class AccountSetupPageViewController
             await ViewModel.PrimaryCommand.ExecuteAsync(null);
             return DescribeState();
         });
+        MacDebugBridge.Register("acct-provider-signin", async _ =>
+        {
+            // Only the refusal is driven from here; with a name the button would open a real sign-in.
+            if (!string.IsNullOrWhiteSpace(ViewModel.AccountName)) return "refused: the name is set, so this would start a sign-in";
+            if (!ViewModel.SignInWithProviderCommand.CanExecute(null)) return "sign-in disabled; " + DescribeState();
+            await ViewModel.SignInWithProviderCommand.ExecuteAsync(null);
+            return DescribeState();
+        });
+        MacDebugBridge.Register("acct-headline", _ => Dispatch(() =>
+            $"shown={IsShown(_nameHeadline)} text='{_nameHeadline.Field.StringValue}' focused={_nameHeadline.Field.CurrentEditor is not null} " +
+            $"error={_nameHeadline.HasError} shaking={_nameHeadline.IsShaking} reduceMotion={AppKit.NSWorkspace.SharedWorkspace.AccessibilityDisplayShouldReduceMotion} errorText='{_nameHeadline.Error.StringValue}' titleFont={_title.Font?.PointSize}"));
+        MacDebugBridge.Register("acct-rects", _ => Dispatch(() =>
+        {
+            var button = FindButton(View, ViewModel.NativeSignInButtonText);
+            return $"name={ScreenRect(_nameHeadline.Field)} signin={(button is null ? "none" : ScreenRect(button))}";
+        }));
         MacDebugBridge.Register("acct-back", async _ =>
         {
             if (!ViewModel.BackCommand.CanExecute(null)) return "back disabled; " + DescribeState();
@@ -70,6 +86,22 @@ public sealed partial class AccountSetupPageViewController
             return DescribeState();
         });
         MacDebugBridge.Register("acct-picker", _ => Dispatch(() => { ShowProviderPicker(_changeButton.Hidden ? _primary : _changeButton); return "ok"; }));
+    }
+
+    private static AppKit.NSButton? FindButton(AppKit.NSView root, string title)
+    {
+        if (root is AppKit.NSButton button && !button.Hidden && button.Title.Trim() == title) return button;
+        foreach (var child in root.Subviews)
+            if (FindButton(child, title) is { } found) return found;
+        return null;
+    }
+
+    /// <summary>Screen rectangle with a top-left origin, as CGEvent mouse events take it.</summary>
+    private static string ScreenRect(AppKit.NSView view)
+    {
+        if (view.Window is not { } window || AppKit.NSScreen.Screens.FirstOrDefault() is not { } primary) return "offscreen";
+        var rect = window.ConvertRectToScreen(view.ConvertRectToView(view.Bounds, null));
+        return $"{rect.X:0},{primary.Frame.Height - rect.Bottom:0},{rect.Width:0},{rect.Height:0}";
     }
 
     private string DescribeState()
