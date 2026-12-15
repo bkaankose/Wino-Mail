@@ -33,6 +33,9 @@ public sealed partial class MailEngineHost : IDisposable
     /// <summary>The stored analysis of mail the local model already read; null in a host without one.</summary>
     public ILocalMailAnalysisService? LocalMailAnalysis { get; }
 
+    /// <summary>The head's backend is made and drawn with on the UI thread only.</summary>
+    public bool RequiresMainThread => _backendFactory.RequiresMainThread;
+
     public MailEngine Engine
     {
         get

@@ -16,9 +16,10 @@ namespace Wino.Mail.Rendering;
 /// Draws BIMI logos with the renderer: the file is parsed and sanitized the way the reader treats an SVG image, then
 /// painted into a bitmap target of the engine's backend and saved as PNG.
 /// </summary>
-public sealed class EngineVectorLogoRasterizer(MailEngineHost host) : IVectorLogoRasterizer
+public sealed class EngineVectorLogoRasterizer(MailEngineHost host, IDispatcher? dispatcher = null) : IVectorLogoRasterizer
 {
     private static readonly ILogger Logger = Log.ForContext<EngineVectorLogoRasterizer>();
+    private static readonly TimeSpan MainThreadWait = TimeSpan.FromSeconds(10);
 
     private readonly Lock _gate = new();
     private SanitizerPolicy? _policy;
@@ -28,6 +29,32 @@ public sealed class EngineVectorLogoRasterizer(MailEngineHost host) : IVectorLog
         if (svg.IsEmpty || pixelSize <= 0)
             return null;
 
+        if (!host.RequiresMainThread)
+            return Draw(svg, pixelSize);
+
+        // The lookup runs on a pool thread, and the AppKit, UIKit and GTK backends may only be made and drawn with on
+        // the UI thread; a head without a dispatcher shows no logo rather than touch them from here.
+        if (dispatcher is null)
+            return null;
+
+        var bytes = svg.ToArray();
+        byte[]? png = null;
+        try
+        {
+            if (!dispatcher.ExecuteOnUIThread(() => png = Draw(bytes, pixelSize)).Wait(MainThreadWait))
+                return null;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(ex, "Could not draw an SVG logo on the UI thread");
+            return null;
+        }
+
+        return png;
+    }
+
+    private byte[]? Draw(ReadOnlySpan<byte> svg, int pixelSize)
+    {
         lock (_gate)
         {
             try
