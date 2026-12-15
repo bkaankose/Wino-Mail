@@ -55,7 +55,8 @@ internal sealed partial class ComposeView
             box.Committed += (sender, address, name) => TrackRecipient(AddRecipientAsync(CollectionFor(sender), address, name));
             box.Removed += (sender, address) => RemoveRecipient(CollectionFor(sender), address);
             box.MoveRequested += (sender, address, target) => MoveRecipient(sender, BoxFor(target), address);
-            box.DroppedFrom += (target, address, _, source) => MoveRecipient(BoxFor(source), target, address);
+            box.DroppedFrom += (target, address, _, source, index, copy) => DropRecipient(BoxFor(source), target, address, index, copy);
+            box.TextDropped += (target, text, index) => TrackRecipient(ViewModel.DropRecipientTextAsync(text, FieldFor(target), index));
             box.FocusLeft += static sender =>
             {
                 if (ComposeRecipientRules.IsCompleteAddress(sender.TypedText)) sender.CommitTyped();
@@ -70,6 +71,9 @@ internal sealed partial class ComposeView
 
     private ObservableCollection<AccountContact> CollectionFor(WinoRecipientTokenBox box)
         => ReferenceEquals(box, _recipients.Cc) ? ViewModel.CCItems : ReferenceEquals(box, _recipients.Bcc) ? ViewModel.BCCItems : ViewModel.ToItems;
+
+    private ComposerRecipientField FieldFor(WinoRecipientTokenBox box)
+        => ReferenceEquals(box, _recipients.Cc) ? ComposerRecipientField.Cc : ReferenceEquals(box, _recipients.Bcc) ? ComposerRecipientField.Bcc : ComposerRecipientField.To;
 
     private WinoRecipientTokenBox BoxFor(string id) => id switch { "cc" => _recipients.Cc, "bcc" => _recipients.Bcc, _ => _recipients.To };
 
@@ -120,6 +124,12 @@ internal sealed partial class ComposeView
         from.Remove(contact);
         if (!ComposePageViewModel.ContainsAddress(to, address)) to.Add(contact);
         ScheduleAutosave();
+    }
+
+    private void DropRecipient(WinoRecipientTokenBox source, WinoRecipientTokenBox target, string address, int index, bool copy)
+    {
+        var contact = CollectionFor(source).FirstOrDefault(item => string.Equals(item.Address?.Trim(), address, StringComparison.OrdinalIgnoreCase));
+        if (ViewModel.DropRecipient(contact, FieldFor(source), FieldFor(target), index, copy)) ScheduleAutosave();
     }
 
     private void ShowChipMenu(WinoRecipientTokenBox box, WinoRecipientChip chip, double? x, double? y)
