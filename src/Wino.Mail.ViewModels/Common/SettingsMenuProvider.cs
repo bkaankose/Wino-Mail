@@ -51,6 +51,7 @@ public partial class SettingsMenuProvider(IMessenger messenger,
         base.OnDispatcherAssigned();
 
         _isPreparedForShellShutdown = false;
+        _isMenuActive = false;
         _shellMenu = new ShellMenu
         {
             Items = new MenuItemCollection(),
@@ -67,6 +68,8 @@ public partial class SettingsMenuProvider(IMessenger messenger,
     /// </summary>
     public void SetPaneCompact(bool isCompact) { }
 
+    private bool _isMenuActive;
+
     public void ActivateShellMenu(ShellModeActivationContext activationContext)
     {
         if (!_hasRegisteredPersistentRecipients)
@@ -75,7 +78,12 @@ public partial class SettingsMenuProvider(IMessenger messenger,
             _hasRegisteredPersistentRecipients = true;
         }
 
-        RebuildMenuItems();
+        // Rebuilding the menu while it is on screen makes the pane select the previous page again after this
+        // navigation, which sends Settings back there (a command palette request for another page).
+        if (!_isMenuActive)
+            RebuildMenuItems();
+
+        _isMenuActive = true;
 
         var settingsActivationContext = activationContext?.Parameter as SettingsPageActivationContext;
         var targetPage = settingsActivationContext?.TargetPage
@@ -101,7 +109,7 @@ public partial class SettingsMenuProvider(IMessenger messenger,
     /// Mode switch. The sections are rebuilt on the next activation anyway, so nothing is
     /// torn down here beyond letting the shell drop its item containers.
     /// </summary>
-    public void ReleaseShellMenu() { }
+    public void ReleaseShellMenu() => _isMenuActive = false;
 
     public void PrepareForShellShutdown()
     {
@@ -109,6 +117,7 @@ public partial class SettingsMenuProvider(IMessenger messenger,
             return;
 
         _isPreparedForShellShutdown = true;
+        _isMenuActive = false;
 
         if (_hasRegisteredPersistentRecipients)
         {
