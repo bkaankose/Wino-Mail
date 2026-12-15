@@ -124,6 +124,12 @@ public partial class MailAccountPreferences
     public string? CustomLinkBrowserName { get; set; }
 
     /// <summary>
+    /// Device-local. Null until the user picks a mode; the provider's default applies until then
+    /// (<see cref="Extensions.FolderSynchronizationModeExtensions.GetDefaultFolderSynchronizationMode"/>).
+    /// </summary>
+    public FolderSynchronizationMode? FolderSynchronizationMode { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the account has Focused inbox support.
     /// Null if the account provider type doesn't support Focused inbox.
     /// </summary>

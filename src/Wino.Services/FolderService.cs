@@ -9,6 +9,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Badges;
@@ -1132,6 +1133,40 @@ public class FolderService : BaseDatabaseService, IFolderService
         }
     }
 
+    public async Task<int> ApplyFolderSynchronizationModeAsync(Guid accountId, FolderSynchronizationMode mode)
+    {
+        var folders = await Connection.Table<MailItemFolder>().Where(a => a.MailAccountId == accountId).ToListAsync().ConfigureAwait(false);
+        var changedFolders = new List<MailItemFolder>();
+
+        foreach (var folder in folders)
+        {
+            if (folder.GetSynchronizationStateForMode(mode) is bool isSynchronizationEnabled &&
+                folder.IsSynchronizationEnabled != isSynchronizationEnabled)
+            {
+                folder.IsSynchronizationEnabled = isSynchronizationEnabled;
+                changedFolders.Add(folder);
+            }
+        }
+
+        if (changedFolders.Count == 0)
+            return 0;
+
+        await Connection.RunInTransactionAsync(connection =>
+        {
+            foreach (var folder in changedFolders)
+            {
+                connection.Execute("UPDATE MailItemFolder SET IsSynchronizationEnabled = ? WHERE Id = ?",
+                    folder.IsSynchronizationEnabled, folder.Id);
+            }
+        }).ConfigureAwait(false);
+
+        _logger.Information("Folder synchronization mode {Mode} changed {Count} folders of account {AccountId}.", mode, changedFolders.Count, accountId);
+
+        ReportUIChange(new AccountFolderConfigurationUpdated(accountId));
+
+        return changedFolders.Count;
+    }
+
     #region Repository Calls
 
     public async Task InsertFolderAsync(MailItemFolder folder)
@@ -1163,6 +1198,13 @@ public class FolderService : BaseDatabaseService, IFolderService
         if (existingFolder == null)
         {
             folder.IsJumpListEnabled = folder.SpecialFolderType == SpecialFolderType.Inbox;
+
+            // Without a chosen mode the synchronizer's own default stands.
+            if (account.Preferences?.FolderSynchronizationMode is { } synchronizationMode &&
+                folder.GetSynchronizationStateForMode(synchronizationMode) is bool isSynchronizationEnabled)
+            {
+                folder.IsSynchronizationEnabled = isSynchronizationEnabled;
+            }
 
             // A Wino Account import may have parked a navigation layout for this folder before it existed.
             await ApplyPendingFolderConfigurationAsync(folder).ConfigureAwait(false);

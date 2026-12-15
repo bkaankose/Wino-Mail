@@ -239,6 +239,21 @@
                     <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="FolderSync" />
                 </controls:SettingsExpander.HeaderIcon>
                 <controls:SettingsExpander.Items>
+                    <controls:SettingsCard
+                        AutomationProperties.AutomationId="AccountMailFolderSyncModeCard"
+                        Description="{x:Bind domain:Translator.SettingsFolderSyncMode_Description, Mode=OneTime}"
+                        Header="{x:Bind domain:Translator.SettingsFolderSyncMode_Title, Mode=OneTime}"
+                        Visibility="{x:Bind ViewModel.IsFolderSynchronizationModeVisible, Mode=OneWay}">
+                        <controls:SettingsCard.HeaderIcon>
+                            <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="FolderSync" />
+                        </controls:SettingsCard.HeaderIcon>
+                        <ComboBox
+                            MinWidth="180"
+                            AutomationProperties.AutomationId="AccountMailFolderSyncModeComboBox"
+                            AutomationProperties.Name="{x:Bind domain:Translator.SettingsFolderSyncMode_Title, Mode=OneTime}"
+                            ItemsSource="{x:Bind ViewModel.FolderSynchronizationModeLabels, Mode=OneTime}"
+                            SelectedIndex="{x:Bind ViewModel.SelectedFolderSynchronizationModeIndex, Mode=TwoWay}" />
+                    </controls:SettingsCard>
                     <accessibilityControls:WinoSettingsCard
                         AutomationProperties.AutomationId="AccountMailCustomizeFoldersCard"
                         Command="{x:Bind ViewModel.CustomizeFolderListCommand}"

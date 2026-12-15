@@ -282,6 +282,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Folder color: on Windows, macOS and Linux the "Folder color" button on a folder in "Customize folder list", on iPhone and iPad press and hold a folder in "Folder list" > "Folder color", on Android the palette button on a folder in "Customize folder list". It opens a grid of colors with "Reset" and "Cancel"; the color is kept on this device and drawn behind the folder name in that list and in the folder list (sidebar, Mailboxes drawer, navigation drawer or folder pane). Gmail labels and shared mailbox levels can't get one; Gmail labels keep the colors set on the server.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/FolderCustomizationPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
 
+### Folders to synchronize
+- **What:** "Folders to synchronize" chooses "Only system folders" or "All folders" for an account, and folders the server creates later follow it. Changing it resets the "Synchronize" choices of the account's own folders; containers, shared mailboxes and shared IMAP folders keep theirs.
+- **Where:** Windows: (account) > Mail > "Folders and organization" > "Folder Configuration". Not on macOS, iPhone, iPad, Android or Linux yet.
+- **Needs:** Not for POP3, which only downloads the Inbox. Until it is changed, IMAP accounts use "Only system folders" and Outlook, Gmail and Exchange accounts "All folders". Gmail synchronizes changes for the whole mailbox, so on Gmail the choice mainly decides which folders the first download covers.
+- **Code:** `src/Wino.Core.Domain/Extensions/FolderSynchronizationModeExtensions.cs`, `FolderService.InsertFolderAsync` and `ApplyFolderSynchronizationModeAsync` in `src/Wino.Services/FolderService.cs`, `src/Wino.Mail.ViewModels/AccountSettings/AccountMailSettingsPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Account/AccountMailSettingsPage.xaml`
+
 ### Virtual folders
 - **What:** A virtual folder shows mail from the folders you choose that matches your conditions. Nothing is moved or copied, and nothing changes on the server. Every platform.
   - Sources: "All accounts" or chosen accounts (a wrapping set of account tiles with avatar, name and address, "All accounts" first), and the Inbox, Sent, Archive, "All folders", "Folders named…" (exact name, upper and lower case ignored, optionally with subfolders; a "?" button lists the folders found) or "Pick folders…". "Include Junk, Deleted and Drafts" is off by default.

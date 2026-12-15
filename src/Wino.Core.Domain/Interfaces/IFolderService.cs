@@ -126,6 +126,12 @@ public interface IFolderService
 
     Task<MailAccount> UpdateSystemFolderConfigurationAsync(Guid accountId, SystemFolderConfiguration configuration);
     Task ChangeFolderSynchronizationStateAsync(Guid folderId, bool isSynchronizationEnabled);
+
+    /// <summary>
+    /// Sets every folder the mode decides to the state the mode gives it, replacing the user's per-folder choices,
+    /// and returns how many folders changed.
+    /// </summary>
+    Task<int> ApplyFolderSynchronizationModeAsync(Guid accountId, FolderSynchronizationMode mode);
     Task ChangeFolderShowUnreadCountStateAsync(Guid folderId, bool showUnreadCount);
     Task ChangeFolderCountedInAccountTotalStateAsync(Guid folderId, bool isCounted);
     Task ChangeFolderJumpListStateAsync(Guid folderId, bool isEnabled);

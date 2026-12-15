@@ -28,6 +28,7 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
     IRecipient<AutomaticReplyStateChanged>
 {
     private static readonly int[] Pop3DeleteAfterDaysOptions = [0, 7, 14, 30, 60, 90];
+    private static readonly FolderSynchronizationMode[] FolderSynchronizationModeOptions = [FolderSynchronizationMode.SystemFolders, FolderSynchronizationMode.AllFolders];
     private static readonly TimeSpan SenderNameSaveDelay = TimeSpan.FromMilliseconds(600);
 
     private readonly IFolderService _folderService;
@@ -74,6 +75,15 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
             ? Translator.POP3Setup_DeleteAfterDays_Never
             : string.Format(Translator.POP3Setup_DeleteAfterDays_Days, days))
         .ToList();
+
+    public List<string> FolderSynchronizationModeLabels { get; } =
+    [
+        Translator.SettingsFolderSyncMode_SystemFolders,
+        Translator.SettingsFolderSyncMode_AllFolders
+    ];
+
+    [ObservableProperty]
+    public partial int SelectedFolderSynchronizationModeIndex { get; set; }
 
     [ObservableProperty]
     public partial bool CanAccessWinoIntelligence { get; set; }
@@ -128,6 +138,9 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
     public bool IsAppendMessageSettingVisible => Account?.ProviderType == MailProviderType.IMAP4;
 
     public bool IsPop3 => Account?.ProviderType == MailProviderType.POP3;
+
+    /// <summary>POP3 downloads only the Inbox, so there is nothing to choose.</summary>
+    public bool IsFolderSynchronizationModeVisible => Account != null && !IsPop3;
 
     public string Address => Account?.Address ?? string.Empty;
 
@@ -225,6 +238,7 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
         OnPropertyChanged(nameof(IsFocusedInboxSupported));
         OnPropertyChanged(nameof(IsAppendMessageSettingVisible));
         OnPropertyChanged(nameof(IsPop3));
+        OnPropertyChanged(nameof(IsFolderSynchronizationModeVisible));
         OnPropertyChanged(nameof(Address));
         OnPropertyChanged(nameof(IsInitialSynchronizationSummaryVisible));
         OnPropertyChanged(nameof(InitialSynchronizationSummary));
@@ -251,6 +265,7 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
                 IsJumpListEnabled = account.Preferences?.IsJumpListEnabled == true;
                 IsNotificationContentHidden = account.Preferences?.HideNotificationContent == true;
                 ApplyPop3Options(account.ServerInformation);
+                SelectedFolderSynchronizationModeIndex = Array.IndexOf(FolderSynchronizationModeOptions, account.GetFolderSynchronizationMode());
 
                 CurrentFolders.Clear();
                 foreach (var folder in folders)
@@ -305,6 +320,9 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
                 break;
             case nameof(IsNotificationContentHidden):
                 _ = SavePreferenceAsync(account, preferences => preferences.HideNotificationContent = IsNotificationContentHidden);
+                break;
+            case nameof(SelectedFolderSynchronizationModeIndex) when IsFolderSynchronizationModeVisible:
+                _ = SaveFolderSynchronizationModeAsync(account);
                 break;
             case nameof(Pop3LeaveOnServer) or nameof(SelectedPop3DeleteAfterDaysIndex) or nameof(Pop3DeleteWithLocal) when IsPop3:
                 _ = SavePop3OptionsAsync(account);
@@ -387,6 +405,38 @@ public partial class AccountMailSettingsPageViewModel : AccountAppPageViewModelB
         }
         catch (Exception)
         {
+            DialogService.InfoBarMessage(Translator.GeneralTitle_Error, Translator.MacOSMail_OperationFailed, InfoBarMessageType.Error);
+        }
+    }
+
+    private async Task SaveFolderSynchronizationModeAsync(MailAccount account)
+    {
+        var index = SelectedFolderSynchronizationModeIndex;
+        if (index < 0 || index >= FolderSynchronizationModeOptions.Length || account.Preferences is not { } preferences)
+            return;
+
+        var mode = FolderSynchronizationModeOptions[index];
+        if (preferences.FolderSynchronizationMode == mode)
+            return;
+
+        var previousMode = preferences.FolderSynchronizationMode;
+
+        try
+        {
+            preferences.FolderSynchronizationMode = mode;
+            await AccountService.UpdateAccountAsync(account);
+            await _folderService.ApplyFolderSynchronizationModeAsync(account.Id, mode);
+            await LoadContentAsync(account);
+        }
+        catch (Exception)
+        {
+            preferences.FolderSynchronizationMode = previousMode;
+            await ExecuteUIThread(() =>
+            {
+                _isLoadingContent = true;
+                try { SelectedFolderSynchronizationModeIndex = Array.IndexOf(FolderSynchronizationModeOptions, account.GetFolderSynchronizationMode()); }
+                finally { _isLoadingContent = false; }
+            });
             DialogService.InfoBarMessage(Translator.GeneralTitle_Error, Translator.MacOSMail_OperationFailed, InfoBarMessageType.Error);
         }
     }
