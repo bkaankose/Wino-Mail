@@ -35,7 +35,7 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
 
         // Windows header row: the square Add account tile, then the account-limit card filling the rest of the row.
         // Narrow windows stack the card under the tile.
-        var purchase = Bind.Visible(PurchasePanel(), vm, nameof(vm.IsPurchasePanelVisible), s => s.IsPurchasePanelVisible);
+        var purchase = Bind.Visible(PurchasePanel(), vm, nameof(vm.IsUpgradePanelVisible), s => s.IsUpgradePanelVisible);
         purchase.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
         var header = Add(new SettingsAdaptiveRow(HeaderBreakpoint, 12, NSLayoutAttribute.Top, null, purchase, AddAccountTile(), purchase));
         purchase.WidthAnchor.ConstraintLessThanOrEqualTo(header.WidthAnchor).Active = true;
@@ -101,7 +101,7 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
 
         var heading = WinoLayout.HStack(12,
             new WinoIconView(WinoIconGlyph.PersonSquare, 32),
-            WinoStyle.Label(Translator.WinoUpgradeDescription, WinoStyle.BodyStrong, WinoStyle.PrimaryText, 0));
+            Bind.Label(vm, nameof(vm.UpgradePanelDescription), s => s.UpgradePanelDescription, WinoStyle.BodyStrong, WinoStyle.PrimaryText, 0));
         heading.Alignment = NSLayoutAttribute.CenterY;
 
         var channels = Bind.Label(vm, nameof(vm.PurchaseChannelsDescription), s => s.PurchaseChannelsDescription, WinoStyle.Caption, WinoStyle.SecondaryText, 0);
@@ -125,8 +125,9 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
         var meterStack = WinoLayout.VStack(12, usage, meter);
         meterStack.Alignment = NSLayoutAttribute.Leading;
         meter.WidthAnchor.ConstraintEqualTo(meterStack.WidthAnchor).Active = true;
+        Bind.Visible(meterStack, vm, nameof(vm.IsAccountUsageVisible), s => s.IsAccountUsageVisible);
 
-        var purchase = Bind.Button(Translator.WinoUpgradeMessage, vm.PurchaseUnlimitedAccountCommand, primary: true, icon: WinoIconGlyph.Sparkle);
+        var purchase = Bind.Button(Translator.WinoUpgradeButton, vm.UpgradeCommand, primary: true, icon: WinoIconGlyph.Sparkle);
         purchase.SetValueForKey(new Foundation.NSString("AccountManagementPagePurchaseButton"), new Foundation.NSString("accessibilityIdentifier"));
         // Two lines, so the card stays narrow enough to sit beside the tile: price and restore, then the purchase.
         var footer = WinoLayout.VStack(8);

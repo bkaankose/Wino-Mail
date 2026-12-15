@@ -23,6 +23,14 @@ public abstract partial class AccountManagementPageViewModelBase : CoreBaseViewM
     public ObservableCollection<IAccountProviderDetailViewModel> StartupAccounts { get; } = [];
 
     public bool IsPurchasePanelVisible => !HasUnlimitedAccountProduct && PlatformCapabilities.Purchases;
+
+    /// <summary>The Upgrade panel stays until Pro is owned, so a Plus owner can still get Pro through the upgrade.</summary>
+    public bool IsUpgradePanelVisible => !HasProProduct && PlatformCapabilities.Purchases;
+
+    /// <summary>The free-tier usage count and meter, shown only while the free account limit applies.</summary>
+    public bool IsAccountUsageVisible => !HasUnlimitedAccountProduct;
+
+    public string UpgradePanelDescription => HasUnlimitedAccountProduct ? Translator.WinoPlan_ProUpgradeSubtitle : Translator.WinoUpgradeDescription;
     public int UsedAccountCount => Accounts?.Sum(account => account.HoldingAccountCount) ?? 0;
     public bool IsAccountCreationAlmostOnLimit => UsedAccountCount == FREE_ACCOUNT_COUNT - 1;
     public bool HasAccountsDefined => Accounts != null && Accounts.Any();
@@ -32,7 +40,13 @@ public abstract partial class AccountManagementPageViewModelBase : CoreBaseViewM
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPurchasePanelVisible))]
+    [NotifyPropertyChangedFor(nameof(IsAccountUsageVisible))]
+    [NotifyPropertyChangedFor(nameof(UpgradePanelDescription))]
     public partial bool HasUnlimitedAccountProduct { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsUpgradePanelVisible))]
+    public partial bool HasProProduct { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAccountCreationAlmostOnLimit))]
@@ -124,12 +138,14 @@ public abstract partial class AccountManagementPageViewModelBase : CoreBaseViewM
 
     public async Task ManageStorePurchasesAsync()
     {
-        var hasUnlimitedAccountProduct = await BillingService.HasUnlimitedAccountsAsync().ConfigureAwait(false);
+        var plan = await BillingService.GetPlanAsync().ConfigureAwait(false);
+        var hasUnlimitedAccountProduct = plan.HasUnlimitedAccounts;
         var isWinoAccountSignedIn = await WinoAccountProfileService.HasSignedInAccountAsync().ConfigureAwait(false);
 
         await ExecuteUIThread(() =>
         {
             HasUnlimitedAccountProduct = hasUnlimitedAccountProduct;
+            HasProProduct = plan.HasPro;
             IsWinoAccountSignedIn = isWinoAccountSignedIn;
             IsAccountCreationBlocked = IsFreeAccountLimitEnforced && !hasUnlimitedAccountProduct && UsedAccountCount >= FREE_ACCOUNT_COUNT;
         });

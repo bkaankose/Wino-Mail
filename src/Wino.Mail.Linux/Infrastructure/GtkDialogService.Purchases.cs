@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Accounts;
 using Wino.Mail.Linux.Views.Dialogs;
 
 namespace Wino.Mail.Linux.Infrastructure;
@@ -41,6 +42,9 @@ internal sealed partial class GtkDialogService
             _ => null
         };
     }
+
+    public async Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
+        => UpgradeDialog.Result(offer, await AlertAsync(UpgradeDialog.Create(offer)));
 
     public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {

@@ -174,7 +174,7 @@
             <Grid
                 x:Name="PurchasePanel"
                 Grid.Column="1"
-                x:Load="{x:Bind ViewModel.IsPurchasePanelVisible, Mode=OneWay}">
+                x:Load="{x:Bind ViewModel.IsUpgradePanelVisible, Mode=OneWay}">
                 <winuiControls:SettingsCard
                     Margin="0,12"
                     HorizontalAlignment="Stretch"
@@ -210,7 +210,7 @@
                                 VerticalAlignment="Center"
                                 FontWeight="SemiBold"
                                 Style="{StaticResource BodyTextBlockStyle}"
-                                Text="{x:Bind domain:Translator.WinoUpgradeDescription}"
+                                Text="{x:Bind ViewModel.UpgradePanelDescription, Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis" />
                         </Grid>
 
@@ -226,7 +226,8 @@
                         <StackPanel
                             Grid.Row="2"
                             VerticalAlignment="Center"
-                            Spacing="12">
+                            Spacing="12"
+                            Visibility="{x:Bind ViewModel.IsAccountUsageVisible, Mode=OneWay}">
 
                             <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.UsedAccountsString, Mode=OneWay}" />
                             <ProgressBar
@@ -243,8 +244,8 @@
                             HorizontalAlignment="Right"
                             VerticalAlignment="Bottom"
                             AutomationProperties.AutomationId="AccountManagementPageButton2"
-                            AutomationProperties.Name="{x:Bind domain:Translator.WinoUpgradeMessage, Mode=OneTime}"
-                            Command="{x:Bind ViewModel.PurchaseUnlimitedAccountCommand}"
+                            AutomationProperties.Name="{x:Bind domain:Translator.WinoUpgradeButton, Mode=OneTime}"
+                            Command="{x:Bind ViewModel.UpgradeCommand}"
                             Style="{StaticResource AccentButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <coreControls:WinoFontIcon
@@ -252,7 +253,7 @@
                                     VerticalAlignment="Center"
                                     Icon="Sparkle" />
                                 <TextBlock
-                                    Text="{x:Bind domain:Translator.WinoUpgradeMessage}"
+                                    Text="{x:Bind domain:Translator.WinoUpgradeButton}"
                                     TextAlignment="Center"
                                     TextWrapping="WrapWholeWords" />
                             </StackPanel>

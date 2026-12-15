@@ -613,6 +613,18 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         };
     }
 
+    public async Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
+    {
+        var dialog = new UpgradeDialog(offer)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
+    }
+
     public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {
         var isWinoAccountAvailable = await _winoAccountProfileService.HasSignedInAccountAsync();
