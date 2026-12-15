@@ -46,6 +46,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private readonly Adw.Bin _commandSlot = Adw.Bin.New();
     private readonly Adw.Bin _scheduledSendSlot = Adw.Bin.New();
     private readonly Adw.Bin _linksSlot = Adw.Bin.New();
+    private readonly Adw.Bin _suggestionSlot = Adw.Bin.New();
     private readonly Adw.Bin _intelligenceSlot = Adw.Bin.New();
     private readonly Adw.Bin _privacySlot = Adw.Bin.New();
     private readonly Adw.Bin _readReceiptSlot = Adw.Bin.New();
@@ -112,7 +113,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
 
         var content = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
         content.Append(_header.Root);
-        foreach (var slot in new[] { _scheduledSendSlot, _linksSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
+        foreach (var slot in new[] { _scheduledSendSlot, _linksSlot, _suggestionSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
         {
             slot.SetVisible(false);
             slot.SetMarginBottom(10);
@@ -148,6 +149,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         BuildCommandBar();
         BuildScheduledSend();
         BuildLinks();
+        BuildSuggestions();
         BuildIntelligence();
         BuildPrivacy();
         BuildReadReceipt();
@@ -355,7 +357,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     private void ApplySlotMargins(ReaderWidthState state)
     {
         var inset = state == ReaderWidthState.Wide ? 20 : 14;
-        foreach (var slot in new[] { _scheduledSendSlot, _linksSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
+        foreach (var slot in new[] { _scheduledSendSlot, _linksSlot, _suggestionSlot, _intelligenceSlot, _privacySlot, _readReceiptSlot, _invitationSlot })
         {
             slot.SetMarginStart(inset);
             slot.SetMarginEnd(inset);
@@ -375,6 +377,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     partial void InitializeInvitation();
     partial void BuildLinks();
     partial void InitializeLinks();
+    partial void BuildSuggestions();
     partial void BuildIntelligence();
     partial void InitializeIntelligence();
     partial void InitializePrint();

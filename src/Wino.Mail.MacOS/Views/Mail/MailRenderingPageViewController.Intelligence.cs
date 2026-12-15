@@ -27,6 +27,8 @@ public sealed partial class MailRenderingPageViewController
     private partial void BuildIntelligenceHeader(NSView host)
     {
         var presenter = _services.GetRequiredService<WinoIntelligenceHeaderPresenter>();
+        // The suggestion strip offers the on-device code, as on Windows.
+        presenter.OffersLocalCode = false;
         var header = new WinoIntelligenceHeaderView();
         WinoLayout.Fill(header, host);
         _intelligence = presenter;

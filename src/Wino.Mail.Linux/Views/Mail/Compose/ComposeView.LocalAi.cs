@@ -4,8 +4,8 @@ namespace Wino.Mail.Linux.Views.Mail.Compose;
 
 /// <summary>
 /// The local model in the composer (Windows ComposePage): the engine marks dates and times in the user's own text, and
-/// right-clicking one offers Add to calendar and Create task. The send-time checks (missing attachment, the task offer
-/// for a promise) run in the ViewModel through the editor session.
+/// right-clicking one offers Add to calendar and Create task. The send-time check for a missing attachment runs in the
+/// ViewModel through the editor session.
 /// </summary>
 internal sealed partial class ComposeView
 {
