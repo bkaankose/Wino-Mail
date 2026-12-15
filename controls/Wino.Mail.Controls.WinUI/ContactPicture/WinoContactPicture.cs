@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Graphics.Imaging;
 using Wino.Mail.Controls.Core;
 
 namespace Wino.Mail.Controls.ContactPicture;
@@ -45,6 +46,13 @@ public sealed partial class WinoContactPicture : PersonPicture
     private string? _normalizedAddress;
     private string? _localImagePath;
     private SenderMessageKey? _message;
+
+    // Decoded pictures of recently shown identities, so a list rebuilt for another folder shows a known sender's
+    // picture in the same frame instead of initials followed by the picture. XAML image sources belong to the
+    // thread that made them, hence one cache per UI thread.
+    private const int DecodedCacheCapacity = 256;
+    [ThreadStatic] private static Dictionary<string, LinkedListNode<(string Key, ImageSource Source)>>? _decodedIndex;
+    [ThreadStatic] private static LinkedList<(string Key, ImageSource Source)>? _decodedOrder;
 
     public WinoContactPicture()
     {
@@ -114,6 +122,13 @@ public sealed partial class WinoContactPicture : PersonPicture
         _localImagePath = string.IsNullOrWhiteSpace(localImagePath) ? null : localImagePath;
         _message = message;
 
+        if (newKey is not null && TryGetDecoded(newKey) is { } decoded)
+        {
+            ShowPicture(decoded);
+            _appliedImageKey = newKey;
+            return;
+        }
+
         ProfilePicture = null;
 
         if (newKey is null)
@@ -175,7 +190,8 @@ public sealed partial class WinoContactPicture : PersonPicture
             _localImagePath,
             _message,
             IsGravatarEnabled,
-            IsFaviconEnabled);
+            IsFaviconEnabled,
+            (uint)Math.Ceiling(ContactThumbnailLoader.AvatarPixelSize * Math.Max(1d, XamlRoot?.RasterizationScale ?? 1d)));
 
         _loadCancellation = new CancellationTokenSource();
         _ = LoadAsync(request, _loadCancellation.Token);
@@ -210,9 +226,10 @@ public sealed partial class WinoContactPicture : PersonPicture
             if (imagePath is null) return;
 
             var bytes = await File.ReadAllBytesAsync(imagePath, cancellationToken).ConfigureAwait(false);
+            var bitmap = await DecodeAsync(bytes, request.DecodePixelSize).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
-            DispatcherQueue.TryEnqueue(() => ApplyImage(request, bytes, cancellationToken));
+            DispatcherQueue.TryEnqueue(() => _ = ApplyImageAsync(request, bitmap, cancellationToken));
         }
         catch (OperationCanceledException)
         {
@@ -224,33 +241,84 @@ public sealed partial class WinoContactPicture : PersonPicture
         }
     }
 
-    private void ApplyImage(LoadRequest request, byte[] bytes, CancellationToken cancellationToken)
+    private static async Task<SoftwareBitmap> DecodeAsync(byte[] bytes, uint targetSize)
     {
-        // Both guards run on the UI thread, the only thread mutating this state:
-        // a stale chain from a recycled identity fails one of the two checks.
-        if (cancellationToken.IsCancellationRequested) return;
-        if (!string.Equals(request.IdentityKey, _identityKey, StringComparison.Ordinal)) return;
+        using var stream = new MemoryStream(bytes);
+        var decoder = await BitmapDecoder.CreateAsync(stream.AsRandomAccessStream());
 
+        var width = decoder.OrientedPixelWidth;
+        var height = decoder.OrientedPixelHeight;
+        var transform = new BitmapTransform { InterpolationMode = BitmapInterpolationMode.Fant };
+        var shortSide = Math.Min(width, height);
+        if (shortSide > targetSize && shortSide > 0)
+        {
+            var scale = (double)targetSize / shortSide;
+            transform.ScaledWidth = Math.Max(1u, (uint)Math.Round(width * scale));
+            transform.ScaledHeight = Math.Max(1u, (uint)Math.Round(height * scale));
+        }
+
+        return await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform,
+            ExifOrientationMode.RespectExifOrientation, ColorManagementMode.DoNotColorManage);
+    }
+
+    private async Task ApplyImageAsync(LoadRequest request, SoftwareBitmap bitmap, CancellationToken cancellationToken)
+    {
         try
         {
-            var bitmap = new BitmapImage
-            {
-                DecodePixelType = DecodePixelType.Logical,
-                DecodePixelWidth = ContactThumbnailLoader.AvatarPixelSize,
-                DecodePixelHeight = ContactThumbnailLoader.AvatarPixelSize,
-            };
+            // The initials stay until the picture is fully decoded and uploaded, so the circle never shows empty.
+            var source = new SoftwareBitmapSource();
+            await source.SetBitmapAsync(bitmap);
+            Remember(request.IdentityKey, source);
 
-            using var stream = new MemoryStream(bytes);
-            bitmap.SetSource(stream.AsRandomAccessStream());
+            // Both guards run on the UI thread, the only thread mutating this state:
+            // a stale chain from a recycled identity fails one of the two checks.
+            if (cancellationToken.IsCancellationRequested) return;
+            if (!string.Equals(request.IdentityKey, _identityKey, StringComparison.Ordinal)) return;
 
-            Initials = string.Empty;
-            Background = new SolidColorBrush(Colors.Transparent);
-            ProfilePicture = bitmap;
+            ShowPicture(source);
             _appliedImageKey = request.IdentityKey;
         }
         catch
         {
             // Undecodable cache payload; initials placeholder remains.
+        }
+        finally
+        {
+            bitmap.Dispose();
+        }
+    }
+
+    private void ShowPicture(ImageSource source)
+    {
+        Initials = string.Empty;
+        Background = new SolidColorBrush(Colors.Transparent);
+        ProfilePicture = source;
+    }
+
+    private static ImageSource? TryGetDecoded(string key)
+    {
+        if (_decodedIndex is null || _decodedOrder is null || !_decodedIndex.TryGetValue(key, out var node))
+            return null;
+
+        _decodedOrder.Remove(node);
+        _decodedOrder.AddFirst(node);
+        return node.Value.Source;
+    }
+
+    private static void Remember(string key, ImageSource source)
+    {
+        _decodedIndex ??= new Dictionary<string, LinkedListNode<(string Key, ImageSource Source)>>(StringComparer.Ordinal);
+        _decodedOrder ??= new LinkedList<(string Key, ImageSource Source)>();
+
+        if (_decodedIndex.TryGetValue(key, out var existing))
+            _decodedOrder.Remove(existing);
+
+        _decodedIndex[key] = _decodedOrder.AddFirst((key, source));
+
+        while (_decodedOrder.Count > DecodedCacheCapacity && _decodedOrder.Last is { } last)
+        {
+            _decodedOrder.RemoveLast();
+            _decodedIndex.Remove(last.Value.Key);
         }
     }
 
@@ -264,5 +332,6 @@ public sealed partial class WinoContactPicture : PersonPicture
         string? LocalImagePath,
         SenderMessageKey? Message,
         bool IsGravatarEnabled,
-        bool IsFaviconEnabled);
+        bool IsFaviconEnabled,
+        uint DecodePixelSize);
 }
