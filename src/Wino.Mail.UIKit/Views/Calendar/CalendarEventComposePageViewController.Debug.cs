@@ -139,7 +139,7 @@ public sealed partial class CalendarEventComposePageViewController
         UIKitDebugBridge.Register("cal-layout", async _ =>
         {
             string result = string.Empty;
-            await Dispatcher.ExecuteOnUIThread(() => result = $"open={string.Join(",", OpenCardNames())} width={View?.Bounds.Width} edited={_edited} modal={ModalInPresentation} save={_saveItem?.Title}/{_saveItem?.Enabled}");
+            await Dispatcher.ExecuteOnUIThread(() => result = $"title='{NavigationItem.Title}' editMode={ViewModel.IsEditMode} eventTitle='{ViewModel.Title}' calendar={ViewModel.SelectedCalendar?.Name} calendarLocked={!_calendarButton.Enabled} open={string.Join(",", OpenCardNames())} width={View?.Bounds.Width} edited={_edited} modal={ModalInPresentation} save={_saveItem?.Title}/{_saveItem?.Enabled}");
             return result;
         });
     }

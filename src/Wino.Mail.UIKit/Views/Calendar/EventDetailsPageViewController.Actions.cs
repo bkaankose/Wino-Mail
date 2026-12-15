@@ -11,7 +11,7 @@ using Wino.Mail.ViewModels.Calendar;
 namespace Wino.Mail.UIKit.Views.Calendar;
 
 /// <summary>
-/// The action card (Mac action bar: Join online, RSVP, Delete, Edit series; Show as pop-up and Reminder pull-down as
+/// The action card (Mac action bar: Join online, RSVP, Edit, Delete, Edit series; Show as pop-up and Reminder pull-down as
 /// UIMenu buttons), the RSVP panel and the commit-on-change saving of Show as and reminders. Each row scrolls
 /// horizontally when it does not fit, so nothing clips at 320pt.
 /// </summary>
@@ -22,6 +22,7 @@ public sealed partial class EventDetailsPageViewController
     private readonly UIButton _join = ActionButton(WinoIconGlyph.EventJoinOnline, Translator.CalendarEventDetails_JoinOnline);
     private readonly UIButton _rsvp = ActionButton(WinoIconGlyph.EventRespond, Translator.CalendarEventResponse_NotResponded);
     private readonly UIButton _delete = ActionButton(WinoIconGlyph.Delete, Translator.Buttons_Delete);
+    private readonly UIButton _edit = ActionButton(WinoIconGlyph.Edit, Translator.CalendarEventDetails_Edit);
     private readonly UIButton _series = ActionButton(WinoIconGlyph.EventEditSeries, Translator.CalendarEventDetails_EditSeries);
     private readonly UIButton _print = ActionButton(WinoIconGlyph.Print, Translator.MailOperation_Print);
     private readonly UIButton _showAs = MenuButton(WinoIconGlyph.CalendarShowAs, Translator.CalendarEventDetails_ShowAs);
@@ -46,7 +47,9 @@ public sealed partial class EventDetailsPageViewController
         BindCommand(_join, ViewModel.JoinOnlineCommand);
         BindCommand(_rsvp, ViewModel.ToggleRsvpPanelCommand);
         BindCommand(_delete, ViewModel.DeleteCommand);
-        BindCommand(_series, ViewModel.ViewSeriesCommand);
+        BindCommand(_edit, ViewModel.EditEventCommand);
+        _edit.Hidden = true;
+        BindCommand(_series, ViewModel.EditEventSeriesCommand);
         _series.Hidden = true;
         BindCommand(_print, ViewModel.PrintEventCommand);
         _print.Hidden = !ViewModel.CanPrintEvent;
@@ -58,7 +61,7 @@ public sealed partial class EventDetailsPageViewController
         WinoAccessibility.Label(_reminder, Translator.CalendarEventDetails_Reminder);
         UpdateReminderRow();
 
-        var actions = HorizontalRow(2, _join, _rsvp, _print, _delete, _series);
+        var actions = HorizontalRow(2, _join, _rsvp, _edit, _print, _delete, _series);
         var secondary = HorizontalRow(8, _showAs, _reminder);
         var column = WinoLayout.Insets(WinoLayout.VStack(2, actions, secondary), 4, 6, 4, 6);
         column.Alignment = UIStackViewAlignment.Fill;
@@ -193,6 +196,15 @@ public sealed partial class EventDetailsPageViewController
         if (button.Configuration is not { } configuration) return;
         configuration.Image = WinoIcons.Image(glyph, 16, tint, accessibilityLabel);
         button.Configuration = configuration;
+    }
+
+    private void ApplyEditButtons()
+    {
+        var text = string.IsNullOrEmpty(ViewModel.EditEventText) ? Translator.CalendarEventDetails_Edit : ViewModel.EditEventText;
+        SetButtonTitle(_edit, text);
+        WinoAccessibility.Label(_edit, text);
+        _edit.Hidden = !ViewModel.CanEditEvent || _isReadOnly;
+        _series.Hidden = !ViewModel.CanEditEventSeries || _isReadOnly;
     }
 
     private void ApplyRsvp()

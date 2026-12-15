@@ -16,7 +16,7 @@ namespace Wino.Mail.UIKit.Views.Calendar;
 
 /// <summary>
 /// Event details (Mac EventDetailsPageViewController, Windows EventDetailsPage), idiom-neutral. One vertical scroll with
-/// the read-only notice, the action card (Join online, RSVP, Delete, Edit series; Show as and Reminder menus), the RSVP
+/// the read-only notice, the action card (Join online, RSVP, Edit, Delete, Edit series; Show as and Reminder menus), the RSVP
 /// panel, the title with the calendar colour, the detail rows with Wino glyphs, the people card with RSVP glyphs, the
 /// HTML description (the native mail renderer) and the attachments. Driven by the shared
 /// <see cref="EventDetailsPageViewModel"/>; the parameter is a <see cref="CalendarItemTarget"/>.
@@ -162,7 +162,7 @@ public sealed partial class EventDetailsPageViewController(EventDetailsPageViewM
 
     /// <summary>A one-line summary of the read-only presentation, for the debug bridge.</summary>
     public string DescribeReadOnlyState()
-        => $"title='{ViewModel.CurrentEvent?.Title}' readOnly={_isReadOnly} bar={!_readOnlyBar.Hidden} delete={!_delete.Hidden} rsvp={!_rsvp.Hidden} showAs={_showAs.Enabled}";
+        => $"title='{ViewModel.CurrentEvent?.Title}' readOnly={_isReadOnly} bar={!_readOnlyBar.Hidden} delete={!_delete.Hidden} edit={!_edit.Hidden} editText='{_edit.Configuration?.Title}' editSeries={!_series.Hidden} rsvp={!_rsvp.Hidden} showAs={_showAs.Enabled}";
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
     {
@@ -181,7 +181,9 @@ public sealed partial class EventDetailsPageViewController(EventDetailsPageViewM
         Bind(nameof(ViewModel.RsvpMessage), vm => vm.RsvpMessage, value => { if (_rsvpMessage.Text != value) _rsvpMessage.Text = value ?? string.Empty; });
         Bind(nameof(ViewModel.SelectedShowAsOption), vm => vm.SelectedShowAsOption, _ => UpdateShowAsMenu());
         Bind(nameof(ViewModel.CurrentRsvpText), vm => vm.CurrentRsvpText, _ => ApplyRsvp());
-        Bind(nameof(ViewModel.CanEditSeries), vm => vm.CanEditSeries, can => _series.Hidden = !can);
+        Bind(nameof(ViewModel.CanEditEvent), vm => vm.CanEditEvent, _ => ApplyEditButtons());
+        Bind(nameof(ViewModel.CanEditEventSeries), vm => vm.CanEditEventSeries, _ => ApplyEditButtons());
+        Bind(nameof(ViewModel.EditEventText), vm => vm.EditEventText, _ => ApplyEditButtons());
         Bind(nameof(ViewModel.Reminders), vm => vm.Reminders, _ => QueueReminderMenu());
         Bind(nameof(ViewModel.HasAttachments), vm => vm.HasAttachments, _ => ApplyAttachments());
 
@@ -236,6 +238,7 @@ public sealed partial class EventDetailsPageViewController(EventDetailsPageViewM
         _showAs.Enabled = !_isReadOnly;
         _reminder.Enabled = !_isReadOnly;
         _rsvpPanel.Hidden = _isReadOnly || !ViewModel.IsRsvpPanelVisible;
+        ApplyEditButtons();
     }
 
     private bool IsDarkAppearance() => WinoTraits.IsDark(ViewIfLoaded?.TraitCollection ?? TraitCollection);

@@ -75,6 +75,7 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
         toolbar.SetNavigationIcon(Resource.Drawable.wino_ic_close);
         toolbar.NavigationContentDescription = Translator.Buttons_Close;
         toolbar.NavigationClick += (_, _) => Close();
+        Bind(viewModel, dispatcher, nameof(viewModel.EditPageTitle), vm => vm.EditPageTitle, title => toolbar.Title = title);
         _save = new MaterialButton(context, null, Resource.Attribute.materialButtonStyle);
         WinoMaterialAccent.Tint(_save, filled: true);
         var parameters = new MaterialToolbar.LayoutParams(ViewGroup.LayoutParams.WrapContent, WinoTokens.Px(context, Resource.Dimension.wino_size_control), (int)GravityFlags.End)
@@ -251,7 +252,8 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
         ApplyAttendees(context, viewModel);
 
         _column.AddView(TextRow(context, WinoIconGlyph.Location, Translator.CalendarEventCompose_LocationPlaceholder, viewModel.Location,
-            text => viewModel.Location = text, multiLine: false));
+            text => viewModel.Location = text, multiLine: false, out var location));
+        Bind(viewModel, dispatcher, nameof(viewModel.Location), vm => vm.Location, value => { if (location.Text != (value ?? string.Empty)) location.Text = value ?? string.Empty; });
 
         var online = new CalendarFormRow(context, WinoIconGlyph.EventJoinOnline);
         var onlineSwitch = new MaterialSwitch(context);
@@ -352,7 +354,7 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
         {
             _notesEdited = true;
             if (Entry is { } entry) entry.State[NotesStateKey] = new Java.Lang.String(value);
-        }, multiLine: true);
+        }, multiLine: true, out _);
         _column.AddView(notesRow);
 
         var showAs = new CalendarFormRow(context, WinoIconGlyph.CalendarShowAs);
@@ -403,20 +405,21 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
     }
 
     /// <summary>An inline text field row (location, notes) with the leading glyph.</summary>
-    private static View TextRow(Context context, WinoIconGlyph glyph, string hint, string? value, Action<string> changed, bool multiLine)
+    private static View TextRow(Context context, WinoIconGlyph glyph, string hint, string? value, Action<string> changed, bool multiLine, out EditText field)
     {
         var row = new CalendarFormRow(context, glyph);
-        var field = new EditText(context) { Hint = hint, Text = value ?? string.Empty, Background = null, ContentDescription = hint };
-        field.SetTextAppearance(Resource.Style.TextAppearance_WinoKit_BodyLarge);
-        field.SetHintTextColor(WinoColors.SecondaryText(context));
-        field.SetPadding(0, 0, 0, 0);
-        field.InputType = multiLine ? InputTypes.ClassText | InputTypes.TextFlagMultiLine | InputTypes.TextFlagCapSentences : InputTypes.ClassText | InputTypes.TextFlagCapWords;
-        if (!multiLine) field.SetSingleLine(true);
-        field.AfterTextChanged += (_, _) => changed(field.Text ?? string.Empty);
+        var input = new EditText(context) { Hint = hint, Text = value ?? string.Empty, Background = null, ContentDescription = hint };
+        input.SetTextAppearance(Resource.Style.TextAppearance_WinoKit_BodyLarge);
+        input.SetHintTextColor(WinoColors.SecondaryText(context));
+        input.SetPadding(0, 0, 0, 0);
+        input.InputType = multiLine ? InputTypes.ClassText | InputTypes.TextFlagMultiLine | InputTypes.TextFlagCapSentences : InputTypes.ClassText | InputTypes.TextFlagCapWords;
+        if (!multiLine) input.SetSingleLine(true);
+        input.AfterTextChanged += (_, _) => changed(input.Text ?? string.Empty);
         // The field takes the text column; the row's own text line stays empty.
         var texts = (LinearLayout)row.GetChildAt(1)!;
         texts.RemoveAllViews();
-        texts.AddView(field, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        texts.AddView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        field = input;
         return row;
     }
 

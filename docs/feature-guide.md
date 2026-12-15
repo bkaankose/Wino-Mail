@@ -785,7 +785,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - All platforms: Calendar > New event, or click an empty slot.
   - New event starts at the next half hour on the day shown: Day view uses its day; Week and Work week use today when the week shows it, otherwise the week's first day; Month and Year use today. The shared view model decides, so every platform's New event follows it.
   - Windows: clicking an empty spot of the all-day strip in Day, Week and Work week opens the quick event popup as an all-day event (the strip shows only while the days have all-day events), like a month day. Double-clicking a day header or all-day strip day in Week and Work week opens that day in Day view, like a month day. The event editor's date pickers start the week on Calendar settings > "First day of week", like the mini month.
-  - Edit an existing event: event details > "Edit" ("Edit occurrence" for one occurrence of a series) or "Edit Series" on Windows, macOS and Linux, for events you organize on a calendar you can write to. iPhone, iPad and Android have no Edit yet.
+  - Edit an existing event: event details > "Edit" ("Edit occurrence" for one occurrence of a series) or "Edit Series" on all platforms, for events you organize on a calendar you can write to. On iPhone and iPad they are in the action row at the top of the details; on Android in the details' top app bar (Edit Series moves to the overflow menu when the bar is full). The editor's title says "Edit event", "Edit occurrence" or "Edit series".
   - Drag to move or resize: Windows, macOS, Linux.
   - Android has no drag and no custom recurrence editor.
 - **Needs:** The online meeting link depends on the provider (unverified which ones).

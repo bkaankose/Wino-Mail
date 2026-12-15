@@ -41,6 +41,20 @@ public sealed partial class EventDetailsPageViewController
         return result;
     }
 
+    /// <summary>Runs Edit (or Edit Series) as its action button does, when the button is shown.</summary>
+    public async Task<string> DebugEditAsync(bool series)
+    {
+        var ran = false;
+        await Dispatcher.ExecuteOnUIThread(() =>
+        {
+            var button = series ? _series : _edit;
+            var command = series ? ViewModel.EditEventSeriesCommand : ViewModel.EditEventCommand;
+            ran = !button.Hidden && command.CanExecute(null);
+            if (ran) command.Execute(null);
+        });
+        return ran ? "edit requested" : "edit unavailable";
+    }
+
     /// <summary>Runs Save on the attachment at <paramref name="index"/> (the folder picker needs a manual choice).</summary>
     public string DebugSaveAttachment(int index)
     {

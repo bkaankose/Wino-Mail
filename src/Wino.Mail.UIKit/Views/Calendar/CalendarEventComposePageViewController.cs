@@ -472,6 +472,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         RegisterComposeDebugCommands();
 #endif
 
+        Bind(nameof(ViewModel.EditPageTitle), vm => vm.EditPageTitle, value => NavigationItem.Title = string.IsNullOrEmpty(value) ? Translator.CalendarEventCompose_NewEventButton : value);
         Bind(nameof(ViewModel.Title), vm => vm.Title, value =>
         {
             if ((_title.Text ?? string.Empty) != (value ?? string.Empty) && _title.MarkedTextRange is null) _title.Text = value ?? string.Empty;

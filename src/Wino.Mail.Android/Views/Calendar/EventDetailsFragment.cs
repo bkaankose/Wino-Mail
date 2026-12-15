@@ -28,7 +28,7 @@ namespace Wino.Mail.Android.Views.Calendar;
 /// <summary>
 /// Event details (Windows EventDetailsPage; the iOS and Mac details pages; canvas board CalendarTablet details zone) over
 /// the shared <see cref="EventDetailsPageViewModel"/>, parameter <see cref="CalendarItemTarget"/>. Compact widths show it
-/// full screen with Back; medium and expanded widths in the shell's details pane with Close. The bar carries Edit series,
+/// full screen with Back; medium and expanded widths in the shell's details pane with Close. The bar carries Edit, Edit series,
 /// Delete and Print; the column has the read-only notice, the colour bar with the title and date, Join online, the RSVP
 /// choices, the detail rows, Show as and Reminder (saved through the shared Save command), people, notes and
 /// attachments. Read-only calendars keep the event viewable and drop the actions that would change it.
@@ -38,6 +38,7 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
     private const int MenuEditSeries = 1;
     private const int MenuDelete = 2;
     private const int MenuPrint = 3;
+    private const int MenuEdit = 4;
 
     private LinearLayout? _column;
     private MaterialToolbar? _toolbar;
@@ -74,7 +75,8 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
             {
                 switch (args.Item?.ItemId)
                 {
-                    case MenuEditSeries: Execute(viewModel.ViewSeriesCommand); break;
+                    case MenuEdit: Execute(viewModel.EditEventCommand); break;
+                    case MenuEditSeries: Execute(viewModel.EditEventSeriesCommand); break;
                     case MenuDelete: Execute(viewModel.DeleteCommand); break;
                     case MenuPrint: Execute(viewModel.PrintEventCommand); break;
                 }
@@ -94,7 +96,9 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
         Bind(viewModel, dispatcher, nameof(viewModel.CurrentEvent), vm => vm.CurrentEvent, _ => ObserveEvent(context, viewModel, dispatcher));
         Bind(viewModel, dispatcher, nameof(viewModel.SelectedShowAsOption), vm => vm.SelectedShowAsOption, _ => Rebuild(context, viewModel, dispatcher));
         Bind(viewModel, dispatcher, nameof(viewModel.CurrentRsvpText), vm => vm.CurrentRsvpText, _ => Rebuild(context, viewModel, dispatcher));
-        Bind(viewModel, dispatcher, nameof(viewModel.CanEditSeries), vm => vm.CanEditSeries, _ => ApplyMenu(context, viewModel));
+        Bind(viewModel, dispatcher, nameof(viewModel.CanEditEvent), vm => vm.CanEditEvent, _ => ApplyMenu(context, viewModel));
+        Bind(viewModel, dispatcher, nameof(viewModel.CanEditEventSeries), vm => vm.CanEditEventSeries, _ => ApplyMenu(context, viewModel));
+        Bind(viewModel, dispatcher, nameof(viewModel.EditEventText), vm => vm.EditEventText, _ => ApplyMenu(context, viewModel));
     }
 
     private void ObserveEvent(Context context, EventDetailsPageViewModel viewModel, IDispatcher dispatcher)
@@ -121,12 +125,18 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
         if (viewModel.CurrentEvent is not { } item) return;
         float glyph = (float)WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph);
         var tint = WinoColors.SecondaryText(context);
-        if (viewModel.CanEditSeries)
-            menu.Add(0, MenuEditSeries, 0, Translator.CalendarEventDetails_EditSeries)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.EventEditSeries, glyph, tint))?.SetShowAsAction(ShowAsAction.Always);
-        if (!CalendarEventDisplay.IsReadOnly(item))
-            menu.Add(0, MenuDelete, 1, Translator.Buttons_Delete)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.Delete, glyph, tint))?.SetShowAsAction(ShowAsAction.Always);
+        bool readOnly = CalendarEventDisplay.IsReadOnly(item);
+        if (viewModel.CanEditEvent && !readOnly)
+        {
+            var editText = string.IsNullOrEmpty(viewModel.EditEventText) ? Translator.CalendarEventDetails_Edit : viewModel.EditEventText;
+            menu.Add(0, MenuEdit, 0, editText)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.Edit, glyph, tint))?.SetShowAsAction(ShowAsAction.Always);
+        }
+        if (viewModel.CanEditEventSeries && !readOnly)
+            menu.Add(0, MenuEditSeries, 1, Translator.CalendarEventDetails_EditSeries)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.EventEditSeries, glyph, tint))?.SetShowAsAction(ShowAsAction.IfRoom);
+        if (!readOnly)
+            menu.Add(0, MenuDelete, 2, Translator.Buttons_Delete)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.Delete, glyph, tint))?.SetShowAsAction(ShowAsAction.Always);
         if (viewModel.CanPrintEvent)
-            menu.Add(0, MenuPrint, 2, Translator.MailOperation_Print)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.Print, glyph, tint))?.SetShowAsAction(ShowAsAction.IfRoom);
+            menu.Add(0, MenuPrint, 3, Translator.MailOperation_Print)?.SetIcon(WinoIcons.Drawable(context, WinoIconGlyph.Print, glyph, tint))?.SetShowAsAction(ShowAsAction.IfRoom);
     }
 
     /// <summary>Builds the column for the current event (it changes rarely: load, RSVP, Show as).</summary>

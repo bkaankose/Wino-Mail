@@ -13,7 +13,7 @@ namespace Wino.Mail.UIKit.Views.Calendar;
 /// <summary>
 /// Debug bridge commands, the Mac set: calprev, calnext, caltoday, caltype Day|Week|WorkWeek|Month|Year, calselect [N],
 /// calinfo, calnew [ACCOUNT], calnew-notes [HTML], cal-readonly-info, cal-details N, cal-details-showas N VALUE,
-/// cal-details-reminder N MINUTES, cal-attach-save [N], cal-range DAYINDEX HH:MM HH:MM [DAYINDEX2], calslot; plus the iOS
+/// cal-details-reminder N MINUTES, cal-details-edit [series], cal-attach-save [N], cal-range DAYINDEX HH:MM HH:MM [DAYINDEX2], calslot; plus the iOS
 /// additions calmenu N (the context menu of the Nth visible item), calquick NAME (saves the open quick event) and
 /// caldetails-close (clears the details item).
 /// </summary>
@@ -105,6 +105,8 @@ public abstract partial class CalendarPageViewControllerBase
             ? details.DebugChooseShowAsAsync(args[^1]) : Task.FromResult("open an event's details first (cal-details N)"));
         Register("cal-details-reminder", args => CurrentDetails is { } details && args.Length > 0 && int.TryParse(args[^1], out var minutes)
             ? details.DebugToggleReminderAsync(minutes) : Task.FromResult("open an event's details first (cal-details N)"));
+        Register("cal-details-edit", args => CurrentDetails is { } details
+            ? details.DebugEditAsync(args.Length > 0 && args[0] == "series") : Task.FromResult("open an event's details first (cal-details N)"));
         Register("cal-attach-save", args => CurrentDetails is { } details
             ? details.DebugSaveAttachment(args.Length > 0 ? int.Parse(args[0], CultureInfo.InvariantCulture) : 0) : "open an event's details first (cal-details N)");
         Register("caldetails-close", _ => { ResetDetailsItem(); return "ok"; });
