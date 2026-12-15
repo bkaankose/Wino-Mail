@@ -21,7 +21,7 @@ namespace Wino.Mail.Linux.Views.CommandPalette;
 internal sealed class CommandPaletteView : IDisposable
 {
     private const int PaletteWidth = 620;
-    private const int MaximumListHeight = 440;
+    private const int MaximumListHeight = 340;
 
     private readonly CommandPaletteViewModel _viewModel;
     private readonly ICommandPaletteService _service;

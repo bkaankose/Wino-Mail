@@ -20,7 +20,7 @@ internal sealed partial class CommandPaletteViewController : NSViewController
     public const double PanelWidth = 620;
     private const double CornerRadius = 12;
     private const double SearchHeight = 52;
-    private const double MaxListHeight = 420;
+    private const double MaxListHeight = 340;
     private const double EmptyHeight = 56;
     private const double ListTopInset = 4;
     private const double ListBottomInset = 6;

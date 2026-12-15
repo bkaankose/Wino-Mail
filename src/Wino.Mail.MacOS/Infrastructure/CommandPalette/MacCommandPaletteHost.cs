@@ -14,7 +14,7 @@ namespace Wino.Mail.MacOS.Infrastructure.CommandPalette;
 /// </summary>
 internal sealed class MacCommandPaletteHost : ICommandPaletteHost, IDisposable
 {
-    private const double TopOffset = 72;
+    private const double TopOffset = 120;
     private const double ScreenMargin = 12;
 
     private readonly CommandPaletteViewController _view;

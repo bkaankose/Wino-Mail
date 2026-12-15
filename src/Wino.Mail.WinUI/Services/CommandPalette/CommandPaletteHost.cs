@@ -24,12 +24,12 @@ namespace Wino.Mail.WinUI.Services.CommandPalette;
 internal sealed partial class CommandPaletteHost : ICommandPaletteHost
 {
     private const double PaletteWidth = 620;
-    private const double TopOffset = 72;
+    private const double TopOffset = 120;
     private const double SideMargin = 16;
     private const double BottomMargin = 24;
     private const double PaletteChromeHeight = 112;
     private const double MinimumListHeight = 160;
-    private const double MaximumListHeight = 480;
+    private const double MaximumListHeight = 360;
     private const uint MonitorDefaultToNearest = 2;
     private const uint GaRoot = 2;
 
