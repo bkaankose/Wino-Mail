@@ -327,6 +327,7 @@ VALUES
             Connection.CreateTableAsync<MailAccountPreferences>(),
             Connection.CreateTableAsync<MailAccountAlias>(),
             Connection.CreateTableAsync<Thumbnail>(),
+            Connection.CreateTableAsync<BrandIndicatorDomain>(),
             Connection.CreateTableAsync<KeyboardShortcut>(),
             Connection.CreateTableAsync<CommandPaletteUsage>(),
             Connection.CreateTableAsync<AccountCalendar>(),

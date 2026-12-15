@@ -53,6 +53,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Message list](feature-guide.md#message-list) | Conversation list with multi-select, filters, drag and undo. | yes | partial | partial | partial | partial | partial |
 | [Flagged first sorting](feature-guide.md#message-list) | Sort the message list with flagged mail in a group on top. | yes | yes | yes | yes | yes | yes |
 | [Message list settings](feature-guide.md#message-list-settings) | Density, avatars, preview, grouping, threading and quick actions. | yes | yes | yes | yes | yes | yes |
+| [Brand logos (BIMI)](feature-guide.md#brand-logos-bimi) | Verified senders show their brand logo instead of Gravatar or favicon. | yes | yes | yes | yes | yes | yes |
 | [Mail actions (context menu)](feature-guide.md#mail-actions-context-menu) | Reply, archive, move, flag, snooze, junk, category and more. | yes | yes | yes | yes | ? | partial |
 | [Swipe and hover actions](feature-guide.md#swipe-and-hover-actions) | Run a chosen action by swiping or hovering a message. | yes | yes | partial | partial | partial | yes |
 | [Snooze](feature-guide.md#snooze) | Hide a conversation until a chosen time. | yes | yes | yes | yes | yes | yes |
@@ -156,7 +157,8 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [AI Features](feature-guide.md#ai-features) | Pro: one switch for Wino's own small models, built into the app, that run on the device and read all seven languages. | yes | yes | no | no | no | yes |
 | [Smart labels on this device](feature-guide.md#smart-labels-on-this-device) | Pro: the local model reads every downloaded mail once and shows smart label chips in the mail list, without Wino Intelligence: categories, the action to take ("Sign", "Reply"), a one-time code to copy and potential junk. | yes | yes | ? | ? | no | yes |
 | [Dates found in messages](feature-guide.md#dates-found-in-messages) | Dates the local model finds in a message are underlined, with Add to calendar, Create task and Copy. | yes | yes | no | no | no | yes |
-| [Checks when you send](feature-guide.md#checks-when-you-send) | Marked dates in your own text, a missing attachment, and a task for a promise you made. | yes | yes | no | no | no | yes |
+| [Checks when you send](feature-guide.md#checks-when-you-send) | Marked dates in your own text and a missing attachment. | yes | yes | no | no | no | yes |
+| [Suggestion chips](feature-guide.md#suggestion-chips) | A strip of chips for what the local model found in a message and a draft: add a meeting to the calendar, make a task for a deadline, copy a code. | yes | no | no | no | no | no |
 | [Suggestion pills](feature-guide.md#suggestion-pills) | Pills above To Do quick add and the quick event name show what the local model read; a clicked pill fills that detail. | yes | yes | no | no | no | yes |
 
 ## Notifications

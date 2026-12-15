@@ -840,7 +840,7 @@ public sealed partial class MailListPageViewController
         // so the folder is not repeated beside the date.
         if (Wino.Mail.ViewModels.Collections.MailRowPresentation.Leaves(row).FirstOrDefault() is { VirtualFolderLabel.Length: > 0 } && model.ConversationFolderText.Length > 0)
             model = model with { ConversationFolderText = string.Empty };
-        return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress) } : model;
+        return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress, Wino.Mail.ViewModels.Data.SenderPictureMessages.For(row.SourceItem, model.SenderAddress)) } : model;
     }
 
     /// <summary>A sender picture arrived: re-apply the visible rows from that sender (all rows when null).</summary>

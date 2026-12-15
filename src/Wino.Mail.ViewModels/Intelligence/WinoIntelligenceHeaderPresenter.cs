@@ -138,6 +138,9 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     [ObservableProperty]
     public partial string VerificationCode { get; set; } = string.Empty;
 
+    /// <summary>False on a head that shows the on-device model's code in its suggestion strip, apart from this header.</summary>
+    public bool OffersLocalCode { get; set; } = true;
+
     [ObservableProperty]
     public partial string SummaryText { get; set; } = string.Empty;
 
@@ -597,6 +600,9 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     // Potential junk never offers its code: a scam's code is not one to use.
     private string ResolveVerificationCode(MailIntelligenceMetadata? metadata)
     {
+        if (!OffersLocalCode)
+            return string.Empty;
+
         var stored = LocalMailAction.Parse(metadata?.LocalAction);
         if (stored is { IsPotentialJunk: true })
             return string.Empty;

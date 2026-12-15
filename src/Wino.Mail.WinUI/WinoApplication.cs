@@ -83,6 +83,10 @@ public abstract class WinoApplication : Application, IRecipient<LanguageChanged>
         // loader uses distinct file names and leaves legacy cache entries untouched.
         ContactThumbnailLoader.CacheRootFolder = Path.Combine(AppConfiguration.ApplicationDataFolderPath, "thumbnails");
 
+        var brandIndicators = Services.GetRequiredService<IBrandIndicatorService>();
+        ContactThumbnailLoader.BrandLogoResolver = (message, address, cancellationToken)
+            => brandIndicators.GetLogoPathAsync(message.AccountId, message.FileId, address, cancellationToken);
+
         // ThumbnailService requires ApplicationData paths to be setup, so we initialize it after setting up the paths.
         ThumbnailService = Services.GetRequiredService<IThumbnailService>();
 

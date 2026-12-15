@@ -183,23 +183,14 @@ public static class DocumentBuilder
     // Only the field the account's receiving server wrote is believed; any other may have been written by the sender.
     public static MailAuthenticationResults? TrustedResults(IReadOnlyList<MailAuthenticationResults> fields, MailProviderTraits traits)
     {
-        switch (traits.AuthenticationResultsTrust)
+        var authServIds = new string[fields.Count];
+        for (var i = 0; i < fields.Count; i++)
         {
-            case AuthenticationResultsTrust.TopMost:
-                return fields.Count > 0 ? fields[0] : null;
-            case AuthenticationResultsTrust.AuthServId when traits.TrustedAuthServId is { Length: > 0 } trustedId:
-                foreach (var field in fields)
-                {
-                    if (string.Equals(field.AuthServId, trustedId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return field;
-                    }
-                }
-
-                return null;
-            default:
-                return null;
+            authServIds[i] = fields[i].AuthServId;
         }
+
+        var index = AuthenticationResultsTrustRule.SelectTrusted(traits, authServIds);
+        return index >= 0 ? fields[index] : null;
     }
 
     private static string? DkimDomain(MailAuthenticationResults results)

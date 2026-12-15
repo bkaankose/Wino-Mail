@@ -12,6 +12,7 @@ using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.Controls.Core.ContextFlyout;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.ActionCards;
+using Wino.Mail.ViewModels.Suggestions;
 using Wino.Mail.WinUI.Rendering;
 using Wino.Tuval;
 using Wino.Tuval.Policy;
@@ -31,6 +32,15 @@ public sealed partial class MailRenderingPage
 
     private void MessageReader_TrackersChanged(object? sender, MailTrackerReport report)
         => ViewModel.ShowTrackers(report);
+
+    private void Suggestions_ActionInvoked(object? sender, MailSuggestionAction action)
+        => ViewModel.InvokeSuggestionActionCommand.Execute(action);
+
+    private void Suggestions_DismissRequested(object? sender, MailSuggestionViewModel suggestion)
+        => ViewModel.DismissSuggestionCommand.Execute(suggestion);
+
+    private void Suggestions_DismissAllRequested(object? sender, EventArgs e)
+        => ViewModel.DismissAllSuggestionsCommand.Execute(null);
 
     private void ActionCard_ExpansionChanged(object? sender, bool isExpanded)
         => ViewModel.AreActionCardsExpanded = isExpanded;

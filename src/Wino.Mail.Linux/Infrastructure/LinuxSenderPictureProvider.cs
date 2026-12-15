@@ -7,7 +7,7 @@ using Wino.Presentation.Linux;
 namespace Wino.Mail.Linux.Infrastructure;
 
 /// <summary>
-/// Sender pictures (Gravatar, then favicon) for avatars. <see cref="IThumbnailService"/> downloads and caches the files;
+/// Sender pictures (the brand logo of a message, then Gravatar, then favicon) for avatars. <see cref="IThumbnailService"/> downloads and caches the files;
 /// this keeps the textures by address. A finished lookup that found or removed a picture raises
 /// <see cref="PictureChanged"/> on the main thread with the address, or null after a preference change that reset every
 /// picture. All state is main-thread only.
@@ -15,6 +15,7 @@ namespace Wino.Mail.Linux.Infrastructure;
 internal sealed class LinuxSenderPictureProvider : IRecipient<ThumbnailAdded>, IDisposable
 {
     private readonly IThumbnailService _thumbnails;
+    private readonly IBrandIndicatorService _brandIndicators;
     private readonly IPreferencesService _preferences;
     private readonly IDispatcher _dispatcher;
     private readonly IMessenger _messenger;
@@ -22,12 +23,15 @@ internal sealed class LinuxSenderPictureProvider : IRecipient<ThumbnailAdded>, I
     private readonly TextureCache _pictures = new(512);
     private readonly TextureCache _localPictures = new(64);
     private readonly Dictionary<string, object> _loading = new(StringComparer.Ordinal);
+    private readonly TextureCache _brandPictures = new(256);
+    private readonly Dictionary<string, object> _brandLoading = new(StringComparer.Ordinal);
     private readonly EventHandler<string> _preferenceChanged;
     private bool _disposed;
 
-    public LinuxSenderPictureProvider(IThumbnailService thumbnails, IPreferencesService preferences, IDispatcher dispatcher, IMessenger messenger, IWinoLogger logger)
+    public LinuxSenderPictureProvider(IThumbnailService thumbnails, IBrandIndicatorService brandIndicators, IPreferencesService preferences, IDispatcher dispatcher, IMessenger messenger, IWinoLogger logger)
     {
         _thumbnails = thumbnails;
+        _brandIndicators = brandIndicators;
         _preferences = preferences;
         _dispatcher = dispatcher;
         _messenger = messenger;
@@ -50,6 +54,19 @@ internal sealed class LinuxSenderPictureProvider : IRecipient<ThumbnailAdded>, I
         return null;
     }
 
+    /// <summary>
+    /// The picture of a message's sender: the sender's brand logo for that message when it has one, otherwise the
+    /// address's picture. An unknown message starts a lookup that raises <see cref="PictureChanged"/> with the address.
+    /// </summary>
+    public Gdk.Texture? Get(string? address, SenderMessageKey? message)
+    {
+        if (message is null || !IsEnabled || Normalize(address) is not { } addressKey) return Get(address);
+        var key = $"{message.AccountId:N}:{message.FileId:N}";
+        if (_brandPictures.TryGet(key, out var logo)) return logo ?? Get(address);
+        if (!_brandLoading.ContainsKey(key)) _ = LoadBrandAsync(key, addressKey, message);
+        return Get(address);
+    }
+
     /// <summary>A contact or profile photo (<see cref="IContactPicture.LocalImagePath"/>) first, then the address.</summary>
     public Gdk.Texture? Get(IContactPicture? contact)
     {
@@ -64,7 +81,7 @@ internal sealed class LinuxSenderPictureProvider : IRecipient<ThumbnailAdded>, I
                 return texture;
             }
         }
-        return Get(contact.Address);
+        return Get(contact.Address, contact.Message);
     }
 
     public static string? Normalize(string? address)
@@ -85,6 +102,8 @@ internal sealed class LinuxSenderPictureProvider : IRecipient<ThumbnailAdded>, I
         _pictures.Clear();
         _localPictures.Clear();
         _loading.Clear();
+        _brandPictures.Clear();
+        _brandLoading.Clear();
     }
 
     private void PreferenceChanged(object? sender, string name)
@@ -98,6 +117,8 @@ internal sealed class LinuxSenderPictureProvider : IRecipient<ThumbnailAdded>, I
             _pictures.Clear();
             _localPictures.Clear();
             _loading.Clear();
+            _brandPictures.Clear();
+            _brandLoading.Clear();
             PictureChanged?.Invoke(this, null);
         });
     }
@@ -112,6 +133,29 @@ internal sealed class LinuxSenderPictureProvider : IRecipient<ThumbnailAdded>, I
             var result = await _thumbnails.GetThumbnailAsync(key).ConfigureAwait(false);
             var bytes = await Textures.ReadAsync(result?.FilePath).ConfigureAwait(false);
             await _dispatcher.ExecuteOnUIThread(() => Complete(key, token, bytes));
+        }
+        catch (Exception exception)
+        {
+            _logger.CaptureException(exception);
+        }
+    }
+
+    private async Task LoadBrandAsync(string key, string address, SenderMessageKey message)
+    {
+        try
+        {
+            var token = new object();
+            _brandLoading[key] = token;
+            var path = await _brandIndicators.GetLogoPathAsync(message.AccountId, message.FileId, address).ConfigureAwait(false);
+            var bytes = await Textures.ReadAsync(path).ConfigureAwait(false);
+            await _dispatcher.ExecuteOnUIThread(() =>
+            {
+                if (_disposed || !_brandLoading.TryGetValue(key, out var current) || !ReferenceEquals(current, token)) return;
+                _brandLoading.Remove(key);
+                var texture = Textures.FromBytes(bytes);
+                _brandPictures.Set(key, texture);
+                if (texture is not null) PictureChanged?.Invoke(this, address);
+            });
         }
         catch (Exception exception)
         {

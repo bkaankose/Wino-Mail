@@ -272,7 +272,6 @@ public sealed partial class PersonHubViewModel : ObservableObject, IRecipient<Pe
         try
         {
             (await _clipboard.CopyTextAsync(text)).ThrowIfNotSucceeded();
-            _dialogs.InfoBarMessage(Translator.ClipboardTextCopied_Title, string.Format(Translator.ClipboardTextCopied_Message, text), InfoBarMessageType.Information);
         }
         catch (Exception)
         {

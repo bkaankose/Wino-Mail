@@ -31,6 +31,7 @@ using Wino.Core.Extensions;
 using Wino.Core.Services;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Requests;
+using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Services.Extensions;
 using Wino.Services.Interfaces;
@@ -56,8 +57,24 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     /// </summary>
     public IComposeBodyWriter? BodyWriter { get; set; }
 
-    /// <summary>The composer's checks before sending; null sends without them.</summary>
-    public IComposeDraftChecks? DraftChecks { get; set; }
+    private IComposeDraftChecks? _draftChecks;
+
+    /// <summary>The composer's checks before sending; null sends without them. Its edits also refresh the suggestion cards.</summary>
+    public IComposeDraftChecks? DraftChecks
+    {
+        get => _draftChecks;
+        set
+        {
+            if (ReferenceEquals(_draftChecks, value)) return;
+
+            if (_draftChecks is { } previous) previous.OwnTextEdited -= DraftChecks_OwnTextEdited;
+
+            _draftChecks = value;
+
+            if (value is not null) value.OwnTextEdited += DraftChecks_OwnTextEdited;
+            else CancelSuggestionAnalysis();
+        }
+    }
 
     /// <summary>
     /// Set by a head whose composer opens the draft's MIME itself. While it is set, no HTML is prepared for the
@@ -263,8 +280,10 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                                 IScheduledSendService scheduledSendService = null,
                                 IMailFollowUpService followUpService = null,
                                 ILocalAiService localAi = null,
-                                Links.ConnectedItemsCoordinator connectedItems = null) : base(messenger)
+                                Links.ConnectedItemsCoordinator connectedItems = null,
+                                Suggestions.AfterSendSuggestionActions afterSendSuggestions = null) : base(messenger)
     {
+        _afterSendSuggestions = afterSendSuggestions;
         _localAi = localAi;
         _connectedItems = connectedItems;
         _followUpService = followUpService;
@@ -306,7 +325,11 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                 else _dialogService.InfoBarMessage(Translator.Composer_AiErrorTitle, error, InfoBarMessageType.Error);
             });
 
-        IncludedAttachments.CollectionChanged += (_, _) => OnPropertyChanged(nameof(AttachmentsSummary));
+        IncludedAttachments.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(AttachmentsSummary));
+            RefreshSuggestions();
+        };
 
         foreach (var cert in IsSmimeAvailable
             ? _smimeCertificateService.GetCertificates(emailAddress: SelectedAlias?.AliasAddress)
@@ -443,7 +466,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     {
         var pickedFiles = await _dialogService.PickFilesAsync("*");
 
-        if (pickedFiles?.Count == 0) return;
+        if (pickedFiles is not { Count: > 0 }) return;
 
         foreach (var file in pickedFiles)
         {
@@ -468,7 +491,6 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     [RelayCommand(CanExecute = nameof(canSendWithRequestedSmime))]
     private async Task SendAsync()
     {
-        CloseCommitmentOffer();
 
         if (!await ValidateBeforeSendAsync()) return;
 
@@ -623,8 +645,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             });
 
             await ApplyOutgoingFollowUpAsync(assignedAccount.Id, CurrentMailDraftItem.MailCopy.ThreadId, deferredSendUtc ?? DateTime.UtcNow);
+            var chosenSuggestions = TakeChosenSuggestionActions();
             await _worker.ExecuteAsync(draftSendPreparationRequest);
-            OfferCommitmentTask(CurrentMailDraftItem.MailCopy);
+            await RunChosenSuggestionActionsAsync(CurrentMailDraftItem.MailCopy, chosenSuggestions, isSentLater: deferredSendUtc is not null);
             return true;
         }
         catch (Exception ex)
@@ -916,6 +939,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     public override void OnNavigatedFrom(NavigationMode mode, object? parameters)
     {
         CancelAutosave();
+        CancelSuggestionAnalysis();
         ReleaseSigningCertificates();
         base.OnNavigatedFrom(mode, parameters);
     }
@@ -934,7 +958,6 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     public async Task InitializeNavigationAsync(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
-        CloseCommitmentOffer();
 
         if (parameters != null && parameters is MailItemViewModel mailItem)
         {
@@ -1499,6 +1522,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         OnPropertyChanged(nameof(DraftSyncErrorMessage));
         ApplyScheduledSend(value == null ? null : _scheduledSendService?.Find(value.UniqueId));
         ResetFollowUpForDraft(value?.UniqueId);
+        ResetSuggestionsForDraft(value?.UniqueId);
 
         // A rewrite belongs to the draft it was made from.
         RewriteSession.Reset();

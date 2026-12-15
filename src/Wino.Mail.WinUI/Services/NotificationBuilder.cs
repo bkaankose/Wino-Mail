@@ -710,7 +710,11 @@ public class NotificationBuilder : INotificationBuilder
             var senderPictureUri = GetSenderPictureUri(mailItem);
             if (senderPictureUri == null)
             {
-                var avatarThumbnail = await _thumbnailService.GetThumbnailAsync(mailItem.FromAddress, awaitLoad: true);
+                var avatarThumbnail = await _thumbnailService.GetSenderPictureAsync(
+                    mailItem.FromAddress,
+                    Wino.Core.Domain.Extensions.MailConversationIdentity.AccountId(mailItem),
+                    mailItem.FileId,
+                    awaitLoad: true);
                 senderPictureUri = avatarThumbnail == null ? null : new Uri(avatarThumbnail.AppDataUri);
             }
 

@@ -8,7 +8,7 @@ using Wino.Mail.Controls.Core;
 namespace Wino.Mail.Controls.ContactPicture;
 
 /// <summary>
-/// PersonPicture that resolves a contact avatar with Local picture -> Gravatar -> Favicon -> Initials
+/// PersonPicture that resolves a contact avatar with Local picture -> Brand logo -> Gravatar -> Favicon -> Initials
 /// priority. Bound identities (<see cref="IContactPicture"/>) are immutable; the
 /// picture is resolved exactly once per identity and never re-reacts to property
 /// changes. Safe under aggressive ListView container recycling: recycling both
@@ -44,6 +44,7 @@ public sealed partial class WinoContactPicture : PersonPicture
     private string? _appliedImageKey;
     private string? _normalizedAddress;
     private string? _localImagePath;
+    private SenderMessageKey? _message;
 
     public WinoContactPicture()
     {
@@ -91,6 +92,7 @@ public sealed partial class WinoContactPicture : PersonPicture
         var name = contact?.Name?.Trim() ?? string.Empty;
         var address = contact?.Address?.Trim().ToLowerInvariant() ?? string.Empty;
         var localImagePath = contact?.LocalImagePath;
+        var message = address.Length > 0 && ContactThumbnailLoader.BrandLogoResolver is not null ? contact?.Message : null;
 
         var contactKey = address.Length > 0
             ? "addr:" + address
@@ -98,6 +100,8 @@ public sealed partial class WinoContactPicture : PersonPicture
         var newKey = contactKey is null
             ? null
             : localImagePath is null ? contactKey : $"{contactKey}|image:{localImagePath}";
+        if (newKey is not null && message is not null)
+            newKey = $"{newKey}|message:{message.AccountId:N}:{message.FileId:N}";
 
         // Same identity re-bound (e.g. container reused for the same item after a
         // projection rebuild): keep whatever is already applied, no work at all.
@@ -108,6 +112,7 @@ public sealed partial class WinoContactPicture : PersonPicture
         _appliedImageKey = null;
         _normalizedAddress = address.Length > 0 ? address : null;
         _localImagePath = string.IsNullOrWhiteSpace(localImagePath) ? null : localImagePath;
+        _message = message;
 
         ProfilePicture = null;
 
@@ -124,8 +129,7 @@ public sealed partial class WinoContactPicture : PersonPicture
         Background = new SolidColorBrush(ContactVisual.GetBackgroundColor(name.Length > 0 ? name : address));
         Foreground = new SolidColorBrush(Colors.White);
 
-        if (!IsLoaded || (_localImagePath is null &&
-            (_normalizedAddress is null || (!IsGravatarEnabled && !IsFaviconEnabled)))) return;
+        if (!IsLoaded || !HasSomethingToLoad()) return;
 
         StartLoad();
     }
@@ -137,12 +141,15 @@ public sealed partial class WinoContactPicture : PersonPicture
         if (_identityKey is not null &&
             !string.Equals(_appliedImageKey, _identityKey, StringComparison.Ordinal) &&
             _loadCancellation is null &&
-            (_localImagePath is not null ||
-             (_normalizedAddress is not null && (IsGravatarEnabled || IsFaviconEnabled))))
+            HasSomethingToLoad())
         {
             StartLoad();
         }
     }
+
+    private bool HasSomethingToLoad()
+        => _localImagePath is not null ||
+           (_normalizedAddress is not null && (_message is not null || IsGravatarEnabled || IsFaviconEnabled));
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
@@ -166,6 +173,7 @@ public sealed partial class WinoContactPicture : PersonPicture
             _identityKey!,
             _normalizedAddress,
             _localImagePath,
+            _message,
             IsGravatarEnabled,
             IsFaviconEnabled);
 
@@ -179,6 +187,14 @@ public sealed partial class WinoContactPicture : PersonPicture
         {
             var imagePath = request.LocalImagePath;
 
+            if ((imagePath is null || !File.Exists(imagePath)) &&
+                request.Address is not null &&
+                request.Message is not null &&
+                ContactThumbnailLoader.BrandLogoResolver is { } brandLogo)
+            {
+                imagePath = await brandLogo(request.Message, request.Address, cancellationToken).ConfigureAwait(false);
+            }
+
             if (imagePath is null || !File.Exists(imagePath))
             {
                 imagePath = request.Address is null
@@ -190,7 +206,7 @@ public sealed partial class WinoContactPicture : PersonPicture
                         cancellationToken).ConfigureAwait(false);
             }
 
-            // Null means no Gravatar and no favicon: the initials placeholder is final.
+            // Null means no brand logo, Gravatar or favicon: the initials placeholder is final.
             if (imagePath is null) return;
 
             var bytes = await File.ReadAllBytesAsync(imagePath, cancellationToken).ConfigureAwait(false);
@@ -246,6 +262,7 @@ public sealed partial class WinoContactPicture : PersonPicture
         string IdentityKey,
         string? Address,
         string? LocalImagePath,
+        SenderMessageKey? Message,
         bool IsGravatarEnabled,
         bool IsFaviconEnabled);
 }

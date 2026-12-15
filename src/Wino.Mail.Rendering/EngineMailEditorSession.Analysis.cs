@@ -102,6 +102,20 @@ public sealed partial class EngineMailEditorSession
     private DateTimeMergingTextAnalyzer? _mergingAnalyzer;
     private bool _isWarmUpRequested;
 
+    public event EventHandler? OwnTextEdited;
+
+    /// <summary>
+    /// Only after the body was focused or edited, which is when <see cref="WarmUpTextAnalysis"/> loaded the model: the
+    /// draft opening and the signature written before that read nothing.
+    /// </summary>
+    private void RaiseOwnTextEdited()
+    {
+        if (_disposed || !_isTextAnalysisEnabled || !_isWarmUpRequested)
+            return;
+
+        OwnTextEdited?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>
     /// The engine reports no focus of its own, so the first caret or edit change in an analysed composer stands for the
     /// body getting focus: the model loads then, not when the composer opens.

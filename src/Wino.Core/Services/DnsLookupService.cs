@@ -37,9 +37,12 @@ public sealed class DnsLookupService : IDnsLookupService
     }
 
     public async Task<IReadOnlyList<string>> QueryAsync(string name, DnsRecordType type, CancellationToken cancellationToken = default)
+        => (await QueryAnswerAsync(name, type, cancellationToken).ConfigureAwait(false)).Values;
+
+    public async Task<DnsAnswer> QueryAnswerAsync(string name, DnsRecordType type, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(name))
-            return Array.Empty<string>();
+            return DnsAnswer.Unanswered;
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(QueryTimeout);
@@ -49,15 +52,20 @@ public sealed class DnsLookupService : IDnsLookupService
             var url = $"{GoogleDnsResolveUrl}?name={Uri.EscapeDataString(name.Trim())}&type={type}";
             using var response = await _httpClient.GetAsync(url, timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                return Array.Empty<string>();
+                return DnsAnswer.Unanswered;
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: timeout.Token).ConfigureAwait(false);
 
+            // RCODE 0 (NOERROR) and 3 (NXDOMAIN) are answers; SERVFAIL and the rest say nothing about the record.
+            var answered = document.RootElement.TryGetProperty("Status", out var statusNode) &&
+                statusNode.ValueKind == JsonValueKind.Number &&
+                statusNode.GetInt32() is 0 or 3;
+
             if (!document.RootElement.TryGetProperty("Answer", out var answerArray) ||
                 answerArray.ValueKind != JsonValueKind.Array)
             {
-                return Array.Empty<string>();
+                return answered ? DnsAnswer.Empty : DnsAnswer.Unanswered;
             }
 
             var expectedType = (int)ToWireType(type);
@@ -81,7 +89,7 @@ public sealed class DnsLookupService : IDnsLookupService
                 }
             }
 
-            return values;
+            return new DnsAnswer(true, values);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -90,7 +98,7 @@ public sealed class DnsLookupService : IDnsLookupService
         catch (Exception ex)
         {
             Logger.Debug(ex, "DNS-over-HTTPS query failed for {QueryName} ({Type})", name, type);
-            return Array.Empty<string>();
+            return DnsAnswer.Unanswered;
         }
     }
 
