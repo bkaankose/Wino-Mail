@@ -9,7 +9,7 @@ Use `--apply` to write translated replacements.
 Examples:
   python scripts/localization/validate_resources.py --dry-run
   python scripts/localization/validate_resources.py --dry-run --locales de_DE --report artifacts/translation_audit.json
-  python scripts/localization/validate_resources.py --apply --locales da_DK --model gpt-5-nano
+  python scripts/localization/validate_resources.py --apply --locales da_DK --model gpt-5.6-luna
   python scripts/localization/validate_resources.py --dry-run --suspect-mode heuristic
 
 Usage:
@@ -150,8 +150,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--model",
-        default=os.environ.get("WINO_TRANSLATION_VALIDATION_MODEL") or "gpt-5-nano",
-        help="OpenAI model name. Defaults to WINO_TRANSLATION_VALIDATION_MODEL or gpt-5-nano.",
+        default=os.environ.get("WINO_TRANSLATION_VALIDATION_MODEL") or "gpt-5.6-luna",
+        help="OpenAI model name. Defaults to WINO_TRANSLATION_VALIDATION_MODEL or gpt-5.6-luna.",
     )
     parser.add_argument(
         "--chunk-size",
