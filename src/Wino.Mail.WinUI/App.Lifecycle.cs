@@ -8,6 +8,8 @@ using Wino.Core.Domain.Models.Notifications;
 using Wino.Mail.ViewModels.Activation;
 using Wino.Mail.ViewModels.Lifecycle;
 using Wino.Mail.ViewModels.Companion;
+using Wino.Mail.WinUI.Interfaces;
+using Wino.Mail.WinUI.Models;
 using Wino.Mail.WinUI.Services;
 
 namespace Wino.Mail.WinUI;
@@ -103,7 +105,17 @@ public partial class App : IApplicationLifecycleHost, IApplicationShellHost
 
     // A locked shell window has not shown its shell yet, so a message opens through the launch parameter as in a new window.
     bool IApplicationShellHost.IsShellActive(WinoApplicationMode mode)
-        => HasShellWindow() && !IsShellWindowLocked() && Services.GetRequiredService<IStatePersistanceService>().ApplicationMode == mode;
+    {
+        if (Services.GetRequiredService<IAppLockService>().IsLocked)
+            return false;
+
+        if (!Services.GetRequiredService<WindowsShellPreferences>().IsSeparateModeWindowsEnabled)
+            return HasShellWindow() && !IsShellWindowLocked() && Services.GetRequiredService<IStatePersistanceService>().ApplicationMode == mode;
+
+        return Services.GetRequiredService<IWinoWindowManager>().GetWindow(WinoWindowKind.Shell, ShellWindowNames.For(mode)) is ShellWindow shell
+            && !shell.IsAppLocked
+            && shell.DisplayedMode == mode;
+    }
 
     async Task<bool> IApplicationShellHost.EnsureShellAsync(WinoApplicationMode mode, object? parameter)
         => (await EnsureShellWindowAsync(mode, activateWindow: true, activationParameter: parameter)).ShellWindow != null;

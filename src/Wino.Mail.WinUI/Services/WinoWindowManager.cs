@@ -122,6 +122,39 @@ public partial class WinoWindowManager : IWinoWindowManager
         }
     }
 
+    public IReadOnlyList<WindowEx> GetWindows(WinoWindowKind kind)
+    {
+        lock (_syncLock)
+        {
+            return _windows
+                .Where(entry => entry.Key.Kind == kind)
+                .Select(entry => entry.Value)
+                .Distinct()
+                .ToList();
+        }
+    }
+
+    public bool RenameWindow(WindowEx window, string name)
+    {
+        lock (_syncLock)
+        {
+            if (!_windowKeys.TryGetValue(window, out var key))
+                return false;
+
+            var newKey = CreateKey(key.Kind, name);
+            if (newKey.Equals(key))
+                return true;
+
+            if (_windows.ContainsKey(newKey))
+                return false;
+
+            _windows.Remove(key);
+            _windows[newKey] = window;
+            _windowKeys[window] = newKey;
+            return true;
+        }
+    }
+
     public void ActivateWindow(WindowEx window)
     {
         if (!window.DispatcherQueue.HasThreadAccess)

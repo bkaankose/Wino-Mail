@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ using Microsoft.UI.Xaml.Controls;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Mail.WinUI.Services;
 using WinRT;
 
 namespace Wino.Mail.WinUI.Controls;
@@ -22,6 +24,7 @@ public sealed partial class AppModeFooterSwitcherControl : UserControl
     private readonly IStatePersistanceService _statePersistenceService;
     private readonly INavigationService _navigationService;
     private readonly IAppModeReadinessService _readinessService;
+    private readonly WindowsShellPreferences _shellPreferences;
     private readonly SegmentedItem[] _modeItems;
     private readonly WinoFontIcon[] _modeIcons;
 
@@ -48,6 +51,7 @@ public sealed partial class AppModeFooterSwitcherControl : UserControl
         _statePersistenceService = WinoApplication.Current.Services.GetRequiredService<IStatePersistanceService>();
         _navigationService = WinoApplication.Current.Services.GetRequiredService<INavigationService>();
         _readinessService = WinoApplication.Current.Services.GetRequiredService<IAppModeReadinessService>();
+        _shellPreferences = WinoApplication.Current.Services.GetRequiredService<WindowsShellPreferences>();
 
         InitializeComponent();
 
@@ -65,6 +69,7 @@ public sealed partial class AppModeFooterSwitcherControl : UserControl
     {
         _statePersistenceService.StatePropertyChanged += StatePropertyChanged;
         _readinessService.ReadinessInvalidated += ReadinessInvalidated;
+        _shellPreferences.SeparateModeWindowsChanged += SeparateModeWindowsChanged;
 
         ApplyLayout();
         _ = RefreshVisibilityAsync();
@@ -74,7 +79,11 @@ public sealed partial class AppModeFooterSwitcherControl : UserControl
     {
         _statePersistenceService.StatePropertyChanged -= StatePropertyChanged;
         _readinessService.ReadinessInvalidated -= ReadinessInvalidated;
+        _shellPreferences.SeparateModeWindowsChanged -= SeparateModeWindowsChanged;
     }
+
+    private void SeparateModeWindowsChanged(object? sender, EventArgs e)
+        => DispatcherQueue.TryEnqueue(ApplyLayout);
 
     // The card starts collapsed, so the Segmented template (and its panel) applies only after
     // the first visibility result. The panel announces itself once it exists.
@@ -124,12 +133,18 @@ public sealed partial class AppModeFooterSwitcherControl : UserControl
             return;
         }
 
+        if (_shellPreferences.IsSeparateModeWindowsEnabled)
+        {
+            SwitcherCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         SwitcherCard.Visibility = Visibility.Visible;
 
         var desiredItems = _visibility.VisibleModes
-            .Select(mode => _modeItems[Array.IndexOf(AppModeVisibility.SwitchableModes, mode)])
-            .Append(SettingsModeItem)
-            .ToList();
+                .Select(mode => _modeItems[Array.IndexOf(AppModeVisibility.SwitchableModes, mode)])
+                .Append(SettingsModeItem)
+                .ToList();
 
         if (!ModeSegmented.Items.SequenceEqual(desiredItems))
         {

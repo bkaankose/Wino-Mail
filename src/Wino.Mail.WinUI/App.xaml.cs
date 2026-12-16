@@ -266,12 +266,16 @@ public partial class App : WinoApplication,
         windowManager.WindowRemoved -= OnManagedWindowRemoved;
         windowManager.WindowRemoved += OnManagedWindowRemoved;
 
+        var shellPreferences = Services.GetRequiredService<WindowsShellPreferences>();
+        shellPreferences.SeparateModeWindowsChanged -= OnSeparateModeWindowsChanged;
+        shellPreferences.SeparateModeWindowsChanged += OnSeparateModeWindowsChanged;
+
         var nativeAppService = Services.GetRequiredService<INativeAppService>();
         nativeAppService.GetCoreWindowHwnd = () =>
         {
             var window = windowManager.ActiveWindow
                          ?? windowManager.GetWindow(WinoWindowKind.Migration)
-                         ?? windowManager.GetWindow(WinoWindowKind.Shell)
+                         ?? FindShellWindow()
                          ?? windowManager.GetWindow(WinoWindowKind.Welcome)
                          ?? MainWindow;
 
@@ -301,7 +305,7 @@ public partial class App : WinoApplication,
                      ? null
                      : activeWindow
                      ?? windowManager.GetWindow(WinoWindowKind.Migration)
-                     ?? windowManager.GetWindow(WinoWindowKind.Shell)
+                     ?? FindShellWindow()
                      ?? windowManager.GetWindow(WinoWindowKind.Welcome);
 
         if (window is IWinoShellWindow)
@@ -617,18 +621,22 @@ public partial class App : WinoApplication,
     private void CloseShellWindowIfPresent()
     {
         var windowManager = Services.GetRequiredService<IWinoWindowManager>();
-        if (windowManager.GetWindow(WinoWindowKind.Shell) is not ShellWindow shellWindow)
+        var shells = windowManager.GetWindows(WinoWindowKind.Shell).OfType<ShellWindow>().ToList();
+        if (shells.Count == 0)
             return;
 
         DisposeTrayIcon();
-        if (ReferenceEquals(MainWindow, shellWindow))
+        foreach (var shellWindow in shells)
         {
-            MainWindow = null;
-            InitializeNavigationDispatcher();
-        }
+            if (ReferenceEquals(MainWindow, shellWindow))
+            {
+                MainWindow = null;
+                InitializeNavigationDispatcher();
+            }
 
-        shellWindow.PrepareForClose();
-        shellWindow.Close();
+            shellWindow.PrepareForClose();
+            shellWindow.Close();
+        }
     }
 
     private async Task ActivateWindowAsync(WindowEx window, bool applyThemeToWindow = true)
@@ -791,16 +799,16 @@ public partial class App : WinoApplication,
 
         return MainWindow != null ||
                windowManager?.GetWindow(WinoWindowKind.Migration) != null ||
-               windowManager?.GetWindow(WinoWindowKind.Shell) != null ||
+               (windowManager?.GetWindows(WinoWindowKind.Shell).Count ?? 0) > 0 ||
                windowManager?.GetWindow(WinoWindowKind.Welcome) != null;
     }
 
     private bool HasShellWindow()
-        => Services.GetRequiredService<IWinoWindowManager>().GetWindow(WinoWindowKind.Shell) is IWinoShellWindow;
+        => Services.GetRequiredService<IWinoWindowManager>().GetWindows(WinoWindowKind.Shell).Count > 0;
 
     /// <summary>A locked shell window has never shown its shell, so activations treat it like a new window.</summary>
     private bool IsShellWindowLocked()
-        => Services.GetRequiredService<IWinoWindowManager>().GetWindow(WinoWindowKind.Shell) is IWinoShellWindow { IsAppLocked: true };
+        => Services.GetRequiredService<IWinoWindowManager>().GetWindows(WinoWindowKind.Shell).OfType<IWinoShellWindow>().Any(window => window.IsAppLocked);
 
     private async Task EnsureActivationInfrastructureAsync()
     {
@@ -1066,7 +1074,7 @@ public partial class App : WinoApplication,
     private async Task EnsurePostMigrationWindowActiveAsync()
     {
         var windowManager = Services.GetRequiredService<IWinoWindowManager>();
-        var replacementWindow = windowManager.GetWindow(WinoWindowKind.Shell)
+        var replacementWindow = FindShellWindow()
                                 ?? windowManager.GetWindow(WinoWindowKind.Welcome);
         if (replacementWindow == null)
             throw new InvalidOperationException("Migration completed without creating a replacement application window.");
@@ -1262,6 +1270,177 @@ public partial class App : WinoApplication,
         LogActivation("Welcome window created and activated.");
     }
 
+    private async Task<ShellWindowActivationResult> EnsureSeparateShellWindowAsync(WinoApplicationMode mode,
+                                                                                  bool activateWindow,
+                                                                                  bool suppressStartupFlows,
+                                                                                  object? activationParameter,
+                                                                                  bool applyThemeToExistingWindow,
+                                                                                  bool waitForUnlock)
+    {
+        var windowManager = Services.GetRequiredService<IWinoWindowManager>();
+        var navigation = (NavigationService)Services.GetRequiredService<INavigationService>();
+        var homeMode = mode == WinoApplicationMode.Settings ? WinoApplicationMode.Mail : mode;
+        ShellWindow? shell = FindModeShell(mode);
+
+        var wasCreated = false;
+        if (shell == null)
+        {
+            var createdMode = mode == WinoApplicationMode.Settings ? WinoApplicationMode.Mail : mode;
+            LogActivation($"Creating the {createdMode} window.");
+            var initialWinoAccount = _hasConfiguredAccounts ? ReadInitialWinoAccountAsync() : null;
+            shell = CreateNamedShellWindow(createdMode);
+            wasCreated = true;
+            await NewThemeService.InitializeAsync();
+            if (initialWinoAccount != null)
+                PublishInitialWinoAccount(await initialWinoAccount);
+        }
+
+        var shownMode = mode == WinoApplicationMode.Settings ? WinoApplicationMode.Settings : shell.HomeMode;
+        WindowAppUserModelIdHelper.TrySet(shell, AppEntryConstants.GetAppUserModelId(shell.HomeMode));
+
+        var context = new ShellModeActivationContext
+        {
+            IsInitialActivation = wasCreated,
+            SuppressStartupFlows = suppressStartupFlows,
+            Parameter = activationParameter
+        };
+
+        Task? unlockedActivation = shell.IsAppLocked
+            ? shell.RunWhenUnlockedAsync(() => navigation.ActivateShellWindow(shell, shownMode, context))
+            : null;
+
+        if (!shell.IsAppLocked)
+            navigation.ActivateShellWindow(shell, shownMode, context);
+
+        if (activateWindow)
+            await ActivateWindowAsync(shell, applyThemeToWindow: wasCreated || applyThemeToExistingWindow);
+
+        ReleaseBackgroundLifetimeWindow();
+
+        if (unlockedActivation is { IsCompleted: false })
+        {
+            LogActivation($"The {shownMode} window is locked. Activation continues after the unlock.");
+            QueueLaunchCompletion();
+            if (waitForUnlock)
+                await unlockedActivation;
+        }
+
+        return new ShellWindowActivationResult(shell, wasCreated);
+    }
+
+    private ShellWindow CreateNamedShellWindow(WinoApplicationMode homeMode)
+    {
+        var appLockService = Services.GetRequiredService<IAppLockService>();
+        var windowManager = Services.GetRequiredService<IWinoWindowManager>();
+        var window = (ShellWindow)windowManager.CreateWindow(
+            WinoWindowKind.Shell,
+            () =>
+            {
+                var created = new ShellWindow(appLockService);
+                created.AssignHomeMode(homeMode);
+                return created;
+            },
+            ShellWindowNames.For(homeMode));
+
+        window.AssignHomeMode(homeMode);
+        InitializeNavigationDispatcher();
+        return window;
+    }
+
+    private void OnSeparateModeWindowsChanged(object? sender, EventArgs e)
+    {
+        if (!HasActivationUiThreadAccess())
+        {
+            _ = ExecuteOnActivationUiThreadAsync(() =>
+            {
+                OnSeparateModeWindowsChanged(sender, e);
+                return Task.CompletedTask;
+            });
+            return;
+        }
+
+        var preferences = Services.GetRequiredService<WindowsShellPreferences>();
+        var windowManager = Services.GetRequiredService<IWinoWindowManager>();
+        var shells = windowManager.GetWindows(WinoWindowKind.Shell).OfType<ShellWindow>().ToList();
+
+        if (preferences.IsSeparateModeWindowsEnabled)
+        {
+            foreach (var shell in shells)
+            {
+                var mode = shell.DisplayedMode == WinoApplicationMode.Settings ? shell.HomeMode : shell.DisplayedMode;
+                if (mode == WinoApplicationMode.Settings)
+                    mode = WinoApplicationMode.Mail;
+
+                shell.AssignHomeMode(mode);
+                windowManager.RenameWindow(shell, ShellWindowNames.For(mode));
+                WindowAppUserModelIdHelper.TrySet(shell, AppEntryConstants.GetAppUserModelId(mode));
+            }
+
+            return;
+        }
+
+        var keeper = windowManager.ActiveWindow as ShellWindow ?? shells.FirstOrDefault();
+        foreach (var shell in shells)
+        {
+            if (ReferenceEquals(shell, keeper))
+                continue;
+
+            shell.Close();
+        }
+
+        if (keeper != null)
+            windowManager.RenameWindow(keeper, WinoWindowKind.Shell.ToString());
+    }
+
+    private WindowEx? FindShellWindow()
+    {
+        var windowManager = Services.GetRequiredService<IWinoWindowManager>();
+        return windowManager.GetWindow(WinoWindowKind.Shell)
+               ?? windowManager.GetWindows(WinoWindowKind.Shell).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The one window for a mode, including while it is showing Settings. A second window for the
+    /// same mode is closed. Settings is not a window of its own: it belongs to the window that opened it.
+    /// </summary>
+    private ShellWindow? FindModeShell(WinoApplicationMode mode)
+    {
+        var windowManager = Services.GetRequiredService<IWinoWindowManager>();
+        var shells = windowManager.GetWindows(WinoWindowKind.Shell).OfType<ShellWindow>().ToList();
+        if (shells.Count == 0)
+            return null;
+
+        if (mode == WinoApplicationMode.Settings)
+        {
+            return windowManager.ActiveWindow as ShellWindow
+                ?? shells.FirstOrDefault(shell => shell.HomeMode == WinoApplicationMode.Mail)
+                ?? shells[0];
+        }
+
+        var named = windowManager.GetWindow(WinoWindowKind.Shell, ShellWindowNames.For(mode)) as ShellWindow;
+        var matches = shells.Where(shell => shell.HomeMode == mode || ReferenceEquals(shell, named)).ToList();
+        var keeper = matches.FirstOrDefault(shell => ReferenceEquals(shell, windowManager.ActiveWindow))
+            ?? named
+            ?? matches.FirstOrDefault();
+        if (keeper == null)
+            return null;
+
+        foreach (var extra in matches)
+        {
+            if (ReferenceEquals(extra, keeper))
+                continue;
+
+            windowManager.RenameWindow(extra, ShellWindowNames.For(mode) + "-closing");
+            extra.Close();
+        }
+
+        windowManager.RenameWindow(keeper, ShellWindowNames.For(mode));
+        return keeper;
+    }
+
+    internal Task OpenModeWindowAsync(WinoApplicationMode mode, bool suppressStartupFlows = false, object? activationParameter = null)
+        => EnsureShellWindowAsync(mode, activateWindow: true, suppressStartupFlows: suppressStartupFlows, activationParameter: activationParameter);
+
     private async Task<ShellWindowActivationResult> EnsureShellWindowAsync(WinoApplicationMode mode,
                                                                            bool activateWindow,
                                                                            bool suppressStartupFlows = true,
@@ -1279,6 +1458,17 @@ public partial class App : WinoApplication,
                     activationParameter,
                     applyThemeToExistingWindow,
                     waitForUnlock));
+        }
+
+        if (Services.GetRequiredService<WindowsShellPreferences>().IsSeparateModeWindowsEnabled)
+        {
+            return await EnsureSeparateShellWindowAsync(
+                mode,
+                activateWindow,
+                suppressStartupFlows,
+                activationParameter,
+                applyThemeToExistingWindow,
+                waitForUnlock);
         }
 
         var windowManager = Services.GetRequiredService<IWinoWindowManager>();
@@ -1465,7 +1655,18 @@ public partial class App : WinoApplication,
 
         var windowManager = Services.GetRequiredService<IWinoWindowManager>();
         var appLockService = Services.GetRequiredService<IAppLockService>();
-        MainWindow = windowManager.CreateWindow(WinoWindowKind.Shell, () => new ShellWindow(appLockService));
+        if (Services.GetRequiredService<WindowsShellPreferences>().IsSeparateModeWindowsEnabled)
+        {
+            var launchMode = ResolveCreateWindowMode(args, forcedLaunchArguments);
+            var existing = FindModeShell(launchMode);
+            MainWindow = existing ?? CreateNamedShellWindow(launchMode == WinoApplicationMode.Settings
+                ? WinoApplicationMode.Mail
+                : launchMode);
+        }
+        else
+        {
+            MainWindow = windowManager.CreateWindow(WinoWindowKind.Shell, () => new ShellWindow(appLockService));
+        }
         InitializeNavigationDispatcher();
 
         if (MainWindow is not IWinoShellWindow shellWindow)
@@ -1515,6 +1716,19 @@ public partial class App : WinoApplication,
         }
 
         shellWindow.HandleAppActivation(args?.Arguments, GetCurrentLaunchTileId(), Environment.CommandLine);
+    }
+
+    private WinoApplicationMode ResolveCreateWindowMode(Microsoft.UI.Xaml.LaunchActivatedEventArgs? args, string? forcedLaunchArguments)
+    {
+        const WinoApplicationMode defaultMode = WinoApplicationMode.Mail;
+        var activationArgs = ActivationArgumentsReader.TryGetCurrent();
+        if (!string.IsNullOrWhiteSpace(forcedLaunchArguments))
+            return AppModeActivationResolver.Resolve(forcedLaunchArguments, null, null, defaultMode);
+
+        if (TryResolveActivationMode(activationArgs, defaultMode, out var activationMode))
+            return activationMode;
+
+        return AppModeActivationResolver.Resolve(args?.Arguments, GetCurrentLaunchTileId(), Environment.CommandLine, defaultMode);
     }
 
     private static void ApplyShellWindowTaskbarIdentity(IWinoShellWindow? shellWindow, WinoApplicationMode mode)
@@ -1580,7 +1794,7 @@ public partial class App : WinoApplication,
         var windowManager = Services.GetRequiredService<IWinoWindowManager>();
         var currentWindow = windowManager.ActiveWindow
                             ?? windowManager.GetWindow(WinoWindowKind.Migration)
-                            ?? windowManager.GetWindow(WinoWindowKind.Shell)
+                            ?? FindShellWindow()
                             ?? windowManager.GetWindow(WinoWindowKind.Welcome)
                             ?? MainWindow;
 
@@ -1780,7 +1994,7 @@ public partial class App : WinoApplication,
         var windowManager = Services.GetRequiredService<IWinoWindowManager>();
 
         // Only handle when ShellWindow is active (not during wizard rollback)
-        if (windowManager.GetWindow(WinoWindowKind.Shell) == null)
+        if (windowManager.GetWindows(WinoWindowKind.Shell).Count == 0)
             return;
 
         _ = ExecuteOnActivationUiThreadAsync(HandleAccountRemovedAsync);
@@ -1955,7 +2169,7 @@ public partial class App : WinoApplication,
         {
             var windowManager = Services.GetRequiredService<IWinoWindowManager>();
             var activationWindow = windowManager.GetWindow(WinoWindowKind.Migration)
-                                   ?? windowManager.GetWindow(WinoWindowKind.Shell)
+                                   ?? FindShellWindow()
                                    ?? windowManager.GetWindow(WinoWindowKind.Welcome)
                                    ?? MainWindow;
 
@@ -1974,6 +2188,20 @@ public partial class App : WinoApplication,
         if (!HasActivationUiThreadAccess())
         {
             await ExecuteOnActivationUiThreadAsync(() => ActivateRedirectedShellAsync(route));
+            return;
+        }
+
+        if (Services.GetRequiredService<WindowsShellPreferences>().IsSeparateModeWindowsEnabled)
+        {
+            var separateResult = await EnsureShellWindowAsync(route.ActivationMode, activateWindow: route.ShouldActivateWindow, waitForUnlock: false);
+            if (!string.IsNullOrWhiteSpace(route.ShellActivationArguments))
+            {
+                separateResult.ShellWindow?.HandleAppActivation(
+                    route.ShellActivationArguments,
+                    route.ShellActivationTileId,
+                    AppEntryConstants.GetAppUserModelId(route.ActivationMode));
+            }
+
             return;
         }
 
@@ -2215,6 +2443,7 @@ public partial class App : WinoApplication,
         var currentWindow = windowManager?.ActiveWindow
                            ?? windowManager?.GetWindow(WinoWindowKind.Migration)
                            ?? windowManager?.GetWindow(WinoWindowKind.Shell)
+                           ?? windowManager?.GetWindows(WinoWindowKind.Shell).FirstOrDefault()
                            ?? windowManager?.GetWindow(WinoWindowKind.Welcome);
 
         return currentWindow?.DispatcherQueue

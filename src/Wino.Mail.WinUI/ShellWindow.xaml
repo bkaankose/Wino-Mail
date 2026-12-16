@@ -248,6 +248,22 @@
                                 </Button.Flyout>
                             </Button>
                             <Button
+                                x:Name="ShellSettingsButton"
+                                Width="38"
+                                Height="38"
+                                Padding="0"
+                                AutomationProperties.AutomationId="ShellSettingsButton"
+                                AutomationProperties.Name="{x:Bind domain:Translator.MenuSettings, Mode=OneTime}"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                Click="ShellSettingsButtonClicked"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.MenuSettings, Mode=OneTime}"
+                                Visibility="Collapsed">
+                                <Viewbox Width="18" Height="18">
+                                    <coreControls:WinoFontIcon Icon="Settings" />
+                                </Viewbox>
+                            </Button>
+                            <Button
                                 x:Name="WinoAccountButton"
                                 AutomationProperties.AutomationId="WinoAccountButton"
                                 AutomationProperties.Name="{x:Bind domain:Translator.WinoAccount_Titlebar_SignedOutTitle}"
