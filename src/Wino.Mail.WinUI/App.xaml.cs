@@ -109,8 +109,6 @@ public partial class App : WinoApplication,
     // A logon start (startup task or session-start trigger) stays resident without any window,
     // so neither a shell nor the background lifetime window shows that it must keep running.
     private bool _isResidentBackgroundStart;
-    private Microsoft.UI.Xaml.LaunchActivatedEventArgs? _pendingMigrationLaunchArgs;
-    private PendingMigrationActivation? _pendingMigrationActivation;
     private readonly record struct ShellWindowActivationResult(IWinoShellWindow? ShellWindow, bool WasCreated);
 
     internal bool IsExiting => _isExiting;
@@ -270,7 +268,6 @@ public partial class App : WinoApplication,
         nativeAppService.GetCoreWindowHwnd = () =>
         {
             var window = windowManager.ActiveWindow
-                         ?? windowManager.GetWindow(WinoWindowKind.Migration)
                          ?? windowManager.GetWindow(WinoWindowKind.Shell)
                          ?? windowManager.GetWindow(WinoWindowKind.Welcome)
                          ?? MainWindow;
@@ -300,7 +297,6 @@ public partial class App : WinoApplication,
         MainWindow = ReferenceEquals(activeWindow, window)
                      ? null
                      : activeWindow
-                     ?? windowManager.GetWindow(WinoWindowKind.Migration)
                      ?? windowManager.GetWindow(WinoWindowKind.Shell)
                      ?? windowManager.GetWindow(WinoWindowKind.Welcome);
 
@@ -758,7 +754,6 @@ public partial class App : WinoApplication,
     {
         services.RegisterWinoViewModels();
         // Windows-only pages.
-        services.AddTransient(typeof(MigrationPageViewModel));
         services.AddTransient<WidgetsLiveTilesSettingsPageViewModel>();
     }
 
@@ -790,7 +785,6 @@ public partial class App : WinoApplication,
         var windowManager = Services.GetService<IWinoWindowManager>();
 
         return MainWindow != null ||
-               windowManager?.GetWindow(WinoWindowKind.Migration) != null ||
                windowManager?.GetWindow(WinoWindowKind.Shell) != null ||
                windowManager?.GetWindow(WinoWindowKind.Welcome) != null;
     }
@@ -880,9 +874,6 @@ public partial class App : WinoApplication,
             }
 
             await TranslationService.InitializeAsync();
-            if (await TryShowMigrationAsync(args, activationArgs))
-                return;
-
             await EnsureCoreActivationInfrastructureAsync();
             await _activationHandler.HandleLaunchAsync(args, activationArgs);
         }
@@ -921,216 +912,6 @@ public partial class App : WinoApplication,
             _ = SessionStartActivation.SyncRegistrationAsync();
             StartBackgroundActivities();
         }
-    }
-
-    private async Task<bool> TryShowMigrationAsync(
-        Microsoft.UI.Xaml.LaunchActivatedEventArgs? launchArgs,
-        AppActivationArguments? activationArgs)
-    {
-        // Once this process has started its runtime, the migration decision is made and the runtime owns
-        // Wino210.db. A redirected activation during a first launch would otherwise inspect a database that
-        // is still being created and send the user to the migration window.
-        if (_applicationRuntime != null)
-            return false;
-
-        var plan = await Services.GetRequiredService<IMigrationCoordinator>().InspectAsync();
-        if (plan.Status == Wino.Core.Domain.Models.Migration.MigrationStatus.NotRequired)
-            return false;
-
-        // The migration window can stay open for minutes. Copy what the post-migration launch needs
-        // now; the COM-backed activation arguments may be unreadable by the time Launch is clicked.
-        var pendingActivation = PendingMigrationActivation.Capture(activationArgs);
-
-        _pendingMigrationLaunchArgs ??= launchArgs;
-        _pendingMigrationActivation = pendingActivation;
-
-        if (pendingActivation.Kind == ExtendedActivationKind.StartupTask || SessionStartActivation.IsCurrentProcess)
-        {
-            // A background start cannot show the migration window. Without a prompt the user would get no
-            // mail and no notifications until they happen to open Wino.
-            LogActivation("Migration is pending. Startup activation is showing the update prompt and exiting without application-data initialization.");
-            await TryShowMigrationPendingNotificationAsync();
-            ExitApplication();
-            return true;
-        }
-
-        if (!HasActivationUiThreadAccess())
-        {
-            await ExecuteOnActivationUiThreadAsync(ShowMigrationWindowAsync);
-            return true;
-        }
-
-        await ShowMigrationWindowAsync();
-        return true;
-    }
-
-    /// <summary>
-    /// Clicking the toast launches Wino normally, and that launch shows the migration window first.
-    /// </summary>
-    private async Task TryShowMigrationPendingNotificationAsync()
-    {
-        try
-        {
-            var notification = new AppNotificationBuilder()
-                .AddText(Translator.WhatIsNew_MigrationNotification_Title)
-                .AddText(Translator.WhatIsNew_MigrationNotification_Message)
-                .AddArgument(Constants.ToastModeKey, Constants.ToastModeMail)
-                .BuildNotification();
-            notification.Tag = "wino-migration-pending";
-
-            await Services.GetRequiredService<INotificationHostClient>().ShowAsync(NotificationHostApplication.Mail, notification);
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "The pending-migration notification could not be shown.");
-        }
-    }
-
-    private async Task ShowMigrationWindowAsync()
-    {
-        EnsureWindowManagerConfigured();
-
-        var windowManager = Services.GetRequiredService<IWinoWindowManager>();
-        if (windowManager.GetWindow(WinoWindowKind.Migration) is not MigrationWindow migrationWindow)
-        {
-            MainWindow = windowManager.CreateWindow(WinoWindowKind.Migration, () => new MigrationWindow());
-            migrationWindow = (MigrationWindow)MainWindow;
-            migrationWindow.GetRootFrame().Navigate(
-                typeof(Views.MigrationPage),
-                null,
-                new SuppressNavigationTransitionInfo());
-            InitializeNavigationDispatcher();
-        }
-
-        await NewThemeService.InitializeAsync();
-        await ActivateWindowAsync(migrationWindow, applyThemeToWindow: false);
-        LogActivation("Migration window created and activated before database initialization.");
-    }
-
-    public async Task CompleteMigrationLaunchAsync()
-    {
-        try
-        {
-            await CompleteMigrationLaunchCoreAsync();
-        }
-        catch (OperationCanceledException ex) when (_isExiting)
-        {
-            // The user closed the application while the post-migration launch was still
-            // initializing the runtime; its lifetime token cancelled the remaining steps.
-            Log.Information(ex, "Post-migration launch stopped because the application is exiting.");
-        }
-    }
-
-    private async Task CompleteMigrationLaunchCoreAsync()
-    {
-        var validation = await Services.GetRequiredService<IDatabaseSchemaService>()
-            .ValidateAsync(Path.Combine(
-                AppConfiguration.ApplicationDataFolderPath,
-                Wino.Services.DatabaseService.CurrentDatabaseName),
-                requireCompletedMigration: true);
-        if (!validation.IsValid)
-            throw new InvalidOperationException($"The migrated database cannot be launched: {validation.ErrorMessage ?? validation.IntegrityResult}");
-
-        await EnsureCoreActivationInfrastructureAsync();
-
-        var pendingLaunchArgs = _pendingMigrationLaunchArgs;
-        var pendingActivation = _pendingMigrationActivation;
-        _pendingMigrationLaunchArgs = null;
-        _pendingMigrationActivation = null;
-
-        if (!await TryHandlePendingMigrationActivationAsync(pendingActivation))
-        {
-            if (pendingLaunchArgs != null)
-            {
-                // The snapshot replaces the stale COM activation arguments, so routing uses the
-                // launch arguments only (standard launch, or the toast payload they carry).
-                await _activationHandler.HandleLaunchAsync(pendingLaunchArgs, null);
-            }
-            else
-            {
-                await EnsureAppHostInfrastructureAsync();
-                if (_hasConfiguredAccounts)
-                    await CreateAndActivateWindow(null);
-                else
-                    await LaunchWelcomeWindowAsync();
-            }
-        }
-
-        // Keep the migration window alive until its replacement is active. Closing the only active
-        // XAML window first can terminate the process natively before shell activation settles.
-        await EnsurePostMigrationWindowActiveAsync();
-
-        CloseMigrationWindowIfPresent();
-    }
-
-    private async Task EnsurePostMigrationWindowActiveAsync()
-    {
-        var windowManager = Services.GetRequiredService<IWinoWindowManager>();
-        var replacementWindow = windowManager.GetWindow(WinoWindowKind.Shell)
-                                ?? windowManager.GetWindow(WinoWindowKind.Welcome);
-        if (replacementWindow == null)
-            throw new InvalidOperationException("Migration completed without creating a replacement application window.");
-
-        await ActivateWindowAsync(replacementWindow);
-        LogActivation("Replacement window activated before closing the migration window.");
-    }
-
-    /// <summary>
-    /// Replays the activations that a migration snapshot can carry: a toast, a mailto link or files.
-    /// Returns false for everything else, which then takes the standard launch path. Every replay
-    /// must leave a shell or welcome window, which the migration window hands over to.
-    /// </summary>
-    private async Task<bool> TryHandlePendingMigrationActivationAsync(PendingMigrationActivation? pendingActivation)
-    {
-        if (pendingActivation == null || !_hasConfiguredAccounts)
-            return false;
-
-        switch (pendingActivation.Kind)
-        {
-            case ExtendedActivationKind.AppNotification when !string.IsNullOrEmpty(pendingActivation.NotificationArgument):
-                if (!TryMarkInitialNotificationActivationHandled())
-                    return false;
-
-                LogActivation("Replaying the app-notification activation that arrived before migration.");
-                await EnsureAppHostInfrastructureAsync();
-                await HandleToastActivationAsync(
-                    pendingActivation.NotificationArgument,
-                    pendingActivation.NotificationUserInput == null
-                        ? null
-                        : new Dictionary<string, string>(pendingActivation.NotificationUserInput));
-                break;
-            case ExtendedActivationKind.Protocol when pendingActivation.ProtocolUri != null &&
-                                                      pendingActivation.ProtocolUri.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase):
-                MailToUri mailToUri;
-                try
-                {
-                    mailToUri = new MailToUri(pendingActivation.ProtocolUri);
-                }
-                catch (Exception ex)
-                {
-                    // Same tolerance as live mailto activation: a malformed link becomes a standard launch.
-                    Log.Warning(ex, "Ignoring a malformed mailto activation captured before migration.");
-                    return false;
-                }
-
-                LogActivation("Replaying the mailto activation that arrived before migration.");
-                await EnsureAppHostInfrastructureAsync();
-                if (!await HandleMailToProtocolActivationAsync(mailToUri, activateWindow: true))
-                    return false;
-                break;
-            case ExtendedActivationKind.File when pendingActivation.FilePaths is { Count: > 0 } filePaths:
-                LogActivation("Replaying the file activation that arrived before migration.");
-                await EnsureAppHostInfrastructureAsync();
-                await HandleFileActivationAsync(pendingActivation.FileMode, filePaths, activateWindow: true);
-                break;
-            default:
-                return false;
-        }
-
-        // A background notification action can complete without a window. Fall back to the
-        // standard launch so the migration window has a replacement to hand over to.
-        return HasShellWindow() ||
-               Services.GetRequiredService<IWinoWindowManager>().GetWindow(WinoWindowKind.Welcome) != null;
     }
 
     private static AppActivationArguments? ResolveStartupActivation()
@@ -1474,8 +1255,8 @@ public partial class App : WinoApplication,
         var navigationService = Services.GetRequiredService<INavigationService>();
         var defaultMode = WinoApplicationMode.Mail;
 
-        // Null when the activation's COM server is gone (for example after a migration). The
-        // launch then resolves from the plain launch arguments.
+        // Null when the activation's COM server is gone. The launch then resolves from the plain
+        // launch arguments.
         var activationArgs = ActivationArgumentsReader.TryGetCurrent();
 
         if (activationContextOverride != null)
@@ -1554,16 +1335,6 @@ public partial class App : WinoApplication,
         InitializeNavigationDispatcher();
     }
 
-    private void CloseMigrationWindowIfPresent()
-    {
-        var windowManager = Services.GetRequiredService<IWinoWindowManager>();
-        if (windowManager.GetWindow(WinoWindowKind.Migration) is not MigrationWindow migrationWindow)
-            return;
-
-        migrationWindow.AllowClose();
-        migrationWindow.Close();
-    }
-
     private void InitializeNavigationDispatcher()
     {
         if (MainWindow == null)
@@ -1579,7 +1350,6 @@ public partial class App : WinoApplication,
     {
         var windowManager = Services.GetRequiredService<IWinoWindowManager>();
         var currentWindow = windowManager.ActiveWindow
-                            ?? windowManager.GetWindow(WinoWindowKind.Migration)
                             ?? windowManager.GetWindow(WinoWindowKind.Shell)
                             ?? windowManager.GetWindow(WinoWindowKind.Welcome)
                             ?? MainWindow;
@@ -1928,9 +1698,6 @@ public partial class App : WinoApplication,
     private async Task HandleRedirectedActivationOnUiThreadAsync(RedirectedActivationRoute route)
     {
         await TranslationService.InitializeAsync();
-        if (await TryShowMigrationAsync(null, route.ActivationArgs))
-            return;
-
         await _activationHandler.HandleResolvedRedirectedActivationAsync(route);
     }
 
@@ -1941,21 +1708,13 @@ public partial class App : WinoApplication,
             return;
         }
 
-        var existingWindowManager = Services.GetRequiredService<IWinoWindowManager>();
-        if (existingWindowManager.GetWindow(WinoWindowKind.Migration) is MigrationWindow migrationWindow)
-        {
-            _ = TryEnqueueActivationOnUiThread(() => existingWindowManager.ActivateWindow(migrationWindow));
-            return;
-        }
-
         if (!_appHostInfrastructureInitialized)
             return;
 
         _ = TryEnqueueActivationOnUiThread(() =>
         {
             var windowManager = Services.GetRequiredService<IWinoWindowManager>();
-            var activationWindow = windowManager.GetWindow(WinoWindowKind.Migration)
-                                   ?? windowManager.GetWindow(WinoWindowKind.Shell)
+            var activationWindow = windowManager.GetWindow(WinoWindowKind.Shell)
                                    ?? windowManager.GetWindow(WinoWindowKind.Welcome)
                                    ?? MainWindow;
 
@@ -2213,7 +1972,6 @@ public partial class App : WinoApplication,
 
         var windowManager = Services.GetService<IWinoWindowManager>();
         var currentWindow = windowManager?.ActiveWindow
-                           ?? windowManager?.GetWindow(WinoWindowKind.Migration)
                            ?? windowManager?.GetWindow(WinoWindowKind.Shell)
                            ?? windowManager?.GetWindow(WinoWindowKind.Welcome);
 

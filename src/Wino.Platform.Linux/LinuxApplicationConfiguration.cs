@@ -9,7 +9,6 @@ namespace Wino.Platform.Linux;
 public sealed class LinuxApplicationConfiguration : IApplicationConfiguration
 {
     public required string ApplicationDataFolderPath { get; set; }
-    public required string PublisherSharedFolderPath { get; set; }
     public required string ApplicationTempFolderPath { get; set; }
     public string SentryDNS { get; init; } = string.Empty;
 }

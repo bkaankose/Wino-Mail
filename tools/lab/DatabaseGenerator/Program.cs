@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SQLite;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Calendar;
@@ -56,7 +57,6 @@ Directory.CreateDirectory(staging);
 var configuration = new ApplicationConfiguration
 {
     ApplicationDataFolderPath = staging,
-    PublisherSharedFolderPath = staging,
     ApplicationTempFolderPath = staging
 };
 var database = new DatabaseService(configuration);
@@ -231,10 +231,12 @@ try
         throw new InvalidOperationException("SQLite checkpoint is busy; refusing to publish an incomplete database.");
     await database.Connection.CloseAsync();
     closed = true;
-    var validation = await new DatabaseSchemaService(configuration).ValidateAsync(
-        Path.Combine(staging, DatabaseService.CurrentDatabaseName), requireCompletedMigration: true);
-    if (!validation.IsValid)
-        throw new InvalidOperationException($"Database validation failed: {validation}");
+    var validationConnection = new SQLiteAsyncConnection(
+        Path.Combine(staging, DatabaseService.CurrentDatabaseName), SQLiteOpenFlags.ReadOnly | SQLiteOpenFlags.FullMutex);
+    var integrity = await validationConnection.ExecuteScalarAsync<string>("PRAGMA integrity_check;");
+    await validationConnection.CloseAsync();
+    if (!string.Equals(integrity, "ok", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException($"Database validation failed: {integrity}");
 
     // Encrypted backup in Wino's own snapshot format (Settings > Backup & restore). The document shape
     // mirrors WinoSyncSnapshotDocument; passwords are never part of a snapshot, so restoring asks for the lab password.
@@ -256,7 +258,7 @@ try
 
     var manifest = new
     {
-        schemaVersion = validation.SchemaVersion, generatedAtUtc = DateTime.UtcNow,
+        schemaVersion = DatabaseService.CurrentSchemaVersion, generatedAtUtc = DateTime.UtcNow,
         windowsUser = Environment.UserDomainName + "\\" + Environment.UserName,
         machine = Environment.MachineName, database = DatabaseService.CurrentDatabaseName,
         credentialFormat = legacyPlaintext ? "legacy-plaintext" : "secure",
@@ -282,7 +284,7 @@ try
         catch (UnauthorizedAccessException) { Console.WriteLine($"Previous artifacts remain in {backup}; the new artifacts are complete."); }
     }
     var credentialFormat = legacyPlaintext ? @"legacy plaintext columns and credentials\dav files" : "secure item store";
-    Console.WriteLine($"Generated {destination}: schema {validation.SchemaVersion}, integrity {validation.IntegrityResult}, " +
+    Console.WriteLine($"Generated {destination}: schema {DatabaseService.CurrentSchemaVersion}, integrity {integrity}, " +
         $"{expected} accounts, credentials in the {credentialFormat} (verified), {backupName} (the lab password opens it); no cached mail/events/contacts.");
 }
 finally

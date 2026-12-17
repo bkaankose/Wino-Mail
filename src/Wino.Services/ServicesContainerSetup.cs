@@ -34,10 +34,6 @@ public static class ServicesContainerSetup
         services.AddSingleton<IUIMessageSender, MessengerUIMessageSender>();
         services.AddSingleton<ITranslationService, TranslationService>();
         services.AddSingleton<IMailContentProjector, MailContentProjector>();
-        services.AddSingleton<IDatabaseSchemaService, DatabaseSchemaService>();
-        services.AddSingleton<IMigrationClock, SystemMigrationClock>();
-        services.AddSingleton<IAuthenticationTokenMigrationService, AuthenticationTokenMigrationService>();
-        services.AddSingleton<IMigrationCoordinator, DatabaseMigrationCoordinator>();
         services.AddSingleton<IDatabaseService, DatabaseService>();
         services.AddSingleton<IMainDatabaseMailReader, MainDatabaseMailReader>();
 

@@ -24,7 +24,6 @@ Found on Linux, caused in shared code, and not fixed on this branch (owner rule:
 
 | Id | Defect | Cause and fix idea |
 | --- | --- | --- |
-| A-01 | After a crash during a write, startup fails ("not a completed version-210 database", or "attempt to write a readonly database") | `DatabaseService.ReadLifecycleAsync` opens the database `ReadOnly`, which cannot roll back a hot journal. When `<db>-journal` exists, open it read-write once first. Linux mitigates it in `Infrastructure/DatabaseJournalRecovery` |
 | B-14 | To Do drawer edits made in quick succession lose reminder, repeat and priority locally (the server has them) | `ToDoPageViewModel` clears pending state per run and applies an earlier deferred server state over newer edits. The fix (Linux commits `0929fc93`, `3fa0af1d`, reverted) keeps pending state until the last queued edit settles |
 | B-01 | Calendar search fills its rows with occurrences of one long series; single events drop out | `CalendarService.SearchCalendarItemsAsync` orders every occurrence `StartDate DESC LIMIT n`. Return one row per series (`RecurringCalendarItemId`), the nearest occurrence |
 | B-07 | Calendar order in the sidebar changes after a calendar is hidden and shown again | Shared calendar grouping (`GroupedAccountCalendarViewModel`) re-inserts at the end |

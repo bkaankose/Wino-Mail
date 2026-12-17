@@ -74,10 +74,8 @@ public static class IOSPlatformRegistration
         services.AddPortablePlatformServices(new ApplicationConfiguration
         {
             ApplicationDataFolderPath = paths.ApplicationDataRoot,
-            PublisherSharedFolderPath = Path.Combine(paths.ApplicationDataRoot, ApplicationConfiguration.SharedFolderName),
             ApplicationTempFolderPath = paths.TemporaryRoot,
             ApplicationDisplayName = "Wino Mail",
-            AllowLegacyDataMigration = false,
         }, bootstrap.Keychain, bootstrap.Protector, new HostAppMetadataService(
             BundleString("CFBundleShortVersionString"), identity.Value, IsDebugBuild, BundleString("CFBundleVersion"),
             isPad ? "iPadOS" : "iOS"));

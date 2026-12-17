@@ -81,10 +81,8 @@ public static class AndroidPlatformRegistration
         services.AddPortablePlatformServices(new ApplicationConfiguration
         {
             ApplicationDataFolderPath = paths.ApplicationDataRoot,
-            PublisherSharedFolderPath = Path.Combine(paths.ApplicationDataRoot, ApplicationConfiguration.SharedFolderName),
             ApplicationTempFolderPath = paths.TemporaryRoot,
             ApplicationDisplayName = "Wino Mail",
-            AllowLegacyDataMigration = false,
         }, bootstrap.SecureItems, bootstrap.Protector, CreateMetadata(context, bootstrap.ApplicationIdentity));
 
         // Shared services with the same list and lifetimes as the Mac and iOS registrations.

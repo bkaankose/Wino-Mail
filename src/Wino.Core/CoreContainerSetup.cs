@@ -104,7 +104,6 @@ public static class CoreContainerSetup
         services.AddSingleton<IAutomaticReplyService, AutomaticReplyService>();
         services.AddSingleton<ISharedMailboxService, SharedMailboxService>();
         services.AddTransient<IProviderFeatureAuthorizationService, ProviderFeatureAuthorizationService>();
-        services.AddTransient<IMigrationAccountAuthorizationService, MigrationAccountAuthorizationService>();
         services.AddTransient<IAccountReauthenticationService, AccountReauthenticationService>();
         services.AddTransient<IAccountCapabilityService, AccountCapabilityService>();
         services.AddSingleton<IMailSynchronizationRangeService, MailSynchronizationRangeService>();

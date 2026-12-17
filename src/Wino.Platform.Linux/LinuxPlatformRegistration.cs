@@ -63,7 +63,6 @@ public static class LinuxPlatformRegistration
         services.AddPortablePlatformServices(new LinuxApplicationConfiguration
         {
             ApplicationDataFolderPath = paths.ApplicationDataRoot,
-            PublisherSharedFolderPath = Path.Combine(paths.ApplicationDataRoot, ApplicationConfiguration.SharedFolderName),
             ApplicationTempFolderPath = paths.TemporaryRoot,
             SentryDNS = IsDebugBuild || !LinuxDistribution.Current.IsPackaged ? string.Empty : SharedSentryDsn,
         }, bootstrap.SecureItems, bootstrap.Protector, CreateMetadata(bootstrap.ApplicationIdentity));

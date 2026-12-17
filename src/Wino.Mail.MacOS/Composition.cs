@@ -76,10 +76,8 @@ internal static class Composition
         services.AddPortablePlatformServices(new ApplicationConfiguration
         {
             ApplicationDataFolderPath = paths.ApplicationDataRoot,
-            PublisherSharedFolderPath = Path.Combine(paths.ApplicationDataRoot, ApplicationConfiguration.SharedFolderName),
             ApplicationTempFolderPath = paths.TemporaryRoot,
             ApplicationDisplayName = "Wino Mail",
-            AllowLegacyDataMigration = false,
         }, secureStore, protector, new HostAppMetadataService(BundleString("CFBundleShortVersionString"), identity.Value,
 #if DEBUG
             true

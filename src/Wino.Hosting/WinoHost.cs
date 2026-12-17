@@ -154,7 +154,6 @@ public sealed partial class WinoHost : IAsyncDisposable
         services.AddPortablePlatformServices(new HostApplicationConfiguration
         {
             ApplicationDataFolderPath = layout.ApplicationDataRoot,
-            PublisherSharedFolderPath = Path.Combine(layout.ApplicationDataRoot, ApplicationConfiguration.SharedFolderName),
             ApplicationTempFolderPath = layout.TemporaryRoot
         }, secureItems, protector, CreateMetadata());
 

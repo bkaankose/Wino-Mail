@@ -18,7 +18,6 @@ public sealed class ReleaseIdentity
     public Guid StartupTaskActivatorId { get; }
     /// <summary>COM class of the Widgets Board provider, hosted by Wino.WidgetHost.</summary>
     public Guid WidgetProviderId { get; }
-    public bool AllowsLegacyMigration => Distribution is "Store" or "Sideload";
     public string SingleInstanceKey => $"WinoMail.{PackageFamilyName}.SingleInstance";
     public string MailHostMutexName => $"Local\\WinoMail.{PackageFamilyName}.MailHostRunning";
     public string AlternateModeEventName => $"Local\\WinoMail.{PackageFamilyName}.ForceAlternateMode";
