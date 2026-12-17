@@ -88,6 +88,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Signatures](feature-guide.md#signatures) | Per-account signatures for new messages and replies. | yes | yes | yes | yes | yes | yes |
 | [Email templates](feature-guide.md#email-templates) | Save reusable messages and insert them in the composer. | yes | yes | yes | yes | yes | yes |
 | [Aliases](feature-guide.md#aliases) | Send from other addresses of the same mailbox. | yes | yes | yes | yes | yes | yes |
+| [Send from a typed address](feature-guide.md#send-from-a-typed-address) | Type any address in the composer's "From" box without adding it as an alias. | yes | no | no | no | no | no |
 | [Shared mailboxes](feature-guide.md#shared-mailboxes) | Read and send from mailboxes shared with you (Outlook). | yes | yes | yes | yes | yes | yes |
 | [Append sent messages to Sent folder](feature-guide.md#append-sent-messages-to-sent-folder) | Save sent copies for servers that do not. | yes | yes | yes | yes | yes | yes |
 | [Automatic replies](feature-guide.md#automatic-replies) | Send automatic replies while you are away. | yes | yes | yes | yes | ? | ? |

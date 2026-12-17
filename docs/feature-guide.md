@@ -670,6 +670,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Windows: an alias the server sends from your main address instead shows "Sent from your main address".
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AliasManagementPage.xaml`, `src/Wino.Mail.WinUI/Dialogs/CreateAccountAliasDialog.xaml`
 
+### Send from a typed address
+- **What:** Type any address into the composer's "From" box and press Enter to send this message from it, for example a catch-all address of your own domain. The address is not added as an alias; a draft keeps it when opened again. An invalid address shows "Invalid Address" and the previous sender stays selected.
+- **Where:** Windows: the composer's "From" box.
+- **Needs:** A server that accepts the sender. IMAP servers usually do for addresses of your own domain; Gmail replaces senders it has not verified with your main address, and Outlook refuses them ("Send As" denied).
+- **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.ViewModels/ComposePageViewModel.cs` (`TrySelectFromAddress`)
+
 ### Shared mailboxes
 - **What:** Read and send mail from mailboxes your organization shares with you, such as a team or support address. You add a mailbox by its email address, with an optional name; Wino checks access before adding it. Its folders appear under the account in the folder list, and mail moves only within the same mailbox. "Rename" changes the name shown in the folder list and as the sender name. "Remove" removes the mailbox, its folders and its mail from this device only. The mailbox's node in the folder list is pinned by default, below the pinned folders; "Unpin" moves it with its folders into "More", and "Pin" brings it back. Right-click the node for "Pin" / "Unpin", "Rename" (the local name only), "Create folder" (a top-level folder in that mailbox), "Mark all as read" (its Inbox) and "Shared mailbox settings".
 - **Where:**

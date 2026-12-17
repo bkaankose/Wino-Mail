@@ -1130,6 +1130,13 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                 string.Equals(a.AliasAddress?.Trim(), draftAddress, StringComparison.OrdinalIgnoreCase));
         }
 
+        // A draft sent from a typed address keeps it instead of falling back to the primary alias.
+        if (selectedAlias == null && IsValidFromAddress(CurrentMailDraftItem.FromAddress))
+        {
+            selectedAlias = CreateTypedFromAlias(composingAccount.Id, CurrentMailDraftItem.FromAddress.Trim());
+            aliases = [.. aliases, selectedAlias];
+        }
+
         // The fallback is taken from this same list rather than re-read from the service, so the
         // selection is always one of the objects the picker is bound to.
         selectedAlias ??= aliases.Find(a => a.IsPrimary) ?? aliases[0];
@@ -1471,6 +1478,43 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     {
         _dialogService.InfoBarMessage(Translator.Info_ContactExistsTitle, Translator.Info_ContactExistsMessage, InfoBarMessageType.Warning);
     }
+
+    /// <summary>
+    /// Sends from a typed address. It is not stored as an alias. Returns false when the text is not an
+    /// address, so the view can show the current selection again.
+    /// </summary>
+    public bool TrySelectFromAddress(string text)
+    {
+        if (ComposingAccount == null || AvailableAliases == null || string.IsNullOrWhiteSpace(text))
+            return false;
+
+        var address = text.Trim();
+        if (!IsValidFromAddress(address))
+        {
+            NotifyInvalidEmail(address);
+            return false;
+        }
+
+        var alias = AvailableAliases.Find(a => string.Equals(a.AliasAddress?.Trim(), address, StringComparison.OrdinalIgnoreCase));
+        if (alias == null)
+        {
+            alias = CreateTypedFromAlias(ComposingAccount.Id, address);
+            AvailableAliases = [.. AvailableAliases, alias];
+        }
+
+        SelectedAlias = alias;
+        return true;
+    }
+
+    private static bool IsValidFromAddress(string address)
+        => !string.IsNullOrWhiteSpace(address)
+           && MailboxAddress.TryParse(address.Trim(), out var mailbox)
+           && string.IsNullOrEmpty(mailbox.Name)
+           && !string.IsNullOrEmpty(mailbox.LocalPart)
+           && mailbox.Domain?.Contains('.') == true;
+
+    private static MailAccountAlias CreateTypedFromAlias(Guid accountId, string address)
+        => new() { Id = Guid.NewGuid(), AccountId = accountId, AliasAddress = address };
 
     public void NotifyInvalidEmail(string address)
     {

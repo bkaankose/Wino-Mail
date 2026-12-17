@@ -772,9 +772,10 @@
                         Grid.Column="1"
                         AutomationProperties.AutomationId="AccountsComboBox"
                         AutomationProperties.Name="{x:Bind domain:Translator.ComposerFrom, Mode=OneTime}"
-                        IsEditable="False"
+                        IsEditable="True"
                         ItemsSource="{x:Bind ViewModel.AvailableAliases, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedAlias, Mode=TwoWay}">
+                        SelectedItem="{x:Bind ViewModel.SelectedAlias, Mode=TwoWay}"
+                        TextSubmitted="FromAddressSubmitted">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="mail:MailAccountAlias">
                                 <TextBlock Text="{x:Bind AliasAddress}" />
