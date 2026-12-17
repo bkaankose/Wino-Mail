@@ -36,7 +36,7 @@ internal sealed class UpgradeSheet : WinoAccountSheet<WinoAddOnProductType?>
         plus.AccessibilityIdentifier = "UpgradeSheetPlusCard";
 
         _proButton = BuyButton(offer.ProButtonText, "UpgradeSheetProButton", offer.ProProduct, isDefault: true);
-        var pro = Card(WinoIconGlyph.Sparkle, WinoStyle.Accent, offer.ProTitle, offer.ProIncludesPlusText, offer.ProDescription, _proButton, emphasized: true);
+        var pro = Card(WinoIconGlyph.WinoPro, WinoStyle.Accent, offer.ProTitle, offer.ProIncludesPlusText, offer.ProDescription, _proButton, emphasized: true);
         pro.AccessibilityIdentifier = "UpgradeSheetProCard";
 
         var cards = WinoLayout.HStack(12, plus, pro);

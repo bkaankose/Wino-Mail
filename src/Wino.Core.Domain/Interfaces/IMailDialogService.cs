@@ -236,6 +236,16 @@ public interface IMailDialogService : IDialogServiceBase
             : null;
 
     /// <summary>
+    /// The Upgrade dialog: Free, Wino Plus and Wino Pro with one selection, and Wino Intelligence below them.
+    /// <paramref name="learnMore"/> opens the Wino Pro page and leaves the dialog open. Heads without this dialog show
+    /// the two-card one, and nothing to a Pro owner.
+    /// </summary>
+    async Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
+        => plans.IsProOwned
+            ? WinoUpgradeChoice.None
+            : WinoUpgradeChoice.Buy(await ShowUpgradeDialogAsync(new WinoUpgradeOffer(plans.CurrentPlan == WinoPlan.Plus)).ConfigureAwait(false));
+
+    /// <summary>
     /// Shows where a link from a message goes before it opens.
     /// </summary>
     /// <param name="linkText">The anchor's visible text, or null when the renderer had no anchor.</param>

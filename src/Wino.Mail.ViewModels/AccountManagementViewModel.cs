@@ -49,6 +49,7 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
     private readonly IMicrosoftStoreService _storeService;
     private readonly IWinoAppStorePurchaseService? _appStorePurchases;
     private readonly IAppLockService _appLockService;
+    private readonly ILinkBrowserService _linkBrowserService;
 
     public IMailDialogService MailDialogService { get; }
 
@@ -70,6 +71,7 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
                                       IPreferencesService preferencesService,
                                       IPlatformCapabilities platformCapabilities,
                                       IAppLockService appLockService,
+                                      ILinkBrowserService linkBrowserService,
                                       IWinoAppStorePurchaseService? appStorePurchases = null) : base(messenger, dialogService, navigationService, accountService, providerCatalog, billingService, winoAccountProfileService, authenticationProvider, preferencesService, platformCapabilities)
     {
         _synchronizationManager = synchronizationManager;
@@ -82,6 +84,7 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
         _storeService = storeService;
         _appStorePurchases = appStorePurchases;
         _appLockService = appLockService;
+        _linkBrowserService = linkBrowserService;
     }
 
     /// <summary>The App Store price line for Unlimited Accounts; empty outside App Store builds or until StoreKit answers.</summary>
@@ -190,22 +193,30 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
     [RelayCommand]
     private Task PurchaseUnlimitedAccountAsync() => PurchasePlanAsync(WinoAddOnProductType.PLUS);
 
-    /// <summary>The Manage accounts panel's Upgrade button: a dialog offering Wino Plus and Wino Pro for the current plan.</summary>
+    /// <summary>The Manage accounts panel's Upgrade button: the dialog with the Free, Wino Plus and Wino Pro tiers for the current plan.</summary>
     [RelayCommand]
     private async Task UpgradeAsync()
     {
         var plan = await GetPlanForUpgradeAsync();
-        if (plan.HasPro)
+        var choice = await MailDialogService.ShowUpgradePlansDialogAsync(WinoUpgradePlans.FromPlan(plan), OpenProPageAsync);
+
+        if (choice.OpensIntelligence)
         {
-            await ManageStorePurchasesAsync();
+            Messenger.Send(new SettingsRootNavigationRequested(WinoPage.WinoIntelligencePage));
             return;
         }
 
-        var product = await MailDialogService.ShowUpgradeDialogAsync(WinoUpgradeOffer.FromPlan(plan));
-        if (product is not { } productType) return;
+        if (choice.Product is not { } productType)
+        {
+            if (plan.HasPro)
+                await ManageStorePurchasesAsync();
+            return;
+        }
 
         await PurchasePlanAsync(productType);
     }
+
+    private Task OpenProPageAsync() => _linkBrowserService.OpenLinkAsync(WinoUpgradePlans.LearnMoreUri, null);
 
     private async Task<WinoPlanSnapshot> GetPlanForUpgradeAsync()
     {

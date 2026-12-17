@@ -2535,6 +2535,12 @@
       "codepoint": "E0DF",
       "svg": "TextDirectionRightToLeft.svg",
       "source": "fluent:text_paragraph_direction_left"
+    },
+    {
+      "name": "WinoPro",
+      "codepoint": "E0E0",
+      "svg": "WinoPro.svg",
+      "source": "fluent:premium"
     }
   ]
 }

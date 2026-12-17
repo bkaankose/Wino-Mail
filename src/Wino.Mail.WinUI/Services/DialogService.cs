@@ -613,9 +613,9 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         };
     }
 
-    public async Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
+    public async Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
     {
-        var dialog = new UpgradeDialog(offer)
+        var dialog = new UpgradeDialog(plans, learnMore)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
