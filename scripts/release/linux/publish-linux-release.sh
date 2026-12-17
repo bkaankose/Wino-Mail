@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publishes a built Linux beta (the .deb, Arch and RPM packages in its feed, and the feed) to
-# https://download.winomail.app/linux/<channel>, then updates the AUR package files in the repository.
+# https://download.winomail.app/linux/<channel>.
 # Run on Linux or in WSL2: bash scripts/release/linux/publish-linux-release.sh [--version 2.2.15.0] [--build <n>] [--dry-run]
 # See docs/releases-linux.md ("Publishing") and docs/local-script-environment.md.
 set -euo pipefail
@@ -21,7 +21,6 @@ BUILD_ARG=""
 NON_INTERACTIVE=0
 DRY_RUN=0
 ALLOW_OLDER=0
-SKIP_AUR=0
 
 usage() {
   cat <<'EOF'
@@ -30,9 +29,8 @@ Usage: publish-linux-release.sh [options]
   --version <x.y.z.0>   Release folder to publish. Default: ask, or the newest with --non-interactive.
   --build <n>           Build of that version. Default: its newest build.
   --output-root <path>  Release root. Default: $WINO_RELEASES_ROOT or ~/Wino Releases.
-  --dry-run             Check everything and show the uploads without changing the bucket or the repository.
+  --dry-run             Check everything and show the uploads without changing the bucket.
   --allow-older         Publish even when the live feed has a newer build.
-  --skip-aur            Do not update the AUR package files after the upload.
   --non-interactive     Do not prompt; publish without confirmation.
   -h, --help            Show this help.
 
@@ -50,7 +48,6 @@ while [ $# -gt 0 ]; do
     --output-root=*) OUTPUT_ROOT="${1#*=}"; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     --allow-older) ALLOW_OLDER=1; shift ;;
-    --skip-aur) SKIP_AUR=1; shift ;;
     --non-interactive) NON_INTERACTIVE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; fail "Unknown argument: $1" ;;
@@ -246,14 +243,9 @@ for kind in "${KINDS[@]}"; do
   info "$PREFIX/${ALIAS_OF[$kind]} (copy of $name)"
 done
 info "$PREFIX/release.json (last)"
-HAS_ARCH=0
-[[ " ${KINDS[*]} " != *" arch "* ]] || HAS_ARCH=1
-if [ "$HAS_ARCH" -eq 1 ] && [ "$SKIP_AUR" -eq 0 ]; then
-  info "Then: update-aur.sh --version $FULL_VERSION --build $BUILD (scripts/release/linux/aur/wino-mail-bin)"
-fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
-  printf '\nDry run: nothing was uploaded and the AUR files were not changed.\n'
+  printf '\nDry run: nothing was uploaded.\n'
   exit 0
 fi
 
@@ -310,9 +302,4 @@ info "$DOWNLOAD_BASE_URL/release.json serves $FEED_VERSION ($BUILD)"
 for kind in "${KINDS[@]}"; do info "$DOWNLOAD_BASE_URL/${ALIAS_OF[$kind]}"; done
 
 printf '\nPublished %s (%s).\n' "$FEED_VERSION" "$BUILD"
-
-if [ "$HAS_ARCH" -eq 1 ] && [ "$SKIP_AUR" -eq 0 ]; then
-  step "AUR"
-  bash "$SCRIPT_DIR/update-aur.sh" --version "$FULL_VERSION" --build "$BUILD" --output-root "$OUTPUT_ROOT"
-fi
 exit 0

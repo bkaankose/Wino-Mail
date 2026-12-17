@@ -1,8 +1,8 @@
 # Linux release packages
 
 The Linux app (`src/Wino.Mail.Linux`, issue #1216) is released as a **beta** for `amd64`/`x86_64` in three formats made
-from one Native AOT publish: a Debian package, an Arch Linux package (also for Omarchy, and the source of the AUR package
-`wino-mail-bin`) and a Fedora RPM. They are downloaded from the website, with an update check in the app. There is no
+from one Native AOT publish: a Debian package, an Arch Linux package (also for Omarchy) and a
+Fedora RPM. They are downloaded from the website, with an update check in the app. There is no
 APT, pacman or DNF repository, no Flatpak and no arm64 build yet (see [Later](#later)). Beta builds get no GitHub
 release and no tag, like Windows betas.
 
@@ -13,7 +13,6 @@ release and no tag, like Windows betas.
 | The Arch package | `scripts/release/linux/build-arch.sh` | Same (or Arch), as a normal user | None |
 | The RPM | `scripts/release/linux/build-rpm.sh` | Same (or Fedora) | None |
 | Upload | `scripts/release/linux/publish-linux-release.sh` | Same | `WINO_R2_*` (see [Local script environment](local-script-environment.md#publication-to-downloadwinomailapp-windows-beta-and-sideload-macos-dmg-linux-beta)) |
-| AUR files | `scripts/release/linux/update-aur.sh` (run by the upload) | Same, as a normal user | None; the AUR push needs the owner's AUR SSH key |
 
 ## Supported systems
 
@@ -28,8 +27,8 @@ required. Fedora has no WebP loader package, so the RPM does not recommend one.
 | --- | --- | --- |
 | Ubuntu 26.04 | `.deb` | Built and run (GTK 4.22, libadwaita 1.9) |
 | Ubuntu 25.10, Debian forky (testing) | `.deb` | Supported by their package versions, not run |
-| Arch Linux (current) | `.pkg.tar.zst`, AUR `wino-mail-bin` | Installed, `pacman -Qkk` clean, run under WSLg (GTK 4.24, libadwaita 1.10, OpenSSL 4.1) |
-| Omarchy 4.5 | `.pkg.tar.zst`, AUR `wino-mail-bin` | Installed, verified and removed in a VM |
+| Arch Linux (current) | `.pkg.tar.zst` | Installed, `pacman -Qkk` clean, run under WSLg (GTK 4.24, libadwaita 1.10, OpenSSL 4.1) |
+| Omarchy 4.5 | `.pkg.tar.zst` | Installed, verified and removed in a VM |
 | Fedora 44 | `.rpm` | Installed with `dnf`, `rpm -V` clean, run under WSLg (GTK 4.22, libadwaita 1.9, glibc 2.43) |
 | Fedora 43, Fedora 45 | `.rpm` | Supported by their package versions (Fedora 43: GTK 4.20, libadwaita 1.8, glibc 2.42), not run |
 
@@ -132,7 +131,7 @@ pacman's hooks refresh the icon and desktop caches. Instead of `/usr/share/doc` 
 `depends` lists the libraries loaded by name (gtk4, libadwaita, webkitgtk-6.0, pango, cairo, gdk-pixbuf2, fontconfig,
 libsecret, libcanberra, libpulse, icu, openssl, glibc, gcc-libs, ca-certificates, hicolor-icon-theme); gnome-keyring,
 sounds, the portal, fonts (with ttf-liberation), webp-pixbuf-loader, Enchant, the English dictionary and krb5 are
-`optdepends`. `aur/wino-mail-bin/PKGBUILD` and its `.SRCINFO` carry the same lists. A Secret Service with an unlocked default collection is still required at run
+`optdepends`. A Secret Service with an unlocked default collection is still required at run
 time; Omarchy has gnome-keyring.
 
 The **RPM** (`build-rpm.sh`, `rpm/wino-mail.spec.in`) is made by `rpmbuild` with stripping, debug packages, build-id
@@ -160,7 +159,7 @@ bash scripts/release/linux/publish-linux-release.sh --version 2.2.15.0 [--build 
 ```
 
 The Linux twin of `publish-macos-release.sh`, with the same options (`--version`, `--build`, `--output-root`,
-`--dry-run`, `--allow-older`, `--non-interactive`, plus `--skip-aur`) and the same upload code: `curl --aws-sigv4`
+`--dry-run`, `--allow-older`, `--non-interactive`) and the same upload code: `curl --aws-sigv4`
 against R2's S3 API, the credentials on stdin, never on the command line. Without `--dry-run` it refuses to start unless
 `WINO_R2_ACCOUNT_ID`, `WINO_R2_ACCESS_KEY_ID` and `WINO_R2_SECRET_ACCESS_KEY` are set. It publishes the packages the
 feed lists (a feed with only the `.deb` stays valid) and checks for each that `release.json` describes it (name, size,
@@ -173,28 +172,11 @@ order, to the `wino-downloads` bucket:
    `.sha256`, and the alias the website links to (as `macos/WinoMail.dmg`): `wino-mail_amd64.deb`,
    `wino-mail-x86_64.pkg.tar.zst`, `wino-mail.x86_64.rpm`
 2. `linux/beta/release.json`, last, and downloads it again to confirm the build
-3. With an Arch package in the feed: `update-aur.sh` (below)
 
-`--dry-run` runs every check and lists the uploads without credentials, and leaves the AUR files alone. Each package is
+`--dry-run` runs every check and lists the uploads without credentials. Each package is
 far below R2's single-request limit, so there is no multipart upload.
 
-### The AUR package
-
-`scripts/release/linux/aur/wino-mail-bin/` holds the AUR package `wino-mail-bin`: a PKGBUILD that downloads the
-published Arch package, checks its SHA-256 and installs its files (`provides` and `conflicts` `wino-mail`, the same
-dependencies; its licenses move to `/usr/share/licenses/wino-mail-bin`), and its `.SRCINFO`. After an upload,
-`update-aur.sh --version <a.b.c.0> --build <n>` rewrites `pkgver` and `sha256sums`, resets `pkgrel` to 1 and regenerates
-`.SRCINFO` with `makepkg --printsrcinfo`, then prints the owner's steps. Commit the two files in this repository, then:
-
-```sh
-git clone ssh://aur@aur.archlinux.org/wino-mail-bin.git ~/aur-wino-mail-bin   # once (the first push creates it)
-cp scripts/release/linux/aur/wino-mail-bin/{PKGBUILD,.SRCINFO} ~/aur-wino-mail-bin/
-git -C ~/aur-wino-mail-bin add PKGBUILD .SRCINFO
-git -C ~/aur-wino-mail-bin commit -m "Update to <a.b.c>beta<build>"
-git -C ~/aur-wino-mail-bin push
-```
-
-The AUR account and its SSH key are the owner's; no script pushes to the AUR.
+Wino is not distributed through the AUR.
 
 ### From the Windows PC (WSL2)
 
@@ -249,12 +231,10 @@ Updates…**. A newer `(version, build)` shows **Update available** once per bui
 with the desktop's handler for it (App Center on Ubuntu, Software on Fedora), which asks for the password and upgrades
 in place; the new version starts with the next launch. A failed download or launch opens the package address in the
 browser and shows "The update couldn't be installed". No desktop installs Arch packages, so an Arch copy is only told:
-**Update** opens `downloadPageUrl` (the package address when the feed has none), and the user updates with pacman or the
-AUR helper. A copy with an unknown `package=` has no update check. The requests carry no identifier, cookie or locale;
+**Update** opens `downloadPageUrl` (the package address when the feed has none), and the user updates with pacman. A copy with an unknown `package=` has no update check. The requests carry no identifier, cookie or locale;
 the User-Agent is `WinoMail-Linux/<version>`.
 
-The packages are not signed in the beta: integrity rests on HTTPS to the fixed host and the feed's SHA-256 (the AUR
-PKGBUILD checks the same SHA-256). Signed repositories (see [Later](#later)) add signatures.
+The packages are not signed in the beta: integrity rests on HTTPS to the fixed host and the feed's SHA-256. Signed repositories (see [Later](#later)) add signatures.
 
 ## What users do
 
@@ -262,8 +242,7 @@ PKGBUILD checks the same SHA-256). Signed repositories (see [Later](#later)) add
   installs it) or run `sudo apt install ./wino-mail_amd64.deb`. Later builds: the app offers them.
 - **Fedora:** `sudo dnf install https://download.winomail.app/linux/beta/wino-mail.x86_64.rpm`, or download it and open
   it in Software. dnf installs an unsigned package named on its command line. Later builds: the app offers them.
-- **Arch Linux and Omarchy:** with an AUR helper, `yay -S wino-mail-bin` (or `paru`); updates come with the helper's
-  system upgrade. Without one:
+- **Arch Linux and Omarchy:**
 
   ```sh
   curl -LO https://download.winomail.app/linux/beta/wino-mail-x86_64.pkg.tar.zst
@@ -276,7 +255,7 @@ PKGBUILD checks the same SHA-256). Signed repositories (see [Later](#later)) add
 
 ## Owner test checklist
 
-Arch, Omarchy and Fedora: install with the commands above (the AUR package after its first push), start from the
+Arch, Omarchy and Fedora: install with the commands above, start from the
 launcher, About shows `2.2.15 (Beta)`, Check for Updates offers a newer build (Arch: opens the download page), and
 `sudo pacman -R wino-mail` or `sudo dnf remove wino-mail` leaves no package files and keeps the data.
 

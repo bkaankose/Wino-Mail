@@ -3,7 +3,7 @@
 
 # Shell scripts must remain executable by Bash after Windows checkouts.
 scripts/**/*.sh text eol=lf
-# makepkg, rpmbuild and the AUR read the Linux packaging inputs (PKGBUILD, .SRCINFO, makepkg.conf, the spec) as is.
+# makepkg and rpmbuild read the Linux packaging inputs (PKGBUILD, makepkg.conf, the spec) as is.
 scripts/release/linux/** text eol=lf
 
 # Magika assets are checked against pinned SHA-256 hashes at load time. Keep their bytes

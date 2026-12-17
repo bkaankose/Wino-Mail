@@ -55,7 +55,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - macOS: a notarized DMG that updates itself with Sparkle (app menu > "Check for Updates…"). A Mac App Store package is also built, but the website says the store listing is coming soon.
   - iPhone and iPad: App Store (release status unverified).
   - Android: Google Play is the target. Not published yet; the app is tested from local APKs.
-  - Linux (beta, amd64 only): `.deb`, an Arch Linux package and the AUR package `wino-mail-bin`, and a Fedora RPM. Header "More" menu > "Check for Updates…"; on Arch it opens the download page.
+  - Linux (beta, amd64 only): `.deb`, an Arch Linux package and a Fedora RPM. Header "More" menu > "Check for Updates…"; on Arch it opens the download page.
 - **Needs:** Nothing. The app is free.
 - **Code:** `docs/releases.md`, `docs/releases-linux.md`, `docs/releases-android.md`
 

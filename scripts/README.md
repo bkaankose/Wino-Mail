@@ -19,8 +19,7 @@ See the [Windows](../docs/harness/development-windows.md), [macOS](../docs/harne
 | Release | `release/linux/build-deb.sh` | Linux or WSL2 | Bash | Build the Debian package from a Native AOT publish, a staged tree or a beta `.deb` (used by `build-linux-release.sh`) |
 | Release | `release/linux/build-arch.sh` | Linux or WSL2 (Ubuntu with `makepkg`, or Arch) | Bash | Build the Arch Linux and Omarchy package with `makepkg` from a publish, a staged tree or a beta `.deb` (used by `build-linux-release.sh`) |
 | Release | `release/linux/build-rpm.sh` | Linux or WSL2 (Ubuntu with `rpm`, or Fedora) | Bash | Build the Fedora RPM with `rpmbuild` from a publish, a staged tree or a beta `.deb` (used by `build-linux-release.sh`) |
-| Release | `release/linux/publish-linux-release.sh` | Linux or WSL2 | Bash | Publish the built packages and their update feed to download.winomail.app, then update the AUR files |
-| Release | `release/linux/update-aur.sh` | Linux or WSL2 with `makepkg` | Bash | Point the AUR package `wino-mail-bin` (`release/linux/aur/wino-mail-bin`) at a published Arch package and regenerate its `.SRCINFO` |
+| Release | `release/linux/publish-linux-release.sh` | Linux or WSL2 | Bash | Publish the built packages and their update feed to download.winomail.app |
 | Release | `release/macos/build-macos-appstore.sh` | macOS | Bash | Optionally translate resources, then build, validate, and optionally upload the Mac App Store package |
 | Release | `release/macos/submit-macos-appstore.sh` | macOS (any host with `python3` and `openssl`) | Bash | Find or create the App Store version, attach the uploaded build once it has processed, set "What's New" and submit it for Mac App Review; `--dry-run` changes nothing |
 | Release | `release/release.ps1` | Both | PowerShell 7 | Bump the version, draft release notes with Claude Code, mark issues, and publish the GitHub release |
