@@ -1170,10 +1170,11 @@
                     DismissRequested="Suggestions_DismissRequested"
                     ItemsSource="{x:Bind ViewModel.Suggestions, Mode=OneTime}" />
 
+                <!--  Keep "email", "name", "code", "number", "search", "date" and "key" out of this id: Grammarly treats a field whose id contains one of them as personal information and does not check it.  -->
                 <rendering:EngineMailEditorView
                     x:Name="ComposeEditor"
                     Grid.Row="1"
-                    AutomationProperties.AutomationId="ComposeMailEditor"
+                    AutomationProperties.AutomationId="MessageBodyEditor"
                     DateActionRequested="ComposeEditor_DateActionRequested"
                     FilesReceived="ComposeEditor_FilesReceived"
                     LinkOpenRequested="EditorLinkOpenRequested"
