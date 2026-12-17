@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Wino.Core.Domain.Interfaces;
@@ -252,6 +250,87 @@ public partial class WinoNavigationViewItem : NavigationViewItem
             badge.Visibility = !IsExpanded && CollapsedInfoBadgeCount > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>
+    /// NavigationViewItem handles the press itself, so CanDrag never starts a drag on it. A row that sets this starts
+    /// the drag from its own pointer input, which raises DragStarting and DropCompleted as CanDrag would.
+    /// </summary>
+    public bool IsRowDragEnabled
+    {
+        get { return (bool)GetValue(IsRowDragEnabledProperty); }
+        set { SetValue(IsRowDragEnabledProperty, value); }
+    }
+
+    public static readonly DependencyProperty IsRowDragEnabledProperty = DependencyProperty.Register(nameof(IsRowDragEnabled), typeof(bool), typeof(WinoNavigationViewItem), new PropertyMetadata(false, OnIsRowDragEnabledChanged));
+
+    private const double RowDragThreshold = 8;
+
+    private bool _isRowDragInputAttached;
+    private uint? _rowDragPointerId;
+    private Windows.Foundation.Point _rowDragOrigin;
+
+    private static void OnIsRowDragEnabledChanged(DependencyObject obj, DependencyPropertyChangedEventArgs args)
+    {
+        if (obj is not WinoNavigationViewItem control || control._isRowDragInputAttached || !control.IsRowDragEnabled)
+            return;
+
+        control._isRowDragInputAttached = true;
+        control.AddHandler(PointerPressedEvent, new PointerEventHandler(control.RowDragPointerPressed), true);
+        control.AddHandler(PointerMovedEvent, new PointerEventHandler(control.RowDragPointerMoved), true);
+        control.AddHandler(PointerReleasedEvent, new PointerEventHandler(control.RowDragPointerEnded), true);
+        control.AddHandler(PointerCanceledEvent, new PointerEventHandler(control.RowDragPointerEnded), true);
+        control.AddHandler(PointerCaptureLostEvent, new PointerEventHandler(control.RowDragPointerEnded), true);
+    }
+
+    private void RowDragPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        _rowDragPointerId = null;
+
+        // Touch keeps scrolling the pane; a drag by touch would take that gesture away.
+        if (!IsRowDragEnabled ||
+            e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Touch ||
+            !IsOwnRowInput(e.OriginalSource))
+        {
+            return;
+        }
+
+        var point = e.GetCurrentPoint(this);
+
+        if (!point.Properties.IsLeftButtonPressed)
+            return;
+
+        _rowDragPointerId = point.PointerId;
+        _rowDragOrigin = point.Position;
+    }
+
+    private void RowDragPointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (_rowDragPointerId != e.Pointer.PointerId)
+            return;
+
+        var point = e.GetCurrentPoint(this);
+
+        if (!point.Properties.IsLeftButtonPressed)
+        {
+            _rowDragPointerId = null;
+            return;
+        }
+
+        if (Math.Abs(point.Position.X - _rowDragOrigin.X) < RowDragThreshold &&
+            Math.Abs(point.Position.Y - _rowDragOrigin.Y) < RowDragThreshold)
+        {
+            return;
+        }
+
+        _rowDragPointerId = null;
+        _ = StartDragAsync(point);
+    }
+
+    private void RowDragPointerEnded(object sender, PointerRoutedEventArgs e)
+    {
+        if (_rowDragPointerId == e.Pointer.PointerId)
+            _rowDragPointerId = null;
+    }
+
     public bool IsDraggingItemOver
     {
         get { return (bool)GetValue(IsDraggingItemOverProperty); }
@@ -266,28 +345,41 @@ public partial class WinoNavigationViewItem : NavigationViewItem
             control.UpdateDragEnterState();
     }
 
+    private const string PresenterLayoutRootName = "LayoutRoot";
+    private const string DropHighlightStyleKey = "ShellDropTargetHighlightStyle";
+
+    private Border? _dropHighlight;
+
+    /// <summary>
+    /// The highlight is a layer under the row's content. The row's own background belongs to NavigationView's visual
+    /// states, which would replace a brush set on it for a selected row.
+    /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    [DynamicWindowsRuntimeCast(typeof(Panel))]
+    [DynamicWindowsRuntimeCast(typeof(Style))]
     private void UpdateDragEnterState()
     {
-        // TODO: Add animation. Maybe after overriding DragUI in shell?
-
-        //if (IsDraggingItemOver)
-        //{
-        //    ScaleAnimation(new System.Numerics.Vector3(1.2f, 1.2f, 1.2f));
-        //}
-        //else
-        //{
-        //    ScaleAnimation(new System.Numerics.Vector3(1f, 1f, 1f));
-        //}
-    }
-
-    [DynamicWindowsRuntimeCast(typeof(UIElement))]
-    private void ScaleAnimation(Vector3 vector)
-    {
-        if (Content is UIElement content)
+        if (!IsDraggingItemOver)
         {
-            var visual = ElementCompositionPreview.GetElementVisual(content);
-            visual.Scale = vector;
+            if (_dropHighlight?.Parent is Panel owner)
+                owner.Children.Remove(_dropHighlight);
+
+            return;
         }
+
+        if (_dropHighlight?.Parent != null ||
+            GetTemplateChild(PresenterPartName) is not FrameworkElement presenter ||
+            FindDescendant(presenter, PresenterLayoutRootName) is not Panel layoutRoot)
+        {
+            return;
+        }
+
+        _dropHighlight ??= new Border
+        {
+            Style = Application.Current.Resources[DropHighlightStyleKey] as Style
+        };
+
+        layoutRoot.Children.Insert(0, _dropHighlight);
     }
 
     /// <summary>

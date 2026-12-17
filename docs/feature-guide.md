@@ -267,6 +267,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Renaming and deleting work only on folders that are not system folders.
 - **Code:** `src/Wino.Services/ContextMenuItemService.cs`, `src/Wino.Mail.ViewModels/MenuItems/FolderMenuItem.cs`
 
+### Move folders by drag
+- **What:** Drag a folder in the navigation pane onto another folder of the same account to make it a subfolder there; its mail and its own subfolders move with it. Drop it on the account's row to move it to the top level. The folder under the pointer is highlighted when the drop is allowed, and the drag shows "Move to (folder)"; a row that cannot take the drop is not highlighted. Holding the drag over a collapsed folder or account expands it, and holding it near the top or bottom edge scrolls the list. The same highlight, expanding and scrolling apply when messages are dragged onto folders. The folder list changes after the server confirms the move.
+- **Where:**
+  - Windows: drag a folder row in the navigation pane with the mouse or pen.
+  - macOS: drag a folder row in the sidebar with the mouse or trackpad.
+  - Linux: drag a folder row in the sidebar with the mouse; the drag card shows "Move to (folder)" or "Can't move here".
+- **Needs:** System folders (Inbox, Sent, Drafts and the like) cannot be dragged and cannot receive a folder. Folders move only inside their own mailbox. Outlook, Gmail (labels are renamed), IMAP and Exchange accounts; not POP3.
+- **Code:** `src/Wino.Core.Domain/Models/Folders/FolderMoveRules.cs`, `src/Wino.Mail.ViewModels/MailAppShellViewModel.FolderMove.cs`, `src/Wino.Core/Requests/Folder/MoveFolderRequest.cs`, `src/Wino.Mail.WinUI/Styles/ShellMenu/ShellMenuTemplates.xaml.cs`, `src/Wino.Mail.WinUI/Styles/ShellMenu/ShellDropFeedback.cs`, `src/Wino.Mail.MacOS/Views/Shell/ShellSidebarViewController.FolderDrag.cs`, `src/Wino.Mail.MacOS/Views/Shell/ShellSidebarViewController.Drop.cs`, `src/Wino.Mail.Linux/Views/Shell/ShellSidebarView.FolderDrag.cs`, `src/Wino.Mail.Linux/Views/Shell/FolderDragPayload.cs`
+
 ### Pinned folders
 - **What:** Pinned folders appear at the top of the account in the navigation pane.
 - **Where:** All platforms: folder menu > "Pin". You can also manage them in the account's Mail page > "Customize folder list".

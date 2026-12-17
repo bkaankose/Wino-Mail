@@ -56,6 +56,7 @@ public sealed class OutlookProviderModule(
         SupportsAliasSync = true,
         SupportsProfileInfoSync = true,
         SupportsFocusedInbox = true,
+        SupportsFolderMove = true,
         SupportsProviderMailFilters = true,
         SupportsAutomaticReplies = true,
         SupportsServerScheduledSend = true,

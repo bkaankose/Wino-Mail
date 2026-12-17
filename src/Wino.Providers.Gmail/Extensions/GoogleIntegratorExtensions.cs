@@ -76,10 +76,14 @@ public static class GoogleIntegratorExtensions
             ShowUnreadCount = shouldShowUnreadCount,
         };
 
-        localFolder.ParentRemoteFolderId = isChildOfCategoryFolder ? string.Empty : GetParentFolderRemoteId(label.Name, labelsResponse);
+        localFolder.ParentRemoteFolderId = GetParentRemoteFolderId(label, labelsResponse);
 
         return localFolder;
     }
+
+    /// <summary>The id of the label one level up in the label's name; empty for a top-level label and for Gmail's categories.</summary>
+    public static string GetParentRemoteFolderId(Label label, ListLabelsResponse labelsResponse)
+        => label.Name.StartsWith(ServiceConstants.CATEGORY_PREFIX) ? string.Empty : GetParentFolderRemoteId(label.Name, labelsResponse);
 
     public static bool GetIsDraft(this Message message)
         => message?.LabelIds?.Any(a => a == ServiceConstants.DRAFT_LABEL_ID) ?? false;

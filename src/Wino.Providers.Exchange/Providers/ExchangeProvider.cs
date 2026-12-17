@@ -49,6 +49,7 @@ public sealed class ExchangeProviderModule(
         ManagesProviderTaskSteps = false,
         ArchiveRequiresArchiveFolder = true,
         SupportsProfileInfoSync = true,
+        SupportsFolderMove = true,
         SupportsContactPhotoWrite = true,
         LiveCoverage = LiveCoverageKind.ExchangeNotifications,
         MimeBackfillPerMinute = 30,

@@ -29,6 +29,9 @@ public class ImapChangeProcessor : CalDavChangeProcessor, IImapChangeProcessor
 
     public Task<IList<uint>> GetKnownUidsForFolderAsync(Guid folderId) => FolderService.GetKnownUidsForFolderAsync(folderId);
 
+    public Task RekeyMovedFolderAsync(Guid accountId, string oldRemoteFolderId, string newRemoteFolderId, char separator, string newParentRemoteFolderId)
+        => FolderService.RekeyMovedFolderAsync(accountId, oldRemoteFolderId, newRemoteFolderId, separator, newParentRemoteFolderId);
+
     public async Task RepairDowngradedHeaderTextAsync(Guid mailUniqueId, MimeMessage message)
     {
         if (message == null)

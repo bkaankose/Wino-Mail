@@ -157,6 +157,14 @@ public interface IFolderService
     Task DeleteFolderAsync(Guid accountId, string remoteFolderId);
 
     /// <summary>
+    /// For servers that identify a folder by its path: after the server moved a folder, gives the stored folder and
+    /// every folder below it their new paths, so they keep their mail and settings. The folder list is told to refresh.
+    /// </summary>
+    /// <param name="separator">The server's hierarchy separator.</param>
+    /// <param name="newParentRemoteFolderId">The moved folder's parent as the folder list shows it; empty for the top level.</param>
+    Task RekeyMovedFolderAsync(Guid accountId, string oldRemoteFolderId, string newRemoteFolderId, char separator, string newParentRemoteFolderId);
+
+    /// <summary>
     /// Adds a new folder.
     /// </summary>
     /// <param name="folder">Folder to add.</param>

@@ -47,6 +47,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Mail synchronization](feature-guide.md#mail-synchronization) | Scheduled and manual sync; widen the download period. | yes | yes | partial | partial | partial | yes |
 | [Folders](feature-guide.md#folders) | Folder menu: pin, rename, delete, create, empty, mark read. | yes | yes | yes | yes | ? | yes |
+| [Move folders by drag](feature-guide.md#move-folders-by-drag) | Drag a folder onto another folder, or onto its account, to move it with its mail and subfolders. | yes | yes | no | no | no | yes |
 | [Pinned folders](feature-guide.md#pinned-folders) | Pin folders to the top of the account. | yes | yes | yes | yes | yes | yes |
 | [Customize folder list and system folders](feature-guide.md#customize-folder-list-and-system-folders) | Rename, hide, reorder and color folders; map system folders. | yes | yes | yes | yes | yes | yes |
 | [Folders to synchronize](feature-guide.md#folders-to-synchronize) | Sync only system folders or all folders, new folders included. | yes | yes | yes | yes | yes | yes |

@@ -4103,6 +4103,17 @@ IAuthenticator authenticator,
         return [new HttpRequestBundle<RequestInformation>(networkCall, request)];
     }
 
+    public override List<IRequestBundle<RequestInformation>> MoveFolder(MoveFolderRequest request)
+    {
+        var requestBody = new Microsoft.Graph.Me.MailFolders.Item.Move.MovePostRequestBody
+        {
+            DestinationId = request.NewParentFolder?.RemoteFolderId ?? "msgfolderroot"
+        };
+
+        var networkCall = InMailbox(_graphClient.Me.MailFolders[request.Folder.RemoteFolderId].Move.ToPostRequestInformation(requestBody), MailboxOf(request.Folder));
+        return [new HttpRequestBundle<RequestInformation>(networkCall, request)];
+    }
+
     public override List<IRequestBundle<RequestInformation>> CreateRootFolder(CreateRootFolderRequest request)
     {
         var requestBody = new MailFolder

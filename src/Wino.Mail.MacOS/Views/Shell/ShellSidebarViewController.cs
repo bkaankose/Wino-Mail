@@ -290,11 +290,9 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             DragFinished?.Invoke();
         }
 
-        public override void DraggingEnded(INSDraggingInfo sender)
-        {
-            base.DraggingEnded(sender);
-            DragFinished?.Invoke();
-        }
+        // NSTableView does not implement the optional draggingEnded:; calling base sends an unrecognized selector and
+        // terminates the app when a drag over the pane ends without a drop.
+        public override void DraggingEnded(INSDraggingInfo sender) => DragFinished?.Invoke();
 
         /// <summary>
         /// The disclosure triangle gets no frame; the cell's trailing chevron is the pane's control.
@@ -302,6 +300,9 @@ internal sealed partial class ShellSidebarViewController : NSViewController
         /// items otherwise.
         /// </summary>
         public override CGRect FrameOfOutlineCellAtRow(nint row) => CGRect.Empty;
+
+        /// <summary>Rows opened during a drag stay open, like the Windows pane; the expansion is also saved to the model.</summary>
+        public override bool ShouldCollapseAutoExpandedItems(bool forDeposited) => false;
 
         /// <summary>
         /// AppKit reserves an 18pt disclosure gutter before every outline cell even though the pane
@@ -468,6 +469,7 @@ internal sealed partial class ShellSidebarViewController : NSViewController
             _outline.Activated -= Clicked;
             _outline.PrepareMenu = null;
             _outline.DragFinished = null;
+            StopDropExpand();
             _outline.Menu = null;
             _contextMenu.RemoveAllItems();
             _outline.DataSource = null;
@@ -753,7 +755,10 @@ internal sealed partial class ShellSidebarViewController : NSViewController
         /// <summary>Exported directly (not the binding's non-nullable override) because nil means "not draggable".</summary>
         [Export("outlineView:pasteboardWriterForItem:")]
         public INSPasteboardWriting? WriterForItem(NSOutlineView outlineView, NSObject item)
-            => item is Node node ? owner.TaskListPasteboardWriter(node.Item) : null;
+            => item is Node node ? (INSPasteboardWriting?)owner.TaskListPasteboardWriter(node.Item) ?? owner.FolderPasteboardWriter(node.Item) : null;
+
+        public override void DraggingSessionEnded(NSOutlineView outlineView, NSDraggingSession session, CGPoint screenPoint, NSDragOperation operation)
+            => owner.FolderDragEnded();
 
         protected override void Dispose(bool disposing)
         {

@@ -141,6 +141,7 @@ internal sealed partial class ShellSidebarView : IDisposable
         SetUpDrop();
         SetUpCalendar();
         SetUpTaskListDrag();
+        SetUpFolderDrag();
         // Account group colours have a light and a dark value.
         WinoAppearance.Changed.Add(this, static view => view.Reload());
     }

@@ -26,6 +26,7 @@ public enum FolderSynchronizerOperation
     DeleteFolder,
     CreateSubFolder,
     CreateRootFolder,
+    MoveFolder,
 }
 
 public enum CalendarSynchronizerOperation

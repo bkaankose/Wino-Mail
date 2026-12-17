@@ -53,6 +53,7 @@ public sealed class GmailProviderModule(
         SupportsContactPhotoWrite = true,
         SupportsAliasSync = true,
         SupportsProfileInfoSync = true,
+        SupportsFolderMove = true,
         StoresMessageInSeveralFolders = true,
         UsesQuotaWindowForTasksAndContacts = true,
         AppliesMailSynchronizationRange = true,

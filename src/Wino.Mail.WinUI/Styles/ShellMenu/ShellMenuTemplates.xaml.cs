@@ -55,6 +55,41 @@ public sealed partial class ShellMenuTemplates
 
     #region Folder drag and drop
 
+    private const string FolderDragMarker = "WinoFolderDrag";
+
+    private readonly ShellDropFeedback _dropFeedback = new();
+
+    private IBaseFolderMenuItem? _draggedFolder;
+
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    private void FolderDragStarting(UIElement sender, DragStartingEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not IBaseFolderMenuItem folder || !MailClient.CanDragFolder(folder))
+        {
+            args.Cancel = true;
+            return;
+        }
+
+        _draggedFolder = folder;
+
+        args.AllowedOperations = DataPackageOperation.Move;
+        args.Data.RequestedOperation = DataPackageOperation.Move;
+        args.Data.Properties.Title = folder.FolderName;
+        args.Data.Properties.Add(FolderDragMarker, true);
+        args.Data.SetText(folder.FolderName);
+        args.DragUI.SetContentFromDataPackage();
+    }
+
+    private void FolderDropCompleted(UIElement sender, DropCompletedEventArgs args)
+    {
+        _draggedFolder = null;
+        _dropFeedback.End();
+    }
+
+    /// <summary>The folder being dragged, when the drag over this element is a folder drag that started in the pane.</summary>
+    private IBaseFolderMenuItem? GetDraggedFolder(DragEventArgs args)
+        => _draggedFolder != null && args.DataView.Properties.ContainsKey(FolderDragMarker) ? _draggedFolder : null;
+
     // Child folder items live inside their parent's template, so drag events bubble to every ancestor folder.
     // The innermost folder handles them; otherwise the parent overrides the caption and moves the mails again.
     private void ItemDragEnterOnFolder(object sender, DragEventArgs e)
@@ -75,25 +110,42 @@ public sealed partial class ShellMenuTemplates
         UpdateFolderDragState(container, e);
     }
 
-    private static void UpdateFolderDragState(WinoNavigationViewItem container, DragEventArgs e)
+    private void UpdateFolderDragState(WinoNavigationViewItem container, DragEventArgs e)
     {
-        if (!CanContinueDragDrop(container, e) || container.DataContext is not IBaseFolderMenuItem draggingFolder)
+        _dropFeedback.Hover(container, e);
+
+        if (container.DataContext is not IBaseFolderMenuItem targetFolder)
         {
-            container.IsDraggingItemOver = false;
-            e.AcceptedOperation = DataPackageOperation.None;
+            Refuse(container, e);
             return;
         }
 
-        container.IsDraggingItemOver = true;
+        var canDrop = GetDraggedFolder(e) is { } draggedFolder
+            ? MailClient.CanMoveFolder(draggedFolder, targetFolder)
+            : CanContinueDragDrop(container, e);
+
+        if (!canDrop)
+        {
+            Refuse(container, e);
+            return;
+        }
+
+        _dropFeedback.Highlight(container);
         e.AcceptedOperation = DataPackageOperation.Move;
-        e.DragUIOverride.Caption = string.Format(Translator.DragMoveToFolderCaption, draggingFolder.FolderName);
+        e.DragUIOverride.Caption = string.Format(Translator.DragMoveToFolderCaption, targetFolder.FolderName);
+    }
+
+    private void Refuse(WinoNavigationViewItem container, DragEventArgs e)
+    {
+        _dropFeedback.ClearHighlight(container);
+        e.AcceptedOperation = DataPackageOperation.None;
     }
 
     private void ItemDragLeaveFromFolder(object sender, DragEventArgs e)
     {
         if (sender is WinoNavigationViewItem leavingContainer)
         {
-            leavingContainer.IsDraggingItemOver = false;
+            _dropFeedback.Leave(leavingContainer);
         }
     }
 
@@ -103,21 +155,34 @@ public sealed partial class ShellMenuTemplates
             return;
 
         e.Handled = true;
-        droppedContainer.IsDraggingItemOver = false;
+        _dropFeedback.End();
 
-        if (!CanContinueDragDrop(droppedContainer, e) ||
-            droppedContainer.DataContext is not IBaseFolderMenuItem draggingFolder)
+        if (droppedContainer.DataContext is not IBaseFolderMenuItem targetFolder)
+            return;
+
+        var mailClient = MailClient;
+
+        if (GetDraggedFolder(e) is { } draggedFolder)
         {
+            _draggedFolder = null;
+
+            if (!mailClient.CanMoveFolder(draggedFolder, targetFolder))
+                return;
+
+            e.AcceptedOperation = DataPackageOperation.Move;
+            await mailClient.MoveFolderAsync(draggedFolder, targetFolder);
             return;
         }
+
+        if (!CanContinueDragDrop(droppedContainer, e))
+            return;
 
         if (e.DataView.Properties[nameof(MailDragPackage)] is not MailDragPackage dragPackage)
             return;
 
         e.AcceptedOperation = DataPackageOperation.Move;
 
-        var mailClient = MailClient;
-        await mailClient.PerformMoveOperationAsync(mailClient.GetMailsToMove(draggingFolder, ExtractMailCopies(dragPackage)), draggingFolder);
+        await mailClient.PerformMoveOperationAsync(mailClient.GetMailsToMove(targetFolder, ExtractMailCopies(dragPackage)), targetFolder);
     }
 
     private static bool CanContinueDragDrop(WinoNavigationViewItem interactingContainer, DragEventArgs args)
@@ -145,15 +210,20 @@ public sealed partial class ShellMenuTemplates
         if (sender is not WinoNavigationViewItem container)
             return;
 
-        if (GetMailsToMoveToAccount(container, e) is not { Count: > 0 } || container.DataContext is not AccountMenuItem account)
+        _dropFeedback.Hover(container, e);
+
+        var canDrop = GetDraggedFolder(e) is { } draggedFolder
+            ? container.DataContext is IAccountMenuItem targetAccount && MailClient.CanMoveFolderToTopLevel(draggedFolder, targetAccount)
+            : GetMailsToMoveToAccount(container, e) is { Count: > 0 };
+
+        if (!canDrop || container.DataContext is not AccountMenuItem account)
         {
-            container.IsDraggingItemOver = false;
-            e.AcceptedOperation = DataPackageOperation.None;
+            Refuse(container, e);
             return;
         }
 
         e.Handled = true;
-        container.IsDraggingItemOver = true;
+        _dropFeedback.Highlight(container);
         e.AcceptedOperation = DataPackageOperation.Move;
         e.DragUIOverride.Caption = string.Format(Translator.DragMoveToFolderCaption, account.AccountName);
     }
@@ -163,9 +233,26 @@ public sealed partial class ShellMenuTemplates
         if (sender is not WinoNavigationViewItem container)
             return;
 
-        container.IsDraggingItemOver = false;
+        _dropFeedback.End();
 
-        if (GetMailsToMoveToAccount(container, e) is not { Count: > 0 } mails || container.DataContext is not AccountMenuItem account)
+        if (container.DataContext is not AccountMenuItem account)
+            return;
+
+        if (GetDraggedFolder(e) is { } draggedFolder)
+        {
+            _draggedFolder = null;
+
+            if (!MailClient.CanMoveFolderToTopLevel(draggedFolder, account))
+                return;
+
+            e.Handled = true;
+            e.AcceptedOperation = DataPackageOperation.Move;
+
+            await MailClient.MoveFolderAsync(draggedFolder, null);
+            return;
+        }
+
+        if (GetMailsToMoveToAccount(container, e) is not { Count: > 0 } mails)
             return;
 
         e.Handled = true;

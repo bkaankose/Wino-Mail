@@ -162,8 +162,10 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
                              IMailTransferService mailTransferService,
                              ISharedMailboxService sharedMailboxService,
                              IVirtualFolderService virtualFolderService,
+                             IMailProviderRegistry providers,
                              IMailSnoozeService snoozeService = null) : base(messenger)
     {
+        _providers = providers;
         _sharedMailboxService = sharedMailboxService;
         _virtualFolderService = virtualFolderService;
         _snoozeService = snoozeService;

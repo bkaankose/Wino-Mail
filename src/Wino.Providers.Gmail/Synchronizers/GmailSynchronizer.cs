@@ -2284,13 +2284,12 @@ IGmailChangeProcessor gmailChangeProcessor,
             }
             else
             {
-                // Update existing folder. Right now we only update the name.
+                var parentRemoteFolderId = GoogleIntegratorExtensions.GetParentRemoteFolderId(remoteFolder, labelsResponse);
+                var isParentChanged = !string.Equals(existingLocalFolder.ParentRemoteFolderId ?? string.Empty, parentRemoteFolderId, StringComparison.Ordinal);
 
-                // TODO: Moving folders around different parents. This is not supported right now.
-                // We will need more comphrensive folder update mechanism to support this.
-
-                if (ShouldUpdateFolder(remoteFolder, existingLocalFolder))
+                if (isParentChanged || ShouldUpdateFolder(remoteFolder, existingLocalFolder))
                 {
+                    existingLocalFolder.ParentRemoteFolderId = parentRemoteFolderId;
                     existingLocalFolder.FolderName = GoogleIntegratorExtensions.GetFolderName(remoteFolder.Name);
                     existingLocalFolder.TextColorHex = remoteFolder.Color?.TextColor;
                     existingLocalFolder.BackgroundColorHex = remoteFolder.Color?.BackgroundColor;
@@ -3489,6 +3488,63 @@ IGmailChangeProcessor gmailChangeProcessor,
         var networkCall = _gmailService.Users.Labels.Create(label, "me");
         return [new HttpRequestBundle<IGoogleApiRequest>(networkCall, request, request)];
     }
+
+    /// <summary>
+    /// Gmail nests labels by name ("Parent/Child") and renames nothing but the label it is given, so the label and each
+    /// label below it are renamed one by one. If a call fails part-way, the labels renamed so far keep their new
+    /// names and the others keep the old ones; the folder synchronization that follows shows that state.
+    /// </summary>
+    public override List<IRequestBundle<IGoogleApiRequest>> MoveFolder(MoveFolderRequest request)
+    {
+        IList<Label> labels;
+
+        try
+        {
+            labels = _gmailService.Users.Labels.List("me").Execute().Labels ?? [];
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to read the Gmail labels; folder {FolderId} is not moved.", request.Folder.RemoteFolderId);
+            return [];
+        }
+
+        var movedLabel = labels.FirstOrDefault(label => label.Id == request.Folder.RemoteFolderId);
+        var parentLabel = request.NewParentFolder == null ? null : labels.FirstOrDefault(label => label.Id == request.NewParentFolder.RemoteFolderId);
+
+        if (movedLabel?.Name == null || (request.NewParentFolder != null && parentLabel?.Name == null))
+        {
+            _logger.Warning("Gmail label {FolderId} or its new parent no longer exists; nothing is moved.", request.Folder.RemoteFolderId);
+            return [];
+        }
+
+        var oldName = movedLabel.Name;
+        var leafName = oldName[(oldName.LastIndexOf('/') + 1)..];
+        var newName = parentLabel == null ? leafName : $"{parentLabel.Name}/{leafName}";
+
+        var bundles = new List<IRequestBundle<IGoogleApiRequest>>
+        {
+            new HttpRequestBundle<IGoogleApiRequest>(_gmailService.Users.Labels.Update(RenamedLabel(movedLabel, newName), "me", movedLabel.Id), request, request)
+        };
+
+        var oldPrefix = oldName + "/";
+
+        foreach (var childLabel in labels.Where(label => label.Name != null && label.Name.StartsWith(oldPrefix, StringComparison.Ordinal)))
+        {
+            var childName = $"{newName}/{childLabel.Name[oldPrefix.Length..]}";
+
+            bundles.Add(new HttpRequestBundle<IGoogleApiRequest>(_gmailService.Users.Labels.Update(RenamedLabel(childLabel, childName), "me", childLabel.Id), request, request));
+        }
+
+        return bundles;
+    }
+
+    private static Label RenamedLabel(Label label, string name) => new()
+    {
+        Name = name,
+        Color = label.Color,
+        LabelListVisibility = label.LabelListVisibility,
+        MessageListVisibility = label.MessageListVisibility
+    };
 
     public override List<IRequestBundle<IGoogleApiRequest>> CreateRootFolder(CreateRootFolderRequest request)
     {

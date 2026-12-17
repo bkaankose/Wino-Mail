@@ -48,6 +48,7 @@ public sealed class ImapProviderModule(
         SupportsDavIntegration = true,
         ArchiveRequiresArchiveFolder = true,
         MovesJunkAsFolderMove = true,
+        SupportsFolderMove = true,
         AppliesMailSynchronizationRange = true,
         SupportsMailSynchronizationRangeChange = true,
         SendsReadReceipts = true,

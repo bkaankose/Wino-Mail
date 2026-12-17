@@ -420,6 +420,21 @@ IExchangeAuthenticator exchangeAuthenticator,
         }, request, request);
     }
 
+    public override List<IRequestBundle<EwsRequest>> MoveFolder(MoveFolderRequest request)
+    {
+        var id = request.Folder?.RemoteFolderId;
+        if (string.IsNullOrEmpty(id))
+            return [];
+
+        var parentId = request.NewParentFolder?.RemoteFolderId;
+
+        return Bundle(async (service, _) =>
+        {
+            var folder = await Folder.Bind(service, new FolderId(id), new PropertySet(BasePropertySet.IdOnly)).ConfigureAwait(false);
+            await folder.Move(string.IsNullOrEmpty(parentId) ? new FolderId(WellKnownFolderName.MsgFolderRoot) : new FolderId(parentId)).ConfigureAwait(false);
+        }, request, request);
+    }
+
     /// <summary>
     /// A first delete moves the folder into Deleted Items; deleting a folder that is already inside Deleted Items
     /// removes it for good, as OWA and Outlook do.

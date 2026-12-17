@@ -27,6 +27,19 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
 
+    <!--  The navigation pane row a dragged mail or folder would be dropped on.  -->
+    <Style x:Key="ShellDropTargetHighlightStyle" TargetType="Border">
+        <Setter Property="Background">
+            <Setter.Value>
+                <SolidColorBrush Opacity="0.2" Color="{ThemeResource SystemAccentColor}" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
     <!--  Horizontally Stretched List View Item Container Style  -->
     <Style x:Key="StretchedItemContainerStyle" TargetType="ListViewItem">
         <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />

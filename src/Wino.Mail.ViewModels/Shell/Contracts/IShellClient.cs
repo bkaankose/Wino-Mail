@@ -44,6 +44,18 @@ public interface IMailShellClient : IShellMenuProvider
 
     /// <summary>Asks for a folder of the dropped-on account and moves the mails there. Cancelling the question moves nothing.</summary>
     Task MoveMailsToAccountAsync(IEnumerable<MailCopy> items, IAccountMenuItem targetAccountMenuItem);
+
+    /// <summary>Whether the folder can be dragged to another folder or to the top level of its account.</summary>
+    bool CanDragFolder(IBaseFolderMenuItem folderMenuItem);
+
+    /// <summary>Whether a drop of the dragged folder on the target folder moves it there (<see cref="FolderMoveRules"/>).</summary>
+    bool CanMoveFolder(IBaseFolderMenuItem folderMenuItem, IBaseFolderMenuItem targetFolderMenuItem);
+
+    /// <summary>Whether a drop of the dragged folder on its own account's row moves it to the top level.</summary>
+    bool CanMoveFolderToTopLevel(IBaseFolderMenuItem folderMenuItem, IAccountMenuItem accountMenuItem);
+
+    /// <summary>Moves the folder, with its mail and subfolders, under the target folder; without a target, to the top level.</summary>
+    Task MoveFolderAsync(IBaseFolderMenuItem folderMenuItem, IBaseFolderMenuItem? targetFolderMenuItem);
     Task CreateRootFolderAsync(IAccountMenuItem accountMenuItem);
     Task CreateNewMailForAsync(MailAccount account);
 

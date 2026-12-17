@@ -67,6 +67,9 @@ public sealed record MailProviderTraits
 
     public bool SupportsFocusedInbox { get; init; }
 
+    /// <summary>A folder can be moved under another folder, or to the top level, on the server.</summary>
+    public bool SupportsFolderMove { get; init; }
+
     public bool SupportsProviderMailFilters { get; init; }
 
     /// <summary>The synchronizer reads and changes the mailbox's server-side automatic reply.</summary>

@@ -215,7 +215,7 @@ public class WinoRequestDelegator : IWinoRequestDelegator
 
         await QueueSynchronizationAsync(accountId);
 
-        if (folderRequest.Action is FolderOperation.Delete or FolderOperation.CreateSubFolder)
+        if (folderRequest.Action is FolderOperation.Delete or FolderOperation.CreateSubFolder or FolderOperation.Move)
         {
             await QueueFoldersOnlySynchronizationAsync(accountId);
         }

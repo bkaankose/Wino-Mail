@@ -26,13 +26,16 @@ internal sealed partial class ShellSidebarViewController
     private nint _dropRow = -1;
     private string? _dropCaption;
     private nint _dropSequence = -1;
+    private static readonly TimeSpan DropExpandDelay = TimeSpan.FromMilliseconds(700);
+    private NSTimer? _dropExpandTimer;
+    private Node? _dropExpandNode;
 
     private void SetUpMailDrop()
     {
-        _outline.RegisterForDraggedTypes([MailDragPayload.PasteboardType, ContactDragPayload.PasteboardType, TaskListPasteboardType]);
+        _outline.RegisterForDraggedTypes([MailDragPayload.PasteboardType, ContactDragPayload.PasteboardType, TaskListPasteboardType, FolderPasteboardType]);
         _outline.SetDraggingSourceOperationMask(NSDragOperation.Move, true);
         _outline.DraggingDestinationFeedbackStyle = NSTableViewDraggingDestinationFeedbackStyle.None;
-        _outline.DragFinished = () => SetDropRow(-1);
+        _outline.DragFinished = EndDropFeedback;
 #if DEBUG
         RegisterDropDebugCommands();
 #endif
@@ -56,6 +59,8 @@ internal sealed partial class ShellSidebarViewController
 
     internal NSDragOperation ValidateMailDrop(INSDraggingInfo info)
     {
+        TrackDropHover(info);
+        if (IsFolderDrag(info)) return ValidateFolderDrop(info);
         if (ContactDragPayload.IsContactDrag(info)) return ValidateContactDrop(info);
         if (IsTaskListDrag(info)) return ValidateTaskListDrop(info);
         var mails = MailDragPayload.From(info);
@@ -82,6 +87,8 @@ internal sealed partial class ShellSidebarViewController
 
     internal bool AcceptMailDrop(INSDraggingInfo info)
     {
+        StopDropExpand();
+        if (IsFolderDrag(info)) return AcceptFolderDrop(info);
         if (ContactDragPayload.IsContactDrag(info)) return AcceptContactDrop(info);
         if (IsTaskListDrag(info)) return AcceptTaskListDrop(info);
         var mails = MailDragPayload.From(info);
@@ -187,12 +194,57 @@ internal sealed partial class ShellSidebarViewController
         return true;
     }
 
+    /// <summary>Re-applied on every drag update: expanding or scrolling during the drag can hand the row a fresh row view.</summary>
     private void SetDropRow(nint row)
     {
-        if (row == _dropRow) return;
+        if (row == _dropRow)
+        {
+            if (row >= 0 && row < _outline.RowCount && _outline.GetRowView(row, false) is WinoShellRowView same) same.IsDropTarget = true;
+            return;
+        }
         if (_dropRow >= 0 && _dropRow < _outline.RowCount && _outline.GetRowView(_dropRow, false) is WinoShellRowView previous) previous.IsDropTarget = false;
         _dropRow = row;
         if (row >= 0 && _outline.GetRowView(row, false) is WinoShellRowView current) current.IsDropTarget = true;
+    }
+
+    private void EndDropFeedback()
+    {
+        SetDropRow(-1);
+        StopDropExpand();
+    }
+
+    /// <summary>
+    /// A collapsed row with children opens after the drag rests on it for <see cref="DropExpandDelay"/>, whether or not it
+    /// takes the drop (Windows ShellDropFeedback). NSOutlineView's own auto-expansion only covers accepted rows; scrolling
+    /// near the edges is NSOutlineView's own.
+    /// </summary>
+    private void TrackDropHover(INSDraggingInfo info)
+    {
+        var row = _outline.GetRow(_outline.ConvertPointFromView(info.DraggingLocation, null));
+        var node = row >= 0 && row < _outline.RowCount ? _outline.ItemAtRow(row) as Node : null;
+        if (ReferenceEquals(node, _dropExpandNode)) return;
+        StopDropExpand();
+        _dropExpandNode = node;
+        if (node is null || _outline.IsItemExpanded(node) || !_rows.HasChildren(node.Item)) return;
+        // Common modes: the drag runs the main run loop in event tracking mode, where a default-mode timer never fires.
+        _dropExpandTimer = NSTimer.CreateTimer(DropExpandDelay, _ => ExpandDropHover());
+        NSRunLoop.Main.AddTimer(_dropExpandTimer, NSRunLoopMode.Common);
+    }
+
+    private void ExpandDropHover()
+    {
+        _dropExpandTimer?.Invalidate();
+        _dropExpandTimer?.Dispose();
+        _dropExpandTimer = null;
+        if (_dropExpandNode is { } node && _outline.RowForItem(node) >= 0 && !_outline.IsItemExpanded(node)) _outline.ExpandItem(node);
+    }
+
+    private void StopDropExpand()
+    {
+        _dropExpandTimer?.Invalidate();
+        _dropExpandTimer?.Dispose();
+        _dropExpandTimer = null;
+        _dropExpandNode = null;
     }
 
     /// <summary>Redraws the dragged card with the caption chip while it is over the pane (Windows DragUIOverride.Caption).</summary>
