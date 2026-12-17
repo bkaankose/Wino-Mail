@@ -227,23 +227,23 @@ public interface IMailDialogService : IDialogServiceBase
             : null;
 
     /// <summary>
-    /// The Upgrade dialog of the Manage accounts page: Wino Plus and Wino Pro side by side. Returns the product the user
-    /// chose to buy, or null when they closed the dialog. Heads without their own dialog offer Pro only.
-    /// </summary>
-    async Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
-        => await ShowConfirmationDialogAsync(offer.ProDescription, Translator.WinoUpgradeDialog_Title, offer.ProButtonText).ConfigureAwait(false)
-            ? offer.ProProduct
-            : null;
-
-    /// <summary>
     /// The Upgrade dialog: Free, Wino Plus and Wino Pro with one selection, and Wino Intelligence below them.
-    /// <paramref name="learnMore"/> opens the Wino Pro page and leaves the dialog open. Heads without this dialog show
-    /// the two-card one, and nothing to a Pro owner.
+    /// <paramref name="learnMore"/> opens the Wino Pro page and leaves the dialog open. Heads without this dialog offer
+    /// Pro only, and nothing to a Pro owner.
     /// </summary>
     async Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
-        => plans.IsProOwned
-            ? WinoUpgradeChoice.None
-            : WinoUpgradeChoice.Buy(await ShowUpgradeDialogAsync(new WinoUpgradeOffer(plans.CurrentPlan == WinoPlan.Plus)).ConfigureAwait(false));
+    {
+        if (plans.IsProOwned)
+            return WinoUpgradeChoice.None;
+
+        var isPlusOwned = plans.CurrentPlan == WinoPlan.Plus;
+        var confirmed = await ShowConfirmationDialogAsync(
+            isPlusOwned ? Translator.WinoPlan_ProUpgradeSubtitle : Translator.WinoPlan_ProUnownedSubtitle,
+            Translator.WinoUpgradeDialog_Title,
+            isPlusOwned ? Translator.WinoPlan_UpgradeToPro : Translator.WinoPlan_GetPro).ConfigureAwait(false);
+
+        return confirmed ? WinoUpgradeChoice.Buy(plans.GetProduct(WinoPlan.Pro)) : WinoUpgradeChoice.None;
+    }
 
     /// <summary>
     /// Shows where a link from a message goes before it opens.
