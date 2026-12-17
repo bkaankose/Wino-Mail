@@ -11,7 +11,7 @@ namespace Wino.Mail.UIKit.Infrastructure;
 
 /// <summary>
 /// Wino Account sheets: sign-in (with forgot password and the email confirmation follow-up), registration, the sync
-/// secret, server certificate trust, the account limit and the purchase channel (the Mac AppKitDialogService.WinoAccount). Each sheet is
+/// secret, server certificate trust, the account limit, the Upgrade plans and the purchase channel (the Mac AppKitDialogService.WinoAccount). Each sheet is
 /// presented from the top-most controller, so a certificate prompt during IMAP setup stacks on the progress sheet.
 /// </summary>
 public sealed partial class UIKitDialogService
@@ -52,6 +52,10 @@ public sealed partial class UIKitDialogService
             _ => null
         };
     }
+
+    /// <summary>The Upgrade sheet. It has no Learn more button on iPhone and iPad, so <paramref name="learnMore"/> is not used.</summary>
+    public Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
+        => PresentAsync(presenter => new UpgradeSheet(plans).PresentAsync(presenter), WinoUpgradeChoice.None);
 
     public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {

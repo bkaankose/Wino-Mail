@@ -43,8 +43,8 @@ public sealed class ManageAccountsPageViewController(AccountManagementViewModel 
 
         var unlimited = AddSection(Translator.WinoAddOn_PLUS_Name, Translator.Mobile_Accounts_UnlimitedFooter,
             new WinoSettingsRow(string.Empty) { Detail = UsageMeter() },
-            CommandRow(Translator.Mobile_Accounts_Upgrade, vm.PurchaseUnlimitedAccountCommand));
-        Bind.Visible(unlimited, vm, nameof(vm.IsPurchasePanelVisible), s => s.IsPurchasePanelVisible);
+            CommandRow(Translator.Mobile_Accounts_Upgrade, vm.UpgradeCommand));
+        Bind.Visible(unlimited, vm, nameof(vm.IsUpgradePanelVisible), s => s.IsUpgradePanelVisible);
 
         Bind.Collection(vm.Accounts, RebuildAccounts);
     }

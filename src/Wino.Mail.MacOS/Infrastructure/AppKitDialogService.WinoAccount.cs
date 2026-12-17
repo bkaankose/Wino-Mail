@@ -9,7 +9,7 @@ using Wino.Mail.MacOS.Views.Account;
 
 namespace Wino.Mail.MacOS.Infrastructure;
 
-/// <summary>Wino Account sheets: server certificate trust, sync secret, the account limit and purchase channel. Owned by the Wino Account work (WS7).</summary>
+/// <summary>Wino Account sheets: server certificate trust, sync secret, the account limit, the Upgrade plans and the purchase channel. Owned by the Wino Account work (WS7).</summary>
 public sealed partial class AppKitDialogService
 {
     /// <summary>
@@ -45,8 +45,8 @@ public sealed partial class AppKitDialogService
         };
     }
 
-    public Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
-        => PresentOnTopAsync(window => new UpgradeSheet(offer).PresentAsync(window));
+    public async Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
+        => await PresentOnTopAsync(window => new UpgradeSheet(plans, learnMore).PresentAsync(window)) ?? WinoUpgradeChoice.None;
 
     public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {

@@ -21,6 +21,7 @@ namespace Wino.Mail.MacOS.Views.Settings;
 /// <list type="bullet">
 /// <item><c>dlg-purchase [appstore] [pro|upgrade]</c>: the purchase channel sheet for Plus (or Pro, or the upgrade); <c>appstore</c> shows the App Store build's channels.</item>
 /// <item><c>dlg-limit</c>: the account limit alert that offers Plus and Pro.</item>
+/// <item><c>dlg-upgrade free|plus|pro</c>: the Upgrade sheet for that plan; <c>dlg-upgrade page</c> runs the open Manage Accounts page's Upgrade command, <c>dlg-upgrade key left|right|space|tab|return|escape</c> posts a key to the sheet, <c>dlg-upgrade select PLAN</c> selects a tier and <c>dlg-upgrade state</c> reports the selection.</item>
 /// <item><c>dlg-secret new|existing|legacy|rejected</c>: the sync secret sheet (the entered value is never reported).</item>
 /// <item><c>dlg-cert [dangerous] &lt;pem-or-der-path&gt;</c>: the certificate trust sheet with a sample prompt (normal, or dangerous with the acknowledgement).</item>
 /// <item><c>winoacct-state</c>: the open Wino Account page's ViewModel flags.</item>
@@ -56,6 +57,31 @@ internal static class WinoAccountDebug
             _ = new Account.PurchaseChannelSheet(isWinoAccountAvailable: true, microsoftStore: false, appleAppStore: true,
                 Account.PurchaseChannelSheet.ProductName(product)).PresentAsync(window);
             return Task.FromResult("ok");
+        });
+        MacDebugBridge.Register("dlg-upgrade", args =>
+        {
+            var verb = args.Length > 0 ? args[0].ToLowerInvariant() : "free";
+            if (verb == "state") return Task.FromResult(Account.UpgradeSheet.DebugCurrent?.DebugState() ?? "no upgrade sheet");
+            if (verb == "page")
+            {
+                if (FindViewModel<Wino.Mail.ViewModels.AccountManagementViewModel>() is not { } accounts) return Task.FromResult("no Manage Accounts page");
+                accounts.UpgradeCommand.Execute(null);
+                return Task.FromResult("ok");
+            }
+            if (verb == "key") return Task.FromResult(PostUpgradeKey(args.Length > 1 ? args[1].ToLowerInvariant() : string.Empty));
+            if (verb == "select")
+            {
+                if (args.Length < 2 || !Enum.TryParse<WinoPlan>(args[1], true, out var selected)) return Task.FromResult("usage: dlg-upgrade select free|plus|pro");
+                return Task.FromResult(Account.UpgradeSheet.DebugCurrent?.DebugSelect(selected) ?? "no upgrade sheet");
+            }
+            if (!Enum.TryParse<WinoPlan>(verb, true, out var plan)) return Task.FromResult("usage: dlg-upgrade free|plus|pro|page|select PLAN|state");
+            var links = Services.GetRequiredService<ILinkBrowserService>();
+            return Run("upgrade " + plan, async () =>
+            {
+                var choice = await Dialogs.ShowUpgradePlansDialogAsync(new WinoUpgradePlans(plan),
+                    () => links.OpenLinkAsync(WinoUpgradePlans.LearnMoreUri, null));
+                return choice.OpensIntelligence ? "intelligence" : choice.Product?.ToString() ?? "none";
+            });
         });
         MacDebugBridge.Register("dlg-limit", _ => Run("limit", async () => (await Dialogs.ShowAccountLimitDialogAsync())?.ToString() ?? "cancelled"));
         MacDebugBridge.Register("dlg-secret", args =>
@@ -100,6 +126,45 @@ internal static class WinoAccountDebug
             string.Join(Environment.NewLine, (await StoreKit2Client.GetProductsAsync(args)).Select(product => product.ToString())) is { Length: > 0 } products ? products : "no products");
         MacDebugBridge.Register("sk2-entitlements", async _ =>
             string.Join(Environment.NewLine, (await StoreKit2Client.GetCurrentEntitlementsAsync()).Select(t => $"{t.ProductId} {t.Id} verified={t.IsVerified}")) is { Length: > 0 } entitlements ? entitlements : "no entitlements");
+    }
+
+    private static string PostUpgradeKey(string key)
+    {
+        (string Characters, ushort Code)? stroke = key switch
+        {
+            "left" => ("\uF702", 123),
+            "right" => ("\uF703", 124),
+            "space" => (" ", 49),
+            "tab" => ("\t", 48),
+            "return" => ("\r", 36),
+            "escape" => ("\u001b", 53),
+            _ => null
+        };
+        if (stroke is not { } press) return "usage: dlg-upgrade key left|right|space|tab|return|escape";
+        var application = AppKit.NSApplication.SharedApplication;
+        var sheet = application.DangerousWindows.ToArray().FirstOrDefault(window => window.IsVisible && window.Title == Translator.WinoUpgradeDialog_Title);
+        if (sheet is null) return "no upgrade sheet";
+        application.Activate();
+        sheet.MakeKeyWindow();
+        foreach (var type in new[] { AppKit.NSEventType.KeyDown, AppKit.NSEventType.KeyUp })
+            application.PostEvent(AppKit.NSEvent.KeyEvent(type, CoreGraphics.CGPoint.Empty, 0, Foundation.NSProcessInfo.ProcessInfo.SystemUptime,
+                sheet.WindowNumber, null, press.Characters, press.Characters, false, press.Code), false);
+        return "posted " + key + " to " + (application.KeyWindow?.Title ?? "no key window");
+    }
+
+    private static T? FindViewModel<T>() where T : class
+    {
+        static T? Search(AppKit.NSViewController? controller)
+        {
+            if (controller is null) return null;
+            if (controller is IViewModelHost { AssociatedViewModel: T found }) return found;
+            foreach (var child in controller.ChildViewControllers)
+                if (Search(child) is { } nested) return nested;
+            return null;
+        }
+        foreach (var window in AppKit.NSApplication.SharedApplication.DangerousWindows)
+            if (window.IsVisible && Search(window.ContentViewController) is { } found) return found;
+        return null;
     }
 
     private static Task<string> Run(string name, Func<Task<string>> show)

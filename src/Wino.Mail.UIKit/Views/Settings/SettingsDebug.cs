@@ -13,10 +13,14 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// <summary>
 /// Debug bridge commands for Settings (Debug builds only): <c>settingspage WinoPage</c> opens Settings and pushes a page,
 /// <c>dialog NAME</c> opens a dialog without waiting for it (alias, category, signature, newlist, reorder, login,
-/// register, secret, certificate, purchase, shortcut, text), and <c>dismiss</c> closes whatever is presented on top.
+/// register, secret, certificate, purchase, shortcut, text), and <c>dismiss</c> closes whatever is presented on top. <c>upgrade free|plus|pro</c>
+/// opens the Upgrade sheet for that plan; <c>upgrade select PLAN</c>, <c>next</c>, <c>previous</c>, <c>bottom</c>, <c>buy</c>, <c>intelligence</c>,
+/// <c>state</c> and <c>result</c> drive and read it.
 /// </summary>
 internal static class SettingsDebug
 {
+    private static string _upgradeResult = "none";
+
     public static void Register(IServiceProvider services)
     {
         SharedMailboxDebug.Register(services);
@@ -215,6 +219,41 @@ internal static class SettingsDebug
             };
             UIKitDialogService.DebugCertificateTrustAnswer = answer;
             return Task.FromResult("certificate answer " + (answer?.ToString() ?? "asks"));
+        });
+
+        UIKitDebugBridge.Register("upgrade", args =>
+        {
+            var verb = args.Length > 0 ? args[0].ToLowerInvariant() : "free";
+            var sheet = Account.UpgradeSheet.DebugCurrent;
+            switch (verb)
+            {
+                case "result": return Task.FromResult(_upgradeResult);
+                case "state": return Task.FromResult(sheet?.DebugState() ?? "no upgrade sheet");
+                case "buy": return Task.FromResult(sheet?.DebugUpgrade() ?? "no upgrade sheet");
+                case "bottom":
+                    if (sheet is null) return Task.FromResult("no upgrade sheet");
+                    sheet.DebugScrollToBottom();
+                    return Task.FromResult("ok");
+                case "intelligence":
+                    if (sheet is null) return Task.FromResult("no upgrade sheet");
+                    sheet.DebugIntelligence();
+                    return Task.FromResult("ok");
+                case "next" or "previous":
+                    if (sheet is null) return Task.FromResult("no upgrade sheet");
+                    sheet.DebugMove(verb == "next" ? 1 : -1);
+                    return Task.FromResult(sheet.DebugState());
+                case "select":
+                    if (args.Length < 2 || !Enum.TryParse<WinoPlan>(args[1], true, out var selected)) return Task.FromResult("usage: upgrade select free|plus|pro");
+                    return Task.FromResult(sheet?.DebugSelect(selected) ?? "no upgrade sheet");
+            }
+            if (!Enum.TryParse<WinoPlan>(verb, true, out var plan)) return Task.FromResult("usage: upgrade free|plus|pro|select PLAN|next|previous|bottom|buy|intelligence|state|result");
+            _upgradeResult = "open";
+            var dialogs = services.GetRequiredService<IMailDialogService>();
+            _ = dialogs.ShowUpgradePlansDialogAsync(new WinoUpgradePlans(plan), () => Task.CompletedTask).ContinueWith(task =>
+                _upgradeResult = task.IsCompletedSuccessfully
+                    ? task.Result.OpensIntelligence ? "intelligence" : task.Result.Product?.ToString() ?? "none"
+                    : "failed", TaskScheduler.Default);
+            return Task.FromResult("ok");
         });
 
         UIKitDebugBridge.Register("dialog", args =>
