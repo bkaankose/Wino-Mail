@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    Wino's local models (Wino.AI and Wino.AI.Abstractions) come as NuGet packages at the version WinoAiVersion in
+    Directory.Packages.props. To build against a Wino-AI checkout instead, pass -p:WinoAiRoot=<path to the checkout>.
+    Unlike the renderer's WINO_RENDERER_ROOT, no environment variable is read: a stale machine-wide value would
+    silently switch every build away from the packages. A value given on the command line cannot be changed here, so
+    the trailing slash goes into a property of its own.
+  -->
+  <PropertyGroup Condition="'$(WinoAiRootImported)' != 'true'">
+    <WinoAiRootImported>true</WinoAiRootImported>
+    <WinoAiSource Condition="'$(WinoAiSource)' == '' and '$(WinoAiRoot)' != ''">Project</WinoAiSource>
+    <WinoAiSource Condition="'$(WinoAiSource)' == ''">Package</WinoAiSource>
+    <WinoAiDirectory Condition="'$(WinoAiSource)' == 'Project' and '$(WinoAiRoot)' != ''">$([MSBuild]::EnsureTrailingSlash('$(WinoAiRoot)'))</WinoAiDirectory>
+  </PropertyGroup>
+
+  <Target Name="WinoAiRootRequired" BeforeTargets="ResolveProjectReferences;_CheckForInvalidConfigurationAndPlatform" Condition="'$(WinoAiSource)' == 'Project'">
+    <Error Condition="'$(WinoAiRoot)' == ''" Text="The Wino.AI checkout is not set. Pass -p:WinoAiRoot=&lt;path to the Wino-AI checkout&gt;." />
+    <Error Condition="'$(WinoAiRoot)' != '' and !Exists('$(WinoAiDirectory)src\Wino.AI\Wino.AI.csproj')" Text="No Wino-AI checkout at $(WinoAiRoot): src\Wino.AI\Wino.AI.csproj is missing." />
+  </Target>
+</Project>

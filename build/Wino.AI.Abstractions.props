@@ -1,0 +1,10 @@
+<Project>
+  <!-- The Wino.AI contracts only: what Wino.Hosting references directly. -->
+  <Import Project="Wino.AI.Root.props" Condition="'$(WinoAiRootImported)' != 'true'" />
+  <ItemGroup Condition="'$(WinoAiSource)' == 'Package'">
+    <PackageReference Include="Wino.AI.Abstractions" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WinoAiDirectory)' != ''">
+    <ProjectReference Include="$(WinoAiDirectory)src\Wino.AI.Abstractions\Wino.AI.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

@@ -6,7 +6,7 @@ See the [Windows](../docs/harness/development-windows.md), [macOS](../docs/harne
 
 | Category | Script | Platform | Shell | Purpose |
 | --- | --- | --- | --- | --- |
-| Development | `development/windows/start-wino.ps1` | Windows | PowerShell 7.2+ | Check build inputs and output, then build if needed and launch the packaged Debug app locally or in Windows Sandbox with the host's fixed-version WebView2 runtime and lab accounts leased for `<computer>/sandbox` seeded before Wino starts |
+| Development | `development/windows/start-wino.ps1` | Windows | PowerShell 7.2+ | Check build inputs and output, then build if needed and launch the packaged Debug app locally or in Windows Sandbox with the host's fixed-version WebView2 runtime and lab accounts leased for `<computer>/sandbox` seeded before Wino starts; `-RendererRoot` and `-AiRoot` build against a Wino-Tuval or Wino-AI checkout instead of the packages |
 | Development | `development/windows/generate-debug-artwork.py` | Windows | Python 3 with Pillow | Regenerate the plum (#6D214F) Debug package artwork in `development/windows/DebugAssets` from the stable branding files |
 | Development | `development/linux/install-desktop-entry.sh` | Linux | Bash | Install or remove the user-level `.desktop` file of a built Linux app with its desktop actions, icon and AppStream metainfo, register the `wino://` scheme (`--default-mail` also `mailto:`) and list `.eml`, `.ics` and `.vcf` files |
 | Release | `release/windows/build-releases.ps1` | Windows | PowerShell 7 | Optionally translate resources, then build and package Store, Beta, and sideload releases |

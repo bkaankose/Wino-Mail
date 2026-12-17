@@ -91,6 +91,12 @@ After changing external build inputs or environment settings, force a build:
 pwsh -NoProfile -File scripts/development/windows/start-wino.ps1 -ForceBuild
 ```
 
+To build against checkouts, pass `-RendererRoot <Wino-Tuval checkout>` and `-AiRoot <Wino-AI checkout>` (with either target). The helper passes them to the build as `-p:WinoRendererRoot` and `-p:WinoAiRoot`, and to the Sandbox lab generator. A run with a checkout, including one named by `WINO_RENDERER_ROOT`, always builds, because the saved state does not cover the checkout's files. The checkout values are part of the saved state, so the next run without them builds against the packages again:
+
+```powershell
+pwsh -NoProfile -File scripts/development/windows/start-wino.ps1 -AiRoot D:\Wino-AI.worktrees\my-branch
+```
+
 The cache covers the repository inputs listed above. It does not track arbitrary external imports or changes inside installed tool packages.
 
 ## Terminal commands
@@ -100,6 +106,14 @@ Build without deployment:
 ```powershell
 dotnet build src/Wino.Mail.WinUI/Wino.Mail.WinUI.csproj -c Debug -p:Platform=x64 -p:RuntimeIdentifier=win-x64
 ```
+
+Build against a renderer or Wino-AI checkout instead of the packages, to test a branch of that repository (never committed):
+
+```powershell
+dotnet build src/Wino.Mail.WinUI/Wino.Mail.WinUI.csproj -c Debug -p:Platform=x64 -p:RuntimeIdentifier=win-x64 -p:WinoRendererRoot=<Wino-Tuval checkout> -p:WinoAiRoot=<Wino-AI checkout>
+```
+
+Either property works alone. The renderer also reads `WINO_RENDERER_ROOT`; Wino.AI reads only `-p:WinoAiRoot`.
 
 Build, deploy, and activate the Debug package:
 
