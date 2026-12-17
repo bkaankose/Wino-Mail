@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Wino.Core.Domain.Enums;
@@ -28,21 +29,25 @@ public class NavigationService : INavigationService
     private readonly IWinoWindowManager _windowManager;
     private readonly NavigationReentryRuleSet _reentryRules;
     private readonly IAppLockService _appLockService;
+    private readonly WindowsShellPreferences _shellPreferences;
 
     private NavigationTransitionInfo? _pendingInnerShellTransition;
     private NavigationResult? _pendingNavigationResult;
+    private ShellWindow? _activationShell;
 
     public NavigationService(IStatePersistanceService statePersistanceService,
                              IDispatcher dispatcher,
                              IWinoWindowManager windowManager,
                              IEnumerable<INavigationReentryRule> reentryRules,
-                             IAppLockService appLockService)
+                             IAppLockService appLockService,
+                             WindowsShellPreferences shellPreferences)
     {
         _statePersistanceService = statePersistanceService;
         _dispatcher = dispatcher;
         _windowManager = windowManager;
         _reentryRules = new NavigationReentryRuleSet(reentryRules);
         _appLockService = appLockService;
+        _shellPreferences = shellPreferences;
     }
 
     /// <summary>
@@ -86,6 +91,14 @@ public class NavigationService : INavigationService
 
     private Frame? GetCoreFrameInternal(NavigationReferenceFrame frameType, WinoWindowKind? requestedWindowKind = null)
     {
+        if (_activationShell is IWinoFrameProvider targetedShell)
+        {
+            var targetedFrame = targetedShell.GetFrame(NavigationReferenceFrame.ShellFrame);
+            return frameType == NavigationReferenceFrame.ShellFrame
+                ? targetedFrame
+                : GetFrameFromShellContent(targetedFrame, frameType);
+        }
+
         if (frameType == NavigationReferenceFrame.ShellFrame)
         {
             if (requestedWindowKind.HasValue)
@@ -113,7 +126,26 @@ public class NavigationService : INavigationService
         => (shellFrame?.Content as IWinoFrameProvider)?.GetFrame(frameType);
 
     private IShellMenuSink? GetShellMenuSink()
-        => GetCoreFrameInternal(NavigationReferenceFrame.ShellFrame, WinoWindowKind.Shell)?.Content as IShellMenuSink;
+        => GetCoreFrameInternal(
+            NavigationReferenceFrame.ShellFrame,
+            _shellPreferences.IsSeparateModeWindowsEnabled ? null : WinoWindowKind.Shell)?.Content as IShellMenuSink;
+
+    /// <summary>
+    /// Activates <paramref name="mode"/> in <paramref name="shell"/> without touching another mode's window.
+    /// </summary>
+    internal bool ActivateShellWindow(ShellWindow shell, WinoApplicationMode mode, ShellModeActivationContext? activationContext)
+    {
+        var previous = _activationShell;
+        _activationShell = shell;
+        try
+        {
+            return ChangeApplicationModeInternal(mode, activationContext);
+        }
+        finally
+        {
+            _activationShell = previous;
+        }
+    }
 
     #endregion
 
@@ -161,25 +193,53 @@ public class NavigationService : INavigationService
     }
 
     private bool RestoreShellInternal(WinoApplicationMode mode, ShellModeActivationContext? activationContext = null)
-        => ChangeApplicationModeInternal(mode, activationContext, WinoWindowKind.Shell);
+        => ChangeApplicationModeInternal(
+            mode,
+            activationContext,
+            _shellPreferences.IsSeparateModeWindowsEnabled ? null : WinoWindowKind.Shell);
 
     private bool ChangeApplicationModeInternal(WinoApplicationMode mode,
                                                ShellModeActivationContext? activationContext = null,
                                                WinoWindowKind? requestedWindowKind = null)
     {
+        if (_activationShell == null
+            && _shellPreferences.IsSeparateModeWindowsEnabled
+            && mode != WinoApplicationMode.Settings
+            && requestedWindowKind == null)
+        {
+            if (Application.Current is not App app)
+                return false;
+
+            _ = OpenModeWindowLoggedAsync(app, mode, activationContext);
+            return true;
+        }
+
         var coreFrame = GetCoreFrameInternal(NavigationReferenceFrame.ShellFrame, requestedWindowKind);
 
         if (coreFrame == null || IsShowingAppLock(coreFrame)) return false;
 
         var currentMode = _statePersistanceService.ApplicationMode;
+        var displayedMode = _activationShell?.DisplayedMode ?? currentMode;
         var isInitialShellNavigation = coreFrame.Content is not IShellHost;
 
-        _statePersistanceService.ApplicationMode = mode;
-        _statePersistanceService.AppModeTitle = GetApplicationModeTitle(mode);
-
         // Re-activating the mode already on screen only forwards the parameter.
-        if (coreFrame.Content is IShellHost activeShell && activeShell.HasShellContent && currentMode == mode)
+        // The window's own mode decides that, so focusing Mail does not rebuild it while Calendar was last focused.
+        if (coreFrame.Content is IShellHost activeShell && activeShell.HasShellContent && displayedMode == mode)
         {
+            _statePersistanceService.ApplicationMode = mode;
+
+            if (_activationShell != null)
+            {
+                _statePersistanceService.CoreWindowTitle = _activationShell.CachedSubtitle;
+                _statePersistanceService.AppModeTitle = string.IsNullOrEmpty(_activationShell.CachedModeTitle)
+                    ? GetApplicationModeTitle(mode)
+                    : _activationShell.CachedModeTitle;
+            }
+            else
+            {
+                _statePersistanceService.AppModeTitle = GetApplicationModeTitle(mode);
+            }
+
             if (activationContext?.Parameter != null)
             {
                 activeShell.ActivateMode(mode, new ShellModeActivationContext
@@ -192,6 +252,9 @@ public class NavigationService : INavigationService
 
             return true;
         }
+
+        _statePersistanceService.ApplicationMode = mode;
+        _statePersistanceService.AppModeTitle = GetApplicationModeTitle(mode);
 
         _pendingInnerShellTransition = isInitialShellNavigation
             ? null
@@ -219,6 +282,7 @@ public class NavigationService : INavigationService
 
         if (coreFrame.Content is IShellHost shell)
         {
+            RememberDisplayedMode(coreFrame, mode);
             shell.ActivateMode(mode, new ShellModeActivationContext
             {
                 IsInitialActivation = isInitialShellNavigation,
@@ -231,6 +295,21 @@ public class NavigationService : INavigationService
 
         _pendingInnerShellTransition = null;
         return true;
+    }
+
+    private void RememberDisplayedMode(Frame shellFrame, WinoApplicationMode mode)
+    {
+        foreach (var window in _windowManager.GetWindows(WinoWindowKind.Shell))
+        {
+            if (window is not ShellWindow shell)
+                continue;
+
+            if (!ReferenceEquals(shell.GetFrame(NavigationReferenceFrame.ShellFrame), shellFrame))
+                continue;
+
+            shell.NoteDisplayedMode(mode);
+            return;
+        }
     }
 
     private void ReleaseCurrentShellMenu()
@@ -636,7 +715,42 @@ public class NavigationService : INavigationService
             return;
         }
 
-        GetShellMenuSink()?.SetShellMenu(menuOwner.ShellMenuProvider);
+        SinkForInnerFrame(innerShellFrame)?.SetShellMenu(menuOwner.ShellMenuProvider);
+    }
+
+    /// <summary>
+    /// The menu belongs to the shell that owns this frame. The active window may be another mode.
+    /// </summary>
+    private IShellMenuSink? SinkForInnerFrame(Frame innerShellFrame)
+    {
+        foreach (var window in _windowManager.GetWindows(WinoWindowKind.Shell))
+        {
+            if (window is not IWinoFrameProvider provider)
+                continue;
+
+            var shellFrame = provider.GetFrame(NavigationReferenceFrame.ShellFrame);
+            if (!ReferenceEquals(GetFrameFromShellContent(shellFrame, NavigationReferenceFrame.InnerShellFrame), innerShellFrame))
+                continue;
+
+            return shellFrame?.Content as IShellMenuSink;
+        }
+
+        return GetShellMenuSink();
+    }
+
+    private static async Task OpenModeWindowLoggedAsync(App app, WinoApplicationMode mode, ShellModeActivationContext? activationContext)
+    {
+        try
+        {
+            await app.OpenModeWindowAsync(
+                mode,
+                activationContext?.SuppressStartupFlows ?? false,
+                activationContext?.Parameter);
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Error(exception, "Could not open the {Mode} window.", mode);
+        }
     }
 
     private void SyncModeStateFromContent(Frame frame, NavigationRoute? route = null)

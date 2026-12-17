@@ -12,6 +12,9 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Mail.Controls.ModeSwitcher;
+using Wino.Mail.WinUI.Interfaces;
+using Wino.Mail.WinUI.Services;
+using WinUIEx;
 
 namespace Wino.Mail.WinUI.Controls;
 
@@ -27,6 +30,7 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
     private readonly INavigationService _navigationService;
     private readonly IAppModeReadinessService _readinessService;
     private readonly IPreferencesService _preferencesService;
+    private readonly WindowsShellPreferences _shellPreferences;
     private readonly WinoModeSwitcherItem[] _modeItems;
 
     private AppModeVisibility? _visibility;
@@ -41,6 +45,7 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
         _navigationService = WinoApplication.Current.Services.GetRequiredService<INavigationService>();
         _readinessService = WinoApplication.Current.Services.GetRequiredService<IAppModeReadinessService>();
         _preferencesService = WinoApplication.Current.Services.GetRequiredService<IPreferencesService>();
+        _shellPreferences = WinoApplication.Current.Services.GetRequiredService<WindowsShellPreferences>();
 
         InitializeComponent();
         ApplyLabels();
@@ -71,6 +76,7 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
         _statePersistenceService.StatePropertyChanged += StatePropertyChanged;
         _readinessService.ReadinessInvalidated += ReadinessInvalidated;
         _preferencesService.PreferenceChanged += PreferenceChanged;
+        _shellPreferences.SeparateModeWindowsChanged += SeparateModeWindowsChanged;
 
         ApplySelectionStyle();
         ApplyLayout();
@@ -82,7 +88,11 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
         _statePersistenceService.StatePropertyChanged -= StatePropertyChanged;
         _readinessService.ReadinessInvalidated -= ReadinessInvalidated;
         _preferencesService.PreferenceChanged -= PreferenceChanged;
+        _shellPreferences.SeparateModeWindowsChanged -= SeparateModeWindowsChanged;
     }
+
+    private void SeparateModeWindowsChanged(object? sender, EventArgs e)
+        => DispatcherQueue.TryEnqueue(ApplyLayout);
 
     private void PreferenceChanged(object? sender, string propertyName)
     {
@@ -102,6 +112,9 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
     private void StatePropertyChanged(object sender, string propertyName)
     {
         if (propertyName != nameof(IStatePersistanceService.ApplicationMode))
+            return;
+
+        if (_shellPreferences.IsSeparateModeWindowsEnabled && !BelongsToActiveWindow())
             return;
 
         DispatcherQueue.TryEnqueue(() => UpdateSelection(_statePersistenceService.ApplicationMode));
@@ -136,6 +149,12 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
             return;
         }
 
+        if (_shellPreferences.IsSeparateModeWindowsEnabled)
+        {
+            Switcher.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         for (var index = 0; index < _modeItems.Length; index++)
         {
             _modeItems[index].IsVisible = _visibility.IsVisible(AppModeVisibility.SwitchableModes[index]);
@@ -149,6 +168,14 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
     {
         var item = GetItem(mode);
         Switcher.SelectedItem = item != null && item.IsVisible ? item : null;
+    }
+
+    private bool BelongsToActiveWindow()
+    {
+        if (WinoApplication.Current.Services.GetRequiredService<IWinoWindowManager>().ActiveWindow is not WindowEx active)
+            return false;
+
+        return active.Content is UIElement content && content.XamlRoot == XamlRoot;
     }
 
     private void SwitcherItemInvoked(object sender, WinoModeSwitcherItemInvokedEventArgs e)

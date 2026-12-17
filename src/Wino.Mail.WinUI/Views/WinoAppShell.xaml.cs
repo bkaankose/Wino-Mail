@@ -20,6 +20,7 @@ using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.WinUI.Helpers;
 using Wino.Mail.WinUI.Interfaces;
+using Wino.Mail.WinUI.Models;
 using Wino.Mail.WinUI.Services;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Entities.Shared;
@@ -158,11 +159,39 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
 
         if (_activeMode == null)
         {
-            ActivateMode(ViewModel.StatePersistenceService.ApplicationMode, new ShellModeActivationContext
+            ActivateMode(InitialShellMode(), new ShellModeActivationContext
             {
                 IsInitialActivation = true
             });
         }
+    }
+
+    /// <summary>
+    /// A second mode window must not load whatever mode the other window focused last.
+    /// </summary>
+    private WinoApplicationMode InitialShellMode()
+    {
+        var mode = ViewModel.StatePersistenceService.ApplicationMode;
+        if (!WinoApplication.Current.Services.GetRequiredService<WindowsShellPreferences>().IsSeparateModeWindowsEnabled)
+            return mode;
+
+        var owner = OwningShellWindow();
+        if (owner == null)
+            return mode == WinoApplicationMode.Settings ? WinoApplicationMode.Mail : mode;
+
+        return owner.HomeMode;
+    }
+
+    private ShellWindow? OwningShellWindow()
+    {
+        var manager = WinoApplication.Current.Services.GetRequiredService<IWinoWindowManager>();
+        foreach (var window in manager.GetWindows(WinoWindowKind.Shell))
+        {
+            if (window is ShellWindow shell && shell.Content is UIElement content && content.XamlRoot == XamlRoot)
+                return shell;
+        }
+
+        return null;
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)

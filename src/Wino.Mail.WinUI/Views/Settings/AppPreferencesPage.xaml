@@ -83,6 +83,17 @@
         </controls:SettingsCard>
 
         <controls:SettingsCard
+            AutomationProperties.AutomationId="AppPreferencesSeparateModeWindowsSettingsCard"
+            Description="{x:Bind domain:Translator.SettingsAppPreferences_SeparateModeWindows_Description}"
+            Header="{x:Bind domain:Translator.SettingsAppPreferences_SeparateModeWindows_Title}"
+            Visibility="{x:Bind ViewModel.IsAppModeTaskbarIdentityAvailable, Mode=OneTime}">
+            <ToggleSwitch AutomationProperties.AutomationId="AppPreferencesSeparateModeWindowsToggleSwitch" IsOn="{x:Bind ShellPreferences.IsSeparateModeWindowsEnabled, Mode=TwoWay}" />
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="OpenInNewWindow" />
+            </controls:SettingsCard.HeaderIcon>
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
             AutomationProperties.AutomationId="AppPreferencesAiFeaturesSettingsCard"
             AutomationProperties.Name="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Title}"
             Description="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Description}"

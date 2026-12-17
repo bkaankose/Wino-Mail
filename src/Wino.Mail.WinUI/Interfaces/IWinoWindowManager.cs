@@ -23,6 +23,10 @@ public interface IWinoWindowManager
     WindowEx? GetWindow(WinoWindowKind kind, string? name = null);
     WindowEx? GetWindow(string name);
     IReadOnlyList<WindowEx> GetWindows();
+    IReadOnlyList<WindowEx> GetWindows(WinoWindowKind kind);
+
+    /// <summary>Moves a tracked window to a new name. Returns false when another window already has that name.</summary>
+    bool RenameWindow(WindowEx window, string name);
     void ActivateWindow(WindowEx window);
     bool ActivateWindow(WinoWindowKind kind, string? name = null);
     void HideWindow(WindowEx window);
