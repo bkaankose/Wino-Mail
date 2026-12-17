@@ -187,6 +187,9 @@ internal sealed partial class LinuxEngineEditor : IAsyncDisposable
     /// <summary>Types <paramref name="text"/> at the caret through the input method's commit path.</summary>
     internal bool DebugType(string text) => !_disposed && _view.Controller.InsertText(text);
 
+    /// <summary>Backspace or Delete at the caret or on the selection, as the key runs it.</summary>
+    internal bool DebugDelete(bool forward) => !_disposed && _view.Execute(forward ? EditCommandKind.DeleteForward : EditCommandKind.DeleteBackward);
+
     internal void DebugSelectAll()
     {
         if (!_disposed) _view.SelectAll();

@@ -6,7 +6,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). -->
-    <WinoRendererVersion>0.1.0-preview.21</WinoRendererVersion>
+    <WinoRendererVersion>0.1.0-preview.22</WinoRendererVersion>
     <!-- Wino's local models (repository bkaankose/Wino-AI): Wino.AI and Wino.AI.Abstractions share one version. -->
     <WinoAiVersion>0.1.0-preview.12</WinoAiVersion>
   </PropertyGroup>

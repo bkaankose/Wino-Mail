@@ -67,6 +67,15 @@ internal sealed partial class UIKitEngineEditor
                 AddItem(sheet, Translator.Composer_RemoveLink, () => _ = RemoveLinkAsync());
         }
 
+        if (request.IsEditable && _view.CanExecute(EditCommandKind.TableDelete))
+        {
+            AddItem(sheet, Translator.Composer_TableAddRow, () => _view.Execute(EditCommandKind.TableAddRow));
+            AddItem(sheet, Translator.Composer_TableRemoveRow, () => _view.Execute(EditCommandKind.TableRemoveRow));
+            AddItem(sheet, Translator.Composer_TableAddColumn, () => _view.Execute(EditCommandKind.TableAddColumn));
+            AddItem(sheet, Translator.Composer_TableRemoveColumn, () => _view.Execute(EditCommandKind.TableRemoveColumn));
+            AddItem(sheet, Translator.Composer_TableDelete, () => _view.Execute(EditCommandKind.TableDelete));
+        }
+
         if (_view.CanExecute(EditCommandKind.MakeIslandEditable))
             AddItem(sheet, Translator.Composer_EditProtectedContent, () => _view.Execute(EditCommandKind.MakeIslandEditable));
 

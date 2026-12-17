@@ -99,6 +99,17 @@ public sealed partial class EngineMailEditorView
                 entries.Add(CreateEntry(Translator.Composer_RemoveLink, RemoveLink, "EditorContextRemoveLink"));
         }
 
+        // Row, column and table commands act on the table that holds the caret.
+        if (request.IsEditable && _view.CanExecute(EditCommandKind.TableDelete))
+        {
+            entries.Add(ContextFlyoutSeparatorEntry.Instance);
+            entries.Add(CreateEntry(Translator.Composer_TableAddRow, () => _view.Execute(EditCommandKind.TableAddRow), "EditorContextTableAddRow"));
+            entries.Add(CreateEntry(Translator.Composer_TableRemoveRow, () => _view.Execute(EditCommandKind.TableRemoveRow), "EditorContextTableRemoveRow"));
+            entries.Add(CreateEntry(Translator.Composer_TableAddColumn, () => _view.Execute(EditCommandKind.TableAddColumn), "EditorContextTableAddColumn"));
+            entries.Add(CreateEntry(Translator.Composer_TableRemoveColumn, () => _view.Execute(EditCommandKind.TableRemoveColumn), "EditorContextTableRemoveColumn"));
+            entries.Add(CreateEntry(Translator.Composer_TableDelete, () => _view.Execute(EditCommandKind.TableDelete), "EditorContextTableDelete"));
+        }
+
         // A quoted message or a block with its own layout is one object until the user asks to edit inside it.
         if (_view.CanExecute(EditCommandKind.MakeIslandEditable))
         {

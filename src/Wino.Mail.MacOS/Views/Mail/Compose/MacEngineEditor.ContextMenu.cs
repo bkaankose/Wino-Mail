@@ -96,6 +96,16 @@ public sealed partial class MacEngineEditor
                 menu.AddItem(MenuItem(Translator.Composer_RemoveLink, () => _ = RemoveLinkAsync()));
         }
 
+        if (request.IsEditable && _view.CanExecute(EditCommandKind.TableDelete))
+        {
+            menu.AddItem(NSMenuItem.SeparatorItem);
+            menu.AddItem(MenuItem(Translator.Composer_TableAddRow, () => _view.Execute(EditCommandKind.TableAddRow)));
+            menu.AddItem(MenuItem(Translator.Composer_TableRemoveRow, () => _view.Execute(EditCommandKind.TableRemoveRow)));
+            menu.AddItem(MenuItem(Translator.Composer_TableAddColumn, () => _view.Execute(EditCommandKind.TableAddColumn)));
+            menu.AddItem(MenuItem(Translator.Composer_TableRemoveColumn, () => _view.Execute(EditCommandKind.TableRemoveColumn)));
+            menu.AddItem(MenuItem(Translator.Composer_TableDelete, () => _view.Execute(EditCommandKind.TableDelete)));
+        }
+
         if (_view.CanExecute(EditCommandKind.MakeIslandEditable))
         {
             menu.AddItem(NSMenuItem.SeparatorItem);

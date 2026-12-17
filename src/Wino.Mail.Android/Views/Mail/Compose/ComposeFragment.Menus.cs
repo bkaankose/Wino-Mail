@@ -60,6 +60,16 @@ public sealed partial class ComposeFragment
                     () => Observe(editor.ExecuteCommandAsync(EditorCommand.RemoveLink())), AutomationId: "EditorContextRemoveLink"));
         }
 
+        if (request.IsEditable && view.CanExecute(EditCommandKind.TableDelete))
+        {
+            rows.Add(null);
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableAddRow, () => view.Execute(EditCommandKind.TableAddRow), AutomationId: "EditorContextTableAddRow"));
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableRemoveRow, () => view.Execute(EditCommandKind.TableRemoveRow), AutomationId: "EditorContextTableRemoveRow"));
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableAddColumn, () => view.Execute(EditCommandKind.TableAddColumn), AutomationId: "EditorContextTableAddColumn"));
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableRemoveColumn, () => view.Execute(EditCommandKind.TableRemoveColumn), AutomationId: "EditorContextTableRemoveColumn"));
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableDelete, () => view.Execute(EditCommandKind.TableDelete), AutomationId: "EditorContextTableDelete"));
+        }
+
         if (view.CanExecute(EditCommandKind.MakeIslandEditable))
         {
             rows.Add(null);

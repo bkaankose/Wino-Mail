@@ -71,6 +71,16 @@ internal sealed partial class LinuxEngineEditor
                 menu.Item(Translator.Composer_RemoveLink, () => _ = RemoveLinkAsync(), icon: WinoIconGlyph.LinkDismiss);
         }
 
+        if (request.IsEditable && _view.CanExecute(EditCommandKind.TableDelete))
+        {
+            menu.Separator();
+            menu.Item(Translator.Composer_TableAddRow, () => _view.Execute(EditCommandKind.TableAddRow));
+            menu.Item(Translator.Composer_TableRemoveRow, () => _view.Execute(EditCommandKind.TableRemoveRow));
+            menu.Item(Translator.Composer_TableAddColumn, () => _view.Execute(EditCommandKind.TableAddColumn));
+            menu.Item(Translator.Composer_TableRemoveColumn, () => _view.Execute(EditCommandKind.TableRemoveColumn));
+            menu.Item(Translator.Composer_TableDelete, () => _view.Execute(EditCommandKind.TableDelete));
+        }
+
         if (_view.CanExecute(EditCommandKind.MakeIslandEditable))
         {
             menu.Separator();
