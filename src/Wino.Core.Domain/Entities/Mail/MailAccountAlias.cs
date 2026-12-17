@@ -104,6 +104,9 @@ public class MailAccountAlias : RemoteAccountAlias
         _ => Translator.AccountAlias_Status_Unknown
     };
 
+    // An editable ComboBox shows the selected item's ToString.
+    public override string ToString() => AliasAddress;
+
     [Ignore]
     public string SourceDisplayName => Source switch
     {
