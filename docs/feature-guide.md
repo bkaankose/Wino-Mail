@@ -459,6 +459,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Unsubscribe".
   - A Junk banner ("This message is in Junk.").
   - Light or dark message view ("Dark" / "Light").
+  - Zoom. The message wraps again to the reading pane at the new size, so text, tables and images stay inside it instead of scrolling sideways. Windows and Linux: Ctrl+plus, Ctrl+minus, Ctrl+mouse wheel, and Ctrl+0 to reset. macOS, and iPad with a keyboard: Cmd+plus and Cmd+minus. A pinch zooms on every platform with a touch screen or trackpad.
   - Pop out into a window: Windows, macOS, Linux, and iPad (iPad unverified).
 - **Where:** All platforms: open a message.
 - **Needs:** Nothing.
