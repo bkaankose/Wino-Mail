@@ -283,9 +283,16 @@ public sealed partial class ComposePage : ComposePageAbstract,
         });
     }
 
+    // Recipient chips and text dragged between To, Cc and Bcc would otherwise be covered by the drop zones as soon as the
+    // pointer crosses the page, and could never reach the other field (#1322). File drags are not tested by format:
+    // during DragOver an Explorer drag does not reliably report StorageItems yet.
     private void OnComposeGridDragOver(object sender, DragEventArgs e)
     {
-        ViewModel.IsDraggingOverComposerGrid = true;
+        var data = e.DataView;
+        var isRecipientDrag = data.Contains(RecipientDragFormat)
+            || (data.Contains(StandardDataFormats.Text) && !data.Contains(StandardDataFormats.StorageItems));
+
+        ViewModel.IsDraggingOverComposerGrid = !isRecipientDrag;
     }
 
     private void OnComposeGridDragLeave(object sender, DragEventArgs e)
