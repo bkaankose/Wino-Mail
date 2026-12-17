@@ -5,8 +5,15 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <PropertyGroup>
-    <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). -->
-    <WinoRendererVersion>0.1.0-preview.25</WinoRendererVersion>
+    <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). Each package has its own version. -->
+    <WinoTuvalMimeVersion>0.1.0-preview.25</WinoTuvalMimeVersion>
+    <WinoTuvalExtractionVersion>0.1.0-preview.25</WinoTuvalExtractionVersion>
+    <WinoTuvalVersion>0.1.0-preview.25</WinoTuvalVersion>
+    <WinoTuvalWindowsVersion>0.1.0-preview.25</WinoTuvalWindowsVersion>
+    <WinoTuvalAndroidVersion>0.1.0-preview.25</WinoTuvalAndroidVersion>
+    <WinoTuvaliOSVersion>0.1.0-preview.25</WinoTuvaliOSVersion>
+    <WinoTuvalmacOSVersion>0.1.0-preview.25</WinoTuvalmacOSVersion>
+    <WinoTuvalLinuxVersion>0.1.0-preview.25</WinoTuvalLinuxVersion>
     <!-- Wino's local models (repository bkaankose/Wino-AI): Wino.AI and Wino.AI.Abstractions share one version. -->
     <WinoAiVersion>0.1.0-preview.12</WinoAiVersion>
   </PropertyGroup>
@@ -15,14 +22,14 @@
     <PackageVersion Include="Wino.AI.Abstractions" Version="$(WinoAiVersion)" />
   </ItemGroup>
   <ItemGroup>
-    <PackageVersion Include="Wino.Tuval" Version="$(WinoRendererVersion)" />
-    <PackageVersion Include="Wino.Tuval.Mime" Version="$(WinoRendererVersion)" />
-    <PackageVersion Include="Wino.Tuval.Extraction" Version="$(WinoRendererVersion)" />
-    <PackageVersion Include="Wino.Tuval.Windows" Version="$(WinoRendererVersion)" />
-    <PackageVersion Include="Wino.Tuval.Android" Version="$(WinoRendererVersion)" />
-    <PackageVersion Include="Wino.Tuval.iOS" Version="$(WinoRendererVersion)" />
-    <PackageVersion Include="Wino.Tuval.macOS" Version="$(WinoRendererVersion)" />
-    <PackageVersion Include="Wino.Tuval.Linux" Version="$(WinoRendererVersion)" />
+    <PackageVersion Include="Wino.Tuval.Mime" Version="$(WinoTuvalMimeVersion)" />
+    <PackageVersion Include="Wino.Tuval.Extraction" Version="$(WinoTuvalExtractionVersion)" />
+    <PackageVersion Include="Wino.Tuval" Version="$(WinoTuvalVersion)" />
+    <PackageVersion Include="Wino.Tuval.Windows" Version="$(WinoTuvalWindowsVersion)" />
+    <PackageVersion Include="Wino.Tuval.Android" Version="$(WinoTuvalAndroidVersion)" />
+    <PackageVersion Include="Wino.Tuval.iOS" Version="$(WinoTuvaliOSVersion)" />
+    <PackageVersion Include="Wino.Tuval.macOS" Version="$(WinoTuvalmacOSVersion)" />
+    <PackageVersion Include="Wino.Tuval.Linux" Version="$(WinoTuvalLinuxVersion)" />
   </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="ColorHashSharp" Version="1.1.0" />

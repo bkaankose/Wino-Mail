@@ -332,7 +332,7 @@ hit-testing (`HitTest(...).Date`) and `ContextTargetKind.Date`.
 
 - Pack all packages (`dotnet pack packaging/<Platform> -c Release`), publish a new preview to nuget.org with
   `NUGET_API_KEY` (see Wino's "Dependencies" rules), and wait for indexing.
-- **Wino bumps `WinoRendererVersion` to this release only in the same change that brings in Wino.AI with a ready
+- **Wino bumps the renderer package versions (`WinoTuvalVersion` and the others in `Directory.Packages.props`) to this release only in the same change that brings in Wino.AI with a ready
   `entities` model.** Otherwise the reader loses its dates in between.
 
 ## 6. Training pipeline (`D:\Wino-AI\training`)

@@ -44,7 +44,7 @@ The projects are plain `net11.0`, so the shared Release gate applies to them unc
 | `controls/Wino.Mail.Controls.Linux` | GTK controls, the twin of `Wino.Mail.Controls.AppKit` |
 | `src/Wino.Mail.Rendering` | The native renderer glue every head shares; the Linux adapters are in `src/Wino.Mail.Linux/Rendering` |
 
-The renderer itself comes from the `Wino.Tuval.Linux` package (the Pango, Cairo, gdk-pixbuf and Enchant backend `Wino.Tuval.Platform.Linux` and the GTK 4 view `Wino.Tuval.Gtk`) at `WinoRendererVersion` in `Directory.Packages.props`, through [build/Wino.Tuval.Linux.props](../../build/Wino.Tuval.Linux.props). To build against a renderer checkout instead, set `WINO_RENDERER_ROOT` (or pass `-p:WinoRendererRoot=<path>`) to the Wino-Tuval folder.
+The renderer itself comes from the `Wino.Tuval.Linux` package (the Pango, Cairo, gdk-pixbuf and Enchant backend `Wino.Tuval.Platform.Linux` and the GTK 4 view `Wino.Tuval.Gtk`) at `WinoTuvalLinuxVersion` in `Directory.Packages.props`, through [build/Wino.Tuval.Linux.props](../../build/Wino.Tuval.Linux.props). To build against a renderer checkout instead, set `WINO_RENDERER_ROOT` (or pass `-p:WinoRendererRoot=<path>`) to the Wino-Tuval folder.
 
 ## Build and run
 
