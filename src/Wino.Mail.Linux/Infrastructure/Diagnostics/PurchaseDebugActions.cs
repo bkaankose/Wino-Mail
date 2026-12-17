@@ -1,6 +1,8 @@
 #if DEBUG
 using Microsoft.Extensions.DependencyInjection;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Accounts;
 using Wino.Mail.Linux.Views.Settings;
 using Wino.Mail.ViewModels;
 
@@ -9,7 +11,9 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <summary>
 /// <c>debug-purchase</c> (<c>as</c>): <c>['state', path]</c> writes the purchase capability, the Wino Account sign-in, the
 /// pending checkout's product and, while Settings shows Manage accounts, its upsell state; <c>['channel']</c> shows the
-/// purchase channel dialog and logs the answer; <c>['limit']</c> shows the account limit dialog and logs the chosen plan.
+/// purchase channel dialog and logs the answer; <c>['limit']</c> shows the account limit dialog and logs the chosen plan;
+/// <c>['upgrade', plan]</c> shows the Upgrade dialog for <c>Free</c>, <c>Plus</c> or <c>Pro</c> and logs the choice (Learn
+/// more only logs).
 /// </summary>
 internal static class PurchaseDebugActions
 {
@@ -44,6 +48,17 @@ internal static class PurchaseDebugActions
             {
                 var product = await provider.GetRequiredService<IMailDialogService>().ShowAccountLimitDialogAsync();
                 Serilog.Log.Information("Debug action: account limit result={Product}.", product?.ToString() ?? "null");
+                break;
+            }
+            case "upgrade" when parts.Length > 1 && Enum.TryParse<WinoPlan>(parts[1], true, out var plan):
+            {
+                var choice = await provider.GetRequiredService<IMailDialogService>().ShowUpgradePlansDialogAsync(new WinoUpgradePlans(plan), () =>
+                {
+                    Serilog.Log.Information("Debug action: upgrade dialog Learn more.");
+                    return Task.CompletedTask;
+                });
+                Serilog.Log.Information("Debug action: upgrade result product={Product} intelligence={Intelligence}.",
+                    choice.Product?.ToString() ?? "null", choice.OpensIntelligence);
                 break;
             }
             default:

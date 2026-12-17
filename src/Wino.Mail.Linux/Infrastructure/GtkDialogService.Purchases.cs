@@ -43,8 +43,8 @@ internal sealed partial class GtkDialogService
         };
     }
 
-    public async Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
-        => UpgradeDialog.Result(offer, await AlertAsync(UpgradeDialog.Create(offer)));
+    public Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
+        => PresentAsync(owner => UpgradeDialog.ShowAsync(owner, plans, learnMore), WinoUpgradeChoice.None);
 
     public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
     {
