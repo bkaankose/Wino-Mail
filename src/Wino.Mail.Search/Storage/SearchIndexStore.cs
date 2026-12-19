@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.AdvancedSearch;
+using Wino.Core.Domain.Models.MailItem;
 using Wino.Mail.Search.Indexing;
 using Wino.Mail.Search.Text;
 using Wino.Tuval.Extraction.Mime;
@@ -149,6 +150,50 @@ public sealed class SearchIndexStore : IDisposable
                     s.Text(12),
                     s.Long(13)));
             }
+        }
+
+        return result;
+    }
+
+    /// <summary>The To line of each indexed file. The index keeps the parties per role, not in header order.</summary>
+    public static Dictionary<Guid, string> ReadToDisplay(SqliteDb db, Guid account, IReadOnlyList<Guid> files)
+    {
+        const int Batch = 400;
+        var parties = new Dictionary<Guid, List<(string? Name, string? Address)>>();
+        var accountText = account.ToString();
+        for (var offset = 0; offset < files.Count; offset += Batch)
+        {
+            var count = Math.Min(Batch, files.Count - offset);
+            var sql = new StringBuilder(
+                "SELECT d.file_id, a.name, a.address FROM doc d " +
+                $"JOIN doc_party p ON p.doc_id = d.id AND p.role = {(int)PartyRole.To} " +
+                "JOIN address a ON a.id = p.address_id " +
+                "WHERE d.account_id = ? AND d.file_id IN (");
+            var args = new object?[count + 1];
+            args[0] = accountText;
+            for (var k = 0; k < count; k++)
+            {
+                sql.Append(k == 0 ? "?" : ",?");
+                args[k + 1] = files[offset + k].ToString();
+            }
+
+            sql.Append(')');
+            using var s = db.PrepareOnce(sql.ToString());
+            s.Bind(args);
+            while (s.Step())
+            {
+                var file = s.GuidValue(0);
+                if (!parties.TryGetValue(file, out var list))
+                    parties[file] = list = [];
+                list.Add((s.Text(1), s.Text(2)));
+            }
+        }
+
+        var result = new Dictionary<Guid, string>(parties.Count);
+        foreach (var (file, list) in parties)
+        {
+            if (MailRecipientDisplay.Format(list) is { } display)
+                result[file] = display;
         }
 
         return result;

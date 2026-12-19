@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using MimeKit;
 using MimeKit.Cryptography;
 using Serilog;
+using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
@@ -34,11 +35,13 @@ public class MimeFileService : IMimeFileService
     private readonly Func<ILocalMailAnalysisService> _localMailAnalysis;
     private readonly ThrottledLog _indexFailureLog = new(TimeSpan.FromMinutes(5));
     private readonly ConcurrentDictionary<(Guid, Guid), SemaphoreSlim> _writeLocks = new();
+    private readonly IDatabaseService _database;
 
     public MimeFileService(IApplicationConfiguration applicationConfiguration, ISmimeCertificateService smimeCertificateService, DraftUpdateRegistry draftUpdates = null,
         IMailAttachmentIndexService attachmentIndex = null, IAdvancedSearchIndexNotifier advancedSearch = null,
-        Func<ILocalMailAnalysisService> localMailAnalysis = null)
+        Func<ILocalMailAnalysisService> localMailAnalysis = null, IDatabaseService database = null)
     {
+        _database = database;
         _localMailAnalysis = localMailAnalysis;
         _attachmentIndex = attachmentIndex;
         _advancedSearch = advancedSearch;
@@ -98,6 +101,7 @@ public class MimeFileService : IMimeFileService
                 _draftUpdates?.IsStaleRemote(accountId, remoteId) == true || version != _draftUpdates?.FileVersion(accountId, fileId))) return true;
             File.Move(temporaryPath, completeFilePath, overwrite: true);
             await IndexSavedMimeAsync(accountId, fileId, mimeMessage).ConfigureAwait(false);
+            await StoreToDisplayAsync(fileId, mimeMessage).ConfigureAwait(false);
             NotifyAdvancedSearch(n => n.MimeStored(accountId, fileId));
             if (!localSave)
                 NotifyLocalMailAnalysis(accountId, fileId);
@@ -133,6 +137,25 @@ public class MimeFileService : IMimeFileService
         {
             if (_indexFailureLog.ShouldWrite("save-index", out var suppressed))
                 _logger.Warning(ex, "Could not index the attachments of file {FileId} ({Suppressed} more failures in the last 5 minutes).", fileId, suppressed);
+        }
+    }
+
+    // The MIME is the authority for the To line, so a save replaces what the synchronizer stored. It never fails the save.
+    private async Task StoreToDisplayAsync(Guid fileId, MimeMessage mimeMessage)
+    {
+        if (_database?.Connection == null || mimeMessage.To.GetToDisplay() is not { } toDisplay)
+            return;
+
+        try
+        {
+            await _database.Connection.ExecuteAsync(
+                $"UPDATE {nameof(MailCopy)} SET {nameof(MailCopy.ToDisplay)} = ? WHERE {nameof(MailCopy.FileId)} = ? AND ({nameof(MailCopy.ToDisplay)} IS NULL OR {nameof(MailCopy.ToDisplay)} <> ?)",
+                toDisplay, fileId, toDisplay).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            if (_indexFailureLog.ShouldWrite("save-to-display", out var suppressed))
+                _logger.Warning(ex, "Could not store the recipients of file {FileId} ({Suppressed} more failures in the last 5 minutes).", fileId, suppressed);
         }
     }
 

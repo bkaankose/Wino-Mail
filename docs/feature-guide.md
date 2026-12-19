@@ -326,6 +326,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Resize the list (Windows: "Resize message list").
   - Open the date jump list (Windows).
   - See where a message of an expanded conversation lives: a message from another folder (Sent, Archive, Deleted) shows that folder's name next to its time (all platforms).
+  - See who sent mail and drafts went to: their rows show the recipients' names ("Anna, Ben") instead of your own name (all platforms). The To line is stored with each message (`MailCopy.ToDisplay`) when it is synchronized or its content is downloaded; older messages get it the first time they are listed, from the search index or the content on the device, never from the server.
 - **Where:** All platforms: Mail.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailListPage.xaml`, `src/Wino.Mail.ViewModels/MailListPageViewModel.cs`

@@ -163,6 +163,7 @@ public static class MailkitClientExtensions
             PreviewText = previewText,
             FromAddress = fromAddress,
             FromName = fromName,
+            ToDisplay = (mime?.To ?? envelope?.To).GetToDisplay(),
             IsFocused = false,
             Importance = mime != null ? mime.GetImportance() : MailImportance.Normal,
             References = references,

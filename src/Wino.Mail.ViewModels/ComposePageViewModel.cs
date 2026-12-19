@@ -750,6 +750,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                     UniqueId = uniqueId, FileId = mail.FileId, Id = mail.Id, FolderId = mail.FolderId,
                     MessageId = mail.MessageId, Subject = mail.Subject, PreviewText = mail.PreviewText,
                     FromAddress = mail.FromAddress, FromName = mail.FromName, HasAttachments = mail.HasAttachments,
+                    ToDisplay = MailRecipientDisplay.Format(CurrentMimeMessage.To.Mailboxes.Select(recipient => (recipient.Name, recipient.Address))) ?? string.Empty,
                     Importance = mail.Importance, IsDraft = true
                 };
                 using var stream = new MemoryStream();
