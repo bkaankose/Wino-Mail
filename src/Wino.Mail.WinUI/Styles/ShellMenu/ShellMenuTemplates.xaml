@@ -432,6 +432,9 @@
             Height="50"
             AutomationProperties.AutomationId="XBindDomainTranslatorMenuNewMailModeOneTime"
             AutomationProperties.Name="{x:Bind domain:Translator.MenuNewMail, Mode=OneTime}"
+            winuiHelpers:ShortcutToolTip.Action="NewMail"
+            winuiHelpers:ShortcutToolTip.Label="{x:Bind domain:Translator.MenuNewMail, Mode=OneTime}"
+            winuiHelpers:ShortcutToolTip.Mode="Mail"
             DataContext="{x:Bind}"
             SelectsOnInvoked="False">
             <muxc:NavigationViewItem.Icon>
@@ -888,6 +891,9 @@
             Height="50"
             AutomationProperties.AutomationId="NewCalendarEventNavigationItem"
             AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_NewEventButton, Mode=OneTime}"
+            winuiHelpers:ShortcutToolTip.Action="NewEvent"
+            winuiHelpers:ShortcutToolTip.Label="{x:Bind domain:Translator.CalendarEventCompose_NewEventButton, Mode=OneTime}"
+            winuiHelpers:ShortcutToolTip.Mode="Calendar"
             DataContext="{x:Bind}"
             IsEnabled="{x:Bind IsEnabled, Mode=OneWay}"
             SelectsOnInvoked="False">
@@ -1069,6 +1075,9 @@
             Height="50"
             AutomationProperties.AutomationId="NewContactNavigationItem"
             AutomationProperties.Name="{x:Bind domain:Translator.ContactsPane_NewContact, Mode=OneTime}"
+            winuiHelpers:ShortcutToolTip.Action="NewContact"
+            winuiHelpers:ShortcutToolTip.Label="{x:Bind domain:Translator.ContactsPane_NewContact, Mode=OneTime}"
+            winuiHelpers:ShortcutToolTip.Mode="Contacts"
             DataContext="{x:Bind}"
             SelectsOnInvoked="False"
             Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(IsEnabled), Mode=OneWay}">

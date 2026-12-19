@@ -1325,13 +1325,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
     - Delete deletes
   - **Calendar, People, To Do defaults:** Ctrl+N new event / contact / task, Delete deletes.
   - **Fixed shortcuts:**
-    - Ctrl+F find in the open message.
+    - F5 synchronizes the current mode, like the title bar's synchronization button (Windows).
+    - Ctrl+F find in the open message; F3 and Shift+F3 find the next and previous match, Esc closes the find bar (Windows).
     - Ctrl+Shift+V pastes plain text in the composer (Windows).
     - Right and Left expand and collapse a conversation in the message list; Right on an expanded conversation moves to its first message, and Left on a message moves back to its conversation (Windows).
     - Cmd+, opens Settings on macOS; Ctrl+comma on Linux.
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.
   - **Global shortcuts** (Windows, macOS): the companion shortcut and the Wino Assistant voice and typing shortcuts. On Linux the Wino Assistant shortcuts (Ctrl+Alt+P, Ctrl+Alt+A) go through the desktop's GlobalShortcuts portal and also work as fixed keys while Wino Mail is in front.
+  - **Shortcuts in tooltips** (Windows): the tooltips of the reader's and the message list's action buttons, "New mail", "New event", "New contact", "Send", the title bar's synchronization button and the find bar name the shortcut, for example "Synchronize mail (F5)" or "Reply (Ctrl+R)". They follow the shortcuts set in Settings.
 - **Where:**
   - Windows, macOS, Linux, iPad: Settings > General > Keyboard Shortcuts.
   - iPhone, Android: not available.

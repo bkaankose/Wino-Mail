@@ -412,7 +412,9 @@
                                     VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ComposePageAppBarButton4"
                                     AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Send, Mode=OneTime}"
-                                    Command="{x:Bind ViewModel.SendCommand}">
+                                    Command="{x:Bind ViewModel.SendCommand}"
+                                    winuiHelpers:ShortcutToolTip.Action="Send"
+                                    winuiHelpers:ShortcutToolTip.Label="{x:Bind domain:Translator.Buttons_Send, Mode=OneTime}">
                                     <SplitButton.Resources>
                                         <ResourceDictionary>
                                             <ResourceDictionary.ThemeDictionaries>

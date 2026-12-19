@@ -31,6 +31,7 @@ public sealed partial class OperationCommandBar : CommandBar, IRecipient<Languag
     private const string SeparatorTemplateKey = "OperationCommandBarSeparatorTemplate";
 
     private readonly IPreferencesService? _preferencesService;
+    private readonly IKeyboardShortcutService? _shortcutService;
     private bool _isCommandRefreshQueued;
     private string? _renderedCommandSignature;
 
@@ -74,6 +75,7 @@ public sealed partial class OperationCommandBar : CommandBar, IRecipient<Languag
     public OperationCommandBar()
     {
         _preferencesService = App.Current.Services.GetService<IPreferencesService>();
+        _shortcutService = App.Current.Services.GetService<IKeyboardShortcutService>();
 
         DefaultLabelPosition = CommandBarDefaultLabelPosition.Right;
         IsDynamicOverflowEnabled = true;
@@ -137,6 +139,12 @@ public sealed partial class OperationCommandBar : CommandBar, IRecipient<Languag
             _preferencesService.PreferenceChanged += PreferencesService_PreferenceChanged;
         }
 
+        if (_shortcutService != null)
+        {
+            _shortcutService.KeyboardShortcutsChanged -= ShortcutService_KeyboardShortcutsChanged;
+            _shortcutService.KeyboardShortcutsChanged += ShortcutService_KeyboardShortcutsChanged;
+        }
+
         WeakReferenceMessenger.Default.Unregister<LanguageChanged>(this);
         WeakReferenceMessenger.Default.Register<LanguageChanged>(this);
         InvalidateCommands();
@@ -149,7 +157,17 @@ public sealed partial class OperationCommandBar : CommandBar, IRecipient<Languag
             _preferencesService.PreferenceChanged -= PreferencesService_PreferenceChanged;
         }
 
+        if (_shortcutService != null)
+        {
+            _shortcutService.KeyboardShortcutsChanged -= ShortcutService_KeyboardShortcutsChanged;
+        }
+
         WeakReferenceMessenger.Default.Unregister<LanguageChanged>(this);
+    }
+
+    private void ShortcutService_KeyboardShortcutsChanged(object? sender, EventArgs e)
+    {
+        DispatcherQueue.TryEnqueue(InvalidateCommands);
     }
 
     private void PreferencesService_PreferenceChanged(object? sender, string propertyName)
@@ -351,13 +369,16 @@ public sealed partial class OperationCommandBar : CommandBar, IRecipient<Languag
 
         if (item is MailOperationMenuItem mailOperationItem)
         {
+            var label = XamlHelpers.GetOperationString(mailOperationItem.Operation);
+            var shortcutText = ShortcutToolTip.GetShortcutText(mailOperationItem.Operation);
             var button = LoadCommandBarElementTemplate(
                 MailOperationTemplateKey,
                 new OperationCommandBarMenuOperationItemViewModel(
                     mailOperationItem,
-                    XamlHelpers.GetOperationString(mailOperationItem.Operation),
+                    label,
                     XamlHelpers.GetWinoIconGlyph(mailOperationItem.Operation),
-                    GetOperationLabelPosition(XamlHelpers.GetOperationString(mailOperationItem.Operation))))
+                    GetOperationLabelPosition(label),
+                    shortcutText))
                 as AppBarButton;
 
             if (button == null)
@@ -593,18 +614,25 @@ public sealed partial class OperationCommandBar : CommandBar, IRecipient<Languag
 
 public sealed class OperationCommandBarMenuOperationItemViewModel
 {
-    public OperationCommandBarMenuOperationItemViewModel(IMenuOperation operation, string label, WinoIconGlyph icon, CommandBarLabelPosition labelPosition)
+    public OperationCommandBarMenuOperationItemViewModel(
+        IMenuOperation operation,
+        string label,
+        WinoIconGlyph icon,
+        CommandBarLabelPosition labelPosition,
+        string? shortcutText = null)
     {
         Operation = operation;
         Label = label;
         Icon = icon;
-        ToolTip = label;
+        ShortcutText = shortcutText ?? string.Empty;
+        ToolTip = ShortcutToolTip.Format(label, shortcutText);
         LabelPosition = labelPosition;
     }
 
     public IMenuOperation Operation { get; }
     public string Label { get; }
     public WinoIconGlyph Icon { get; }
+    public string ShortcutText { get; }
     public string ToolTip { get; }
     public bool IsEnabled => Operation.IsEnabled;
     public CommandBarLabelPosition LabelPosition { get; }
