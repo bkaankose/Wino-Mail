@@ -1,5 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Editor;
 using Wino.Mail.ViewModels;
@@ -66,6 +67,8 @@ internal sealed partial class LinuxEngineEditor
             menu.Separator();
             if (Uri.TryCreate(linkUrl, UriKind.Absolute, out var uri))
                 menu.Item(Translator.Composer_OpenLink, () => _ = OpenLinkAsync(uri), icon: WinoIconGlyph.OpenInNewWindow);
+
+            menu.Item(LinkCopyText.IsMailAddress(linkUrl) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink, () => _ = Engine.CopyLinkAsync(linkUrl), icon: WinoIconGlyph.Copy);
 
             if (request.IsEditable && !string.IsNullOrWhiteSpace(_view.EditState?.LinkUrl))
                 menu.Item(Translator.Composer_RemoveLink, () => _ = RemoveLinkAsync(), icon: WinoIconGlyph.LinkDismiss);

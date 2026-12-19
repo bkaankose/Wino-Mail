@@ -20,6 +20,7 @@ using Microsoft.UI.Xaml.Navigation;
 using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Calendar;
@@ -440,7 +441,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         {
             entries.Add(new ContextFlyoutCommandEntry
             {
-                Text = Translator.Reader_ContextMenu_CopyLink,
+                Text = LinkCopyText.IsMailAddress(request.LinkUrl) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink,
                 Icon = new ContextFlyoutIcon(WinoIconGlyphs.GetGlyph(WinoIconGlyph.Link)),
                 Command = ViewModel.CopyLinkCommand,
                 CommandParameter = request.LinkUrl,

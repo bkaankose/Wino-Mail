@@ -1,5 +1,6 @@
 using Android.Views;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.Android.Rendering;
@@ -55,6 +56,8 @@ public sealed partial class ComposeFragment
         {
             rows.Add(null);
             rows.Add(new EngineMenuEntry(Translator.Composer_OpenLink, () => OpenLink(linkUrl), AutomationId: "EditorContextOpenLink"));
+            rows.Add(new EngineMenuEntry(LinkCopyText.IsMailAddress(linkUrl) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink,
+                () => Observe(editor.CopyLinkAsync(linkUrl)), AutomationId: "EditorContextCopyLink"));
             if (request.IsEditable && !string.IsNullOrWhiteSpace(view.EditState?.LinkUrl))
                 rows.Add(new EngineMenuEntry(Translator.Composer_RemoveLink,
                     () => Observe(editor.ExecuteCommandAsync(EditorCommand.RemoveLink())), AutomationId: "EditorContextRemoveLink"));
