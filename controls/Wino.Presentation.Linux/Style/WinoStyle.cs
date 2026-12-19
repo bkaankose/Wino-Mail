@@ -33,7 +33,7 @@ public static class WinoStyle
     public static string DensityClass(MailListDisplayMode mode) => mode switch
     {
         MailListDisplayMode.Spacious => WinoCssClass.DensitySpacious,
-        MailListDisplayMode.Compact => WinoCssClass.DensityCompact,
+        MailListDisplayMode.Compact or MailListDisplayMode.SingleLine => WinoCssClass.DensityCompact,
         _ => WinoCssClass.DensityMedium
     };
 

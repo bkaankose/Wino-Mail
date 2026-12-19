@@ -1909,6 +1909,7 @@
   "SettingsPersonalization_Title": "Personalization",
   "SettingsPersonalizationMailDisplayCompactMode": "Compact Mode",
   "SettingsPersonalizationMailDisplayMediumMode": "Medium Mode",
+  "SettingsPersonalizationMailDisplaySingleLineMode": "Single Line Mode",
   "SettingsPersonalizationMailDisplaySpaciousMode": "Spacious Mode",
   "SettingsPrefer24HourClock_Description": "Mail recieve times will be displayed in 24 hour format instead of 12 (AM/PM)",
   "SettingsPrefer24HourClock_Title": "Display Clock Format in 24 Hours",

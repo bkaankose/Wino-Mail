@@ -123,4 +123,10 @@ public interface IPlatformCapabilities
     /// on once it has the palette window and the page.
     /// </summary>
     bool CommandPalette => false;
+
+    /// <summary>
+    /// The head draws a single-line mail row (sender, subject and date on one line), so the mail spacing setting offers
+    /// it. A head turns it on once it has the row.
+    /// </summary>
+    bool SingleLineMailList => false;
 }

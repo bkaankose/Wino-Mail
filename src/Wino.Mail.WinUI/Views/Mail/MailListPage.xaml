@@ -353,6 +353,65 @@
                 as its DataContext: while a recycled row has no Content yet, the inner template would
                 otherwise inherit the MailListRow, and its compiled binding cast crashes the app.
             -->
+            <!--  Single-line rows also serve calendar mail: the event date line would make them two lines.  -->
+            <DataTemplate x:Key="SingleLineSingleMailRowTemplate" x:DataType="mailListCore:MailListRow">
+                <Grid
+                    Margin="{x:Bind winuiHelpers:XamlHelpers.GetCompactMailListRowMargin(Kind), Mode=OneTime}"
+                    Background="Transparent"
+                    ContextRequested="MailItemContextRequested">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(36), Mode=OneTime}" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <mailControls:WinoContactPicture
+                        x:Name="SingleLineSenderPicture"
+                        Width="20"
+                        Height="20"
+                        Margin="8,0,8,0"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderPictureVisibility(), Mode=OneTime}"
+                        x:Phase="1"
+                        ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetRowContactPicture(SourceItem), Mode=OneTime}"
+                        FontSize="9"
+                        IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
+                        IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
+                    <ContentPresenter
+                        Grid.Column="1"
+                        winuiHelpers:MailRowConversation.DateText="{x:Bind winuiHelpers:XamlHelpers.GetConversationChildDateText(Kind, Thread, SourceItem), Mode=OneWay}"
+                        winuiHelpers:MailRowConversation.FolderText="{x:Bind winuiHelpers:XamlHelpers.GetConversationFolderText(Kind, ((viewModelData:MailItemViewModel)SourceItem).OutsideViewedFolderName, ((viewModelData:MailItemViewModel)SourceItem).VirtualFolderLabel), Mode=OneWay}"
+                        Content="{x:Bind SourceItem}"
+                        ContentTemplate="{StaticResource SingleLineSingleMailItemTemplate}"
+                        DataContext="{x:Bind SourceItem}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="SingleLineThreadMailRowTemplate" x:DataType="mailListCore:MailListRow">
+                <Grid Background="Transparent" ContextRequested="MailItemContextRequested">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(36), Mode=OneTime}" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <mailControls:WinoContactPicture
+                        x:Name="SingleLineThreadSenderPicture"
+                        Width="20"
+                        Height="20"
+                        Margin="8,0,8,0"
+                        VerticalAlignment="Center"
+                        x:Load="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderPictureVisibility(), Mode=OneTime}"
+                        x:Phase="1"
+                        ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetThreadHeadContactPicture(LeafItems, SourceItem), Mode=OneWay}"
+                        FontSize="9"
+                        IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
+                        IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
+                    <ContentPresenter
+                        Grid.Column="1"
+                        winuiHelpers:MailRowSender.Override="{x:Bind winuiHelpers:XamlHelpers.GetThreadHeadSender(LeafItems, SourceItem), Mode=OneWay}"
+                        Content="{x:Bind SourceItem}"
+                        ContentTemplate="{StaticResource SingleLineSingleMailItemTemplate}"
+                        DataContext="{x:Bind SourceItem}" />
+                </Grid>
+            </DataTemplate>
+
             <DataTemplate x:Key="CompactSingleMailRowTemplate" x:DataType="mailListCore:MailListRow">
                 <Grid
                     Margin="{x:Bind winuiHelpers:XamlHelpers.GetCompactMailListRowMargin(Kind), Mode=OneTime}"
@@ -641,6 +700,9 @@
                 MediumCalendarMailItemTemplate="{StaticResource MediumCalendarMailRowTemplate}"
                 MediumSingleMailItemTemplate="{StaticResource MediumSingleMailRowTemplate}"
                 MediumThreadMailItemTemplate="{StaticResource MediumThreadMailRowTemplate}"
+                SingleLineCalendarMailItemTemplate="{StaticResource SingleLineSingleMailRowTemplate}"
+                SingleLineSingleMailItemTemplate="{StaticResource SingleLineSingleMailRowTemplate}"
+                SingleLineThreadMailItemTemplate="{StaticResource SingleLineThreadMailRowTemplate}"
                 SpaciousCalendarMailItemTemplate="{StaticResource SpaciousCalendarMailRowTemplate}"
                 SpaciousSingleMailItemTemplate="{StaticResource SpaciousSingleMailRowTemplate}"
                 SpaciousThreadMailItemTemplate="{StaticResource SpaciousThreadMailRowTemplate}" />

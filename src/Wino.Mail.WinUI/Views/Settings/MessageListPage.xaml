@@ -21,6 +21,31 @@
             thread expander handlers. The row body itself comes from the shared templates the mail list
             renders, so the preview cannot drift from the real list.
         -->
+        <DataTemplate x:Key="PreviewSingleLineSingleMailRowTemplate" x:DataType="mailListCore:MailListRow">
+            <Grid Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <mailControls:WinoContactPicture
+                    x:Name="PreviewSingleLineSenderPicture"
+                    Width="20"
+                    Height="20"
+                    Margin="8,0,8,0"
+                    VerticalAlignment="Center"
+                    x:Load="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderPictureVisibility(), Mode=OneTime}"
+                    ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetRowContactPicture(SourceItem), Mode=OneTime}"
+                    FontSize="9"
+                    IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
+                    IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
+                <ContentPresenter
+                    Grid.Column="1"
+                    Content="{x:Bind SourceItem}"
+                    ContentTemplate="{StaticResource SingleLineSingleMailItemTemplate}"
+                    DataContext="{x:Bind SourceItem}" />
+            </Grid>
+        </DataTemplate>
+
         <DataTemplate x:Key="PreviewCompactSingleMailRowTemplate" x:DataType="mailListCore:MailListRow">
             <Grid Background="Transparent">
                 <Grid.ColumnDefinitions>
@@ -100,6 +125,7 @@
             x:Key="PreviewMailItemTemplateSelector"
             CompactSingleMailItemTemplate="{StaticResource PreviewCompactSingleMailRowTemplate}"
             MediumSingleMailItemTemplate="{StaticResource PreviewMediumSingleMailRowTemplate}"
+            SingleLineSingleMailItemTemplate="{StaticResource PreviewSingleLineSingleMailRowTemplate}"
             SpaciousSingleMailItemTemplate="{StaticResource PreviewSpaciousSingleMailRowTemplate}" />
 
         <listview:WinoMailItemContainerStyleSelector

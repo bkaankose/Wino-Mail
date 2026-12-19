@@ -52,7 +52,7 @@ public static class MailRowPresentation
 
     public static WinoMailRowDensity Density(MailListDisplayMode mode) => mode switch
     {
-        MailListDisplayMode.Compact => WinoMailRowDensity.Compact,
+        MailListDisplayMode.Compact or MailListDisplayMode.SingleLine => WinoMailRowDensity.Compact,
         MailListDisplayMode.Spacious => WinoMailRowDensity.Spacious,
         _ => WinoMailRowDensity.Medium
     };

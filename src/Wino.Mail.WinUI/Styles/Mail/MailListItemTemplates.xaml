@@ -364,6 +364,218 @@
         </Grid>
     </DataTemplate>
 
+    <!--
+        Single-line rows put the sender, subject, preview and date side by side. The named elements match the
+        compact body, so MailRowSender, MailRowConversation and the thread chevron handlers work unchanged.
+    -->
+    <DataTemplate x:Key="SingleLineSingleMailItemTemplate" x:DataType="viewModelData:MailItemViewModel">
+        <Grid
+            MinHeight="36"
+            Padding="0,0,12,0"
+            x:DefaultBindMode="OneWay"
+            Background="Transparent"
+            ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MaxWidth="220" />
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="4">
+                <coreControls:AccountNicknameIndicatorControl
+                    x:Name="LeftAccountNicknameIndicator"
+                    x:Load="{x:Bind winuiHelpers:XamlHelpers.IsAccountNicknameVisible(AccountNickname, AccountNicknamePosition, enums:AccountNicknamePosition.Left), Mode=OneWay}"
+                    AccountColorHex="{x:Bind AccountColorHex, Mode=OneWay}"
+                    AccountNickname="{x:Bind AccountNickname, Mode=OneWay}" />
+                <ContentPresenter
+                    x:Name="SubjectThreadChevron"
+                    Width="12"
+                    VerticalAlignment="Stretch"
+                    ContentTemplate="{StaticResource SubjectThreadChevronTemplate}"
+                    Loaded="ThreadChevronLoaded"
+                    Unloaded="ThreadChevronUnloaded"
+                    Visibility="Collapsed" />
+                <TextBlock
+                    x:Name="DraftTagTextBlock"
+                    x:Load="{x:Bind IsDraft, Mode=OneWay}"
+                    Foreground="{ThemeResource DeleteBrush}"
+                    Text="{x:Bind winuiHelpers:XamlHelpers.GetDraftTagText(), Mode=OneTime}" />
+                <TextBlock
+                    x:Name="ScheduledTagTextBlock"
+                    x:Load="{x:Bind IsServerScheduledSend, Mode=OneWay}"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Text="{x:Bind winuiHelpers:XamlHelpers.GetScheduledTagText(), Mode=OneTime}"
+                    ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
+            </StackPanel>
+            <Grid
+                x:Name="OwnSenderHost"
+                Grid.Column="1"
+                VerticalAlignment="Center">
+                <TextBlock
+                    FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
+                    MaxLines="1"
+                    Text="{x:Bind FromName, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTipService.ToolTip="{x:Bind FromAddress, Mode=OneWay}"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}" />
+                <TextBlock
+                    FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
+                    MaxLines="1"
+                    Text="{x:Bind FromAddress, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(FromName), Mode=OneWay}" />
+            </Grid>
+            <TextBlock
+                x:Name="ThreadSenderText"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
+                Loaded="ThreadSenderTextLoaded"
+                MaxLines="1"
+                TextTrimming="CharacterEllipsis"
+                Visibility="Collapsed" />
+            <Grid Grid.Column="2" VerticalAlignment="Center">
+                <TextBlock
+                    x:Name="ReadSubjectTextBlock"
+                    x:Load="{x:Bind IsRead, Mode=OneWay}"
+                    MaxLines="1"
+                    TextTrimming="CharacterEllipsis">
+                    <Run Foreground="{ThemeResource TextFillColorPrimaryBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSubjectForListing(Subject), Mode=OneWay}" />
+                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetSingleLineMailPreviewText(PreviewText), Mode=OneWay}" />
+                </TextBlock>
+                <TextBlock
+                    x:Name="UnreadSubjectTextBlock"
+                    x:Load="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(IsRead), Mode=OneWay}"
+                    MaxLines="1"
+                    TextTrimming="CharacterEllipsis">
+                    <Run
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource MailListUnreadSubjectBrush}"
+                        Text="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSubjectForListing(Subject), Mode=OneWay}" />
+                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetSingleLineMailPreviewText(PreviewText), Mode=OneWay}" />
+                </TextBlock>
+            </Grid>
+            <StackPanel
+                x:Name="MailIndicatorsPanel"
+                Grid.Column="3"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="4">
+                <coreControls:AccountNicknameIndicatorControl
+                    x:Name="RightAccountNicknameIndicator"
+                    x:Load="{x:Bind winuiHelpers:XamlHelpers.IsAccountNicknameVisible(AccountNickname, AccountNicknamePosition, enums:AccountNicknamePosition.Right), Mode=OneWay}"
+                    AccountColorHex="{x:Bind AccountColorHex, Mode=OneWay}"
+                    AccountNickname="{x:Bind AccountNickname, Mode=OneWay}" />
+                <ItemsControl
+                    x:Name="CategoriesItemsControl"
+                    VerticalAlignment="Center"
+                    x:Load="{x:Bind HasRowTiles, Mode=OneWay}"
+                    IsHitTestVisible="False"
+                    ItemTemplateSelector="{StaticResource CompactMailRowTileTemplateSelector}"
+                    ItemsSource="{x:Bind RowTiles, Mode=OneWay}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Opacity="0.8"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ReadReceiptDisplayText, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ReadReceiptDisplayText), Mode=OneWay}" />
+                <coreControls:WinoFontIcon
+                    x:Name="IgnoredThreadIndicatorIcon"
+                    VerticalAlignment="Center"
+                    x:Load="{x:Bind IsIgnoredThread, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind domain:Translator.MailIgnore_RowTooltip, Mode=OneTime}"
+                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Icon="Ignore"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.MailIgnore_RowTooltip, Mode=OneTime}" />
+                <coreControls:WinoFontIcon
+                    x:Name="SnoozeIndicatorIcon"
+                    VerticalAlignment="Center"
+                    x:Load="{x:Bind HasTimeIndicator, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind SnoozeIndicatorText, Mode=OneWay}"
+                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Icon="Clock"
+                    ToolTipService.ToolTip="{x:Bind SnoozeIndicatorText, Mode=OneWay}" />
+                <coreControls:WinoFontIcon
+                    x:Name="ScheduledSendIndicatorIcon"
+                    VerticalAlignment="Center"
+                    x:Load="{x:Bind IsSendScheduled, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}"
+                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Icon="Clock"
+                    ToolTipService.ToolTip="{x:Bind ScheduledSendIndicatorText, Mode=OneWay}" />
+                <ContentPresenter
+                    x:Name="AttachmentSymbolPresenter"
+                    VerticalAlignment="Center"
+                    x:Load="{x:Bind HasAttachments, Mode=OneWay}"
+                    ContentTemplate="{StaticResource AttachmentSymbolControlTemplate}" />
+                <ContentPresenter
+                    x:Name="FlaggedSymbolPresenter"
+                    VerticalAlignment="Center"
+                    x:Load="{x:Bind IsFlagged, Mode=OneWay}"
+                    ContentTemplate="{StaticResource FlaggedSymbolControlTemplate}" />
+                <ProgressRing
+                    x:Name="BusyProgressRing"
+                    Width="12"
+                    Height="12"
+                    VerticalAlignment="Center"
+                    x:Load="{x:Bind IsBusy, Mode=OneWay}"
+                    IsActive="{x:Bind IsBusy, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel
+                x:Name="HoverMetadataPrimary"
+                Grid.Column="4"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="8">
+                <!--  Conversation child rows fill these through MailRowConversation; every other row keeps them collapsed.  -->
+                <TextBlock
+                    x:Name="ConversationFolderText"
+                    MaxWidth="120"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    TextTrimming="CharacterEllipsis"
+                    Visibility="Collapsed" />
+                <TextBlock
+                    x:Name="ListDateText"
+                    VerticalAlignment="Center"
+                    Opacity="0.7"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind winuiHelpers:XamlHelpers.GetMailItemDisplaySummaryForListing(IsDraft, CreationDate, winuiHelpers:XamlHelpers.CurrentMailTimeFormatPreference), Mode=OneWay}" />
+                <TextBlock
+                    x:Name="ConversationDateText"
+                    VerticalAlignment="Center"
+                    Opacity="0.7"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Visibility="Collapsed" />
+                <Ellipse
+                    Width="6"
+                    Height="6"
+                    VerticalAlignment="Center"
+                    Fill="{ThemeResource WinoAccentIndicatorBrush}"
+                    IsHitTestVisible="False"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(IsRead), Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+
     <DataTemplate x:Key="MediumSingleMailItemTemplate" x:DataType="viewModelData:MailItemViewModel">
         <Grid
             MinHeight="68"

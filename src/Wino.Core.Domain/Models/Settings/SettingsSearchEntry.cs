@@ -382,6 +382,7 @@ public static class SettingsNavigationInfoProvider
                 preferenceKey: nameof(Interfaces.IPreferencesService.MailItemDisplayMode),
                 options:
                 [
+                    new(nameof(MailListDisplayMode.SingleLine), Translator.SettingsPersonalizationMailDisplaySingleLineMode),
                     new(nameof(MailListDisplayMode.Compact), Translator.SettingsPersonalizationMailDisplayCompactMode),
                     new(nameof(MailListDisplayMode.Medium), Translator.SettingsPersonalizationMailDisplayMediumMode),
                     new(nameof(MailListDisplayMode.Spacious), Translator.SettingsPersonalizationMailDisplaySpaciousMode)
