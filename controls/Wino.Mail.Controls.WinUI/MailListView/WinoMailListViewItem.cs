@@ -45,6 +45,7 @@ public sealed partial class WinoMailListViewItem : ListViewItem
     private static readonly UISettings SharedUISettings = new();
 
     private FrameworkElement? _hoverActionsHost;
+    private FrameworkElement? _hoverActionsHostParent;
     private FrameworkElement? _hoverActionsPresenter;
     private Visual? _hoverActionsVisual;
     private FrameworkElement? _selectionIndicator;
@@ -184,6 +185,7 @@ public sealed partial class WinoMailListViewItem : ListViewItem
         DetachHoverActionParts();
 
         _hoverActionsHost = GetTemplateChild(HoverActionsHostPartName) as FrameworkElement;
+        _hoverActionsHostParent = _hoverActionsHost?.Parent as FrameworkElement;
 
         // Templates that do not carry a dedicated presenter animate the host itself.
         _hoverActionsPresenter = GetTemplateChild(HoverActionsPresenterPartName) as FrameworkElement
@@ -331,6 +333,7 @@ public sealed partial class WinoMailListViewItem : ListViewItem
         }
 
         _hoverActionsHost = null;
+        _hoverActionsHostParent = null;
         _hoverActionsPresenter = null;
         _hoverActionsVisual = null;
     }
@@ -405,6 +408,18 @@ public sealed partial class WinoMailListViewItem : ListViewItem
 
         if (shouldShow)
         {
+            // The actions overlay the row. Capped at the row's height they can never make a short (single-line) row
+            // grow while the pointer is over it, which would also replay the entrance animation at the new size.
+            var rowHeight = _hoverActionsHostParent?.ActualHeight ?? 0;
+            if (rowHeight > 0)
+            {
+                _hoverActionsHost.MaxHeight = rowHeight;
+            }
+            else
+            {
+                _hoverActionsHost.ClearValue(MaxHeightProperty);
+            }
+
             _hoverActionsHost.Visibility = Visibility.Visible;
         }
 
