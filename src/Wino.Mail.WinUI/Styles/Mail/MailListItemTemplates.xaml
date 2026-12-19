@@ -370,7 +370,7 @@
     -->
     <DataTemplate x:Key="SingleLineSingleMailItemTemplate" x:DataType="viewModelData:MailItemViewModel">
         <Grid
-            MinHeight="36"
+            MinHeight="44"
             Padding="0,0,12,0"
             x:DefaultBindMode="OneWay"
             Background="Transparent"
