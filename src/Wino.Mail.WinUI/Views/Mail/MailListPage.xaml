@@ -108,6 +108,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock
@@ -162,11 +163,23 @@
 
                 <TextBlock
                     Grid.Row="4"
+                    VerticalAlignment="Center"
+                    Text="{x:Bind domain:Translator.SearchBar_FileName, Mode=OneTime}" />
+                <TextBox
+                    Grid.Row="4"
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="MailSearchFilterFileName"
+                    AutomationProperties.Name="{x:Bind domain:Translator.SearchBar_FileName, Mode=OneTime}"
+                    PlaceholderText="{x:Bind domain:Translator.SearchBar_FileNamePlaceholder, Mode=OneTime}"
+                    Text="{x:Bind ViewModel.SearchFilterEditor.FileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock
+                    Grid.Row="5"
                     Margin="0,6,0,0"
                     VerticalAlignment="Top"
                     Text="{x:Bind domain:Translator.SearchBar_Keywords, Mode=OneTime}" />
                 <StackPanel
-                    Grid.Row="4"
+                    Grid.Row="5"
                     Grid.Column="1"
                     Spacing="4">
                     <TextBox
@@ -183,11 +196,11 @@
                 </StackPanel>
 
                 <TextBlock
-                    Grid.Row="5"
+                    Grid.Row="6"
                     VerticalAlignment="Center"
                     Text="{x:Bind domain:Translator.SearchBar_Date, Mode=OneTime}" />
                 <ComboBox
-                    Grid.Row="5"
+                    Grid.Row="6"
                     Grid.Column="1"
                     HorizontalAlignment="Stretch"
                     AutomationProperties.AutomationId="MailSearchFilterDate"
@@ -202,7 +215,7 @@
                 </ComboBox>
 
                 <Grid
-                    Grid.Row="6"
+                    Grid.Row="7"
                     Grid.Column="1"
                     ColumnSpacing="8"
                     Visibility="{x:Bind ViewModel.SearchFilterEditor.IsCustomDateRange, Mode=OneWay}">
@@ -228,11 +241,11 @@
                 </Grid>
 
                 <TextBlock
-                    Grid.Row="7"
+                    Grid.Row="8"
                     VerticalAlignment="Center"
                     Text="{x:Bind domain:Translator.SearchBar_ReadStatus, Mode=OneTime}" />
                 <ComboBox
-                    Grid.Row="7"
+                    Grid.Row="8"
                     Grid.Column="1"
                     HorizontalAlignment="Stretch"
                     AutomationProperties.AutomationId="MailSearchFilterReadStatus"
@@ -247,11 +260,11 @@
                 </ComboBox>
 
                 <TextBlock
-                    Grid.Row="8"
+                    Grid.Row="9"
                     VerticalAlignment="Center"
                     Text="{x:Bind domain:Translator.SearchBar_OnlyShow, Mode=OneTime}" />
                 <StackPanel
-                    Grid.Row="8"
+                    Grid.Row="9"
                     Grid.Column="1"
                     Orientation="Horizontal"
                     Spacing="16">
@@ -266,14 +279,14 @@
                 </StackPanel>
 
                 <Rectangle
-                    Grid.Row="9"
+                    Grid.Row="10"
                     Grid.ColumnSpan="2"
                     Height="1"
                     Margin="0,4,0,0"
                     Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
                 <Grid
-                    Grid.Row="10"
+                    Grid.Row="11"
                     Grid.ColumnSpan="2"
                     ColumnSpacing="8">
                     <Grid.ColumnDefinitions>

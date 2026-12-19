@@ -24,6 +24,7 @@ public enum MailSearchFilterKind
     Date,
     ReadStatus,
     Attachments,
+    FileName,
     Flagged,
 }
 
@@ -52,6 +53,8 @@ public sealed class MailSearchFilterChip(MailSearchFilterKind kind, string text)
             chips.Add(new(MailSearchFilterKind.ReadStatus, filters.ReadStatus == MailReadStatusFilter.Unread ? Translator.SearchBar_Unread : Translator.SearchBar_ReadStatusRead));
         if (filters.HasAttachments)
             chips.Add(new(MailSearchFilterKind.Attachments, Translator.SearchBar_HasAttachments));
+        if (!string.IsNullOrWhiteSpace(filters.FileName))
+            chips.Add(new(MailSearchFilterKind.FileName, $"{Translator.SearchBar_FileName}: {filters.FileName.Trim()}"));
         if (filters.IsFlagged)
             chips.Add(new(MailSearchFilterKind.Flagged, Translator.SearchBar_Flagged));
 
@@ -65,6 +68,7 @@ public sealed class MailSearchFilterChip(MailSearchFilterKind kind, string text)
         MailSearchFilterKind.Date => filters with { DateRange = MailSearchDateRange.AnyTime, CustomStartDate = null, CustomEndDate = null },
         MailSearchFilterKind.ReadStatus => filters with { ReadStatus = MailReadStatusFilter.All },
         MailSearchFilterKind.Attachments => filters with { HasAttachments = false },
+        MailSearchFilterKind.FileName => filters with { FileName = string.Empty },
         MailSearchFilterKind.Flagged => filters with { IsFlagged = false },
         _ => filters,
     };
@@ -143,6 +147,9 @@ public sealed partial class MailSearchFilterEditor : ObservableObject
     public partial bool HasAttachments { get; set; }
 
     [ObservableProperty]
+    public partial string FileName { get; set; } = string.Empty;
+
+    [ObservableProperty]
     public partial bool IsFlagged { get; set; }
 
     /// <summary>Local search reads stored fields only, so the keywords field says what it matches.</summary>
@@ -176,6 +183,7 @@ public sealed partial class MailSearchFilterEditor : ObservableObject
         SelectedDateRange = Find(DateRangeOptions, (int)filters.DateRange);
         SelectedReadStatus = Find(ReadStatusOptions, (int)filters.ReadStatus);
         HasAttachments = filters.HasAttachments;
+        FileName = filters.FileName ?? string.Empty;
         IsFlagged = filters.IsFlagged;
         IsLocalSearch = isLocalSearch;
     }
@@ -193,7 +201,10 @@ public sealed partial class MailSearchFilterEditor : ObservableObject
             isCustom ? CustomEndDate?.Date : null,
             (MailReadStatusFilter)(SelectedReadStatus?.Value ?? 0),
             HasAttachments,
-            IsFlagged);
+            IsFlagged)
+        {
+            FileName = (FileName ?? string.Empty).Trim(),
+        };
     }
 
     /// <summary>Clears the filters. The scope and the keywords stay, as they belong to the search box.</summary>
@@ -207,6 +218,7 @@ public sealed partial class MailSearchFilterEditor : ObservableObject
         SelectedDateRange = DateRangeOptions[0];
         SelectedReadStatus = ReadStatusOptions[0];
         HasAttachments = false;
+        FileName = string.Empty;
         IsFlagged = false;
     }
 

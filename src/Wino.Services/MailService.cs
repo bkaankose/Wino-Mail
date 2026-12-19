@@ -347,7 +347,8 @@ public partial class MailService : BaseDatabaseService, IMailService
     /// </summary>
     private async Task<MailListInitializationOptions> ScopePreFetchedToViewAsync(MailListInitializationOptions options, CancellationToken cancellationToken)
     {
-        if (!options.IsCategoryView && !options.IsSnoozedView)
+        var hasFileName = !string.IsNullOrWhiteSpace(options.AttachmentFileName);
+        if (!options.IsCategoryView && !options.IsSnoozedView && !hasFileName)
             return options;
 
         var candidates = options.PreFetchMailCopies.Where(mail => mail != null).ToList();
@@ -355,7 +356,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         if (candidates.Count > 0)
         {
             var categoryIds = options.IsCategoryView ? options.CategoryIds.Select(id => (object)id).ToList() : [];
-            var fixedParameters = categoryIds.Count + (options.IsSnoozedView ? 1 : 0);
+            var fixedParameters = categoryIds.Count + (options.IsSnoozedView ? 1 : 0) + (hasFileName ? 1 : 0);
             foreach (var chunk in SqliteVariableLimit.Batch(candidates.Select(mail => mail.UniqueId).Distinct(), fixedParameters: fixedParameters))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -372,6 +373,14 @@ public partial class MailService : BaseDatabaseService, IMailService
                 {
                     sql.Append($" AND EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.SnoozedUntilUtc > ? AND {SnoozeMatchClause})");
                     parameters.Add(options.SnoozeNowUtc ?? DateTime.UtcNow);
+                }
+
+                // Online results usually have no MIME on the device yet, so their attachments are not indexed.
+                // Those are kept when they have attachments; Gmail and Outlook already matched the name on the server.
+                if (hasFileName)
+                {
+                    sql.Append($" AND ({AttachmentFileNameClause} OR (MailCopy.HasAttachments = 1 AND NOT EXISTS (SELECT 1 FROM MailAttachmentIndexState WHERE MailAttachmentIndexState.FileId = MailCopy.FileId)))");
+                    parameters.Add(ToAttachmentFileNamePattern(options.AttachmentFileName));
                 }
 
                 foreach (var mail in await Connection.QueryAsync<MailCopy>(sql.ToString(), [.. parameters]).ConfigureAwait(false))
@@ -549,6 +558,11 @@ public partial class MailService : BaseDatabaseService, IMailService
             parameters.Add(receivedBefore.UtcDateTime);
         }
         if (options.RequireAttachments) whereClauses.Add("MailCopy.HasAttachments = 1");
+        if (!string.IsNullOrWhiteSpace(options.AttachmentFileName))
+        {
+            whereClauses.Add(AttachmentFileNameClause);
+            parameters.Add(ToAttachmentFileNamePattern(options.AttachmentFileName));
+        }
         if (options.ReadStatus == MailReadStatusFilter.Unread) whereClauses.Add("MailCopy.IsRead = 0");
         if (options.ReadStatus == MailReadStatusFilter.Read) whereClauses.Add("MailCopy.IsRead = 1");
         if (options.RequireFlagged) whereClauses.Add("MailCopy.IsFlagged = 1");
@@ -787,6 +801,12 @@ public partial class MailService : BaseDatabaseService, IMailService
 
     private static string EscapeLike(string value)
         => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
+    private const string AttachmentFileNameClause =
+        "EXISTS (SELECT 1 FROM MailAttachment WHERE MailAttachment.FileId = MailCopy.FileId AND MailAttachment.IsInline = 0 AND MailAttachment.NormalizedFileName LIKE ? ESCAPE '\\')";
+
+    private static string ToAttachmentFileNamePattern(string fileName)
+        => $"%{EscapeLike(MailAttachment.NormalizeFileName(fileName))}%";
 
     private static List<MailCopy> ApplyOptionsToPreFetchedMails(MailListInitializationOptions options, bool pinnedOnly = false)
     {

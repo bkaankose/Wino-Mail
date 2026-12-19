@@ -1395,6 +1395,8 @@
   "SearchBar_From": "From",
   "SearchBar_Subject": "Subject",
   "SearchBar_SubjectPlaceholder": "Words in the subject",
+  "SearchBar_FileName": "File name",
+  "SearchBar_FileNamePlaceholder": "Part of an attachment's file name",
   "SearchBar_Keywords": "Keywords",
   "SearchBar_KeywordsPlaceholder": "Words anywhere in the message",
   "SearchBar_KeywordsLocalHint": "Local search matches the subject, sender and preview text.",

@@ -35,6 +35,9 @@ public static class MailSearchCriteriaFactory
             filters.ReadStatus,
             filters.IsFlagged,
             folderIds,
-            accountIds);
+            accountIds)
+        {
+            AttachmentFileName = (filters.FileName ?? string.Empty).Trim(),
+        };
     }
 }
