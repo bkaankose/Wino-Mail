@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AppKit;
 using CoreGraphics;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Editor;
 using Wino.Mail.ViewModels;
@@ -91,6 +92,8 @@ public sealed partial class MacEngineEditor
             menu.AddItem(NSMenuItem.SeparatorItem);
             if (Uri.TryCreate(linkUrl, UriKind.Absolute, out var uri))
                 menu.AddItem(MenuItem(Translator.Composer_OpenLink, () => _ = OpenLinkAsync(uri)));
+
+            menu.AddItem(MenuItem(LinkCopyText.IsMailAddress(linkUrl) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink, () => _ = Engine.CopyLinkAsync(linkUrl)));
 
             if (request.IsEditable && !string.IsNullOrWhiteSpace(_view.EditState?.LinkUrl))
                 menu.AddItem(MenuItem(Translator.Composer_RemoveLink, () => _ = RemoveLinkAsync()));

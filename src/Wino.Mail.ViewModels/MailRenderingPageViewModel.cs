@@ -18,6 +18,7 @@ using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Exceptions;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.AppLock;
 using Wino.Core.Domain.Models.Platform;
@@ -389,6 +390,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     [RelayCommand]
     private async Task CopyLink(string link)
     {
+        link = LinkCopyText.For(link);
         try
         {
             (await _clipboardService.CopyTextAsync(link)).ThrowIfNotSucceeded();

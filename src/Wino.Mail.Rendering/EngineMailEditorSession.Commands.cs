@@ -1,6 +1,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Wino.Core.Domain;
+using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Tuval.Editing;
@@ -12,6 +15,24 @@ public sealed partial class EngineMailEditorSession
     private const string DefaultEmoji = "😊";
 
     public Task ExecuteCommandAsync(EditorCommand command) => ExecuteCommandAsync(command, default);
+
+    /// <summary>Copies a link from the editor's menu: the bare address of a mailto: link, else the link itself.</summary>
+    public async Task CopyLinkAsync(string url)
+    {
+        var text = LinkCopyText.For(url);
+        try
+        {
+            if (_engineHost.Clipboard is not { } clipboard)
+                throw new PlatformNotSupportedException("This host has no clipboard.");
+
+            (await clipboard.CopyTextAsync(text)).ThrowIfNotSucceeded();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Copying a link from the composer failed.");
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, string.Format(Translator.ClipboardTextCopyFailed_Message, text), InfoBarMessageType.Error);
+        }
+    }
 
     public Task ExecuteCommandAsync(EditorCommand command, CancellationToken cancellationToken)
         => RunAsync(() => ExecuteCommandCoreAsync(command, cancellationToken));

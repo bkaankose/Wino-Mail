@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Serilog;
+using Wino.Core.Domain.Interfaces;
 using Wino.Services.Interfaces;
 using Wino.Tuval;
 using Wino.Tuval.Platform;
@@ -20,12 +21,17 @@ public sealed partial class MailEngineHost : IDisposable
     private MailEngine? _engine;
     private bool _disposed;
 
-    public MailEngineHost(IMailEngineBackendFactory backendFactory, ILocalAiService? localAi = null, ILocalMailAnalysisService? localMailAnalysis = null)
+    public MailEngineHost(IMailEngineBackendFactory backendFactory, ILocalAiService? localAi = null, ILocalMailAnalysisService? localMailAnalysis = null,
+        IClipboardService? clipboard = null)
     {
         _backendFactory = backendFactory;
         LocalAi = localAi;
         LocalMailAnalysis = localMailAnalysis;
+        Clipboard = clipboard;
     }
+
+    /// <summary>Where the composer's link commands copy to; null in a host without a clipboard.</summary>
+    public IClipboardService? Clipboard { get; }
 
     /// <summary>The local model the readers and the composer read dates with; null in a host without one.</summary>
     public ILocalAiService? LocalAi { get; }

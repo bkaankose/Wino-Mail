@@ -2,6 +2,7 @@ using Android.Content;
 using Android.Views;
 using AndroidX.Core.Content;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.Android.Rendering;
 using Wino.Mail.ViewModels;
@@ -36,7 +37,7 @@ public sealed partial class MailReaderFragment
         if (request.HasSelection)
             rows.Add(new EngineMenuEntry(Translator.Buttons_Copy, () => view.CopySelection(), AutomationId: "MailRenderingCopy"));
         if (request.LinkUrl is { Length: > 0 } url)
-            rows.Add(new EngineMenuEntry(Translator.Reader_ContextMenu_CopyLink, () => Observe(viewModel.CopyLinkCommand.ExecuteAsync(url)), AutomationId: "MailRenderingCopyLink"));
+            rows.Add(new EngineMenuEntry(LinkCopyText.IsMailAddress(url) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink, () => Observe(viewModel.CopyLinkCommand.ExecuteAsync(url)), AutomationId: "MailRenderingCopyLink"));
         if (request.OnImage && view.Reader is { } reader && reader.TryGetImageAt(request.ViewPoint, out var image) && !image.Bytes.IsEmpty)
             rows.Add(new EngineMenuEntry(Translator.Reader_ContextMenu_CopyImage, () => Observe(CopyImageAsync(context, image)), AutomationId: "MailRenderingCopyImage"));
         foreach (var target in targets)

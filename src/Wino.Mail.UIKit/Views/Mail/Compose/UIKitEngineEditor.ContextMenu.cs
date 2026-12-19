@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using CoreGraphics;
 using UIKit;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Helpers;
 using Wino.Editor;
 using Wino.Tuval;
 using Wino.Tuval.Editing;
@@ -63,6 +64,7 @@ internal sealed partial class UIKitEngineEditor
         if (request.LinkUrl is { Length: > 0 } linkUrl && Uri.TryCreate(linkUrl, UriKind.Absolute, out var uri))
         {
             AddItem(sheet, Translator.Composer_OpenLink, () => _ = OpenLinkAsync(uri));
+            AddItem(sheet, LinkCopyText.IsMailAddress(linkUrl) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink, () => _ = Engine.CopyLinkAsync(linkUrl));
             if (request.IsEditable && !string.IsNullOrWhiteSpace(_view.EditState?.LinkUrl))
                 AddItem(sheet, Translator.Composer_RemoveLink, () => _ = RemoveLinkAsync());
         }

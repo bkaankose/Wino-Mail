@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml;
 using Windows.Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Editor;
 using Wino.Mail.Controls.Core.ContextFlyout;
 using Wino.Mail.ViewModels;
@@ -93,6 +94,11 @@ public sealed partial class EngineMailEditorView
         {
             entries.Add(ContextFlyoutSeparatorEntry.Instance);
             entries.Add(CreateEntry(Translator.Composer_OpenLink, () => OpenLink(linkUrl), "EditorContextOpenLink"));
+            entries.Add(CreateEntry(
+                LinkCopyText.IsMailAddress(linkUrl) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink,
+                () => _ = Session.CopyLinkAsync(linkUrl),
+                "EditorContextCopyLink",
+                icon: WinoIconGlyph.Copy));
 
             // Removing a link acts on the caret, so it is offered only when the caret is in a link.
             if (request.IsEditable && !string.IsNullOrWhiteSpace(_view.EditState?.LinkUrl))
