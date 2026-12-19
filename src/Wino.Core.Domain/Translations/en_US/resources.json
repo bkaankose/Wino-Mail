@@ -1407,6 +1407,7 @@
   "SearchBar_HasAttachments": "Has attachments",
   "SearchBar_ClearAllFilters": "Clear all",
   "SearchBar_RemoveFilter": "Remove filter: {0}",
+  "MailList_ToRecipients": "To: {0}",
   "SearchingIn": "Searching in",
   "SearchPivotName": "Results",
   "MailSearch_ResultCountNone": "No results",

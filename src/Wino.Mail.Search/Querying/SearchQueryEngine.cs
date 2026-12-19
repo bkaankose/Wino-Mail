@@ -176,6 +176,32 @@ internal sealed class SearchQueryEngine : IDisposable
         }, cancellationToken);
     }
 
+    public Task<IReadOnlyDictionary<Guid, string>> ReadToDisplayAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken)
+    {
+        if (fileIds.Count == 0)
+        {
+            return Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+        }
+
+        return Task.Run<IReadOnlyDictionary<Guid, string>>(() =>
+        {
+            try
+            {
+                lock (_readLock)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var db = ReadConnection();
+                    return db is null ? new Dictionary<Guid, string>() : SearchIndexStore.ReadToDisplay(db, accountId, fileIds);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.Warning(ex, "Advanced Search could not read the recipients of stored messages.");
+                return new Dictionary<Guid, string>();
+            }
+        }, cancellationToken);
+    }
+
     public Task<IReadOnlyCollection<Guid>> ReadIndexedAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken)
     {
         if (fileIds.Count == 0)

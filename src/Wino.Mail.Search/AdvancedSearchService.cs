@@ -20,7 +20,7 @@ namespace Wino.Mail.Search;
 /// (<see cref="SearchIndexWorker"/>) and the query side (<see cref="SearchQueryEngine"/>), which share the index file.
 /// It always runs on the heads that register it; there is no switch. Every failure is caught below: indexing logs and moves on, search returns a status and the caller keeps today's search.
 /// </summary>
-public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSearchIndexNotifier, IMailFactsReader, IStartupInitializer, IDisposable
+public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSearchIndexNotifier, IMailFactsReader, IMailRecipientReader, IStartupInitializer, IDisposable
 {
     private static readonly ILogger Logger = Log.ForContext<AdvancedSearchService>();
 
@@ -142,6 +142,9 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
     public Task<IReadOnlyList<MailFacts>> GetAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
         => _query.ReadFactsAsync(accountId, fileIds, cancellationToken);
+
+    public Task<IReadOnlyDictionary<Guid, string>> GetToDisplayAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
+        => _query.ReadToDisplayAsync(accountId, fileIds, cancellationToken);
 
     public Task<IReadOnlyCollection<Guid>> GetIndexedFileIdsAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
         => _query.ReadIndexedAsync(accountId, fileIds, cancellationToken);

@@ -184,18 +184,18 @@
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
-                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}">
-                            <Run Text="{x:Bind FromName, Mode=OneWay}" />
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ListPartyName), Mode=OneWay}">
+                            <Run Text="{x:Bind ListPartyName, Mode=OneWay}" />
                             <Run
                                 FontWeight="Normal"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(FromName, FromAddress), Mode=OneWay}" />
+                                Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(ListPartyName, ListPartyAddress), Mode=OneWay}" />
                         </TextBlock>
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
-                            Text="{x:Bind FromAddress, Mode=OneWay}"
+                            Text="{x:Bind ListPartyAddress, Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
-                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(FromName), Mode=OneWay}" />
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(ListPartyName), Mode=OneWay}" />
                     </Grid>
                     <TextBlock
                         x:Name="ThreadSenderText"
@@ -419,16 +419,16 @@
                 <TextBlock
                     FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
                     MaxLines="1"
-                    Text="{x:Bind FromName, Mode=OneWay}"
+                    Text="{x:Bind ListPartyName, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis"
-                    ToolTipService.ToolTip="{x:Bind FromAddress, Mode=OneWay}"
-                    Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}" />
+                    ToolTipService.ToolTip="{x:Bind ListPartyAddress, Mode=OneWay}"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ListPartyName), Mode=OneWay}" />
                 <TextBlock
                     FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
                     MaxLines="1"
-                    Text="{x:Bind FromAddress, Mode=OneWay}"
+                    Text="{x:Bind ListPartyAddress, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis"
-                    Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(FromName), Mode=OneWay}" />
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(ListPartyName), Mode=OneWay}" />
             </Grid>
             <TextBlock
                 x:Name="ThreadSenderText"
@@ -631,18 +631,18 @@
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
-                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}">
-                            <Run Text="{x:Bind FromName, Mode=OneWay}" />
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ListPartyName), Mode=OneWay}">
+                            <Run Text="{x:Bind ListPartyName, Mode=OneWay}" />
                             <Run
                                 FontWeight="Normal"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(FromName, FromAddress), Mode=OneWay}" />
+                                Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(ListPartyName, ListPartyAddress), Mode=OneWay}" />
                         </TextBlock>
                         <TextBlock
                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
-                            Text="{x:Bind FromAddress, Mode=OneWay}"
+                            Text="{x:Bind ListPartyAddress, Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
-                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(FromName), Mode=OneWay}" />
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(ListPartyName), Mode=OneWay}" />
                     </Grid>
                     <TextBlock
                         x:Name="ThreadSenderText"
@@ -873,18 +873,18 @@
                             <TextBlock
                                 FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(FromName), Mode=OneWay}">
-                                <Run Text="{x:Bind FromName, Mode=OneWay}" />
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ListPartyName), Mode=OneWay}">
+                                <Run Text="{x:Bind ListPartyName, Mode=OneWay}" />
                                 <Run
                                     FontWeight="Normal"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(FromName, FromAddress), Mode=OneWay}" />
+                                    Text="{x:Bind winuiHelpers:XamlHelpers.GetSenderAddressSuffix(ListPartyName, ListPartyAddress), Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock
                                 FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSenderFontWeightByReadState(IsRead), Mode=OneWay}"
-                                Text="{x:Bind FromAddress, Mode=OneWay}"
+                                Text="{x:Bind ListPartyAddress, Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(FromName), Mode=OneWay}" />
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(ListPartyName), Mode=OneWay}" />
                         </Grid>
                         <TextBlock
                             x:Name="ThreadSenderText"

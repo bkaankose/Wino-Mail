@@ -35,6 +35,7 @@ public enum MailCopyChangeFlags
     Categories = 1 << 26,
     DraftSyncState = 1 << 27,
     IntelligenceMetadata = 1 << 28,
+    ToDisplay = 1 << 29,
     All = Id |
           FolderId |
           ThreadId |
@@ -63,5 +64,6 @@ public enum MailCopyChangeFlags
           ReadReceiptState |
           Categories |
           DraftSyncState |
-          IntelligenceMetadata
+          IntelligenceMetadata |
+          ToDisplay
 }

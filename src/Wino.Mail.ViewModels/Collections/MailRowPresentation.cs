@@ -133,7 +133,9 @@ public static class MailRowPresentation
         int threadCount = row.IsThreadHead ? row.LeafItems.Count : 0;
 
         var party = row.IsThreadHead ? DisplayParty(leaves) ?? item : item;
-        var sender = string.IsNullOrWhiteSpace(party.FromName) ? party.FromAddress ?? string.Empty : party.FromName;
+        var sender = party.ShowsRecipients
+            ? party.ListPartyName
+            : string.IsNullOrWhiteSpace(party.FromName) ? party.FromAddress ?? string.Empty : party.FromName;
         var accessibleSubject = string.IsNullOrWhiteSpace(item.Subject) ? Translator.MailItemNoSubject : item.Subject;
         var accessibleDate = FormatAccessibleDate(item.CreationDate);
 
@@ -155,9 +157,9 @@ public static class MailRowPresentation
 
         return new MailRowContent(
             Kind(row.Kind),
-            party.IsDraft && string.IsNullOrWhiteSpace(party.FromName) ? Translator.Draft : sender,
+            party.IsDraft && !party.ShowsRecipients && string.IsNullOrWhiteSpace(party.FromName) ? Translator.Draft : sender,
             party.FromAddress ?? string.Empty,
-            SenderAddressSuffix(party.FromName, party.FromAddress, alwaysShowSenderAddress),
+            party.ShowsRecipients ? string.Empty : SenderAddressSuffix(party.FromName, party.FromAddress, alwaysShowSenderAddress),
             SubjectForListing(item.Subject),
             item.PreviewText ?? string.Empty,
             FormatListDate(item.CreationDate, timeFormat),

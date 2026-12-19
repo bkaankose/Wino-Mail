@@ -79,6 +79,12 @@ public class MailCopy
     public string FromAddress { get; set; }
 
     /// <summary>
+    /// The To recipients as the list shows them for mail the user wrote ("Anna, ben@example.com").
+    /// Null when it is not known yet; older rows are filled when they are listed.
+    /// </summary>
+    public string ToDisplay { get; set; }
+
+    /// <summary>
     /// Subject of the mail.
     /// </summary>
     public string Subject { get; set; }
