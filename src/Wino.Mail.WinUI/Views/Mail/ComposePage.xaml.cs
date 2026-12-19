@@ -122,6 +122,15 @@ public sealed partial class ComposePage : ComposePageAbstract,
             Announce(Translator.Composer_DraftSavedAnnouncement);
     }
 
+    // Handled always: otherwise the ComboBox would push the raw text into SelectedItem, which holds an alias.
+    private void FromAddressSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args)
+    {
+        args.Handled = true;
+
+        if (!ViewModel.TrySelectFromAddress(args.Text))
+            sender.Text = ViewModel.SelectedAlias?.AliasAddress ?? string.Empty;
+    }
+
     private void Announce(string text)
     {
         ComposeAnnouncementText.Text = text;
