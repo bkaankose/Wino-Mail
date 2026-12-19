@@ -854,6 +854,7 @@
   "KeyboardShortcuts_FailedToUpdate": "Failed to update keyboard shortcuts",
   "KeyboardShortcuts_MailoperationAction": "Action",
   "KeyboardShortcuts_Action": "Action",
+  "KeyboardShortcuts_ToolTipFormat": "{0} ({1})",
   "KeyboardShortcuts_FailedToLoad": "Failed to load keyboard shortcuts.",
   "KeyboardShortcuts_EnterKeyForShortcut": "Please enter a key for the shortcut.",
   "KeyboardShortcuts_SelectOperationForShortcut": "Please an action to perform for the shortcut.",

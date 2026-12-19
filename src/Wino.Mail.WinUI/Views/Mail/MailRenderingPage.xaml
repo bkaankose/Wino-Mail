@@ -1338,7 +1338,7 @@
                             AutomationProperties.Name="{x:Bind domain:Translator.Composer_FindPrevious, Mode=OneTime}"
                             Command="{x:Bind ViewModel.FindPreviousCommand}"
                             Style="{StaticResource TransparentActionButtonStyle}"
-                            ToolTipService.ToolTip="{x:Bind domain:Translator.Composer_FindPrevious, Mode=OneTime}">
+                            ToolTipService.ToolTip="{x:Bind winuiHelpers:ShortcutToolTip.Format(domain:Translator.Composer_FindPrevious, 'Shift+F3'), Mode=OneTime}">
                             <coreControls:WinoFontIcon FontSize="14" Icon="ChevronUp" />
                         </Button>
                         <Button
@@ -1349,7 +1349,7 @@
                             AutomationProperties.Name="{x:Bind domain:Translator.Composer_FindNext, Mode=OneTime}"
                             Command="{x:Bind ViewModel.FindNextCommand}"
                             Style="{StaticResource TransparentActionButtonStyle}"
-                            ToolTipService.ToolTip="{x:Bind domain:Translator.Composer_FindNext, Mode=OneTime}">
+                            ToolTipService.ToolTip="{x:Bind winuiHelpers:ShortcutToolTip.Format(domain:Translator.Composer_FindNext, 'F3'), Mode=OneTime}">
                             <coreControls:WinoFontIcon FontSize="14" Icon="ChevronDown" />
                         </Button>
                         <Button
@@ -1360,7 +1360,7 @@
                             AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Close, Mode=OneTime}"
                             Click="ReaderFindClose_Click"
                             Style="{StaticResource TransparentActionButtonStyle}"
-                            ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Close, Mode=OneTime}">
+                            ToolTipService.ToolTip="{x:Bind winuiHelpers:ShortcutToolTip.Format(domain:Translator.Buttons_Close, 'Esc'), Mode=OneTime}">
                             <coreControls:WinoFontIcon FontSize="14" Icon="Dismiss" />
                         </Button>
                     </StackPanel>

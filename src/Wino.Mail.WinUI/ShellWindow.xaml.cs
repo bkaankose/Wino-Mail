@@ -22,6 +22,7 @@ using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Launch;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Core.SearchBar;
+using Wino.Mail.Controls.HotKeyInput;
 using Wino.Mail.Controls.ModeSwitcher;
 using Wino.Mail.WinUI.Activation;
 using Wino.Mail.WinUI.Extensions;
@@ -1177,7 +1178,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         ShellSynchronizationButton.IsIndeterminate = state.IsIndeterminate;
         ShellSynchronizationButton.Progress = state.ProgressPercentage;
         ShellSynchronizationButton.Description = provider.SynchronizationDescription ?? string.Empty;
-        ShellSynchronizationButton.IdleToolTip = provider.SynchronizationToolTip ?? string.Empty;
+        ShellSynchronizationButton.IdleToolTip = ShortcutToolTip.Format(provider.SynchronizationToolTip ?? string.Empty, SynchronizeShortcutText);
 
         // A running synchronization leaves the button looking enabled - the click handler
         // is what refuses to restart it - because the disabled visual state dims the glyph,
@@ -1196,6 +1197,25 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             state.IsSynchronizing
                 ? provider.SynchronizationDescription ?? string.Empty
                 : provider.SynchronizationToolTip ?? string.Empty);
+    }
+
+    private const string SynchronizeShortcutText = "F5";
+
+    [DynamicWindowsRuntimeCast(typeof(WinoHotKeyInput))]
+    private void SynchronizeAcceleratorInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        // A shortcut recorder that is listening takes the key itself.
+        if (Content?.XamlRoot is { } xamlRoot && FocusManager.GetFocusedElement(xamlRoot) is WinoHotKeyInput { IsCapturing: true })
+            return;
+
+        var provider = _activeSynchronizationProvider;
+        if (provider?.IsSynchronizationSupported != true)
+            return;
+
+        args.Handled = true;
+
+        if (provider.CanSynchronize && !provider.SynchronizationState.IsSynchronizing)
+            ShellSynchronizationButtonClicked(ShellSynchronizationButton, new RoutedEventArgs());
     }
 
     private async void ShellSynchronizationButtonClicked(object sender, RoutedEventArgs e)

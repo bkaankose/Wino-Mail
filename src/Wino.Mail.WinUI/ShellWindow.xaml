@@ -24,7 +24,10 @@
 
     <!--  SystemBackdrop will be set by NewThemeService  -->
 
-    <Grid x:Name="ShellRoot">
+    <Grid x:Name="ShellRoot" KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="F5" Invoked="SynchronizeAcceleratorInvoked" />
+        </Grid.KeyboardAccelerators>
         <Grid.Resources>
             <DataTemplate x:Key="TitleBarSenderSuggestionTemplate" x:DataType="searchCore:SearchBarContactSuggestion">
                 <Grid
@@ -118,6 +121,7 @@
                                 HorizontalAlignment="Left"
                                 AutomationProperties.AutomationId="ShellSynchronizationButton"
                                 Canvas.ZIndex="1"
+                                AutomationProperties.AcceleratorKey="F5"
                                 Click="ShellSynchronizationButtonClicked"
                                 Visibility="Collapsed" />
                         </Grid>
