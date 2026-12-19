@@ -373,8 +373,7 @@
             MinHeight="44"
             Padding="0,0,12,0"
             x:DefaultBindMode="OneWay"
-            Background="Transparent"
-            ColumnSpacing="8">
+            Background="Transparent">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" MaxWidth="220" />
@@ -382,18 +381,18 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel
-                VerticalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="4">
+            <!--  No column spacing: an empty leading column must not indent the sender. Each element carries its own gap.  -->
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                 <coreControls:AccountNicknameIndicatorControl
                     x:Name="LeftAccountNicknameIndicator"
+                    Margin="0,0,8,0"
                     x:Load="{x:Bind winuiHelpers:XamlHelpers.IsAccountNicknameVisible(AccountNickname, AccountNicknamePosition, enums:AccountNicknamePosition.Left), Mode=OneWay}"
                     AccountColorHex="{x:Bind AccountColorHex, Mode=OneWay}"
                     AccountNickname="{x:Bind AccountNickname, Mode=OneWay}" />
                 <ContentPresenter
                     x:Name="SubjectThreadChevron"
                     Width="12"
+                    Margin="0,0,8,0"
                     VerticalAlignment="Stretch"
                     ContentTemplate="{StaticResource SubjectThreadChevronTemplate}"
                     Loaded="ThreadChevronLoaded"
@@ -401,11 +400,13 @@
                     Visibility="Collapsed" />
                 <TextBlock
                     x:Name="DraftTagTextBlock"
+                    Margin="0,0,8,0"
                     x:Load="{x:Bind IsDraft, Mode=OneWay}"
                     Foreground="{ThemeResource DeleteBrush}"
                     Text="{x:Bind winuiHelpers:XamlHelpers.GetDraftTagText(), Mode=OneTime}" />
                 <TextBlock
                     x:Name="ScheduledTagTextBlock"
+                    Margin="0,0,8,0"
                     x:Load="{x:Bind IsServerScheduledSend, Mode=OneWay}"
                     Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                     Text="{x:Bind winuiHelpers:XamlHelpers.GetScheduledTagText(), Mode=OneTime}"
@@ -438,7 +439,10 @@
                 MaxLines="1"
                 TextTrimming="CharacterEllipsis"
                 Visibility="Collapsed" />
-            <Grid Grid.Column="2" VerticalAlignment="Center">
+            <Grid
+                Grid.Column="2"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center">
                 <TextBlock
                     x:Name="ReadSubjectTextBlock"
                     x:Load="{x:Bind IsRead, Mode=OneWay}"
@@ -462,6 +466,7 @@
             <StackPanel
                 x:Name="MailIndicatorsPanel"
                 Grid.Column="3"
+                Margin="8,0,0,0"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="4">
@@ -541,6 +546,7 @@
             <StackPanel
                 x:Name="HoverMetadataPrimary"
                 Grid.Column="4"
+                Margin="8,0,0,0"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="8">
