@@ -253,17 +253,25 @@ public class ThumbnailService(
             if (_excludedFaviconDomains.Contains(host, StringComparer.OrdinalIgnoreCase))
                 return null;
 
+            // The sender's own host wins; parent domains are only a fallback for mail-only subdomains
+            // (email.github.com), for which Google answers 404.
             var hostParts = host.Split('.', StringSplitOptions.RemoveEmptyEntries);
-            var primaryDomain = hostParts.Length > 1
-                ? string.Join('.', hostParts[^2..])
-                : host;
+            var lastCandidateIndex = Math.Max(0, hostParts.Length - 2);
 
-            var googleFaviconUrl = $"https://www.google.com/s2/favicons?sz={ThumbnailImageProcessor.AvatarCachePixelSize}&domain_url={primaryDomain}";
-            using var response = await _httpClient.GetAsync(googleFaviconUrl).ConfigureAwait(false);
-            if (response.IsSuccessStatusCode)
+            for (var i = 0; i <= lastCandidateIndex; i++)
             {
-                var bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
-                return await SaveThumbnailFileAsync(email, ThumbnailKind.Favicon, bytes).ConfigureAwait(false);
+                var candidateDomain = string.Join('.', hostParts[i..]);
+
+                if (i > 0 && _excludedFaviconDomains.Contains(candidateDomain, StringComparer.OrdinalIgnoreCase))
+                    return null;
+
+                var googleFaviconUrl = $"https://www.google.com/s2/favicons?sz={ThumbnailImageProcessor.AvatarCachePixelSize}&domain_url={candidateDomain}";
+                using var response = await _httpClient.GetAsync(googleFaviconUrl).ConfigureAwait(false);
+                if (response.IsSuccessStatusCode)
+                {
+                    var bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                    return await SaveThumbnailFileAsync(email, ThumbnailKind.Favicon, bytes).ConfigureAwait(false);
+                }
             }
         }
         catch { }
