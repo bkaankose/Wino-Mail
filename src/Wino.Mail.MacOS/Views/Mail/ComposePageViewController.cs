@@ -157,7 +157,15 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         _fromPopup.Activated += (_, _) =>
         {
             int index = (int)_fromPopup.IndexOfSelectedItem;
-            if (ViewModel.AvailableAliases is { } aliases && index >= 0 && index < aliases.Count) ViewModel.SelectedAlias = aliases[index];
+            if (ViewModel.AvailableAliases is not { } aliases || index < 0) return;
+            if (index < aliases.Count)
+            {
+                ViewModel.SelectedAlias = aliases[index];
+                return;
+            }
+
+            UpdateFrom();
+            Observe(ViewModel.PromptFromAddressAsync());
         };
         _recipientDelegate = new RecipientDelegate(this);
         WinoAccessibility.Label(_fromPopup, Translator.ComposerFrom.Trim().TrimEnd(':'));
@@ -491,12 +499,14 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
             }
             int selected = ViewModel.SelectedAlias is null ? 0 : aliases.IndexOf(ViewModel.SelectedAlias);
             if (selected >= 0) _fromPopup.SelectItem(selected);
+            _fromPopup.Menu.AddItem(NSMenuItem.SeparatorItem);
+            _fromPopup.AddItem(Translator.Composer_FromOtherAddress);
         }
         else if (account is not null)
         {
             _fromPopup.AddItem(string.IsNullOrWhiteSpace(account.SenderName) ? account.Address : $"{account.SenderName} <{account.Address}>");
         }
-        bool choice = aliases is { Count: > 1 };
+        bool choice = aliases is { Count: > 0 };
         _fromPopup.Enabled = choice;
         _fromPopup.Hidden = !choice;
         _fromLabel.StringValue = _fromPopup.TitleOfSelectedItem ?? string.Empty;

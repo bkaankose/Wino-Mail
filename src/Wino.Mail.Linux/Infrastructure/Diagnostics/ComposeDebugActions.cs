@@ -9,7 +9,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <summary>
 /// <c>debug-compose</c> <c>as</c> on the active composer: <c>['new']</c> (the NewMail shortcut action), <c>['to'|'cc'|'bcc', addresses]</c>,
 /// <c>['subject', text]</c>, <c>['body', html]</c>, <c>['get-body']</c>, <c>['send']</c>, <c>['discard']</c>, <c>['state', path]</c>,
-/// <c>['shot', path]</c>. Later packages add verbs in their own files and reach the view through <see cref="Current"/>.
+/// <c>['shot', path]</c>, <c>['from', address]</c> (a typed From address), <c>['from-pick', index]</c> (selects a From picker row). Later packages add verbs in their own files and reach the view through <see cref="Current"/>.
 /// </summary>
 internal static class ComposeDebugActions
 {
@@ -48,6 +48,8 @@ internal static class ComposeDebugActions
                     await (view.Editor ?? throw new InvalidOperationException("No editor.")).RenderHtmlAsync(Argument(arguments, 1));
                     break;
                 case "get-body": Log("body " + await (view.Editor ?? throw new InvalidOperationException("No editor.")).GetHtmlBodyAsync()); break;
+                case "from": Log($"from accepted={vm.TrySelectFromAddress(Argument(arguments, 1))}"); break;
+                case "from-pick": view.DebugSelectFrom(uint.Parse(Argument(arguments, 1))); break;
                 case "send": await view.SendAsync(); break;
                 case "discard": await vm.DiscardCommand.ExecuteAsync(null); break;
                 case "state":
@@ -69,7 +71,7 @@ internal static class ComposeDebugActions
         return $"to={Join(vm.ToItems)} cc={Join(vm.CCItems)} bcc={Join(vm.BCCItems)} subject={vm.Subject} canSend={vm.SendCommand.CanExecute(null)} " +
             $"isLocalDraft={vm.IsLocalDraft} busy={vm.IsDraftBusy} lastSaved={vm.LastSavedText} syncFailed={vm.IsDraftSyncFailed} " +
             $"importance={vm.SelectedMessageImportance} receipt={vm.IsReadReceiptRequested} ccbcc={vm.IsCCBCCVisible} focus={focus} editorDark={view.Editor?.CurrentState.IsDarkMode} viewDark={view.IsEditorDark} " +
-            $"live={WinoLiveObjects.Instances(nameof(ComposeView)).Length}";
+            $"live={WinoLiveObjects.Instances(nameof(ComposeView)).Length} {view.DebugDescribeFrom()}";
     }
 
     private static void Log(string line) => Serilog.Log.Information("compose-debug: {Line}", line);

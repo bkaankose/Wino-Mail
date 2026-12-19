@@ -140,7 +140,17 @@ internal sealed partial class ComposeView
         {
             if (_updatingFrom) return;
             var index = (int)_fromPicker.GetSelected();
-            if (ViewModel.AvailableAliases is { } aliases && index >= 0 && index < aliases.Count) ViewModel.SelectedAlias = aliases[index];
+            if (ViewModel.AvailableAliases is not { } aliases || index < 0) return;
+            if (index < aliases.Count)
+            {
+                ViewModel.SelectedAlias = aliases[index];
+                return;
+            }
+
+            _updatingFrom = true;
+            try { _fromPicker.SetSelected((uint)Math.Max(0, ViewModel.SelectedAlias is { } current ? aliases.IndexOf(current) : 0)); }
+            finally { _updatingFrom = false; }
+            Observe(ViewModel.PromptFromAddressAsync());
         }));
     }
 
@@ -180,7 +190,9 @@ internal sealed partial class ComposeView
         {
             items.Add(string.IsNullOrWhiteSpace(account.SenderName) ? account.Address : $"{account.SenderName} <{account.Address}>");
         }
-        var choice = items.Count > 1;
+        var choice = aliases is { Count: > 0 };
+        var labelText = items.Count > 0 ? items[selected] : string.Empty;
+        if (choice) items.Add(Translator.Composer_FromOtherAddress);
         _updatingFrom = true;
         try
         {
@@ -189,7 +201,20 @@ internal sealed partial class ComposeView
         }
         finally { _updatingFrom = false; }
         _fromPicker.SetVisible(choice);
-        _fromLabel.SetText(items.Count > 0 ? items[selected] : string.Empty);
+        _fromLabel.SetText(labelText);
         _fromLabel.SetVisible(!choice);
     }
+
+#if DEBUG
+    internal void DebugSelectFrom(uint index) => _fromPicker.SetSelected(index);
+
+    internal string DebugDescribeFrom()
+    {
+        var model = _fromPicker.GetModel();
+        var count = model?.GetNItems() ?? 0;
+        var items = new List<string>();
+        for (uint i = 0; i < count; i++) items.Add(((Gtk.StringList)model!).GetString(i) ?? string.Empty);
+        return $"from={ViewModel.SelectedAlias?.AliasAddress} pickerVisible={_fromPicker.GetVisible()} selected={_fromPicker.GetSelected()} items=[{string.Join("|", items)}]";
+    }
+#endif
 }

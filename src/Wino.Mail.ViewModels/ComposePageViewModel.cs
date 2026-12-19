@@ -1506,6 +1506,19 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         return true;
     }
 
+    public async Task PromptFromAddressAsync()
+    {
+        if (ComposingAccount == null) return;
+
+        var text = await _dialogService.ShowTextInputDialogAsync(
+            string.Empty,
+            Translator.Composer_FromOtherAddressTitle,
+            Translator.Composer_FromOtherAddressDescription,
+            Translator.Buttons_OK);
+
+        TrySelectFromAddress(text);
+    }
+
     private static bool IsValidFromAddress(string address)
         => !string.IsNullOrWhiteSpace(address)
            && MailboxAddress.TryParse(address.Trim(), out var mailbox)
