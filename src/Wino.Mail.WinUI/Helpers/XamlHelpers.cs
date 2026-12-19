@@ -714,8 +714,14 @@ public static class XamlHelpers
         => PreferencesService?.IsShowSenderPicturesEnabled ?? true;
 
     // A fixed width keeps the row text in place while the phased sender picture is still being created.
+    /// <summary>
+    /// The sender picture column of a mail row. Without pictures it keeps a small inset, so the text does not sit
+    /// against the selection indicator.
+    /// </summary>
     public static GridLength GetSenderPictureColumnWidth(double width)
-        => GetMailItemSenderPictureVisibility() ? new GridLength(width) : new GridLength(0);
+        => GetMailItemSenderPictureVisibility() ? new GridLength(width) : new GridLength(MailRowTextInsetWithoutPicture);
+
+    private const double MailRowTextInsetWithoutPicture = 10;
 
     public static string GetCreationDateString(DateTime date, TimeFormatPreference timeFormatPreference)
     {

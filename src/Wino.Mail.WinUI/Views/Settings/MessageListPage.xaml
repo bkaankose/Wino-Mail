@@ -24,7 +24,7 @@
         <DataTemplate x:Key="PreviewSingleLineSingleMailRowTemplate" x:DataType="mailListCore:MailListRow">
             <Grid Background="Transparent">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(36), Mode=OneTime}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <mailControls:WinoContactPicture
@@ -49,7 +49,7 @@
         <DataTemplate x:Key="PreviewCompactSingleMailRowTemplate" x:DataType="mailListCore:MailListRow">
             <Grid Background="Transparent">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(44), Mode=OneTime}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <mailControls:WinoContactPicture
@@ -74,7 +74,7 @@
         <DataTemplate x:Key="PreviewMediumSingleMailRowTemplate" x:DataType="mailListCore:MailListRow">
             <Grid Background="Transparent">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(52), Mode=OneTime}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <mailControls:WinoContactPicture
@@ -99,7 +99,7 @@
         <DataTemplate x:Key="PreviewSpaciousSingleMailRowTemplate" x:DataType="mailListCore:MailListRow">
             <Grid Background="Transparent">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetSenderPictureColumnWidth(60), Mode=OneTime}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <mailControls:WinoContactPicture
