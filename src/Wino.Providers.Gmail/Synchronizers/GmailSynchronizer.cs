@@ -3325,6 +3325,7 @@ IGmailChangeProcessor gmailChangeProcessor,
         if (criteria.ReceivedAfterUtc is { } after) terms.Add($"after:{after.ToUnixTimeSeconds()}");
         if (criteria.ReceivedBeforeUtc is { } before) terms.Add($"before:{before.ToUnixTimeSeconds()}");
         if (criteria.HasAttachments) terms.Add("has:attachment");
+        if (!string.IsNullOrWhiteSpace(criteria.AttachmentFileName)) terms.Add($"filename:({criteria.AttachmentFileName.Trim()})");
         if (criteria.ReadStatus == MailReadStatusFilter.Unread) terms.Add("is:unread");
         if (criteria.ReadStatus == MailReadStatusFilter.Read) terms.Add("is:read");
         if (criteria.IsFlagged) terms.Add("is:starred");

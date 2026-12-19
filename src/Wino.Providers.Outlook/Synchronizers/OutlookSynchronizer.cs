@@ -4777,7 +4777,8 @@ IAuthenticator authenticator,
     internal static bool HasOnlineSearchText(RemoteMailSearchCriteria criteria)
         => !string.IsNullOrWhiteSpace(criteria.Query) ||
            !string.IsNullOrWhiteSpace(criteria.Sender) ||
-           !string.IsNullOrWhiteSpace(criteria.Subject);
+           !string.IsNullOrWhiteSpace(criteria.Subject) ||
+           !string.IsNullOrWhiteSpace(criteria.AttachmentFileName);
 
     /// <summary>
     /// Builds the KQL for $search. Read state and flags are not searchable $search properties, so
@@ -4793,6 +4794,7 @@ IAuthenticator authenticator,
         if (criteria.ReceivedAfterUtc is { } after) terms.Add($"received>={after.UtcDateTime.Date.AddDays(-1):yyyy-MM-dd}");
         if (criteria.ReceivedBeforeUtc is { } before) terms.Add($"received<{before.UtcDateTime.Date.AddDays(2):yyyy-MM-dd}");
         if (criteria.HasAttachments) terms.Add("hasAttachments:true");
+        if (!string.IsNullOrWhiteSpace(criteria.AttachmentFileName)) terms.Add($"attachment:{ToKqlValue(criteria.AttachmentFileName)}");
         return string.Join(' ', terms);
     }
 

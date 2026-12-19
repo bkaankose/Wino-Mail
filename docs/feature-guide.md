@@ -428,7 +428,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Search
 - **What:** Search mail. Options:
   - Scope: "Current folder", "Subfolders", "All folders".
-  - "Filters": "From", "Subject", "Keywords", "Date", "Read status", "Has attachments", "Flagged".
+  - "Filters": "From", "Subject", "File name" (Windows only), "Keywords", "Date", "Read status", "Has attachments", "Flagged".
+  - "File name" matches part of an attachment's name in mail whose content is on the device (`MailAttachment`). Online search sends it to Gmail (`filename:`) and Outlook (`attachment:`); other servers return mail with any attachment.
   - Local search first, then online search on the server on request ("Try online search.").
 - **Where:**
   - Windows: the search box above the message list.

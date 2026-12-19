@@ -26,6 +26,9 @@ public record MailListInitializationOptions(IReadOnlyList<IMailItemFolder> Folde
     public DateTimeOffset? ReceivedAfterUtc { get; init; }
     public DateTimeOffset? ReceivedBeforeUtc { get; init; }
     public bool RequireAttachments { get; init; }
+
+    /// <summary>Part of the file name of one of the mail's indexed attachments.</summary>
+    public string AttachmentFileName { get; init; } = string.Empty;
     public MailReadStatusFilter ReadStatus { get; init; }
     public bool RequireFlagged { get; init; }
 
@@ -46,5 +49,6 @@ public record MailListInitializationOptions(IReadOnlyList<IMailItemFolder> Folde
     /// <summary>The conditions of the virtual folder whose folders are <see cref="Folders"/>.</summary>
     public VirtualFolderQuery VirtualFolder { get; init; }
 
-    public bool IsSearch => !string.IsNullOrWhiteSpace(SearchQuery) || !string.IsNullOrWhiteSpace(Sender) || !string.IsNullOrWhiteSpace(Subject);
+    public bool IsSearch => !string.IsNullOrWhiteSpace(SearchQuery) || !string.IsNullOrWhiteSpace(Sender) || !string.IsNullOrWhiteSpace(Subject)
+        || !string.IsNullOrWhiteSpace(AttachmentFileName);
 }

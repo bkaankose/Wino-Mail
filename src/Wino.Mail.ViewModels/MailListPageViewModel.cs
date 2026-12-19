@@ -2067,7 +2067,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 criteria.ReceivedBeforeUtc,
                 criteria.ReadStatus,
                 criteria.HasAttachments,
-                criteria.IsFlagged))
+                criteria.IsFlagged,
+                !string.IsNullOrWhiteSpace(criteria.AttachmentFileName)))
             return false;
 
         if (string.IsNullOrWhiteSpace(SearchQuery)) return true;
@@ -3357,6 +3358,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             ReceivedAfterUtc = context.SearchCriteria.ReceivedAfterUtc,
             ReceivedBeforeUtc = context.SearchCriteria.ReceivedBeforeUtc,
             RequireAttachments = context.SearchCriteria.HasAttachments,
+            AttachmentFileName = context.SearchCriteria.AttachmentFileName,
             ReadStatus = context.SearchCriteria.ReadStatus,
             RequireFlagged = context.SearchCriteria.IsFlagged,
             SenderKind = context.SearchCriteria.SenderKind,
@@ -3446,7 +3448,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                     criteria.ReceivedBeforeUtc,
                     criteria.HasAttachments,
                     criteria.ReadStatus,
-                    criteria.IsFlagged);
+                    criteria.IsFlagged)
+                {
+                    AttachmentFileName = criteria.AttachmentFileName,
+                };
                 var accountResults = await synchronizer.OnlineSearchAsync(remoteCriteria, groupedFolders.ToList(), cancellationToken).ConfigureAwait(false);
                 return (Results: accountResults ?? new List<MailCopy>(), FailedAccount: string.Empty);
             }
