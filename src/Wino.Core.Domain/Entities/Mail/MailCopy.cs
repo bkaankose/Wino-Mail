@@ -238,13 +238,6 @@ public class MailCopy
     public int? IndexedAttachmentCount { get; set; }
 
     /// <summary>
-    /// Whether the message has attachments as the mail list shows it: the attachment index once the message was parsed,
-    /// else the server's flag. Filters use the same rule (MailService.ShowsAttachmentsClause in SQL).
-    /// </summary>
-    [Ignore]
-    public bool ShowsAttachments => IndexedAttachmentCount is int count ? count > 0 : HasAttachments;
-
-    /// <summary>
     /// Passive intelligence artifacts loaded from the separate local intelligence store.
     /// </summary>
     [Ignore]

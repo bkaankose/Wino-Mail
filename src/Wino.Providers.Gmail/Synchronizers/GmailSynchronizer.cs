@@ -58,6 +58,7 @@ using Wino.Providers.Gmail.Interfaces;
 using Wino.Providers.Gmail.Synchronizers.Errors.Gmail;
 using Wino.Services.Extensions;
 using Wino.Services.Models.MailItem;
+using Wino.Tuval.Mime.Structure;
 using DriveFile = global::Wino.Providers.Gmail.Google.Apis.Drive.v3.Data.File;
 using GmailFilter = global::Wino.Providers.Gmail.Google.Apis.Gmail.v1.Data.Filter;
 using GmailMessagePart = global::Wino.Providers.Gmail.Google.Apis.Gmail.v1.Data.MessagePart;
@@ -2391,16 +2392,10 @@ IGmailChangeProcessor gmailChangeProcessor,
     {
         var singleRequest = _gmailService.Users.Messages.Get("me", messageId);
 
-        // Headers alone are sufficient when provider calendar integration is disabled.
-        singleRequest.Format = UsersResource.MessagesResource.GetRequest.FormatEnum.Metadata;
-
-        if (Account.IsCalendarAccessGranted && Account.CalendarIntegrationSource == AccountIntegrationSource.Provider)
-        {
-            singleRequest.Format = UsersResource.MessagesResource.GetRequest.FormatEnum.Full;
-            // Omit body data at the usual nesting levels. Preserve deeper parts in full
-            // so unusually nested invitations are still detectable.
-            singleRequest.Fields = "id,threadId,labelIds,snippet,historyId,internalDate,sizeEstimate,payload(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts))))";
-        }
+        // The part tree (no body data) gives the attachment flag and, with provider calendar, the invitation type.
+        // Deeper parts come in full so unusually nested files and invitations are still found.
+        singleRequest.Format = UsersResource.MessagesResource.GetRequest.FormatEnum.Full;
+        singleRequest.Fields = "id,threadId,labelIds,snippet,historyId,internalDate,sizeEstimate,payload(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts))))";
 
         return singleRequest;
     }
@@ -3294,6 +3289,33 @@ IGmailChangeProcessor gmailChangeProcessor,
             ParseSemanticAttachments(message?.Payload));
     }
 
+    /// <summary>
+    /// The part tree of a Gmail message as the renderer's MIME shape, so the attachment flag follows the same rule as
+    /// IMAP and the attachment index: inline images of the body are not files, nested files are.
+    /// </summary>
+    private static MimeShape ToMimeShape(GmailMessagePart part)
+    {
+        string? Header(string name)
+            => part.Headers?.FirstOrDefault(header => name.Equals(header.Name, StringComparison.OrdinalIgnoreCase))?.Value;
+
+        var mediaType = string.IsNullOrEmpty(part.MimeType) ? "application/octet-stream" : part.MimeType;
+        ContentDisposition.TryParse(Header("Content-Disposition") ?? string.Empty, out var disposition);
+        ContentType.TryParse(Header("Content-Type") ?? string.Empty, out var contentType);
+
+        var children = part.Parts?.Where(static child => child != null).Select(ToMimeShape).ToList() ?? [];
+        if (children.Count > 0 || mediaType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase))
+        {
+            string? start = null;
+            contentType?.Parameters.TryGetValue("start", out start);
+            return new MimeShape(mediaType, disposition?.Disposition, null, null, children, start);
+        }
+
+        var fileName = !string.IsNullOrEmpty(part.Filename) ? part.Filename : disposition?.FileName ?? contentType?.Name;
+        var contentId = Header("Content-ID") is { } id ? MailHeaderExtensions.StripAngleBrackets(id) : null;
+
+        return new MimeShape(mediaType, disposition?.Disposition, fileName, contentId, []);
+    }
+
     private static IReadOnlyList<SemanticMailAttachment> ParseSemanticAttachments(GmailMessagePart? root)
     {
         if (root is null)
@@ -4055,7 +4077,7 @@ IGmailChangeProcessor gmailChangeProcessor,
             Importance = MailImportance.Normal, // Default importance without MIME parsing
             Id = gmailMessage.Id,
             IsDraft = isDraft,
-            HasAttachments = gmailMessage.Payload?.Parts?.Any(p => !string.IsNullOrEmpty(p.Filename)) ?? false,
+            HasAttachments = gmailMessage.Payload is { } payload && ToMimeShape(payload).HasMailAttachments(),
             IsRead = !isUnread,
             IsReadReceiptRequested = HasReadReceiptRequest(gmailMessage.Payload?.Headers),
             IsFlagged = isFlagged,

@@ -34,6 +34,10 @@ public static class MailAttachmentExtensions
     public static bool HasMailAttachments(this MimeMessage? message)
         => message?.Body != null && MimeAttachments.HasFiles(message);
 
+    /// <summary>The paperclip rule for a part tree from a provider API, the same as for an IMAP BODYSTRUCTURE.</summary>
+    public static bool HasMailAttachments(this MimeShape? shape)
+        => shape != null && (MimeAttachments.HasFiles(shape) ?? HasAttachedTnef(shape));
+
     /// <summary>The files of a message: every part the reader lists that is not an inline resource of the body.</summary>
     public static List<MimePart> GetMailAttachments(this MimeMessage? message, Func<SecureMimeContext>? secureMimeContextFactory = null)
         => MailAttachmentParts.Enumerate(message, secureMimeContextFactory).Parts

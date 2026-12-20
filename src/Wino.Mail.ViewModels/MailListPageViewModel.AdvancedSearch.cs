@@ -205,7 +205,7 @@ public partial class MailListPageViewModel
         if (keyword.SkipsKeywordSearch)
             return false;
 
-        if (keyword.RequireAttachments && !mail.ShowsAttachments)
+        if (keyword.RequireAttachments && !mail.HasAttachments)
             return false;
 
         if (!string.IsNullOrWhiteSpace(keyword.Sender) && !ContainsText(mail.FromName, keyword.Sender) && !ContainsText(mail.FromAddress, keyword.Sender))
