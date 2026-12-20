@@ -179,17 +179,22 @@ public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationTok
         {
             foreach (var word in SearchText.Words(w))
             {
-                parts.Add(Term(word));
+                parts.Add(Phrase([word]));
             }
         }
 
         return parts.Count == 0 ? "\"\"" : string.Join(" AND ", parts);
     }
 
-    private static string Term(string word) => SearchText.Quote(word) + (word.Length >= 3 ? "*" : "");
+    // One letter of a segmented script is a prefix of the pairs it starts; see SearchText.Segment.
+    private static string Term(string term)
+        => SearchText.Quote(term) + (term.Length >= 3 || (term.Length > 0 && SearchText.IsSegmentedScript(term[0])) ? "*" : "");
 
     private static string Phrase(IReadOnlyList<string> words)
-        => words.Count == 1 ? Term(words[0]) : SearchText.Quote(string.Join(' ', words)) + "*";
+    {
+        var terms = words.SelectMany(SearchText.QueryTerms).ToList();
+        return terms.Count == 1 ? Term(terms[0]) : SearchText.Quote(string.Join(' ', terms)) + "*";
+    }
 
     /// <summary>
     /// The FTS5 expression: every text term in any column, an unresolved <c>from:</c> or <c>to:</c> value in the people
