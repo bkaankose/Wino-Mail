@@ -19,6 +19,9 @@ public sealed class WinoMailRow : IDisposable
     private const int SingleLineAvatarSize = 20;
     private const int SingleLineSubjectColumns = 3;
 
+    // Without a sender picture the text keeps 10 px from the selection pill (its 6 px CSS margin plus this), as on Windows.
+    private const int NoPictureTextInset = 4;
+
     private readonly Gtk.Overlay _root;
     private readonly Gtk.Box _text;
     private readonly Gtk.Box _line1;
@@ -268,7 +271,11 @@ public sealed class WinoMailRow : IDisposable
             _avatar.Size = model.SingleLine ? SingleLineAvatarSize : (int)WinoMailRowMetrics.AvatarSize(model.Density);
         if (all || previous.Kind != model.Kind) Toggle(ContentBox, WinoCssClass.ThreadChild, model.Kind == WinoMailRowKind.ThreadChild);
 
-        if (all || previous.ShowPicture != model.ShowPicture) _avatar.Root.SetVisible(model.ShowPicture);
+        if (all || previous.ShowPicture != model.ShowPicture)
+        {
+            _avatar.Root.SetVisible(model.ShowPicture);
+            _text.SetMarginStart(model.ShowPicture ? 0 : NoPictureTextInset);
+        }
         if (all || previous.Sender != model.Sender || previous.SenderAddress != model.SenderAddress)
             _avatar.SetIdentity(Blank(model.Sender) ? model.SenderAddress : model.Sender, Blank(model.SenderAddress) ? model.Sender : model.SenderAddress);
         _avatar.Picture = model.ShowPicture ? model.Picture : null;
