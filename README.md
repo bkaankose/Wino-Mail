@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/Wino%20Mail/9NCRCVJC50WL?launch=true&mode=full">Microsoft Store</a>
+  · <a href="https://apps.apple.com/us/app/wino-mail/id6820215639?mt=12">Mac App Store</a>
   · <a href="https://www.winomail.app/download">All downloads</a>
   · <a href="https://github.com/bkaankose/Wino-Mail/releases">Release notes</a>
   · <a href="CONTRIBUTING.md">Contributing</a>
@@ -32,7 +33,7 @@ Wino has since grown beyond Windows. Every app shares one .NET backend, its View
 | Platform | Status | Get it |
 | --- | --- | --- |
 | **Windows 10 and 11** | Stable | [Microsoft Store](https://apps.microsoft.com/detail/Wino%20Mail/9NCRCVJC50WL?launch=true&mode=full) · [App Installer](https://download.winomail.app/WinoMail.appinstaller) · [Beta](https://download.winomail.app/WinoMailBetaIsolated.appinstaller) |
-| **macOS** (Apple silicon and Intel) | Beta | [Signed DMG](https://www.winomail.app/download) with automatic updates; Mac App Store coming soon |
+| **macOS** (Apple silicon and Intel) | Beta | [Mac App Store](https://apps.apple.com/us/app/wino-mail/id6820215639?mt=12) · [Signed DMG](https://www.winomail.app/download) with automatic updates |
 | **Linux** (amd64) | Beta | [`.deb`](https://download.winomail.app/linux/beta/wino-mail_amd64.deb) for Ubuntu and Debian · [`.pkg.tar.zst`](https://download.winomail.app/linux/beta/wino-mail-x86_64.pkg.tar.zst) for Arch and Omarchy · [`.rpm`](https://download.winomail.app/linux/beta/wino-mail.x86_64.rpm) for Fedora |
 | **iPhone and iPad** | In development | |
 | **Android** | In development | |
