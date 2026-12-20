@@ -159,7 +159,7 @@ internal static class Composition
             PointerHover: true, MailListDensity: true, PresentationDetection: true, ConfigurableSyncIntervals: true,
             BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            LocalSearch: true, CommandPalette: true,
+            LocalSearch: true, CommandPalette: true, SingleLineMailList: true,
             // Wino's local models run on Apple silicon only.
             LocalAi: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
             // Accessibility mode (#1306): the AppKit views act on every option; see WinoAppShellViewController.Accessibility.

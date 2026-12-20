@@ -20,6 +20,12 @@ public sealed record WinoMailRowModel
 {
     public WinoMailRowKind Kind { get; init; }
     public WinoMailRowDensity Density { get; init; } = WinoMailRowDensity.Medium;
+
+    /// <summary>
+    /// Single Line Mode: sender, subject, preview and date on one line with a small picture. <see cref="Density"/> stays
+    /// Compact, so tiles collapse into the indicators as on compact rows.
+    /// </summary>
+    public bool IsSingleLine { get; init; }
     public string Sender { get; init; } = string.Empty;
     public string SenderAddress { get; init; } = string.Empty;
     public string SenderAddressSuffix { get; init; } = string.Empty;
@@ -65,6 +71,12 @@ public sealed record WinoMailRowModel
     public bool HasTileLine => Tiles.Count > 0 && Density != WinoMailRowDensity.Compact;
 
     public bool ShowNickname => !string.IsNullOrWhiteSpace(AccountNickname) && NicknamePosition != AccountNicknamePosition.None;
+
+    /// <summary>Height of a single-line row (Windows SingleLineSingleMailItemTemplate MinHeight).</summary>
+    public const double SingleLineHeight = 44;
+
+    /// <summary>Sender picture size on a single-line row.</summary>
+    public const double SingleLineAvatarSize = 20;
 
     /// <summary>
     /// Row height for a row whose text column is <paramref name="textWidth"/> wide (shared

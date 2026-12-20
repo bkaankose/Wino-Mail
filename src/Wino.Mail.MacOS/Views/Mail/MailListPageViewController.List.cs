@@ -44,6 +44,7 @@ public sealed partial class MailListPageViewController
     private double _tileLayoutWidth;
     private int _tileRelayoutScheduled;
     private WinoMailRowDensity? _densityOverride;
+    private bool? _singleLineOverride;
     private bool _syncingSelectAll;
     private NSView _onlineSearchPanel = null!;
     private NSTextField _emptyLabel = null!;
@@ -767,9 +768,12 @@ public sealed partial class MailListPageViewController
 
     private WinoMailRowDensity Density => _densityOverride ?? MailRowMapper.Density(_preferences);
 
+    private bool IsSingleLine => _singleLineOverride ?? (_densityOverride is null && MailRowMapper.IsSingleLine(_preferences));
+
     private nfloat RowHeight(nint index)
     {
         if (RowAt(index) is not { } row) return (nfloat)WinoMailRowMeasure.GroupRowHeight;
+        if (IsSingleLine) return (nfloat)WinoMailRowModel.SingleLineHeight;
         var density = Density;
         if (density == WinoMailRowDensity.Compact || !MailRowMapper.HasTiles(row))
             return (nfloat)WinoMailRowModel.HeightFor(density, [], 0);
@@ -823,7 +827,7 @@ public sealed partial class MailListPageViewController
     /// <summary>The row snapshot with the sender's Gravatar or favicon when one is cached.</summary>
     private WinoMailRowModel MapRow(MailListRow row)
     {
-        var model = MailRowMapper.Map(row, _preferences, ViewModel.IsMergedAccountView, _densityOverride, ViewModel.ActiveFolder is Wino.Mail.ViewModels.MenuItems.VirtualFolderMenuItem { SpansSeveralFolders: true });
+        var model = MailRowMapper.Map(row, _preferences, ViewModel.IsMergedAccountView, _densityOverride, ViewModel.ActiveFolder is Wino.Mail.ViewModels.MenuItems.VirtualFolderMenuItem { SpansSeveralFolders: true }, _singleLineOverride);
         return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress, Wino.Mail.ViewModels.Data.SenderPictureMessages.For(row.SourceItem, model.SenderAddress)) } : model;
     }
 
@@ -1083,15 +1087,16 @@ public sealed partial class MailListPageViewController
         });
         MacDebugBridge.Register("density", args =>
         {
+            _singleLineOverride = args.Length == 0 ? null : args[0].Equals("singleline", StringComparison.OrdinalIgnoreCase);
             _densityOverride = args.Length == 0 ? null : args[0].ToLowerInvariant() switch
             {
-                "compact" => WinoMailRowDensity.Compact,
+                "compact" or "singleline" => WinoMailRowDensity.Compact,
                 "spacious" => WinoMailRowDensity.Spacious,
                 "medium" => WinoMailRowDensity.Medium,
                 _ => null
             };
             if (!_released) ReloadNow();
-            return Task.FromResult("ok " + Density);
+            return Task.FromResult("ok " + (IsSingleLine ? "SingleLine" : Density.ToString()));
         });
         MacDebugBridge.Register("multiselect", args =>
         {

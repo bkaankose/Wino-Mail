@@ -18,6 +18,8 @@ internal static class MailRowMapper
 {
     public static WinoMailRowDensity Density(IPreferencesService preferences) => MailRowPresentation.Density(preferences.MailItemDisplayMode);
 
+    public static bool IsSingleLine(IPreferencesService preferences) => preferences.MailItemDisplayMode == MailListDisplayMode.SingleLine;
+
     /// <summary>True when a detailed row needs the extra tile line (categories or intelligence tiles).</summary>
     public static bool HasTiles(MailListRow row) => MailRowPresentation.HasTiles(row);
 
@@ -39,7 +41,8 @@ internal static class MailRowMapper
     }
 
     /// <param name="showFolderLabel">True in a virtual folder over several folders: every row names its real folder.</param>
-    public static WinoMailRowModel Map(MailListRow row, IPreferencesService preferences, bool showAccountColor, WinoMailRowDensity? densityOverride = null, bool showFolderLabel = false)
+    /// <param name="singleLineOverride">Debug: forces Single Line Mode on or off whatever the setting says.</param>
+    public static WinoMailRowModel Map(MailListRow row, IPreferencesService preferences, bool showAccountColor, WinoMailRowDensity? densityOverride = null, bool showFolderLabel = false, bool? singleLineOverride = null)
     {
         var lead = MailRowPresentation.Leaves(row).FirstOrDefault();
         var content = MailRowPresentation.Describe(row, preferences.MailTimeFormatPreference, preferences.AlwaysShowSenderAddress)
@@ -77,6 +80,7 @@ internal static class MailRowMapper
             IgnoredText = MailRowPresentation.Leaves(row).Any(static leaf => leaf.IsIgnoredThread) ? Translator.MailIgnore_RowTooltip : string.Empty,
             Tiles = Tiles(MailRowPresentation.Leaves(row)),
             Density = densityOverride ?? Density(preferences),
+            IsSingleLine = singleLineOverride ?? (densityOverride is null && IsSingleLine(preferences)),
             ThreadCount = content.ThreadCount,
             IsThreadExpanded = content.IsThreadExpanded,
             AccountColor = showAccountColor ? WinoStyle.FromHexString(content.AccountColorHex) : null,

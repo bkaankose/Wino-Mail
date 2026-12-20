@@ -18,6 +18,7 @@ namespace Wino.Mail.Controls.AppKit.MailList;
 /// flag glyphs right-aligned. Line 2: thread chevron, subject (semibold accent when unread), the
 /// date right-aligned and the unread dot. Line 3: the preview. Detailed rows add a tile row for
 /// categories and intelligence that wraps onto more lines; compact rows collapse the tiles into line 1.
+/// Single-line rows move the same views onto one line: sender, subject with the preview, indicators, date.
 /// Hover actions overlay the trailing edge; select mode adds a checkbox before the avatar.
 /// </summary>
 public class WinoMailRowView : NSTableCellView
@@ -51,6 +52,9 @@ public class WinoMailRowView : NSTableCellView
     private readonly WinoSurfaceView _unreadDot;
     private readonly NSTextField _preview;
     private readonly WinoFlowView _tiles;
+    private readonly NSStackView _singleLine;
+    private NSLayoutConstraint[] _singleLineSenderWidth = [];
+    private bool _shownSingleLine;
     private readonly WinoSurfaceView _hoverBar;
     private readonly NSButton[] _hoverButtons;
     private readonly HoverActionKind[] _hoverKinds = new HoverActionKind[3];
@@ -169,11 +173,15 @@ public class WinoMailRowView : NSTableCellView
         _tiles.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
         _tiles.SetContentCompressionResistancePriority(1000, NSLayoutConstraintOrientation.Vertical);
 
-        _text = WinoLayout.VStack(WinoMailRowMetrics.LineSpacing, _line1, _line2, _preview, _tiles);
+        _singleLine = WinoLayout.HStack(8);
+        _singleLine.Distribution = NSStackViewDistribution.Fill;
+        _singleLine.Hidden = true;
+
+        _text = WinoLayout.VStack(WinoMailRowMetrics.LineSpacing, _singleLine, _line1, _line2, _preview, _tiles);
         _text.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
         _text.SetContentCompressionResistancePriority(200, NSLayoutConstraintOrientation.Horizontal);
         // The flow view spans the column so it knows where to wrap; tiles keep their fitting width inside it.
-        foreach (var line in new NSView[] { _line1, _line2, _preview, _tiles })
+        foreach (var line in new NSView[] { _singleLine, _line1, _line2, _preview, _tiles })
             line.TrailingAnchor.ConstraintEqualTo(_text.TrailingAnchor).Active = true;
 
         _content = WinoLayout.HStack(WinoMailRowMetrics.AvatarSpacing, _checkbox, _avatar, _text);
@@ -208,6 +216,8 @@ public class WinoMailRowView : NSTableCellView
         };
         WinoLayout.Fill(hoverStack, _hoverBar);
         AddSubview(_hoverBar);
+        // The bar overlays the row; on short (single-line) rows the buttons give way instead of spilling past the row.
+        _hoverBar.HeightAnchor.ConstraintLessThanOrEqualTo(_box.HeightAnchor, 1, -(nfloat)(2 * HoverEdge)).Active = true;
         ApplyHoverPlacement();
 
         AccessibilityElement = true;
@@ -236,6 +246,7 @@ public class WinoMailRowView : NSTableCellView
         };
         var width = button.WidthAnchor.ConstraintEqualTo(28);
         var height = button.HeightAnchor.ConstraintEqualTo(26);
+        height.Priority = 999;
         width.Active = height.Active = true;
         _hoverButtonSize.Add(width);
         _hoverButtonSize.Add(height);
@@ -365,10 +376,12 @@ public class WinoMailRowView : NSTableCellView
         set => _hoverAnimation = value;
     }
 
+    private const double HoverEdge = 4;
+
     private void ApplyHoverPlacement()
     {
         NSLayoutConstraint.DeactivateConstraints(_hoverPlacement);
-        const double edge = 4;
+        const double edge = HoverEdge;
         var trailing = _hoverBar.TrailingAnchor.ConstraintEqualTo(_box.TrailingAnchor, -(nfloat)WinoMailRowMetrics.InnerTrailing);
         var centerX = _hoverBar.CenterXAnchor.ConstraintEqualTo(_box.CenterXAnchor);
         var top = _hoverBar.TopAnchor.ConstraintEqualTo(_box.TopAnchor, (nfloat)edge);
@@ -485,13 +498,14 @@ public class WinoMailRowView : NSTableCellView
         _model = model;
         var density = model.Density;
         bool compact = density == WinoMailRowDensity.Compact;
+        ArrangeLines(model.IsSingleLine);
 
         _boxLeading.Constant = (nfloat)(WinoMailRowMetrics.ContentLeading + (model.Kind == WinoMailRowKind.ThreadChild ? WinoMailRowMetrics.ChildIndent(density) : 0));
         _contentTop.Constant = (nfloat)WinoMailRowMetrics.Padding(density);
         _contentBottom.Constant = -(nfloat)WinoMailRowMetrics.Padding(density);
 
         _avatar.Hidden = !model.ShowPicture;
-        _avatar.Size = WinoMailRowMetrics.AvatarSize(density);
+        _avatar.Size = model.IsSingleLine ? WinoMailRowModel.SingleLineAvatarSize : WinoMailRowMetrics.AvatarSize(density);
         _avatar.Image = model.Picture;
         _avatar.SetIdentity(string.IsNullOrWhiteSpace(model.Sender) ? model.SenderAddress : model.Sender,
             string.IsNullOrWhiteSpace(model.SenderAddress) ? model.Sender : model.SenderAddress);
@@ -521,14 +535,13 @@ public class WinoMailRowView : NSTableCellView
             _chevron.Image = WinoIcons.Image(model.IsThreadExpanded ? WinoIconGlyph.ChevronDown : WinoIconGlyph.ChevronRight, 10);
         }
         WinoAccessibility.Label(_chevron, model.ThreadCount.ToString());
-        _subject.StringValue = model.Subject;
         _conversationFolder.StringValue = model.ConversationFolderText;
         _conversationFolder.Hidden = string.IsNullOrEmpty(model.ConversationFolderText);
         _date.StringValue = model.DateText;
         _unreadDot.Hidden = !model.IsUnread;
 
         _preview.StringValue = model.Preview;
-        _preview.Hidden = compact || !model.ShowPreview || string.IsNullOrWhiteSpace(model.Preview);
+        _preview.Hidden = compact || model.IsSingleLine || !model.ShowPreview || string.IsNullOrWhiteSpace(model.Preview);
 
         ApplyTiles(model);
 
@@ -537,6 +550,47 @@ public class WinoMailRowView : NSTableCellView
 
         AccessibilityLabel = model.AccessibilityText;
         ApplyColors();
+    }
+
+    /// <summary>
+    /// Moves the line views between the two-line layout and the single line. The setting is app-wide, so a reused cell
+    /// switches only when the user changes the mode.
+    /// </summary>
+    private void ArrangeLines(bool singleLine)
+    {
+        if (singleLine == _shownSingleLine) return;
+        _shownSingleLine = singleLine;
+
+        NSLayoutConstraint.DeactivateConstraints(_singleLineSenderWidth);
+        _singleLineSenderWidth = [];
+        if (singleLine)
+        {
+            foreach (var view in new NSView[] { _nicknameLeft, _chevron, _draftTag, _scheduledTag, _sender, _subject, _nicknameRight, _indicators, _conversationFolder, _date, _unreadDot })
+                _singleLine.AddArrangedSubview(view);
+            _singleLine.SetCustomSpacing(4, _nicknameLeft);
+            _singleLine.SetCustomSpacing(4, _chevron);
+            _singleLine.SetCustomSpacing(4, _draftTag);
+            _singleLine.SetCustomSpacing(4, _scheduledTag);
+            _singleLine.SetCustomSpacing(4, _nicknameRight);
+            // Windows: a sender column of at most 220, so subjects line up from row to row. Mac lists are narrower than
+            // Windows ones, so the column takes 30% of the line instead of a quarter.
+            var share = _sender.WidthAnchor.ConstraintEqualTo(_singleLine.WidthAnchor, (nfloat)0.3);
+            share.Priority = 760;
+            _singleLineSenderWidth = [share, _sender.WidthAnchor.ConstraintLessThanOrEqualTo(220)];
+            NSLayoutConstraint.ActivateConstraints(_singleLineSenderWidth);
+        }
+        else
+        {
+            foreach (var view in new NSView[] { _nicknameLeft, _draftTag, _scheduledTag, _sender, _nicknameRight, _indicators })
+                _line1.AddArrangedSubview(view);
+            foreach (var view in new NSView[] { _chevron, _subject, _conversationFolder, _date, _unreadDot })
+                _line2.AddArrangedSubview(view);
+            _line2.SetCustomSpacing(4, _chevron);
+        }
+        _singleLine.Hidden = !singleLine;
+        _line1.Hidden = singleLine;
+        _line2.Hidden = singleLine;
+        _subjectAttributed = true;
     }
 
     private static void ApplyNickname(WinoChipView chip, WinoMailRowModel model, AccountNicknamePosition position)
@@ -714,12 +768,13 @@ public class WinoMailRowView : NSTableCellView
     private static readonly NSFont ReadFont = NSFont.SystemFontOfSize(13, NSFontWeight.Regular);
     private bool? _shownUnread;
     private bool _senderAttributed;
+    private bool _subjectAttributed;
 
     private void ApplyColors()
     {
         bool unread = _model.IsUnread;
         // Setting a font re-measures the field; the read state rarely changes between binds of the same row.
-        if (_shownUnread != unread || _senderAttributed)
+        if (_shownUnread != unread || _senderAttributed || _subjectAttributed)
         {
             _shownUnread = unread;
             _sender.Font = unread ? SenderUnreadFont : ReadFont;
@@ -730,6 +785,40 @@ public class WinoMailRowView : NSTableCellView
         _unreadDot.Fill = WinoStyle.Accent;
         _scheduledTag.TextColor = WinoStyle.Accent;
         ApplySenderText(unread);
+        ApplySubjectText(unread);
+    }
+
+    private static readonly NSFont SingleLinePreviewFont = NSFont.SystemFontOfSize(12);
+
+    /// <summary>Single-line rows follow the subject with the preview in secondary text, as one truncating line.</summary>
+    private void ApplySubjectText(bool unread)
+    {
+        var preview = _model.IsSingleLine && _model.ShowPreview && !string.IsNullOrWhiteSpace(_model.Preview)
+            ? string.Join(' ', _model.Preview.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            : string.Empty;
+        if (preview.Length == 0)
+        {
+            _subjectAttributed = false;
+            _subject.StringValue = _model.Subject;
+            return;
+        }
+
+        var paragraph = new NSMutableParagraphStyle { LineBreakMode = NSLineBreakMode.TruncatingTail };
+        var text = new NSMutableAttributedString();
+        text.Append(new NSAttributedString(_model.Subject, new NSStringAttributes
+        {
+            Font = unread ? SubjectUnreadFont : ReadFont,
+            ForegroundColor = unread ? WinoStyle.Accent : WinoStyle.PrimaryText,
+            ParagraphStyle = paragraph
+        }));
+        text.Append(new NSAttributedString("  " + preview, new NSStringAttributes
+        {
+            Font = SingleLinePreviewFont,
+            ForegroundColor = WinoStyle.LabelWithOpacity(0.7),
+            ParagraphStyle = paragraph
+        }));
+        _subjectAttributed = true;
+        _subject.AttributedStringValue = text;
     }
 
     private void ApplySenderText(bool unread)
