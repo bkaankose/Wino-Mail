@@ -797,8 +797,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad: the Calendar tab, with Day, Week, Month and Year, plus Work week on iPad, and "Show as list" (agenda).
   - Android: Day, Week, Month and Year with an agenda toggle on phones; tablets add Work week.
   - Week number: an option, "Week number" in Calendar Preferences, off by default. When on, Windows shows the calendar week ("CW 49") next to the date range in Day, Week and Work week; a range that crosses weeks shows "CW 52–1", and Month shows none. It follows the region's week rule and "First day of week". macOS shows "CW 49" after the date range in the calendar toolbar, iPad after the date in the calendar title, Android after the range title (phones) or in the period header (tablets), in Day, Week and Work week; Month and Year show none. Linux shows it after the date range in the calendar toolbar in Day, Week and Work week. iPhone shows "Week 49" in the date panel, whether or not the option is on.
+  - Event dots: the mini month shows a small dot under the number of each day that has an event in a shown calendar, or an open task due that day while "Show tasks on the calendar" is on. Windows, macOS and Linux: the mini month in the sidebar. iPhone and iPad: the date selector. Android: the month grid in the tablet pane and in the phone date sheet. The dots follow event changes, synchronization and the calendar check boxes.
 - **Needs:** An account with Calendar.
-- **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPage.xaml`, `src/Wino.Core.Domain/Enums/CalendarDisplayType.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPage.xaml`, `src/Wino.Core.Domain/Enums/CalendarDisplayType.cs`, event dots `src/Wino.Mail.ViewModels/Calendar/CalendarEventDays.cs`
 
 ### Create and edit events
 - **What:** A quick event popup ("Event name", "All day", "Location", "More details") or the full editor. The full editor has:

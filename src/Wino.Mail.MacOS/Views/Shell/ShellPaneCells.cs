@@ -649,10 +649,22 @@ internal sealed class ShellDatePickerCell : NSTableCellView
     private void Observe(ICalendarShellClient? client)
     {
         if (ReferenceEquals(_client, client)) return;
-        if (_client is not null) _client.PropertyChanged -= ClientChanged;
+        if (_client is not null)
+        {
+            _client.PropertyChanged -= ClientChanged;
+            _client.EventDays.Changed -= EventDaysChanged;
+        }
         _client = client;
-        if (client is not null) client.PropertyChanged += ClientChanged;
+        _calendar.HasEvents = client is null ? null : new Func<DateOnly, bool>(client.EventDays.HasEvents);
+        if (client is not null)
+        {
+            client.PropertyChanged += ClientChanged;
+            client.EventDays.Changed += EventDaysChanged;
+        }
     }
+
+    private void EventDaysChanged(object? sender, EventArgs args)
+        => NSApplication.SharedApplication.BeginInvokeOnMainThread(_calendar.RefreshEventDots);
 
     private void ClientChanged(object? sender, PropertyChangedEventArgs args)
     {

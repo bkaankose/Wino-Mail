@@ -421,6 +421,9 @@ listview.wino-person-hub-files { background-color: transparent; }
 .wino-mini-day.wino-selected.wino-range-end:dir(ltr), .wino-mini-day.wino-selected.wino-range-start:dir(rtl) { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
 .wino-mini-day-label { min-width: 22px; min-height: 22px; border-radius: 11px; }
 .wino-mini-day.wino-today .wino-mini-day-label { background-color: @accent_bg_color; color: @accent_fg_color; font-weight: 600; opacity: 1; }
+.wino-mini-event-dot { min-width: 3px; min-height: 3px; margin-bottom: 2px; border-radius: 2px; background-color: alpha(currentColor, 0.6); }
+.wino-mini-day.wino-other-month .wino-mini-event-dot { opacity: 0.4; }
+.wino-mini-day.wino-today .wino-mini-event-dot { background-color: @accent_fg_color; opacity: 1; }
 .wino-mini-day:focus-visible { outline: 2px solid alpha(@accent_color, 0.6); outline-offset: -2px; border-radius: 6px; }
 .wino-year-card { padding: 4px 8px 6px 8px; }
 .wino-year-month { min-height: 0; padding: 2px 8px; font-size: 15px; font-weight: 600; }

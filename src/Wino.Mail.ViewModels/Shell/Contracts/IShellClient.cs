@@ -11,6 +11,7 @@ using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
 
 namespace Wino.Mail.ViewModels.Shell.Contracts;
@@ -82,6 +83,9 @@ public interface ICalendarShellClient : IShellMenuProvider
     ICommand PreviousDateRangeCommand { get; }
     ICommand NextDateRangeCommand { get; }
     IEnumerable GroupedAccountCalendars { get; }
+
+    /// <summary>The days with events, for the dots in the date picker.</summary>
+    CalendarEventDays EventDays { get; }
     void OpenDayView(System.DateOnly date);
     void OpenMonthView(System.DateOnly date);
 }

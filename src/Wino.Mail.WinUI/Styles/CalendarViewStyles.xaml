@@ -5,7 +5,31 @@
     xmlns:controls="using:Wino.Mail.WinUI.Controls"
     xmlns:local="using:Wino.Mail.WinUI.Styles">
 
+    <!--
+        The day number is drawn by the day item itself, after its template. The template holds only the
+        dot under the number of a day with events; CalendarViewRangeBehavior shows it.
+    -->
+    <Style x:Key="WinoCalendarViewDayItemStyle" TargetType="CalendarViewDayItem">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CalendarViewDayItem">
+                    <Grid IsHitTestVisible="False">
+                        <Ellipse
+                            Width="4"
+                            Height="4"
+                            Margin="0,0,0,3"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Bottom"
+                            Fill="{ThemeResource TextFillColorSecondaryBrush}"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="WinoCalendarViewStyle" TargetType="controls:ShellCalendarView">
+        <Setter Property="CalendarViewDayItemStyle" Value="{StaticResource WinoCalendarViewDayItemStyle}" />
         <Setter Property="BlackoutStrikethroughBrush" Value="{ThemeResource CalendarViewBlackoutStrikethroughBrush}" />
         <Setter Property="SelectedHoverBorderBrush" Value="{ThemeResource AccentFillColorSecondaryBrush}" />
         <Setter Property="SelectedPressedBorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
