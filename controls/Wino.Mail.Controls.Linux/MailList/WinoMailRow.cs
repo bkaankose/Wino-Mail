@@ -167,7 +167,7 @@ public sealed class WinoMailRow : IDisposable
         _unreadDot = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
         _unreadDot.AddCssClass(WinoCssClass.UnreadDot);
         _unreadDot.SetValign(Gtk.Align.Center);
-        _unreadDot.SetVisible(false);
+        _unreadDot.SetOpacity(0);
         _unreadDot.SetCanTarget(false);
 
         _subjectLine = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
@@ -348,7 +348,8 @@ public sealed class WinoMailRow : IDisposable
         {
             Toggle(_sender, WinoCssClass.Unread, model.IsUnread);
             Toggle(_subject, WinoCssClass.Unread, model.IsUnread);
-            _unreadDot.SetVisible(model.IsUnread);
+            // The dot keeps its space on read rows so dates line up down the list.
+            _unreadDot.SetOpacity(model.IsUnread ? 1 : 0);
         }
 
         var showPreview = model.Density != WinoMailRowDensity.Compact && model.ShowPreview && !Blank(model.Preview);
