@@ -154,6 +154,7 @@ public sealed partial class WinoAppShell
     }
 
     /// <summary>"Start in the main list": focus the main list of the mode on screen once its page is laid out.</summary>
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     internal void FocusMainListForAccessibility()
     {
         if (!_accessibility.StartInMainList)
@@ -269,6 +270,7 @@ public sealed partial class WinoAppShell
         return false;
     }
 
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     private void FocusPendingListAfterNavigation(object? content)
     {
         if (!_isAccessibilityListFocusPending)
@@ -279,6 +281,7 @@ public sealed partial class WinoAppShell
             AccessibilityPanes.RunWhenLoaded(page, () => FocusListOf(host, announceEmpty: false));
     }
 
+    [DynamicWindowsRuntimeCast(typeof(DependencyObject))]
     private async void FocusListOf(IAccessibilityPaneHost host, bool announceEmpty)
     {
         try
@@ -313,6 +316,7 @@ public sealed partial class WinoAppShell
     /// "Go to the list after choosing a folder or list": only after keyboard or UI Automation activation, which
     /// <see cref="NavigationViewItemInvokedEventArgs"/> does not tell apart from a click, so pointer presses are tracked.
     /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     private void FocusListAfterNavigationChoice(object menuItem, bool wasPointer)
     {
         if (wasPointer ||

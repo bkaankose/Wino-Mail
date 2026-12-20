@@ -42,6 +42,7 @@ public sealed partial class CalendarPage : IAccessibilityPaneHost, IAccessibilit
         return Task.CompletedTask;
     }
 
+    [DynamicWindowsRuntimeCast(typeof(DependencyObject))]
     void IAccessibilityRemovalHost.PrepareKeyboardRemoval(WinoApplicationMode mode, KeyboardShortcutAction action, object? focusedElement)
     {
         _removalTarget = null;

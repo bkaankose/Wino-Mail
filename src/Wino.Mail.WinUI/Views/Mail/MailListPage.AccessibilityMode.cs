@@ -57,6 +57,7 @@ public sealed partial class MailListPage : IAccessibilityPaneHost, IAccessibilit
         return MailListView.Focus(FocusState.Keyboard);
     }
 
+    [DynamicWindowsRuntimeCast(typeof(DependencyObject))]
     private bool FocusOpenItemForAccessibility()
     {
         if (!AccessibilityPanes.IsShown(RenderingGrid))
