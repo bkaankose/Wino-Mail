@@ -19,6 +19,7 @@ internal sealed class MailSearchFilterPopover : IDisposable
     private readonly Gtk.DropDown _scope;
     private readonly Gtk.Entry _from;
     private readonly Gtk.Entry _subject;
+    private readonly Gtk.Entry _fileName;
     private readonly Gtk.Entry _keywords;
     private readonly Gtk.Label _hint;
     private readonly Gtk.DropDown _date;
@@ -44,6 +45,7 @@ internal sealed class MailSearchFilterPopover : IDisposable
         _scope = Gtk.DropDown.NewFromStrings(Titles(editor.ScopeOptions));
         _from = Entry(Translator.SearchBar_SenderPlaceholder, Translator.SearchBar_From);
         _subject = Entry(Translator.SearchBar_SubjectPlaceholder, Translator.SearchBar_Subject);
+        _fileName = Entry(Translator.SearchBar_FileNamePlaceholder, Translator.SearchBar_FileName);
         _keywords = Entry(Translator.SearchBar_KeywordsPlaceholder, Translator.SearchBar_Keywords);
         _hint = Gtk.Label.New(Translator.SearchBar_KeywordsLocalHint);
         _hint.AddCssClass("caption");
@@ -78,11 +80,12 @@ internal sealed class MailSearchFilterPopover : IDisposable
         AddRow(grid, 0, Translator.SearchBar_SearchIn, _scope);
         AddRow(grid, 1, Translator.SearchBar_From, _from);
         AddRow(grid, 2, Translator.SearchBar_Subject, _subject);
-        AddRow(grid, 3, Translator.SearchBar_Keywords, keywords, top: true);
-        AddRow(grid, 4, Translator.SearchBar_Date, _date);
-        AddRow(grid, 5, null, _customRow);
-        AddRow(grid, 6, Translator.SearchBar_ReadStatus, _read);
-        AddRow(grid, 7, Translator.SearchBar_OnlyShow, onlyShow);
+        AddRow(grid, 3, Translator.SearchBar_FileName, _fileName);
+        AddRow(grid, 4, Translator.SearchBar_Keywords, keywords, top: true);
+        AddRow(grid, 5, Translator.SearchBar_Date, _date);
+        AddRow(grid, 6, null, _customRow);
+        AddRow(grid, 7, Translator.SearchBar_ReadStatus, _read);
+        AddRow(grid, 8, Translator.SearchBar_OnlyShow, onlyShow);
 
         var title = Gtk.Label.New(Translator.SearchBar_Filters);
         title.AddCssClass("heading");
@@ -126,6 +129,7 @@ internal sealed class MailSearchFilterPopover : IDisposable
         _subscriptions.Add(GtkSignals.OnNotify(_read, "selected", () => Pick(_read, editor.ReadStatusOptions, option => editor.SelectedReadStatus = option)));
         _subscriptions.Add(GtkSignals.OnChanged(_from, () => { if (!_updating) editor.Sender = _from.GetText(); }));
         _subscriptions.Add(GtkSignals.OnChanged(_subject, () => { if (!_updating) editor.Subject = _subject.GetText(); }));
+        _subscriptions.Add(GtkSignals.OnChanged(_fileName, () => { if (!_updating) editor.FileName = _fileName.GetText(); }));
         _subscriptions.Add(GtkSignals.OnChanged(_keywords, () => { if (!_updating) editor.Keywords = _keywords.GetText(); }));
         _subscriptions.Add(GtkSignals.OnToggled(_attachments, () => { if (!_updating) editor.HasAttachments = _attachments.GetActive(); }));
         _subscriptions.Add(GtkSignals.OnToggled(_flagged, () => { if (!_updating) editor.IsFlagged = _flagged.GetActive(); }));
@@ -190,7 +194,7 @@ internal sealed class MailSearchFilterPopover : IDisposable
         Load();
     }
 
-    /// <summary>Writes a control (not the editor) so the control's own handler runs: scope|from|subject|keywords|date|start|end|read|attachments|flagged.</summary>
+    /// <summary>Writes a control (not the editor) so the control's own handler runs: scope|from|subject|filename|keywords|date|start|end|read|attachments|flagged.</summary>
     internal bool Set(string field, string value)
     {
         switch (field)
@@ -200,6 +204,7 @@ internal sealed class MailSearchFilterPopover : IDisposable
             case "read": _read.SetSelected(uint.Parse(value, CultureInfo.InvariantCulture)); return true;
             case "from": _from.SetText(value); return true;
             case "subject": _subject.SetText(value); return true;
+            case "filename": _fileName.SetText(value); return true;
             case "keywords": _keywords.SetText(value); return true;
             case "attachments": _attachments.SetActive(value == "true"); return true;
             case "flagged": _flagged.SetActive(value == "true"); return true;
@@ -211,12 +216,12 @@ internal sealed class MailSearchFilterPopover : IDisposable
         }
     }
 
-    /// <summary><c>shown|scope|from|subject|keywords|hint|date|custom|start|end|read|attachments|flagged</c></summary>
+    /// <summary><c>shown|scope|from|subject|filename|keywords|hint|date|custom|start|end|read|attachments|flagged</c></summary>
     public string Describe()
     {
         var text = new StringBuilder();
         text.Append(IsShown).Append('|').Append(_editor.SelectedScope?.Title).Append('|').Append(_from.GetText()).Append('|').Append(_subject.GetText())
-            .Append('|').Append(_keywords.GetText()).Append('|').Append(_hint.GetVisible()).Append('|').Append(_editor.SelectedDateRange?.Title)
+            .Append('|').Append(_fileName.GetText()).Append('|').Append(_keywords.GetText()).Append('|').Append(_hint.GetVisible()).Append('|').Append(_editor.SelectedDateRange?.Title)
             .Append('|').Append(_customRow.GetVisible()).Append('|').Append(_start.GetLabel()).Append('|').Append(_end.GetLabel())
             .Append('|').Append(_editor.SelectedReadStatus?.Title).Append('|').Append(_attachments.GetActive()).Append('|').Append(_flagged.GetActive());
         return text.ToString();
@@ -242,6 +247,7 @@ internal sealed class MailSearchFilterPopover : IDisposable
             Select(_scope, _editor.ScopeOptions, _editor.SelectedScope);
             SetText(_from, _editor.Sender);
             SetText(_subject, _editor.Subject);
+            SetText(_fileName, _editor.FileName);
             SetText(_keywords, _editor.Keywords);
             _hint.SetVisible(_editor.IsLocalSearch);
             Select(_date, _editor.DateRangeOptions, _editor.SelectedDateRange);
