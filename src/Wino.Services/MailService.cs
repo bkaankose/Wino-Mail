@@ -480,7 +480,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                 whereClauses.Add("MailCopy.IsFlagged = 1");
                 break;
             case FilterOptionType.Files:
-                whereClauses.Add($"{ShowsAttachmentsClause} = 1");
+                whereClauses.Add("MailCopy.HasAttachments = 1");
                 break;
         }
 
@@ -563,7 +563,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             whereClauses.Add("MailCopy.CreationDate < ?");
             parameters.Add(receivedBefore.UtcDateTime);
         }
-        if (options.RequireAttachments) whereClauses.Add($"{ShowsAttachmentsClause} = 1");
+        if (options.RequireAttachments) whereClauses.Add("MailCopy.HasAttachments = 1");
         if (!string.IsNullOrWhiteSpace(options.AttachmentFileName))
         {
             whereClauses.Add(AttachmentFileNameClause);
@@ -734,7 +734,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             switch (condition.Field)
             {
                 case MailFilterConditionField.HasAttachments:
-                    clauses.Add($"{ShowsAttachmentsClause} = {(VirtualFolderConditions.ParseBoolean(condition.Value) != negate ? 1 : 0)}");
+                    clauses.Add($"MailCopy.{nameof(MailCopy.HasAttachments)} = {(VirtualFolderConditions.ParseBoolean(condition.Value) != negate ? 1 : 0)}");
                     continue;
                 case MailFilterConditionField.IsUnread:
                     clauses.Add($"MailCopy.{nameof(MailCopy.IsRead)} = {(VirtualFolderConditions.ParseBoolean(condition.Value) != negate ? 0 : 1)}");
@@ -808,11 +808,6 @@ public partial class MailService : BaseDatabaseService, IMailService
     private static string EscapeLike(string value)
         => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
-    // MailCopy.ShowsAttachments in SQL: the attachment index once the message was parsed, else the server's flag, so a
-    // filter lists exactly the mails whose row shows the attachment icon.
-    private const string ShowsAttachmentsClause =
-        "COALESCE((SELECT MailAttachmentIndexState.AttachmentCount > 0 FROM MailAttachmentIndexState WHERE MailAttachmentIndexState.FileId = MailCopy.FileId), MailCopy.HasAttachments)";
-
     private const string AttachmentFileNameClause =
         "EXISTS (SELECT 1 FROM MailAttachment WHERE MailAttachment.FileId = MailCopy.FileId AND MailAttachment.IsInline = 0 AND MailAttachment.NormalizedFileName LIKE ? ESCAPE '\\')";
 
@@ -839,7 +834,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                 query = query.Where(m => m.IsFlagged);
                 break;
             case FilterOptionType.Files:
-                query = query.Where(m => m.ShowsAttachments);
+                query = query.Where(m => m.HasAttachments);
                 break;
         }
 
@@ -963,7 +958,6 @@ public partial class MailService : BaseDatabaseService, IMailService
         if (options.PreFetchMailCopies != null)
         {
             options = await ScopePreFetchedToViewAsync(options, cancellationToken).ConfigureAwait(false);
-            await AssignIndexedAttachmentCountsAsync([.. options.PreFetchMailCopies.Where(mail => mail != null)]).ConfigureAwait(false);
             var prefetched = ApplyOptionsToPreFetchedMails(options)
                 .Where(mail => MailSenderClassifier.Matches(options.SenderKind, mail.FromAddress, mail.FromName))
                 .ToList();
@@ -1031,11 +1025,7 @@ public partial class MailService : BaseDatabaseService, IMailService
 
         cancellationToken.ThrowIfCancellationRequested();
         if (options.PreFetchMailCopies != null)
-        {
-            var scoped = await ScopePreFetchedToViewAsync(options, cancellationToken).ConfigureAwait(false);
-            await AssignIndexedAttachmentCountsAsync([.. scoped.PreFetchMailCopies.Where(mail => mail != null)]).ConfigureAwait(false);
-            return ApplyOptionsToPreFetchedMails(scoped).Count;
-        }
+            return ApplyOptionsToPreFetchedMails(await ScopePreFetchedToViewAsync(options, cancellationToken).ConfigureAwait(false)).Count;
 
         options = await ApplySnoozeStateAsync(options).ConfigureAwait(false);
 
@@ -1199,7 +1189,6 @@ public partial class MailService : BaseDatabaseService, IMailService
         cancellationToken.ThrowIfCancellationRequested();
         AssignPropertiesFromCaches(mails, folderCache, accountCache, contactCache);
         mails.RemoveAll(mail => mail.AssignedAccount == null || mail.AssignedFolder == null);
-        await AssignIndexedAttachmentCountsAsync(mails).ConfigureAwait(false);
 
         var activeFolderIds = options.Folders.Select(folder => folder.Id).ToHashSet();
         mails = mails.GroupBy(MailConversationIdentity.MessageKey)
