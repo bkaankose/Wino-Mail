@@ -133,6 +133,9 @@ public static class WinoViewModelRegistration
         services.AddTransient<AccountUnreadBadgePageViewModel>();
         services.AddTransient<KeyboardShortcutsPageViewModel>();
         services.AddTransient<CommandPalette.CommandPaletteSettingsPageViewModel>();
+        services.AddTransient<AccessibilityPageViewModel>();
+        services.AddSingleton<AccessibilityAnnouncements>();
+        services.AddSingleton<AccessibilityModeOffer>();
         services.AddTransient<BackupRestorePageViewModel>();
         services.AddTransient<CompanionSettingsPageViewModel>();
         services.AddTransient<StoragePageViewModel>();

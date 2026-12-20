@@ -14,6 +14,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models;
+using Wino.Core.Domain.Models.Accessibility;
 using Wino.Mail.Controls.HotKeyInput;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.CommandPalette;
@@ -37,6 +38,8 @@ internal sealed partial class KeyboardShortcutController : IDisposable
     private readonly Func<BasePage?> _activeSurfaceProvider;
     private readonly Func<KeyboardShortcutTriggerDetails, Task> _modeDispatcher;
     private readonly bool _isPopOut;
+    private readonly Func<KeyboardShortcutTriggerDetails, bool>? _accessibilityHandler;
+    private readonly AccessibilityBehavior? _accessibility;
     private readonly Dictionary<KeyboardAccelerator, KeyboardShortcutSnapshot> _registrations = [];
     private readonly KeyEventHandler _previewKeyDownHandler;
     private readonly ICommandPaletteService? _commandPalette;
@@ -55,8 +58,12 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         Func<BasePage?> rootPageProvider,
         Func<BasePage?> activeSurfaceProvider,
         Func<KeyboardShortcutTriggerDetails, Task> modeDispatcher,
-        bool isPopOut = false)
+        bool isPopOut = false,
+        Func<KeyboardShortcutTriggerDetails, bool>? accessibilityHandler = null,
+        AccessibilityBehavior? accessibility = null)
     {
+        _accessibilityHandler = accessibilityHandler;
+        _accessibility = accessibility;
         _root = root;
         _dispatcherQueue = root.DispatcherQueue;
         _shortcutService = shortcutService;
@@ -106,12 +113,22 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         RefreshCommandPaletteAccelerator();
 
         var mode = _modeProvider();
-        foreach (var shortcut in _shortcutService.EnabledShortcutsSnapshot.Where(item => item.Mode == mode))
+        var snapshot = _shortcutService.EnabledShortcutsSnapshot;
+
+        // The pane and mode keys of Accessibility mode are stored once and work in every mode. The snapshot holds them
+        // only while they are in effect; a key the mode already uses keeps its own action.
+        var shortcuts = snapshot
+            .Where(item => item.Mode == mode)
+            .Concat(snapshot.Where(item => item.Mode != mode && AccessibilityShortcuts.IsModeIndependent(item.Action)));
+        var registeredGestures = new HashSet<(VirtualKey Key, VirtualKeyModifiers Modifiers)>();
+
+        foreach (var shortcut in shortcuts)
         {
             // Synced macOS gestures have no physical Command key on Windows; never register a weaker gesture.
             if (shortcut.ModifierKeys.HasFlag(ModifierKeys.Command))
                 continue;
 
+            // Numeric names are the keys VirtualKey does not name, such as 188 and 190 for the comma and period keys.
             if (!Enum.TryParse(shortcut.Key, true, out VirtualKey key) || key == VirtualKey.None)
                 continue;
 
@@ -119,10 +136,14 @@ internal sealed partial class KeyboardShortcutController : IDisposable
             if (_commandPalette?.IsPaletteGesture(shortcut.Key, shortcut.ModifierKeys) == true)
                 continue;
 
+            var modifiers = ToVirtualKeyModifiers(shortcut.ModifierKeys);
+            if (!registeredGestures.Add((key, modifiers)))
+                continue;
+
             var accelerator = new KeyboardAccelerator
             {
                 Key = key,
-                Modifiers = ToVirtualKeyModifiers(shortcut.ModifierKeys)
+                Modifiers = modifiers
             };
             accelerator.Invoked += Accelerator_Invoked;
             _registrations.Add(accelerator, shortcut);
@@ -207,6 +228,13 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         var focusedElement = _root.XamlRoot is null ? null : FocusManager.GetFocusedElement(_root.XamlRoot);
         var activeSurface = _activeSurfaceProvider();
         var rootPage = _rootPageProvider();
+
+        if (AccessibilityShortcuts.IsAccessibilityAction(shortcut.Action))
+        {
+            HandleAccessibilityShortcut(sender, args, shortcut, focusedElement, activeSurface);
+            return;
+        }
+
         if (!CanRoute(shortcut, focusedElement, activeSurface, rootPage))
             return;
 
@@ -220,7 +248,10 @@ internal sealed partial class KeyboardShortcutController : IDisposable
 
         try
         {
+            var removalHost = rootPage as Helpers.IAccessibilityRemovalHost;
+            removalHost?.PrepareKeyboardRemoval(shortcut.Mode, shortcut.Action, focusedElement);
             await DispatchAsync(shortcut, focusedElement, activeSurface, rootPage);
+            removalHost?.CompleteKeyboardRemoval();
         }
         catch (Exception exception)
         {
@@ -229,6 +260,48 @@ internal sealed partial class KeyboardShortcutController : IDisposable
         finally
         {
             Volatile.Write(ref _isExecuting, 0);
+        }
+    }
+
+    /// <summary>
+    /// The keys of Accessibility mode move focus, switch the mode or open the adjacent message, which only the window
+    /// can do, so they go to its handler before any page; the pane keys also while a message is being written.
+    /// </summary>
+    private void HandleAccessibilityShortcut(
+        KeyboardAccelerator sender,
+        KeyboardAcceleratorInvokedEventArgs args,
+        KeyboardShortcutSnapshot shortcut,
+        object focusedElement,
+        BasePage activeSurface)
+    {
+        if (_accessibilityHandler is null)
+            return;
+
+        var context = activeSurface switch
+        {
+            ComposePage => _isPopOut ? KeyboardShortcutInputContext.PopOutCompose : KeyboardShortcutInputContext.Compose,
+            MailRenderingPage when _isPopOut => KeyboardShortcutInputContext.PopOutReader,
+            _ => GetRootContext(_modeProvider())
+        };
+
+        if (!KeyboardShortcutContextPolicy.CanExecute(shortcut.Action, shortcut.Key, shortcut.ModifierKeys, context, IsTextInput(focusedElement)))
+            return;
+
+        var isRepeat = _lastKeyDown == sender.Key && _lastKeyDownWasRepeat;
+        if (isRepeat && AccessibilityShortcuts.IsModeSwitchAction(shortcut.Action))
+        {
+            args.Handled = true;
+            return;
+        }
+
+        try
+        {
+            var details = CreateDetails(shortcut, focusedElement, context);
+            args.Handled = _accessibilityHandler(details);
+        }
+        catch (Exception exception)
+        {
+            _logger.CaptureException(exception, "KeyboardShortcutController.Accessibility");
         }
     }
 
@@ -284,8 +357,24 @@ internal sealed partial class KeyboardShortcutController : IDisposable
             ModifierKeys = shortcut.ModifierKeys,
             InputContext = inputContext,
             Sender = _root,
-            Origin = focusedElement
+            Origin = focusedElement,
+            FocusedItemIds = GetFocusedItemIds(focusedElement)
         };
+
+    /// <summary>
+    /// With "Only move focus" a focused row can sit outside the selection; the user's action is about that row.
+    /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(Wino.Mail.Controls.MailListView.WinoMailListViewItem))]
+    private IReadOnlyList<Guid> GetFocusedItemIds(object focusedElement)
+    {
+        if (_accessibility?.ArrowKeysMoveFocusOnly != true ||
+            focusedElement is not Wino.Mail.Controls.MailListView.WinoMailListViewItem { IsSelected: false, Row: { } row })
+        {
+            return Array.Empty<Guid>();
+        }
+
+        return row.LeafItems.Select(item => item.StableId).ToList();
+    }
 
     private static bool CanRoute(
         KeyboardShortcutSnapshot shortcut,

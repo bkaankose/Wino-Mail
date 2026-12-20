@@ -25,6 +25,7 @@ using Wino.Mail.ViewModels.Data;
 using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.Common.Data;
 using Wino.Mail.ViewModels.Shell.Contracts;
 using Wino.Services.Interfaces;
@@ -158,6 +159,8 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     /// <summary>The lists of every account. "Add to list" narrows them to the contact's address book.</summary>
     public ObservableCollection<ContactList> ContactLists { get; } = [];
 
+    private readonly AccessibilityAnnouncements _accessibilityAnnouncements;
+
     public ContactsPageViewModel(IMessenger messenger, IContactService contactService, IAccountService accountService,
         AccountGroupExpansionStore accountGroupExpansion,
         ISynchronizationManager synchronizationManager, IWinoRequestDelegator requestDelegator,
@@ -170,8 +173,10 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         IMailCategoryService mailCategoryService = null,
         IAppLockService appLockService = null,
         IMailProviderRegistry providers = null,
-        IFolderService folderService = null) : base(messenger)
+        IFolderService folderService = null,
+        AccessibilityAnnouncements accessibilityAnnouncements = null) : base(messenger)
     {
+        _accessibilityAnnouncements = accessibilityAnnouncements;
         Readiness = new ModeReadinessViewModel(
             WinoApplicationMode.Contacts,
             appModeReadinessService,
@@ -1308,6 +1313,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
 
             var deletedIds = requests.Select(request => request.Contact.Id).ToHashSet();
             await ExecuteUIThread(() => RemoveContacts(deletedIds));
+            _accessibilityAnnouncements?.Announce(Translator.AccessibilityMode_AnnounceContactDeleted);
         }
         catch (Exception ex)
         {

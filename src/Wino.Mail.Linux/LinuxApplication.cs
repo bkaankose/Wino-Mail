@@ -156,6 +156,7 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.ToDoDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.ToDoGalleryDebugActions.Register(application);
             Infrastructure.Diagnostics.AppLockDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.AccessibilityDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.NotifyDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.StartupDebugActions.Register(application, () => _services, () => _window, () => _held);
             Infrastructure.Diagnostics.SoundDebugActions.Register(application, () => _services);

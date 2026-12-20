@@ -197,6 +197,7 @@ public sealed partial class ContactsPageViewController
                 foreach (var contact in group) _entries.Add(new ListEntry(contact, group.Key));
             }
         }
+        FocusKeeper.BeforeReload();
         _restoringSelection = true;
         try
         {
@@ -213,6 +214,8 @@ public sealed partial class ContactsPageViewController
             }
         }
         finally { _restoringSelection = false; }
+        // Accessibility mode, "Stay in place after delete": the contact that took the removed one's place is selected.
+        FocusKeeper.AfterReload();
         UpdateEmptyState();
         MaybeLoadMore();
     }
@@ -266,6 +269,7 @@ public sealed partial class ContactsPageViewController
     private void SelectionChanged()
     {
         if (_restoringSelection) return;
+        FocusKeeper.SelectionChanged();
         var selected = new List<AccountContactViewModel>();
         foreach (var index in _table.SelectedRows.ToArray())
             if (index < (nuint)_entries.Count && _entries[(int)index].Contact is { } contact) selected.Add(contact);

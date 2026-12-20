@@ -83,5 +83,6 @@ public enum WinoPage
     SharedMailboxesPage,
     VirtualFoldersPage,
     VirtualFolderEditorPage,
-    CommandPaletteSettingsPage
+    CommandPaletteSettingsPage,
+    AccessibilityPage
 }

@@ -70,6 +70,7 @@ public sealed partial class ToDoPage : ToDoPageAbstract, ITitleBarSearchHost
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        AttachAccessibility();
         ViewModel.TaskComposerFocusRequested -= ViewModel_TaskComposerFocusRequested;
         ViewModel.TaskComposerFocusRequested += ViewModel_TaskComposerFocusRequested;
         ViewModel.TaskSelectionRestored -= ViewModel_TaskSelectionRestored;
@@ -170,6 +171,7 @@ public sealed partial class ToDoPage : ToDoPageAbstract, ITitleBarSearchHost
     /// </summary>
     private void DetachFromViewModel()
     {
+        DetachAccessibility();
         ViewModel.TaskComposerFocusRequested -= ViewModel_TaskComposerFocusRequested;
         ViewModel.TaskSelectionRestored -= ViewModel_TaskSelectionRestored;
         _searchCancellationTokenSource?.Cancel();

@@ -60,6 +60,27 @@ internal sealed partial class ShellSidebarViewController : NSViewController
         _selection = new Selection(this);
     }
 
+    /// <summary>
+    /// Return or Space on the selected row (Accessibility mode, "Go to the list after choosing a folder or list"). Returns
+    /// whether the key was used; otherwise the outline handles it as before.
+    /// </summary>
+    public Func<IMenuItem, bool>? KeyboardChoice { get; set; }
+
+    /// <summary>The pane as a stop of the Accessibility mode pane keys: the outline, on its selected row.</summary>
+    internal bool FocusForAccessibility()
+    {
+        if (!ViewLoaded || _outline.Window is not { } window || !window.MakeFirstResponder(_outline)) return false;
+        if (_outline.SelectedRow >= 0) _outline.ScrollRowToVisible(_outline.SelectedRow);
+        return true;
+    }
+
+    private bool ChooseSelectedRowFromKeyboard()
+    {
+        if (KeyboardChoice is not { } choice || _outline.SelectedRow < 0 || _outline.ItemAtRow(_outline.SelectedRow) is not Node node) return false;
+        try { return choice(node.Item); }
+        catch (Exception exception) { _error(exception); return true; }
+    }
+
     public override void LoadView()
     {
         var column = new NSTableColumn("menu") { ResizingMask = NSTableColumnResizing.Autoresizing };
@@ -83,6 +104,7 @@ internal sealed partial class ShellSidebarViewController : NSViewController
         _outline.DataSource = _rows;
         _outline.Delegate = _selection;
         _outline.Activated += Clicked;
+        _outline.KeyboardChoice = ChooseSelectedRowFromKeyboard;
         // Right clicks build the row's context menu; NSTableView then outlines the clicked row natively.
         _outline.Menu = _contextMenu;
         _outline.PrepareMenu = PrepareContextMenu;
@@ -280,6 +302,17 @@ internal sealed partial class ShellSidebarViewController : NSViewController
     private sealed class ShellOutlineView : NSOutlineView
     {
         public Func<CGPoint, bool>? PrepareMenu { get; set; }
+
+        public Func<bool>? KeyboardChoice { get; set; }
+
+        public override void KeyDown(NSEvent theEvent)
+        {
+            const NSEventModifierMask modifiers = NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ControlKeyMask |
+                                                  NSEventModifierMask.AlternateKeyMask | NSEventModifierMask.ShiftKeyMask;
+            // Return, keypad Enter and Space.
+            if (theEvent.KeyCode is 36 or 76 or 49 && (theEvent.ModifierFlags & modifiers) == 0 && KeyboardChoice?.Invoke() == true) return;
+            base.KeyDown(theEvent);
+        }
 
         /// <summary>Raised when a drag leaves the pane or ends, to clear the drop highlight.</summary>
         public Action? DragFinished { get; set; }

@@ -943,6 +943,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
         WeakReferenceMessenger.Default.Register<WinoIntelligenceAccessChanged>(this);
         WeakReferenceMessenger.Default.Register<WinoIntelligenceEntitlementChanged>(this);
         RegisterSearchResultAnnouncements();
+        AttachAccessibilityMode();
         _ = RefreshIntelligenceEntitlementAsync();
     }
 
@@ -956,6 +957,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
         WeakReferenceMessenger.Default.Unregister<WinoIntelligenceAccessChanged>(this);
         WeakReferenceMessenger.Default.Unregister<WinoIntelligenceEntitlementChanged>(this);
         UnregisterSearchResultAnnouncements();
+        DetachAccessibilityMode();
     }
 
     private async Task RefreshIntelligenceEntitlementAsync()
@@ -1017,6 +1019,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
         global::Wino.Mail.Controls.Core.MailListSelectionSnapshot snapshot)
     {
         ViewModel.ApplyMailSelectionSnapshot(snapshot);
+        TrackActiveMailForAccessibility(snapshot);
         UpdateSelectAllButtonStatus();
         UpdateAdaptiveness();
     }
@@ -1033,7 +1036,8 @@ public sealed partial class MailListPage : MailListPageAbstract,
         }
         else if (args.Key == VirtualKey.Delete)
         {
-            ViewModel.ExecuteMailOperationCommand.Execute(MailOperation.SoftDelete);
+            if (!TryDeleteFocusedRowForAccessibility())
+                ViewModel.ExecuteMailOperationCommand.Execute(MailOperation.SoftDelete);
         }
         else if (args.Key == VirtualKey.Escape)
         {

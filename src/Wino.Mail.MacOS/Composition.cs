@@ -97,6 +97,8 @@ internal static class Composition
         services.AddSingleton<IExternalLauncher, MacExternalLauncher>();
         services.AddSingleton<IClipboardService, MacClipboardService>();
         services.AddSingleton<IShortcutPlatformService, MacShortcutPlatformService>();
+        services.AddSingleton<IScreenReaderDetector, MacScreenReaderDetector>();
+        services.AddSingleton<IScreenReaderAnnouncer, MacScreenReaderAnnouncer>();
         services.AddSingleton<IAttachmentPlatformService, MacAttachmentPlatformService>();
         services.AddSingleton<IReaderRuntimeService, AppleReaderRuntimeService>();
         // The native mail renderer: one engine per process over Core Text and Core Graphics, with the Mac's spell
@@ -160,6 +162,8 @@ internal static class Composition
             LocalSearch: true, CommandPalette: true,
             // Wino's local models run on Apple silicon only.
             LocalAi: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
+            // Accessibility mode (#1306): the AppKit views act on every option; see WinoAppShellViewController.Accessibility.
+            AccessibilityMode: true,
 #if WINO_APPSTORE
             AppleAppStore: true
 #else

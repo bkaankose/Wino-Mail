@@ -65,7 +65,10 @@ internal sealed class ShortcutHost(IServiceProvider services, IDispatcher dispat
                 details => navigation.Shell?.ViewModel.KeyboardShortcutHookForMode(details) ?? Task.CompletedTask)
             {
                 RunFixed = action => RunFixed(window, navigation, action),
-                AllowsSingleKeys = focus => singleKeys.IsEnabled && navigation.Shell?.AllowsSingleKeys(focus) == true
+                AllowsSingleKeys = focus => singleKeys.IsEnabled && navigation.Shell?.AllowsSingleKeys(focus) == true,
+                RunAccessibility = action => navigation.Shell?.HandleAccessibilityKey(action) == true,
+                FocusedItemIds = focus => navigation.Shell?.FocusedListItemIds(focus),
+                ListOwnsMailKeys = focus => navigation.Shell?.ListOwnsMailKeys(focus) == true
             },
             exception => Serilog.Log.Error(exception, "A keyboard shortcut failed."));
 

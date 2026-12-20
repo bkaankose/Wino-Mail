@@ -1293,10 +1293,10 @@
                                 LeftHoverAction="{x:Bind winuiHelpers:XamlHelpers.GetHoverActionKind(ViewModel.PreferencesService.LeftHoverAction), Mode=OneWay}"
                                 LoadMoreCommand="{x:Bind ViewModel.LoadMoreItemsCommand}"
                                 MailItemsSource="{x:Bind ViewModel.MailCollection.Items, Mode=OneWay}"
+                                PreviewKeyDown="MailListViewPreviewKeyDown"
                                 ProcessKeyboardAccelerators="WinoListViewProcessKeyboardAccelerators"
                                 ProjectionOptions="{x:Bind ViewModel.MailListOptions, Mode=OneWay}"
                                 RightHoverAction="{x:Bind winuiHelpers:XamlHelpers.GetHoverActionKind(ViewModel.PreferencesService.RightHoverAction), Mode=OneWay}"
-                                SelectAdjacentOnRemoval="{x:Bind ViewModel.PreferencesService.AutoSelectNextItem, Mode=OneWay}"
                                 SelectionMode="Extended"
                                 SelectionSnapshotChanged="MailListViewSelectionSnapshotChanged">
                                 <listview:ThreadedMailListView.ItemsPanel>

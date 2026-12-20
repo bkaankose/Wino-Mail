@@ -16,5 +16,16 @@ public enum KeyboardShortcutAction
     NewContact,
     NewTask,
     Forward,
-    CreateTaskFromMail
+    CreateTaskFromMail,
+    NextPane,
+    PreviousPane,
+    GoToNavigationPane,
+    GoToList,
+    GoToOpenItem,
+    SwitchToMail,
+    SwitchToCalendar,
+    SwitchToContacts,
+    SwitchToToDo,
+    NextMessage,
+    PreviousMessage
 }

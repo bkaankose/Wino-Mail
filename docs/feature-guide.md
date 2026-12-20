@@ -1339,7 +1339,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
     - Ctrl+F find in the open message; F3 and Shift+F3 find the next and previous match, Esc closes the find bar (Windows).
     - Ctrl+Shift+V pastes plain text in the composer (Windows).
     - Right and Left expand and collapse a conversation in the message list; Right on an expanded conversation moves to its first message, and Left on a message moves back to its conversation (Windows).
-    - Cmd+, opens Settings on macOS; Ctrl+comma on Linux.
+    - Cmd+, opens Settings on macOS (it cannot be given to a shortcut there); Ctrl+comma on Linux.
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.
   - **Global shortcuts** (Windows, macOS): the companion shortcut and the Wino Assistant voice and typing shortcuts. On Linux the Wino Assistant shortcuts (Ctrl+Alt+P, Ctrl+Alt+A) go through the desktop's GlobalShortcuts portal and also work as fixed keys while Wino Mail is in front.
@@ -1365,6 +1365,35 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad, Android: not available.
 - **Needs:** A hardware keyboard.
 - **Code:** `src/Wino.Mail.ViewModels/CommandPalette/`, `src/Wino.Services/CommandPaletteUsageService.cs`, `src/Wino.Core.Domain/Models/Settings/SettingsSearchEntry.cs` (`GetSearchEntries`)
+
+### Accessibility
+- **What:** The Accessibility page holds options that adapt focus, keyboard navigation and announcements for screen readers and keyboard-only use. There is no master switch: every option works on its own and is off by default, and with every default Wino behaves as it does without them.
+  - **Focus:** "Start in the main list", "Go to the list after choosing a folder or list", "Stay in place after delete".
+  - **Navigation keys:** "Pane and item keys". Next pane F6, Previous pane Shift+F6, Switch to Mail / Calendar / Contacts / To Do Ctrl+1 to Ctrl+4, Next message Ctrl+period, Previous message Ctrl+comma; "Go to navigation pane", "Go to list" and "Go to open item" are not assigned. Each key is changed with "Change" and also appears in Keyboard Shortcuts. Pane keys work in every mode and while writing a message; in a pop-out window they move between the header and the text.
+  - **Announcements:** "Announce results" speaks the result of actions, empty folders and lists, and the new calendar period.
+  - **Reading mail:** "Arrow keys in the message list" ("Open the message", the default, or "Only move focus; Enter opens"; on Windows Space then opens the focused message and stays in the list), "Enter opens the message text", "Fewer Tab stops in the reading pane".
+  - When a screen reader is running (Narrator or any reader that sets the system screen reader flag) and every option still has its default, Wino asks once, at the first window or after the welcome page: "Turn on the screen reader options?" with "Turn on" and "Not now". "Turn on" turns every option on, with "Only move focus; Enter opens"; either answer is final.
+- **Where:** Windows, macOS and Linux: Settings > General > Accessibility. Other platforms: not available.
+  - **macOS:** the same options, with Mac keys and AppKit focus:
+    - Keys: Next pane F6, Previous pane ⇧F6 (sidebar, list, reading pane or composer, details), Switch to Mail / Calendar / Contacts / To Do ⌘1 to ⌘4 (the View menu keys; with "Pane and item keys" on they also put focus on the list), Next message ⌃] and Previous message ⌃[, the keys Outlook for Mac uses. ⌘, opens Settings and ⌘. cancels in dialogs, so neither is used, and ⌘, cannot be given to any shortcut. On most Mac keyboards F6 needs Fn unless "Use F1, F2, etc. keys as standard function keys" is on. The key recorder records function keys, comma, period and the other punctuation keys.
+    - "Start in the main list" applies at launch, when a mode is switched, and when the window comes back from the Dock or from the background.
+    - "Go to the list after choosing a folder or list" follows Return or Space on a sidebar row; arrow keys still open the row they reach and keep focus in the sidebar, and a click never moves focus.
+    - "Only move focus; Enter opens": AppKit lists have no focus apart from the selection, so arrow keys move a highlight that VoiceOver reads without opening the message; Return opens it, a click opens the clicked row, and mail actions (Delete, the Message menu, the toolbar) act on the highlighted rows.
+    - "Enter opens the message text" puts focus in the message text with the caret at the top; Escape goes back to the message's row.
+    - "Stay in place after delete": after a delete, archive or move the list highlights the row that took the removed one's place (Auto select next item still opens it); To Do and Contacts select the next task or contact. The calendar surface keeps focus by itself.
+    - "Fewer Tab stops in the reading pane" makes the reader's commands and its recipients one Tab stop each, walked with the arrow keys. Tab reaches buttons only while Full Keyboard Access (System Settings > Keyboard > Keyboard navigation) is on; without it nothing changes.
+    - In a popped-out reader or composer window the pane keys move between the header and the text.
+    - The one-time offer is a sheet on the main window, or on the welcome window after Get started, when VoiceOver is running.
+  - **Linux:** the same page in GNOME preferences style, with a "Change" button on each key:
+    - Keys: Next pane F6, Previous pane Shift+F6, Switch to Mail / Calendar / Contacts / To Do Ctrl+1 to Ctrl+4, Next message Ctrl+period. Previous message is not assigned, because Ctrl+comma opens Settings in GNOME apps and cannot be given to any shortcut; Alt+Up and Alt+Down always move to the previous and next message. A key may be changed to the fixed Linux key that already does the same thing (F6, Shift+F6, Ctrl+1 to Ctrl+4).
+    - "Start in the main list" applies at launch, when a mode is switched, when the window comes back from the background and after the app lock opens.
+    - "Go to the list after choosing a folder or list" follows Enter on a sidebar row: the list takes focus once it has loaded, and an empty folder is announced instead.
+    - "Only move focus; Enter opens": Up, Down, Page Up, Page Down, Home and End move focus without selecting; Space opens the focused message and stays in the list; mail keys act on the focused row.
+    - "Enter opens the message text" puts focus in the message text with the caret at the top; Escape goes back to the list. Next and Previous message keep focus in the text when it was there.
+    - "Fewer Tab stops in the reading pane" is not shown: GTK has no single Tab stop for a group of controls.
+    - The screen reader is detected through the AT-SPI status, GNOME's screen reader switch or a running Orca; announcements go to Orca through GTK. The one-time offer appears once the main window has loaded (after the app lock opens).
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Core.Domain/Models/Accessibility/AccessibilityBehavior.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityPageViewModel.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityModeOffer.cs`, `src/Wino.Mail.WinUI/Views/Settings/AccessibilityPage.xaml`, `src/Wino.Mail.WinUI/Views/WinoAppShell.Accessibility.cs`, `src/Wino.Mail.WinUI/Views/Mail/MailListPage.AccessibilityMode.cs`, `src/Wino.Platform.Windows/Services/WindowsScreenReaderDetector.cs`, `src/Wino.Mail.MacOS/Views/Settings/AccessibilityPageViewController.cs`, `src/Wino.Platform.MacOS/Services/MacScreenReaderAnnouncer.cs`, `src/Wino.Mail.MacOS/Views/WinoAppShellViewController.Accessibility.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailListPageViewController.Accessibility.cs`, `src/Wino.Mail.MacOS/Infrastructure/AccessibilityPanes.cs`, `src/Wino.Platform.MacOS/Services/MacShortcutPlatformService.cs`, `src/Wino.Mail.Linux/Views/Settings/AccessibilityPage.cs`, `src/Wino.Mail.Linux/Views/Shell/ShellView.Accessibility.cs`, `src/Wino.Mail.Linux/Views/Mail/MailListView.Accessibility.cs`, `src/Wino.Platform.Linux/Services/LinuxScreenReader.cs`
 
 ---
 

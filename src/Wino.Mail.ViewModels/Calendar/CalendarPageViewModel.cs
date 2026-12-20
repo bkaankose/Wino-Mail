@@ -321,6 +321,9 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
     private readonly ISynchronizationManager _synchronizationManager;
     private readonly Links.ConnectedItemsCoordinator _connectedItems;
 
+    private readonly AccessibilityAnnouncements _accessibilityAnnouncements;
+    private bool _announceNextVisibleRange;
+
     public CalendarPageViewModel(
         IMessenger messenger,
         ISynchronizationManager synchronizationManager,
@@ -342,9 +345,11 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         CalendarDueTasksViewModel dueTasks = null,
         Printing.CalendarPrintService calendarPrintService = null,
         IHtmlPrintPresenter htmlPrintPresenter = null,
-        ILocalAiService localAi = null) : base(messenger)
+        ILocalAiService localAi = null,
+        AccessibilityAnnouncements accessibilityAnnouncements = null) : base(messenger)
     {
         _localAi = localAi;
+        _accessibilityAnnouncements = accessibilityAnnouncements;
         _connectedItems = connectedItems;
         _calendarPrintService = calendarPrintService;
         _htmlPrintPresenter = htmlPrintPresenter;
@@ -404,8 +409,11 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
             deletingItem,
             null);
 
-        await _requestCoordinator.ExecuteCalendarOperationAsync(preparationRequest);
+        var deleteResult = await _requestCoordinator.ExecuteCalendarOperationAsync(preparationRequest);
         DisplayDetailsCalendarItemViewModel = null;
+
+        if (deleteResult.Error == null)
+            _accessibilityAnnouncements?.Announce(Translator.AccessibilityMode_AnnounceEventDeleted);
     }
 
     protected override void RegisterRecipients()
@@ -692,6 +700,22 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
     public event EventHandler QuickEventCancellationRequested;
 
     public void CancelPendingQuickEvent() => QuickEventCancellationRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>"Announce results": the toolbar's Previous, Next and Today buttons read the period they arrive at.</summary>
+    public void AnnounceNextVisibleRange()
+    {
+        if (_accessibilityAnnouncements?.IsInEffect == true)
+            _announceNextVisibleRange = true;
+    }
+
+    partial void OnVisibleDateRangeTextChanged(string value)
+    {
+        if (!_announceNextVisibleRange || string.IsNullOrWhiteSpace(value))
+            return;
+
+        _announceNextVisibleRange = false;
+        _accessibilityAnnouncements?.Announce(value);
+    }
 
     [RelayCommand]
     private void GoToEventComposePage()
@@ -1892,7 +1916,9 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
             targetItem,
             null);
 
-        await _requestCoordinator.ExecuteCalendarOperationAsync(preparationRequest).ConfigureAwait(false);
+        var deleteResult = await _requestCoordinator.ExecuteCalendarOperationAsync(preparationRequest).ConfigureAwait(false);
+        if (deleteResult.Error == null)
+            _accessibilityAnnouncements?.Announce(Translator.AccessibilityMode_AnnounceEventDeleted);
     }
 
     private async Task UpdateShowAsAsync(CalendarItemViewModel calendarItemViewModel, CalendarEventTargetType targetType, CalendarItemShowAs showAs)
@@ -1953,7 +1979,9 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
             targetItem,
             null);
 
-        await _requestCoordinator.ExecuteCalendarOperationAsync(preparationRequest).ConfigureAwait(false);
+        var responseResult = await _requestCoordinator.ExecuteCalendarOperationAsync(preparationRequest).ConfigureAwait(false);
+        if (responseResult.Error == null)
+            _accessibilityAnnouncements?.Announce(Translator.AccessibilityMode_AnnounceResponseSent);
     }
 
     private async Task<CalendarItem> ResolveCalendarItemTargetAsync(CalendarItemViewModel calendarItemViewModel, CalendarEventTargetType targetType)

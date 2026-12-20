@@ -181,6 +181,9 @@ internal static class ShortcutDebugActions
             return $"search:{shell.DebugHeader.DebugSearchKey(keyval)}";
         if (Views.Shell.ShellView.Contains(shell.Sidebar.List, focus))
             return $"sidebar:{shell.Sidebar.DebugKey(keyval, state)}:{shell.Sidebar.DebugFocusedTitle ?? "-"}";
+        if (Views.Mail.MailListView.DebugCurrent is { } accessibleList && Views.Shell.ShellView.Contains(accessibleList.List, focus)
+            && accessibleList.DebugAccessibilityKey(keyval, state))
+            return $"accessibility:{accessibleList.DebugFocusedPosition}";
         // Enter on a list row emits the list's own activate-item, as GTK does for the real key.
         if (keyval is Gdk.Constants.KEY_Return or Gdk.Constants.KEY_KP_Enter)
         {

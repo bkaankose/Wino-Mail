@@ -545,6 +545,7 @@ public sealed partial class MailListPageViewController
         if (_projection is null) return;
         int previousFirst = _table.SelectedRows.Count > 0 ? (int)_table.SelectedRows.FirstIndex : -1;
         int previousRowCount = _lastRowCount;
+        int highlightAfterRemoval = -1;
         int previousSelectionCount = _selectionKeys.Count;
         var previousEntries = forceReload ? null : _entries.ToArray();
         RebuildEntries();
@@ -561,12 +562,13 @@ public sealed partial class MailListPageViewController
             // Removing the shown message selects its neighbour when the preference asks for it.
             bool smallRemoval = previousRowCount - _lastRowCount is > 0 && previousRowCount - _lastRowCount <= previousSelectionCount + 1;
             if (indexes.Count == 0 && previousSelectionCount > 0 && previousFirst >= 0 && smallRemoval
-                && _preferences.AutoSelectNextItem && !ViewModel.IsInitializingFolder && !_selectionMode)
+                && (_preferences.AutoSelectNextItem || ShouldHighlightAfterRemoval()) && !ViewModel.IsInitializingFolder && !_selectionMode)
             {
                 int candidate = Math.Min(previousFirst, _entries.Count - 1);
                 while (candidate >= 0 && candidate < _entries.Count && _entries[candidate].Row is null) candidate++;
                 if (candidate >= _entries.Count) candidate = _entries.FindLastIndex(static entry => entry.Row is not null);
-                if (candidate >= 0) indexes.Add((nuint)candidate);
+                if (candidate >= 0 && _preferences.AutoSelectNextItem) indexes.Add((nuint)candidate);
+                else if (candidate >= 0) highlightAfterRemoval = candidate;
             }
             _table.SelectRows(indexes, false);
         }
@@ -574,6 +576,7 @@ public sealed partial class MailListPageViewController
 
         _animateThreadChange = false;
         SyncSelectionFromTable();
+        if (highlightAfterRemoval >= 0) Highlight(highlightAfterRemoval);
         UpdateOverlays();
         CheckLoadMore();
     }
@@ -715,6 +718,7 @@ public sealed partial class MailListPageViewController
 
         _selectionKeys.Clear();
         foreach (var row in selectedRows) _selectionKeys.Add(SelectionKey(row));
+        if (_highlightPending) return;
 
         var result = MailListSelectionSnapshotBuilder.Build(selectedRows, _projection, RowAt(_table.SelectedRow));
         if (result.Signature == _lastPublishedSelection) return;
@@ -958,6 +962,7 @@ public sealed partial class MailListPageViewController
     private void TableSelectionChanged()
     {
         if (_restoringSelection) return;
+        AccessibilitySelectionChanging();
         SyncSelectionFromTable();
     }
 
@@ -1225,6 +1230,8 @@ public sealed partial class MailListPageViewController
             owner._dragBeganInClick = false;
             var row = GetRow(ConvertPointFromView(theEvent.LocationInWindow, null));
             base.MouseDown(theEvent);
+            // A click on the highlighted row changes no selection, so it opens the row here.
+            owner.PublishHighlight();
             if (!owner._selectionMode && theEvent.ClickCount == 1 && !owner._dragBeganInClick
                 && (theEvent.ModifierFlags & (NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ShiftKeyMask)) == 0)
                 owner.ThreadHeadClicked(row);
@@ -1235,6 +1242,7 @@ public sealed partial class MailListPageViewController
             var key = theEvent.CharactersIgnoringModifiers;
             // Esc clears the selection (Windows list accelerator); with nothing selected it keeps propagating.
             if (theEvent.KeyCode == EscapeKeyCode && SelectedRowCount > 0) { DeselectAll(null); return; }
+            if (owner.AccessibilityTableKeyDown(theEvent, base.KeyDown)) return;
             if (!string.IsNullOrEmpty(key) && owner.RowAt(SelectedRow) is { } row)
             {
                 char character = key[0];

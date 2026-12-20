@@ -34,7 +34,7 @@ namespace Wino.Mail.MacOS.Views;
 /// the provider publishes its menu and navigates its root page into the content host. The shell
 /// never inspects its content page beyond <see cref="IShellCommandTarget"/> and <see cref="IShellSearchTarget"/>.
 /// </summary>
-public sealed class WinoAppShellViewController : WinoViewController<WinoAppShellViewModel>
+public sealed partial class WinoAppShellViewController : WinoViewController<WinoAppShellViewModel>
 {
     private const double BriefingPanelWidth = 400;
     private const double SidebarMinimumWidth = 220;
@@ -105,7 +105,10 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             () => ViewModel.PreferencesService.FirstDayOfWeek,
             () => ViewModel.PreferencesService.IsCompactAccountMenuItemEnabled);
         var menus = new ShellSidebarMenuContext(MailClient, Navigation, Dispatcher, ReportError, FixAccountAsync);
-        _sidebar = new ShellSidebarViewController(Dispatcher, ReportError, Select, SwitchMode, FixAccount, context, menus);
+        _sidebar = new ShellSidebarViewController(Dispatcher, ReportError, Select, SwitchMode, FixAccount, context, menus)
+        {
+            KeyboardChoice = FocusListAfterKeyboardChoice
+        };
         _sidebarItem = NSSplitViewItem.FromViewController(_sidebar);
         _sidebarItem.MaximumThickness = 380;
         _sidebarItem.CanCollapse = true;
@@ -266,6 +269,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             ObserveBriefing(null);
             ReleaseAgenda();
             StopFollowingOutsideClicks();
+            DetachAccessibility();
         }));
         ObserveBriefing(_services.GetService<IDailyBriefingPresenter>());
         ObserveAgenda();
@@ -282,6 +286,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
         window.TitleVisibility = NSWindowTitleVisibility.Hidden;
         UpdateTitle();
         _toolbar.Revalidate();
+        AttachAccessibility(window);
     }
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -298,6 +303,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
     /// </summary>
     public async Task ActivateModeAsync(WinoApplicationMode mode, ShellModeActivationContext? context)
     {
+        if (Accessibility.StartInMainList && mode != WinoApplicationMode.Settings) RequestListFocusAfterNavigation(announceEmpty: false);
         if (await _modes.ActivateAsync(mode, context, ClearContentAsync, Dispatcher, () => _child is not null, ModeTitle))
             await Dispatcher.ExecuteOnUIThread(() => { UpdateTitle(); UpdateToolbarModes(); ApplyAgenda(); });
     }
@@ -329,6 +335,7 @@ public sealed class WinoAppShellViewController : WinoViewController<WinoAppShell
             _toolbar?.ResetSearch();
         });
         if (controller is IWinoViewController next) await next.ActivateAsync(NavigationMode.New, parameter);
+        await Dispatcher.ExecuteOnUIThread(() => { if (_child == controller) FocusPendingListAfterNavigation(controller); });
     }
 
     public async Task ClearContentAsync()

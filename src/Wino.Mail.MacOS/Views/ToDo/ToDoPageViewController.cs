@@ -34,9 +34,12 @@ public sealed partial class ToDoPageViewController : WinoViewController<ToDoPage
 
     private readonly INotificationBuilder _notifications;
 
-    public ToDoPageViewController(ToDoPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, INotificationBuilder notifications)
+    public ToDoPageViewController(ToDoPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, INotificationBuilder notifications,
+        Wino.Core.Domain.Models.Accessibility.AccessibilityBehavior accessibility, Wino.Mail.ViewModels.Common.AccessibilityAnnouncements accessibilityAnnouncements)
         : base(viewModel, dispatcher, logger)
     {
+        _accessibility = accessibility;
+        _accessibilityAnnouncements = accessibilityAnnouncements;
         _notifications = notifications;
     }
 

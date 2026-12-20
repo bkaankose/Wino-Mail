@@ -129,4 +129,10 @@ public interface IPlatformCapabilities
     /// it. A head turns it on once it has the row.
     /// </summary>
     bool SingleLineMailList => false;
+
+    /// <summary>
+    /// The head has the Accessibility settings page and implements its options. Elsewhere every option is off, whatever
+    /// the preferences say.
+    /// </summary>
+    bool AccessibilityMode => false;
 }

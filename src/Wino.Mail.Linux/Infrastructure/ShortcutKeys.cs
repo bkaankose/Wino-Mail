@@ -1,5 +1,6 @@
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models;
+using Wino.Core.Domain.Models.Accessibility;
 using Wino.Presentation.Linux.Native;
 
 namespace Wino.Mail.Linux.Infrastructure;
@@ -12,7 +13,7 @@ namespace Wino.Mail.Linux.Infrastructure;
 /// </summary>
 internal static class ShortcutKeys
 {
-    /// <summary>The stored name of a pressed key ("N", "NUMBER1", "DELETE", "ENTER", "F5"), or null for keys shortcuts cannot use.</summary>
+    /// <summary>The stored name of a pressed key ("N", "NUMBER1", "DELETE", "ENTER", "F5", "188" for the comma), or null for keys shortcuts cannot use.</summary>
     public static string? KeyName(uint keyval)
     {
         var upper = Gdk.Functions.KeyvalToUpper(keyval);
@@ -28,6 +29,9 @@ internal static class ShortcutKeys
             case "Left" or "Right" or "Up" or "Down" or "Home" or "End" or "Insert": return name.ToUpperInvariant();
             case "Page_Up": return "PAGEUP";
             case "Page_Down": return "PAGEDOWN";
+            // Windows stores the punctuation keys by their virtual-key numbers (AccessibilityShortcuts).
+            case "comma": return AccessibilityShortcuts.OemCommaKey;
+            case "period": return AccessibilityShortcuts.OemPeriodKey;
         }
 
         if (name is { Length: >= 2 and <= 3 } && name[0] == 'F' && int.TryParse(name.AsSpan(1), out var function) && function is >= 1 and <= 24)
@@ -129,6 +133,8 @@ internal static class ShortcutKeys
             "INSERT" => "Insert",
             "PAGEUP" => "Page_Up",
             "PAGEDOWN" => "Page_Down",
+            AccessibilityShortcuts.OemCommaKey => "comma",
+            AccessibilityShortcuts.OemPeriodKey => "period",
             { Length: 7 } when key.StartsWith("NUMBER", StringComparison.Ordinal) && char.IsAsciiDigit(key[6]) => key[6].ToString(),
             { Length: 10 } when key.StartsWith("NUMBERPAD", StringComparison.Ordinal) && char.IsAsciiDigit(key[9]) => "KP_" + key[9],
             { Length: 1 } when char.IsAsciiLetter(key[0]) => key.ToLowerInvariant(),

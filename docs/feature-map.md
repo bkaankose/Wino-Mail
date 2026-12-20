@@ -207,6 +207,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Keyboard shortcuts](feature-guide.md#keyboard-shortcuts-1) | Configurable shortcuts per mode. | yes | yes | no | yes | no | yes |
 | [Command palette](feature-guide.md#command-palette) | Open folders, settings, modes and quick actions from one search box. | yes | yes | no | no | no | yes |
+| [Accessibility](feature-guide.md#accessibility) | Screen reader focus, pane keys and spoken results, each on its own. | yes | yes | no | no | no | yes |
 
 ## Troubleshooting
 

@@ -36,6 +36,8 @@ public sealed partial class MailListPageViewController
 
     public bool CanExecute(ShellCommand command)
     {
+        if (!_released && PendingHighlightItems() is { } highlighted)
+            return command is not (ShellCommand.Reply or ShellCommand.ReplyAll or ShellCommand.Forward) || (highlighted.Count == 1 && !highlighted[0].IsDraft);
         if (_released || ViewModel.SelectedItemsCount == 0 || SelectionHasServerScheduledSend) return false;
         return command switch
         {
@@ -47,6 +49,13 @@ public sealed partial class MailListPageViewController
 
     public bool IsCommandActive(ShellCommand command)
     {
+        if (!_released && PendingHighlightItems() is { } highlighted)
+            return command switch
+            {
+                ShellCommand.Flag => highlighted.All(static item => item.IsFlagged),
+                ShellCommand.ToggleRead => highlighted.All(static item => item.IsRead),
+                _ => false
+            };
         if (_released || ViewModel.SelectedItemsCount == 0) return false;
         return command switch
         {
@@ -59,6 +68,12 @@ public sealed partial class MailListPageViewController
     public void Execute(ShellCommand command, NSView? anchor)
     {
         if (!CanExecute(command)) return;
+        // Accessibility mode: a highlighted row that was not opened is what the user acts on (Windows: the focused row).
+        if (PendingHighlightItems() is { } highlighted)
+        {
+            if (CommandOperation(command, IsCommandActive(command)) is { } operation) RunOperation(operation, highlighted, highlighted[0], anchor);
+            return;
+        }
         var items = ViewModel.SelectedItems;
         switch (command)
         {
@@ -88,6 +103,19 @@ public sealed partial class MailListPageViewController
                 break;
         }
     }
+
+    private MailOperation? CommandOperation(ShellCommand command, bool isActive) => command switch
+    {
+        ShellCommand.Archive => ViewModel.IsArchiveSpecialFolder ? MailOperation.UnArchive : MailOperation.Archive,
+        ShellCommand.Delete => MailOperation.SoftDelete,
+        ShellCommand.Flag => isActive ? MailOperation.ClearFlag : MailOperation.SetFlag,
+        ShellCommand.ToggleRead => isActive ? MailOperation.MarkAsUnread : MailOperation.MarkAsRead,
+        ShellCommand.Move => MailOperation.Move,
+        ShellCommand.Reply => MailOperation.Reply,
+        ShellCommand.ReplyAll => MailOperation.ReplyAll,
+        ShellCommand.Forward => MailOperation.Forward,
+        _ => null
+    };
 
     private void RunSelectionOperation(MailOperation operation)
         => Observe(ViewModel.ExecuteMailOperationCommand.ExecuteAsync(operation));

@@ -1,5 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Accessibility;
 
 namespace Wino.Mail.ViewModels.Common.Data;
 
@@ -24,6 +25,7 @@ public class KeyboardShortcutActionViewModel
         KeyboardShortcutAction.NewContact => Translator.KeyboardShortcuts_ActionNewContact,
         KeyboardShortcutAction.NewTask => Translator.KeyboardShortcuts_ActionNewTask,
         KeyboardShortcutAction.CreateTaskFromMail => Translator.MailOperation_CreateTask,
+        _ when AccessibilityShortcuts.IsAccessibilityAction(Action) => AccessibilityShortcutRowViewModel.GetTitle(Action),
         _ => Action.ToString()
     };
 
