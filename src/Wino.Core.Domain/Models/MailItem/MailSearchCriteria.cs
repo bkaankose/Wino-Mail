@@ -183,7 +183,7 @@ public static class MailSearchFilterMatcher
             return false;
 
         // The attachment names are not on MailCopy; the caller matches them against MailAttachment.
-        if (hasAttachmentFileName && !mail.HasAttachments)
+        if (hasAttachmentFileName && !mail.ShowsAttachments)
             return false;
 
         if (!string.IsNullOrWhiteSpace(sender) &&
@@ -206,7 +206,7 @@ public static class MailSearchFilterMatcher
         {
             MailReadStatusFilter.Unread when mail.IsRead => false,
             MailReadStatusFilter.Read when !mail.IsRead => false,
-            _ => (!hasAttachments || mail.HasAttachments) && (!isFlagged || mail.IsFlagged),
+            _ => (!hasAttachments || mail.ShowsAttachments) && (!isFlagged || mail.IsFlagged),
         };
     }
 

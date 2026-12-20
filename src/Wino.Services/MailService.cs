@@ -480,7 +480,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                 whereClauses.Add("MailCopy.IsFlagged = 1");
                 break;
             case FilterOptionType.Files:
-                whereClauses.Add("MailCopy.HasAttachments = 1");
+                whereClauses.Add($"{ShowsAttachmentsClause} = 1");
                 break;
         }
 
@@ -563,7 +563,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             whereClauses.Add("MailCopy.CreationDate < ?");
             parameters.Add(receivedBefore.UtcDateTime);
         }
-        if (options.RequireAttachments) whereClauses.Add("MailCopy.HasAttachments = 1");
+        if (options.RequireAttachments) whereClauses.Add($"{ShowsAttachmentsClause} = 1");
         if (!string.IsNullOrWhiteSpace(options.AttachmentFileName))
         {
             whereClauses.Add(AttachmentFileNameClause);
@@ -734,7 +734,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             switch (condition.Field)
             {
                 case MailFilterConditionField.HasAttachments:
-                    clauses.Add($"MailCopy.{nameof(MailCopy.HasAttachments)} = {(VirtualFolderConditions.ParseBoolean(condition.Value) != negate ? 1 : 0)}");
+                    clauses.Add($"{ShowsAttachmentsClause} = {(VirtualFolderConditions.ParseBoolean(condition.Value) != negate ? 1 : 0)}");
                     continue;
                 case MailFilterConditionField.IsUnread:
                     clauses.Add($"MailCopy.{nameof(MailCopy.IsRead)} = {(VirtualFolderConditions.ParseBoolean(condition.Value) != negate ? 0 : 1)}");
@@ -808,6 +808,11 @@ public partial class MailService : BaseDatabaseService, IMailService
     private static string EscapeLike(string value)
         => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
+    // MailCopy.ShowsAttachments in SQL: the attachment index once the message was parsed, else the server's flag, so a
+    // filter lists exactly the mails whose row shows the attachment icon.
+    private const string ShowsAttachmentsClause =
+        "COALESCE((SELECT MailAttachmentIndexState.AttachmentCount > 0 FROM MailAttachmentIndexState WHERE MailAttachmentIndexState.FileId = MailCopy.FileId), MailCopy.HasAttachments)";
+
     private const string AttachmentFileNameClause =
         "EXISTS (SELECT 1 FROM MailAttachment WHERE MailAttachment.FileId = MailCopy.FileId AND MailAttachment.IsInline = 0 AND MailAttachment.NormalizedFileName LIKE ? ESCAPE '\\')";
 
@@ -834,7 +839,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                 query = query.Where(m => m.IsFlagged);
                 break;
             case FilterOptionType.Files:
-                query = query.Where(m => m.HasAttachments);
+                query = query.Where(m => m.ShowsAttachments);
                 break;
         }
 

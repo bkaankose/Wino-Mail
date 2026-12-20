@@ -64,7 +64,7 @@ public static class VirtualFolderConditions
         switch (condition.Field)
         {
             case MailFilterConditionField.HasAttachments:
-                return (mail.HasAttachments == ParseBoolean(condition.Value)) != negate;
+                return (mail.ShowsAttachments == ParseBoolean(condition.Value)) != negate;
             case MailFilterConditionField.IsUnread:
                 return (!mail.IsRead == ParseBoolean(condition.Value)) != negate;
             case MailFilterConditionField.IsFlagged:
