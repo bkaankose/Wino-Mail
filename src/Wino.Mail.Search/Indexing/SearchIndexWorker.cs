@@ -60,6 +60,7 @@ internal sealed class SearchIndexWorker : IDisposable
     private volatile bool _mainDatabaseReady;
     private volatile bool _sweepPending = true;
     private volatile bool _rebuildRequested;
+    private volatile bool _rebuilding;
     private volatile bool _indexing;
     private volatile int _indexed;
     private volatile int _backfillRemaining;
@@ -94,6 +95,9 @@ internal sealed class SearchIndexWorker : IDisposable
 
     public int PendingCount => _backfillRemaining + _storedQueues.Values.Sum(q => q.Count);
 
+    /// <summary>A rebuild (the user's, or of a damaged index) waits, or its index is not built again yet.</summary>
+    public bool IsRebuilding => _rebuildRequested || _rebuilding;
+
     public string? LastError => _lastError;
 
     /// <summary>Starts the worker and lets it read the main database. Call only once the main database is ready.</summary>
@@ -104,7 +108,7 @@ internal sealed class SearchIndexWorker : IDisposable
         _signal.Set();
     }
 
-    /// <summary>Deletes the index file and builds it again, after a search found it damaged.</summary>
+    /// <summary>Deletes the index file and builds it again from the MIME on disk: after a search found it damaged, or on the user's request on the Storage page.</summary>
     public void RequestRebuild()
     {
         _rebuildRequested = true;
@@ -322,12 +326,14 @@ internal sealed class SearchIndexWorker : IDisposable
                                     FinishRefresh(store);
                                     store.Optimize();
                                     store.Checkpoint();
+                                    _rebuilding = false;
                                     Logger.Information("Advanced Search indexed the MIME on this device: {Count} messages.", _indexed);
                                 }
                             }
                             else
                             {
                                 FinishRefresh(store);
+                                _rebuilding = false;
                             }
                         }
                     }
@@ -400,6 +406,13 @@ internal sealed class SearchIndexWorker : IDisposable
         if (_deleteDataRequests.IsEmpty && !_rebuildRequested)
         {
             return false;
+        }
+
+        // Set before the request is cleared, so IsRebuilding never reads false until the new index is built.
+        if (_rebuildRequested)
+        {
+            _rebuilding = true;
+            Logger.Information("Advanced Search deletes its index and builds it again from the MIME on this device.");
         }
 
         _rebuildRequested = false;

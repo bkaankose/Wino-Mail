@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Wino.Core.Domain.Models.MimeBackfill;
 
 namespace Wino.Core.Domain.Interfaces;
 
@@ -21,4 +23,10 @@ public interface IMimeBackfillService
 
     /// <summary>The user removed downloaded mail of the account; mail older than <paramref name="olderThanUtc"/> is never downloaded again.</summary>
     Task NoteUserDeletionAsync(Guid accountId, DateTime olderThanUtc);
+
+    /// <summary>
+    /// The download state of every account, read from the running download without changing it.
+    /// <see cref="Messaging.UI.MimeBackfillStatusChanged"/> is sent when an account's state changes.
+    /// </summary>
+    Task<IReadOnlyList<AccountDownloadStatus>> GetAccountStatusesAsync(CancellationToken cancellationToken = default);
 }

@@ -1,0 +1,55 @@
+﻿<UserControl
+    x:Class="Wino.Mail.WinUI.Controls.StorageStatusPill"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <!--
+        One background per tone, each with its own theme brushes; the text is always beside the
+        colour, so the state reads the same in High Contrast and to a screen reader.
+    -->
+    <Grid VerticalAlignment="Center">
+        <Border
+            Background="{ThemeResource SystemFillColorNeutralBackgroundBrush}"
+            CornerRadius="10"
+            Visibility="{x:Bind GetToneVisibility(Tone, 0), Mode=OneWay}" />
+        <Border
+            Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}"
+            CornerRadius="10"
+            Visibility="{x:Bind GetToneVisibility(Tone, 1), Mode=OneWay}" />
+        <Border
+            Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+            CornerRadius="10"
+            Visibility="{x:Bind GetToneVisibility(Tone, 2), Mode=OneWay}" />
+        <Border
+            Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
+            CornerRadius="10"
+            Visibility="{x:Bind GetToneVisibility(Tone, 3), Mode=OneWay}" />
+        <Border
+            Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
+            CornerRadius="10"
+            Visibility="{x:Bind GetToneVisibility(Tone, 4), Mode=OneWay}" />
+
+        <StackPanel
+            Padding="8,2,10,2"
+            Orientation="Horizontal"
+            Spacing="6">
+            <Grid
+                Width="8"
+                Height="8"
+                VerticalAlignment="Center">
+                <Ellipse Fill="{ThemeResource SystemFillColorNeutralBrush}" Visibility="{x:Bind GetToneVisibility(Tone, 0), Mode=OneWay}" />
+                <Ellipse Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="{x:Bind GetToneVisibility(Tone, 1), Mode=OneWay}" />
+                <Ellipse Fill="{ThemeResource SystemFillColorCautionBrush}" Visibility="{x:Bind GetToneVisibility(Tone, 2), Mode=OneWay}" />
+                <Ellipse Fill="{ThemeResource SystemFillColorCriticalBrush}" Visibility="{x:Bind GetToneVisibility(Tone, 3), Mode=OneWay}" />
+                <Ellipse Fill="{ThemeResource SystemFillColorSuccessBrush}" Visibility="{x:Bind GetToneVisibility(Tone, 4), Mode=OneWay}" />
+            </Grid>
+            <TextBlock
+                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind Text, Mode=OneWay}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

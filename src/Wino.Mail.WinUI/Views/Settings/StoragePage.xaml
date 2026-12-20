@@ -7,6 +7,7 @@
     xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
+    xmlns:local="using:Wino.Mail.WinUI.Views.Settings"
     xmlns:mailData="using:Wino.Mail.ViewModels.Data"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
@@ -17,62 +18,120 @@
     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
         <Grid
             Padding="16"
+            AutomationProperties.AutomationId="StorageHealthCard"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
-            CornerRadius="{ThemeResource OverlayCornerRadius}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+            ColumnSpacing="16"
+            CornerRadius="{ThemeResource OverlayCornerRadius}"
+            Visibility="{x:Bind ViewModel.IsSyncHealthAvailable}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-            <StackPanel Orientation="Horizontal" Spacing="12">
-                <coreControls:WinoFontIcon FontSize="20" Icon="Storage" />
-                <StackPanel Spacing="2">
-                    <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.SettingsStorage_Title}" />
+            <Grid
+                Width="32"
+                Height="32"
+                VerticalAlignment="Center">
+                <Grid Visibility="{x:Bind local:StoragePage.HealthVisibility(ViewModel.HealthState, 'NeedsAttention'), Mode=OneWay}">
+                    <Ellipse Fill="{ThemeResource SystemFillColorCriticalBrush}" />
                     <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="{x:Bind domain:Translator.SettingsStorage_Description}"
-                        TextWrapping="WrapWholeWords" />
-                </StackPanel>
-            </StackPanel>
-
-            <Grid Grid.Row="1" Margin="0,12,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <TextBlock
-                    VerticalAlignment="Center"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="{x:Bind ViewModel.SummaryText, Mode=OneWay}"
-                    TextWrapping="WrapWholeWords" />
-
-                <Button
-                    Grid.Column="1"
-                    Margin="12,0,0,0"
-                    AutomationProperties.AutomationId="StoragePageButton"
-                    Command="{x:Bind ViewModel.RefreshStorageCommand}"
-                    Content="{x:Bind domain:Translator.SettingsStorage_ScanFolder}"
-                    IsEnabled="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsBusy), Mode=OneWay}"
-                    Style="{StaticResource AccentButtonStyle}" />
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontSize="18"
+                        FontWeight="Bold"
+                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                        Text="!" />
+                </Grid>
+                <ProgressRing
+                    Width="28"
+                    Height="28"
+                    IsActive="{x:Bind local:StoragePage.IsHealthWorking(ViewModel.HealthState), Mode=OneWay}"
+                    Visibility="{x:Bind local:StoragePage.HealthVisibility(ViewModel.HealthState, 'Rebuilding|Working'), Mode=OneWay}" />
+                <Grid Visibility="{x:Bind local:StoragePage.HealthVisibility(ViewModel.HealthState, 'Paused'), Mode=OneWay}">
+                    <Ellipse Fill="{ThemeResource SystemFillColorCautionBrush}" />
+                    <FontIcon
+                        FontSize="14"
+                        Foreground="{ThemeResource TextFillColorInverseBrush}"
+                        Glyph="&#xE769;" />
+                </Grid>
+                <Grid Visibility="{x:Bind local:StoragePage.HealthVisibility(ViewModel.HealthState, 'UpToDate'), Mode=OneWay}">
+                    <Ellipse Fill="{ThemeResource SystemFillColorSuccessBrush}" />
+                    <FontIcon
+                        FontSize="16"
+                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                        Glyph="&#xE73E;" />
+                </Grid>
             </Grid>
+
+            <StackPanel
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Spacing="2">
+                <TextBlock
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{ThemeResource BodyStrongTextBlockStyle}"
+                    Text="{x:Bind ViewModel.HealthTitle, Mode=OneWay}"
+                    TextWrapping="WrapWholeWords" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.HealthDescription, Mode=OneWay}"
+                    TextWrapping="WrapWholeWords" />
+            </StackPanel>
         </Grid>
+
+        <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.SettingsStorage_AccountsHeader}" />
 
         <ItemsControl ItemsSource="{x:Bind ViewModel.AccountStorageItems, Mode=OneWay}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="mailData:AccountStorageItemViewModel">
-                    <controls:SettingsExpander
-                        AutomationProperties.AutomationId="StoragePageSettingsExpander"
-                        Description="{x:Bind SizeDescription}"
-                        Header="{x:Bind AccountName}">
+                    <controls:SettingsExpander AutomationProperties.AutomationId="StoragePageSettingsExpander" AutomationProperties.Name="{x:Bind AccountName}">
                         <controls:SettingsExpander.Resources>
                             <x:Double x:Key="SettingsCardHeaderIconMaxSize">28</x:Double>
                         </controls:SettingsExpander.Resources>
                         <controls:SettingsExpander.HeaderIcon>
                             <accountIcon:WinoAccountIcon Account="{x:Bind winuiHelpers:XamlHelpers.GetAccountIconInfo(Account)}" IconSize="28" />
                         </controls:SettingsExpander.HeaderIcon>
+                        <controls:SettingsExpander.Header>
+                            <StackPanel Margin="0,0,0,2" Spacing="1">
+                                <TextBlock Text="{x:Bind AccountName}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind AccountAddress}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Margin="0,2,0,0"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind StatusText, Mode=OneWay}"
+                                    TextWrapping="WrapWholeWords"
+                                    Visibility="{x:Bind HasStatus, Mode=OneWay}" />
+                                <ProgressBar
+                                    MaxWidth="320"
+                                    Margin="0,6,0,0"
+                                    HorizontalAlignment="Stretch"
+                                    IsIndeterminate="True"
+                                    ShowPaused="{x:Bind IsPaused, Mode=OneWay}"
+                                    Visibility="{x:Bind IsProgressVisible, Mode=OneWay}" />
+                            </StackPanel>
+                        </controls:SettingsExpander.Header>
+                        <controls:SettingsExpander.Content>
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Button
+                                    AutomationProperties.AutomationId="StoragePageSignInButton"
+                                    Command="{x:Bind SignInCommand}"
+                                    CommandParameter="{x:Bind}"
+                                    Content="{x:Bind domain:Translator.SettingsStorage_SignIn}"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Visibility="{x:Bind IsSignInVisible, Mode=OneWay}" />
+                                <coreControls:StorageStatusPill
+                                    Text="{x:Bind PillText, Mode=OneWay}"
+                                    Tone="{x:Bind Tone, Mode=OneWay}"
+                                    Visibility="{x:Bind HasStatus, Mode=OneWay}" />
+                            </StackPanel>
+                        </controls:SettingsExpander.Content>
 
                         <controls:SettingsExpander.Items>
                             <controls:SettingsCard
@@ -123,5 +182,31 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <StackPanel Spacing="{StaticResource SettingsCardSpacing}" Visibility="{x:Bind ViewModel.IsSearchIndexAvailable}">
+            <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.SettingsStorage_SearchHeader}" />
+            <controls:SettingsCard AutomationProperties.AutomationId="StorageSearchIndexCard" Description="{x:Bind domain:Translator.SettingsStorage_SearchIndex_Description}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon Icon="Find" />
+                </controls:SettingsCard.HeaderIcon>
+                <controls:SettingsCard.Header>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{x:Bind domain:Translator.SettingsStorage_SearchIndex_Title}" />
+                        <ProgressBar
+                            MaxWidth="320"
+                            HorizontalAlignment="Stretch"
+                            IsIndeterminate="True"
+                            Visibility="{x:Bind ViewModel.IsIndexProgressVisible, Mode=OneWay}" />
+                    </StackPanel>
+                </controls:SettingsCard.Header>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <coreControls:StorageStatusPill Text="{x:Bind ViewModel.IndexPillText, Mode=OneWay}" Tone="{x:Bind ViewModel.IndexTone, Mode=OneWay}" />
+                    <Button
+                        AutomationProperties.AutomationId="StorageRebuildIndexButton"
+                        Command="{x:Bind ViewModel.RebuildIndexCommand}"
+                        Content="{x:Bind domain:Translator.SettingsStorage_SearchIndex_Rebuild}" />
+                </StackPanel>
+            </controls:SettingsCard>
+        </StackPanel>
     </StackPanel>
 </viewsAbstract:StoragePageAbstract>

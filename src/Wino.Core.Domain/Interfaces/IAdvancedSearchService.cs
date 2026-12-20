@@ -22,6 +22,15 @@ public interface IAdvancedSearchService
 
     /// <summary>Which of the account's files have an entry in the index; empty when the index cannot be read.</summary>
     Task<IReadOnlyCollection<Guid>> GetIndexedFileIdsAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default);
+
+    /// <summary>What the index does now. The state lives in the service, so a page opened later reads the same state.</summary>
+    SearchIndexState IndexState { get; }
+
+    /// <summary>
+    /// Deletes the search index database and builds it again from the MIME already on the device (owner, 20 Dec 2026).
+    /// Never deletes or downloads MIME. Mail whose downloaded content the user deleted is found again once it is downloaded.
+    /// </summary>
+    void RequestIndexRebuild();
 }
 
 /// <summary>

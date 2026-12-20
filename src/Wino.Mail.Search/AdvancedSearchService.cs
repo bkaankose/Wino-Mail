@@ -126,6 +126,18 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     public (int Indexed, int Failed, TimeSpan Elapsed) RebuildNow(int parallelism, bool deleteFirst, Action<int, int>? progress = null)
         => _worker.RebuildNow(parallelism, deleteFirst, progress);
 
+    public SearchIndexState IndexState => _worker.IsRebuilding
+        ? SearchIndexState.Rebuilding
+        : _worker.IsIndexing || _worker.PendingCount > 0 ? SearchIndexState.Indexing : SearchIndexState.Idle;
+
+    // The user asks from a running app, so the main database is ready; without Start the new index would wait for a
+    // finished synchronization, which never comes while the account is offline or signed out.
+    public void RequestIndexRebuild()
+    {
+        _worker.RequestRebuild();
+        _worker.Start();
+    }
+
     public AdvancedSearchQuery Parse(string text) => _query.Parse(text);
 
     public Task<AdvancedSearchResult> SearchAsync(AdvancedSearchRequest request, CancellationToken cancellationToken = default)

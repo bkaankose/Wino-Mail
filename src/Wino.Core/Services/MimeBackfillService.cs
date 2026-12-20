@@ -56,6 +56,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
     private readonly ThrottledLog _throttledLog = new(TimeSpan.FromMinutes(30));
     private readonly object _gate = new();
     private readonly Dictionary<Guid, AccountRun> _runs = [];
+    private readonly Dictionary<Guid, AccountDownloadStatus> _publishedStatuses = [];
+    private readonly Dictionary<Guid, bool> _hasWorkBeforeRun = [];
     private readonly SemaphoreSlim _wake = new(0, 1);
 
     private readonly IMessenger _messenger;
@@ -219,6 +221,134 @@ public sealed class MimeBackfillService : IMimeBackfillService,
         Wake();
     }
 
+    public async Task<IReadOnlyList<AccountDownloadStatus>> GetAccountStatusesAsync(CancellationToken cancellationToken = default)
+    {
+        var accounts = await _accountService.GetAccountsAsync().ConfigureAwait(false);
+        var now = _timeProvider.GetUtcNow();
+        var hasFreeSpace = HasFreeSpace();
+        var isOnline = IsNetworkAvailable();
+        var statuses = new List<AccountDownloadStatus>(accounts.Count);
+
+        foreach (var account in accounts)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            statuses.Add(await GetStatusAsync(account, now, hasFreeSpace, isOnline, cancellationToken).ConfigureAwait(false));
+        }
+
+        return statuses;
+    }
+
+    private async Task<AccountDownloadStatus> GetStatusAsync(MailAccount account, DateTimeOffset now, bool hasFreeSpace, bool isOnline, CancellationToken cancellationToken)
+    {
+        AccountRun? run;
+
+        lock (_gate)
+            _runs.TryGetValue(account.Id, out run);
+
+        var status = GetStatus(account, run, now, hasFreeSpace, isOnline);
+
+        // The loop has not met the account yet (it starts 2 minutes after launch) or checks the first synchronization once a minute.
+        if (status.State != AccountDownloadState.WaitingForSynchronization
+            || !await _rangeService.IsInitialSynchronizationCompletedAsync(account.Id).ConfigureAwait(false))
+            return status;
+
+        if (run?.IsInitialSynchronizationCompleted != true && !await HasWorkBeforeRunAsync(account, cancellationToken).ConfigureAwait(false))
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.Completed);
+
+        return GetStatus(account, run, now, hasFreeSpace, isOnline, initialSynchronizationCompleted: true);
+    }
+
+    private AccountDownloadStatus GetStatus(MailAccount account, AccountRun? run, DateTimeOffset now, bool hasFreeSpace, bool isOnline, bool initialSynchronizationCompleted = false)
+    {
+        if (!_capabilities.LocalSearch || !account.IsMailAccessGranted)
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.NotApplicable);
+
+        if (account.AttentionReason != AccountAttentionReason.None || run?.IsAttentionBlocked == true)
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.NeedsAttention);
+
+        // POP3 stores every message at synchronization; nothing waits for the background download.
+        if (!IsIncluded(account))
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.Completed);
+
+        if (!initialSynchronizationCompleted && run?.IsInitialSynchronizationCompleted != true)
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.WaitingForSynchronization);
+
+        // Remaining is counted once the first synchronization is known to be done; until the loop's next pass over a
+        // rearmed or new run, nothing waits when it is 0, so the account is complete even if the sweep has not confirmed it.
+        if (run?.IsCompleted == true || (run?.IsInitialSynchronizationCompleted == true && run.Remaining == 0))
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.Completed);
+
+        if (!hasFreeSpace)
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.Paused, AccountDownloadPauseReason.LowDiskSpace);
+
+        if (!isOnline)
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.Paused, AccountDownloadPauseReason.Offline);
+
+        if (run != null && IsBackingOff(run, now))
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.Paused, AccountDownloadPauseReason.ServerBackoff);
+
+        if (run != null && IsPaused(run, now))
+            return new AccountDownloadStatus(account.Id, AccountDownloadState.Paused, AccountDownloadPauseReason.ServerUnreachable);
+
+        return new AccountDownloadStatus(account.Id, AccountDownloadState.Downloading);
+    }
+
+    /// <summary>Whether an account the loop has not met yet has mail to download; counted once per launch.</summary>
+    private async Task<bool> HasWorkBeforeRunAsync(MailAccount account, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (_hasWorkBeforeRun.TryGetValue(account.Id, out var known))
+                return known;
+        }
+
+        var state = await _stateStore.GetAsync(account.Id, cancellationToken).ConfigureAwait(false);
+        var count = await _store.CountCandidatesAsync(account.Id, GetNotBeforeUtc(account, state), cancellationToken).ConfigureAwait(false);
+        var hasWork = count - state.Skipped.Values.Count(skip => skip.IsPermanent) > 0;
+
+        lock (_gate)
+            _hasWorkBeforeRun[account.Id] = hasWork;
+
+        return hasWork;
+    }
+
+    /// <summary>Sends <see cref="MimeBackfillStatusChanged"/> for each account the loop works on whose state changed since the last call.</summary>
+    private void PublishStatusChanges()
+    {
+        try
+        {
+            var now = _timeProvider.GetUtcNow();
+            var hasFreeSpace = HasFreeSpace();
+            var isOnline = IsNetworkAvailable();
+            List<Guid> changed = [];
+
+            lock (_gate)
+            {
+                foreach (var account in _accounts)
+                {
+                    if (!_runs.TryGetValue(account.Id, out var run))
+                        continue;
+
+                    var status = GetStatus(account, run, now, hasFreeSpace, isOnline);
+
+                    if (_publishedStatuses.TryGetValue(account.Id, out var previous) && previous == status)
+                        continue;
+
+                    _publishedStatuses[account.Id] = status;
+                    changed.Add(account.Id);
+                }
+            }
+
+            foreach (var accountId in changed)
+                _messenger.Send(new MimeBackfillStatusChanged(accountId));
+        }
+        catch (Exception ex)
+        {
+            if (_throttledLog.ShouldWrite("publish-status", out var suppressed))
+                _logger.Warning(ex, "Background download could not publish its state ({Suppressed} more in the last 30 minutes).", suppressed);
+        }
+    }
+
     public void Receive(AccountSynchronizerStateChanged message)
     {
         if (message.NewState != AccountSynchronizerState.Idle)
@@ -283,6 +413,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             if (_runs.Remove(message.Account.Id, out var run))
                 run.Cancellation.Cancel();
 
+            _publishedStatuses.Remove(message.Account.Id);
+            _hasWorkBeforeRun.Remove(message.Account.Id);
             _accounts = _accounts.Where(account => account.Id != message.Account.Id).ToList();
         }
 
@@ -298,6 +430,7 @@ public sealed class MimeBackfillService : IMimeBackfillService,
             try
             {
                 await RunPassAsync(cancellationToken).ConfigureAwait(false);
+                PublishStatusChanges();
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -1021,6 +1154,8 @@ public sealed class MimeBackfillService : IMimeBackfillService,
 
     private async Task WaitAsync(TimeSpan delay, CancellationToken cancellationToken)
     {
+        PublishStatusChanges();
+
         if (delay <= TimeSpan.Zero)
             return;
 
