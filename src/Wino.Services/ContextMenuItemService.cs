@@ -92,15 +92,8 @@ public class ContextMenuItemService(
             FolderOperationMenuItem.Create(FolderOperation.MoveVirtualFolderDown, canMoveDown && !isInAccountList)
         };
 
-        var accountGroup = new List<FolderOperationMenuItem>();
-
-        if (hasAccount)
-        {
-            accountGroup.Add(FolderOperationMenuItem.Create(isInAccountList ? FolderOperation.MoveVirtualFolderBack : FolderOperation.ShowVirtualFolderInAccountList));
-            accountGroup.Add(FolderOperationMenuItem.Create(FolderOperation.HideVirtualFolderInAccount));
-        }
-
-        return JoinGroups(editGroup, mailGroup, orderGroup, accountGroup);
+        // The account placement actions (show in the account's list, move back, hide) live only in Customize folder list.
+        return JoinGroups(editGroup, mailGroup, orderGroup);
     }
 
     /// <summary>The groups in order with one separator between non-empty groups, never at either end.</summary>
