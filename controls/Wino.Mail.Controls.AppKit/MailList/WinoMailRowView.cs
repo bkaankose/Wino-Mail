@@ -53,6 +53,7 @@ public class WinoMailRowView : NSTableCellView
     private readonly NSTextField _preview;
     private readonly WinoFlowView _tiles;
     private readonly NSStackView _singleLine;
+    private readonly NSStackView _senderColumn;
     private NSLayoutConstraint[] _singleLineSenderWidth = [];
     private bool _shownSingleLine;
     private readonly WinoSurfaceView _hoverBar;
@@ -176,6 +177,8 @@ public class WinoMailRowView : NSTableCellView
         _singleLine = WinoLayout.HStack(8);
         _singleLine.Distribution = NSStackViewDistribution.Fill;
         _singleLine.Hidden = true;
+        _senderColumn = WinoLayout.HStack(4);
+        _senderColumn.Distribution = NSStackViewDistribution.Fill;
 
         _text = WinoLayout.VStack(WinoMailRowMetrics.LineSpacing, _singleLine, _line1, _line2, _preview, _tiles);
         _text.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
@@ -565,18 +568,17 @@ public class WinoMailRowView : NSTableCellView
         _singleLineSenderWidth = [];
         if (singleLine)
         {
-            foreach (var view in new NSView[] { _nicknameLeft, _chevron, _draftTag, _scheduledTag, _sender, _subject, _nicknameRight, _indicators, _conversationFolder, _date, _unreadDot })
+            foreach (var view in new NSView[] { _nicknameLeft, _chevron, _draftTag, _scheduledTag, _sender })
+                _senderColumn.AddArrangedSubview(view);
+            foreach (var view in new NSView[] { _senderColumn, _subject, _nicknameRight, _indicators, _conversationFolder, _date, _unreadDot })
                 _singleLine.AddArrangedSubview(view);
-            _singleLine.SetCustomSpacing(4, _nicknameLeft);
-            _singleLine.SetCustomSpacing(4, _chevron);
-            _singleLine.SetCustomSpacing(4, _draftTag);
-            _singleLine.SetCustomSpacing(4, _scheduledTag);
             _singleLine.SetCustomSpacing(4, _nicknameRight);
             // Windows: a sender column of at most 220, so subjects line up from row to row. Mac lists are narrower than
-            // Windows ones, so the column takes 30% of the line instead of a quarter.
-            var share = _sender.WidthAnchor.ConstraintEqualTo(_singleLine.WidthAnchor, (nfloat)0.3);
+            // Windows ones, so the column takes 30% of the line instead of a quarter. The thread chevron, nickname and
+            // draft tags sit inside the column, so they shorten the sender instead of pushing the subject.
+            var share = _senderColumn.WidthAnchor.ConstraintEqualTo(_singleLine.WidthAnchor, (nfloat)0.3);
             share.Priority = 760;
-            _singleLineSenderWidth = [share, _sender.WidthAnchor.ConstraintLessThanOrEqualTo(220)];
+            _singleLineSenderWidth = [share, _senderColumn.WidthAnchor.ConstraintLessThanOrEqualTo(220)];
             NSLayoutConstraint.ActivateConstraints(_singleLineSenderWidth);
         }
         else
