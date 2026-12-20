@@ -10,6 +10,7 @@ using Wino.Core.Domain.Models.Calendar;
 using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.Shell;
 using Wino.Mail.Controls.Core.AccountIcon;
+using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
 using Wino.Core.Domain.Presentation;
@@ -185,6 +186,7 @@ internal sealed class ShellPaneCell : NSTableCellView
         ObserveParameter(null);
         Reset();
         ToolTip = null;
+        ShortcutToolTips.Forget(this);
         bool enabled = ShellMenuItemRules.IsEnabled(item);
         AlphaValue = enabled ? 1 : 0.45f;
         _chevron.Hidden = !hasChildren;
@@ -195,12 +197,15 @@ internal sealed class ShellPaneCell : NSTableCellView
         {
             case NewCalendarEventMenuItem:
                 NewRow(WinoIconGlyph.NewMail, 18, Translator.CalendarEventCompose_NewEventButton);
+                ShortcutToolTips.Apply(this, Translator.CalendarEventCompose_NewEventButton, KeyboardShortcutAction.NewEvent, WinoApplicationMode.Calendar);
                 break;
             case NewMailMenuItem:
                 NewRow(WinoIconGlyph.NewMail, 18, Translator.MenuNewMail);
+                ShortcutToolTips.Apply(this, Translator.MenuNewMail, KeyboardShortcutAction.NewMail);
                 break;
             case NewContactMenuItem:
                 NewRow(WinoIconGlyph.NewMail, 18, Translator.ContactsPane_NewContact);
+                ShortcutToolTips.Apply(this, Translator.ContactsPane_NewContact, KeyboardShortcutAction.NewContact, WinoApplicationMode.Contacts);
                 break;
             case NewAddressListMenuItem:
                 NewRow(WinoIconGlyph.PersonAdd, 17, Translator.ContactsPane_NewAddressList);

@@ -413,7 +413,7 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
     private MessageMenuDelegate? _messageMenuDelegate;
 
     /// <summary>The configurable shortcut action behind a Message menu command.</summary>
-    private static KeyboardShortcutAction? ShortcutActionFor(ShellCommand command) => command switch
+    internal static KeyboardShortcutAction? ShortcutActionFor(ShellCommand command) => command switch
     {
         ShellCommand.Reply => KeyboardShortcutAction.Reply,
         ShellCommand.ReplyAll => KeyboardShortcutAction.ReplyAll,

@@ -448,7 +448,16 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         _commandItems[entry.Command] = item;
         ApplyCommandState(entry.Command, item);
         ApplyCommandLabel(button, item);
+        ApplyCommandToolTip(entry.Command, item);
         return item;
+    }
+
+    /// <summary>The mail action tooltips name the Message menu shortcut ("Reply (⌘R)").</summary>
+    private static void ApplyCommandToolTip(ShellCommand command, NSToolbarItem item)
+    {
+        var action = AppDelegate.ShortcutActionFor(command) ?? KeyboardShortcutAction.None;
+        ShortcutToolTips.Apply(item, item.Label, action);
+        if (item.View is NSButton button) ShortcutToolTips.Apply(button, item.Label, action);
     }
 
     private readonly Dictionary<NSButton, NSLayoutConstraint> _stableWidths = new();
@@ -506,6 +515,7 @@ internal sealed class ShellToolbar : NSToolbarDelegate
             var entry = Commands.First(entry => entry.Command == command);
             var (glyph, title) = ToggledAppearance(command, _isActive(command)) ?? (entry.Glyph, entry.Title());
             SetItemText(item, title);
+            ApplyCommandToolTip(command, item);
             if (item.View is NSButton button)
             {
                 button.Image = WinoIcons.Image(glyph, 17, null, title);
@@ -536,11 +546,10 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         if (ToggledAppearance(command, _isActive(command)) is not var (glyph, title) || item.Label == title) return;
         button.Image = WinoIcons.Image(glyph, 17, null, title);
         if (_showsCommandLabels) button.Title = title;
-        button.ToolTip = title;
         WinoAccessibility.Label(button, title);
         item.Label = title;
         item.PaletteLabel = title;
-        item.ToolTip = title;
+        ApplyCommandToolTip(command, item);
     }
 
     /// <summary>Flag and ToggleRead show the action they will run: Clear flag on a flagged selection, Mark as unread on a read one.</summary>

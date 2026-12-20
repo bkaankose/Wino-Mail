@@ -452,7 +452,8 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             if (!IsPoppedOut && ToolbarOperations.Contains(slot.Operation)) continue;
             var captured = slot.Item;
             commands.Add(new MailReaderCommand(MailOperationDisplay.GetGlyph(slot.Operation), slot.Title,
-                captured is null ? static () => { } : () => Observe(ViewModel.OperationClickedCommand.ExecuteAsync(captured)), slot.IsEnabled));
+                captured is null ? static () => { } : () => Observe(ViewModel.OperationClickedCommand.ExecuteAsync(captured)), slot.IsEnabled,
+                Shortcut: ShortcutToolTips.ActionFor(slot.Operation)));
         }
         while (commands.Count > 0 && commands[^1] is null) commands.RemoveAt(commands.Count - 1);
         // A loaded message keeps the light/dark toggle and pop out on the bar; a saved message file and the

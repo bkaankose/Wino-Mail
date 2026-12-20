@@ -417,8 +417,10 @@ internal sealed class MailSkeletonView : NSView
 }
 
 /// <summary>One reader command: a Wino glyph, a label, and what it runs.</summary>
-/// <remarks><see cref="RunFrom"/>, when set, runs instead of <see cref="Run"/> with the clicked view as an anchor (Move popover).</remarks>
-internal sealed record MailReaderCommand(WinoIconGlyph Glyph, string Title, Action Run, bool IsEnabled = true, Action<NSView>? RunFrom = null)
+/// <remarks><see cref="RunFrom"/>, when set, runs instead of <see cref="Run"/> with the clicked view as an anchor (Move popover).
+/// The tooltip names the shortcut of <see cref="Shortcut"/>.</remarks>
+internal sealed record MailReaderCommand(WinoIconGlyph Glyph, string Title, Action Run, bool IsEnabled = true, Action<NSView>? RunFrom = null,
+    KeyboardShortcutAction Shortcut = KeyboardShortcutAction.None)
 {
     public void Invoke(NSView anchor)
     {
@@ -595,11 +597,12 @@ internal sealed class MailReaderCommandBar : NSView
                 if (commands[i] is not { } command) continue;
                 var slot = _slots[i];
                 bool retitled = slot.Command!.Title != command.Title;
+                bool rekeyed = slot.Command.Shortcut != command.Shortcut;
                 slot.Command = command;
                 slot.Button!.Enabled = command.IsEnabled;
+                if (retitled || rekeyed) ShortcutToolTips.Apply(slot.Button, command.Title, command.Shortcut);
                 if (!retitled) continue;
                 slot.Button.Image = WinoIcons.Image(command.Glyph, 16, null, command.Title);
-                slot.Button.ToolTip = command.Title;
                 WinoAccessibility.Label(slot.Button, command.Title);
                 Measure(slot);
                 _shown = -1;
@@ -643,6 +646,7 @@ internal sealed class MailReaderCommandBar : NSView
             NSButton? created = null;
             var button = created = Button(command.Glyph, command.Title, () => slot?.Command?.Invoke(created!));
             button.Enabled = command.IsEnabled;
+            ShortcutToolTips.Apply(button, command.Title, command.Shortcut);
             slot = new Slot(button, button, command);
             Measure(slot);
             _slots.Add(slot);

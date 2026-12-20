@@ -392,6 +392,30 @@ public static class MacDebugBridge
             window.MakeKeyAndOrderFront(null);
             return Task.FromResult($"{window.Frame}");
         });
+        // "tooltips [WINDOW TITLE]" writes the tooltips of the visible views and toolbar items of the first visible titled
+        // window (or the one whose title contains WINDOW TITLE) to tooltips.txt, segmented controls per segment.
+        Register("tooltips", args =>
+        {
+            var title = string.Join(' ', args);
+            var window = AllWindows().FirstOrDefault(item => item.IsVisible && item.StyleMask.HasFlag(NSWindowStyle.Titled)
+                && (title.Length == 0 || item.Title.Contains(title, StringComparison.OrdinalIgnoreCase)));
+            if (window?.ContentView is null) return Task.FromResult("no window");
+            var tips = new List<string>();
+            foreach (var item in window.Toolbar?.Items ?? [])
+                if (!string.IsNullOrEmpty(item.ToolTip)) tips.Add("toolbar: " + item.ToolTip);
+            void Walk(NSView view)
+            {
+                if (view.IsHiddenOrHasHiddenAncestor) return;
+                if (!string.IsNullOrEmpty(view.ToolTip)) tips.Add($"{view.GetType().Name}: {view.ToolTip}");
+                if (view is NSSegmentedControl segments)
+                    for (nint index = 0; index < segments.SegmentCount; index++)
+                        if (segments.GetToolTip(index) is { Length: > 0 } tip) tips.Add($"{view.GetType().Name}[{index}]: {tip}");
+                foreach (var child in view.Subviews) Walk(child);
+            }
+            Walk(window.ContentView.Superview ?? window.ContentView);
+            File.WriteAllLines(Path.Combine(Folder, "tooltips.txt"), tips);
+            return Task.FromResult($"tooltips.txt ({tips.Count})");
+        });
         Register("windows", _ => Task.FromResult(string.Join(" | ",
             AllWindows().Where(item => item.IsVisible).Select(item => $"{item.GetType().Name} '{item.Title}' {item.Frame.Width}x{item.Frame.Height}"))));
         // press WINDOW TITLE|BUTTON TITLE: presses the first enabled button with that title in the visible window with that

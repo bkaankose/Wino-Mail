@@ -97,6 +97,30 @@ public sealed partial class AppDelegate
             if (entry.Item.KeyEquivalent != key) entry.Item.KeyEquivalent = key;
             if (entry.Item.KeyEquivalentModifierMask != mask) entry.Item.KeyEquivalentModifierMask = mask;
         }
+        ShortcutToolTips.Refresh();
+    }
+
+    /// <summary>
+    /// The shortcut a tooltip names (<see cref="ShortcutToolTips"/>). Mail actions name their menu item's key equivalent,
+    /// which is the configured shortcut when a key equivalent can carry it and the built-in one otherwise; a bare
+    /// configured Mail key reaches only the list's Delete. Other modes name the configured shortcut their router matches.
+    /// </summary>
+    internal string? ShortcutDisplayText(KeyboardShortcutAction action, WinoApplicationMode mode)
+    {
+        if (mode == WinoApplicationMode.Mail)
+        {
+            foreach (var entry in _shortcutMenuItems)
+            {
+                if (entry.Action == action && entry.Item.KeyEquivalent is { Length: > 0 } key)
+                    return ShortcutToolTips.KeyEquivalentText(key, entry.Item.KeyEquivalentModifierMask);
+            }
+            if (action != KeyboardShortcutAction.Delete) return null;
+        }
+
+        var configured = _shortcutService?.EnabledShortcutsSnapshot.FirstOrDefault(shortcut => shortcut.Mode == mode && shortcut.Action == action);
+        if (configured is not null) return ShortcutKeys.Display(configured.ModifierKeys, configured.Key);
+        // The mail list deletes on ⌫ and ⌦ whatever is configured.
+        return action == KeyboardShortcutAction.Delete && mode == WinoApplicationMode.Mail ? "⌫" : null;
     }
 
     #region Mode shortcut router (Calendar, Contacts, To Do)
