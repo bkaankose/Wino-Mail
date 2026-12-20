@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 One-off maintenance script for syncing translated Wino `resources.json` files
-with `en_US/resources.json` and bulk-translating missing keys via the OpenAI API.
+with `en_US/resources.json` and bulk-translating missing keys via the Anthropic (Claude) API.
 
 By default this script runs in dry-run mode and only reports the planned changes.
 Use `--apply` to write updates.
@@ -13,7 +13,7 @@ Examples:
 
 
 Usage:
-    Set WINO_OPENAI_API_KEY as described in docs/local-script-environment.md.
+    Set WINO_BUILD_TRANSLATIONS_API_KEY as described in docs/local-script-environment.md.
     python .\\scripts\\localization\\translate_resources.py --dry-run
     python .\\scripts\\localization\\translate_resources.py --apply --workers 4
 """
@@ -61,6 +61,11 @@ LOCALE_LABELS = {
     "zh_TW": "Chinese, Traditional (Taiwan)",
 }
 
+API_KEY_ENV = "WINO_BUILD_TRANSLATIONS_API_KEY"
+DEFAULT_MODEL = "claude-haiku-5-5"
+ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages"
+ANTHROPIC_VERSION = "2026-10-21"
+
 DEFAULT_TRANSLATIONS_ROOT = (
     Path(__file__).resolve().parents[2] / "src" / "Wino.Core.Domain" / "Translations"
 )
@@ -103,8 +108,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--model",
-        default=os.environ.get("WINO_TRANSLATION_MODEL") or "gpt-5.6-luna",
-        help="OpenAI model name. Defaults to WINO_TRANSLATION_MODEL or gpt-5.6-luna.",
+        default=os.environ.get("WINO_TRANSLATION_MODEL") or DEFAULT_MODEL,
+        help=f"Claude model id. Defaults to WINO_TRANSLATION_MODEL or {DEFAULT_MODEL}.",
     )
     parser.add_argument(
         "--dry-run",
@@ -152,25 +157,29 @@ def chunk_items(items: Sequence[Tuple[str, str]], chunk_size: int) -> Iterable[L
 def build_schema(keys: Sequence[str]) -> Dict[str, object]:
     properties = {key: {"type": "string"} for key in keys}
     return {
-        "name": "resource_translation_batch",
-        "strict": True,
-        "schema": {
-            "type": "object",
-            "additionalProperties": False,
-            "properties": properties,
-            "required": list(keys),
-        },
+        "type": "object",
+        "additionalProperties": False,
+        "properties": properties,
+        "required": list(keys),
     }
 
 
-def extract_message_content(payload: Dict[str, object]) -> str:
+def extract_message_text(payload: Dict[str, object]) -> str:
+    stop_reason = payload.get("stop_reason")
+    if stop_reason == "refusal":
+        raise RuntimeError(f"Claude declined the request: {payload.get('stop_details')}")
+    if stop_reason == "max_tokens":
+        raise RuntimeError("Claude response hit max_tokens. Use a smaller --chunk-size.")
     try:
-        return payload["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError) as exc:
-        raise RuntimeError(f"Unexpected OpenAI response shape: {payload}") from exc
+        texts = [block["text"] for block in payload["content"] if block.get("type") == "text"]
+    except (KeyError, TypeError) as exc:
+        raise RuntimeError(f"Unexpected Claude response shape: {payload}") from exc
+    if not texts:
+        raise RuntimeError(f"Claude response has no text block (stop_reason={stop_reason}).")
+    return "".join(texts)
 
 
-def call_openai_chat(
+def call_claude(
     *,
     api_key: str,
     model: str,
@@ -198,44 +207,40 @@ def call_openai_chat(
 
     body = {
         "model": model,
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "You are a software localization engine. "
-                    "Translate accurately and conservatively. "
-                    "Never omit keys. Never add commentary."
-                ),
-            },
-            {"role": "user", "content": "\n".join(prompt_lines)},
-        ],
-        "response_format": {
-            "type": "json_schema",
-            "json_schema": build_schema(keys),
+        "max_tokens": 16000,
+        "system": (
+            "You are a software localization engine. "
+            "Translate accurately and conservatively. "
+            "Never omit keys. Never add commentary."
+        ),
+        "messages": [{"role": "user", "content": "\n".join(prompt_lines)}],
+        "output_config": {
+            "effort": "low",
+            "format": {"type": "json_schema", "schema": build_schema(keys)},
         },
     }
 
     request = urllib.request.Request(
-        url="https://api.openai.com/v1/chat/completions",
+        url=ANTHROPIC_MESSAGES_URL,
         data=json.dumps(body).encode("utf-8"),
         headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
+            "x-api-key": api_key,
+            "anthropic-version": ANTHROPIC_VERSION,
+            "content-type": "application/json",
         },
         method="POST",
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=180) as response:
+        with urllib.request.urlopen(request, timeout=300) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         details = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"OpenAI API HTTP {exc.code}: {details.replace(api_key, '[redacted]')}") from exc
+        raise RuntimeError(f"Claude API HTTP {exc.code}: {details.replace(api_key, '[redacted]')}") from exc
     except urllib.error.URLError as exc:
-        raise RuntimeError(f"OpenAI API request failed: {exc}") from exc
+        raise RuntimeError(f"Claude API request failed: {exc}") from exc
 
-    content = extract_message_content(payload)
-    result = json.loads(content)
+    result = json.loads(extract_message_text(payload))
     if sorted(result.keys()) != sorted(keys):
         raise RuntimeError(
             "Translated batch returned the wrong key set. "
@@ -263,7 +268,7 @@ def translate_missing_entries(
         last_error: Exception | None = None
         for attempt in range(1, max_retries + 1):
             try:
-                result = call_openai_chat(
+                result = call_claude(
                     api_key=api_key,
                     model=model,
                     locale=locale,
@@ -318,7 +323,7 @@ def process_locale(
     if missing_keys and args.apply:
         if not api_key:
             raise RuntimeError(
-                "Missing API key. Set WINO_OPENAI_API_KEY before using --apply."
+                f"Missing API key. Set {API_KEY_ENV} before using --apply."
             )
         missing_entries = [(key, source_data[key]) for key in missing_keys]
         translated_missing = translate_missing_entries(
@@ -377,7 +382,7 @@ def main() -> int:
         print("No target locales found.", file=sys.stderr)
         return 1
 
-    api_key = os.environ.get("WINO_OPENAI_API_KEY")
+    api_key = os.environ.get(API_KEY_ENV)
     print(
         f"Processing {len(locales)} locale(s) from {source_path} "
         f"using model {args.model} in {'apply' if args.apply else 'dry-run'} mode.",

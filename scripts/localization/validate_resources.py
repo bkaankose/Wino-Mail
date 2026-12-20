@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Audit translated Wino `resources.json` files for values that still look English
-and optionally retranslate only those suspect values via the OpenAI API.
+and optionally retranslate only those suspect values via the Anthropic (Claude) API.
 
 By default this script runs in dry-run mode and only reports suspect keys.
 Use `--apply` to write translated replacements.
@@ -9,11 +9,11 @@ Use `--apply` to write translated replacements.
 Examples:
   python scripts/localization/validate_resources.py --dry-run
   python scripts/localization/validate_resources.py --dry-run --locales de_DE --report artifacts/translation_audit.json
-  python scripts/localization/validate_resources.py --apply --locales da_DK --model gpt-5.6-luna
+  python scripts/localization/validate_resources.py --apply --locales da_DK --model claude-haiku-5-5
   python scripts/localization/validate_resources.py --dry-run --suspect-mode heuristic
 
 Usage:
-    Set WINO_OPENAI_API_KEY as described in docs/local-script-environment.md.
+    Set WINO_BUILD_TRANSLATIONS_API_KEY as described in docs/local-script-environment.md.
     python .\\scripts\\localization\\validate_resources.py --dry-run
     python .\\scripts\\localization\\validate_resources.py --apply --locales da_DK --workers 2
 """
@@ -31,6 +31,8 @@ from pathlib import Path
 from typing import Dict, List, Sequence
 
 from translate_resources import (
+    API_KEY_ENV,
+    DEFAULT_MODEL,
     DEFAULT_TRANSLATIONS_ROOT,
     LOCALE_LABELS,
     discover_locales,
@@ -150,8 +152,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--model",
-        default=os.environ.get("WINO_TRANSLATION_VALIDATION_MODEL") or "gpt-5.6-luna",
-        help="OpenAI model name. Defaults to WINO_TRANSLATION_VALIDATION_MODEL or gpt-5.6-luna.",
+        default=os.environ.get("WINO_TRANSLATION_VALIDATION_MODEL") or DEFAULT_MODEL,
+        help=f"Claude model id. Defaults to WINO_TRANSLATION_VALIDATION_MODEL or {DEFAULT_MODEL}.",
     )
     parser.add_argument(
         "--chunk-size",
@@ -189,7 +191,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Report suspect values without writing files or calling the OpenAI API.",
+        help="Report suspect values without writing files or calling the Claude API.",
     )
     parser.add_argument(
         "--apply",
@@ -418,7 +420,7 @@ def process_locale(
     if suspects and args.apply:
         if not api_key:
             raise RuntimeError(
-                "Missing API key. Set WINO_OPENAI_API_KEY before using --apply."
+                f"Missing API key. Set {API_KEY_ENV} before using --apply."
             )
         suspect_entries = [(suspect["key"], source_data[suspect["key"]]) for suspect in suspects]
         translated = translate_missing_entries(
@@ -491,7 +493,7 @@ def main() -> int:
         print("No target locales found.", file=sys.stderr)
         return 1
 
-    api_key = os.environ.get("WINO_OPENAI_API_KEY")
+    api_key = os.environ.get(API_KEY_ENV)
     print(
         f"Auditing {len(locales)} locale(s) from {source_path} "
         f"using suspect-mode={args.suspect_mode} in {'apply' if args.apply else 'dry-run'} mode.",

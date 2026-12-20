@@ -36,7 +36,7 @@ While the Store build is still in review, `publish 2.2.6 -Draft` pushes the tag 
 GitHub Releases list stable Windows versions that are live in Microsoft Store, and nothing else. Beta builds reach testers through the beta App Installer feed only.
 Between releases, mark addressed issues with `release.ps1 mark <N>` or the `pending release` label on GitHub, and add work from other repositories with `release.ps1 add "<text>"`. The commit rules in [AGENTS.md](../AGENTS.md#commits-and-release-notes) keep the next draft complete.
 
-Every release script first asks whether to translate missing resources with `scripts/localization/translate_resources.py --apply`. A yes answer requires `WINO_OPENAI_API_KEY` and stops the release if translation fails. Each platform guide describes the switches for unattended runs.
+Every release script first asks whether to translate missing resources with `scripts/localization/translate_resources.py --apply`. A yes answer requires `WINO_BUILD_TRANSLATIONS_API_KEY` and stops the release if translation fails. Each platform guide describes the switches for unattended runs.
 
 ## Shared resources
 

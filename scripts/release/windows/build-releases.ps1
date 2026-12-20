@@ -982,8 +982,8 @@ function Invoke-ReleaseTranslation {
         else { Read-ReleaseChoice 'Translate missing resources with translate_resources.py before building? (yes/no)' @{ yes = $true; y = $true; no = $false; n = $false } }
     if (-not $run) { return }
 
-    if ([string]::IsNullOrWhiteSpace($env:WINO_OPENAI_API_KEY)) {
-        throw 'WINO_OPENAI_API_KEY is not set. Set it as described in docs/local-script-environment.md, or skip translation.'
+    if ([string]::IsNullOrWhiteSpace($env:WINO_BUILD_TRANSLATIONS_API_KEY)) {
+        throw 'WINO_BUILD_TRANSLATIONS_API_KEY is not set. Set it as described in docs/local-script-environment.md, or skip translation.'
     }
     & python (Join-Path $RepositoryRoot 'scripts/localization/translate_resources.py') --apply
     if ($LASTEXITCODE -ne 0) { throw "Translation failed with exit code $LASTEXITCODE. Nothing was built." }

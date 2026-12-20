@@ -19,8 +19,8 @@ run_release_translation() {
   [ "$TRANSLATE" = "yes" ] || return 0
 
   step "Translations"
-  [ -n "${WINO_OPENAI_API_KEY:-}" ] ||
-    fail "WINO_OPENAI_API_KEY is not set. Set it as described in docs/local-script-environment.md, or pass --skip-translation."
+  [ -n "${WINO_BUILD_TRANSLATIONS_API_KEY:-}" ] ||
+    fail "WINO_BUILD_TRANSLATIONS_API_KEY is not set. Set it as described in docs/local-script-environment.md, or pass --skip-translation."
   python3 "$REPO_ROOT/scripts/localization/translate_resources.py" --apply ||
     fail "Translation failed. Nothing was built."
 }

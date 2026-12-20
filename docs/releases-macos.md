@@ -7,7 +7,7 @@ Development setup, signing identities, and entitlements are in the [macOS develo
 ## Translations
 
 Both scripts first ask whether to run `scripts/localization/translate_resources.py --apply` with `python3`.
-Yes translates every missing key, then continues. The run requires `WINO_OPENAI_API_KEY`; if it is missing or translation fails, the script stops before compilation.
+Yes translates every missing key, then continues. The run requires `WINO_BUILD_TRANSLATIONS_API_KEY`; if it is missing or translation fails, the script stops before compilation.
 Translated files remain uncommitted changes, and the build packages them. Uncommitted changes do not block a release.
 Pass `--translate` or `--skip-translation` to answer without the prompt. With `--non-interactive` and neither flag, translation is skipped.
 

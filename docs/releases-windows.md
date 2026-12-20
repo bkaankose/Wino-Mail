@@ -63,8 +63,8 @@ You can also set `WINO_STORE_TEST_CERTIFICATE_THUMBPRINT` for repeated builds.
 ## Translations
 
 Before any other question, the script asks whether to run `scripts/localization/translate_resources.py --apply`.
-Yes translates every missing key in every locale through the OpenAI API, then continues to the release questions.
-The run requires `WINO_OPENAI_API_KEY`; see the [environment guide](local-script-environment.md#translations). If the key is missing or translation fails, the script stops before compilation.
+Yes translates every missing key in every locale through the Claude API (Claude Haiku), then continues to the release questions.
+The run requires `WINO_BUILD_TRANSLATIONS_API_KEY`; see the [environment guide](local-script-environment.md#translations). If the key is missing or translation fails, the script stops before compilation.
 Translated `resources.json` files remain uncommitted changes in the checkout, and the build packages them. Uncommitted changes do not block a release.
 
 Use `-Translate` or `-SkipTranslation` to answer without the prompt. With `-NonInteractive` and neither switch, translation is skipped.
