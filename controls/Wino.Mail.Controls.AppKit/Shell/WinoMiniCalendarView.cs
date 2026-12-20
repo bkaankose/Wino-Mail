@@ -38,6 +38,8 @@ public sealed class WinoMiniCalendarView : NSView
     private readonly PressElement _toggleElement;
     private readonly PressElement[] _dayElements = new PressElement[Rows * 7];
 
+    private Func<DateOnly, bool>? _hasEvents;
+
     public event EventHandler<DateOnly>? DateClicked;
     public event EventHandler? ToggleClicked;
 
@@ -99,6 +101,20 @@ public sealed class WinoMiniCalendarView : NSView
             RebuildAccessibility();
         }
     }
+
+    /// <summary>Answers whether a day has events; such a day gets a dot under its number.</summary>
+    public Func<DateOnly, bool>? HasEvents
+    {
+        get => _hasEvents;
+        set
+        {
+            _hasEvents = value;
+            NeedsDisplay = true;
+        }
+    }
+
+    /// <summary>Redraws the event dots after the days with events change.</summary>
+    public void RefreshEventDots() => NeedsDisplay = true;
 
     /// <summary>Only the header row shows while collapsed.</summary>
     public bool Collapsed
@@ -214,6 +230,12 @@ public sealed class WinoMiniCalendarView : NSView
                 var color = isToday ? NSColor.White : inMonth ? text : tertiary;
                 var font = isToday ? NSFont.SystemFontOfSize(11, NSFontWeight.Semibold) : NSFont.SystemFontOfSize(11);
                 DrawText(date.Day.ToString(culture), cell, font, color, NSTextAlignment.Center);
+                if (_hasEvents?.Invoke(date) == true)
+                {
+                    var (dotX, dotY, dotSize) = WinoMiniCalendarGrid.EventDotBounds(cell.X, cell.Y, cell.Width, cell.Height);
+                    (isToday ? NSColor.White : inMonth ? secondary : tertiary).SetFill();
+                    NSBezierPath.FromOvalInRect(new CGRect(dotX, dotY, dotSize, dotSize)).Fill();
+                }
             }
         }
     }

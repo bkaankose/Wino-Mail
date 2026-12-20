@@ -22,6 +22,7 @@ internal interface ICalendarPickerHost
     VisibleDateRange? VisibleRange { get; }
     DayOfWeek FirstDayOfWeek { get; }
     DateOnly Today { get; }
+    CalendarEventDays? EventDays { get; }
     void PickDisplayType(CalendarDisplayType type);
     void PickAgenda(bool on);
     void PickToday();
@@ -47,6 +48,7 @@ public sealed class CalendarPickerSheet : BottomSheetDialogFragment
     private TextView? _month;
     private WinoCalendarMonthGridView? _grid;
     private bool _applying;
+    private CalendarEventDays? _eventDays;
 
     private ICalendarPickerHost? PickerHost => ParentFragment as ICalendarPickerHost;
 
@@ -137,8 +139,26 @@ public sealed class CalendarPickerSheet : BottomSheetDialogFragment
             DismissAllowingStateLoss();
             return;
         }
+        ObserveEventDays(PickerHost.EventDays);
         Refresh();
     }
+
+    public override void OnStop()
+    {
+        ObserveEventDays(null);
+        base.OnStop();
+    }
+
+    private void ObserveEventDays(CalendarEventDays? eventDays)
+    {
+        if (ReferenceEquals(_eventDays, eventDays)) return;
+        if (_eventDays is not null) _eventDays.Changed -= EventDaysChanged;
+        _eventDays = eventDays;
+        if (eventDays is not null) eventDays.Changed += EventDaysChanged;
+        if (_grid is not null) _grid.HasEventsProvider = eventDays is null ? null : new Func<DateOnly, bool>(eventDays.HasEvents);
+    }
+
+    private void EventDaysChanged(object? sender, EventArgs args) => _grid?.Post(() => _grid?.Invalidate());
 
     public override void OnDestroyView()
     {

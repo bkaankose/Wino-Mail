@@ -36,6 +36,9 @@
   <dimen name="wino_calendar_month_count_only_width">90dp</dimen>
   <dimen name="wino_calendar_pane_cell_height">34dp</dimen>
   <dimen name="wino_calendar_pane_day_circle">28dp</dimen>
+  <!-- The dot under the number of a day with events in the compact grid, and its centre below the cell centre. -->
+  <dimen name="wino_calendar_pane_event_dot">4dp</dimen>
+  <dimen name="wino_calendar_pane_event_dot_offset">9dp</dimen>
   <dimen name="wino_calendar_pane_padding">12dp</dimen>
   <dimen name="wino_calendar_pane_header_height">40dp</dimen>
   <dimen name="wino_calendar_pane_row_height">48dp</dimen>

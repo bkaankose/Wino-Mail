@@ -5,6 +5,7 @@ using UIKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Calendar;
+using Wino.Mail.ViewModels.Calendar;
 using Wino.Presentation.UIKit;
 
 namespace Wino.Mail.UIKit.Phone.Calendar;
@@ -48,10 +49,14 @@ internal sealed class CalendarDatePanelView : UIView
     private readonly UIButton _today;
     private readonly UILabel _week = new() { TranslatesAutoresizingMaskIntoConstraints = false, Font = WinoStyle.Fixed(13), TextColor = WinoStyle.SecondaryText };
     private readonly CalendarMonthPickerView _month = new();
+    private readonly CalendarEventDays _eventDays;
+    private bool _isObservingEventDays;
 
-    public CalendarDatePanelView(ICalendarPickerHost host)
+    public CalendarDatePanelView(ICalendarPickerHost host, CalendarEventDays eventDays)
     {
         _host = host;
+        _eventDays = eventDays;
+        _month.HasEvents = eventDays.HasEvents;
         TranslatesAutoresizingMaskIntoConstraints = false;
         Hidden = true;
         _scrim.AddGestureRecognizer(new UITapGestureRecognizer(() => host.ClosePicker()));
@@ -209,6 +214,19 @@ internal sealed class CalendarDatePanelView : UIView
         _host.ClosePicker();
         return true;
     }
+
+    public override void MovedToWindow()
+    {
+        base.MovedToWindow();
+        bool observe = Window is not null;
+        if (observe == _isObservingEventDays) return;
+        _isObservingEventDays = observe;
+        if (observe) _eventDays.Changed += EventDaysChanged;
+        else _eventDays.Changed -= EventDaysChanged;
+        _month.RefreshEventDots();
+    }
+
+    private void EventDaysChanged(object? sender, EventArgs args) => BeginInvokeOnMainThread(_month.RefreshEventDots);
 
     public override void LayoutSubviews()
     {

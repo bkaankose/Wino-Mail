@@ -108,6 +108,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Calendar views](feature-guide.md#calendar-views) | Day, week, work week, month and year views. | yes | yes | partial | yes | partial | yes |
+| [Event dots in the mini month](feature-guide.md#calendar-views) | A dot under each day that has an event or a due task. | yes | yes | yes | yes | yes | yes |
 | [Create and edit events](feature-guide.md#create-and-edit-events) | Quick event popup and full event editor. | yes | yes | partial | partial | partial | yes |
 | [Event details and responses](feature-guide.md#event-details-and-responses) | Event details with join, respond, reminder, print, delete. | yes | yes | partial | ? | partial | yes |
 | [Fill a new event from a past one](feature-guide.md#fill-a-new-event-from-a-past-one) | Typing an event title suggests past events; picking one fills the details you have not set. Location suggests past locations. | yes | no | no | no | no | no |

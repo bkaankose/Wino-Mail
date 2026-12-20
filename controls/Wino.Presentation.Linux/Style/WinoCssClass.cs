@@ -147,6 +147,7 @@ public static class WinoCssClass
     public const string MiniWeekday = "wino-mini-weekday";
     public const string MiniDay = "wino-mini-day";
     public const string MiniDayLabel = "wino-mini-day-label";
+    public const string MiniEventDot = "wino-mini-event-dot";
     public const string MiniButton = "wino-mini-button";
     public const string OtherMonth = "wino-other-month";
     public const string Today = "wino-today";

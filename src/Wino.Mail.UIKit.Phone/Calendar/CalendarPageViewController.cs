@@ -88,7 +88,7 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         _capsule = capsule;
         page.AddSubview(capsule);
 
-        var panel = new CalendarDatePanelView(this);
+        var panel = new CalendarDatePanelView(this, Shell.EventDays);
         _panel = panel;
         WinoLayout.Fill(panel, page);
 

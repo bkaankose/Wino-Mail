@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Itenso.TimePeriod;
 using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Collections;
@@ -38,7 +39,9 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
     IRecipient<CalendarDisplayTypeChangedMessage>,
     IRecipient<AccountRemovedMessage>,
     IRecipient<AccountLayoutChanged>,
-    IRecipient<PreferenceChangedMessage>
+    IRecipient<PreferenceChangedMessage>,
+    IRecipient<TaskStateChanged>,
+    IRecipient<BulkTaskChanged>
 {
     public IPreferencesService PreferencesService { get; }
     public IStatePersistanceService StatePersistenceService { get; }
@@ -62,6 +65,8 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
 
     public bool CanSynchronizeCalendars => !AccountCalendarStateService.IsAnySynchronizationInProgress;
 
+    public CalendarEventDays EventDays { get; }
+
     public MenuItemCollection MenuItems { get; private set; }
     public MenuItemCollection FooterItems { get; private set; }
 
@@ -84,6 +89,7 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
     private readonly IAccountService _accountService;
     private readonly ICalendarService _calendarService;
     private readonly IDateContextProvider _dateContextProvider;
+    private readonly ITaskQueryService _taskQueryService;
     private bool _runtimeSubscriptionsAttached;
     private bool _hasRegisteredPersistentRecipients;
     private bool _suppressDisplayTypeNavigation;
@@ -116,7 +122,8 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         INavigationService navigationService,
         Lazy<CalendarPageViewModel> calendarPageViewModel,
         IMailDialogService dialogService,
-        IDateContextProvider dateContextProvider) : base(messenger)
+        IDateContextProvider dateContextProvider,
+        ITaskQueryService taskQueryService) : base(messenger)
     {
         _synchronizationManager = synchronizationManager;
         PreferencesService = preferencesService;
@@ -128,9 +135,53 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         _lazyCalendarPageViewModel = calendarPageViewModel;
         _dialogService = dialogService;
         _dateContextProvider = dateContextProvider;
+        _taskQueryService = taskQueryService;
 
         AccountCalendarStateService.PropertyChanged += AccountCalendarStateServicePropertyChanged;
+        EventDays = new CalendarEventDays(LoadDaysWithEventsAsync);
     }
+
+    private async Task<HashSet<DateOnly>> LoadDaysWithEventsAsync(DateOnly start, DateOnly end)
+    {
+        List<AccountCalendarViewModel> calendars = [];
+        await ExecuteUIThread(() => calendars = AccountCalendarStateService.ActiveCalendars.ToList()).ConfigureAwait(false);
+
+        var period = new TimeRange(start.ToDateTime(TimeOnly.MinValue), end.ToDateTime(TimeOnly.MinValue));
+        var days = new HashSet<DateOnly>();
+
+        foreach (var calendar in calendars)
+        {
+            var items = await _calendarService.GetCalendarEventsAsync(calendar, period).ConfigureAwait(false) ?? [];
+            foreach (var item in items)
+            {
+                if (item.IsRecurringParent || item.IsHidden)
+                    continue;
+
+                CalendarEventDays.AddEventDays(days, item.LocalStartDate, item.LocalEndDate, start, end);
+            }
+        }
+
+        // Open tasks count where the calendar shows them (CalendarDueTasksViewModel).
+        if (PreferencesService.ShowTasksInCalendar)
+        {
+            var tasks = await _taskQueryService.GetTasksAsync(view: TaskViewKind.Planned, sort: TaskSortKind.DueDate).ConfigureAwait(false) ?? [];
+            foreach (var task in tasks)
+            {
+                if (task.IsCompleted || task.DueDate is not { } dueDate)
+                    continue;
+
+                var day = DateOnly.FromDateTime(dueDate);
+                if (day >= start && day < end)
+                    days.Add(day);
+            }
+        }
+
+        return days;
+    }
+
+    protected override void OnCalendarItemAdded(CalendarItem calendarItem, EntityUpdateSource source) => EventDays.Refresh();
+    protected override void OnCalendarItemUpdated(CalendarItem calendarItem, EntityUpdateSource source) => EventDays.Refresh();
+    protected override void OnCalendarItemDeleted(CalendarItem calendarItem, EntityUpdateSource source) => EventDays.Refresh();
 
     /// <summary>
     /// Resolved on first use so that never opening the calendar never builds the calendar
@@ -219,7 +270,16 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         {
             await ApplyCalendarGroupingPreferenceChangeAsync();
         }
+
+        if (message.PropertyName == nameof(IPreferencesService.ShowTasksInCalendar))
+        {
+            EventDays.Refresh();
+        }
     }
+
+    public void Receive(TaskStateChanged message) => EventDays.Refresh();
+
+    public void Receive(BulkTaskChanged message) => EventDays.Refresh();
 
     internal Task ApplyCalendarGroupingPreferenceChangeAsync()
         => ExecuteUIThread(SyncShellMenuItems);
@@ -385,6 +445,8 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
 
     private async void AccountCalendarStateCollectivelyChanged(object sender, GroupedAccountCalendarViewModel e)
     {
+        EventDays.Refresh();
+
         try
         {
             await _accountCalendarUpdateSemaphoreSlim.WaitAsync();
@@ -405,7 +467,10 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
     }
 
     private async void UpdateAccountCalendarRequested(object sender, AccountCalendarViewModel e)
-        => await _calendarService.UpdateAccountCalendarAsync(e.AccountCalendar).ConfigureAwait(false);
+    {
+        EventDays.Refresh();
+        await _calendarService.UpdateAccountCalendarAsync(e.AccountCalendar).ConfigureAwait(false);
+    }
 
     private async Task InitializeAccountCalendarsAsync()
     {
@@ -458,6 +523,7 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
             {
                 _isAccountCalendarInitializationInProgress = false;
                 await ExecuteUIThread(CompleteAccountCalendarInitialization);
+                EventDays.Refresh();
             }
         }
     }
@@ -714,6 +780,8 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         Messenger.Register<CalendarDisplayTypeChangedMessage>(this);
         Messenger.Register<AccountRemovedMessage>(this);
         Messenger.Register<AccountLayoutChanged>(this);
+        Messenger.Register<TaskStateChanged>(this);
+        Messenger.Register<BulkTaskChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -723,6 +791,8 @@ public partial class CalendarAppShellViewModel : CalendarBaseViewModel,
         Messenger.Unregister<CalendarDisplayTypeChangedMessage>(this);
         Messenger.Unregister<AccountRemovedMessage>(this);
         Messenger.Unregister<AccountLayoutChanged>(this);
+        Messenger.Unregister<TaskStateChanged>(this);
+        Messenger.Unregister<BulkTaskChanged>(this);
     }
 
     private void UpdateDateNavigationHeaderItems()

@@ -109,6 +109,16 @@ public static class WinoMiniCalendarGrid
         return (Padding + index % Columns * columnWidth, GridTop + index / Columns * CellHeight, columnWidth, CellHeight);
     }
 
+    /// <summary>The diameter of the dot under the number of a day with events.</summary>
+    public const double EventDotSize = 3;
+
+    /// <summary>The gap between the event dot and the bottom of its cell.</summary>
+    public const double EventDotBottomGap = 2;
+
+    /// <summary>The event dot's square as (X, Y, Size) in a cell, with Y growing down: centred under the number.</summary>
+    public static (double X, double Y, double Size) EventDotBounds(double cellX, double cellY, double cellWidth, double cellHeight)
+        => (cellX + (cellWidth - EventDotSize) / 2, cellY + cellHeight - EventDotBottomGap - EventDotSize, EventDotSize);
+
     /// <summary>The cell under a point, or -1 outside the week rows.</summary>
     public static int HitTest(double x, double y, double width)
     {

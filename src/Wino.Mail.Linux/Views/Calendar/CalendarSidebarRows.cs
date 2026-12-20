@@ -457,6 +457,7 @@ internal sealed partial class CalendarDatePickerRow : ICalendarSidebarRow
     private readonly EventHandler _toggleClicked;
     private readonly PropertyChangedEventHandler _itemChanged;
     private readonly PropertyChangedEventHandler _clientChanged;
+    private readonly EventHandler _eventDaysChanged;
     private readonly ICalendarShellClient _client;
     private bool _disposed;
 
@@ -480,8 +481,11 @@ internal sealed partial class CalendarDatePickerRow : ICalendarSidebarRow
         {
             if (args.PropertyName is null or "" or nameof(ICalendarShellClient.CurrentVisibleRange) or nameof(ICalendarShellClient.VisibleDateRangeText)) MainLoop.Post(Synchronize);
         };
+        _eventDaysChanged = (_, _) => MainLoop.Post(() => { if (!_disposed) _calendar.RefreshEventDots(); });
         _item.PropertyChanged += _itemChanged;
         _client.PropertyChanged += _clientChanged;
+        _client.EventDays.Changed += _eventDaysChanged;
+        _calendar.HasEvents = _client.EventDays.HasEvents;
         Apply();
         RegisterDebugVerbs();
     }
@@ -500,6 +504,7 @@ internal sealed partial class CalendarDatePickerRow : ICalendarSidebarRow
         _disposed = true;
         _item.PropertyChanged -= _itemChanged;
         _client.PropertyChanged -= _clientChanged;
+        _client.EventDays.Changed -= _eventDaysChanged;
         _calendar.DateClicked -= _dateClicked;
         _calendar.ToggleClicked -= _toggleClicked;
         DisposeDebugVerbs();

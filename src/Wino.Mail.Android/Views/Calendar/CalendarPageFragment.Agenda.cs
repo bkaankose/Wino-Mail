@@ -142,6 +142,7 @@ public sealed partial class CalendarPageFragment : ICalendarPickerHost
     VisibleDateRange? ICalendarPickerHost.VisibleRange => ViewModel?.CurrentVisibleRange;
     DayOfWeek ICalendarPickerHost.FirstDayOfWeek => FirstDayOfWeek;
     DateOnly ICalendarPickerHost.Today => TodayDate;
+    CalendarEventDays? ICalendarPickerHost.EventDays => _shell?.EventDays;
     void ICalendarPickerHost.PickDisplayType(CalendarDisplayType type) => RequestDisplayType(type);
     void ICalendarPickerHost.PickAgenda(bool on) => SetAgenda(on);
     void ICalendarPickerHost.PickToday() => GoToday();
