@@ -67,6 +67,7 @@ public sealed partial class ComposePageViewController
         MacDebugBridge.Register("compose-find-close", _ => OnUIAsync(() => { CloseFind(); return "ok"; }));
         RegisterParityDebugCommands();
         RegisterRecipientDragDebugCommands();
+        RegisterRecipientPasteDebugCommands();
     }
 
     /// <summary>

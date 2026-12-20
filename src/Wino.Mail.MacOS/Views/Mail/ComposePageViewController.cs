@@ -197,9 +197,9 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         _fromLabel.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
         WinoAccessibility.Label(_fromLabel, Translator.ComposerFrom.Trim().TrimEnd(':'));
         var fromRow = FieldRow(Translator.ComposerFrom.Trim().TrimEnd(':'), _fromPopup, _fromLabel);
-        var toRow = FieldRow(Translator.ComposerTo.Trim().TrimEnd(':'), _toField, _ccBccButtons);
-        _ccRow = FieldRow("Cc", _ccField);
-        _bccRow = FieldRow("Bcc", _bccField);
+        var toRow = FieldRow(Translator.ComposerTo.Trim().TrimEnd(':'), RecipientScroller(_toField), _ccBccButtons);
+        _ccRow = FieldRow("Cc", RecipientScroller(_ccField));
+        _bccRow = FieldRow("Bcc", RecipientScroller(_bccField));
         var subjectRow = FieldRow(Translator.ComposerSubject.Trim().TrimEnd(':'), _subjectField);
         var fields = WinoLayout.VStack(0, fromRow, toRow, _ccRow, _bccRow, subjectRow);
         foreach (var row in fields.ArrangedSubviews) row.WidthAnchor.ConstraintEqualTo(fields.WidthAnchor).Active = true;
