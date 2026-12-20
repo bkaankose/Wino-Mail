@@ -45,6 +45,9 @@ internal sealed class ReaderFindBar : IDisposable
         _status.SetSingleLineMode(true);
         _previous.SetSensitive(false);
         _next.SetSensitive(false);
+        _previous.SetTooltipText(KeyTooltip(Translator.Composer_FindPrevious, "<Shift>Return"));
+        _next.SetTooltipText(KeyTooltip(Translator.Composer_FindNext, "Return"));
+        _close.SetTooltipText(KeyTooltip(Translator.Buttons_Close, "Escape"));
 
         _root.Append(_query);
         _root.Append(_status);
@@ -118,6 +121,8 @@ internal sealed class ReaderFindBar : IDisposable
     }
 
     public bool ContainsFocus(Gtk.Widget? focus) => focus is not null && (ReferenceEquals(focus, _root) || focus.IsAncestor(_root));
+
+    private static string KeyTooltip(string title, string accelerator) => $"{title} ({WinoMenus.AcceleratorLabel(accelerator)})";
 
     private bool HandleKey(uint keyval, Gdk.ModifierType state)
     {

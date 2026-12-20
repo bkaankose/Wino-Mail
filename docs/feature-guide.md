@@ -1344,7 +1344,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.
   - **Global shortcuts** (Windows, macOS): the companion shortcut and the Wino Assistant voice and typing shortcuts. On Linux the Wino Assistant shortcuts (Ctrl+Alt+P, Ctrl+Alt+A) go through the desktop's GlobalShortcuts portal and also work as fixed keys while Wino Mail is in front.
-  - **Shortcuts in tooltips** (Windows): the tooltips of the reader's and the message list's action buttons, "New mail", "New event", "New contact", "Send", the title bar's synchronization button and the find bar name the shortcut, for example "Synchronize mail (F5)" or "Reply (Ctrl+R)". They follow the shortcuts set in Settings.
+  - **Shortcuts in tooltips** (Windows, Linux): the tooltips of the reader's and the message list's action buttons, "New mail", "New event", "New contact", "Send", the title bar's synchronization button and the find bar name the shortcut, for example "Synchronize mail (F5)" or "Reply (Ctrl+R)". They follow the shortcuts set in Settings. On Linux the find bar names its own keys there: Return, Shift+Return and Escape.
 - **Where:**
   - Windows, macOS, Linux, iPad: Settings > General > Keyboard Shortcuts.
   - iPhone, Android: not available.

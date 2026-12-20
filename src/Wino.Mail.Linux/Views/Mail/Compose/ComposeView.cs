@@ -60,6 +60,8 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         _sendButton.SetChild(WinoIcons.ButtonContent(WinoIconGlyph.Send, Translator.Buttons_Send, 14));
         _sendButton.AddCssClass("suggested-action");
         WinoA11y.Rename(_sendButton, Translator.Buttons_Send);
+        _sendButton.SetTooltipText(MailShortcutHints.Tooltip(shortcuts, Translator.Buttons_Send, KeyboardShortcutAction.Send,
+            WinoApplicationMode.Mail, KeyboardShortcutInputContext.Compose));
         _sendToServerButton.SetTooltipText(Translator.Composer_LocalDraftSyncInfo);
         _sendToServerButton.SetVisible(false);
         WinoA11y.Description(_sendToServerButton, Translator.Composer_LocalDraftSyncInfo);

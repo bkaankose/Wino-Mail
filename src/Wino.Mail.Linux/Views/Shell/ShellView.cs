@@ -91,6 +91,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         Subscribe<WhatsNewOpened>(_ => _header.SetWhatsNewVisible(false));
         WireBriefing();
         WireAgenda();
+        WireShortcutTooltips();
     }
 
     public override Gtk.Widget Root => _layout.Root;
@@ -423,7 +424,9 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         var state = provider.SynchronizationState;
         var tip = state.IsSynchronizing && !string.IsNullOrWhiteSpace(provider.SynchronizationDescription)
             ? provider.SynchronizationDescription
-            : provider.SynchronizationToolTip;
+            : string.IsNullOrWhiteSpace(provider.SynchronizationToolTip)
+                ? null
+                : LinuxKeymap.Tooltip(provider.SynchronizationToolTip, LinuxKeymap.Synchronize);
         _header.SetSynchronization(provider.IsSynchronizationSupported, provider.CanSynchronize || state.IsSynchronizing, state.IsSynchronizing, tip);
     }
 
