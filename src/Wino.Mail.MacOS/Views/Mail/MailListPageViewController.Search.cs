@@ -96,7 +96,7 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
         // Value filters are removable tokens; "Read" is one too, since the Unread toggle below cannot show it.
         foreach (var chip in MailSearchFilterChip.From(filters))
         {
-            if (chip.Kind is MailSearchFilterKind.Sender or MailSearchFilterKind.Subject or MailSearchFilterKind.Date
+            if (chip.Kind is MailSearchFilterKind.Sender or MailSearchFilterKind.Subject or MailSearchFilterKind.FileName or MailSearchFilterKind.Date
                 || (chip.Kind == MailSearchFilterKind.ReadStatus && filters.ReadStatus == MailReadStatusFilter.Read))
                 chips.Add(new WinoSearchChip(chip.Kind, chip.Text, null, true, true));
         }
