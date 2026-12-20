@@ -2010,7 +2010,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                            && SelectedFilterOption.Type == FilterOptionType.Unread
                            || !mailItem.IsFlagged
                            && SelectedFilterOption.Type == FilterOptionType.Flagged
-                           || !mailItem.HasAttachments
+                           || !mailItem.ShowsAttachments
                            && SelectedFilterOption.Type == FilterOptionType.Files;
 
         return condition;
