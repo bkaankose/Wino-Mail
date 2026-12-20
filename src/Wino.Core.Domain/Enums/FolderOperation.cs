@@ -25,5 +25,7 @@ public enum FolderOperation
     MoveVirtualFolderDown,
     ShowVirtualFolderInAccountList,
     MoveVirtualFolderBack,
-    HideVirtualFolderInAccount
+    HideVirtualFolderInAccount,
+    ArchiveAllMail,
+    DeleteAllMail
 }

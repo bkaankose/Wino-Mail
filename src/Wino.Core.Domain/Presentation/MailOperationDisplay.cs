@@ -127,6 +127,8 @@ public static class FolderOperationDisplay
         FolderOperation.ShowVirtualFolderInAccountList => Translator.FolderOperation_ShowVirtualFolderInAccountList,
         FolderOperation.MoveVirtualFolderBack => Translator.FolderOperation_MoveVirtualFolderBack,
         FolderOperation.HideVirtualFolderInAccount => Translator.FolderOperation_HideVirtualFolderInAccount,
+        FolderOperation.ArchiveAllMail => Translator.FolderOperation_ArchiveAllMail,
+        FolderOperation.DeleteAllMail => Translator.FolderOperation_DeleteAllMail,
         _ => string.Empty
     };
 
@@ -149,11 +151,13 @@ public static class FolderOperationDisplay
         FolderOperation.ShowVirtualFolderInAccountList => WinoIconGlyph.Pin,
         FolderOperation.MoveVirtualFolderBack => WinoIconGlyph.UnPin,
         FolderOperation.HideVirtualFolderInAccount => WinoIconGlyph.EyeOff,
+        FolderOperation.ArchiveAllMail => WinoIconGlyph.Archive,
+        FolderOperation.DeleteAllMail => WinoIconGlyph.Delete,
         _ => WinoIconGlyph.None
     };
 
-    /// <summary>Delete and Empty remove mail, so both platforms mark them destructive.</summary>
-    public static bool IsDestructive(FolderOperation operation) => operation is FolderOperation.Delete or FolderOperation.Empty;
+    /// <summary>Delete, Empty and Delete all remove mail, so every platform marks them destructive.</summary>
+    public static bool IsDestructive(FolderOperation operation) => operation is FolderOperation.Delete or FolderOperation.Empty or FolderOperation.DeleteAllMail;
 
     /// <summary>Actions that open a dialog for more input before they run.</summary>
     public static bool AsksForInput(FolderOperation operation)

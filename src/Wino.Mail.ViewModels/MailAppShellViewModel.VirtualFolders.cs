@@ -4,10 +4,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using Serilog;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Services;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.MenuItems;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
@@ -110,6 +112,11 @@ public partial class MailAppShellViewModel
                     if (GetVirtualFolderAccountId(virtualFolderMenuItem) is Guid hideAccountId)
                         await _virtualFolderService.SetAccountStateAsync(virtualFolderId, hideAccountId, isHidden: true, isInFolderList: false, 0).ConfigureAwait(false);
                     break;
+                case FolderOperation.MarkAllAsRead:
+                case FolderOperation.ArchiveAllMail:
+                case FolderOperation.DeleteAllMail:
+                    await RunVirtualFolderMailOperationAsync(operation, virtualFolderMenuItem).ConfigureAwait(false);
+                    break;
             }
         }
         catch (Exception ex)
@@ -117,6 +124,103 @@ public partial class MailAppShellViewModel
             Log.Error(ex, "Virtual folder operation {Operation} failed for {VirtualFolderId}.", operation, virtualFolderId);
         }
     }
+
+    /// <summary>
+    /// Mark all as read, Archive all and Delete all on a virtual folder: they act on every mail the virtual folder shows,
+    /// in all of its accounts and folders, through the normal mail requests. Each account is queued on its own, so an
+    /// account without an Archive or Trash folder does not stop the others.
+    /// </summary>
+    private async Task RunVirtualFolderMailOperationAsync(FolderOperation operation, VirtualFolderMenuItem virtualFolderMenuItem)
+    {
+        var filter = operation == FolderOperation.MarkAllAsRead ? FilterOptionType.Unread : FilterOptionType.All;
+        // Stays on the UI thread: the confirmation dialogs below must be created there.
+        var mails = await FetchVirtualFolderMailsAsync(virtualFolderMenuItem, filter);
+
+        MailOperation mailOperation;
+        var ignoreHardDeleteProtection = false;
+
+        switch (operation)
+        {
+            case FolderOperation.MarkAllAsRead:
+                mails = mails.Where(static mail => !mail.IsRead).ToList();
+                if (mails.Count == 0) return;
+                mailOperation = MailOperation.MarkAsRead;
+                break;
+            case FolderOperation.ArchiveAllMail:
+                mails = mails.Where(static mail => mail.AssignedFolder?.RoleInMailbox != SpecialFolderType.Archive).ToList();
+                if (mails.Count == 0) return;
+                if (!await _dialogService.ShowConfirmationDialogAsync(
+                        string.Format(Translator.VirtualFolders_ArchiveAllMessage, mails.Count, virtualFolderMenuItem.FolderName),
+                        Translator.VirtualFolders_ArchiveAllTitle,
+                        Translator.FolderOperation_ArchiveAllMail))
+                    return;
+                mailOperation = MailOperation.Archive;
+                break;
+            case FolderOperation.DeleteAllMail:
+                if (mails.Count == 0) return;
+                var permanentCount = mails.Count(WinoRequestProcessor.DeletesPermanently);
+                var question = permanentCount > 0
+                    ? string.Format(Translator.VirtualFolders_DeleteAllPermanentMessage, mails.Count, virtualFolderMenuItem.FolderName, permanentCount)
+                    : string.Format(Translator.VirtualFolders_DeleteAllMessage, mails.Count, virtualFolderMenuItem.FolderName);
+                if (!await _dialogService.ShowConfirmationDialogAsync(question, Translator.VirtualFolders_DeleteAllTitle, Translator.FolderOperation_DeleteAllMail))
+                    return;
+                mailOperation = MailOperation.SoftDelete;
+                // The question above already named the mail that is deleted permanently.
+                ignoreHardDeleteProtection = true;
+                break;
+            default:
+                return;
+        }
+
+        foreach (var accountMails in mails.GroupBy(static mail => mail.AssignedAccount?.Id ?? Guid.Empty))
+        {
+            if (accountMails.Key == Guid.Empty)
+                continue;
+
+            await _requestCoordinator.ExecuteMailOperationAsync(
+                new MailOperationPreperationRequest(mailOperation, accountMails.ToList(), ignoreHardDeleteProtection: ignoreHardDeleteProtection));
+        }
+    }
+
+    /// <summary>Every mail the virtual folder lists, one mail per row (no conversations), read page by page.</summary>
+    private async Task<List<MailCopy>> FetchVirtualFolderMailsAsync(VirtualFolderMenuItem virtualFolderMenuItem, FilterOptionType filter)
+    {
+        var options = new MailListInitializationOptions(
+            virtualFolderMenuItem.HandlingFolders.ToList(),
+            filter,
+            SortingOptionType.ReceiveDate,
+            CreateThreads: false,
+            IsFocusedOnly: null,
+            SearchQuery: string.Empty,
+            Take: VirtualFolderBulkPageSize)
+        {
+            VirtualFolder = virtualFolderMenuItem.Query
+        };
+
+        var mails = new List<MailCopy>();
+        var seen = new HashSet<Guid>();
+        MailFetchCursor cursor = null;
+
+        while (true)
+        {
+            var page = await _mailService.FetchMailPageAsync(options, cursor).ConfigureAwait(false);
+
+            foreach (var mail in page.Items)
+            {
+                if (mail != null && seen.Add(mail.UniqueId))
+                    mails.Add(mail);
+            }
+
+            if (!page.HasMore || page.NextCursor == null || ReferenceEquals(page.NextCursor, cursor))
+                break;
+
+            cursor = page.NextCursor;
+        }
+
+        return mails;
+    }
+
+    private const int VirtualFolderBulkPageSize = 500;
 
     private Task<T> ReadOnUIThreadAsync<T>(Func<T> function)
     {
