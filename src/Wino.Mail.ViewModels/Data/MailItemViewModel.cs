@@ -485,7 +485,7 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
     /// <summary>The attachment index wins over the server's flag once the message was parsed.</summary>
     public bool HasAttachments
     {
-        get => MailCopy.IndexedAttachmentCount is int count ? count > 0 : MailCopy.HasAttachments;
+        get => MailCopy.ShowsAttachments;
         set
         {
             // An explicit value replaces an index result that disagrees with it.
