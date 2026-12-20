@@ -333,7 +333,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Message list settings
 - **What:** These are all on the Message List page:
-  - Mail density ("Mail Spacing": Single Line Mode on Windows only, then Compact, Medium, Spacious). Single Line Mode puts the sender, subject, preview and date on one line with a small sender picture; calendar mail in it leaves out the event date line (`IPlatformCapabilities.SingleLineMailList`).
+  - Mail density ("Mail Spacing": Single Line Mode on Windows and Linux, then Compact, Medium, Spacious). Single Line Mode puts the sender, subject, preview and date on one line with a small sender picture; calendar mail in it leaves out the event date line (`IPlatformCapabilities.SingleLineMailList`).
   - "Show Sender Avatars", with "Gravatar" and "Domain icons (Favicons)", and "Clear cached avatars". Senders with a verified brand logo show it instead ([Brand logos (BIMI)](#brand-logos-bimi)).
   - "Show Preview Text" and "Clock format".
   - "Show account name in combined account groups".

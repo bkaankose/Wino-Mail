@@ -11,6 +11,9 @@ public static class WinoCssClass
     public const string DensityMedium = "wino-density-medium";
     public const string DensityCompact = "wino-density-compact";
 
+    /// <summary>Added with <see cref="DensityCompact"/> for Single Line Mode, which takes the compact rules and shortens the row.</summary>
+    public const string DensitySingleLine = "wino-density-single-line";
+
     public const string MailRow = "wino-mail-row";
     public const string Unread = "wino-unread";
     public const string UnreadDot = "wino-unread-dot";

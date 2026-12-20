@@ -8,6 +8,9 @@ public sealed record WinoMailRowModel
 {
     public WinoMailRowKind Kind { get; init; }
     public WinoMailRowDensity Density { get; init; } = WinoMailRowDensity.Medium;
+
+    /// <summary>Single Line Mode: sender, subject, preview and date on one line, with <see cref="Density"/> Compact.</summary>
+    public bool SingleLine { get; init; }
     public string Sender { get; init; } = string.Empty;
     public string SenderAddress { get; init; } = string.Empty;
     public string SenderAddressSuffix { get; init; } = string.Empty;

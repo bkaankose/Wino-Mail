@@ -150,6 +150,7 @@ public static class LinuxPlatformRegistration
             Printing: true,
             Purchases: true,
             SharedMailboxSettings: true,
+            SingleLineMailList: true,
             Smime: true,
             StartupIntegration: true,
             VirtualFolders: true,

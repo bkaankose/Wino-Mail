@@ -46,6 +46,8 @@ public static class WinoStyle
             if (name != target) widget.RemoveCssClass(name);
         }
         widget.AddCssClass(target);
+        if (mode == MailListDisplayMode.SingleLine) widget.AddCssClass(WinoCssClass.DensitySingleLine);
+        else widget.RemoveCssClass(WinoCssClass.DensitySingleLine);
     }
 
     public static string AvatarClass(int paletteIndex)

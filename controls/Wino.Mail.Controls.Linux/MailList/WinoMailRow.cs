@@ -12,10 +12,22 @@ namespace Wino.Mail.Controls.Linux.MailList;
 /// with the selection pill, the avatar, then three lines. Line 1: nickname, draft or scheduled tag, sender, indicators (pin,
 /// ignored, snoozed, attachment, flag). Line 2: thread chevron, subject, conversation folder, date and unread dot. Line 3: the preview (not in
 /// Compact). Density padding comes from the density class on the list. <see cref="Apply"/> touches only what changed, so recycled cells stay cheap.
+/// In Single Line Mode the same widgets move onto one line: sender, subject with the preview, indicators, date.
 /// </summary>
 public sealed class WinoMailRow : IDisposable
 {
+    private const int SingleLineAvatarSize = 20;
+    private const int SingleLineSubjectColumns = 3;
+
     private readonly Gtk.Overlay _root;
+    private readonly Gtk.Box _text;
+    private readonly Gtk.Box _line1;
+    private readonly Gtk.Box _line2;
+    private readonly Gtk.Box _subjectLine;
+    private readonly Gtk.Box _indicators;
+    private Gtk.Box? _singleLine;
+    private Gtk.Grid? _singleLineColumns;
+    private bool _singleLineLayout;
     private readonly Gtk.Box _pill;
     private readonly Gtk.CheckButton _check;
     private readonly WinoContactPicture _avatar;
@@ -111,23 +123,23 @@ public sealed class WinoMailRow : IDisposable
         _busy.SetVisible(false);
         _busy.SetCanTarget(false);
 
-        var indicators = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
-        indicators.SetMarginStart(4);
-        indicators.Append(CompactTileSlot);
-        indicators.Append(_pin);
-        indicators.Append(_ignored);
-        indicators.Append(_snoozed);
-        indicators.Append(_attachment);
-        indicators.Append(_flag);
-        indicators.Append(_busy);
+        _indicators = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
+        _indicators.SetMarginStart(4);
+        _indicators.Append(CompactTileSlot);
+        _indicators.Append(_pin);
+        _indicators.Append(_ignored);
+        _indicators.Append(_snoozed);
+        _indicators.Append(_attachment);
+        _indicators.Append(_flag);
+        _indicators.Append(_busy);
 
-        var line1 = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
-        line1.Append(_nicknameLeft);
-        line1.Append(_draftTag);
-        line1.Append(_scheduledTag);
-        line1.Append(_sender);
-        line1.Append(_nicknameRight);
-        line1.Append(indicators);
+        _line1 = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
+        _line1.Append(_nicknameLeft);
+        _line1.Append(_draftTag);
+        _line1.Append(_scheduledTag);
+        _line1.Append(_sender);
+        _line1.Append(_nicknameRight);
+        _line1.Append(_indicators);
 
         _chevronGlyph = WinoIcons.Label(WinoIconGlyph.ChevronRight, 10);
         _chevron = Gtk.Button.New();
@@ -155,15 +167,15 @@ public sealed class WinoMailRow : IDisposable
         _unreadDot.SetVisible(false);
         _unreadDot.SetCanTarget(false);
 
-        var subjectLine = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
-        subjectLine.SetHexpand(true);
-        subjectLine.Append(_chevron);
-        subjectLine.Append(_subject);
-        var line2 = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
-        line2.Append(subjectLine);
-        line2.Append(_conversationFolder);
-        line2.Append(_date);
-        line2.Append(_unreadDot);
+        _subjectLine = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
+        _subjectLine.SetHexpand(true);
+        _subjectLine.Append(_chevron);
+        _subjectLine.Append(_subject);
+        _line2 = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+        _line2.Append(_subjectLine);
+        _line2.Append(_conversationFolder);
+        _line2.Append(_date);
+        _line2.Append(_unreadDot);
 
         _preview = Text("caption");
         _preview.AddCssClass("dim-label");
@@ -172,18 +184,18 @@ public sealed class WinoMailRow : IDisposable
         TileSlot = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
         TileSlot.SetVisible(false);
 
-        var text = Gtk.Box.New(Gtk.Orientation.Vertical, (int)WinoMailRowMetrics.LineSpacing);
-        text.SetHexpand(true);
-        text.SetValign(Gtk.Align.Center);
-        text.Append(line1);
-        text.Append(line2);
-        text.Append(_preview);
-        text.Append(TileSlot);
+        _text = Gtk.Box.New(Gtk.Orientation.Vertical, (int)WinoMailRowMetrics.LineSpacing);
+        _text.SetHexpand(true);
+        _text.SetValign(Gtk.Align.Center);
+        _text.Append(_line1);
+        _text.Append(_line2);
+        _text.Append(_preview);
+        _text.Append(TileSlot);
 
         ContentBox.Append(_pill);
         ContentBox.Append(_check);
         ContentBox.Append(_avatar.Root);
-        ContentBox.Append(text);
+        ContentBox.Append(_text);
 
         _chevronClicked = GtkSignals.OnClicked(_chevron, () => ThreadToggleRequested?.Invoke(this));
         _checkToggled = GtkSignals.OnToggled(_check, () =>
@@ -251,7 +263,9 @@ public sealed class WinoMailRow : IDisposable
         _first = false;
         _model = model;
 
-        if (all || previous.Density != model.Density) _avatar.Size = (int)WinoMailRowMetrics.AvatarSize(model.Density);
+        if ((all && model.SingleLine) || previous.SingleLine != model.SingleLine) Layout(model.SingleLine);
+        if (all || previous.Density != model.Density || previous.SingleLine != model.SingleLine)
+            _avatar.Size = model.SingleLine ? SingleLineAvatarSize : (int)WinoMailRowMetrics.AvatarSize(model.Density);
         if (all || previous.Kind != model.Kind) Toggle(ContentBox, WinoCssClass.ThreadChild, model.Kind == WinoMailRowKind.ThreadChild);
 
         if (all || previous.ShowPicture != model.ShowPicture) _avatar.Root.SetVisible(model.ShowPicture);
@@ -309,7 +323,14 @@ public sealed class WinoMailRow : IDisposable
             }
         }
 
-        if (all || previous.Subject != model.Subject) _subject.SetText(model.Subject);
+        if (all || previous.Subject != model.Subject || previous.SingleLine != model.SingleLine
+            || previous.ShowPreview != model.ShowPreview || previous.Preview != model.Preview)
+        {
+            if (model.SingleLine && model.ShowPreview && !Blank(model.Preview))
+                _subject.SetMarkup(GLib.Functions.MarkupEscapeText(model.Subject, -1)
+                    + "  <span weight=\"normal\" alpha=\"60%\">" + GLib.Functions.MarkupEscapeText(Collapse(model.Preview), -1) + "</span>");
+            else _subject.SetText(model.Subject);
+        }
         if (all || previous.ConversationFolderText != model.ConversationFolderText)
         {
             _conversationFolder.SetText(model.ConversationFolderText);
@@ -361,6 +382,60 @@ public sealed class WinoMailRow : IDisposable
         label.SetTooltipText(model.NicknameNamesFolder ? model.AccountNickname : null);
         WinoTint.Apply(label, ref tint, model.AccountColorHex);
     }
+
+    /// <summary>
+    /// Moves the line widgets between the two layouts; it runs only when the mode changes. Single line: nickname, chevron
+    /// and tags, then the sender and the subject with its preview in four equal grid columns (one for the sender, three for
+    /// the subject, as the Windows template's 1* and 3*), so senders line up from row to row, then indicators and date.
+    /// </summary>
+    private void Layout(bool singleLine)
+    {
+        if (_singleLineLayout == singleLine) return;
+        _singleLineLayout = singleLine;
+        Gtk.Widget[] leading = [_nicknameLeft, _chevron, _draftTag, _scheduledTag];
+        Gtk.Widget[] trailing = [_nicknameRight, _indicators, _conversationFolder, _date, _unreadDot];
+        foreach (var widget in leading) widget.Unparent();
+        foreach (var widget in trailing) widget.Unparent();
+        _sender.Unparent();
+        _subject.Unparent();
+
+        if (singleLine)
+        {
+            if (_singleLine is null || _singleLineColumns is null)
+            {
+                _singleLineColumns = Gtk.Grid.New();
+                _singleLineColumns.SetColumnHomogeneous(true);
+                _singleLineColumns.SetColumnSpacing(8);
+                _singleLineColumns.SetHexpand(true);
+                _singleLine = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+                _text.Prepend(_singleLine);
+            }
+            foreach (var widget in leading) _singleLine.Append(widget);
+            _singleLine.Append(_singleLineColumns);
+            foreach (var widget in trailing) _singleLine.Append(widget);
+            _singleLineColumns.Attach(_sender, 0, 0, 1, 1);
+            _singleLineColumns.Attach(_subject, 1, 0, SingleLineSubjectColumns, 1);
+        }
+        else
+        {
+            _line1.Append(_nicknameLeft);
+            _line1.Append(_draftTag);
+            _line1.Append(_scheduledTag);
+            _line1.Append(_sender);
+            _line1.Append(_nicknameRight);
+            _line1.Append(_indicators);
+            _subjectLine.Append(_chevron);
+            _subjectLine.Append(_subject);
+            _line2.Append(_conversationFolder);
+            _line2.Append(_date);
+            _line2.Append(_unreadDot);
+        }
+        _singleLine?.SetVisible(singleLine);
+        _line1.SetVisible(!singleLine);
+        _line2.SetVisible(!singleLine);
+    }
+
+    private static string Collapse(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static string SenderText(WinoMailRowModel model) => model.IsDraft && Blank(model.Sender) ? model.SenderAddress : model.Sender;
 
