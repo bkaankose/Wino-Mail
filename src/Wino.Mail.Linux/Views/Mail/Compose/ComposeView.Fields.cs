@@ -131,8 +131,8 @@ internal sealed partial class ComposeView
             _bccRow?.SetVisible(visible);
             _ccBccButtons.SetVisible(!visible);
         });
-        Bindings.Own(GtkSignals.OnClicked(_ccButton, () => RevealCopies(CcField)));
-        Bindings.Own(GtkSignals.OnClicked(_bccButton, () => RevealCopies(BccField)));
+        Bindings.Own(GtkSignals.OnClicked(_ccButton, () => RevealCopies(CcBox)));
+        Bindings.Own(GtkSignals.OnClicked(_bccButton, () => RevealCopies(BccBox)));
         Bind.Bind(nameof(ComposePageViewModel.AvailableAliases), static vm => vm.AvailableAliases, _ => UpdateFrom());
         Bind.Bind(nameof(ComposePageViewModel.SelectedAlias), static vm => vm.SelectedAlias, _ => UpdateFrom());
         Bind.Bind(nameof(ComposePageViewModel.ComposingAccount), static vm => vm.ComposingAccount, _ => UpdateFrom());
@@ -165,10 +165,10 @@ internal sealed partial class ComposeView
         else _importance.AddCssClass("accent");
     }
 
-    private void RevealCopies(Gtk.Widget field)
+    private void RevealCopies(Wino.Mail.Controls.Linux.Compose.WinoRecipientTokenBox field)
     {
         ViewModel.IsCCBCCVisible = true;
-        field.GrabFocus();
+        field.FocusEntry();
     }
 
     private void UpdateFrom()

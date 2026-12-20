@@ -57,6 +57,7 @@ internal sealed partial class ComposeView
             box.MoveRequested += (sender, address, target) => MoveRecipient(sender, BoxFor(target), address);
             box.DroppedFrom += (target, address, _, source, index, copy) => DropRecipient(BoxFor(source), target, address, index, copy);
             box.TextDropped += (target, text, index) => TrackRecipient(ViewModel.DropRecipientTextAsync(text, FieldFor(target), index));
+            box.ListPasted += (sender, text) => TrackRecipient(AddPastedListAsync(sender, text));
             box.FocusLeft += static sender =>
             {
                 if (ComposeRecipientRules.IsCompleteAddress(sender.TypedText)) sender.CommitTyped();
@@ -104,6 +105,57 @@ internal sealed partial class ComposeView
         {
             if (!IsReleased) ViewModel.TryAddRecipient(collection, recipient);
         });
+    }
+
+    private const int RecipientAddChunkSize = 25;
+
+    /// <summary>
+    /// A list pasted into a field, such as a column of addresses copied from a spreadsheet, becomes one recipient per
+    /// address. Contacts are looked up off the main thread and the recipients are added in chunks with a main-loop turn
+    /// between them, so hundreds of chips do not stall the composer. Entries that are not addresses stay in the entry.
+    /// </summary>
+    private async Task AddPastedListAsync(WinoRecipientTokenBox box, string text)
+    {
+        var entries = ComposeRecipientRules.ParseList(text);
+        var invalid = entries.Where(static entry => !entry.IsValid).Select(static entry => entry.Text).ToList();
+        var collection = CollectionFor(box);
+        var recipients = invalid.Count < entries.Count ? await ViewModel.ResolveTypedRecipientsAsync(entries, collection.ToList()) : [];
+        if (IsReleased) return;
+
+        AccountContact? lastAdded = null;
+        var added = 0;
+        for (var index = 0; index < recipients.Count; index++)
+        {
+            if (index > 0 && index % RecipientAddChunkSize == 0)
+            {
+                await NextMainLoopTurnAsync();
+                if (IsReleased) return;
+            }
+
+            // The user may have added some of them while the contacts were looked up.
+            if (!ViewModel.TryAddRecipient(collection, recipients[index])) continue;
+            lastAdded = recipients[index];
+            added++;
+        }
+
+        if (invalid.Count == 1) ViewModel.NotifyInvalidEmail(invalid[0]);
+        else if (invalid.Count > 1) ViewModel.NotifyInvalidPastedEmails(invalid.Count);
+        else if (added < entries.Count) ViewModel.NotifyAddressExists();
+
+        box.ShowTyped(string.Join(", ", invalid), invalid.Count > 0);
+        if (added == 1 && lastAdded is not null) box.Announce(string.Format(Translator.Composer_RecipientAddedAnnouncement, string.IsNullOrWhiteSpace(lastAdded.DisplayName) ? lastAdded.Address : lastAdded.DisplayName));
+        else if (added > 1) box.Announce(string.Format(Translator.Composer_RecipientsAddedAnnouncement, added));
+    }
+
+    private static Task NextMainLoopTurnAsync()
+    {
+        var turn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT_IDLE, () =>
+        {
+            turn.SetResult();
+            return false;
+        });
+        return turn.Task;
     }
 
     private void RemoveRecipient(ObservableCollection<AccountContact> collection, string address)

@@ -588,7 +588,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Remind me" if nobody replies (see Follow-up reminder).
   - @mentions ("People to mention"): Windows, macOS and Linux.
   - Recipient suggestions ("Don't suggest this address").
-  - Paste a list of recipients into "To", "Cc" or "Bcc": commas, semicolons, line breaks and tabs separate them, so a column or block of cells copied from a spreadsheet becomes one recipient per address, and a row of a name cell and an address cell becomes "Name <address>". Entries that are not addresses stay in the field to fix. On Windows and macOS a field shows about four rows of recipients and scrolls inside after that (`ComposeRecipientRules.ParseList`; Windows `RecipientTokenBox.RecipientListPasted`, macOS `ComposePageViewController.RecipientPaste.cs`).
+  - Paste a list of recipients into "To", "Cc" or "Bcc": commas, semicolons, line breaks and tabs separate them, so a column or block of cells copied from a spreadsheet becomes one recipient per address, and a row of a name cell and an address cell becomes "Name <address>". Entries that are not addresses stay in the field to fix. On Windows, macOS and Linux a field shows about four rows of recipients and scrolls inside after that (`ComposeRecipientRules.ParseList`; Windows `RecipientTokenBox.RecipientListPasted`, macOS `ComposePageViewController.RecipientPaste.cs`, Linux `WinoRecipientTokenBox.ListPasted`).
   - Find and replace.
   - Spell check.
   - Drafts autosave; "Discard".
