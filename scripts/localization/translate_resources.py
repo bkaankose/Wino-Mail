@@ -9,7 +9,7 @@ Use `--apply` to write updates.
 Examples:
   python scripts/localization/translate_resources.py --dry-run
   python scripts/localization/translate_resources.py --apply
-  python scripts/localization/translate_resources.py --apply --locales pl_PL de_DE --chunk-size 120
+  python scripts/localization/translate_resources.py --apply --locales pl_PL de_DE --chunk-size 40
 
 
 Usage:
@@ -91,8 +91,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--chunk-size",
         type=int,
-        default=100,
-        help="How many keys to translate per API request.",
+        default=40,
+        help="How many keys to translate per API request. Above about 50 keys the strict output schema is too large for the API.",
     )
     parser.add_argument(
         "--workers",

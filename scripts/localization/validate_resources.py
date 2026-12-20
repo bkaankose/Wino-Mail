@@ -158,7 +158,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--chunk-size",
         type=int,
-        default=100,
+        default=40,
         help="How many suspect keys to translate per API request.",
     )
     parser.add_argument(
