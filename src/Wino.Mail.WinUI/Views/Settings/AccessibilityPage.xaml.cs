@@ -10,6 +10,12 @@ public sealed partial class AccessibilityPage : AccessibilityPageAbstract
     public AccessibilityPage()
     {
         InitializeComponent();
+
+        if (!UiScale.UiScaleController.IsAvailable)
+        {
+            UiScaleCard.IsEnabled = false;
+            UiScaleCard.Description = Wino.Core.Domain.Translator.AccessibilityMode_UiScale_Unavailable;
+        }
     }
 
     [DynamicWindowsRuntimeCast(typeof(Button))]

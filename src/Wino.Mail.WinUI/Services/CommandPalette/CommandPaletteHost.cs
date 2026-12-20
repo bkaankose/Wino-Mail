@@ -121,7 +121,7 @@ internal sealed partial class CommandPaletteHost : ICommandPaletteHost
             return;
 
         var dpi = GetDpiForWindow(_anchorWindow);
-        _scale = dpi > 0 ? dpi / 96D : Math.Max(1D, _window.RasterizationScale);
+        _scale = dpi > 0 ? dpi / 96D * UiScale.UiScaleController.Factor : Math.Max(1D, _window.RasterizationScale);
 
         var anchorWidth = (anchor.Right - anchor.Left) / _scale;
         var anchorHeight = (anchor.Bottom - anchor.Top) / _scale;

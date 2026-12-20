@@ -1246,6 +1246,7 @@ public partial class App : WinoApplication,
 
         var windowManager = Services.GetRequiredService<IWinoWindowManager>();
         var appLockService = Services.GetRequiredService<IAppLockService>();
+        UiScale.UiScaleController.InstallHook();
         MainWindow = windowManager.CreateWindow(WinoWindowKind.Shell, () => new ShellWindow(appLockService));
         InitializeNavigationDispatcher();
 

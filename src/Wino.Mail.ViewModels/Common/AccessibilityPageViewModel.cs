@@ -19,7 +19,7 @@ using Wino.Mail.ViewModels.Common.Data;
 namespace Wino.Mail.ViewModels.Common;
 
 /// <summary>
-/// Settings, General, Accessibility: the options for screen readers and keyboard use. There is
+/// Settings, General, Accessibility: the interface scale and the options for screen readers and keyboard use. There is
 /// no master switch; each option works on its own and is off by default.
 /// </summary>
 public partial class AccessibilityPageViewModel : CoreBaseViewModel, IRecipient<PreferenceChangedMessage>
@@ -48,6 +48,27 @@ public partial class AccessibilityPageViewModel : CoreBaseViewModel, IRecipient<
         Translator.AccessibilityMode_ArrowKeys_OpenMessage,
         Translator.AccessibilityMode_ArrowKeys_MoveFocusOnly
     ];
+
+    private static readonly int[] UiScalePercents = [80, 90, 100, 110, 125, 150];
+
+    public List<string> UiScaleOptionLabels { get; } = [.. Array.ConvertAll(UiScalePercents, p => $"{p}%")];
+
+    public int SelectedUiScaleIndex
+    {
+        get
+        {
+            var index = Array.IndexOf(UiScalePercents, _preferences.UiScalePercent);
+            return index < 0 ? Array.IndexOf(UiScalePercents, 100) : index;
+        }
+        set
+        {
+            if (value < 0 || value >= UiScalePercents.Length || UiScalePercents[value] == _preferences.UiScalePercent)
+                return;
+
+            _preferences.UiScalePercent = UiScalePercents[value];
+            OnPropertyChanged();
+        }
+    }
 
     [ObservableProperty]
     public partial bool IsStartInListEnabled { get; set; }
@@ -99,6 +120,12 @@ public partial class AccessibilityPageViewModel : CoreBaseViewModel, IRecipient<
     // A restore can change the stored values while the page is open.
     public void Receive(PreferenceChangedMessage message)
     {
+        if (message.PropertyName == nameof(IPreferencesService.UiScalePercent))
+        {
+            _ = ExecuteUIThread(() => OnPropertyChanged(nameof(SelectedUiScaleIndex)));
+            return;
+        }
+
         if (!AccessibilityBehavior.IsAccessibilityPreference(message.PropertyName))
             return;
 

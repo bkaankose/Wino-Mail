@@ -201,6 +201,7 @@ internal sealed class LinuxApplication
         Gtk.Window.SetDefaultIconName(Program.ApplicationId);
         var dataRoot = LinuxPaths.FromEnvironment().ApplicationDataRoot;
         WindowChrome.Apply(LinuxDesktopProfile.LoadEffectiveStyle(dataRoot));
+        LinuxUiScaleController.Apply(LinuxUiScaleController.LoadPercent(dataRoot));
         _window = new MainWindow(_application, WindowStateStore.LoadPlacement(dataRoot));
         _window.Window.OnCloseRequest += OnCloseRequest;
         // Launched at sign-in: services and synchronization run, the window waits for the next activation.

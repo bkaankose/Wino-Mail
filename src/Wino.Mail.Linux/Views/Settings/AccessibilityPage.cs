@@ -9,8 +9,8 @@ using Wino.Presentation.Linux;
 namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
-/// Settings > General > Accessibility (Windows AccessibilityPage): the options in the same groups; each works on its
-/// own. "Fewer Tab stops in the reading pane" is left out: GTK has no single-Tab-stop group
+/// Settings > General > Accessibility (Windows AccessibilityPage): the interface scale, then the options in the same
+/// groups; each works on its own. "Fewer Tab stops in the reading pane" is left out: GTK has no single-Tab-stop group
 /// like WinUI's <c>TabFocusNavigation="Once"</c>.
 /// </summary>
 internal sealed class AccessibilityPage(AccessibilityPageViewModel viewModel, WinoViewServices services)
@@ -22,6 +22,10 @@ internal sealed class AccessibilityPage(AccessibilityPageViewModel viewModel, Wi
     protected override void BuildPage()
     {
         var vm = ViewModel;
+
+        var uiScale = Settings.Choice(vm, Translator.AccessibilityMode_UiScale_Title, Translator.AccessibilityMode_UiScale_Description, WinoIconGlyph.Zoom,
+            [.. vm.UiScaleOptionLabels], nameof(vm.SelectedUiScaleIndex), static s => s.SelectedUiScaleIndex, static (s, v) => s.SelectedUiScaleIndex = v);
+        AddGroup(Translator.AccessibilityMode_GroupDisplay, uiScale);
 
         AddGroup(Translator.AccessibilityMode_GroupFocus,
             Option(Translator.AccessibilityMode_StartInList_Title, Translator.AccessibilityMode_StartInList_Description,

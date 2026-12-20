@@ -356,6 +356,9 @@ public interface IPreferencesService : INotifyPropertyChanged
     /// </summary>
     MailListDisplayMode MailItemDisplayMode { get; set; }
 
+    /// <summary>Setting: interface scale in percent (100 = the monitor's own scale).</summary>
+    int UiScalePercent { get; set; }
+
     /// <summary>True once the mail list density has been written; a platform default applies until then.</summary>
     bool IsMailItemDisplayModeChosen { get; }
 

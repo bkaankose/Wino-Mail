@@ -133,6 +133,8 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
         // First, so a hook below that fails still leaves the bridge to look at it.
         if (_services is { } debugServices) _dispatcher.ExecuteOnUIThread(() => MacDebugBridge.Start(debugServices));
 #endif
+        if (_services is { } scaleServices)
+            _dispatcher.ExecuteOnUIThread(() => MacUiScaleController.Start(scaleServices.GetRequiredService<IPreferencesService>()));
         ActivationServicesReady();
         NotificationsServicesReady();
         DockServicesReady();

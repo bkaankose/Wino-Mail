@@ -206,6 +206,7 @@ public partial class WinoWindowManager : IWinoWindowManager
         _windowKeys[window] = key;
         window.Activated += WindowActivated;
         window.Closed += WindowClosed;
+        UiScale.UiScaleController.RegisterWindow(window, key.Kind);
     }
 
     private void WindowActivated(object sender, WindowActivatedEventArgs args)

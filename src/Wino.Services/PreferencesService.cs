@@ -161,6 +161,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(MailItemDisplayMode), value);
     }
 
+    public int UiScalePercent
+    {
+        get => Math.Clamp(_configurationService.Get(nameof(UiScalePercent), 100), 80, 150);
+        set => SetPropertyAndSave(nameof(UiScalePercent), Math.Clamp(value, 80, 150));
+    }
+
     public bool IsMailItemDisplayModeChosen => _configurationService.Contains(nameof(MailItemDisplayMode));
 
     public bool IsCompactAccountMenuItemEnabled

@@ -16,6 +16,27 @@
         <TextBlock
             Margin="0,0,0,4"
             Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+            Text="{x:Bind domain:Translator.AccessibilityMode_GroupDisplay, Mode=OneTime}" />
+
+        <controls:SettingsCard
+            x:Name="UiScaleCard"
+            AutomationProperties.AutomationId="AccessibilityUiScaleCard"
+            Description="{x:Bind domain:Translator.AccessibilityMode_UiScale_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AccessibilityMode_UiScale_Title, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Zoom" />
+            </controls:SettingsCard.HeaderIcon>
+            <ComboBox
+                MinWidth="120"
+                AutomationProperties.AutomationId="AccessibilityUiScaleComboBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.AccessibilityMode_UiScale_Title, Mode=OneTime}"
+                ItemsSource="{x:Bind ViewModel.UiScaleOptionLabels, Mode=OneTime}"
+                SelectedIndex="{x:Bind ViewModel.SelectedUiScaleIndex, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <TextBlock
+            Margin="0,12,0,4"
+            Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
             Text="{x:Bind domain:Translator.AccessibilityMode_GroupFocus, Mode=OneTime}" />
 
         <controls:SettingsCard

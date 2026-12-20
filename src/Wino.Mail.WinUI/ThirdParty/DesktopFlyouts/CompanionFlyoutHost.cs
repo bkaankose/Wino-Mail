@@ -179,7 +179,8 @@ internal sealed partial class CompanionFlyoutHost : IDisposable
         if (_disposed || _windowHandle == nint.Zero || _xamlSource is null)
             return;
 
-        var scale = Math.Max(1D, _xamlSource.SiteBridge.SiteView.RasterizationScale);
+        var rasterizationScale = _xamlSource.SiteBridge.SiteView.RasterizationScale;
+        var scale = rasterizationScale > 0 ? rasterizationScale : 1D;
         _surface.Measure(new Size(FlyoutWidth + 26, MaximumFlyoutHeight + 26));
         var desiredHeight = Math.Clamp(_surface.DesiredSize.Height, 1D, MaximumFlyoutHeight + 26);
         var width = Math.Max(1, (int)Math.Ceiling((FlyoutWidth + 26) * scale));

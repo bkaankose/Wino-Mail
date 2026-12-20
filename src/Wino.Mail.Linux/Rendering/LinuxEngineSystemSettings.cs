@@ -1,4 +1,5 @@
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Linux.Infrastructure;
 using Wino.Presentation;
 using Wino.Presentation.Linux;
 using Wino.Tuval.Gtk;
@@ -32,6 +33,7 @@ internal sealed class LinuxEngineSystemSettings
             GtkSignals.OnNotify(styleManager, "high-contrast", Update);
             GtkSignals.OnNotify(styleManager, "accent-color", Update);
             _themes.AccentColorChanged += (_, _) => MainLoop.Post(Update);
+            LinuxUiScaleController.Changed += Update;
             Update();
             return settings;
         }
@@ -39,7 +41,10 @@ internal sealed class LinuxEngineSystemSettings
 
     public bool IsHighContrast => Adw.StyleManager.GetDefault().GetHighContrast();
 
-    /// <summary>Raised on the GTK main thread when high contrast or the accent changed.</summary>
+    /// <summary>The interface scale for mail content (the reader's text zoom); the desktop's own text scale does not reach mail bodies.</summary>
+    public static float TextScale => LinuxUiScaleController.AppliedPercent / 100f;
+
+    /// <summary>Raised on the GTK main thread when high contrast, the accent or the interface scale changed.</summary>
     public event EventHandler? Changed;
 
     private void Update()

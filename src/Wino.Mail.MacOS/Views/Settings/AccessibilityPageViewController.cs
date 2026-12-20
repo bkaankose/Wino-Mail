@@ -12,7 +12,8 @@ using Wino.Presentation.AppKit;
 namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
-/// Settings › General › Accessibility: the Focus, Navigation keys, Announcements and Reading mail groups. Each option works on its own.
+/// Settings › General › Accessibility: the interface scale, then the Focus, Navigation keys, Announcements and Reading
+/// mail groups. Each option works on its own.
 /// </summary>
 public sealed class AccessibilityPageViewController(AccessibilityPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<AccessibilityPageViewModel>(viewModel, dispatcher, logger)
@@ -20,6 +21,11 @@ public sealed class AccessibilityPageViewController(AccessibilityPageViewModel v
     protected override void BuildPage()
     {
         var vm = ViewModel;
+
+        var uiScale = Card(Translator.AccessibilityMode_UiScale_Title, Translator.AccessibilityMode_UiScale_Description, WinoIconGlyph.Zoom,
+            Bind.PopUp(vm, vm.UiScaleOptionLabels, nameof(vm.SelectedUiScaleIndex),
+                s => s.SelectedUiScaleIndex, (s, v) => s.SelectedUiScaleIndex = v));
+        AddGroup(Translator.AccessibilityMode_GroupDisplay, uiScale);
 
         AddGroup(Translator.AccessibilityMode_GroupFocus,
             Option(Translator.AccessibilityMode_StartInList_Title, Translator.AccessibilityMode_StartInList_Description,

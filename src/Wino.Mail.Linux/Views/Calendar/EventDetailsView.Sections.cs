@@ -213,6 +213,7 @@ internal sealed partial class EventDetailsView
         _notesPresentation.IsDark = Adw.StyleManager.GetDefault().GetDark();
         _notesPresentation.IsHighContrast = _services.GetRequiredService<LinuxEngineSystemSettings>().IsHighContrast;
         _notesPresentation.SetTypography(preferences.ReaderFont, preferences.ReaderFontSize);
+        _notesPresentation.TextScale = LinuxEngineSystemSettings.TextScale;
         if (_notesView is { } view) _notesPresentation.ApplyTo(view);
     }
 
