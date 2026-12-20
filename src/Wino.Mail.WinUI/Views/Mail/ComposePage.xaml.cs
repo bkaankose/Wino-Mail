@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI.Controls;
-using EmailValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -683,19 +682,6 @@ public sealed partial class ComposePage : ComposePageAbstract,
     }
 
     /// <summary>
-    /// Splits typed or pasted text such as "Ann &lt;ann@x.com&gt;, bob@y.com" into parts.
-    /// </summary>
-    private static List<string> SplitRecipientText(string text)
-        => (text ?? string.Empty)
-            .Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToList();
-
-    private static List<(string Text, bool IsValid, string Address, string? Name)> ParseRecipientText(string text)
-        => SplitRecipientText(text)
-            .Select(part => (Text: part, IsValid: TryParseRecipient(part, out var address, out var name), Address: address, Name: name))
-            .ToList();
-
-    /// <summary>
     /// The suggestion Enter should take. When Enter comes before the debounced search has
     /// answered, the search runs now so fast typists get the same result.
     /// </summary>
@@ -715,21 +701,6 @@ public sealed partial class ComposePage : ComposePageAbstract,
         // Someone already in the field is still returned, so the user hears "already added", not "invalid address".
         return suggestions.FirstOrDefault(suggestion => suggestion.IsList || !ComposePageViewModel.ContainsAddress(collection, suggestion.Address))
             ?? suggestions.FirstOrDefault();
-    }
-
-    private static bool TryParseRecipient(string text, out string address, out string? name)
-    {
-        address = string.Empty;
-        name = null;
-
-        if (MailboxAddress.TryParse(text, out var mailbox) && EmailValidator.Validate(mailbox.Address))
-        {
-            address = mailbox.Address;
-            name = string.IsNullOrWhiteSpace(mailbox.Name) ? null : mailbox.Name;
-            return true;
-        }
-
-        return false;
     }
 
     private async Task<AccountContact?> ResolveTypedRecipientAsync(string address, string? name, ObservableCollection<AccountContact> collection)
@@ -760,7 +731,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
                 return;
             }
 
-            var parsed = ParseRecipientText(args.TokenText);
+            var parsed = ComposeRecipientRules.ParseList(args.TokenText);
             if (parsed.Count == 0)
             {
                 args.Cancel = true;
@@ -816,32 +787,89 @@ public sealed partial class ComposePage : ComposePageAbstract,
                 args.Item = first;
             }
 
-            // The rest of a pasted list is added after the first token, keeping its order.
+            // The rest of a typed list is added after the first token, keeping its order.
             var extras = parsed.Skip(1).ToList();
             if (extras.Count > 0)
-            {
-                DispatcherQueue.TryEnqueue(async () =>
-                {
-                    foreach (var extra in extras)
-                    {
-                        if (!extra.IsValid)
-                        {
-                            ViewModel.NotifyInvalidEmail(extra.Text);
-                            continue;
-                        }
-
-                        var recipient = await ResolveTypedRecipientAsync(extra.Address, extra.Name, addressCollection);
-                        if (recipient != null)
-                            ViewModel.TryAddRecipient(addressCollection, recipient);
-                    }
-                });
-            }
+                DispatcherQueue.TryEnqueue(() => _ = AddRecipientEntriesAsync(sender, addressCollection, extras));
         }
         finally
         {
             ClearRecipientSuggestions(sender);
             deferral.Complete();
         }
+    }
+
+    /// <summary>
+    /// A list pasted into a recipient field, such as a column of addresses copied from a spreadsheet, becomes one
+    /// recipient per address in a single batch. Entries that are not addresses stay in the typing field.
+    /// </summary>
+    private void RecipientListPasted(RecipientTokenBox sender, string text)
+    {
+        if (GetAddressCollection(sender) is not { } addressCollection)
+            return;
+
+        ClearRecipientSuggestions(sender);
+        _ = AddRecipientEntriesAsync(sender, addressCollection, ComposeRecipientRules.ParseList(text));
+    }
+
+    /// <summary>
+    /// Adds the valid entries of a typed or pasted list in order. Contacts are looked up off the UI thread and the
+    /// recipients are added together, with one notice for invalid entries and duplicates and one announcement.
+    /// </summary>
+    private async Task AddRecipientEntriesAsync(TokenizingTextBox box, ObservableCollection<AccountContact> addressCollection, List<RecipientEntry> entries)
+    {
+        try
+        {
+            var recipients = await ViewModel.ResolveTypedRecipientsAsync(entries, addressCollection.ToList());
+
+            AccountContact? lastAdded = null;
+            var added = 0;
+            for (var index = 0; index < recipients.Count; index++)
+            {
+                // Each recipient is a templated token; adding hundreds in one pass holds the UI thread for most of a
+                // second, so the box lays out a chunk before the next one is added.
+                if (index > 0 && index % RecipientAddChunkSize == 0)
+                    await YieldToLayoutAsync();
+
+                // The user may have added some of them while the contacts were looked up.
+                if (!ViewModel.TryAddRecipient(addressCollection, recipients[index]))
+                    continue;
+
+                lastAdded = recipients[index];
+                added++;
+            }
+
+            var invalid = entries.Where(entry => !entry.IsValid).Select(entry => entry.Text).ToList();
+            if (invalid.Count == 1)
+                ViewModel.NotifyInvalidEmail(invalid[0]);
+            else if (invalid.Count > 1)
+                ViewModel.NotifyInvalidPastedEmails(invalid.Count);
+            else if (added < entries.Count)
+                ViewModel.NotifyAddressExists();
+
+            if (added == 1 && lastAdded is not null)
+                Announce(string.Format(Translator.Composer_RecipientAddedAnnouncement, XamlHelpers.GetRecipientAutomationName(lastAdded.DisplayName, lastAdded.Address)));
+            else if (added > 1)
+                Announce(string.Format(Translator.Composer_RecipientsAddedAnnouncement, added));
+
+            if (box is RecipientTokenBox recipientBox)
+                recipientBox.ShowTypingField(invalid.Count > 0 ? string.Join(", ", invalid) : null);
+        }
+        catch (Exception exception)
+        {
+            _logger.CaptureException(exception, "ComposePage.AddRecipientEntries");
+        }
+    }
+
+    private const int RecipientAddChunkSize = 25;
+
+    private Task YieldToLayoutAsync()
+    {
+        var completion = new TaskCompletionSource();
+        if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, completion.SetResult))
+            completion.SetResult();
+
+        return completion.Task;
     }
 
     /// <summary>
@@ -1091,21 +1119,21 @@ public sealed partial class ComposePage : ComposePageAbstract,
         if (addressCollection is null || string.IsNullOrWhiteSpace(typedText))
             return;
 
-        var parsed = ParseRecipientText(typedText);
+        var parsed = ComposeRecipientRules.ParseList(typedText);
         if (!parsed.Any(part => part.IsValid))
             return;
 
         try
         {
             var hasDuplicate = false;
-            foreach (var part in parsed.Where(part => part.IsValid))
+            var recipients = await ViewModel.ResolveTypedRecipientsAsync(parsed, addressCollection.ToList());
+            foreach (var recipient in recipients)
             {
-                var recipient = await ResolveTypedRecipientAsync(part.Address, part.Name, addressCollection);
-                if (recipient is null || !ViewModel.TryAddRecipient(addressCollection, recipient))
+                if (!ViewModel.TryAddRecipient(addressCollection, recipient))
                     hasDuplicate = true;
             }
 
-            if (hasDuplicate)
+            if (hasDuplicate || recipients.Count < parsed.Count(part => part.IsValid))
                 ViewModel.NotifyAddressExists();
         }
         catch (Exception exception)
@@ -1118,7 +1146,8 @@ public sealed partial class ComposePage : ComposePageAbstract,
         if (!string.Equals(textBox.Text, typedText, StringComparison.Ordinal))
             return;
 
-        var remainingText = string.Join("; ", parsed.Where(part => !part.IsValid).Select(part => part.Text));
+        // Joined with commas: a semicolon is the box's token delimiter and would commit the text again at once.
+        var remainingText = string.Join(", ", parsed.Where(part => !part.IsValid).Select(part => part.Text));
         textBox.Text = remainingText;
         box.Text = remainingText;
         ClearRecipientSuggestions(box);

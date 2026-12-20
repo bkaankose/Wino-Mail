@@ -1,11 +1,14 @@
+using System;
 using System.Linq;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.System;
+using Wino.Mail.ViewModels;
 using Wino.Mail.WinUI.Helpers;
 
 namespace Wino.Mail.WinUI.Controls;
@@ -24,6 +27,80 @@ public sealed partial class RecipientTokenBox : TokenizingTextBox
     /// TokenItemRemoved still covers the remove button.
     /// </summary>
     public event TypedEventHandler<RecipientTokenBox, object>? RecipientRemoveRequested;
+
+    /// <summary>
+    /// Text with more than one recipient was pasted into the typing field, such as a column copied from a
+    /// spreadsheet. The box does not insert it: a single-line text box keeps only the first line, and the toolkit
+    /// would add the rest one token at a time. The owner adds the recipients in one batch.
+    /// </summary>
+    public event TypedEventHandler<RecipientTokenBox, string>? RecipientListPasted;
+
+    public RecipientTokenBox()
+    {
+        GotFocus += TypingFieldGotFocus;
+    }
+
+    // The typing field is recreated as tokens are added, so each one is hooked when it takes focus; a paste needs focus.
+    [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
+    private void TypingFieldGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is not TextBox textBox)
+            return;
+
+        textBox.Paste -= TypingFieldPaste;
+        textBox.Paste += TypingFieldPaste;
+    }
+
+    [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
+    private async void TypingFieldPaste(object sender, TextControlPasteEventArgs e)
+    {
+        if (sender is not TextBox textBox)
+            return;
+
+        var content = Clipboard.GetContent();
+        if (!content.Contains(StandardDataFormats.Text))
+            return;
+
+        e.Handled = true;
+
+        string text;
+        try
+        {
+            text = await content.GetTextAsync();
+        }
+        catch (Exception)
+        {
+            // The clipboard can be locked or emptied by another app between the check and the read.
+            return;
+        }
+
+        if (ComposeRecipientRules.IsList(text))
+            RecipientListPasted?.Invoke(this, text);
+        else
+            TypeText(textBox, text.Trim('\r', '\n', '\t'));
+    }
+
+    /// <summary>
+    /// Puts the caret at the end of the typing field after recipients were added, appending <paramref name="text"/>,
+    /// and scrolls it into view: the field has a maximum height and scrolls, and the typing field is its last item.
+    /// </summary>
+    public void ShowTypingField(string? text = null)
+        => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => ShowTypingFieldNow(text));
+
+    [WinRT.DynamicWindowsRuntimeCast(typeof(TokenizingTextBoxItem))]
+    [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
+    private void ShowTypingFieldNow(string? text)
+    {
+        if (Items.Count == 0 || ContainerFromIndex(Items.Count - 1) is not TokenizingTextBoxItem typingItem ||
+            typingItem.FindDescendants<TextBox>().FirstOrDefault() is not { } textBox)
+            return;
+
+        if (!string.IsNullOrEmpty(text))
+            textBox.Text = string.IsNullOrWhiteSpace(textBox.Text) ? text : $"{textBox.Text.TrimEnd()}, {text}";
+
+        FocusTypingField(typingItem, atEnd: true);
+        typingItem.StartBringIntoView();
+    }
 
     // The toolkit's PreviewKeyDown handler is subscribed in its constructor; this override runs before any handler.
     [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]

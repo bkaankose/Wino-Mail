@@ -588,6 +588,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Remind me" if nobody replies (see Follow-up reminder).
   - @mentions ("People to mention"): Windows, macOS and Linux.
   - Recipient suggestions ("Don't suggest this address").
+  - Paste a list of recipients into "To", "Cc" or "Bcc": commas, semicolons, line breaks and tabs separate them, so a column or block of cells copied from a spreadsheet becomes one recipient per address, and a row of a name cell and an address cell becomes "Name <address>". Entries that are not addresses stay in the field to fix. On Windows a field shows about four rows of recipients and scrolls inside after that (`ComposeRecipientRules.ParseList`, `RecipientTokenBox.RecipientListPasted`).
   - Find and replace.
   - Spell check.
   - Drafts autosave; "Discard".
@@ -610,7 +611,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `controls/Wino.Editor.Abstractions/EditorCommanding.cs` (`EditorCommand.SetTextDirection`, `EditorState.TextDirection`), `src/Wino.Mail.Rendering/EngineMailEditorSession.Commands.cs`, `src/Wino.Mail.WinUI/Controls/EditorTabbedCommandBarControl.xaml`
 
 ### Drag recipients between fields
-- **What:** Drag a recipient from "To", "Cc" or "Bcc" to another of these fields to move it there; hold the copy key while dropping to keep it in both. Dropping inside the same field reorders it. A field that already has the address does not get it twice (a move then only removes it from the first field). An address dragged in from another app (or text such as "Name <address>", several separated by commas, semicolons or lines) becomes recipients. To drop into "Cc" or "Bcc", open them first with "Cc & Bcc".
+- **What:** Drag a recipient from "To", "Cc" or "Bcc" to another of these fields to move it there; hold the copy key while dropping to keep it in both. Dropping inside the same field reorders it. A field that already has the address does not get it twice (a move then only removes it from the first field). An address dragged in from another app (or text such as "Name <address>", several separated by commas, semicolons, lines or tabs) becomes recipients. To drop into "Cc" or "Bcc", open them first with "Cc & Bcc".
 - **Where:**
   - Windows: drag a recipient token; hold Ctrl to copy. The field under the pointer is highlighted and the drag shows "Move here", "Copy here" or "Add as recipient". Several selected tokens move together.
   - macOS: click a token to select it, then drag it; hold Option to copy. The field shows its insertion point while dragging. Pasting addresses works the same way.

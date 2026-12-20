@@ -1444,6 +1444,39 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         return RecipientSuggestion.ForTypedAddress(address, knownContact);
     }
 
+    /// <summary>
+    /// The recipients for the valid entries of a typed or pasted list, in order, without addresses already in
+    /// <paramref name="existing"/> or repeated in the list. Contacts are looked up off the UI thread, so a pasted
+    /// column of hundreds of addresses does not stall the composer.
+    /// </summary>
+    public async Task<List<AccountContact>> ResolveTypedRecipientsAsync(IEnumerable<RecipientEntry> entries, IEnumerable<AccountContact> existing)
+    {
+        var present = new HashSet<string>(
+            existing.Select(item => item.Address?.Trim()).Where(address => !string.IsNullOrEmpty(address)),
+            StringComparer.OrdinalIgnoreCase);
+        var valid = entries.Where(entry => entry.IsValid && present.Add(entry.Address.Trim())).ToList();
+        var accountId = ComposingAccount?.Id;
+
+        return await Task.Run(async () =>
+        {
+            var recipients = new List<AccountContact>(valid.Count);
+            foreach (var entry in valid)
+            {
+                var address = entry.Address.Trim();
+                var knownContact = await ContactService.GetContactByAddressAsync(accountId, address).ConfigureAwait(false);
+                var recipient = RecipientSuggestion.ForTypedAddress(address, knownContact);
+
+                // A pasted "Name <address>" keeps its name when the address is not a known contact.
+                if (knownContact is null && entry.Name is not null)
+                    recipient.Name = entry.Name;
+
+                recipients.Add(recipient);
+            }
+
+            return recipients;
+        }).ConfigureAwait(false);
+    }
+
     public static bool ContainsAddress(IEnumerable<AccountContact> collection, string address, AccountContact except = null)
         => collection?.Any(item => !ReferenceEquals(item, except) &&
                                    string.Equals(item.Address?.Trim(), address?.Trim(), StringComparison.OrdinalIgnoreCase)) == true;
@@ -1533,6 +1566,11 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     public void NotifyInvalidEmail(string address)
     {
         _dialogService.InfoBarMessage(Translator.Info_InvalidAddressTitle, string.Format(Translator.Info_InvalidAddressMessage, address), InfoBarMessageType.Warning);
+    }
+
+    public void NotifyInvalidPastedEmails(int count)
+    {
+        _dialogService.InfoBarMessage(Translator.Info_InvalidAddressTitle, string.Format(Translator.Info_InvalidPastedAddressesMessage, count), InfoBarMessageType.Warning);
     }
 
     protected override async void OnMailUpdated(MailCopy updatedMail, EntityUpdateSource source, MailCopyChangeFlags changedProperties)
