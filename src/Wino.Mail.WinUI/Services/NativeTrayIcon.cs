@@ -56,11 +56,20 @@ internal sealed partial class NativeTrayIcon : IDisposable
     private const uint NifTip = 0x00000004;
     private const uint NifShowTip = 0x00000080;
     private const uint NifInfo = 0x00000010;
+    private const uint NifGuid = 0x00000020;
     private const uint NimAdd = 0x00000000;
     private const uint NimModify = 0x00000001;
     private const uint NimDelete = 0x00000002;
     private const uint NimSetVersion = 0x00000004;
+
+    // Explorer keeps the pinned or overflow choice per GUID. Without NIF_GUID it keys the icon by the
+    // executable path, which changes with every Store update (#1344). Debug builds have their own GUID
+    // so they never take over the pin of the installed app.
+#if DEBUG
+    private static readonly Guid TrayIconGuid = new("FB60E84F-4F74-4F3C-A8FF-35AB99528145");
+#else
     private static readonly Guid TrayIconGuid = new("6E1330D0-22D5-4F0B-A3BF-C9B2AE536F77");
+#endif
     private const int MaximumCreateRetryCount = 5;
     private static readonly TimeSpan CreateRetryDelay = TimeSpan.FromSeconds(5);
 
@@ -84,6 +93,7 @@ internal sealed partial class NativeTrayIcon : IDisposable
     private bool _isDisposed;
     private bool _isVisible;
     private bool _notifyIconCreated;
+    private bool _usesGuid = true;
     private bool _isCreateRetryPending;
     private int _createRetryCount;
     private int _activeHotKeyId;
@@ -192,7 +202,7 @@ internal sealed partial class NativeTrayIcon : IDisposable
             cbSize = (uint)Marshal.SizeOf<NOTIFYICONIDENTIFIER>(),
             hWnd = _iconWindow.WindowHandle,
             uID = MenuCommandOpen,
-            guidItem = Id
+            guidItem = _usesGuid ? Id : Guid.Empty
         };
 
         if (Shell_NotifyIconGetRect(ref identifier, out var nativeRect) != 0)
@@ -226,7 +236,7 @@ internal sealed partial class NativeTrayIcon : IDisposable
             return;
 
         var data = CreateNotifyIconData();
-        data.uFlags = NifInfo;
+        data.uFlags = NifInfo | (_usesGuid ? NifGuid : 0);
         data.szInfoTitle = title ?? string.Empty;
         data.szInfo = message;
 
@@ -352,13 +362,8 @@ internal sealed partial class NativeTrayIcon : IDisposable
 
         if (!_notifyIconCreated)
         {
-            Shell_NotifyIconW(NimDelete, ref notifyIconData);
-
-            if (!Shell_NotifyIconW(NimAdd, ref notifyIconData))
+            if (!TryAddNotifyIcon(ref notifyIconData))
             {
-                Log.Warning("Failed to add native tray icon. LastError: {LastError}, Attempt: {Attempt}",
-                    Marshal.GetLastWin32Error(),
-                    _createRetryCount + 1);
                 ScheduleCreateRetry();
                 return;
             }
@@ -374,9 +379,10 @@ internal sealed partial class NativeTrayIcon : IDisposable
                     _iconWindow.WindowHandle);
             }
 
-            Log.Information("Native tray icon created. Hwnd: {Hwnd}, IconHandle: {IconHandle}",
+            Log.Information("Native tray icon created. Hwnd: {Hwnd}, IconHandle: {IconHandle}, UsesGuid: {UsesGuid}",
                 _iconWindow.WindowHandle,
-                _iconHandle);
+                _iconHandle,
+                _usesGuid);
 
             return;
         }
@@ -388,6 +394,52 @@ internal sealed partial class NativeTrayIcon : IDisposable
             _notifyIconCreated = false;
             ScheduleCreateRetry();
         }
+    }
+
+    /// <summary>
+    /// Adds the icon with its GUID first. Explorer refuses a GUID it has recorded for another
+    /// executable path, and that must not hide the icon, so a refused GUID add removes any icon
+    /// left under the GUID and adds the icon once more without it.
+    /// </summary>
+    private bool TryAddNotifyIcon(ref NOTIFYICONDATAW notifyIconData)
+    {
+        _usesGuid = true;
+        notifyIconData = CreateNotifyIconData();
+        DeleteStaleNotifyIcons(notifyIconData);
+
+        if (Shell_NotifyIconW(NimAdd, ref notifyIconData))
+            return true;
+
+        var guidError = Marshal.GetLastWin32Error();
+        Shell_NotifyIconW(NimDelete, ref notifyIconData);
+
+        _usesGuid = false;
+        notifyIconData = CreateNotifyIconData();
+
+        if (Shell_NotifyIconW(NimAdd, ref notifyIconData))
+        {
+            Log.Warning("Native tray icon was added without its GUID, so Explorer cannot keep its pinned state across updates. GuidAddError: {LastError}",
+                guidError);
+            return true;
+        }
+
+        Log.Warning("Failed to add native tray icon. GuidAddError: {GuidError}, LastError: {LastError}, Attempt: {Attempt}",
+            guidError,
+            Marshal.GetLastWin32Error(),
+            _createRetryCount + 1);
+        _usesGuid = true;
+        return false;
+    }
+
+    private static void DeleteStaleNotifyIcons(NOTIFYICONDATAW guidNotifyIconData)
+    {
+        var byGuid = guidNotifyIconData;
+        Shell_NotifyIconW(NimDelete, ref byGuid);
+
+        var byWindow = guidNotifyIconData;
+        byWindow.uFlags &= ~NifGuid;
+        byWindow.guidItem = Guid.Empty;
+        Shell_NotifyIconW(NimDelete, ref byWindow);
     }
 
     private void ScheduleCreateRetry()
@@ -437,11 +489,11 @@ internal sealed partial class NativeTrayIcon : IDisposable
             cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
             hWnd = _iconWindow.WindowHandle,
             uID = MenuCommandOpen,
-            uFlags = NifMessage | NifIcon | NifTip | NifShowTip,
+            uFlags = NifMessage | NifIcon | NifTip | NifShowTip | (_usesGuid ? NifGuid : 0),
             uCallbackMessage = TrayCallbackMessage,
             hIcon = IconHandle,
             szTip = _toolTipText ?? string.Empty,
-            guidItem = Id
+            guidItem = _usesGuid ? Id : Guid.Empty
         };
     }
 
