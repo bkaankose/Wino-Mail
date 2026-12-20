@@ -25,8 +25,8 @@ public interface IAdvancedSearchService
 }
 
 /// <summary>
-/// What the MIME store tells the search index. Calls return at once and never throw. A MIME file removed by the
-/// three-month cleanup is not reported: its entry stays searchable.
+/// What the MIME store tells the search index. Calls return at once and never throw. Downloaded content the user
+/// deletes on the Storage page is not reported: its entry stays searchable.
 /// </summary>
 public interface IAdvancedSearchIndexNotifier
 {
@@ -36,6 +36,6 @@ public interface IAdvancedSearchIndexNotifier
 
     void MimeDeleted(Guid accountId, IReadOnlyCollection<Guid> fileIds);
 
-    /// <summary>Every MIME file of the account is gone (cache cleared or account removed).</summary>
+    /// <summary>Every MIME file of the account is gone and so is its mail (mail data reset or account removed).</summary>
     void AccountMimeDeleted(Guid accountId);
 }

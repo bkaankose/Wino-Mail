@@ -151,7 +151,7 @@ public partial class StoragePageViewModel(IMessenger messenger,
 
         try
         {
-            await _mimeFileService.DeleteUserMimeCacheAsync(accountItem.Account.Id).ConfigureAwait(false);
+            await _mimeFileService.DeleteUserMimeCacheAsync(accountItem.Account.Id, keepSearchEntries: true).ConfigureAwait(false);
             await _mimeBackfillService.NoteUserDeletionAsync(accountItem.Account.Id, DateTime.UtcNow).ConfigureAwait(false);
             await ExecuteUIThread(() =>
             {

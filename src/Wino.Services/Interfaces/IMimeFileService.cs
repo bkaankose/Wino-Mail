@@ -84,7 +84,11 @@ public interface IMimeFileService
     /// Deletes every file in the mime cache for the given account.
     /// </summary>
     /// <param name="accountId">Account id.</param>
-    Task DeleteUserMimeCacheAsync(Guid accountId);
+    /// <param name="keepSearchEntries">
+    /// True when the user deletes downloaded mail on the Storage page: the mail keeps its search entries and stays
+    /// findable until the account is removed. False when the account's mail data goes away (reset, removal).
+    /// </param>
+    Task DeleteUserMimeCacheAsync(Guid accountId, bool keepSearchEntries = false);
 
     /// <summary>
     /// Root folder that holds every account's MIME storage.
@@ -97,20 +101,8 @@ public interface IMimeFileService
     Task<Dictionary<Guid, long>> GetAccountsMimeStorageSizesAsync(IEnumerable<Guid> accountIds);
 
     /// <summary>
-    /// Deletes the MIME folders of the given files for the account and returns how many folders were removed.
+    /// Deletes the MIME folders of the given files for the account and returns how many folders were removed. For the
+    /// Storage page: the messages keep their search entries and stay findable until the account is removed.
     /// </summary>
     Task<int> DeleteMimeStorageAsync(Guid accountId, IEnumerable<Guid> fileIds);
-
-    /// <summary>
-    /// Removes the stored MIME folder of an old, indexed message to free space. Unlike the deletions above it keeps the
-    /// message's search entry and attachment index row, so the message stays searchable and is downloaded again only
-    /// when someone opens it.
-    /// </summary>
-    Task<bool> EvictMimeMessageAsync(Guid accountId, Guid fileId);
-
-    /// <summary>When the stored MIME of the message was last written or opened; null when it is not stored.</summary>
-    DateTime? GetMimeLastWriteUtc(Guid accountId, Guid fileId);
-
-    /// <summary>Marks the stored MIME as just opened, so the three-month cleanup leaves mail that is read often.</summary>
-    void MarkMimeOpened(Guid accountId, Guid fileId);
 }

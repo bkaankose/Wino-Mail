@@ -294,7 +294,7 @@ public class MimeFileService : IMimeFileService
         }
     }
 
-    public Task DeleteUserMimeCacheAsync(Guid accountId)
+    public Task DeleteUserMimeCacheAsync(Guid accountId, bool keepSearchEntries = false)
     {
         var mimeDirectory = Path.Combine(_applicationConfiguration.MimeStorageFolderPath, accountId.ToString());
 
@@ -310,7 +310,8 @@ public class MimeFileService : IMimeFileService
             Log.Error(ex, "Failed to remove user's mime cache folder.");
         }
 
-        NotifyAdvancedSearch(n => n.AccountMimeDeleted(accountId));
+        if (!keepSearchEntries)
+            NotifyAdvancedSearch(n => n.AccountMimeDeleted(accountId));
 
         return Task.CompletedTask;
     }
@@ -379,7 +380,6 @@ public class MimeFileService : IMimeFileService
     {
         var accountPath = Path.Combine(GetMimeRootPath(), accountId.ToString());
         int deletedFolderCount = 0;
-        var deletedFileIds = new List<Guid>();
 
         foreach (var fileId in fileIds.Distinct())
         {
@@ -392,7 +392,6 @@ public class MimeFileService : IMimeFileService
             {
                 Directory.Delete(mimeDirectory, true);
                 deletedFolderCount++;
-                deletedFileIds.Add(fileId);
             }
             catch (Exception ex)
             {
@@ -400,68 +399,8 @@ public class MimeFileService : IMimeFileService
             }
         }
 
-        if (deletedFileIds.Count > 0)
-            NotifyAdvancedSearch(n => n.MimeDeleted(accountId, deletedFileIds));
-
+        // The search entries stay: the mail is still listed and found by search until the account is removed.
         return Task.FromResult(deletedFolderCount);
-    }
-
-    public Task<bool> EvictMimeMessageAsync(Guid accountId, Guid fileId)
-    {
-        var mimeDirectory = GetMimeDirectoryPath(accountId, fileId);
-        var gate = _writeLocks.GetOrAdd((accountId, fileId), _ => new SemaphoreSlim(1, 1));
-
-        if (!gate.Wait(0))
-            return Task.FromResult(false);
-
-        try
-        {
-            if (!Directory.Exists(mimeDirectory))
-                return Task.FromResult(false);
-
-            Directory.Delete(mimeDirectory, true);
-            return Task.FromResult(true);
-        }
-        catch (Exception ex)
-        {
-            if (_indexFailureLog.ShouldWrite("evict", out var suppressed))
-                _logger.Warning(ex, "Could not remove old MIME of file {FileId} ({Suppressed} more in the last 5 minutes).", fileId, suppressed);
-
-            return Task.FromResult(false);
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
-    public DateTime? GetMimeLastWriteUtc(Guid accountId, Guid fileId)
-    {
-        try
-        {
-            var path = GetEMLPath(GetMimeDirectoryPath(accountId, fileId));
-            return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : null;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    public void MarkMimeOpened(Guid accountId, Guid fileId)
-    {
-        try
-        {
-            var path = GetEMLPath(GetMimeDirectoryPath(accountId, fileId));
-
-            if (File.Exists(path))
-                File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
-        }
-        catch (Exception ex)
-        {
-            if (_indexFailureLog.ShouldWrite("mark-opened", out var suppressed))
-                _logger.Warning(ex, "Could not mark the MIME of file {FileId} as opened ({Suppressed} more in the last 5 minutes).", fileId, suppressed);
-        }
     }
 
     private static long GetDirectorySizeSafe(string directoryPath)

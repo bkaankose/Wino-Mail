@@ -2,7 +2,10 @@ namespace Wino.Mail.Search.Storage;
 
 internal static class IndexSchema
 {
-    // The index is derived data: when this or the extraction version changes, the file is deleted and built again.
+    // When this or the extraction version changes, the index is refreshed in place: every entry whose MIME is on disk is
+    // written again and the other entries are kept, because their MIME may be gone (deleted on the Storage page). Never
+    // delete the file for a version change. A table change needs an additive migration in SearchIndexStore.OpenForWrite;
+    // the FTS5 table options (tokenizer, prefix) cannot be changed in place, so do not change them.
     public const int Version = 3;
 
     public const string FileName = "WinoAdvancedSearch.db";

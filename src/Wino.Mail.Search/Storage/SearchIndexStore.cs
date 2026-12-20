@@ -19,13 +19,35 @@ public sealed class SearchIndexStore : IDisposable
 {
     private readonly SqliteDb _db;
 
-    private SearchIndexStore(SqliteDb db) => _db = db;
+    private SearchIndexStore(SqliteDb db, bool isCurrent)
+    {
+        _db = db;
+        IsCurrent = isCurrent;
+    }
 
     public string Path => _db.Path;
 
     public static string Version => $"{IndexSchema.Version}.{MailExtractor.Version}";
 
-    /// <summary>Opens the index for writing, creating it, or deleting and creating it when its format is old or the file is damaged.</summary>
+    /// <summary>
+    /// False when the entries were written with an older <see cref="Version"/>. The worker then indexes again, in
+    /// place, every indexed message whose MIME is on disk and calls <see cref="MarkCurrent"/>. Entries of mail whose
+    /// MIME is not on disk (deleted on the Storage page) are kept as they are, so a version change never removes mail
+    /// from search.
+    /// </summary>
+    public bool IsCurrent { get; private set; }
+
+    /// <summary>Records that every entry with its MIME on disk was written with the current <see cref="Version"/>.</summary>
+    public void MarkCurrent()
+    {
+        _db.Execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('version', ?)", Version);
+        IsCurrent = true;
+    }
+
+    /// <summary>
+    /// Opens the index for writing, creating it when it does not exist. An index of an older version is kept and
+    /// refreshed in place (<see cref="IsCurrent"/>); only a damaged file is deleted and created again.
+    /// </summary>
     public static SearchIndexStore OpenForWrite(string path)
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
@@ -43,12 +65,9 @@ public sealed class SearchIndexStore : IDisposable
                     stored = Version;
                 }
 
-                if (stored != Version)
-                {
-                    throw new InvalidDataException("index format changed");
-                }
-
-                return new SearchIndexStore(db);
+                // A new version never deletes the index: mail whose MIME is not on disk could not be indexed again.
+                // A change of the tables must be an additive migration here (ALTER TABLE ... ADD COLUMN), never a new file.
+                return new SearchIndexStore(db, stored == Version);
             }
             catch (Exception ex) when (attempt == 0)
             {
@@ -74,8 +93,8 @@ public sealed class SearchIndexStore : IDisposable
 
     public static SqliteDb OpenForRead(string path) => SqliteDb.OpenQueryOnly(path);
 
-    /// <summary>A failure that only deleting and rebuilding the index repairs: a damaged file or an older format.</summary>
-    public static bool IsUnusable(Exception ex) => ex is SqliteException { IsCorruption: true } or InvalidDataException;
+    /// <summary>A failure that only deleting and rebuilding the index repairs: a damaged file.</summary>
+    public static bool IsUnusable(Exception ex) => ex is SqliteException { IsCorruption: true };
 
     /// <summary>The stored facts of the given MIME files of one account; files that are not indexed are left out.</summary>
     public static HashSet<Guid> ReadIndexed(SqliteDb db, Guid account, IReadOnlyList<Guid> files)
