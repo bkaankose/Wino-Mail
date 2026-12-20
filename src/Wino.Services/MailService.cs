@@ -963,6 +963,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         if (options.PreFetchMailCopies != null)
         {
             options = await ScopePreFetchedToViewAsync(options, cancellationToken).ConfigureAwait(false);
+            await AssignIndexedAttachmentCountsAsync([.. options.PreFetchMailCopies.Where(mail => mail != null)]).ConfigureAwait(false);
             var prefetched = ApplyOptionsToPreFetchedMails(options)
                 .Where(mail => MailSenderClassifier.Matches(options.SenderKind, mail.FromAddress, mail.FromName))
                 .ToList();
@@ -1030,7 +1031,11 @@ public partial class MailService : BaseDatabaseService, IMailService
 
         cancellationToken.ThrowIfCancellationRequested();
         if (options.PreFetchMailCopies != null)
-            return ApplyOptionsToPreFetchedMails(await ScopePreFetchedToViewAsync(options, cancellationToken).ConfigureAwait(false)).Count;
+        {
+            var scoped = await ScopePreFetchedToViewAsync(options, cancellationToken).ConfigureAwait(false);
+            await AssignIndexedAttachmentCountsAsync([.. scoped.PreFetchMailCopies.Where(mail => mail != null)]).ConfigureAwait(false);
+            return ApplyOptionsToPreFetchedMails(scoped).Count;
+        }
 
         options = await ApplySnoozeStateAsync(options).ConfigureAwait(false);
 
@@ -1194,6 +1199,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         cancellationToken.ThrowIfCancellationRequested();
         AssignPropertiesFromCaches(mails, folderCache, accountCache, contactCache);
         mails.RemoveAll(mail => mail.AssignedAccount == null || mail.AssignedFolder == null);
+        await AssignIndexedAttachmentCountsAsync(mails).ConfigureAwait(false);
 
         var activeFolderIds = options.Folders.Select(folder => folder.Id).ToHashSet();
         mails = mails.GroupBy(MailConversationIdentity.MessageKey)
