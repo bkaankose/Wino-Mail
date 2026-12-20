@@ -16,6 +16,10 @@ internal static class ShortcutToolTips
 {
     private sealed record Entry(string? Label, KeyboardShortcutAction Action, WinoApplicationMode Mode);
 
+    /// <summary>Synchronize is a fixed shortcut, like F5 on Windows; ⇧⌘N follows Apple Mail's "Get All New Mail".</summary>
+    public const string SynchronizeKey = "n";
+    public const NSEventModifierMask SynchronizeMask = NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ShiftKeyMask;
+
     private static readonly ConditionalWeakTable<NSObject, Entry> Entries = new();
     private static readonly List<WeakReference<NSObject>> Targets = [];
 

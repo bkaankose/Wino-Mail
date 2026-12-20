@@ -324,6 +324,7 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
         var newItem = TrackShortcut(Item(Translator.MenuNewMail, "n", NSEventModifierMask.CommandKeyMask, NewItemForActiveMode), KeyboardShortcutAction.NewMail, install);
         file.AddItem(newItem);
         if (install) AttachFileMenu(file, newItem);
+        file.AddItem(Item(Translator.Buttons_Sync, ShortcutToolTips.SynchronizeKey, ShortcutToolTips.SynchronizeMask, () => Shell()?.Synchronize()));
         file.AddItem(NSMenuItem.SeparatorItem);
         file.AddItem(new NSMenuItem(Translator.MacOSMenu_CloseWindow, new ObjCRuntime.Selector("performClose:"), "w"));
         menu.AddItem(new NSMenuItem { Submenu = file });

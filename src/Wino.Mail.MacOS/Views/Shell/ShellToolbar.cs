@@ -704,8 +704,9 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         _syncButton.Image = isSynchronizing ? null : WinoIcons.Image(WinoIconGlyph.Sync, 17, null, Translator.Buttons_Sync);
         if (isSynchronizing) _syncProgress.StartAnimation(null); else _syncProgress.StopAnimation(null);
         var tip = string.IsNullOrWhiteSpace(toolTip) ? Translator.Buttons_Sync : toolTip;
-        _syncItem.ToolTip = tip;
-        _syncButton.ToolTip = tip;
+        var shown = ShortcutToolTips.Format(tip, ShortcutToolTips.KeyEquivalentText(ShortcutToolTips.SynchronizeKey, ShortcutToolTips.SynchronizeMask));
+        _syncItem.ToolTip = shown;
+        _syncButton.ToolTip = shown;
         WinoAccessibility.Label(_syncButton, tip);
     }
 

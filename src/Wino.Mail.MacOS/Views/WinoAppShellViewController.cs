@@ -560,7 +560,7 @@ public sealed partial class WinoAppShellViewController : WinoViewController<Wino
             ? mail.HandleAccountAttentionAsync(account)
             : ViewModel.InvokeMenuItemAsync(item);
 
-    private async void Synchronize()
+    internal async void Synchronize()
     {
         try { if (_provider is { CanSynchronize: true } provider) await provider.SynchronizeAsync(); }
         catch (Exception exception) { ReportError(exception); }
