@@ -172,9 +172,9 @@ public static class DocumentBuilder
             Parties = parties,
             Attachments = attachments,
             Entities = entities,
-            SubjectText = SearchText.Normalize(extract.Subject),
+            SubjectText = SearchText.WithPrefixFreeForms(SearchText.Normalize(extract.Subject)),
             PeopleText = people.ToString(),
-            BodyText = SearchText.Normalize(extract.BodyText),
+            BodyText = SearchText.WithPrefixFreeForms(SearchText.Normalize(extract.BodyText)),
             AttachmentText = attachmentText.ToString(),
             EntityText = entityText.ToString(),
         };

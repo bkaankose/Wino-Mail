@@ -131,6 +131,84 @@ public static class SearchText
 
     public static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || char.IsSurrogate(c);
 
+    // A word written in one of these scripts may start with short words joined to it (Hebrew ו, ה, ב, כ, ל, מ, ש), and
+    // the index matches a term only at the start of a word. One row per script; a language is added as a row here.
+    private sealed record JoinedPrefixRule(char FirstLetter, char LastLetter, string[] Prefixes, int MaxPrefixes, int MinRemainingLength)
+    {
+        public bool Contains(char c) => c >= FirstLetter && c <= LastLetter;
+    }
+
+    private static readonly JoinedPrefixRule[] JoinedPrefixRules =
+    [
+        new('\u05D0', '\u05EA', ["ו", "ה", "ב", "כ", "ל", "מ", "ש"], MaxPrefixes: 3, MinRemainingLength: 3),
+    ];
+
+    /// <summary>
+    /// For indexing only: the normalized text followed by each run of a <see cref="JoinedPrefixRules"/> script's letters
+    /// with one or more joined prefixes removed, so a search for משלוח also finds למשלוח and והמשלוח. A run ends at any
+    /// other character, such as an emoji written next to the word. Queries are not expanded.
+    /// </summary>
+    public static string WithPrefixFreeForms(string normalized)
+    {
+        if (string.IsNullOrEmpty(normalized))
+        {
+            return normalized;
+        }
+
+        HashSet<string>? forms = null;
+        foreach (var rule in JoinedPrefixRules)
+        {
+            var i = 0;
+            while (i < normalized.Length)
+            {
+                if (!rule.Contains(normalized[i]))
+                {
+                    i++;
+                    continue;
+                }
+
+                var start = i;
+                while (i < normalized.Length && rule.Contains(normalized[i]))
+                {
+                    i++;
+                }
+
+                var rest = normalized[start..i];
+                for (var removed = 0; removed < rule.MaxPrefixes; removed++)
+                {
+                    var prefix = MatchingPrefix(rest, rule.Prefixes);
+                    if (prefix is null || rest.Length - prefix.Length < rule.MinRemainingLength)
+                    {
+                        break;
+                    }
+
+                    rest = rest[prefix.Length..];
+                    (forms ??= new HashSet<string>(StringComparer.Ordinal)).Add(rest);
+                }
+            }
+        }
+
+        return forms is null ? normalized : normalized + FormSeparator + string.Join(FormSeparator, forms);
+    }
+
+    // The tokenizer keeps a private-use character as a word, and no query produces one, so a separator word between the
+    // forms (and after the text) keeps a phrase from matching across them.
+    private const string FormSeparator = " \uE000 ";
+
+    private static string? MatchingPrefix(string word, string[] prefixes)
+    {
+        string? longest = null;
+        foreach (var prefix in prefixes)
+        {
+            if (word.StartsWith(prefix, StringComparison.Ordinal) && (longest is null || prefix.Length > longest.Length))
+            {
+                longest = prefix;
+            }
+        }
+
+        return longest;
+    }
+
     /// <summary>A term as an FTS5 string literal, so no character of it is read as query syntax.</summary>
     public static string Quote(string term) => "\"" + term.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 }

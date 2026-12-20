@@ -6,7 +6,7 @@ internal static class IndexSchema
     // written again and the other entries are kept, because their MIME may be gone (deleted on the Storage page). Never
     // delete the file for a version change. A table change needs an additive migration in SearchIndexStore.OpenForWrite;
     // the FTS5 table options (tokenizer, prefix) cannot be changed in place, so do not change them.
-    public const int Version = 3;
+    public const int Version = 4;
 
     public const string FileName = "WinoAdvancedSearch.db";
 
