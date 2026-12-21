@@ -1994,6 +1994,8 @@
     "SettingsPrivacyPolicy_Title": "プライバシーポリシー",
     "SettingsWebsite_Description": "Wino Mail のウェブサイトを開きます。",
     "SettingsWebsite_Title": "ウェブサイト",
+    "SettingsSupportEmail_Title": "メールでサポートに連絡",
+    "SettingsSupportEmail_Description": "Wino アカウント、購入、返金、その他の問題について、support@winomail.app までご連絡ください。",
     "SettingsWhatsNew_Description": "このバージョンおよび以前のリリースで変更された内容を確認できます。",
     "SettingsWhatsNew_Title": "新機能",
     "SettingsReadComposePane_Description": "フォント、外部コンテンツ。",

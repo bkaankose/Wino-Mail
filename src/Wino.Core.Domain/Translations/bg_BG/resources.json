@@ -1994,6 +1994,8 @@
     "SettingsPrivacyPolicy_Title": "Политика за поверителност",
     "SettingsWebsite_Description": "Отворете уебсайта на Wino Mail.",
     "SettingsWebsite_Title": "Уебсайт",
+    "SettingsSupportEmail_Title": "Имейл поддръжка",
+    "SettingsSupportEmail_Description": "Пишете на support@winomail.app за вашия Wino Account, покупки, възстановявания на суми или други проблеми.",
     "SettingsWhatsNew_Description": "Вижте какво се е променило в тази версия и в по-ранни издания.",
     "SettingsWhatsNew_Title": "Какво ново",
     "SettingsReadComposePane_Description": "Шрифтове, външно съдържание.",

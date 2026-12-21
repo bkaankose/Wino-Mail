@@ -1994,6 +1994,8 @@
     "SettingsPrivacyPolicy_Title": "Privacybeleid",
     "SettingsWebsite_Description": "Open de Wino Mail-website.",
     "SettingsWebsite_Title": "Website",
+    "SettingsSupportEmail_Title": "E-mailondersteuning",
+    "SettingsSupportEmail_Description": "Stuur een e-mail naar support@winomail.app over je Wino-account, aankopen, terugbetalingen of andere problemen.",
     "SettingsWhatsNew_Description": "Bekijk wat er in deze versie en in eerdere releases is gewijzigd.",
     "SettingsWhatsNew_Title": "Wat is nieuw",
     "SettingsReadComposePane_Description": "Lettertypen, externe inhoud.",
