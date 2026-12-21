@@ -238,7 +238,7 @@ The project has dedicated community channels:
 - [UWP Community](https://discord.gg/wNMGxYZMFy), under **Apps & Projects → wino-mail**
 - [Developer Sanctuary](https://discord.gg/windows-apps-hub-714581497222398064), under **Community Projects → wino-mail**
 
-You can also contact `bkaankose (at) outlook.com`.
+For your Wino Account, purchases or refunds, write to support@winomail.app.
 
 ## Donate
 

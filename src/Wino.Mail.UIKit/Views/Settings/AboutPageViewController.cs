@@ -40,6 +40,7 @@ public sealed class AboutPageViewController(AboutPageViewModel viewModel, IDispa
         AddSection(null, null, NavigationRow(Translator.SettingsWhatsNew_Title, () => vm.OpenWhatsNewCommand.Execute(null)));
 
         AddSection(null, null,
+            LinkRow(Translator.SettingsSupportEmail_Title, () => vm.SupportEmailUrl),
             LinkRow(Translator.SettingsWebsite_Title, () => vm.WebsiteUrl),
             LinkRow(Translator.SettingsAboutGithub_Title, () => vm.GitHubUrl),
             LinkRow(Translator.Mobile_About_Discord, () => vm.DiscordChannelUrl),

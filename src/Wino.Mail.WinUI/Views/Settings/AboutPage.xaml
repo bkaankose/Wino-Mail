@@ -52,6 +52,27 @@
         </accessibilityControls:WinoSettingsCard>
 
         <accessibilityControls:WinoSettingsCard
+            AutomationProperties.AutomationId="AboutPageSupportEmailSettingsCard"
+            Command="{x:Bind ViewModel.NavigateCommand}"
+            CommandParameter="{x:Bind ViewModel.SupportEmailUrl}"
+            Description="{x:Bind domain:Translator.SettingsSupportEmail_Description}"
+            Header="{x:Bind domain:Translator.SettingsSupportEmail_Title}"
+            IsClickEnabled="True">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Icon="NewMail" />
+            </controls:SettingsCard.HeaderIcon>
+            <controls:SettingsCard.ActionIcon>
+                <coreControls:WinoFontIcon
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Icon="Open" />
+            </controls:SettingsCard.ActionIcon>
+        </accessibilityControls:WinoSettingsCard>
+
+        <accessibilityControls:WinoSettingsCard
             AutomationProperties.AutomationId="AboutPageSettingsCard"
             Command="{x:Bind ViewModel.NavigateCommand}"
             CommandParameter="{x:Bind ViewModel.WebsiteUrl}"

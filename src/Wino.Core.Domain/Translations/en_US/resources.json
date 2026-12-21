@@ -1994,6 +1994,8 @@
   "SettingsPrivacyPolicy_Title": "Privacy Policy",
   "SettingsWebsite_Description": "Open the Wino Mail website.",
   "SettingsWebsite_Title": "Website",
+  "SettingsSupportEmail_Title": "Email support",
+  "SettingsSupportEmail_Description": "Write to support@winomail.app about your Wino Account, purchases, refunds or other problems.",
   "SettingsWhatsNew_Description": "See what changed in this version and in earlier releases.",
   "SettingsWhatsNew_Title": "What's New",
   "SettingsReadComposePane_Description": "How messages look, smart content and checks before sending.",
