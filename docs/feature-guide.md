@@ -600,7 +600,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.ViewModels/ComposePageViewModel.cs`, `src/Wino.Mail.Linux/Views/Mail/Compose/`
 
 ### Text direction
-- **What:** Write a paragraph left to right or right to left, for example Arabic, Hebrew or Persian. Two toggle buttons, "Left-to-right text" and "Right-to-left text", set the direction of the paragraphs in the selection; the button that matches the paragraph at the caret is checked, like the alignment buttons. The direction goes out with the message. There is no default-direction setting.
+- **What:** Write a paragraph left to right or right to left, for example Arabic, Hebrew or Persian. Two toggle buttons, "Left-to-right text" and "Right-to-left text", set the direction of the paragraphs in the selection; the button that matches the paragraph at the caret is checked, like the alignment buttons. An empty paragraph takes the direction of its first letter, typed or pasted; a direction chosen with a button on an empty paragraph stays. Lists, indents and new tables follow the direction, and the Left and Right arrow keys move the caret to that side on the screen. A reply to a right-to-left message starts right to left, and its quote bar stands on the right. The direction goes out with the message. There is no default-direction setting.
 - **Where:**
   - Windows: the composer's Format tab, right after the alignment buttons. Ctrl+Left Shift makes the paragraph left to right, Ctrl+Right Shift right to left; the tooltips show the shortcuts.
   - macOS: the format toolbar, right after the alignment buttons.

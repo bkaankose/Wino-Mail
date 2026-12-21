@@ -2971,11 +2971,11 @@ public partial class MailService : BaseDatabaseService, IMailService
         return trimmed.Trim().Trim('<', '>', '"', '\'');
     }
 
-    private string CreateHtmlGap()
-    {
-        var template = $"""<div style="font-family: '{_preferencesService.ComposerFont}', Arial, sans-serif; font-size: {_preferencesService.ComposerFontSize}px"><br></div>""";
-        return string.Concat(Enumerable.Repeat(template, 2));
-    }
+    private string CreateHtmlGap(bool rightToLeft = false)
+        => string.Concat(Enumerable.Repeat(CreateComposerLine("<br>", rightToLeft), 2));
+
+    private string CreateComposerLine(string html, bool rightToLeft)
+        => $"""<div style="font-family: '{_preferencesService.ComposerFont}', Arial, sans-serif; font-size: {_preferencesService.ComposerFontSize}px"{(rightToLeft ? " dir=\"rtl\"" : string.Empty)}>{html}</div>""";
 
     // Empty lines a signature editor leaves at the end (<br>, an empty div or paragraph) would push the quote down.
     private static string TrimTrailingEmptyLines(string html)
@@ -3015,7 +3015,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             {
                 // TODO: In .NET 6+ replace with string "ReplaceLineEndings" method.
                 var escapedBody = draftCreationOptions.MailToUri.Body.Replace("\r\n", "<br>").Replace("\n", "<br>").Replace("\r", "<br>");
-                builder.HtmlBody = $"""<div style="font-family: '{_preferencesService.ComposerFont}', Arial, sans-serif; font-size: {_preferencesService.ComposerFontSize}px">{escapedBody}</div>""" + builder.HtmlBody;
+                builder.HtmlBody = CreateComposerLine(escapedBody, MailHtmlText.StartsRightToLeft(escapedBody)) + builder.HtmlBody;
             }
 
             if (draftCreationOptions.MailToUri.To.Any())
@@ -3056,10 +3056,12 @@ public partial class MailService : BaseDatabaseService, IMailService
         ownAddresses ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // The typing room sits above the signature; the quoted message follows the signature directly, behind its separator.
-        var gap = CreateHtmlGap();
-        var isQuotedReply = reason is DraftCreationReason.Reply or DraftCreationReason.ReplyAll
-            && _preferencesService.ReplyQuoteStyle == ReplyQuoteStyle.Quoted;
-        var quotedMessage = isQuotedReply
+        // A reply to right-to-left mail starts right to left; the first letter typed on a line still decides that line.
+        var quotedHtml = ReadQuotedHtml(referenceMessage);
+        var isReply = reason is DraftCreationReason.Reply or DraftCreationReason.ReplyAll;
+        var isRightToLeft = isReply && MailHtmlText.StartsRightToLeft(quotedHtml);
+        var gap = CreateHtmlGap(isRightToLeft);
+        var quotedMessage = isReply && _preferencesService.ReplyQuoteStyle == ReplyQuoteStyle.Quoted
             ? CreateAttributionQuote(referenceMessage)
             : CreateHeaderBlockQuote(referenceMessage);
 
@@ -3073,7 +3075,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                 .Replace("\r\n", "<br>", StringComparison.Ordinal)
                 .Replace("\n", "<br>", StringComparison.Ordinal)
                 .Replace("\r", "<br>", StringComparison.Ordinal);
-            builder.HtmlBody = $"""<div style="font-family: '{_preferencesService.ComposerFont}', Arial, sans-serif; font-size: {_preferencesService.ComposerFontSize}px">{encoded}</div>""" + builder.HtmlBody;
+            builder.HtmlBody = CreateComposerLine(encoded, MailHtmlText.StartsRightToLeft(encoded)) + builder.HtmlBody;
         }
 
         // Manage "To"
@@ -3225,8 +3227,6 @@ public partial class MailService : BaseDatabaseService, IMailService
             // Separation Line
             htmlMimeInfo += "<hr style='display:inline-block;width:100%' tabindex='-1'>";
 
-            var quotedHtml = ReadQuotedHtml(referenceMessage);
-
             htmlMimeInfo += $"""
                 <div id="divRplyFwdMsg">
                   <div dir="ltr">
@@ -3253,8 +3253,6 @@ public partial class MailService : BaseDatabaseService, IMailService
         // composer treat the wrapper as plain content.
         string CreateAttributionQuote(MimeMessage referenceMessage)
         {
-            var quotedHtml = ReadQuotedHtml(referenceMessage);
-
             var culture = CultureInfo.CurrentCulture;
             var sentAt = referenceMessage.Date.ToLocalTime().DateTime;
             var timeDisplayType = DateTimeDisplayFormatter.GetTimeDisplayType(_preferencesService.MailTimeFormatPreference, culture);
@@ -3268,10 +3266,18 @@ public partial class MailService : BaseDatabaseService, IMailService
                 System.Net.WebUtility.HtmlEncode(DateTimeDisplayFormatter.FormatTime(sentAt, timeDisplayType, culture)),
                 sender);
 
+            var quoteAttributes = isRightToLeft
+                ? """
+                    dir="rtl" style="margin:0 .8ex 0 0;border-right:1px solid #ccc;padding-right:1ex"
+                    """
+                : """
+                    dir="auto" style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex"
+                    """;
+
             return $"""
                 <div id="divRplyFwdMsg">
                   <div dir="auto">{attribution}</div>
-                  <blockquote type="cite" dir="auto" style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">
+                  <blockquote type="cite" {quoteAttributes}>
                   {quotedHtml}
                   </blockquote>
                 </div>
