@@ -356,6 +356,9 @@ public interface IPreferencesService : INotifyPropertyChanged
     /// </summary>
     MailListDisplayMode MailItemDisplayMode { get; set; }
 
+    /// <summary>Setting: the mail list sorting the user chose last. It stays for every folder and after a restart (issue 1312).</summary>
+    SortingOptionType MailListSortingOption { get; set; }
+
     /// <summary>Setting: interface scale in percent (100 = the monitor's own scale).</summary>
     int UiScalePercent { get; set; }
 

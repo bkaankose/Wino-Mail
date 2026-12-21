@@ -161,6 +161,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(MailItemDisplayMode), value);
     }
 
+    public SortingOptionType MailListSortingOption
+    {
+        get => GetDefinedEnum(nameof(MailListSortingOption), SortingOptionType.ReceiveDate);
+        set => SetPropertyAndSave(nameof(MailListSortingOption), GetDefinedValue(value, SortingOptionType.ReceiveDate));
+    }
+
     public int UiScalePercent
     {
         get => Math.Clamp(_configurationService.Get(nameof(UiScalePercent), 100), 80, 150);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -480,7 +480,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         NavigationService = navigationService;
 
         SelectedFilterOption = FilterOptions[0];
-        SelectedSortingOption = SortingOptions[0];
+        SelectedSortingOption = GetPreferredSortingOption();
         MailCollection.MailItemFactory = CreateMailItemViewModel;
         MailCollection.ItemUpdated = ApplyViewedFolderScope;
         RefreshMailListOptions();
@@ -699,6 +699,13 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         }
     }
 
+    private SortingOption GetPreferredSortingOption()
+    {
+        var preferred = PreferencesService?.MailListSortingOption ?? SortingOptionType.ReceiveDate;
+
+        return SortingOptions.FirstOrDefault(option => option.Type == preferred) ?? SortingOptions[0];
+    }
+
     /// <summary>
     /// Selected sorting option.
     /// </summary>
@@ -709,6 +716,12 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         {
             if (SetProperty(ref _selectedSortingOption, value))
             {
+                // Remember the choice for every folder and after a restart (issue 1312).
+                if (value != null && PreferencesService != null && PreferencesService.MailListSortingOption != value.Type)
+                {
+                    PreferencesService.MailListSortingOption = value.Type;
+                }
+
                 if (value != null && MailCollection != null)
                 {
                     RefreshMailListOptions();
@@ -3831,7 +3844,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 completedTrackingSynchronizationCount = 0;
                 OnPropertyChanged(nameof(IsArchiveSpecialFolder));
 
-                SelectedSortingOption = SortingOptions[0];
+                SelectedSortingOption = GetPreferredSortingOption();
                 SearchQuery = string.Empty;
                 SearchCriteria = MailSearchCriteria.Empty;
                 SearchHandlingFolders = Array.Empty<IMailItemFolder>();
