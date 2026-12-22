@@ -107,6 +107,7 @@ internal sealed class EditorFormatToolbar : UIInputView
         _formatItems.Add(EditorToolbarItem.Divider());
         _formatItems.Add(Menu(WinoIconGlyph.TextColor, Translator.Composer_TextColor, () => BuildColorMenu(TextColors, false)));
         _formatItems.Add(Menu(WinoIconGlyph.Highlight, Translator.Composer_HighlightColor, () => BuildColorMenu(HighlightColors, true)));
+        _formatItems.Add(Toggle("painter", WinoIconGlyph.PaintBrush, Translator.Composer_FormatPainter, EditorCommand.ToggleFormatPainter));
         _formatItems.Add(Command(WinoIconGlyph.TextClearFormatting, Translator.Composer_ClearFormatting, () => Run(EditorCommand.ClearFormatting())));
         _formatItems.Add(Menu(WinoIconGlyph.TextDescription, Translator.Composer_ParagraphStyle, BuildParagraphMenu));
         _formatItems.Add(EditorToolbarItem.Divider());
@@ -302,6 +303,7 @@ internal sealed class EditorFormatToolbar : UIInputView
         SetActive("italic", state.IsItalic);
         SetActive("underline", state.IsUnderline);
         SetActive("strike", state.IsStrikethrough);
+        SetActive("painter", state.IsFormatPainterArmed);
         SetActive("bullets", state.IsUnorderedList);
         SetActive("numbers", state.IsOrderedList);
         var alignment = Alignments.FirstOrDefault(item => item.Value == state.Alignment);

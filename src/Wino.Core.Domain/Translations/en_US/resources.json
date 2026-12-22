@@ -2873,6 +2873,7 @@
   "Composer_Underline": "Underline",
   "Composer_ClearFormatting": "Clear formatting",
   "Composer_ClearFormattingShortcut": "Clear formatting (Ctrl+\\)",
+  "Composer_FormatPainter": "Format painter",
   "Composer_InsertLink": "Insert link",
   "Composer_EditImageLink": "Edit image link",
   "Composer_LinkUrl": "URL",

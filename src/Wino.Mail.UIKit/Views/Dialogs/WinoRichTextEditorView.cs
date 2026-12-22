@@ -61,6 +61,7 @@ internal sealed class WinoRichTextEditorView : UIView
         buttons.AddArrangedSubview(Toggle(WinoIconGlyph.TextNumberList, Translator.Composer_OrderedList, EditorCommand.ToggleOrderedList, state => state.IsOrderedList));
         buttons.AddArrangedSubview(Divider());
         buttons.AddArrangedSubview(Button(WinoIconGlyph.Link, Translator.Composer_InsertLink, ShowLinkDialog));
+        buttons.AddArrangedSubview(Toggle(WinoIconGlyph.PaintBrush, Translator.Composer_FormatPainter, EditorCommand.ToggleFormatPainter, state => state.IsFormatPainterArmed));
         buttons.AddArrangedSubview(Button(WinoIconGlyph.TextClearFormatting, Translator.Composer_ClearFormatting, () => Run(EditorCommand.ClearFormatting())));
 
         // The row scrolls sideways when the sheet is narrower than the toolbar (iPhone with large text).

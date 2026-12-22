@@ -269,6 +269,17 @@
                     </SplitButton>
                 </AppBarElementContainer>
 
+                <AppBarToggleButton
+                    x:Name="FormatPainterButton"
+                    AutomationProperties.AutomationId="FormatPainterButton"
+                    Click="FormatPainterButton_Click"
+                    Label="{x:Bind domain:Translator.Composer_FormatPainter, Mode=OneTime}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.Composer_FormatPainter, Mode=OneTime}">
+                    <AppBarToggleButton.Icon>
+                        <controls:WinoFontIcon Icon="PaintBrush" />
+                    </AppBarToggleButton.Icon>
+                </AppBarToggleButton>
+
                 <AppBarButton
                     x:Name="ClearFormattingButton"
                     AutomationProperties.AutomationId="ClearFormattingButton"

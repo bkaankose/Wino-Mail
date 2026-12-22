@@ -103,6 +103,7 @@ public sealed partial class EngineMailEditorSession
             case EditorCommandKind.Indent: return _view.Execute(EditCommandKind.Indent);
             case EditorCommandKind.Outdent: return _view.Execute(EditCommandKind.Outdent);
             case EditorCommandKind.ClearFormatting: return _view.Execute(EditCommandKind.ClearFormatting);
+            case EditorCommandKind.ToggleFormatPainter: return _view.Execute(EditCommandKind.ToggleFormatPainter);
             case EditorCommandKind.Undo: return _view.Undo();
             case EditorCommandKind.Redo: return _view.Redo();
 

@@ -323,6 +323,7 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
         ItalicButton.IsChecked = state.IsItalic;
         UnderlineButton.IsChecked = state.IsUnderline;
         StrikeButton.IsChecked = state.IsStrikethrough;
+        FormatPainterButton.IsChecked = state.IsFormatPainterArmed;
         BulletListButton.IsChecked = state.IsUnorderedList;
         OrderedListButton.IsChecked = state.IsOrderedList;
         IndentButton.IsEnabled = state.CanIndent;
@@ -511,6 +512,7 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
     private async void ItalicButton_Click(object sender, RoutedEventArgs e) => await ExecuteAsync(EditorCommand.ToggleItalic());
     private async void UnderlineButton_Click(object sender, RoutedEventArgs e) => await ExecuteAsync(EditorCommand.ToggleUnderline());
     private async void StrikeButton_Click(object sender, RoutedEventArgs e) => await ExecuteAsync(EditorCommand.ToggleStrikethrough());
+    private async void FormatPainterButton_Click(object sender, RoutedEventArgs e) => await ExecuteAsync(EditorCommand.ToggleFormatPainter());
     private async void ClearFormattingButton_Click(object sender, RoutedEventArgs e) => await ExecuteAsync(EditorCommand.ClearFormatting());
     private async void BulletListButton_Click(object sender, RoutedEventArgs e) => await ExecuteAsync(EditorCommand.ToggleUnorderedList());
     private async void OrderedListButton_Click(object sender, RoutedEventArgs e) => await ExecuteAsync(EditorCommand.ToggleOrderedList());

@@ -59,7 +59,8 @@ public enum EditorCommandKind
     ToggleAutoCorrect,
     Undo,
     Redo,
-    SetTextDirection
+    SetTextDirection,
+    ToggleFormatPainter
 }
 
 public enum EditorTextAlignment
@@ -95,6 +96,8 @@ public sealed record class EditorCommand(EditorCommandKind Kind, object? Value =
     public static EditorCommand SetHighlightColor(string color) => new(EditorCommandKind.SetHighlightColor, color);
     public static EditorCommand SetLineHeight(string lineHeight) => new(EditorCommandKind.SetLineHeight, lineHeight);
     public static EditorCommand ClearFormatting() => new(EditorCommandKind.ClearFormatting);
+    /// <summary>Copies the formatting at the selection to the next text the user selects; run again, it cancels.</summary>
+    public static EditorCommand ToggleFormatPainter() => new(EditorCommandKind.ToggleFormatPainter);
     public static EditorCommand InsertImage() => new(EditorCommandKind.InsertImage);
     public static EditorCommand SetImageProperties(EditorImagePropertiesCommandArgs args) => new(EditorCommandKind.SetImageProperties, args);
     public static EditorCommand InsertEmoji() => new(EditorCommandKind.InsertEmoji);
@@ -139,6 +142,7 @@ public sealed record class EditorState
     public bool IsItalic { get; init; }
     public bool IsUnderline { get; init; }
     public bool IsStrikethrough { get; init; }
+    public bool IsFormatPainterArmed { get; init; }
     public bool IsOrderedList { get; init; }
     public bool IsUnorderedList { get; init; }
     public bool CanIndent { get; init; } = true;

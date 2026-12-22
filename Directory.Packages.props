@@ -8,7 +8,7 @@
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). Each package has its own version. -->
     <WinoTuvalMimeVersion>0.1.0-preview.25</WinoTuvalMimeVersion>
     <WinoTuvalExtractionVersion>0.1.0-preview.25</WinoTuvalExtractionVersion>
-    <WinoTuvalVersion>0.1.0-preview.28</WinoTuvalVersion>
+    <WinoTuvalVersion>0.1.0-preview.29</WinoTuvalVersion>
     <WinoTuvalWindowsVersion>0.1.0-preview.26</WinoTuvalWindowsVersion>
     <WinoTuvalAndroidVersion>0.1.0-preview.25</WinoTuvalAndroidVersion>
     <WinoTuvaliOSVersion>0.1.0-preview.25</WinoTuvaliOSVersion>

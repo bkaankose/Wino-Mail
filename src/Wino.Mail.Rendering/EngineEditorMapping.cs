@@ -77,6 +77,7 @@ internal static class EngineEditorMapping
             IsItalic = state.IsItalic,
             IsUnderline = state.IsUnderline,
             IsStrikethrough = state.IsStrikethrough,
+            IsFormatPainterArmed = state.IsFormatPainterArmed,
             IsOrderedList = state.IsOrderedList,
             IsUnorderedList = state.IsUnorderedList,
             CanIndent = state.CanIndent,

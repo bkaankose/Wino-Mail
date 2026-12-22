@@ -40,6 +40,8 @@ public sealed class WinoHtmlTextEditor : LinearLayout
         tools.AddView(Tool(context, WinoIconGlyph.TextUnderline, Translator.Composer_Underline, EditorCommand.ToggleUnderline()));
         tools.AddView(Tool(context, WinoIconGlyph.TextBulletList, Translator.Composer_BulletList, EditorCommand.ToggleUnorderedList()));
         tools.AddView(Tool(context, WinoIconGlyph.TextNumberList, Translator.Composer_OrderedList, EditorCommand.ToggleOrderedList()));
+        var painter = Tool(context, WinoIconGlyph.PaintBrush, Translator.Composer_FormatPainter, EditorCommand.ToggleFormatPainter());
+        tools.AddView(painter);
         tools.AddView(Tool(context, WinoIconGlyph.TextClearFormatting, Translator.Composer_ClearFormatting, EditorCommand.ClearFormatting()));
         var toolScroll = new HorizontalScrollView(context) { HorizontalScrollBarEnabled = false };
         toolScroll.AddView(tools);
@@ -53,6 +55,7 @@ public sealed class WinoHtmlTextEditor : LinearLayout
         var session = _session = new EngineMailEditorSession(_view, _dispatcher, services.GetRequiredService<MailEngineHost>(),
             services.GetRequiredService<IMailDialogService>());
         session.ContentChanged += (_, _) => _dispatcher.ExecuteOnUIThread(() => ContentChanged?.Invoke(this, EventArgs.Empty));
+        session.StateChanged += (_, state) => _dispatcher.ExecuteOnUIThread(() => SetActive(painter, state.IsFormatPainterArmed));
         _ready = PrepareAsync(session, context, services);
     }
 
@@ -117,6 +120,13 @@ public sealed class WinoHtmlTextEditor : LinearLayout
         if (OperatingSystem.IsAndroidVersionAtLeast(26)) button.TooltipText = label;
         button.Click += (_, _) => _ = RunAsync(command);
         return button;
+    }
+
+    private static void SetActive(MaterialButton button, bool active)
+    {
+        if (button.Context is not { } context || button.Selected == active) return;
+        button.Selected = active;
+        button.IconTint = global::Android.Content.Res.ColorStateList.ValueOf(active ? WinoColors.AccentText(context) : WinoColors.PrimaryText(context));
     }
 
     // The keyboard's input connection restarts around a command, which changes the document under its composing text
