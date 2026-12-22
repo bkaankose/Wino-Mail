@@ -10,6 +10,7 @@ using Wino.Core.Domain.Translations;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.MacOS.Views;
 using Wino.Mail.ViewModels.Lifecycle;
+using Wino.Platform.Apple.Security;
 using Wino.Presentation.AppKit;
 using Wino.Core.Domain.Messaging.Client.Shell;
 
@@ -148,6 +149,7 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
 #endif
         if (_services is { } services)
         {
+            RunStep("Keychain access", () => _ = services.GetRequiredService<AppleKeychainStore>().UpgradeAccessAsync());
             _ = _dispatcher.ExecuteOnUIThread(() => RunStep("interface scale", () => MacUiScaleController.Start(services.GetRequiredService<IPreferencesService>())));
         }
         RunStep("activation", () => { ActivationServicesReady(); });

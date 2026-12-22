@@ -9,7 +9,7 @@ namespace Wino.Platform.Apple.Security;
 /// Generic password items through the supported Security bindings. No file fallback.
 /// Service names are "&lt;bundle identifier&gt;.v1.&lt;scope&gt;", so they must not change for an existing app.
 /// </summary>
-public sealed class AppleKeychainStore : ISecureItemStore
+public sealed partial class AppleKeychainStore : ISecureItemStore
 {
     public AppleKeychainStore(AppleApplicationIdentity identity)
     {
@@ -41,31 +41,30 @@ public sealed class AppleKeychainStore : ISecureItemStore
     }
 
     /// <summary>
-    /// Writes the item. <see cref="SecureItemAccess.ThisDeviceOnlyAfterFirstUnlock"/> sets
-    /// <see cref="SecAccessible.AfterFirstUnlockThisDeviceOnly"/>, for data that must not move to another device through a
-    /// backup and must stay readable in background work; an existing item gets the new class too. The default leaves the
-    /// accessibility class unchanged.
+    /// Writes the item; an existing item gets the requested accessibility class too. The default is
+    /// <see cref="SecAccessible.AfterFirstUnlock"/>: synchronization reads sign-in data while the screen is locked, and
+    /// backups and Migration Assistant still carry the item. <see cref="SecureItemAccess.ThisDeviceOnlyAfterFirstUnlock"/>
+    /// sets <see cref="SecAccessible.AfterFirstUnlockThisDeviceOnly"/>, for data that must not move to another device.
     /// </summary>
     public void Write(string scope, string account, byte[] bytes, SecureItemAccess access = SecureItemAccess.Default)
         => WriteCore(scope, account, bytes, access switch
         {
-            SecureItemAccess.Default => null,
+            SecureItemAccess.Default => SecAccessible.AfterFirstUnlock,
             SecureItemAccess.ThisDeviceOnlyAfterFirstUnlock => SecAccessible.AfterFirstUnlockThisDeviceOnly,
             _ => throw new ArgumentOutOfRangeException(nameof(access)),
         });
 
-    private void WriteCore(string scope, string account, byte[] bytes, SecAccessible? accessible)
+    private void WriteCore(string scope, string account, byte[] bytes, SecAccessible accessible)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         using var query = Query(scope, account);
         using var data = NSData.FromArray(bytes);
-        using var attributes = new SecRecord { ValueData = data };
-        if (accessible is { } updatedAccessible) attributes.Accessible = updatedAccessible;
+        using var attributes = new SecRecord { ValueData = data, Accessible = accessible };
         var status = SecKeyChain.Update(query, attributes);
         if (status == SecStatusCode.ItemNotFound)
         {
             query.ValueData = data;
-            if (accessible is { } addedAccessible) query.Accessible = addedAccessible;
+            query.Accessible = accessible;
             status = SecKeyChain.Add(query);
             if (status == SecStatusCode.DuplicateItem)
             {
@@ -82,6 +81,7 @@ public sealed class AppleKeychainStore : ISecureItemStore
         using var record = Query(scope, account);
         using var data = NSData.FromArray(bytes);
         record.ValueData = data;
+        record.Accessible = SecAccessible.AfterFirstUnlock;
         var status = SecKeyChain.Add(record);
         if (status == SecStatusCode.DuplicateItem) return false;
         Check(status);
