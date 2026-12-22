@@ -162,9 +162,14 @@ public partial class BasePage : Page, IRecipient<LanguageChanged>
             ? KeyboardFocusRecovery.FindPreferredFocusTarget(host)
             : null;
 
+    // The translation service sends this from a background thread.
     public void Receive(LanguageChanged message)
     {
-        OnLanguageChanged();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_isPreparedForClose)
+                OnLanguageChanged();
+        });
     }
 
     public virtual void OnLanguageChanged() { }
