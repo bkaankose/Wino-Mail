@@ -6,6 +6,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
+using Wino.Mail.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Mail.Rendering;
 using AppKitHtmlMailEditorSession = Wino.Mail.MacOS.Views.Mail.Compose.MacEngineEditor;
@@ -163,6 +164,7 @@ internal sealed class WinoRichTextEditorView : NSView
 
     /// <summary>The web view that receives keyboard focus.</summary>
     public NSView EditorView => _webView;
+    public IComposeTemplateEditor TemplateEditor => _editor.Engine;
 
     /// <summary>True once <see cref="LoadAsync"/> rendered the initial HTML.</summary>
     public bool IsReady { get; private set; }

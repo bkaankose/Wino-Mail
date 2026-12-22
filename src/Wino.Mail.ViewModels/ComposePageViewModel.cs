@@ -1619,6 +1619,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         ApplyScheduledSend(value == null ? null : _scheduledSendService?.Find(value.UniqueId));
         ResetFollowUpForDraft(value?.UniqueId);
         ResetSuggestionsForDraft(value?.UniqueId);
+        ResetPlaceholders();
 
         // A rewrite belongs to the draft it was made from.
         RewriteSession.Reset();

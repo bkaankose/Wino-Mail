@@ -1,5 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Linux.Settings;
@@ -55,7 +56,7 @@ internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel v
             Translator.SettingsEmailTemplates_DescriptionPlaceholder, nameof(vm.TemplateDescription), static s => s.TemplateDescription, static (s, v) => s.TemplateDescription = v);
         Field(fields, Translator.SettingsEmailTemplates_ToTitle, Translator.SettingsEmailTemplates_ToDescription, WinoIconGlyph.People,
             Translator.SettingsEmailTemplates_ToPlaceholder, nameof(vm.TemplateTo), static s => s.TemplateTo, static (s, v) => s.TemplateTo = v);
-        Field(fields, Translator.SettingsEmailTemplates_SubjectTitle, Translator.SettingsEmailTemplates_SubjectDescription, WinoIconGlyph.Mail,
+        var subject = Field(fields, Translator.SettingsEmailTemplates_SubjectTitle, Translator.SettingsEmailTemplates_SubjectDescription, WinoIconGlyph.Mail,
             Translator.SettingsEmailTemplates_SubjectPlaceholder, nameof(vm.TemplateSubject), static s => s.TemplateSubject, static (s, v) => s.TemplateSubject = v);
         fields.Add(Settings.Choice<CreateEmailTemplatePageViewModel, EmailTemplateSignatureOption>(vm, Translator.SettingsEmailTemplates_SignatureTitle,
             Translator.SettingsEmailTemplates_SignatureDescription, WinoIconGlyph.Signature, static s => s.SignatureOptions, static option => option.Name,
@@ -65,11 +66,13 @@ internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel v
         var editor = _editor = new WinoRichTextEditorView(new WinoRichTextEditorOptions(Fused: true, Highlight: true, Table: true, Emoji: true, ClearFormatting: false),
             Translator.SettingsEmailTemplates_ContentTitle, editors, launcher, preferences, translations, ReportError);
         editor.Root.SetSizeRequest(-1, MinimumEditorHeight + 60);
+        vm.TemplateEditor = editor.TemplateEditor;
         EventHandler ready = (_, _) => Refresh();
         editor.ReadyChanged += ready;
         Settings.Own(new ActionDisposable(() => editor.ReadyChanged -= ready));
         var content = Page.AddGroup(Translator.SettingsEmailTemplates_ContentTitle, Translator.SettingsEmailTemplates_ContentDescription);
         content.HidesWhenEmpty = false;
+        content.HeaderSuffix = BuildPlaceholderButton(subject, editor);
         content.Root.Add(editor.Root);
 
         var bar = Gtk.ActionBar.New();
@@ -121,6 +124,7 @@ internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel v
         await base.DeactivateAsync();
         if (_editorDisposed || _editor is not { } editor) return;
         _editorDisposed = true;
+        ViewModel.TemplateEditor = null;
         try { await editor.DisposeAsync(); }
         catch (Exception exception) { ReportError(exception); }
     }
@@ -167,6 +171,48 @@ internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel v
     {
         _busy = false;
         if (!IsReleased) Refresh();
+    }
+
+    /// <summary>The menu writes into the field that had the focus last, because opening it takes the focus.</summary>
+    private Gtk.Button BuildPlaceholderButton(Gtk.Entry subject, WinoRichTextEditorView editor)
+    {
+        var isSubjectTarget = false;
+        OnFocused(subject, () => isSubjectTarget = true);
+        OnFocused(editor.Root, () => isSubjectTarget = false);
+
+        Gtk.Button button = null!;
+        button = Settings.Button(Translator.SettingsEmailTemplates_InsertPlaceholder, () =>
+        {
+            var menu = WinoMenus.Create();
+            foreach (var placeholder in isSubjectTarget ? TemplatePlaceholders.ForSubject : TemplatePlaceholders.ForBody)
+                menu.Item(placeholder, () => InsertPlaceholder(placeholder, isSubjectTarget ? subject : null, editor));
+            ContextMenu.Show(button, menu.Build());
+        });
+        button.SetValign(Gtk.Align.Center);
+        return button;
+    }
+
+    private void InsertPlaceholder(string placeholder, Gtk.Entry? subject, WinoRichTextEditorView editor)
+    {
+        if (IsReleased) return;
+        if (subject is null)
+        {
+            Observe(editor.TemplateEditor.InsertTextAsync(placeholder));
+            return;
+        }
+
+        subject.DeleteSelection();
+        var position = subject.GetPosition();
+        subject.InsertText(placeholder, -1, ref position);
+        subject.GrabFocusWithoutSelecting();
+        subject.SetPosition(position);
+    }
+
+    private void OnFocused(Gtk.Widget widget, Action focused)
+    {
+        var focus = Gtk.EventControllerFocus.New();
+        Settings.Own(GtkSignals.Connect<Gtk.EventControllerFocus>(h => focus.OnEnter += h, h => focus.OnEnter -= h, (_, _) => focused()));
+        widget.AddController(focus);
     }
 
     private Gtk.Entry Field(WinoSettingsGroup group, string title, string description, WinoIconGlyph glyph, string placeholder, string property,

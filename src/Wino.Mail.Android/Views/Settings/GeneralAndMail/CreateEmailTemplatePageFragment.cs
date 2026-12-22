@@ -3,6 +3,7 @@ using Android.Widget;
 using Google.Android.Material.Button;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Mail.Android.Infrastructure;
 using Wino.Mail.Android.Views.Dialogs;
 using Wino.Mail.Controls.Android.Settings;
@@ -103,7 +104,8 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
         // ---- Content ----
         var contentTitle = Text(Translator.Mobile_Templates_Content, WinoTextStyle.BodyLargeStrong);
         AndroidX.Core.View.ViewCompat.SetAccessibilityHeading(contentTitle, true);
-        var contentHeader = Stack(0, contentTitle);
+        contentTitle.LayoutParameters = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1);
+        var contentHeader = Row(contentTitle, BuildPlaceholderButton(subjectLayout.EditText));
         WinoTokens.Pad(contentHeader, Resource.Dimension.wino_space_2xs, Resource.Dimension.wino_space_ml, 0, Resource.Dimension.wino_space_xs);
         Add(contentHeader);
         Add(BuildEditor());
@@ -130,6 +132,7 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
         Bindings.Own(new ActionDisposable(() =>
         {
             _editor = null;
+            vm.TemplateEditor = null;
             _nameField = null;
             _delete = null;
             _editorReady = false;
@@ -137,6 +140,28 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
         }));
 
         ApplyLoadedContent();
+    }
+
+    /// <summary>The menu leaves the focus where it is, so the field that is being edited gets the placeholder.</summary>
+    private MaterialButton BuildPlaceholderButton(EditText? subject)
+    {
+        var button = SettingsBinder.CreateButton(Ctx, Translator.SettingsEmailTemplates_InsertPlaceholder, outlined: true);
+        Bind.Views.Click(button, () =>
+        {
+            var isSubject = subject is { HasFocus: true };
+            var menu = new PopupMenu(Ctx, button);
+            var placeholders = isSubject ? TemplatePlaceholders.ForSubject : TemplatePlaceholders.ForBody;
+            for (int index = 0; index < placeholders.Count; index++) menu.Menu.Add(0, index, index, placeholders[index]);
+            menu.MenuItemClick += (_, args) =>
+            {
+                if (args.Item is not { } item) return;
+                var placeholder = placeholders[item.ItemId];
+                if (isSubject) subject!.EditableText?.Replace(Math.Max(0, subject.SelectionStart), Math.Max(0, subject.SelectionEnd), new Java.Lang.String(placeholder));
+                else if (_editor?.TemplateEditor is { } editor) Run(editor.InsertTextAsync(placeholder));
+            };
+            menu.Show();
+        });
+        return button;
     }
 
     /// <summary>The rich text editor, at least the template editor height tall, with the composer typography and proofing.</summary>
@@ -152,6 +177,7 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
             if (Entry is { IsReleased: false } entry) entry.State[HtmlKey] = html;
         };
         _editor = editor;
+        VM.TemplateEditor = editor.TemplateEditor;
         return editor;
     }
 

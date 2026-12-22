@@ -86,7 +86,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Check before sending](feature-guide.md#check-before-sending) | Warn about missing picture text, hard colors, large messages. | yes | yes | yes | yes | yes | yes |
 | [Reply style](feature-guide.md#reply-style) | Header block or quoted text in replies. | yes | yes | yes | yes | yes | yes |
 | [Signatures](feature-guide.md#signatures) | Per-account signatures for new messages and replies. | yes | yes | yes | yes | yes | yes |
-| [Email templates](feature-guide.md#email-templates) | Save reusable messages and insert them in the composer. | yes | yes | yes | yes | yes | yes |
+| [Email templates](feature-guide.md#email-templates) | Save reusable messages with recipients, a signature and placeholders, and insert them in the composer. | yes | yes | yes | yes | yes | yes |
 | [Aliases](feature-guide.md#aliases) | Send from other addresses of the same mailbox. | yes | yes | yes | yes | yes | yes |
 | [Send from a typed address](feature-guide.md#send-from-a-typed-address) | Type any address in the composer's "From" box without adding it as an alias. | yes | yes | no | no | no | yes |
 | [Shared mailboxes](feature-guide.md#shared-mailboxes) | Read and send from mailboxes shared with you (Outlook). | yes | yes | yes | yes | yes | yes |

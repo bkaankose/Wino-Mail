@@ -660,11 +660,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Email templates
 - **What:** Save reusable messages ("New template") and insert one from the composer's "Template" picker. The template replaces your own text and keeps the quoted original. It can also hold "To" recipients, a "Subject" and a "Signature" (the account default, no signature, or one saved signature). To is filled only when a new message has no recipients, and the subject only when it is empty. A deleted signature, or one of another account, falls back to the account default. The Wino Account backup includes templates.
+  - Placeholders in the subject and the body are filled in when the template is inserted. "Insert placeholder" on the template page lists them: `{{ accountName }}`, `{{ accountAddress }}`, `{{ senderName }}`, `{{ recipients }}`, `{{ subject }}` (body only), `{{ date }}`, `{{ weekStart }}` and `{{ weekEnd }}`. The last three take a .NET date format, for example `{{ date("dd/MM/yyyy") }}`. A template with an incorrect placeholder cannot be saved. When one cannot be filled in, its text stays and the composer shows a warning with "Try Again".
 - **Where:**
   - All platforms: Settings > Mail > Email Templates.
   - The composer picker shows only when templates exist.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/EmailTemplatesPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/CreateEmailTemplatePage.xaml`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/EmailTemplatesPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/CreateEmailTemplatePage.xaml`, `src/Wino.Mail.ViewModels/ComposePageViewModel.Templates.cs`, `src/Wino.Core.Domain/Helpers/TemplatePlaceholders.cs`
 
 ### Aliases
 - **What:** Send from other addresses of the same mailbox. You can add, sync, copy, set a primary address and delete aliases. "Sender Display Name" is set per account.

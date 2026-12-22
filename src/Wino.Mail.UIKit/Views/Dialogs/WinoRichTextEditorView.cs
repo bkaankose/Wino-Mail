@@ -5,6 +5,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
+using Wino.Mail.ViewModels;
 using Wino.Mail.Rendering;
 using Wino.Mail.UIKit.Views.Mail.Compose;
 using EngineMailView = Wino.Tuval.UIKit.MailView;
@@ -121,6 +122,8 @@ internal sealed class WinoRichTextEditorView : UIView
 
     /// <summary>The rounded editor surface below the toolbar; the caller sets or constrains its height.</summary>
     public WinoSurfaceView EditorSurface { get; }
+
+    public IComposeTemplateEditor TemplateEditor => _editor.Engine;
 
     /// <summary>True once <see cref="LoadAsync"/> rendered the initial HTML.</summary>
     public bool IsReady { get; private set; }

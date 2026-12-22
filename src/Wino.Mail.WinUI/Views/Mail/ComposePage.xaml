@@ -256,6 +256,23 @@
             </muxc:InfoBar>
 
             <muxc:InfoBar
+                x:Name="PlaceholdersInfoBar"
+                Title="{x:Bind domain:Translator.Composer_PlaceholdersTitle, Mode=OneTime}"
+                x:Load="{x:Bind ViewModel.HasUnresolvedPlaceholders, Mode=OneWay}"
+                AutomationProperties.AutomationId="ComposePlaceholdersInfoBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasUnresolvedPlaceholders, Mode=OneWay}"
+                Message="{x:Bind ViewModel.UnresolvedPlaceholders, Mode=OneWay}"
+                Severity="Warning">
+                <muxc:InfoBar.ActionButton>
+                    <Button
+                        AutomationProperties.AutomationId="ComposeRetryPlaceholdersButton"
+                        Command="{x:Bind ViewModel.RetryPlaceholdersCommand}"
+                        Content="{x:Bind domain:Translator.Buttons_TryAgain, Mode=OneTime}" />
+                </muxc:InfoBar.ActionButton>
+            </muxc:InfoBar>
+
+            <muxc:InfoBar
                 x:Name="ScheduledSendInfoBar"
                 Title="{x:Bind ViewModel.ScheduledSendInfoTitle, Mode=OneWay}"
                 x:Load="{x:Bind ViewModel.IsSendScheduled, Mode=OneWay}"

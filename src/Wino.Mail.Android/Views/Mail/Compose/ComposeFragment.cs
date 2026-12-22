@@ -55,6 +55,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
     private WinoContactPicture? _fromAvatar;
     private EditText? _subject;
     private WinoInfoBar? _syncFailed;
+    private WinoInfoBar? _placeholders;
     private bool _compact;
     private bool _darkEditor;
     private bool _editorDisposed;
@@ -264,6 +265,19 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
             _syncFailed.ActionInvoked += retry;
             Bindings.Own(new ActionDisposable(() => _syncFailed.ActionInvoked -= retry));
         }
+
+        _placeholders = view.FindViewById<WinoInfoBar>(Resource.Id.compose_placeholders);
+        if (_placeholders is not null)
+        {
+            _placeholders.Severity = WinoInfoBarSeverity.Warning;
+            _placeholders.Title = Translator.Composer_PlaceholdersTitle;
+            _placeholders.ActionTitle = Translator.Buttons_TryAgain;
+            _placeholders.IsClosable = false;
+            _placeholders.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite;
+            EventHandler fillIn = (_, _) => Observe(RetryPlaceholdersAsync(viewModel));
+            _placeholders.ActionInvoked += fillIn;
+            Bindings.Own(new ActionDisposable(() => _placeholders.ActionInvoked -= fillIn));
+        }
     }
 
     private bool IsUpload => ViewModel is { } viewModel && viewModel.ShouldShowSendToServerButton && !viewModel.ShouldShowSendButton;
@@ -296,6 +310,19 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
     }
 
     /// <summary>Windows DraftSyncFailedInfoBar: open while the upload failed, with the server's error.</summary>
+    private async Task RetryPlaceholdersAsync(ComposePageViewModel viewModel)
+    {
+        await SyncAllRecipientsAsync();
+        await viewModel.RetryPlaceholdersCommand.ExecuteAsync(null);
+    }
+
+    private void UpdatePlaceholdersBar(string placeholders)
+    {
+        if (_placeholders is null) return;
+        _placeholders.Message = placeholders;
+        _placeholders.Visibility = string.IsNullOrEmpty(placeholders) ? ViewStates.Gone : ViewStates.Visible;
+    }
+
     private void UpdateSyncFailedBar()
     {
         if (_syncFailed is null || ViewModel is not { } viewModel) return;
@@ -321,6 +348,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
         Bind(viewModel, dispatcher, nameof(viewModel.LastSavedText), vm => vm.LastSavedText, _ => UpdateDraftStatus());
         Bind(viewModel, dispatcher, nameof(viewModel.IsDraftSyncFailed), vm => vm.IsDraftSyncFailed, _ => { UpdateSyncFailedBar(); UpdateDraftStatus(); });
         Bind(viewModel, dispatcher, nameof(viewModel.DraftSyncErrorMessage), vm => vm.DraftSyncErrorMessage, _ => UpdateSyncFailedBar());
+        Bind(viewModel, dispatcher, nameof(viewModel.UnresolvedPlaceholders), vm => vm.UnresolvedPlaceholders, UpdatePlaceholdersBar);
         Bindings.Own(new CommandBinding(viewModel.SendCommand, () => null, enabled => { _sendEnabled = enabled; UpdateSendButton(); }, dispatcher, ReportError));
         Bindings.Own(new CommandBinding(viewModel.SendToServerCommand, () => null, enabled => { _sendToServerEnabled = enabled; UpdateSendButton(); }, dispatcher, ReportError));
     }

@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.ViewModels.Data;
 
@@ -26,6 +27,9 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
     private readonly ISignatureService _signatureService = signatureService;
 
     private EmailTemplate _editingTemplate;
+
+    /// <summary>Set by the head: the editor of the template body.</summary>
+    public IComposeTemplateEditor? TemplateEditor { get; set; }
 
     public INavigationService NavigationService { get; } = navigationService;
 
@@ -118,7 +122,7 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
         LastSaveSucceeded = false;
         var trimmedName = TemplateName?.Trim() ?? string.Empty;
 
-        if (GetValidationError(trimmedName) is { } error)
+        if (await GetValidationErrorAsync(trimmedName) is { } error)
         {
             _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, error, InfoBarMessageType.Warning);
             return;
@@ -151,12 +155,21 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
         await ExecuteUIThread(() => NavigationService.GoBack()).ConfigureAwait(false);
     }
 
-    private string GetValidationError(string name)
+    private async Task<string?> GetValidationErrorAsync(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return Translator.SettingsEmailTemplates_NameRequired;
 
         var recipient = ComposeRecipientRules.ParseList(TemplateTo).Where(entry => !entry.IsValid).Select(entry => entry.Text).FirstOrDefault();
-        return recipient == null ? null : string.Format(Translator.SettingsEmailTemplates_ToInvalid, recipient);
+        if (recipient != null) return string.Format(Translator.SettingsEmailTemplates_ToInvalid, recipient);
+
+        var placeholder = TemplatePlaceholders.FindInSubject(TemplateSubject).FirstOrDefault(text => !TemplatePlaceholders.IsValid(text, true));
+        if (placeholder == null && TemplateEditor is { } editor)
+        {
+            var placeholders = await editor.GetPlaceholdersAsync();
+            placeholder = placeholders.Where(found => !found.IsReplaceable || !TemplatePlaceholders.IsValid(found.Text, false)).Select(found => found.Text).FirstOrDefault();
+        }
+
+        return placeholder == null ? null : string.Format(Translator.SettingsEmailTemplates_PlaceholderInvalid, TemplatePlaceholders.Shorten(placeholder));
     }
 
     public async Task DeleteAsync()

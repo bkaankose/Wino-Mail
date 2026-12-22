@@ -71,6 +71,7 @@
                 x:Name="TemplateSubjectTextBox"
                 MinWidth="240"
                 AutomationProperties.AutomationId="TemplateSubjectTextBox"
+                GotFocus="TemplateSubjectGotFocus"
                 PlaceholderText="{x:Bind domain:Translator.SettingsEmailTemplates_SubjectPlaceholder}"
                 Text="{x:Bind ViewModel.TemplateSubject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </controls:SettingsCard>
@@ -97,7 +98,25 @@
 
         <StackPanel Grid.Row="5" Spacing="8">
             <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.SettingsEmailTemplates_ContentTitle}" />
-            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind domain:Translator.SettingsEmailTemplates_ContentDescription}" />
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind domain:Translator.SettingsEmailTemplates_ContentDescription}"
+                    TextWrapping="Wrap" />
+                <DropDownButton
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="TemplateInsertPlaceholderButton"
+                    Content="{x:Bind domain:Translator.SettingsEmailTemplates_InsertPlaceholder}">
+                    <DropDownButton.Flyout>
+                        <MenuFlyout Opening="PlaceholderFlyoutOpening" Placement="BottomEdgeAlignedRight" />
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </Grid>
             <winuiControls:EditorTabbedCommandBarControl CommandTarget="{x:Bind TemplateEditor.Session}" />
             <Border
                 Height="420"
@@ -108,6 +127,7 @@
                 <rendering:EngineMailEditorView
                     x:Name="TemplateEditor"
                     AutomationProperties.AutomationId="TemplateMailEditor"
+                    GotFocus="TemplateEditorGotFocus"
                     LinkOpenRequested="EditorLinkOpenRequested" />
             </Border>
         </StackPanel>

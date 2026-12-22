@@ -8,6 +8,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
+using Wino.Mail.ViewModels;
 using Wino.Mail.Controls.Android.Settings;
 using Wino.Mail.Android.Views.Mail.Compose;
 using Wino.Mail.Rendering;
@@ -67,6 +68,9 @@ public sealed class WinoHtmlTextEditor : LinearLayout
         sourceLayout.Attach(session, _dispatcher);
         _ready = PrepareAsync(session, context, services);
     }
+
+    /// <summary>Null after the view was released.</summary>
+    public IComposeTemplateEditor? TemplateEditor => _session;
 
     /// <summary>Raised on every edit.</summary>
     public event EventHandler? ContentChanged;

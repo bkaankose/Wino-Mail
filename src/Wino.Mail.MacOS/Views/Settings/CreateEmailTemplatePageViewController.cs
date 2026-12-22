@@ -1,6 +1,7 @@
 using AppKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.AppKit.Settings;
@@ -84,8 +85,9 @@ public sealed class CreateEmailTemplatePageViewController(
         // ---- Template content ----
         var contentTitle = WinoStyle.Label(Translator.SettingsEmailTemplates_ContentTitle, WinoSettingsStyle.SectionTitle, WinoStyle.PrimaryText);
         var contentDescription = WinoStyle.Label(Translator.SettingsEmailTemplates_ContentDescription, WinoSettingsStyle.CardDescription, WinoStyle.SecondaryText, 0);
-        var contentHeader = WinoLayout.VStack(0, contentTitle, contentDescription);
-        contentHeader.Alignment = NSLayoutAttribute.Leading;
+        var contentText = WinoLayout.VStack(0, contentTitle, contentDescription);
+        contentText.Alignment = NSLayoutAttribute.Leading;
+        var contentHeader = WinoLayout.HStack(WinoStyle.Space2, contentText, WinoLayout.Spacer(), BuildPlaceholderButton(subjectField));
         contentHeader.EdgeInsets = new NSEdgeInsets(14, 1, 6, 0);
         Add(contentHeader);
 
@@ -93,6 +95,7 @@ public sealed class CreateEmailTemplatePageViewController(
             Translator.SettingsEmailTemplates_ContentTitle, launcher, preferences, ReportError);
         _editor.EditorSurface.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)MinimumEditorHeight).Active = true;
         _editor.ReadyChanged += (_, _) => Refresh();
+        vm.TemplateEditor = _editor.TemplateEditor;
         Add(_editor);
 
         // ---- Footer: Delete (existing only) and Save ----
@@ -159,6 +162,27 @@ public sealed class CreateEmailTemplatePageViewController(
         await DisposeEditorAsync();
     }
 
+    private NSButton BuildPlaceholderButton(NSTextField subject)
+    {
+        var button = SettingsBinder.CreateButton(Translator.SettingsEmailTemplates_InsertPlaceholder);
+        Bind.OnActivated(button, () =>
+        {
+            // A click on a button leaves the focus where it is, so the field that is being edited gets the placeholder.
+            var subjectEditor = subject.CurrentEditor;
+            var menu = new NSMenu();
+            foreach (var placeholder in subjectEditor is null ? TemplatePlaceholders.ForBody : TemplatePlaceholders.ForSubject)
+            {
+                menu.AddItem(new NSMenuItem(placeholder, (_, _) =>
+                {
+                    if (subjectEditor is NSTextView text) text.InsertText(new Foundation.NSString(placeholder), text.SelectedRange);
+                    else Run(_editor.TemplateEditor.InsertTextAsync(placeholder));
+                }));
+            }
+            menu.PopUpMenu(null, new CoreGraphics.CGPoint(0, button.IsFlipped ? button.Bounds.Height + 4 : -4), button);
+        });
+        return button;
+    }
+
     private bool CanSave => _editor.IsReady && !_busy;
 
     private void Refresh()
@@ -209,6 +233,7 @@ public sealed class CreateEmailTemplatePageViewController(
     {
         if (_editorDisposed) return;
         _editorDisposed = true;
+        ViewModel.TemplateEditor = null;
         try { await _editor.DisposeAsync(); }
         catch (Exception exception) { ReportError(exception); }
     }

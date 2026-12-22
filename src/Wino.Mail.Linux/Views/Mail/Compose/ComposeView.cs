@@ -30,6 +30,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
     private readonly Gtk.Box _page = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
     private readonly Adw.Bin _editorHost = Adw.Bin.New();
     private readonly WinoInfoBar _syncFailedBar = new(WinoInfoBarSeverity.Warning, Translator.Draft_SyncFailedInfoBarTitle);
+    private readonly WinoInfoBar _placeholdersBar = new(WinoInfoBarSeverity.Warning, Translator.Composer_PlaceholdersTitle);
     private readonly Gtk.Button _sendButton;
     private readonly Gtk.Button _sendToServerButton = Gtk.Button.NewWithLabel(Translator.Buttons_SendToServer);
     private readonly Gtk.Button _discardButton = WinoIcons.Button(WinoIconGlyph.Delete, Translator.Buttons_Discard);
@@ -55,6 +56,12 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         _syncFailedBar.Root.SetMarginTop(10);
         _syncFailedBar.Root.SetMarginStart(12);
         _syncFailedBar.Root.SetMarginEnd(12);
+        _placeholdersBar.IsClosable = false;
+        _placeholdersBar.ActionTitle = Translator.Buttons_TryAgain;
+        _placeholdersBar.IsOpen = false;
+        _placeholdersBar.Root.SetMarginTop(10);
+        _placeholdersBar.Root.SetMarginStart(12);
+        _placeholdersBar.Root.SetMarginEnd(12);
 
         _sendButton = Gtk.Button.New();
         _sendButton.SetChild(WinoIcons.ButtonContent(WinoIconGlyph.Send, Translator.Buttons_Send, 14));
@@ -106,6 +113,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         WinoA11y.Label(_editorHost, Translator.Reader_MessageBodyAutomationName);
 
         _page.Append(_syncFailedBar.Root);
+        _page.Append(_placeholdersBar.Root);
         _page.Append(commandRow);
         _page.Append(Gtk.Separator.New(Gtk.Orientation.Horizontal));
         _page.Append(BuildFields());
@@ -282,6 +290,15 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         _syncFailedBar.ActionInvoked += retry;
         Bindings.Own(new ActionDisposable(() => _syncFailedBar.ActionInvoked -= retry));
         Bindings.Own(_syncFailedBar);
+        Action<WinoInfoBar> fillIn = _ => Observe(ViewModel.RetryPlaceholdersCommand.ExecuteAsync(null));
+        _placeholdersBar.ActionInvoked += fillIn;
+        Bindings.Own(new ActionDisposable(() => _placeholdersBar.ActionInvoked -= fillIn));
+        Bindings.Own(_placeholdersBar);
+        Bind.Bind(nameof(ComposePageViewModel.UnresolvedPlaceholders), static vm => vm.UnresolvedPlaceholders, placeholders =>
+        {
+            _placeholdersBar.Message = placeholders;
+            _placeholdersBar.IsOpen = !string.IsNullOrEmpty(placeholders);
+        });
         BindFields();
         BindEditorTheme();
     }

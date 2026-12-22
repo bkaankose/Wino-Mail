@@ -46,6 +46,8 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
     private readonly UIStackView _content = WinoLayout.VStack(0);
     private readonly WinoInfoBar _syncFailedBar = new(WinoInfoBarSeverity.Warning, Translator.Draft_SyncFailedInfoBarTitle) { IsClosable = false, ActionTitle = Translator.Draft_RetryUpload };
     private readonly UIView _syncFailedHost = new() { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
+    private readonly WinoInfoBar _placeholdersBar = new(WinoInfoBarSeverity.Warning, Translator.Composer_PlaceholdersTitle) { IsClosable = false, ActionTitle = Translator.Buttons_TryAgain };
+    private readonly UIView _placeholdersHost = new() { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
     private readonly UIButton _fromButton = new() { TranslatesAutoresizingMaskIntoConstraints = false, ShowsMenuAsPrimaryAction = true };
     private readonly UILabel _draftStatus = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
     private readonly UIActivityIndicatorView _draftSpinner = new(UIActivityIndicatorViewStyle.Medium) { HidesWhenStopped = true, TranslatesAutoresizingMaskIntoConstraints = false };
@@ -118,6 +120,9 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             if (ViewModel.SendToServerCommand.CanExecute(null)) Observe(ViewModel.SendToServerCommand.ExecuteAsync(null));
         };
         WinoLayout.Fill(_syncFailedBar, _syncFailedHost, 10, 12, 4, 12);
+        _placeholdersBar.TranslatesAutoresizingMaskIntoConstraints = false;
+        _placeholdersBar.ActionInvoked += (_, _) => Observe(RetryPlaceholdersAsync());
+        WinoLayout.Fill(_placeholdersBar, _placeholdersHost, 10, 12, 4, 12);
         BuildScheduledSendBar();
 
         // ---- From ----
@@ -168,7 +173,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         bodyHost.SetContentCompressionResistancePriority(1, UILayoutConstraintAxis.Vertical);
 
         _content.Alignment = UIStackViewAlignment.Fill;
-        foreach (var view in new UIView[] { _syncFailedHost, _scheduledSendHost, fromRow, ToField, CcField, BccField, subjectRow, BuildRewriteStrip(), BuildAttachmentTray(), BuildFindBar(), bodyHost })
+        foreach (var view in new UIView[] { _syncFailedHost, _placeholdersHost, _scheduledSendHost, fromRow, ToField, CcField, BccField, subjectRow, BuildRewriteStrip(), BuildAttachmentTray(), BuildFindBar(), bodyHost })
             _content.AddArrangedSubview(view);
         WinoLayout.Fill(_content, _zone.ContentView);
         BuildSuggestionList(_zone.ContentView);
@@ -373,6 +378,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         Bind(nameof(ViewModel.IsDraftBusy), vm => vm.IsDraftBusy, _ => { UpdateSendButton(); UpdateDraftStatus(); });
         Bind(nameof(ViewModel.LastSavedText), vm => vm.LastSavedText, _ => UpdateDraftStatus());
         Bind(nameof(ViewModel.IsDraftSyncFailed), vm => vm.IsDraftSyncFailed, _ => UpdateSyncFailedBar());
+        Bind(nameof(ViewModel.UnresolvedPlaceholders), vm => vm.UnresolvedPlaceholders, _ => UpdatePlaceholdersBar());
         Bind(nameof(ViewModel.DraftSyncErrorMessage), vm => vm.DraftSyncErrorMessage, _ => UpdateSyncFailedBar());
         Bindings.Own(new CommandBinding(ViewModel.SendCommand, () => null, enabled => { _sendEnabled = enabled; UpdateSendButton(); }, Dispatcher, ReportError));
         Bindings.Own(new CommandBinding(ViewModel.SendToServerCommand, () => null, enabled => { _sendToServerEnabled = enabled; UpdateSendButton(); }, Dispatcher, ReportError));
@@ -534,6 +540,21 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             _draftSpinner.StopAnimating();
             _draftStatus.Text = ViewModel.LastSavedText ?? string.Empty;
         }
+    }
+
+    private async Task RetryPlaceholdersAsync()
+    {
+        await SyncAllRecipientsAsync();
+        await ViewModel.RetryPlaceholdersCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>Windows PlaceholdersInfoBar: the placeholders of a template that could not be filled in.</summary>
+    private void UpdatePlaceholdersBar()
+    {
+        _placeholdersBar.Message = ViewModel.UnresolvedPlaceholders;
+        if (_placeholdersHost.Hidden == !ViewModel.HasUnresolvedPlaceholders) return;
+        _placeholdersHost.Hidden = !ViewModel.HasUnresolvedPlaceholders;
+        if (!_placeholdersHost.Hidden) UIAccessibility.PostNotification(UIAccessibilityPostNotification.Announcement, new Foundation.NSString($"{Translator.Composer_PlaceholdersTitle}. {ViewModel.UnresolvedPlaceholders}"));
     }
 
     /// <summary>Windows DraftSyncFailedInfoBar: open while the upload failed, with the server's error.</summary>

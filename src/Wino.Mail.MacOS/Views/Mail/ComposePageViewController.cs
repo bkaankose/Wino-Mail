@@ -48,6 +48,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
     private readonly MailEngineHost _engineHost;
     private readonly IMailDialogService _dialogs;
     private WinoInfoBar _syncFailedBar = null!;
+    private WinoInfoBar _placeholdersBar = null!;
     private NSButton _sendButton = null!;
     private NSButton _sendToServerButton = null!;
     private NSPopUpButton _importance = null!;
@@ -107,6 +108,17 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         };
         var syncFailedHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
         WinoLayout.Fill(_syncFailedBar, syncFailedHost, 10, 12, 0, 12);
+
+        // ---- Template placeholders that could not be filled in (Windows PlaceholdersInfoBar) ----
+        _placeholdersBar = new WinoInfoBar(WinoInfoBarSeverity.Warning, Translator.Composer_PlaceholdersTitle)
+        {
+            TranslatesAutoresizingMaskIntoConstraints = false,
+            IsClosable = false,
+            ActionTitle = Translator.Buttons_TryAgain
+        };
+        _placeholdersBar.ActionInvoked += (_, _) => Observe(RetryPlaceholdersAsync());
+        var placeholdersHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
+        WinoLayout.Fill(_placeholdersBar, placeholdersHost, 10, 12, 0, 12);
 
         var scheduledSendHost = BuildScheduledSendBar();
 
@@ -230,7 +242,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         var rewriteStrip = BuildRewriteStrip();
         var findBar = BuildFindBar();
         var suggestionHost = BuildSuggestionStrip();
-        foreach (var view in new NSView[] { syncFailedHost, scheduledSendHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, suggestionHost, editorHost, _attachmentHost })
+        foreach (var view in new NSView[] { syncFailedHost, placeholdersHost, scheduledSendHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, suggestionHost, editorHost, _attachmentHost })
         {
             stack.AddArrangedSubview(view);
             view.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
@@ -375,6 +387,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         Bind(nameof(ViewModel.IsDraftBusy), vm => vm.IsDraftBusy, _ => { UpdateSendButtons(); UpdateDraftStatus(); });
         Bind(nameof(ViewModel.LastSavedText), vm => vm.LastSavedText, _ => UpdateDraftStatus());
         Bind(nameof(ViewModel.IsDraftSyncFailed), vm => vm.IsDraftSyncFailed, _ => UpdateSyncFailedBar());
+        Bind(nameof(ViewModel.UnresolvedPlaceholders), vm => vm.UnresolvedPlaceholders, _ => UpdatePlaceholdersBar());
         Bind(nameof(ViewModel.DraftSyncErrorMessage), vm => vm.DraftSyncErrorMessage, _ => UpdateSyncFailedBar());
         Bind(nameof(ViewModel.SelectedMessageImportance), vm => vm.SelectedMessageImportance, importance =>
             _importance.SelectItem(importance switch { MessageImportance.High => 0, MessageImportance.Low => 2, _ => 1 }));
@@ -537,6 +550,23 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
             _draftSpinner.StopAnimation(null);
             _draftStatus.StringValue = ViewModel.LastSavedText ?? string.Empty;
         }
+    }
+
+    private async Task RetryPlaceholdersAsync()
+    {
+        await SyncAllRecipientsAsync();
+        await ViewModel.RetryPlaceholdersCommand.ExecuteAsync(null);
+    }
+
+    private void UpdatePlaceholdersBar()
+    {
+        if (_placeholdersBar.Superview is not { } host) return;
+        _placeholdersBar.Message = ViewModel.UnresolvedPlaceholders;
+        if (host.Hidden == !ViewModel.HasUnresolvedPlaceholders) return;
+        host.Hidden = !ViewModel.HasUnresolvedPlaceholders;
+        if (!host.Hidden)
+            NSAccessibility.PostNotification(_placeholdersBar, new NSString("AXAnnouncementRequested"),
+                NSDictionary.FromObjectAndKey(new NSString($"{Translator.Composer_PlaceholdersTitle}. {ViewModel.UnresolvedPlaceholders}"), NSAccessibilityNotificationUserInfoKeys.AnnouncementKey));
     }
 
     /// <summary>Windows DraftSyncFailedInfoBar: open while the upload failed, with the server's error.</summary>
