@@ -241,7 +241,7 @@ Binding for every agent. Backend counterpart: `AGENTS.md` and `docs/social-sign-
 
 All applications share `Directory.Packages.props`, `global.json`, and `nuget.config`.
 Published cross-repository dependencies (the renderer, Wino.AI and the other Wino packages) are package references at the versions in `Directory.Packages.props`.
+`Wino.Tuval*` and `Wino.AI*` come only from Wino's own feed, `https://nuget.winomail.app/index.json`; the source mapping in `nuget.config` sends them there and everything else to nuget.org. Restore needs no sign-in. The `0.1.0-preview` versions that older commits use stay on nuget.org.
 If a dependency change requires publication, audit and publish the version, then update every consumer.
 To test a change in the renderer or Wino.AI before it is published, build against a checkout of that repository with the switches above (`-p:WinoRendererRoot`, `-p:WinoAiRoot`, or the `-RendererRoot` and `-AiRoot` parameters of `start-wino.ps1`). This is allowed on a branch for testing only and is never committed: no committed project reference to another repository, no local feed or local package source, and no version change that points at an unpublished build. Before the work reaches `main`, publish the version and build against the packages: `main` references only published package versions. Each renderer package has its own version, so a change updates only the versions of the packages that were published for it.
-Wait until nuget.org indexes the version before you restore consumers.
-Never print or log a NuGet API key.
+Publish with `scripts/publish-packages.ps1` in the repository that owns the package (Wino-Tuval or Wino-AI); its `AGENTS.md` has the steps. The script refuses a version that is on the feed and ends with a clean restore, so consumers can restore as soon as it succeeds. Never publish these packages to nuget.org, and never print or log the `WINO_R2_*` keys.

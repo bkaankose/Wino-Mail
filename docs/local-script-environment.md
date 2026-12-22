@@ -101,11 +101,13 @@ WSL2 upload to the `wino-downloads` Cloudflare R2 bucket that serves `https://do
 single-request limit of the Cloudflare API. Set the same three variables on each host that publishes; on the Mac, in the
 shell profile with `export KEY=value`. In WSL2 the Windows variables reach the Linux script through `WSLENV` (see the
 [Linux release guide](releases-linux.md#from-the-windows-pc-wsl2)). The token must cover the `linux/` prefix of the bucket.
+`scripts/publish-packages.ps1` in the Wino-Tuval and Wino-AI repositories uses the same three variables to publish the
+`Wino.Tuval*` and `Wino.AI*` packages to the `wino-nuget` bucket that serves `https://nuget.winomail.app`.
 
 | Key | Value | Purpose and source |
 | --- | --- | --- |
 | `WINO_R2_ACCOUNT_ID` | Cloudflare account ID | Cloudflare dashboard → R2 Object Storage → Overview → Account details. Not a secret. |
-| `WINO_R2_ACCESS_KEY_ID` | R2 API token access key ID | R2 Object Storage → Manage API tokens → Create API token. Permission **Object Read & Write**, applied to the `wino-downloads` bucket only. |
+| `WINO_R2_ACCESS_KEY_ID` | R2 API token access key ID | R2 Object Storage → Manage API tokens → Create API token. Permission **Object Read & Write**, applied to the `wino-downloads` and `wino-nuget` buckets only. |
 | `WINO_R2_SECRET_ACCESS_KEY` | R2 API token secret access key | Shown once when the token is created. Store it only in this environment variable. |
 
 ## Translations

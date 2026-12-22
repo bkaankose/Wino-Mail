@@ -6,16 +6,16 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). Each package has its own version. -->
-    <WinoTuvalMimeVersion>0.1.0-preview.25</WinoTuvalMimeVersion>
-    <WinoTuvalExtractionVersion>0.1.0-preview.25</WinoTuvalExtractionVersion>
-    <WinoTuvalVersion>0.1.0-preview.29</WinoTuvalVersion>
-    <WinoTuvalWindowsVersion>0.1.0-preview.26</WinoTuvalWindowsVersion>
-    <WinoTuvalAndroidVersion>0.1.0-preview.25</WinoTuvalAndroidVersion>
-    <WinoTuvaliOSVersion>0.1.0-preview.25</WinoTuvaliOSVersion>
-    <WinoTuvalmacOSVersion>0.1.0-preview.25</WinoTuvalmacOSVersion>
-    <WinoTuvalLinuxVersion>0.1.0-preview.25</WinoTuvalLinuxVersion>
+    <WinoTuvalMimeVersion>1.0.0</WinoTuvalMimeVersion>
+    <WinoTuvalExtractionVersion>1.0.0</WinoTuvalExtractionVersion>
+    <WinoTuvalVersion>1.0.0</WinoTuvalVersion>
+    <WinoTuvalWindowsVersion>1.0.0</WinoTuvalWindowsVersion>
+    <WinoTuvalAndroidVersion>1.0.0</WinoTuvalAndroidVersion>
+    <WinoTuvaliOSVersion>1.0.0</WinoTuvaliOSVersion>
+    <WinoTuvalmacOSVersion>1.0.0</WinoTuvalmacOSVersion>
+    <WinoTuvalLinuxVersion>1.0.0</WinoTuvalLinuxVersion>
     <!-- Wino's local models (repository bkaankose/Wino-AI): Wino.AI and Wino.AI.Abstractions share one version. -->
-    <WinoAiVersion>0.1.0-preview.12</WinoAiVersion>
+    <WinoAiVersion>1.0.1</WinoAiVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Wino.AI" Version="$(WinoAiVersion)" />
