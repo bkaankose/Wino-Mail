@@ -7,6 +7,7 @@ using Wino.Mail.Controls.UIKit.Settings;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.UIKit.Views.Dialogs;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.UIKit;
 
 namespace Wino.Mail.UIKit.Views.Settings;
@@ -54,8 +55,14 @@ public sealed class CreateEmailTemplatePageViewController(
                 Translator.SettingsEmailTemplates_NamePlaceholder),
             Bind.TextRow(vm, Translator.Mobile_Templates_Note, nameof(vm.TemplateDescription), s => s.TemplateDescription, (s, v) => s.TemplateDescription = v,
                 Translator.Mobile_Templates_Optional),
+            Bind.TextRow(vm, Translator.SettingsEmailTemplates_ToTitle, nameof(vm.TemplateTo), s => s.TemplateTo, (s, v) => s.TemplateTo = v,
+                Translator.Mobile_Templates_Optional),
             Bind.TextRow(vm, Translator.SettingsEmailTemplates_SubjectTitle, nameof(vm.TemplateSubject), s => s.TemplateSubject, (s, v) => s.TemplateSubject = v,
-                Translator.SettingsEmailTemplates_SubjectPlaceholder));
+                Translator.SettingsEmailTemplates_SubjectPlaceholder),
+            Bind.ChoiceRow<CreateEmailTemplatePageViewModel, EmailTemplateSignatureOption>(vm, Translator.SettingsEmailTemplates_SignatureTitle,
+                s => s.SignatureOptions.ToList(), option => option.Name,
+                nameof(vm.SelectedSignatureOption), s => s.SelectedSignatureOption, (s, v) => s.SelectedSignatureOption = v,
+                itemsProperty: nameof(vm.SignatureOptions)));
 
         var content = new WinoSettingsRow(string.Empty) { Detail = BuildEditor() };
         AddSection(Translator.Mobile_Templates_Content, null, content);

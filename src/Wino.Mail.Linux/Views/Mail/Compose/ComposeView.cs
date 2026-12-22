@@ -175,6 +175,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         editor.FilesReceived += (_, files) => Observe(AttachPathsAsync([.. files]));
         _editorHost.SetChild(editor.Widget);
         ViewModel.BodyWriter = editor.Engine;
+        ViewModel.TemplateEditor = editor.Engine;
         ViewModel.DraftChecks = editor.Engine;
         var focusOnOpen = ConsumeInitialFocusRequest(parameter as Wino.Mail.ViewModels.Data.MailItemViewModel);
 
@@ -244,6 +245,7 @@ internal sealed partial class ComposeView : WinoView<ComposePageViewModel>
         {
             ViewModel.GetHTMLBodyFunction = null;
             ViewModel.BodyWriter = null;
+            ViewModel.TemplateEditor = null;
             ViewModel.DraftChecks = null;
             await DisposeEditorAsync();
             ViewModel.OnNavigatedFrom(NavigationMode.New, null);

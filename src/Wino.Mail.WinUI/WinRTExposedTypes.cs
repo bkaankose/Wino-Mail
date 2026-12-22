@@ -41,6 +41,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailClientImportItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailClientImportItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(EmailTemplateSignatureOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<EmailTemplateSignatureOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(GroupedAccountCalendarViewModel))]
 
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailNotificationScopeOption))]

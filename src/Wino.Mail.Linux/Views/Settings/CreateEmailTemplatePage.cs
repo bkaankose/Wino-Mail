@@ -7,6 +7,7 @@ using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.Linux.Rendering;
 using Wino.Mail.Linux.Views.Dialogs;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Settings;
@@ -52,8 +53,14 @@ internal sealed class CreateEmailTemplatePage(CreateEmailTemplatePageViewModel v
             Translator.SettingsEmailTemplates_NamePlaceholder, nameof(vm.TemplateName), static s => s.TemplateName, static (s, v) => s.TemplateName = v);
         Field(fields, Translator.SettingsEmailTemplates_DescriptionTitle, Translator.SettingsEmailTemplates_DescriptionDescription, WinoIconGlyph.Note,
             Translator.SettingsEmailTemplates_DescriptionPlaceholder, nameof(vm.TemplateDescription), static s => s.TemplateDescription, static (s, v) => s.TemplateDescription = v);
+        Field(fields, Translator.SettingsEmailTemplates_ToTitle, Translator.SettingsEmailTemplates_ToDescription, WinoIconGlyph.People,
+            Translator.SettingsEmailTemplates_ToPlaceholder, nameof(vm.TemplateTo), static s => s.TemplateTo, static (s, v) => s.TemplateTo = v);
         Field(fields, Translator.SettingsEmailTemplates_SubjectTitle, Translator.SettingsEmailTemplates_SubjectDescription, WinoIconGlyph.Mail,
             Translator.SettingsEmailTemplates_SubjectPlaceholder, nameof(vm.TemplateSubject), static s => s.TemplateSubject, static (s, v) => s.TemplateSubject = v);
+        fields.Add(Settings.Choice<CreateEmailTemplatePageViewModel, EmailTemplateSignatureOption>(vm, Translator.SettingsEmailTemplates_SignatureTitle,
+            Translator.SettingsEmailTemplates_SignatureDescription, WinoIconGlyph.Signature, static s => s.SignatureOptions, static option => option.Name,
+            nameof(vm.SelectedSignatureOption), static s => s.SelectedSignatureOption, static (s, v) => s.SelectedSignatureOption = v,
+            itemsCollection: vm.SignatureOptions));
 
         var editor = _editor = new WinoRichTextEditorView(new WinoRichTextEditorOptions(Fused: true, Highlight: true, Table: true, Emoji: true, ClearFormatting: false),
             Translator.SettingsEmailTemplates_ContentTitle, editors, launcher, preferences, translations, ReportError);

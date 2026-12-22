@@ -1,21 +1,29 @@
 using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.ViewModels.Data;
 
 namespace Wino.Mail.ViewModels;
 
 public partial class CreateEmailTemplatePageViewModel(IMessenger messenger, 
     IEmailTemplateService emailTemplateService,
     IMailDialogService dialogService,
-    INavigationService navigationService) : MailBaseViewModel(messenger)
+    INavigationService navigationService,
+    IAccountService accountService,
+    ISignatureService signatureService) : MailBaseViewModel(messenger)
 {
     private readonly IEmailTemplateService _emailTemplateService = emailTemplateService;
     private readonly IMailDialogService _dialogService = dialogService;
+    private readonly IAccountService _accountService = accountService;
+    private readonly ISignatureService _signatureService = signatureService;
 
     private EmailTemplate _editingTemplate;
 
@@ -29,6 +37,16 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
 
     [ObservableProperty]
     public partial string TemplateSubject { get; set; } = string.Empty;
+
+    /// <summary>Comma separated recipients.</summary>
+    [ObservableProperty]
+    public partial string TemplateTo { get; set; } = string.Empty;
+
+    /// <summary>The account default, no signature, then every saved signature with the name of its account.</summary>
+    public ObservableCollection<EmailTemplateSignatureOption> SignatureOptions { get; } = [];
+
+    [ObservableProperty]
+    public partial EmailTemplateSignatureOption SelectedSignatureOption { get; set; }
 
     [ObservableProperty]
     public partial bool IsExistingTemplate { get; set; }
@@ -51,6 +69,7 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
         }
 
         _editingTemplate = template;
+        var signatures = await GetSignatureOptionsAsync().ConfigureAwait(false);
 
         await ExecuteUIThread(() =>
         {
@@ -58,9 +77,37 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
             TemplateName = template?.Name ?? string.Empty;
             TemplateDescription = template?.Description ?? string.Empty;
             TemplateSubject = template?.Subject ?? string.Empty;
+            TemplateTo = template?.To ?? string.Empty;
+
+            SignatureOptions.Clear();
+            foreach (var option in signatures)
+                SignatureOptions.Add(option);
+            OnPropertyChanged(nameof(SignatureOptions));
+
+            SelectedSignatureOption = SignatureOptions.FirstOrDefault(option => option.Kind == template?.SignatureKind
+                && (option.Kind != EmailTemplateSignatureKind.Specific || option.SignatureId == template.SignatureId)) ?? SignatureOptions[0];
         });
 
         return template?.HtmlContent ?? string.Empty;
+    }
+
+    private async Task<List<EmailTemplateSignatureOption>> GetSignatureOptionsAsync()
+    {
+        var options = new List<EmailTemplateSignatureOption>
+        {
+            new(Translator.SettingsEmailTemplates_SignatureAccountDefault, EmailTemplateSignatureKind.AccountDefault, null),
+            new(Translator.Composer_NoSignature, EmailTemplateSignatureKind.None, null)
+        };
+
+        foreach (var account in await _accountService.GetAccountsAsync().ConfigureAwait(false))
+        {
+            var signatures = await _signatureService.GetSignaturesAsync(account.Id).ConfigureAwait(false);
+            options.AddRange(signatures
+                .OrderBy(signature => signature.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(signature => new EmailTemplateSignatureOption($"{signature.Name} ({account.Name})", EmailTemplateSignatureKind.Specific, signature.Id)));
+        }
+
+        return options;
     }
 
     public bool LastSaveSucceeded { get; private set; }
@@ -71,12 +118,9 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
         LastSaveSucceeded = false;
         var trimmedName = TemplateName?.Trim() ?? string.Empty;
 
-        if (string.IsNullOrWhiteSpace(trimmedName))
+        if (GetValidationError(trimmedName) is { } error)
         {
-            _dialogService.InfoBarMessage(
-                Translator.GeneralTitle_Error,
-                Translator.SettingsEmailTemplates_NameRequired,
-                InfoBarMessageType.Warning);
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, error, InfoBarMessageType.Warning);
             return;
         }
 
@@ -89,6 +133,9 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
         template.Description = TemplateDescription?.Trim() ?? string.Empty;
         template.Subject = TemplateSubject?.Trim() ?? string.Empty;
         template.HtmlContent = htmlContent ?? string.Empty;
+        template.To = TemplateTo?.Trim() ?? string.Empty;
+        template.SignatureKind = SelectedSignatureOption?.Kind ?? EmailTemplateSignatureKind.AccountDefault;
+        template.SignatureId = SelectedSignatureOption?.SignatureId;
 
         if (_editingTemplate == null)
         {
@@ -102,6 +149,14 @@ public partial class CreateEmailTemplatePageViewModel(IMessenger messenger,
         _editingTemplate = template;
         LastSaveSucceeded = true;
         await ExecuteUIThread(() => NavigationService.GoBack()).ConfigureAwait(false);
+    }
+
+    private string GetValidationError(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return Translator.SettingsEmailTemplates_NameRequired;
+
+        var recipient = ComposeRecipientRules.ParseList(TemplateTo).Where(entry => !entry.IsValid).Select(entry => entry.Text).FirstOrDefault();
+        return recipient == null ? null : string.Format(Translator.SettingsEmailTemplates_ToInvalid, recipient);
     }
 
     public async Task DeleteAsync()

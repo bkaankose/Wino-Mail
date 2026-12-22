@@ -302,10 +302,41 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
 
         var templates = await _templateService.GetEmailTemplatesAsync().ConfigureAwait(false);
 
-        return templates
-            .Where(a => !string.IsNullOrWhiteSpace(a.Name))
-            .Select(a => new SnapshotTemplate { Name = a.Name.Trim(), Description = a.Description ?? string.Empty, HtmlContent = a.HtmlContent ?? string.Empty, Subject = a.Subject ?? string.Empty })
-            .ToList();
+        var snapshots = new List<SnapshotTemplate>(templates.Count);
+
+        foreach (var template in templates.Where(a => !string.IsNullOrWhiteSpace(a.Name)))
+        {
+            var snapshot = new SnapshotTemplate
+            {
+                Name = template.Name.Trim(),
+                Description = template.Description ?? string.Empty,
+                HtmlContent = template.HtmlContent ?? string.Empty,
+                Subject = template.Subject ?? string.Empty,
+                To = template.To ?? string.Empty,
+                SignatureKind = (int)template.SignatureKind
+            };
+
+            if (template.SignatureKind == EmailTemplateSignatureKind.Specific)
+            {
+                snapshot.SignatureKind = (int)EmailTemplateSignatureKind.AccountDefault;
+
+                foreach (var account in await _accountService.GetAccountsAsync().ConfigureAwait(false))
+                {
+                    var signatures = await _signatureService.GetSignaturesAsync(account.Id).ConfigureAwait(false);
+                    if (signatures.FirstOrDefault(a => a.Id == template.SignatureId) is not { } signature) continue;
+
+                    snapshot.SignatureKind = (int)EmailTemplateSignatureKind.Specific;
+                    snapshot.SignatureAccountAddress = account.Address;
+                    snapshot.SignatureProviderType = (int)account.ProviderType;
+                    snapshot.SignatureName = signature.Name;
+                    break;
+                }
+            }
+
+            snapshots.Add(snapshot);
+        }
+
+        return snapshots;
     }
 
     private async Task<List<SnapshotShortcut>?> ExportShortcutsAsync()
@@ -530,7 +561,6 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
 
         if (selection.IncludePreferences)
         {
-            appliedAppDataCount += await ApplyTemplatesAsync(document.Templates).ConfigureAwait(false);
             appliedAppDataCount += await ApplyShortcutsAsync(document.Shortcuts).ConfigureAwait(false);
             appliedAppDataCount += await ApplyRemoteContentRulesAsync(document.RemoteContentRules).ConfigureAwait(false);
         }
@@ -637,6 +667,12 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
             appliedAppDataCount += await ApplyMergedInboxesAsync(document.MergedInboxes).ConfigureAwait(false);
         }
 
+        // After the accounts, because a template names a signature of one of them.
+        if (selection.IncludePreferences)
+        {
+            appliedAppDataCount += await ApplyTemplatesAsync(document.Templates).ConfigureAwait(false);
+        }
+
         await RepairStartupEntityAsync().ConfigureAwait(false);
 
         return new WinoAccountSyncImportResult
@@ -717,6 +753,7 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
             try
             {
                 var existing = local.FirstOrDefault(a => string.Equals(a.Name?.Trim(), template.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+                var (signatureKind, signatureId) = await ResolveTemplateSignatureAsync(template, existing).ConfigureAwait(false);
                 if (existing == null)
                 {
                     var created = await _templateService.CreateEmailTemplateAsync(new EmailTemplate
@@ -725,7 +762,10 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
                         Name = template.Name.Trim(),
                         Description = template.Description ?? string.Empty,
                         HtmlContent = template.HtmlContent ?? string.Empty,
-                        Subject = template.Subject ?? string.Empty
+                        Subject = template.Subject ?? string.Empty,
+                        To = template.To ?? string.Empty,
+                        SignatureKind = signatureKind,
+                        SignatureId = signatureId
                     }).ConfigureAwait(false);
 
                     local.Add(created);
@@ -733,12 +773,19 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
                 }
                 else if (!string.Equals(existing.HtmlContent, template.HtmlContent, StringComparison.Ordinal)
                     || !string.Equals(existing.Description, template.Description, StringComparison.Ordinal)
-                    || (template.Subject != null && !string.Equals(existing.Subject ?? string.Empty, template.Subject, StringComparison.Ordinal)))
+                    || (template.Subject != null && !string.Equals(existing.Subject ?? string.Empty, template.Subject, StringComparison.Ordinal))
+                    || (template.To != null && !string.Equals(existing.To ?? string.Empty, template.To, StringComparison.Ordinal))
+                    || existing.SignatureKind != signatureKind
+                    || existing.SignatureId != signatureId)
                 {
                     existing.HtmlContent = template.HtmlContent ?? string.Empty;
                     existing.Description = template.Description ?? string.Empty;
                     if (template.Subject != null)
                         existing.Subject = template.Subject;
+                    if (template.To != null)
+                        existing.To = template.To;
+                    existing.SignatureKind = signatureKind;
+                    existing.SignatureId = signatureId;
                     await _templateService.UpdateEmailTemplateAsync(existing).ConfigureAwait(false);
                     applied++;
                 }
@@ -750,6 +797,31 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
         }
 
         return applied;
+    }
+
+    /// <summary>The account default stands in for a signature that this device does not have.</summary>
+    private async Task<(EmailTemplateSignatureKind Kind, Guid? SignatureId)> ResolveTemplateSignatureAsync(SnapshotTemplate template, EmailTemplate? existing)
+    {
+        switch ((EmailTemplateSignatureKind?)template.SignatureKind)
+        {
+            case null:
+                return (existing?.SignatureKind ?? EmailTemplateSignatureKind.AccountDefault, existing?.SignatureId);
+            case EmailTemplateSignatureKind.None:
+                return (EmailTemplateSignatureKind.None, null);
+            case EmailTemplateSignatureKind.Specific when template is { SignatureAccountAddress: { } address, SignatureProviderType: { } providerType }:
+                var key = CreateMailboxKey(address, providerType);
+                var accounts = await _accountService.GetAccountsAsync().ConfigureAwait(false);
+                if (accounts.FirstOrDefault(a => CreateMailboxKey(a) == key) is { } account)
+                {
+                    var signatures = await _signatureService.GetSignaturesAsync(account.Id).ConfigureAwait(false);
+                    if (signatures.FirstOrDefault(a => string.Equals(a.Name, template.SignatureName, StringComparison.OrdinalIgnoreCase)) is { } signature)
+                        return (EmailTemplateSignatureKind.Specific, signature.Id);
+                }
+
+                break;
+        }
+
+        return (EmailTemplateSignatureKind.AccountDefault, null);
     }
 
     /// <summary>

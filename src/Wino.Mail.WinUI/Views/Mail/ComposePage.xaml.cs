@@ -221,9 +221,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
 
         try
         {
-            await EditorSession.RenderHtmlAsync(template.HtmlContent);
-            await ViewModel.ReapplySignatureAsync();
-            ViewModel.ApplyTemplateSubject(template);
+            await ViewModel.ApplyTemplateAsync(template);
         }
         catch (ObjectDisposedException) when (IsEditorUnavailable) { }
 
@@ -489,6 +487,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
         // session, templates and signatures.
         var editorLifecycleToken = _editorLifecycleCancellationSource.Token;
         ViewModel.BodyWriter = EditorSession;
+        ViewModel.TemplateEditor = EditorSession;
         ViewModel.DraftChecks = EditorSession;
         _ = EditorSession.EnableTextAnalysisAsync();
         ViewModel.RenderDraftAsyncFunc = request => RenderComposeDraftAsync(request, editorLifecycleToken);
@@ -1289,6 +1288,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
             UnsubscribeMentions();
             _keyboardShortcutService.KeyboardShortcutsChanged -= KeyboardShortcutService_KeyboardShortcutsChanged;
             ViewModel.BodyWriter = null;
+            ViewModel.TemplateEditor = null;
             ViewModel.DraftChecks = null;
             ViewModel.GetHTMLBodyFunction = null;
             _isEditorDisposed = true;

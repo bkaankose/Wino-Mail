@@ -332,6 +332,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         ViewModel.BodyWriter = editor.Engine;
         ViewModel.DraftChecks = editor.Engine;
         ViewModel.Mentions = editor.Engine;
+        ViewModel.TemplateEditor = editor.Engine;
         editor.PresentingController = () => Presenter;
         if (_launcher is not null) editor.Configure(_launcher);
         editor.OperationFailed += (_, exception) => ReportError(exception);
@@ -434,6 +435,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             ViewModel.BodyWriter = null;
             ViewModel.DraftChecks = null;
             ViewModel.Mentions = null;
+            ViewModel.TemplateEditor = null;
         });
         try { await editor.DisposeAsync(); }
         catch (Exception exception) { ReportError(exception); }

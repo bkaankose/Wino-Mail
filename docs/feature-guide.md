@@ -659,7 +659,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/SignatureManagementPage.xaml`, `src/Wino.Mail.MacOS/Views/Dialogs/SignatureEditorSheet.cs`
 
 ### Email templates
-- **What:** Save reusable messages ("New template") and insert one from the composer's "Template" picker.
+- **What:** Save reusable messages ("New template") and insert one from the composer's "Template" picker. The template replaces your own text and keeps the quoted original. It can also hold "To" recipients, a "Subject" and a "Signature" (the account default, no signature, or one saved signature). To is filled only when a new message has no recipients, and the subject only when it is empty. A deleted signature, or one of another account, falls back to the account default. The Wino Account backup includes templates.
 - **Where:**
   - All platforms: Settings > Mail > Email Templates.
   - The composer picker shows only when templates exist.

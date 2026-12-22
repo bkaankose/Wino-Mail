@@ -13,7 +13,7 @@ namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 
 /// <summary>
 /// Settings › Email templates › template (Windows CreateEmailTemplatePage, iOS CreateEmailTemplatePageViewController).
-/// The title follows the template name. Name, Note and Subject are full-width fields in one group; the Content header
+/// The title follows the template name. Name, Note, To, Subject and Signature are full-width fields in one group; the Content header
 /// precedes the rich text editor (<see cref="WinoHtmlTextEditor"/>, Wino's own composer), set up with the composer font,
 /// size, spell check and auto-correct preferences. Delete (existing templates only) is its own group below the editor,
 /// and Save is the top app bar action; both return to the list. Navigation parameter: the template id, or
@@ -84,10 +84,21 @@ public sealed class CreateEmailTemplatePageFragment : SettingsPageFragment<Creat
         if (descriptionLayout.EditText is { } descriptionField) descriptionField.ContentDescription = Translator.Mobile_Templates_Note;
         fields.Add(StackedCard(Translator.Mobile_Templates_Note, null, WinoIconGlyph.None, descriptionLayout));
 
+        var toLayout = Bind.TextField(vm, nameof(vm.TemplateTo), s => s.TemplateTo, (s, v) => s.TemplateTo = v,
+            Translator.Mobile_Templates_Optional);
+        if (toLayout.EditText is { } toField) toField.ContentDescription = Translator.SettingsEmailTemplates_ToTitle;
+        fields.Add(StackedCard(Translator.SettingsEmailTemplates_ToTitle, null, WinoIconGlyph.None, toLayout));
+
         var subjectLayout = Bind.TextField(vm, nameof(vm.TemplateSubject), s => s.TemplateSubject, (s, v) => s.TemplateSubject = v,
             Translator.SettingsEmailTemplates_SubjectPlaceholder);
         if (subjectLayout.EditText is { } subjectField) subjectField.ContentDescription = Translator.SettingsEmailTemplates_SubjectTitle;
         fields.Add(StackedCard(Translator.SettingsEmailTemplates_SubjectTitle, null, WinoIconGlyph.None, subjectLayout));
+
+        var signature = Bind.PopUp(vm, s => s.SignatureOptions, option => option.Name,
+            nameof(vm.SelectedSignatureOption), s => s.SelectedSignatureOption, (s, v) => s.SelectedSignatureOption = v,
+            itemsCollection: vm.SignatureOptions);
+        signature.ContentDescription = Translator.SettingsEmailTemplates_SignatureTitle;
+        fields.Add(StackedCard(Translator.SettingsEmailTemplates_SignatureTitle, null, WinoIconGlyph.None, signature));
 
         // ---- Content ----
         var contentTitle = Text(Translator.Mobile_Templates_Content, WinoTextStyle.BodyLargeStrong);

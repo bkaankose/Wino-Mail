@@ -65,10 +65,21 @@ public sealed class CreateEmailTemplatePageViewController(
         WinoAccessibility.Label(descriptionField, Translator.SettingsEmailTemplates_DescriptionTitle);
         var descriptionCard = Add(Card(Translator.SettingsEmailTemplates_DescriptionTitle, Translator.SettingsEmailTemplates_DescriptionDescription, WinoIconGlyph.Note, descriptionField));
 
+        var toField = Bind.TextField(vm, nameof(vm.TemplateTo), s => s.TemplateTo, (s, v) => s.TemplateTo = v,
+            Translator.SettingsEmailTemplates_ToPlaceholder, FieldWidth);
+        WinoAccessibility.Label(toField, Translator.SettingsEmailTemplates_ToTitle);
+        var toCard = Add(Card(Translator.SettingsEmailTemplates_ToTitle, Translator.SettingsEmailTemplates_ToDescription, WinoIconGlyph.People, toField));
+
         var subjectField = Bind.TextField(vm, nameof(vm.TemplateSubject), s => s.TemplateSubject, (s, v) => s.TemplateSubject = v,
             Translator.SettingsEmailTemplates_SubjectPlaceholder, FieldWidth);
         WinoAccessibility.Label(subjectField, Translator.SettingsEmailTemplates_SubjectTitle);
         var subjectCard = Add(Card(Translator.SettingsEmailTemplates_SubjectTitle, Translator.SettingsEmailTemplates_SubjectDescription, WinoIconGlyph.Mail, subjectField));
+
+        var signature = Bind.PopUp(vm, s => s.SignatureOptions, option => option.Name,
+            nameof(vm.SelectedSignatureOption), s => s.SelectedSignatureOption, (s, v) => s.SelectedSignatureOption = v,
+            width: WinoSettingsStyle.PopUpMinWidth, itemsCollection: vm.SignatureOptions);
+        WinoAccessibility.Label(signature, Translator.SettingsEmailTemplates_SignatureTitle);
+        var signatureCard = Add(Card(Translator.SettingsEmailTemplates_SignatureTitle, Translator.SettingsEmailTemplates_SignatureDescription, WinoIconGlyph.Signature, signature));
 
         // ---- Template content ----
         var contentTitle = WinoStyle.Label(Translator.SettingsEmailTemplates_ContentTitle, WinoSettingsStyle.SectionTitle, WinoStyle.PrimaryText);
@@ -106,11 +117,11 @@ public sealed class CreateEmailTemplatePageViewController(
         Add(footer);
 
         // The editor takes the height the other rows leave in the window.
-        foreach (var view in new NSView[] { nameCard, descriptionCard, subjectCard, contentHeader, footer })
+        foreach (var view in new NSView[] { nameCard, descriptionCard, toCard, subjectCard, signatureCard, contentHeader, footer })
             view.SetContentHuggingPriorityForOrientation(750, NSLayoutConstraintOrientation.Vertical);
         // Cards have no intrinsic height (only a minimum), so hugging alone left them free to absorb
         // the spare height; keep them at their minimum unless their content needs more.
-        foreach (var card in new NSView[] { nameCard, descriptionCard, subjectCard })
+        foreach (var card in new NSView[] { nameCard, descriptionCard, toCard, subjectCard, signatureCard })
         {
             var compact = card.HeightAnchor.ConstraintEqualTo((nfloat)WinoSettingsStyle.CardMinHeight);
             compact.Priority = 740;

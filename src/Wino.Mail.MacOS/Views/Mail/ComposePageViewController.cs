@@ -316,6 +316,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         ViewModel.BodyWriter = _editor.Engine;
         ViewModel.DraftChecks = _editor.Engine;
         ViewModel.Mentions = _editor.Engine;
+        ViewModel.TemplateEditor = _editor.Engine;
         InitializeSuggestions();
         // The local model marks dates in the user's own text and reads it once at Send (missing attachment).
         _ = _editor.Engine.EnableTextAnalysisAsync();
@@ -427,6 +428,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
             ViewModel.BodyWriter = null;
             ViewModel.DraftChecks = null;
             ViewModel.Mentions = null;
+            ViewModel.TemplateEditor = null;
             SuggestionsDispose();
             await DisposeEditorAsync();
             ViewModel.OnNavigatedFrom(NavigationMode.New, null);

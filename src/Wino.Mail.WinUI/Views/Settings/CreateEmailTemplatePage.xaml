@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:data="using:Wino.Mail.ViewModels.Data"
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:rendering="using:Wino.Mail.WinUI.Rendering"
@@ -13,6 +14,8 @@
 
     <Grid RowSpacing="12">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -46,6 +49,20 @@
 
         <controls:SettingsCard
             Grid.Row="2"
+            AutomationProperties.AutomationId="TemplateToSettingsCard"
+            Description="{x:Bind domain:Translator.SettingsEmailTemplates_ToDescription}"
+            Header="{x:Bind domain:Translator.SettingsEmailTemplates_ToTitle}"
+            IsClickEnabled="False">
+            <TextBox
+                x:Name="TemplateToTextBox"
+                MinWidth="240"
+                AutomationProperties.AutomationId="TemplateToTextBox"
+                PlaceholderText="{x:Bind domain:Translator.SettingsEmailTemplates_ToPlaceholder}"
+                Text="{x:Bind ViewModel.TemplateTo, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
+            Grid.Row="3"
             AutomationProperties.AutomationId="TemplateSubjectSettingsCard"
             Description="{x:Bind domain:Translator.SettingsEmailTemplates_SubjectDescription}"
             Header="{x:Bind domain:Translator.SettingsEmailTemplates_SubjectTitle}"
@@ -58,7 +75,27 @@
                 Text="{x:Bind ViewModel.TemplateSubject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </controls:SettingsCard>
 
-        <StackPanel Grid.Row="3" Spacing="8">
+        <controls:SettingsCard
+            Grid.Row="4"
+            AutomationProperties.AutomationId="TemplateSignatureSettingsCard"
+            Description="{x:Bind domain:Translator.SettingsEmailTemplates_SignatureDescription}"
+            Header="{x:Bind domain:Translator.SettingsEmailTemplates_SignatureTitle}"
+            IsClickEnabled="False">
+            <ComboBox
+                MinWidth="240"
+                AutomationProperties.AutomationId="TemplateSignatureComboBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.SettingsEmailTemplates_SignatureTitle}"
+                ItemsSource="{x:Bind ViewModel.SignatureOptions}"
+                SelectedItem="{x:Bind ViewModel.SelectedSignatureOption, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="data:EmailTemplateSignatureOption">
+                        <TextBlock Text="{x:Bind Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </controls:SettingsCard>
+
+        <StackPanel Grid.Row="5" Spacing="8">
             <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.SettingsEmailTemplates_ContentTitle}" />
             <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind domain:Translator.SettingsEmailTemplates_ContentDescription}" />
             <winuiControls:EditorTabbedCommandBarControl CommandTarget="{x:Bind TemplateEditor.Session}" />
@@ -76,7 +113,7 @@
         </StackPanel>
 
         <StackPanel
-            Grid.Row="4"
+            Grid.Row="6"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
             Spacing="8">

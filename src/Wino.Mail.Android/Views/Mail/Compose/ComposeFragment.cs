@@ -443,6 +443,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
         source.Attach(editor, _dispatcher ?? services.GetRequiredService<IDispatcher>());
         viewModel.DraftChecks = editor;
         viewModel.Mentions = editor;
+        viewModel.TemplateEditor = editor;
         _web.ContextMenuRequested += (_, request) => ShowEditorMenu(request);
         editor.ContentChanged += (_, _) => _dispatcher?.ExecuteOnUIThread(ScheduleAutosave);
         editor.StateChanged += (_, state) => _dispatcher?.ExecuteOnUIThread(() => UpdateFormatState(state));
@@ -529,6 +530,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
         {
             viewModel.DraftChecks = null;
             viewModel.Mentions = null;
+            viewModel.TemplateEditor = null;
         }
         try { await editor.DisposeAsync(); }
         catch (Exception exception) { ReportError(exception); }
@@ -738,11 +740,10 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
 
     private async Task InsertTemplateAsync(EmailTemplate template)
     {
-        if (_editor is not { } editor || _editorDisposed || ViewModel is not { } viewModel) return;
-        // Windows EmailTemplateSelectionChanged order; the subject fills only when empty, so a reply keeps its RE: subject.
-        await editor.RenderHtmlAsync(template.HtmlContent ?? string.Empty);
-        await viewModel.ReapplySignatureAsync();
-        viewModel.ApplyTemplateSubject(template);
+        if (_editorDisposed || ViewModel is not { } viewModel) return;
+        // An address still being typed counts as a recipient, so the template leaves To alone.
+        await SyncAllRecipientsAsync();
+        await viewModel.ApplyTemplateAsync(template);
         ScheduleAutosave();
     }
 

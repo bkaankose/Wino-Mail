@@ -51,6 +51,17 @@ internal sealed class SnapshotTemplate
 
     /// <summary>Null in snapshots written before templates had a subject; such an import keeps the local subject.</summary>
     public string? Subject { get; set; }
+
+    /// <summary>Null in snapshots written before templates had recipients and a signature; such an import keeps the local values.</summary>
+    public string? To { get; set; }
+
+    /// <summary>An <see cref="Wino.Core.Domain.Enums.EmailTemplateSignatureKind"/>.</summary>
+    public int? SignatureKind { get; set; }
+
+    // A signature id differs between devices, so the account and the name find it.
+    public string? SignatureAccountAddress { get; set; }
+    public int? SignatureProviderType { get; set; }
+    public string? SignatureName { get; set; }
 }
 
 internal sealed class SnapshotShortcut
