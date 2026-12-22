@@ -59,7 +59,7 @@ internal static class MacUiScaleController
 
     private static void ApplyAll()
     {
-        foreach (var window in NSApplication.SharedApplication.DangerousWindows) Apply(window);
+        foreach (var window in AppWindows.All()) Apply(window);
     }
 
     private static void OnWindowNotification(NSNotification notification)
@@ -154,7 +154,7 @@ internal static class MacUiScaleController
     private static string Describe()
     {
         var builder = new System.Text.StringBuilder($"factor={_factor}");
-        foreach (var window in NSApplication.SharedApplication.DangerousWindows)
+        foreach (var window in AppWindows.All())
         {
             if (!window.IsVisible || window.ContentView is not { } content) continue;
             builder.Append($" || {window.Class.Name} '{window.Title}' frame={window.Frame} content={content.GetType().Name} {content.Frame} bounds={content.Bounds}");

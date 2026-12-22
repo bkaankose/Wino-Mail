@@ -142,7 +142,7 @@ internal static class WinoAccountDebug
         };
         if (stroke is not { } press) return "usage: dlg-upgrade key left|right|space|tab|return|escape";
         var application = AppKit.NSApplication.SharedApplication;
-        var sheet = application.DangerousWindows.ToArray().FirstOrDefault(window => window.IsVisible && window.Title == Translator.WinoUpgradeDialog_Title);
+        var sheet = AppWindows.All().FirstOrDefault(window => window.IsVisible && window.Title == Translator.WinoUpgradeDialog_Title);
         if (sheet is null) return "no upgrade sheet";
         application.Activate();
         sheet.MakeKeyWindow();
@@ -162,7 +162,7 @@ internal static class WinoAccountDebug
                 if (Search(child) is { } nested) return nested;
             return null;
         }
-        foreach (var window in AppKit.NSApplication.SharedApplication.DangerousWindows)
+        foreach (var window in AppWindows.All())
             if (window.IsVisible && Search(window.ContentViewController) is { } found) return found;
         return null;
     }

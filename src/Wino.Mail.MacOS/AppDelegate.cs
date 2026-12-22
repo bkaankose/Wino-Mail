@@ -27,6 +27,8 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
     private bool _terminating;
     private bool _shellWindow;
     private bool _runtimeStarted;
+    private bool _startupFailed;
+    private bool _quitFailed;
 
     /// <summary>The application services, once composition has finished.</summary>
     internal IServiceProvider? Services => _services;
@@ -123,7 +125,18 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
             _services = Composition.Create(_dispatcher, () => _window, HostController, ReportError);
             await _services.GetRequiredService<ApplicationLifecycleCoordinator>().StartAsync(this);
         }
-        catch (Exception error) { ReportError(error); }
+        catch (Exception error)
+        {
+            _startupFailed = true;
+            ReportError(error);
+        }
+    }
+
+    /// <summary>One feature's startup or shutdown work. A failure is logged and never stops the steps after it.</summary>
+    private static void RunStep(string name, Action step)
+    {
+        try { step(); }
+        catch (Exception error) { Serilog.Log.Error(error, "The {Step} step failed.", name); }
     }
 
     Task IApplicationLifecycleHook.ServicesReadyAsync()
@@ -131,18 +144,20 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
         _runtimeStarted = true;
 #if DEBUG
         // First, so a hook below that fails still leaves the bridge to look at it.
-        if (_services is { } debugServices) _dispatcher.ExecuteOnUIThread(() => MacDebugBridge.Start(debugServices));
+        if (_services is { } debugServices) RunStep("debug bridge", () => _dispatcher.ExecuteOnUIThread(() => MacDebugBridge.Start(debugServices)));
 #endif
-        if (_services is { } scaleServices)
-            _dispatcher.ExecuteOnUIThread(() => MacUiScaleController.Start(scaleServices.GetRequiredService<IPreferencesService>()));
-        ActivationServicesReady();
-        NotificationsServicesReady();
-        DockServicesReady();
-        CompanionServicesReady();
-        ShortcutMenusServicesReady();
-        CommandPaletteServicesReady();
-        AppStoreServicesReady();
-        PushRelayServicesReady();
+        if (_services is { } services)
+        {
+            _ = _dispatcher.ExecuteOnUIThread(() => RunStep("interface scale", () => MacUiScaleController.Start(services.GetRequiredService<IPreferencesService>())));
+        }
+        RunStep("activation", () => { ActivationServicesReady(); });
+        RunStep("notifications", () => { NotificationsServicesReady(); });
+        RunStep("Dock", () => { DockServicesReady(); });
+        RunStep("companion", () => { CompanionServicesReady(); });
+        RunStep("shortcut menus", () => { ShortcutMenusServicesReady(); });
+        RunStep("command palette", () => { CommandPaletteServicesReady(); });
+        RunStep("App Store", () => { AppStoreServicesReady(); });
+        RunStep("push relay", () => { PushRelayServicesReady(); });
         return Task.CompletedTask;
     }
 
@@ -158,9 +173,9 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
 
     async Task IApplicationLifecycleHook.StoppingAsync(bool runtimeStarted)
     {
-        CompanionStopping();
-        ShortcutMenusStopping();
-        CommandPaletteStopping();
+        RunStep("companion stop", () => { CompanionStopping(); });
+        RunStep("shortcut menus stop", () => { ShortcutMenusStopping(); });
+        RunStep("command palette stop", () => { CommandPaletteStopping(); });
         if (runtimeStarted)
         {
             Task? notificationsStopping = null;
@@ -230,18 +245,31 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
     {
         try
         {
+            // StartAsync reports its own errors, so this only waits for startup to end.
             if (_startup != null) await _startup;
             if (_services != null)
             {
-                // Stopping hooks, navigation, then the runtime when it started (ApplicationLifecycleCoordinator).
-                await _services.GetRequiredService<ApplicationLifecycleCoordinator>().StopAsync(this);
-                await _services.DisposeAsync();
+                try
+                {
+                    // Stopping hooks, navigation, then the runtime when it started (ApplicationLifecycleCoordinator).
+                    await _services.GetRequiredService<ApplicationLifecycleCoordinator>().StopAsync(this);
+                    await _services.DisposeAsync();
+                }
+                // A failed stop keeps Wino open once, so the user sees the error. The next quit, or a quit after a failed
+                // startup, always goes through.
+                catch (Exception error) when (_startupFailed || _quitFailed)
+                {
+                    Serilog.Log.Error(error, "Stopping failed. Quitting anyway.");
+                    try { await _services.DisposeAsync(); }
+                    catch (Exception disposeError) { Serilog.Log.Error(disposeError, "Disposing the services failed."); }
+                }
             }
             _terminating = true;
             await _dispatcher.ExecuteOnUIThread(() => application.ReplyToApplicationShouldTerminate(true));
         }
         catch (Exception error)
         {
+            _quitFailed = true;
             ReportError(error);
             _quit = null;
             await _dispatcher.ExecuteOnUIThread(() => application.ReplyToApplicationShouldTerminate(false));
@@ -481,12 +509,20 @@ public sealed partial class AppDelegate : NSApplicationDelegate, IRecipient<Lang
     private void ReportError(Exception error)
     {
         Serilog.Log.Error(error, "Mac application operation failed.");
-        _ = _dispatcher.ExecuteOnUIThread(() =>
+        // Always in a later run-loop turn: RunModal runs other main-thread work, and an exception from that work would
+        // otherwise surface in the caller (startup or quitting).
+        NSApplication.SharedApplication.BeginInvokeOnMainThread(() =>
         {
-            var alert = new NSAlert { MessageText = "Wino Mail", InformativeText = error.Message };
-            alert.AddButton(Translator.Buttons_OK);
-            if (_window != null) alert.BeginSheet(_window, _ => alert.Dispose());
-            else { alert.RunModal(); alert.Dispose(); }
+            try
+            {
+                var alert = new NSAlert { MessageText = "Wino Mail", InformativeText = error.Message };
+                alert.AddButton(Translator.Buttons_OK);
+                // AppKit refuses to quit while a sheet is open, unless its window says otherwise.
+                alert.Window.PreventsApplicationTerminationWhenModal = false;
+                if (_window != null) alert.BeginSheet(_window, _ => alert.Dispose());
+                else { alert.RunModal(); alert.Dispose(); }
+            }
+            catch (Exception alertError) { Serilog.Log.Error(alertError, "The error alert failed."); }
         });
     }
 }

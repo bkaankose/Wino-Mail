@@ -633,7 +633,7 @@ public static class MacDebugBridge
         return null;
     }
 
-    private static NSWindow[] AllWindows() => NSApplication.SharedApplication.DangerousWindows.ToArray();
+    private static NSWindow[] AllWindows() => AppWindows.All();
 
     /// <summary>Renders every visible app window (frame view included, so the toolbar shows) to PNG.</summary>
     public static string Snap(string name, int scale = 1)

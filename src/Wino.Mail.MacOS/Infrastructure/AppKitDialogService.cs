@@ -55,7 +55,7 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
     }
 
     private static NSWindow? VisibleSetupWindow()
-        => NSApplication.SharedApplication.DangerousWindows.OfType<WelcomeWindow>().FirstOrDefault(window => window.IsVisible);
+        => AppWindows.All().OfType<WelcomeWindow>().FirstOrDefault(window => window.IsVisible);
 
     private async Task<T> PresentAsync<T>(Func<NSWindow, Task<T>> present, bool preferSetupWindow = false)
     {

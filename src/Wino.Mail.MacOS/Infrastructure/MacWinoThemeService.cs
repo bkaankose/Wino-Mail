@@ -351,7 +351,7 @@ public sealed class MacWinoThemeService(IDispatcher dispatcher, IConfigurationSe
         NSApplication.SharedApplication.BeginInvokeOnMainThread(() =>
         {
             _redrawPending = false;
-            foreach (var window in NSApplication.SharedApplication.DangerousWindows)
+            foreach (var window in AppWindows.All())
                 if (window.ContentView is { } content) MarkForRedraw(content);
         });
     }

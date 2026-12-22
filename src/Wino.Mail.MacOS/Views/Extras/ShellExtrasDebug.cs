@@ -52,7 +52,7 @@ internal static class ShellExtrasDebug
     }
 
     private static NSWindow? MainWindow()
-        => NSApplication.SharedApplication.MainWindow ?? NSApplication.SharedApplication.DangerousWindows.ToArray().FirstOrDefault(window => window.IsVisible);
+        => NSApplication.SharedApplication.MainWindow ?? AppWindows.All().FirstOrDefault(window => window.IsVisible);
 
     private static Task<string> BriefingAsync(string[] args)
     {

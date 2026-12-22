@@ -1129,7 +1129,7 @@ public sealed partial class MailListPageViewController
         });
         MacDebugBridge.Register("sheet-confirm", _ =>
         {
-            foreach (var window in NSApplication.SharedApplication.DangerousWindows.ToArray())
+            foreach (var window in AppWindows.All())
             {
                 if (!window.IsVisible || window.SheetParent is null || window.ContentView is null) continue;
                 var button = FindDefaultButton(window.ContentView);
@@ -1142,7 +1142,7 @@ public sealed partial class MailListPageViewController
         MacDebugBridge.Register("dismiss", _ =>
         {
             int closed = 0;
-            foreach (var window in NSApplication.SharedApplication.DangerousWindows.ToArray())
+            foreach (var window in AppWindows.All())
             {
                 if (!window.IsVisible || (window is not NSPanel && window.SheetParent is null)) continue;
                 if (window.SheetParent is { } parent) parent.EndSheet(window);

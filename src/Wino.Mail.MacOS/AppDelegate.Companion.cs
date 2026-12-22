@@ -166,7 +166,7 @@ public sealed partial class AppDelegate
 
     private static bool HasVisibleTitledWindow()
     {
-        foreach (var window in NSApplication.SharedApplication.DangerousWindows)
+        foreach (var window in AppWindows.All())
         {
             // A minimized window counts: it lives in the Dock, which must not go away under it.
             if ((window.IsVisible || window.IsMiniaturized) && window.StyleMask.HasFlag(NSWindowStyle.Titled) && window.SheetParent is null) return true;

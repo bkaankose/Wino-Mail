@@ -43,7 +43,7 @@ internal static class WinoIntelligenceDebug
         // Shows the consent policy sheet over the Settings window; accepting does nothing.
         MacDebugBridge.Register("consentsheet", args =>
         {
-            var window = NSApplication.SharedApplication.DangerousWindows.ToArray().FirstOrDefault(w => w.IsVisible && w.GetType().Name.Contains("Settings"))
+            var window = AppWindows.All().FirstOrDefault(w => w.IsVisible && w.GetType().Name.Contains("Settings"))
                 ?? NSApplication.SharedApplication.KeyWindow;
             if (window is null) return Task.FromResult("no window");
             _ = IntelligenceConsentPolicySheet.PresentAsync(window, new Uri("https://www.winomail.app/privacy"), () => Task.FromResult(false));

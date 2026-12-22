@@ -101,7 +101,7 @@ internal static class AccountExtrasDebug
 
     private static string ConfirmAlert()
     {
-        foreach (var window in NSApplication.SharedApplication.DangerousWindows)
+        foreach (var window in AppWindows.All())
         {
             if (!window.IsVisible || window.SheetParent is null || window.ContentView is not { } content) continue;
             if (FindDefaultButton(content) is { } button)
