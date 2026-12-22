@@ -119,6 +119,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         _messageReader.InsightsChanged += MessageReader_InsightsChanged;
         _messageReader.TrackersChanged += MessageReader_TrackersChanged;
 
+        ApplyReadingPaneCardStyle();
+
         InitializeWinoIntelligenceHeader();
 
         ViewModel.PrintPresenter = CreatePrintPresenter();
@@ -193,7 +195,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     private void RestoreRetainedResources()
     {
         Bindings.Update();
-        ReaderHeaderCard.Shadow ??= new ThemeShadow();
+        ApplyReadingPaneCardStyle();
         _areRetainedResourcesReleased = false;
     }
 
@@ -750,7 +752,32 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     void IRecipient<ApplicationThemeChanged>.Receive(ApplicationThemeChanged message)
     {
-        DispatcherQueue.TryEnqueue(() => ViewModel.ApplyApplicationTheme(message.IsUnderlyingThemeDark));
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            ViewModel.ApplyApplicationTheme(message.IsUnderlyingThemeDark);
+            ApplyReadingPaneCardStyle();
+        });
+    }
+
+    /// <summary>
+    /// The reading-pane card elevation (Translation + ThemeShadow) cannot be a ThemeResource, so the
+    /// MailListCardFlat theme flag drives it (border/corner/margin are handled via XAML ThemeResources).
+    /// </summary>
+    private void ApplyReadingPaneCardStyle()
+    {
+        var flat = Application.Current.Resources.TryGetValue("MailListCardFlat", out var value)
+                   && value is bool isFlat && isFlat;
+
+        if (flat)
+        {
+            ReaderHeaderCard.Translation = System.Numerics.Vector3.Zero;
+            ReaderHeaderCard.Shadow = null;
+        }
+        else
+        {
+            ReaderHeaderCard.Translation = new System.Numerics.Vector3(0f, 0f, 20f);
+            ReaderHeaderCard.Shadow ??= new Microsoft.UI.Xaml.Media.ThemeShadow();
+        }
     }
 
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]

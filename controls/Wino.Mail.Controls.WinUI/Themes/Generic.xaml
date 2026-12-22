@@ -50,6 +50,7 @@
             -->
             <Thickness x:Key="WinoSearchBarFieldBorderThickness">1</Thickness>
             <Thickness x:Key="WinoSearchBarFieldFocusedBorderThickness">1,1,1,2</Thickness>
+            <CornerRadius x:Key="WinoSearchBarFieldCornerRadius">16</CornerRadius>
             <StaticResource x:Key="WinoSearchBarFieldBorderBrush" ResourceKey="TextControlBorderBrush" />
             <StaticResource x:Key="WinoSearchBarFieldBackgroundBrush" ResourceKey="TextControlBackground" />
             <StaticResource x:Key="WinoSearchBarFieldFocusedBackgroundBrush" ResourceKey="TextControlBackgroundFocused" />
@@ -95,6 +96,7 @@
             <!--  Dark keeps the field borderless at rest: the fill alone separates it from the surface.  -->
             <Thickness x:Key="WinoSearchBarFieldBorderThickness">0</Thickness>
             <Thickness x:Key="WinoSearchBarFieldFocusedBorderThickness">0,0,0,2</Thickness>
+            <CornerRadius x:Key="WinoSearchBarFieldCornerRadius">16</CornerRadius>
             <StaticResource x:Key="WinoSearchBarFieldBorderBrush" ResourceKey="TextControlBorderBrush" />
             <StaticResource x:Key="WinoSearchBarFieldBackgroundBrush" ResourceKey="TextControlBackground" />
             <StaticResource x:Key="WinoSearchBarFieldFocusedBackgroundBrush" ResourceKey="TextControlBackgroundFocused" />
@@ -128,6 +130,7 @@
             <StaticResource x:Key="WinoSynchronizationButtonActiveForegroundBrush" ResourceKey="SystemColorHighlightTextColorBrush" />
             <Thickness x:Key="WinoSearchBarFieldBorderThickness">1</Thickness>
             <Thickness x:Key="WinoSearchBarFieldFocusedBorderThickness">1,1,1,2</Thickness>
+            <CornerRadius x:Key="WinoSearchBarFieldCornerRadius">16</CornerRadius>
             <StaticResource x:Key="WinoSearchBarFieldBorderBrush" ResourceKey="SystemColorWindowTextColorBrush" />
             <StaticResource x:Key="WinoSearchBarFieldBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="WinoSearchBarFieldFocusedBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
@@ -401,12 +404,12 @@
                             Background="{ThemeResource WinoSearchBarFieldBackgroundBrush}"
                             BorderBrush="{ThemeResource WinoSearchBarFieldBorderBrush}"
                             BorderThickness="{ThemeResource WinoSearchBarFieldBorderThickness}"
-                            CornerRadius="16">
+                            CornerRadius="{ThemeResource WinoSearchBarFieldCornerRadius}">
                             <Grid>
                                 <Border
                                     x:Name="PART_OnlineTint"
                                     Background="{ThemeResource WinoSearchBarOnlineBackgroundBrush}"
-                                    CornerRadius="16"
+                                    CornerRadius="{ThemeResource WinoSearchBarFieldCornerRadius}"
                                     IsHitTestVisible="False"
                                     Visibility="Collapsed" />
                                 <!--
