@@ -44,6 +44,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
     private readonly IPictureStorageService _pictures;
     private AppKitHtmlMailEditorSession? _editor;
     private EngineMailView _webView = null!;
+    private EditorSourceView _sourceView = null!;
     private readonly MailEngineHost _engineHost;
     private readonly IMailDialogService _dialogs;
     private WinoInfoBar _syncFailedBar = null!;
@@ -211,7 +212,8 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         _webView = new EngineMailView { TranslatesAutoresizingMaskIntoConstraints = false };
         WinoAccessibility.Label(_webView, Translator.Reader_MessageBodyAutomationName);
         var editorHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(_webView, editorHost, 6, 12, 0, 12);
+        _sourceView = new EditorSourceView(_webView);
+        WinoLayout.Fill(_sourceView, editorHost, 6, 12, 0, 12);
         editorHost.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Vertical);
 
         // ---- Attachment tray ----
@@ -306,6 +308,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
     {
         _editor = new AppKitHtmlMailEditorSession(_webView, Dispatcher, _engineHost, _dialogs);
+        _sourceView.Attach(_editor.Engine);
         _editor.Configure(_launcher);
         _editor.OperationFailed += (_, exception) => ReportError(exception);
         _editor.ContentChanged += (_, _) => ScheduleAutosave();

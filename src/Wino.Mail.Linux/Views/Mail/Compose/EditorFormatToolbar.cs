@@ -164,6 +164,8 @@ internal sealed class EditorFormatToolbar : IDisposable
             _toggles["ltr"].IsActive = true;
         }
         if (features.LineSpacing) _formatItems.Add(LineSpacingItem());
+        _formatItems.Add(EditorToolbarItem.Divider());
+        _formatItems.Add(Toggle("source", WinoIconGlyph.Code, Translator.Composer_HtmlSource, EditorCommand.ToggleSource, null, static s => s.IsSourceVisible));
 
         if (layout == EditorToolbarLayout.Tabbed)
         {
@@ -335,6 +337,7 @@ internal sealed class EditorFormatToolbar : IDisposable
             SetActive("underline", state.IsUnderline);
             SetActive("strike", state.IsStrikethrough);
             SetActive("painter", state.IsFormatPainterArmed);
+            SetActive("source", state.IsSourceVisible);
             SetActive("bullets", state.IsUnorderedList);
             SetActive("numbers", state.IsOrderedList);
             SetAlignmentActive(state.Alignment);

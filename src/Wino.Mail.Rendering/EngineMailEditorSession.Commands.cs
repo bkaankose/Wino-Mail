@@ -80,6 +80,9 @@ public sealed partial class EngineMailEditorSession
                 _isAutoCorrectEnabled = command.Value is true;
                 ApplySpelling();
                 return true;
+            case EditorCommandKind.ToggleSource:
+                ToggleSource();
+                return true;
             case EditorCommandKind.ToggleBuiltInToolbar:
                 // The engine view has no toolbar of its own.
                 return true;

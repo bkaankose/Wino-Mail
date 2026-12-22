@@ -60,7 +60,8 @@ public enum EditorCommandKind
     Undo,
     Redo,
     SetTextDirection,
-    ToggleFormatPainter
+    ToggleFormatPainter,
+    ToggleSource
 }
 
 public enum EditorTextAlignment
@@ -98,6 +99,8 @@ public sealed record class EditorCommand(EditorCommandKind Kind, object? Value =
     public static EditorCommand ClearFormatting() => new(EditorCommandKind.ClearFormatting);
     /// <summary>Copies the formatting at the selection to the next text the user selects; run again, it cancels.</summary>
     public static EditorCommand ToggleFormatPainter() => new(EditorCommandKind.ToggleFormatPainter);
+    /// <summary>Shows or hides the HTML source beside the editor.</summary>
+    public static EditorCommand ToggleSource() => new(EditorCommandKind.ToggleSource);
     public static EditorCommand InsertImage() => new(EditorCommandKind.InsertImage);
     public static EditorCommand SetImageProperties(EditorImagePropertiesCommandArgs args) => new(EditorCommandKind.SetImageProperties, args);
     public static EditorCommand InsertEmoji() => new(EditorCommandKind.InsertEmoji);
@@ -152,6 +155,7 @@ public sealed record class EditorState
     public bool IsDarkMode { get; init; }
     public bool IsBuiltInToolbarVisible { get; init; }
     public bool IsSpellCheckEnabled { get; init; } = true;
+    public bool IsSourceVisible { get; init; }
     public EditorTextAlignment Alignment { get; init; } = EditorTextAlignment.Left;
     public EditorTextDirection TextDirection { get; init; } = EditorTextDirection.LeftToRight;
     public string? FontFamily { get; init; }

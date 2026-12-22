@@ -145,6 +145,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
 
     // ---- Notes (Windows WinoMailEditor): untouched notes are saved exactly as they arrived ----
     private readonly EngineMailView _notesWebView = new() { TranslatesAutoresizingMaskIntoConstraints = false };
+    private EditorSourceView? _notesSourceView;
     private readonly UIView _notesHost = new() { TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly UIActivityIndicatorView _notesSpinner = new(UIActivityIndicatorViewStyle.Medium) { HidesWhenStopped = true, TranslatesAutoresizingMaskIntoConstraints = false };
     private UIKitEngineEditor? _notesEditor;
@@ -353,7 +354,8 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         _notesCard.Title = Translator.CalendarEventCompose_Notes;
         _notesCard.ShowsChevron = false;
         _notesWebView.AccessibilityLabel = Translator.CalendarEventCompose_Notes;
-        WinoLayout.Fill(_notesWebView, _notesHost, 0, 10, 4, 10);
+        _notesSourceView = new EditorSourceView(_notesWebView);
+        WinoLayout.Fill(_notesSourceView, _notesHost, 0, 10, 4, 10);
         _notesHost.AddSubview(_notesSpinner);
         NSLayoutConstraint.ActivateConstraints(
         [
@@ -463,6 +465,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
 
         var editor = new UIKitEngineEditor(_notesWebView, Dispatcher, services.GetRequiredService<MailEngineHost>(), services.GetRequiredService<IMailDialogService>());
         _notesEditor = editor;
+        _notesSourceView?.Attach(editor.Engine);
         editor.Configure(_launcher);
         editor.OperationFailed += NotesOperationFailed;
         editor.ContentChanged += NotesContentChanged;
@@ -708,7 +711,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         if (_released) return;
         _notesFailed = true;
         _notesSpinner.StopAnimating();
-        _notesWebView.Hidden = true;
+        _notesSourceView?.Hidden = true;
         var text = new UITextView
         {
             Editable = false,

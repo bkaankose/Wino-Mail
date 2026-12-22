@@ -55,6 +55,8 @@ public sealed partial class ComposeFragment
         Divider(bar, context);
         Button(bar, context, WinoIconGlyph.ArrowUndo, Translator.MacOSMenu_Undo, () => Run(EditorCommand.Undo()));
         Button(bar, context, WinoIconGlyph.ArrowRedo, Translator.MacOSMenu_Redo, () => Run(EditorCommand.Redo()));
+        Divider(bar, context);
+        Toggle(bar, context, WinoIconGlyph.Code, Translator.Composer_HtmlSource, EditorCommand.ToggleSource(), s => s.IsSourceVisible);
         if (_editor?.CurrentState is { } state) UpdateFormatState(state);
     }
 

@@ -122,6 +122,8 @@ internal sealed class EditorFormatToolbar : UIInputView
         _formatItems.Add(Direction("rtl", WinoIconGlyph.TextDirectionRightToLeft, Translator.Composer_TextDirectionRightToLeft, EditorTextDirection.RightToLeft));
         _toggles["ltr"].IsActive = true;
         _formatItems.Add(Menu(WinoIconGlyph.TextLineSpacing, Translator.Composer_LineSpacing, BuildLineSpacingMenu));
+        _formatItems.Add(EditorToolbarItem.Divider());
+        _formatItems.Add(Toggle("source", WinoIconGlyph.Code, Translator.Composer_HtmlSource, EditorCommand.ToggleSource));
 
         // ---- Insert ----
         _insertItems.Add(Command(WinoIconGlyph.ImageAdd, Translator.Composer_InsertPicture, () => Observe(PickImagesAsync())));
@@ -304,6 +306,7 @@ internal sealed class EditorFormatToolbar : UIInputView
         SetActive("underline", state.IsUnderline);
         SetActive("strike", state.IsStrikethrough);
         SetActive("painter", state.IsFormatPainterArmed);
+        SetActive("source", state.IsSourceVisible);
         SetActive("bullets", state.IsUnorderedList);
         SetActive("numbers", state.IsOrderedList);
         var alignment = Alignments.FirstOrDefault(item => item.Value == state.Alignment);

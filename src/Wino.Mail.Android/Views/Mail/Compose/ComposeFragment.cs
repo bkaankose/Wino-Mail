@@ -436,9 +436,11 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
     {
         var host = view.Require<FrameLayout>(Resource.Id.compose_body);
         _web = new MailView(context) { ContentDescription = Translator.Reader_MessageBodyAutomationName };
-        host.AddView(_web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        var source = new EditorSourceLayout(context, _web);
+        host.AddView(source, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         var editor = _editor = new EngineMailEditorSession(_web, _dispatcher ?? services.GetRequiredService<IDispatcher>(),
             services.GetRequiredService<MailEngineHost>(), services.GetRequiredService<IMailDialogService>());
+        source.Attach(editor, _dispatcher ?? services.GetRequiredService<IDispatcher>());
         viewModel.DraftChecks = editor;
         viewModel.Mentions = editor;
         _web.ContextMenuRequested += (_, request) => ShowEditorMenu(request);

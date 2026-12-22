@@ -9,6 +9,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.Controls.Android.Settings;
+using Wino.Mail.Android.Views.Mail.Compose;
 using Wino.Mail.Rendering;
 using Wino.Presentation.Android;
 using Wino.Tuval.Android;
@@ -43,6 +44,8 @@ public sealed class WinoHtmlTextEditor : LinearLayout
         var painter = Tool(context, WinoIconGlyph.PaintBrush, Translator.Composer_FormatPainter, EditorCommand.ToggleFormatPainter());
         tools.AddView(painter);
         tools.AddView(Tool(context, WinoIconGlyph.TextClearFormatting, Translator.Composer_ClearFormatting, EditorCommand.ClearFormatting()));
+        var source = Tool(context, WinoIconGlyph.Code, Translator.Composer_HtmlSource, EditorCommand.ToggleSource());
+        tools.AddView(source);
         var toolScroll = new HorizontalScrollView(context) { HorizontalScrollBarEnabled = false };
         toolScroll.AddView(tools);
         AddView(toolScroll);
@@ -50,12 +53,18 @@ public sealed class WinoHtmlTextEditor : LinearLayout
         _view = new MailView(context) { ContentDescription = accessibilityLabel };
         _view.SetBackgroundResource(Resource.Drawable.wino_editor_background);
         int height = WinoTokens.Px(context, minimumHeight == 0 ? Resource.Dimension.wino_editor_min_height : minimumHeight);
-        AddView(_view, new LayoutParams(ViewGroup.LayoutParams.MatchParent, height) { TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs) });
+        var sourceLayout = new EditorSourceLayout(context, _view);
+        AddView(sourceLayout, new LayoutParams(ViewGroup.LayoutParams.MatchParent, height) { TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_2xs) });
 
         var session = _session = new EngineMailEditorSession(_view, _dispatcher, services.GetRequiredService<MailEngineHost>(),
             services.GetRequiredService<IMailDialogService>());
         session.ContentChanged += (_, _) => _dispatcher.ExecuteOnUIThread(() => ContentChanged?.Invoke(this, EventArgs.Empty));
-        session.StateChanged += (_, state) => _dispatcher.ExecuteOnUIThread(() => SetActive(painter, state.IsFormatPainterArmed));
+        session.StateChanged += (_, state) => _dispatcher.ExecuteOnUIThread(() =>
+        {
+            SetActive(painter, state.IsFormatPainterArmed);
+            SetActive(source, state.IsSourceVisible);
+        });
+        sourceLayout.Attach(session, _dispatcher);
         _ready = PrepareAsync(session, context, services);
     }
 

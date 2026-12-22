@@ -136,7 +136,9 @@ internal sealed class WinoRichTextEditorView : NSView
         };
         if (options.Fused) EditorSurface.Corners = CACornerMask.MinXMaxYCorner | CACornerMask.MaxXMaxYCorner;
         EditorSurface.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Vertical);
-        WinoLayout.Fill(_webView, EditorSurface, 6, 8, 6, 8);
+        var sourceView = new EditorSourceView(_webView);
+        sourceView.Attach(_editor.Engine);
+        WinoLayout.Fill(sourceView, EditorSurface, 6, 8, 6, 8);
 
         // The editor is added last so that, when fused, its top hairline draws over the toolbar's bottom edge.
         AddSubview(toolbar);

@@ -432,6 +432,19 @@
                         <MenuFlyout x:Name="LineSpacingMenuFlyout" Placement="Bottom" />
                     </AppBarButton.Flyout>
                 </AppBarButton>
+
+                <AppBarSeparator />
+
+                <AppBarToggleButton
+                    x:Name="HtmlSourceButton"
+                    AutomationProperties.AutomationId="HtmlSourceButton"
+                    Click="HtmlSourceButton_Click"
+                    Label="{x:Bind domain:Translator.Composer_HtmlSource, Mode=OneTime}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.Composer_HtmlSource, Mode=OneTime}">
+                    <AppBarToggleButton.Icon>
+                        <controls:WinoFontIcon Icon="Code" />
+                    </AppBarToggleButton.Icon>
+                </AppBarToggleButton>
             </toolkit:TabbedCommandBarItem>
 
             <!--  ============================ INSERT ============================  -->

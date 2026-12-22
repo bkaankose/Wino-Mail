@@ -168,6 +168,8 @@ internal sealed class EditorFormatToolbar : NSView
             _toggles["ltr"].IsActive = true;
         }
         if (features.LineSpacing) _formatItems.Add(LineSpacingItem());
+        _formatItems.Add(EditorToolbarItem.Divider());
+        _formatItems.Add(Toggle("source", WinoIconGlyph.Code, Translator.Composer_HtmlSource, EditorCommand.ToggleSource, null, static s => s.IsSourceVisible));
 
         // ---- Insert ----
         if (features.Image) _insertItems.Add(Command(WinoIconGlyph.ImageAdd, Translator.Composer_InsertPicture, () => Run(EditorCommand.InsertImage()), null, Translator.Composer_InsertPictureDescription));
@@ -366,6 +368,7 @@ internal sealed class EditorFormatToolbar : NSView
         SetActive("underline", state.IsUnderline);
         SetActive("strike", state.IsStrikethrough);
         SetActive("painter", state.IsFormatPainterArmed);
+        SetActive("source", state.IsSourceVisible);
         SetActive("bullets", state.IsUnorderedList);
         SetActive("numbers", state.IsOrderedList);
         SetActive("left", state.Alignment == EditorTextAlignment.Left);

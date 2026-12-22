@@ -40,6 +40,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
     private readonly IUIKitShellHost? _shellHost = services.GetService<IUIKitShellHost>();
 
     private readonly EngineMailView _webView = new() { TranslatesAutoresizingMaskIntoConstraints = false };
+    private EditorSourceView? _sourceView;
     private readonly MailEngineHost _engineHost = services.GetRequiredService<MailEngineHost>();
     private readonly WinoZoneView _zone = new();
     private readonly UIStackView _content = WinoLayout.VStack(0);
@@ -161,7 +162,8 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         _webView.SetContentHuggingPriority(1, UILayoutConstraintAxis.Vertical);
         _webView.SetContentCompressionResistancePriority(1, UILayoutConstraintAxis.Vertical);
         var bodyHost = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(_webView, bodyHost, 4, 10, 0, 10);
+        _sourceView = new EditorSourceView(_webView);
+        WinoLayout.Fill(_sourceView, bodyHost, 4, 10, 0, 10);
         bodyHost.SetContentHuggingPriority(1, UILayoutConstraintAxis.Vertical);
         bodyHost.SetContentCompressionResistancePriority(1, UILayoutConstraintAxis.Vertical);
 
@@ -325,6 +327,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
     {
         var editor = new UIKitEngineEditor(_webView, Dispatcher, _engineHost, services.GetRequiredService<IMailDialogService>());
         _editor = editor;
+        _sourceView?.Attach(editor.Engine);
         editor.FilesReceived += (_, files) => AttachPastedFiles(files);
         ViewModel.BodyWriter = editor.Engine;
         ViewModel.DraftChecks = editor.Engine;

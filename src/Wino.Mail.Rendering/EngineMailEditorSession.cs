@@ -268,6 +268,8 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         MentionKeyPressed = null;
         ShortcutRequested = null;
         ContentChanged = null;
+        StopSourceTimer();
+        SourceChanged = null;
         OwnTextEdited = null;
         ApplicationShortcutRequested = null;
         LinkOpenRequested = null;
@@ -281,6 +283,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         // host asked for. A read in that state throws instead of handing one document's content out as another's.
         _isContentCurrent = false;
         _pickedFontFamily = null;
+        ResetSource();
 
         var load = LoadCoreAsync(++_loadGeneration, start, cancellationToken);
         _loadTask = load;
@@ -316,6 +319,8 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
 
         SubscribeComposer(_view.Composer);
         ApplySettings();
+        ResetSource();
+        RefreshSource();
         RaiseStateChanged();
     }
 
@@ -361,6 +366,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
         }
 
         ObjectDisposedException.ThrowIf(_disposed, this);
+        CommitSource();
         return _view.IsEditing ? _view.Composer : null;
     }
 
@@ -487,7 +493,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
             QueuePickedFont();
         }
 
-        CurrentState = state;
+        CurrentState = state with { IsSourceVisible = _isSourceVisible };
         StateChanged?.Invoke(this, CurrentState);
     }
 
@@ -560,6 +566,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
     {
         ContentChanged?.Invoke(this, EventArgs.Empty);
         RaiseOwnTextEdited();
+        QueueSourceRefresh();
     }
 
     private void Composer_ApplicationShortcutRequested(object? sender, ShortcutGesture gesture)

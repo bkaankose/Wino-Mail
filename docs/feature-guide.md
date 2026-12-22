@@ -583,6 +583,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "From" (aliases), "To", "Cc & Bcc", "Subject".
   - Formatting toolbar with links, pictures, tables and emoji.
   - "Format painter" (the brush in the format toolbar): select text, click the brush, then select other text to give it the same formatting. Click the brush again to cancel. The signature, template and event notes editors have it too (`EditorCommandKind.ToggleFormatPainter`).
+  - "HTML source" (the code button in the format toolbar): shows the HTML of your own text beside the message, or below it in a narrow window. Edits go both ways after a short pause. The quoted original is not in it. The signature, template and event notes editors have it too (`src/Wino.Mail.Rendering/EngineMailEditorSession.Source.cs`; the pane is `EngineMailEditorView.Source.cs` on Windows, `EditorSourcePane.cs` on Linux, `EditorSourceView.cs` on macOS, iPhone and iPad, `EditorSourceLayout.cs` on Android).
   - Tables: the context menu inside a table (right-click; touch and hold on iPhone, iPad and Android) has "Add row", "Remove row", "Add column", "Remove column" and "Delete table"; Linux also has them in the Insert toolbar. A selection that covers the whole table deletes it with Backspace or Delete, and Backspace right after a table or Delete right before it selects the table first. Enter at the start of a message that begins with a table opens a line above it.
   - "Attach files", drag and drop on desktop.
   - "Importance".
