@@ -1994,6 +1994,8 @@
     "SettingsPrivacyPolicy_Title": "Tietosuojakäytäntö",
     "SettingsWebsite_Description": "Avaa Wino Mail -verkkosivusto.",
     "SettingsWebsite_Title": "Verkkosivusto",
+    "SettingsSupportEmail_Title": "Sähköpostitukea",
+    "SettingsSupportEmail_Description": "Kirjoita osoitteeseen support@winomail.app, jos sinulla on kysyttävää Wino-tilistäsi, ostoksista, hyvityksistä tai muista ongelmista.",
     "SettingsWhatsNew_Description": "Katso, mitä tässä versiossa ja aiemmissa julkaisuissa on muuttunut.",
     "SettingsWhatsNew_Title": "Uutta",
     "SettingsReadComposePane_Description": "Fontit, ulkoinen sisältö.",

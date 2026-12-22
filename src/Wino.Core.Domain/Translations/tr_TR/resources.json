@@ -1994,6 +1994,8 @@
     "SettingsPrivacyPolicy_Title": "Gizlilik Politikası",
     "SettingsWebsite_Description": "Wino Mail web sitesini açın.",
     "SettingsWebsite_Title": "Web Sitesi",
+    "SettingsSupportEmail_Title": "E-posta desteği",
+    "SettingsSupportEmail_Description": "Wino Hesabınız, satın almalarınız, geri ödemeler veya diğer sorunlarınız hakkında support@winomail.app adresine yazın.",
     "SettingsWhatsNew_Description": "Bu sürümde ve önceki sürümlerde nelerin değiştiğini görün.",
     "SettingsWhatsNew_Title": "Yenilikler",
     "SettingsReadComposePane_Description": "Yazı tipi, dış bağlantılar.",

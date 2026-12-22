@@ -1,0 +1,30 @@
+{
+  "version": "2.2.22",
+  "isStarred": false,
+  "features": [
+    {
+      "image": "single-line-mail-list.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Single-line mail list",
+      "description": "See more mail at once. Single Line Mode puts the sender, subject, preview and date on one row, with a small sender picture. Turn it on under Mail Spacing in Settings."
+    },
+    {
+      "image": "accessibility-options.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Accessibility options",
+      "description": "Get around Wino with a screen reader or only the keyboard. Start in your message list, keep your place after a delete, move between panes with F6 and hear the result of an action. Choose what you need in Settings > General > Accessibility."
+    },
+    {
+      "image": "interface-scale.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Interface scale",
+      "description": "Make text and controls larger or smaller in every Wino window, from 80% to 150%. Your display's own scale stays as it is. Find it in Settings > General > Accessibility, under Display."
+    },
+    {
+      "image": "search-by-attachment-name.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Search by attachment file name",
+      "description": "Remember the file but not the message? Add the File name filter to your search and type part of the name. Wino finds the mail it came with."
+    }
+  ]
+}

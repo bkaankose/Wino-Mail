@@ -1994,6 +1994,8 @@
     "SettingsPrivacyPolicy_Title": "Política de Privacitat",
     "SettingsWebsite_Description": "Obre el lloc web de Wino Mail.",
     "SettingsWebsite_Title": "Lloc web",
+    "SettingsSupportEmail_Title": "Correu electrònic de suport",
+    "SettingsSupportEmail_Description": "Escriu a support@winomail.app sobre el teu compte de Wino, compres, reemborsaments o altres problemes.",
     "SettingsWhatsNew_Description": "Consulta què ha canviat en aquesta versió i en versions anteriors.",
     "SettingsWhatsNew_Title": "Novetats",
     "SettingsReadComposePane_Description": "Tipus de lletra i contingut extern.",

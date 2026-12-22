@@ -62,7 +62,7 @@
                 <coreControls:WinoFontIcon
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    Icon="NewMail" />
+                    Icon="Mail" />
             </controls:SettingsCard.HeaderIcon>
             <controls:SettingsCard.ActionIcon>
                 <coreControls:WinoFontIcon
