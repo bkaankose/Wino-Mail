@@ -26,7 +26,7 @@ public sealed class AboutPageFragment : SettingsPageFragment<AboutPageViewModel>
         AddGroup(null, CommandCard(Translator.SettingsWhatsNew_Title, null, WinoIconGlyph.Announcement, vm.OpenWhatsNewCommand));
 
         var links = Group(null,
-            Link(Translator.SettingsSupportEmail_Title, Translator.SettingsSupportEmail_Description, WinoIconGlyph.NewMail, () => vm.SupportEmailUrl),
+            Link(Translator.SettingsSupportEmail_Title, Translator.SettingsSupportEmail_Description, WinoIconGlyph.Mail, () => vm.SupportEmailUrl),
             Link(Translator.SettingsWebsite_Title, Translator.SettingsWebsite_Description, WinoIconGlyph.Globe, () => vm.WebsiteUrl),
             Link(Translator.SettingsAboutGithub_Title, Translator.SettingsAboutGithub_Description, WinoIconGlyph.GitHub, () => vm.GitHubUrl),
             Link(Translator.Mobile_About_Discord, null, WinoIconGlyph.Discord, () => vm.DiscordChannelUrl));

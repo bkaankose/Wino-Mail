@@ -21,7 +21,7 @@ internal sealed class AboutPage(AboutPageViewModel viewModel, WinoViewServices s
         AddGroup(null, Settings.Command(Translator.SettingsWhatsNew_Title, Translator.SettingsWhatsNew_Description, WinoIconGlyph.Announcement, vm.OpenWhatsNewCommand));
 
         AddGroup(null,
-            Link(Translator.SettingsSupportEmail_Title, Translator.SettingsSupportEmail_Description, WinoIconGlyph.NewMail, vm.SupportEmailUrl),
+            Link(Translator.SettingsSupportEmail_Title, Translator.SettingsSupportEmail_Description, WinoIconGlyph.Mail, vm.SupportEmailUrl),
             Link(Translator.SettingsWebsite_Title, Translator.SettingsWebsite_Description, WinoIconGlyph.Globe, vm.WebsiteUrl),
             Link(Translator.SettingsAboutGithub_Title, Translator.SettingsAboutGithub_Description, WinoIconGlyph.GitHub, vm.GitHubUrl),
             Link(Translator.SettingsDiscord_Title, Translator.SettingsDiscord_Description, WinoIconGlyph.Discord, vm.DiscordChannelUrl),
