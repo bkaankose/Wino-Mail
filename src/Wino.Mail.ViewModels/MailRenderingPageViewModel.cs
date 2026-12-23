@@ -323,9 +323,11 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IMailAttachmentIndexService attachmentIndex = null,
         MailAttachmentActions attachmentActions = null,
         Suggestions.SuggestionDismissals suggestionDismissals = null,
-        IReadAloudService readAloudService = null) : base(messenger)
+        IReadAloudService readAloudService = null,
+        IAppLockService appLockService = null) : base(messenger)
     {
         _readAloudService = readAloudService;
+        _appLockService = appLockService;
         _suggestionDismissals = suggestionDismissals;
         _attachmentIndex = attachmentIndex;
         _attachmentActions = attachmentActions;

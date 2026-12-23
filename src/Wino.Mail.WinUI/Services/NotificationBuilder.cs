@@ -766,9 +766,15 @@ public class NotificationBuilder : INotificationBuilder
         }
 
         builder.AddButton(CreateDismissButton());
-        var soundFilePath = SetReceivedMailSound(builder, mailItem, settings.Sound, playsSoundFile);
 
-        return (builder, soundFilePath);
+        // A rule's sound would tell who wrote or what about on a toast that shows neither.
+        if (hidesContent || settings.Content == MailNotificationContent.Nothing)
+        {
+            SetSound(builder, settings.Sound);
+            return (builder, null);
+        }
+
+        return (builder, SetReceivedMailSound(builder, mailItem, settings.Sound, playsSoundFile));
     }
 
     /// <summary>

@@ -68,6 +68,7 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
     private readonly IRelayIntroductionService? _introduction;
     private readonly ISyncCoordinator? _syncCoordinator;
     private readonly INotificationSoundProvider? _soundProvider;
+    private readonly ICustomNotificationSoundService? _customNotificationSoundService;
     private Dictionary<Guid, string> _accountNames = [];
     private bool _isApplyingPushRelaySnapshot;
     private bool _isSubscribedToPushRelay;
@@ -86,10 +87,12 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         IPlatformCapabilities capabilities,
         IRelayIntroductionService? introduction = null,
         ISyncCoordinator? syncCoordinator = null,
-        INotificationSoundProvider? soundProvider = null) : base(messenger)
+        INotificationSoundProvider? soundProvider = null,
+        ICustomNotificationSoundService? customNotificationSoundService = null) : base(messenger)
     {
         PreferencesService = preferencesService;
         _soundProvider = soundProvider;
+        _customNotificationSoundService = customNotificationSoundService;
         _pushRelay = pushRelay;
         _capabilities = capabilities;
         _introduction = introduction;
@@ -753,6 +756,7 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         PreferencesService.FirstMailNotificationAction = MailOperation.MarkAsRead;
         PreferencesService.SecondMailNotificationAction = MailOperation.SoftDelete;
         PreferencesService.MailNotificationSoundEvent = NotificationSoundEvent.Mail;
+        _customNotificationSoundService?.SaveRules(Array.Empty<CustomNotificationSoundRule>());
 
         PreferencesService.AreCalendarRemindersEnabled = true;
         PreferencesService.CalendarNotificationSoundEvent = NotificationSoundEvent.Reminder;

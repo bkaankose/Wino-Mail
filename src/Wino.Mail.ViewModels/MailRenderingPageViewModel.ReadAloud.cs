@@ -13,6 +13,7 @@ namespace Wino.Mail.ViewModels;
 public partial class MailRenderingPageViewModel
 {
     private readonly IReadAloudService? _readAloudService;
+    private readonly IAppLockService? _appLockService;
     private CancellationTokenSource? _readAloudCancellation;
 
     private MailOperationMenuItem? CreateReadAloudMenuItem()
@@ -40,6 +41,20 @@ public partial class MailRenderingPageViewModel
 
     private async Task ReadAloudAsync(IReadAloudService service, string text, CancellationTokenSource cancellation)
     {
+        // Subscribed only while speaking: the app lock service outlives every reader.
+        EventHandler stopWhenLocked = (_, _) =>
+        {
+            if (_appLockService?.IsLocked == true)
+                _ = ExecuteUIThread(() =>
+                {
+                    if (ReferenceEquals(_readAloudCancellation, cancellation))
+                        cancellation.Cancel();
+                });
+        };
+
+        if (_appLockService is not null)
+            _appLockService.StateChanged += stopWhenLocked;
+
         try
         {
             await service.SpeakAsync(text, cancellation.Token).ConfigureAwait(false);
@@ -51,6 +66,11 @@ public partial class MailRenderingPageViewModel
         {
             Log.Error(ex, "Reading the message aloud failed.");
             _dialogService.InfoBarMessage(Translator.MailReadAloud_FailedTitle, ex.Message, InfoBarMessageType.Error);
+        }
+        finally
+        {
+            if (_appLockService is not null)
+                _appLockService.StateChanged -= stopWhenLocked;
         }
 
         await ExecuteUIThread(() =>

@@ -499,7 +499,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/MailReaderView.Find.cs`
 
 ### Read aloud
-- **What:** Speaks the open message with the operating system's default voice and speed: the subject, the sender, then the text without quoted earlier messages and the signature. It stops when another message opens or the reader closes.
+- **What:** Speaks the open message with the operating system's default voice and speed: the subject, the sender, then the text without quoted earlier messages and the signature. It stops when another message opens, the reader closes or the app lock engages.
 - **Where:**
   - Windows: the open message's More menu > "Read aloud"; the same entry is "Stop reading" while it speaks.
   - macOS, iPhone, iPad, Android, Linux: not available.
@@ -1206,7 +1206,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Custom notification sounds
 - **What:** Rules that change the sound of a new-mail notification. A rule has one condition ("Sender": an address such as `anna@company.com` or a domain such as `@company.com`; or "Subject contains") and one sound: a built-in one or your own WAV or MP3 file ("Choose a file…"), which Wino copies. The first matching rule wins; drag a rule, or press Alt+Up or Alt+Down on it, to change the order. One list applies to all accounts.
-  - A rule never raises a notification on its own: quiet hours, snooze and "Notify for" work as before. A summary of several new messages keeps the normal sound.
+  - A rule never raises a notification on its own: quiet hours, snooze and "Notify for" work as before. A summary of several new messages keeps the normal sound, and so does a notification that shows neither sender nor subject ("Hide notification content", or "Show in the notification" set to "Nothing — “New message”").
+  - "Reset notification settings" also removes all rules and the copied sound files.
   - The rules are part of the settings backup, but the sound files are not. A rule whose file is missing on a device plays the normal sound.
 - **Where:** Windows: Settings > General > Notifications > "New mail" > "Custom notifications".
 - **Needs:** Nothing.
