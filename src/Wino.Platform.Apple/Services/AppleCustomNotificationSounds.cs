@@ -42,9 +42,13 @@ public sealed class AppleCustomNotificationSounds
 
     private async Task<string?> PrepareAsync(CustomNotificationSoundRule rule)
     {
-        if (rule.Sound is { } soundEvent)
+        // A Mac sound without a Windows counterpart is stored as a file, but the Mac's notification center finds it only by
+        // its name: it never looks for the converted copy in the app container.
+        var sound = rule.Sound is { } soundEvent ? AppleNotificationSounds.Map(soundEvent)
+            : _sounds.IsSystemSound(rule.SoundFileTitle) ? rule.SoundFileTitle
+            : null;
+        if (sound is not null)
         {
-            var sound = AppleNotificationSounds.Map(soundEvent);
             await _sounds.PrepareAsync(sound).ConfigureAwait(false);
             return sound;
         }
