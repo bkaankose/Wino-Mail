@@ -329,7 +329,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IStart
                 .DistinctBy(static value => value.Value, StringComparer.Ordinal)
                 .Select(static value => new BriefingCopyValue(value.Label, value.Value))
                 .ToList();
-            var code = opening is null ? null : ParseValues(opening.Values).FirstOrDefault(static value => value.Label == "code").Value;
+            var code = opening is null ? null : ParseValues(opening.Values).FirstOrDefault(static value => value.Label is "code" or "signin").Value;
             var (action, site, actionMail) = ActionOf(line, opening, code);
             lines.Add(new BriefingOpenLine(
                 line.Id,
@@ -374,7 +374,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IStart
         var mail = _mailRows.Values
             .Where(mail => !mail.Outgoing && !mail.IsDeleted && now - mail.TimeUtc < CodeValidity && now >= mail.TimeUtc.AddMinutes(-5))
             .Where(mail => !_state.ContainsKey(BriefingStateKeys.CodeDismissed(mail.Key)))
-            .Select(mail => (Mail: mail, Code: ParseValues(mail.Values).FirstOrDefault(static value => value.Label == "code").Value))
+            .Select(mail => (Mail: mail, Code: ParseValues(mail.Values).FirstOrDefault(static value => value.Label == "signin").Value))
             .Where(static entry => !string.IsNullOrEmpty(entry.Code))
             .OrderByDescending(static entry => entry.Mail.TimeUtc)
             .FirstOrDefault();

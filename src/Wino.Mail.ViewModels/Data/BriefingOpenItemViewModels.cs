@@ -195,7 +195,7 @@ public sealed class BriefingOpenItemValueViewModel(BriefingCopyValue value)
 {
     public string Label { get; } = value.Label switch
     {
-        "code" => Translator.BriefingOpenItems_ValueCode,
+        "code" or "signin" => Translator.BriefingOpenItems_ValueCode,
         "tracking" => Translator.BriefingOpenItems_ValueTracking,
         "order" => Translator.BriefingOpenItems_ValueOrder,
         "invoice" => Translator.BriefingOpenItems_ValueInvoice,

@@ -75,16 +75,30 @@ internal static partial class BriefingMailReader
 
         var numbers = links.ToDictionary(static link => link.Address.AbsoluteUri, static link => link.Number, StringComparer.Ordinal);
         var text = TextTools.GetCurrentMessageText(content) ?? string.Empty;
+        // A plain-text mail has no anchors, so its written https addresses become its numbered links.
         text = Url().Replace(text, match =>
-            Uri.TryCreate(match.Value.TrimEnd('.', ',', ')', '>', ';'), UriKind.Absolute, out var uri) && numbers.TryGetValue(uri.AbsoluteUri, out var number)
-                ? $"[link {number}]"
-                : "[link]");
+        {
+            if (!Uri.TryCreate(match.Value.TrimEnd('.', ',', ')', '>', ';'), UriKind.Absolute, out var uri))
+                return "[link]";
+
+            if (numbers.TryGetValue(uri.AbsoluteUri, out var number))
+                return $"[link {number}]";
+
+            if (uri.Scheme != Uri.UriSchemeHttps || links.Count >= MaxLinks)
+                return "[link]";
+
+            var site = SiteOf(uri);
+            number = links.Count + 1;
+            links.Add(new BriefingMailLink(number, site, site, uri));
+            numbers[uri.AbsoluteUri] = number;
+            return $"[link {number}]";
+        });
         text = MailTextNormalizer.Normalize(text);
         if (text.Length > MaxTextChars)
             text = text[..MaxTextChars];
 
         if ((VerificationCodeExtractor.TryExtract(text) ?? VerificationCodeExtractor.TryExtract(message.Subject)) is { } code)
-            values.Insert(0, ("code", code));
+            values.Insert(0, (SignInWords().IsMatch(message.Subject + "\n" + text) ? "signin" : "code", code));
 
         var from = message.From.Mailboxes.FirstOrDefault();
         return new BriefingMailContent(
@@ -315,6 +329,10 @@ internal static partial class BriefingMailReader
         if (trimmed.Length <= 64 && !values.Any(existing => existing.Value == trimmed))
             values.Add((label, trimmed));
     }
+
+    // Only a code that signs in or verifies goes to the card on top; a booking or order code stays with its line.
+    [GeneratedRegex(@"\b(verification|verify|one[- ]?time|otp|passcode|2fa|two[- ]factor|log[- ]?in|sign[- ]?in|security code|authenticat\w*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SignInWords();
 
     [GeneratedRegex(@"https?://\S+", RegexOptions.IgnoreCase)]
     private static partial Regex Url();
