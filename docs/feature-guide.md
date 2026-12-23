@@ -922,9 +922,19 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - macOS: from Finder.
   - Linux: opens .vcf files.
   - Windows: no .vcf association.
-  - There is no vCard import or export command on any platform (unverified).
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.MacOS/AppDelegate.Activation.cs`
+
+### Share contacts as vCard
+- **What:** The "vCard" menu of a contact. Several selected contacts go into one vCard 3.0 file.
+  - "Export" saves a .vcf file.
+  - "Copy" puts the vCard text on the clipboard.
+  - "Send" starts a new mail with the .vcf file attached.
+- **Where:**
+  - Windows: People mode, right-click a contact > "vCard".
+  - Other platforms: not available.
+- **Needs:** "Send" needs a mail account.
+- **Code:** `src/Wino.Mail.WinUI/Controls/ContactCardMenuFlyout.cs`, `src/Wino.Mail.ViewModels/ContactsPageViewModel.VCard.cs`, `src/Wino.Services/CardDav/ContactVCardExporter.cs`
 
 ---
 
