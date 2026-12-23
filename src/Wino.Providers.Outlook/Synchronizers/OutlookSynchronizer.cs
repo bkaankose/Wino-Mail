@@ -210,6 +210,7 @@ IAuthenticator authenticator,
         _taskService = taskService;
         _localTaskSynchronizer = new LocalTaskSynchronizer(taskService);
         _outlookTasksClient = new OutlookTasksClient(_graphClient.RequestAdapter);
+        _accountKindProvider = authenticator as IMicrosoftAccountKindProvider;
         _substrateTokenProvider = authenticator as ISubstrateTaskTokenProvider;
         _mailImportTokenProvider = authenticator as IMailImportTokenProvider;
         _outlookSubstrateTasksClient = new OutlookSubstrateTasksClient(

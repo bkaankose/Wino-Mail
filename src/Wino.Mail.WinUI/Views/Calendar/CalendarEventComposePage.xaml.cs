@@ -72,6 +72,7 @@ public sealed partial class CalendarEventComposePage : CalendarEventComposePageA
         _notesBaselineHtml = null;
         ViewModel.GetHtmlNotesAsync = GetNotesHtmlAsync;
         ViewModel.ReplaceUntouchedNotesAsync = ReplaceUntouchedNotesAsync;
+        ViewModel.ActivateScheduling();
 
         try
         {

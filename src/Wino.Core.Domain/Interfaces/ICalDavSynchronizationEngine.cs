@@ -7,6 +7,7 @@ using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Calendar;
+using Wino.Core.Domain.Models.Calendar.Scheduling;
 using Wino.Core.Domain.Models.Synchronization;
 
 namespace Wino.Core.Domain.Interfaces;
@@ -79,4 +80,18 @@ public interface ICalDavSynchronizationEngine
         CalendarItem item,
         CalendarItemStatus response,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks the server's scheduling outbox (RFC 6638) when the addresses are busy. Returns them as not known when the
+    /// server has no outbox.
+    /// </summary>
+    Task<IReadOnlyList<PersonAvailability>> GetAvailabilityAsync(
+        MailAccount account,
+        IReadOnlyList<string> addresses,
+        DateTimeOffset start,
+        DateTimeOffset end,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Remote ids of the calendars other people share with the account, with the owner's address or empty.</summary>
+    Task<IReadOnlyDictionary<string, string>> GetSharedCalendarOwnersAsync(MailAccount account, CancellationToken cancellationToken = default);
 }

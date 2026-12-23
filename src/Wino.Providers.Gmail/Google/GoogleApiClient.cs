@@ -28,6 +28,8 @@ namespace Wino.Providers.Gmail.Google;
 [JsonSerializable(typeof(Draft))]
 [JsonSerializable(typeof(Event))]
 [JsonSerializable(typeof(Events))]
+[JsonSerializable(typeof(FreeBusyRequest))]
+[JsonSerializable(typeof(FreeBusyResponse))]
 [JsonSerializable(typeof(Filter))]
 [JsonSerializable(typeof(Label))]
 [JsonSerializable(typeof(ListDraftsResponse))]

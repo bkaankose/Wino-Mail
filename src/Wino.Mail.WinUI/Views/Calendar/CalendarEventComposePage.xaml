@@ -11,6 +11,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:primitives="using:Wino.Mail.Controls.Primitives"
     xmlns:rendering="using:Wino.Mail.WinUI.Rendering"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
@@ -341,76 +342,88 @@
                         <coreControls:WinoFontIcon Icon="Clock" Style="{StaticResource ComposeRowIconStyle}" />
 
                         <StackPanel Grid.Column="1" Spacing="8">
-                            <Grid ColumnSpacing="8" RowSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" MinWidth="48" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+                            <primitives:WinoWrapPanel HorizontalSpacing="16" VerticalSpacing="8">
+                                <Grid ColumnSpacing="8" RowSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" MinWidth="48" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
 
-                                <TextBlock Style="{StaticResource ComposeFieldLabelStyle}" Text="{x:Bind domain:Translator.CalendarEventCompose_Starts, Mode=OneTime}" />
-                                <CalendarDatePicker
-                                    Grid.Column="1"
-                                    MinWidth="150"
-                                    AutomationProperties.AutomationId="CalendarEventComposeStartDatePicker"
-                                    AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_StartDate, Mode=OneTime}"
-                                    Date="{x:Bind ViewModel.StartDateValue, Mode=TwoWay}"
-                                    DateFormat="{x:Bind winuiHelpers:RegionalDateFormat.ShortDate, Mode=OneTime}"
-                                    FirstDayOfWeek="{x:Bind winuiHelpers:XamlHelpers.ToGlobalizationDayOfWeek(ViewModel.CurrentSettings.FirstDayOfWeek), Mode=OneWay}" />
-                                <TimePicker
-                                    Grid.Column="2"
-                                    MinWidth="0"
-                                    AutomationProperties.AutomationId="CalendarEventComposePageTimePicker"
-                                    AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_StartTime, Mode=OneTime}"
-                                    ClockIdentifier="{x:Bind ViewModel.TimePickerClockIdentifier, Mode=OneWay}"
-                                    SelectedTime="{x:Bind ViewModel.StartTime, Mode=TwoWay}"
-                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsAllDay), Mode=OneWay}" />
+                                    <TextBlock Style="{StaticResource ComposeFieldLabelStyle}" Text="{x:Bind domain:Translator.CalendarEventCompose_Starts, Mode=OneTime}" />
+                                    <CalendarDatePicker
+                                        Grid.Column="1"
+                                        MinWidth="150"
+                                        AutomationProperties.AutomationId="CalendarEventComposeStartDatePicker"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_StartDate, Mode=OneTime}"
+                                        Date="{x:Bind ViewModel.StartDateValue, Mode=TwoWay}"
+                                        DateFormat="{x:Bind winuiHelpers:RegionalDateFormat.ShortDate, Mode=OneTime}"
+                                        FirstDayOfWeek="{x:Bind winuiHelpers:XamlHelpers.ToGlobalizationDayOfWeek(ViewModel.CurrentSettings.FirstDayOfWeek), Mode=OneWay}" />
+                                    <TimePicker
+                                        Grid.Column="2"
+                                        MinWidth="0"
+                                        AutomationProperties.AutomationId="CalendarEventComposePageTimePicker"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_StartTime, Mode=OneTime}"
+                                        ClockIdentifier="{x:Bind ViewModel.TimePickerClockIdentifier, Mode=OneWay}"
+                                        SelectedTime="{x:Bind ViewModel.StartTime, Mode=TwoWay}"
+                                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsAllDay), Mode=OneWay}" />
 
-                                <TextBlock
-                                    Grid.Row="1"
-                                    Style="{StaticResource ComposeFieldLabelStyle}"
-                                    Text="{x:Bind domain:Translator.CalendarEventCompose_Ends, Mode=OneTime}" />
-                                <CalendarDatePicker
-                                    Grid.Row="1"
-                                    Grid.Column="1"
-                                    MinWidth="150"
-                                    AutomationProperties.AutomationId="CalendarEventComposeEndDatePicker"
-                                    AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_EndDate, Mode=OneTime}"
-                                    Date="{x:Bind ViewModel.EndDateValue, Mode=TwoWay}"
-                                    DateFormat="{x:Bind winuiHelpers:RegionalDateFormat.ShortDate, Mode=OneTime}"
-                                    FirstDayOfWeek="{x:Bind winuiHelpers:XamlHelpers.ToGlobalizationDayOfWeek(ViewModel.CurrentSettings.FirstDayOfWeek), Mode=OneWay}" />
-                                <TimePicker
-                                    Grid.Row="1"
-                                    Grid.Column="2"
-                                    MinWidth="0"
-                                    AutomationProperties.AutomationId="CalendarEventComposePageTimePicker2"
-                                    AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_EndTime, Mode=OneTime}"
-                                    ClockIdentifier="{x:Bind ViewModel.TimePickerClockIdentifier, Mode=OneWay}"
-                                    SelectedTime="{x:Bind ViewModel.EndTime, Mode=TwoWay}"
-                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsAllDay), Mode=OneWay}" />
-                                <Border
-                                    Grid.Row="1"
-                                    Grid.Column="3"
-                                    Padding="8,2"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.AutomationId="CalendarEventComposeEndDayOffset"
-                                    AutomationProperties.Name="{x:Bind ViewModel.EndDayOffsetText, Mode=OneWay}"
-                                    Background="{ThemeResource AccentFillColorDefaultBrush}"
-                                    CornerRadius="10"
-                                    ToolTipService.ToolTip="{x:Bind domain:Translator.CalendarEventCompose_EndsDayOffsetTooltip, Mode=OneTime}"
-                                    Visibility="{x:Bind ViewModel.HasEndDayOffset, Mode=OneWay}">
                                     <TextBlock
-                                        FontSize="12"
-                                        FontWeight="SemiBold"
-                                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                                        Text="{x:Bind ViewModel.EndDayOffsetText, Mode=OneWay}" />
-                                </Border>
-                            </Grid>
+                                        Grid.Row="1"
+                                        Style="{StaticResource ComposeFieldLabelStyle}"
+                                        Text="{x:Bind domain:Translator.CalendarEventCompose_Ends, Mode=OneTime}" />
+                                    <CalendarDatePicker
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        MinWidth="150"
+                                        AutomationProperties.AutomationId="CalendarEventComposeEndDatePicker"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_EndDate, Mode=OneTime}"
+                                        Date="{x:Bind ViewModel.EndDateValue, Mode=TwoWay}"
+                                        DateFormat="{x:Bind winuiHelpers:RegionalDateFormat.ShortDate, Mode=OneTime}"
+                                        FirstDayOfWeek="{x:Bind winuiHelpers:XamlHelpers.ToGlobalizationDayOfWeek(ViewModel.CurrentSettings.FirstDayOfWeek), Mode=OneWay}" />
+                                    <TimePicker
+                                        Grid.Row="1"
+                                        Grid.Column="2"
+                                        MinWidth="0"
+                                        AutomationProperties.AutomationId="CalendarEventComposePageTimePicker2"
+                                        AutomationProperties.Name="{x:Bind domain:Translator.CalendarEventCompose_EndTime, Mode=OneTime}"
+                                        ClockIdentifier="{x:Bind ViewModel.TimePickerClockIdentifier, Mode=OneWay}"
+                                        SelectedTime="{x:Bind ViewModel.EndTime, Mode=TwoWay}"
+                                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsAllDay), Mode=OneWay}" />
+                                    <Border
+                                        Grid.Row="1"
+                                        Grid.Column="3"
+                                        Padding="8,2"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.AutomationId="CalendarEventComposeEndDayOffset"
+                                        AutomationProperties.Name="{x:Bind ViewModel.EndDayOffsetText, Mode=OneWay}"
+                                        Background="{ThemeResource AccentFillColorDefaultBrush}"
+                                        CornerRadius="10"
+                                        ToolTipService.ToolTip="{x:Bind domain:Translator.CalendarEventCompose_EndsDayOffsetTooltip, Mode=OneTime}"
+                                        Visibility="{x:Bind ViewModel.HasEndDayOffset, Mode=OneWay}">
+                                        <TextBlock
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                            Text="{x:Bind ViewModel.EndDayOffsetText, Mode=OneWay}" />
+                                    </Border>
+                                </Grid>
+                                <Button
+                                    MinHeight="32"
+                                    AutomationProperties.AutomationId="CalendarEventComposeFindTimeButton"
+                                    AutomationProperties.Name="{x:Bind ViewModel.Scheduling.ToggleText, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.Scheduling.ToggleCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <coreControls:WinoFontIcon FontSize="16" Icon="People" />
+                                        <TextBlock Text="{x:Bind ViewModel.Scheduling.ToggleText, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Button>
+                            </primitives:WinoWrapPanel>
 
                             <StackPanel
                                 AutomationProperties.AutomationId="CalendarEventComposeDateRangeError"
@@ -468,6 +481,31 @@
                                 Text="{x:Bind ViewModel.LocalTimeHintText, Mode=OneWay}"
                                 TextWrapping="Wrap"
                                 Visibility="{x:Bind ViewModel.HasLocalTimeHint, Mode=OneWay}" />
+
+                            <Grid ColumnSpacing="6" Visibility="{x:Bind ViewModel.Scheduling.HasStatus, Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <coreControls:WinoFontIcon
+                                    Margin="0,3,0,0"
+                                    VerticalAlignment="Top"
+                                    FontSize="14"
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    Icon="AlertCircle"
+                                    Visibility="{x:Bind ViewModel.Scheduling.HasConflict, Mode=OneWay}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    AutomationProperties.AutomationId="CalendarEventComposeAvailabilityStatus"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Text="{x:Bind ViewModel.Scheduling.StatusText, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+
+                            <coreControls:SchedulingAssistantView
+                                x:Name="SchedulingSection"
+                                x:Load="{x:Bind ViewModel.Scheduling.IsOpen, Mode=OneWay}"
+                                Assistant="{x:Bind ViewModel.Scheduling}" />
                         </StackPanel>
                     </Grid>
 
@@ -865,6 +903,36 @@
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
                             </ListView>
+                        </StackPanel>
+
+                        <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.Scheduling.HasSharedCalendars, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <coreControls:WinoFontIcon FontSize="16" Icon="People" />
+                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind domain:Translator.SchedulingAssistant_SharedWithYou, Mode=OneTime}" />
+                            </StackPanel>
+
+                            <ItemsRepeater AutomationProperties.AutomationId="SchedulingAssistantSharedCalendars" ItemsSource="{x:Bind ViewModel.Scheduling.SharedCalendars, Mode=OneWay}">
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="calendarData:SchedulingSharedCalendarViewModel">
+                                        <CheckBox
+                                            MinWidth="0"
+                                            HorizontalAlignment="Stretch"
+                                            AutomationProperties.AutomationId="SchedulingAssistantSharedCalendar"
+                                            AutomationProperties.Name="{x:Bind Name}"
+                                            IsChecked="{x:Bind IsShown, Mode=TwoWay}">
+                                            <StackPanel>
+                                                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{x:Bind OwnerAddress}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    Visibility="{x:Bind HasOwner}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
                         </StackPanel>
 
                         <StackPanel

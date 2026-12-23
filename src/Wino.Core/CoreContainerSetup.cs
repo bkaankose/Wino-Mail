@@ -102,6 +102,7 @@ public static class CoreContainerSetup
         services.AddSingleton<ISenderBlockService, SenderBlockService>();
         services.AddTransient<IMailFilterProviderService, MailFilterProviderService>();
         services.AddSingleton<IAutomaticReplyService, AutomaticReplyService>();
+        services.AddSingleton<ICalendarAvailabilityService, CalendarAvailabilityService>();
         services.AddSingleton<ISharedMailboxService, SharedMailboxService>();
         services.AddTransient<IProviderFeatureAuthorizationService, ProviderFeatureAuthorizationService>();
         services.AddTransient<IAccountReauthenticationService, AccountReauthenticationService>();

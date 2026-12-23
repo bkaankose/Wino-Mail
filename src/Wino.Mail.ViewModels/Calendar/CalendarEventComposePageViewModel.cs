@@ -309,7 +309,8 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
                                              WinoRequestCoordinator requestCoordinator,
                                              IAttachmentFileService attachmentFileService = null,
                                              IRecipientSuggestionService recipientSuggestionService = null,
-                                             ICalendarCapabilityService calendarCapabilityService = null) : base(messenger)
+                                             ICalendarCapabilityService calendarCapabilityService = null,
+                                             ICalendarAvailabilityService calendarAvailabilityService = null) : base(messenger)
     {
         _accountService = accountService;
         _calendarService = calendarService;
@@ -322,6 +323,8 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
         _attachmentFileService = attachmentFileService;
         _recipientSuggestionService = recipientSuggestionService;
         _calendarCapabilityService = calendarCapabilityService;
+        _calendarAvailabilityService = calendarAvailabilityService;
+        Scheduling = new SchedulingAssistantViewModel(accountService, calendarService, calendarAvailabilityService, () => CurrentSettings, ExecuteUIThread, ApplyScheduledTime);
         _calendarSettingsRefresh = new CoalescedRefresh(() => ExecuteUIThread(() => CurrentSettings = _preferencesService.GetCurrentCalendarSettings()));
 
         CurrentSettings = _preferencesService.GetCurrentCalendarSettings();
@@ -536,6 +539,9 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
             });
         }
 
+        _editInitialAttendees = Attendees.Select(attendee => attendee.Email).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        RequestSchedulingUpdate();
+
         Attachments.Clear();
         foreach (var attachment in attachments)
         {
@@ -731,6 +737,7 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
         OnPropertyChanged(nameof(SelectedCalendarAccountText));
         OnPropertyChanged(nameof(OrganizerDisplayName));
         OnPropertyChanged(nameof(OrganizerAddress));
+        RequestSchedulingUpdate();
     }
 
     private async Task LoadCapabilitiesAsync(AccountCalendarViewModel calendar, int requestVersion)
@@ -1651,6 +1658,7 @@ public partial class CalendarEventComposePageViewModel : CalendarBaseViewModel,
         OnPropertyChanged(nameof(HasLocalTimeHint));
         CreateCommand.NotifyCanExecuteChanged();
         UpdateRecurrenceSummary();
+        RequestSchedulingUpdate();
     }
 
     private string BuildDurationText()

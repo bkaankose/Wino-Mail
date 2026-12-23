@@ -12,11 +12,14 @@ public sealed class CalendarService : IDisposable, IGoogleBatchService
         HttpClient = httpClient;
         CalendarList = new global::Wino.Providers.Gmail.Google.Apis.Calendar.v3.CalendarListResource(httpClient, this);
         Events = new global::Wino.Providers.Gmail.Google.Apis.Calendar.v3.EventsResource(httpClient, this);
+        FreeBusy = new global::Wino.Providers.Gmail.Google.Apis.Calendar.v3.FreeBusyResource(httpClient, this);
     }
 
     public global::Wino.Providers.Gmail.Google.Apis.Calendar.v3.CalendarListResource CalendarList { get; }
 
     public global::Wino.Providers.Gmail.Google.Apis.Calendar.v3.EventsResource Events { get; }
+
+    public global::Wino.Providers.Gmail.Google.Apis.Calendar.v3.FreeBusyResource FreeBusy { get; }
 
     public HttpClient HttpClient { get; }
 

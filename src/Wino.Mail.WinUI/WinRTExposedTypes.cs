@@ -115,6 +115,23 @@ using WinRT;
 
 [assembly: GeneratedWinRTExposedExternalType(typeof(CalendarAppShellViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(CalendarComposeWeekdayOption))]
+
+// The scheduling assistant of the event page.
+
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingAssistantViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingSuggestionViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingSuggestionViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingDayViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingDayViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingHour))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingHour>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingRowViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingRowViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingBlock))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingBlock>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingSharedCalendarViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingSharedCalendarViewModel>))]
+
 [assembly: GeneratedWinRTExposedExternalType(typeof(RsvpStatusOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarGroupMenuItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(CalendarAccountMenuItem))]

@@ -832,6 +832,22 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Events already synchronized on the device; nothing is sent anywhere.
 - **Code:** `src/Wino.Core.Domain/Models/Calendar/CalendarEventSuggestionIndex.cs`, `src/Wino.Services/CalendarService.Suggestions.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarEventComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarEventComposePage.xaml`
 
+### Scheduling assistant
+- **What:** "Find a time" beside the start and end fields of the event editor opens a section with free times. A line below the time fields says who is busy at the chosen time, or that everyone is free, and names people without availability.
+  - Up to four suggestions, "Earliest" and "Also free", with the length of the event. The event's own start date comes first, then the next days, two weeks at most. When no time suits everyone, the times with the fewest conflicts are shown. Picking one sets the start and end and keeps the list; changing the date by hand calculates it again.
+  - A day timeline with a row for "Everyone" (common free time), you, each attendee and each shared calendar that is turned on. A click, or Left and Right, moves the event in steps of 15 minutes. The chosen time is red when a required person is busy.
+  - Busy required people and your own busy events block a time; optional people do not, and the suggestion names them. Free and working-elsewhere events do not block. A person without data shows "No availability information" and does not block.
+  - "Shared with you" in the side pane lists the calendars of other people that are already in your calendar list. A check box shows one in the timeline, for this event only. Titles show only for these calendars; everything else shows "Busy" or "Tentative".
+  - Suggestions stay in the working hours and days of Calendar settings.
+- **Where:** Windows: Calendar > New event (or "More details", or "Edit") > "Find a time".
+- **Needs:** Availability of other people, asked from the server each time and never stored:
+  - Outlook: a work or school account. Personal Microsoft accounts have none.
+  - Gmail: people whose free/busy the account may see.
+  - Exchange: EWS.
+  - CalDAV: a server with a scheduling outbox (RFC 6638) that answers for the person.
+  - POP3 and local calendars: only the calendars on the device.
+- **Code:** `src/Wino.Core.Domain/Models/Calendar/Scheduling/FreeSlotCalculator.cs`, `src/Wino.Core/Services/CalendarAvailabilityService.cs`, `src/Wino.Mail.ViewModels/Calendar/SchedulingAssistantViewModel.cs`, `src/Wino.Mail.WinUI/Controls/SchedulingAssistantView.xaml`
+
 ### Event details and responses
 - **What:** Event details show the title, date and time, location, repeat rule, description, people and attachments, with "Join Online", "Accept", "Tentative" and "Decline", "Show as", "Reminder" ("Customize reminders..."), "Edit", "Edit Series", "Add follow-up task", "Print" and "Delete".
 - **Where:**
