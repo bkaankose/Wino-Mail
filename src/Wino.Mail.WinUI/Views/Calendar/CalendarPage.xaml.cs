@@ -27,6 +27,7 @@ using Wino.Mail.Controls.Core.ContextFlyout;
 using Wino.Mail.Controls.Core.SearchBar;
 using Wino.Mail.WinUI.Helpers;
 using Wino.Core.Domain.Messaging.Client.Calendar;
+using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.Shell.Contracts;
 using Wino.Mail.WinUI.Controls.Calendar;
 using Wino.Mail.WinUI.Views.Abstract;
@@ -97,21 +98,10 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
             return;
         }
 
-        var anchorDate = DateOnly.FromDateTime(DateTime.Now.Date);
-        CalendarItemTarget? pendingTarget = null;
-
-        if (e.Parameter is CalendarPageNavigationArgs args && !args.RequestDefaultNavigation)
-        {
-            anchorDate = DateOnly.FromDateTime(args.NavigationDate.Date);
-            pendingTarget = args.PendingTarget;
-        }
-        else if (e.Parameter is CalendarPageNavigationArgs pendingArgs)
-        {
-            pendingTarget = pendingArgs.PendingTarget;
-        }
-
-        var request = new CalendarDisplayRequest(ViewModel.StatePersistanceService.CalendarDisplayType, anchorDate);
-        WeakReferenceMessenger.Default.Send(new LoadCalendarMessage(request, PendingTarget: pendingTarget));
+        WeakReferenceMessenger.Default.Send(CalendarPageActivation.CreateLoadMessage(
+            e.Parameter,
+            ViewModel.StatePersistanceService.CalendarDisplayType,
+            DateOnly.FromDateTime(DateTime.Now.Date)));
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)

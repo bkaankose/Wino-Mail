@@ -47,6 +47,7 @@ public static class NavigationRouteTable
         Settings(WinoPage.AccountDetailsPage, typeof(AccountHubPage)),
         Settings(WinoPage.AccountMailSettingsPage, typeof(AccountMailSettingsPage)),
         Settings(WinoPage.AccountCalendarSettingsPage, typeof(AccountCalendarSettingsPage)),
+        Settings(WinoPage.AddCalendarPage, typeof(AddCalendarPage)),
         Settings(WinoPage.AccountPeopleSettingsPage, typeof(AccountPeopleSettingsPage)),
         Settings(WinoPage.AccountToDoSettingsPage, typeof(AccountToDoSettingsPage)),
         Settings(WinoPage.AccountSignInPage, typeof(AccountSignInPage)),

@@ -190,6 +190,7 @@ public class DatabaseService : IDatabaseService
             Connection.CreateTableAsync<KeyboardShortcut>(),
             Connection.CreateTableAsync<CommandPaletteUsage>(),
             Connection.CreateTableAsync<AccountCalendar>(),
+            Connection.CreateTableAsync<AddedCalendarSource>(),
             Connection.CreateTableAsync<CalendarEventAttendee>(),
             Connection.CreateTableAsync<CalendarItem>(),
             Connection.CreateTableAsync<CalendarAttachment>(),
@@ -844,6 +845,13 @@ WHERE ImapUid > 0 AND COALESCE(ImapUidValidity, 0) = 0
         {
             await Connection
                 .ExecuteAsync($"ALTER TABLE {nameof(AccountCalendar)} ADD COLUMN {nameof(AccountCalendar.IsReadOnly)} INTEGER NOT NULL DEFAULT 0")
+                .ConfigureAwait(false);
+        }
+
+        if (!accountCalendarColumns.Any(c => c.Name == nameof(AccountCalendar.AddedKind)))
+        {
+            await Connection
+                .ExecuteAsync($"ALTER TABLE {nameof(AccountCalendar)} ADD COLUMN {nameof(AccountCalendar.AddedKind)} INTEGER NOT NULL DEFAULT 0")
                 .ConfigureAwait(false);
         }
 

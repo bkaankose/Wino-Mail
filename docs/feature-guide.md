@@ -72,7 +72,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - All platforms: Welcome screen > "Get started by adding an account", or Settings > Manage Accounts > "Add Account". On Android the Add Account action is the “+” button in the Manage Accounts app bar.
   - The address-first page ("Where is your mailbox?") has "Choose the provider", "Set up manually" and "Advanced setup".
-  - The review step ("Choose what this account is used for") opens with the account name as its headline: a large field with the placeholder "Name this account" and the line "Only you see this name. It tells your accounts apart in Wino.", with the color button beside it. There is no default name. The Continue or "Sign in with …" button stays enabled; pressing it without a name (or with a name another account already has) shakes the field and shows it in red with the reason ("Enter a name for this account." or "An account with the same name already exists.") until the name is changed.
+  - The review step ("Choose what this account is used for") opens with the account name as its headline: a large field with the placeholder "Name this account" (on macOS, iOS, Android and Linux also the line "Only you see this name. It tells your accounts apart in Wino."), with the color button beside it. There is no default name. The Continue or "Sign in with …" button stays enabled; pressing it without a name (or with a name another account already has) shakes the field and shows it in red with the reason ("Enter a name for this account." or "An account with the same name already exists.") until the name is changed.
 - **Needs:** More mail accounts than the free limit need a plan (see Free vs paid).
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountSetupPage.xaml`, `src/Wino.Mail.ViewModels/Data/AccountSetupNavigation.cs`, `src/Wino.Core.Domain/Constants.cs` (`FreeAccountLimit = 3`)
 
@@ -880,6 +880,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPreferenceSettingsPage.xaml`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarRenderingSettingsPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountCalendarSettingsPage.xaml`
 
+### Additional calendars
+- **What:** Adds a calendar to an account that exists only in Wino. Nothing is sent to the account's server.
+  - "Import a calendar file": copies every event of an ICS file once. A dialog asks for the "Calendar name" and has the switch "Allow changes" (off by default, which makes the calendar read-only). With it on, events can be created, edited, moved and deleted.
+  - "Public holidays": a list of countries with "Search for a country" and an "Add" or "Remove" button for each. The calendars come from Google Calendar in the app's language when Google has it, otherwise in English. The events are all-day, show as Free and have no reminder. Wino updates them about once a day.
+  - An added calendar is in the account's calendar list with its color and "Remove calendar". It has no sync switch and cannot be the primary calendar. It stays when the calendar source of the account changes, and goes when Calendar is turned off or the account is removed.
+- **Where:** Windows: (account) > Calendar > "Add additional calendar".
+- **Needs:** Calendar on for the account. An internet connection for public holidays.
+- **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `distribution/holidayCalendars/`
+
 ### Calendar sources
 - **What:** Calendars come from:
   - Outlook and Microsoft 365.
@@ -1211,7 +1220,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - A rule never raises a notification on its own: quiet hours, snooze and "Notify for" work as before. A summary of several new messages keeps the normal sound, and so does a notification that shows neither sender nor subject ("Hide notification content", or "Show in the notification" set to "Nothing — “New message”").
   - "Reset notification settings" also removes all rules and the copied sound files.
   - The rules are part of the settings backup, but the sound files are not. A rule whose file is missing on a device plays the normal sound.
-- **Where:** Windows and macOS: Settings > General > Notifications > "New mail" > "Custom notifications". macOS: the built-in sounds are the Mac's alert sounds, own files can also be AIFF or CAF, and only the first 29 seconds of a file play; the row menu has "Move up" and "Move down".
+- **Where:** Windows and macOS: Settings > General > Notifications > "New mail" > "Custom notifications". macOS: the sounds are the Mac's alert sounds; your own file cannot be chosen, because the Mac's notification center does not play a file from the app's own storage, and a rule from another device that has one plays the normal sound. The row menu has "Move up" and "Move down".
   - Linux: the same place. Your own file is a WAV (8 or 16 bits) or Ogg Vorbis file; MP3 does not play, because the desktop's sound library cannot read it.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/CustomNotificationSoundsPage.xaml`, `src/Wino.Mail.ViewModels/Common/CustomNotificationSoundsPageViewModel.cs`, `src/Wino.Services/CustomNotificationSoundService.cs`, `src/Wino.Core.Domain/Models/Notifications/CustomNotificationSoundMatcher.cs`, `src/Wino.Mail.MacOS/Views/Settings/CustomNotificationSoundsPageViewController.cs`, `src/Wino.Platform.Apple/Services/AppleCustomNotificationSounds.cs`

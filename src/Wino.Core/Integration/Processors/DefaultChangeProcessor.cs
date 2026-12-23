@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using MimeKit;
 using Wino.Core.Domain.Entities.Calendar;
@@ -373,8 +374,15 @@ public class DefaultChangeProcessor(IDatabaseService databaseService, IMessenger
     public Task UpdateAliasSendCapabilityAsync(Guid accountId, string aliasAddress, AliasSendCapability capability)
         => AccountService.UpdateAliasSendCapabilityAsync(accountId, aliasAddress, capability);
 
-    public Task<List<AccountCalendar>> GetAccountCalendarsAsync(Guid accountId)
-        => CalendarService.GetAccountCalendarsAsync(accountId);
+    /// <summary>
+    /// The calendars a synchronizer works with. Calendars the user added by hand are left out: a synchronizer deletes
+    /// what the server does not list, and asks the server for the events of the rest.
+    /// </summary>
+    public async Task<List<AccountCalendar>> GetAccountCalendarsAsync(Guid accountId)
+    {
+        var calendars = await CalendarService.GetAccountCalendarsAsync(accountId).ConfigureAwait(false);
+        return calendars?.Where(calendar => !calendar.IsAdded).ToList();
+    }
 
     public virtual Task DeleteCalendarItemAsync(Guid calendarItemId)
         => CalendarService.DeleteCalendarItemAsync(calendarItemId);

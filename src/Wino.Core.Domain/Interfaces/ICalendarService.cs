@@ -22,7 +22,24 @@ public interface ICalendarService
     /// attachments and invitation mappings, and notifies the UI for each removed calendar and event.
     /// Used when the calendar mode is turned off for an account that keeps existing.
     /// </summary>
-    Task DeleteAccountCalendarDataAsync(Guid accountId);
+    /// <param name="keepAddedCalendars">
+    /// Leaves the calendars the user added by hand. Set when only the source of the account's own calendars changes.
+    /// </param>
+    Task DeleteAccountCalendarDataAsync(Guid accountId, bool keepAddedCalendars = false);
+
+    /// <summary>Stores a calendar the user added together with all its events, or nothing when that fails.</summary>
+    Task InsertAddedCalendarAsync(AccountCalendar accountCalendar, AddedCalendarSource source, IReadOnlyList<CalendarItemRow> events);
+
+    /// <summary>
+    /// Stores the changes in one transaction, then notifies once per event, or once per series for its occurrences.
+    /// </summary>
+    Task ApplyCalendarItemChangesAsync(CalendarItemChangeSet changes);
+
+    Task<List<AddedCalendarSource>> GetAddedCalendarSourcesAsync();
+    Task<AddedCalendarSource> GetAddedCalendarSourceAsync(Guid accountCalendarId);
+
+    /// <summary>Every stored event of the calendar, series masters and hidden rows included.</summary>
+    Task<List<CalendarItem>> GetStoredCalendarItemsAsync(Guid accountCalendarId);
     Task InsertAccountCalendarAsync(AccountCalendar accountCalendar);
     Task UpdateAccountCalendarAsync(AccountCalendar accountCalendar);
     /// <summary>Colors of the calendars of accounts whose id sorts before <paramref name="accountId"/>.</summary>

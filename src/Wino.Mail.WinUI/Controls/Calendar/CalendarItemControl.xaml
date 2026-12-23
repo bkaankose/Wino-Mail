@@ -89,12 +89,6 @@
             Width="3"
             SizeChanged="BarHostSizeChanged">
             <Rectangle x:Name="SolidBar" Fill="{x:Bind TileAccent, Mode=OneWay}" />
-            <Rectangle
-                x:Name="HollowBar"
-                Width="1"
-                HorizontalAlignment="Right"
-                Fill="{x:Bind TileAccent, Mode=OneWay}"
-                Visibility="Collapsed" />
             <!--  Dash lengths are in multiples of the 3 px thickness: 4 px dashes, 3 px gaps.  -->
             <Line
                 x:Name="DashedBar"
@@ -288,15 +282,9 @@
                 </VisualState>
             </VisualStateGroup>
 
-            <!--  Show-as: Busy keeps the solid bar, Free keeps only its trailing 1 px line and Tentative dashes it.  -->
+            <!--  Show-as: Tentative dashes the bar. Free keeps it solid and differs by its outline without a wash.  -->
             <VisualStateGroup x:Name="BarStates">
                 <VisualState x:Name="SolidBarState" />
-                <VisualState x:Name="HollowBarState">
-                    <VisualState.Setters>
-                        <Setter Target="SolidBar.Visibility" Value="Collapsed" />
-                        <Setter Target="HollowBar.Visibility" Value="Visible" />
-                    </VisualState.Setters>
-                </VisualState>
                 <VisualState x:Name="DashedBarState">
                     <VisualState.Setters>
                         <Setter Target="SolidBar.Visibility" Value="Collapsed" />

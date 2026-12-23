@@ -188,7 +188,7 @@ public sealed partial class CalendarItemControl : UserControl
         var outlineState = item.NeedsResponse ? "DashedOutline"
             : isContrastTheme || hasNoWash || isTentative ? "SolidOutline"
             : "NoOutline";
-        var barState = isFree ? "HollowBarState" : isTentative ? "DashedBarState" : "SolidBarState";
+        var barState = isTentative ? "DashedBarState" : "SolidBarState";
         var emphasisState = item.IsCancelled ? "CancelledEmphasis" : item.IsPast ? "PastEmphasis" : "NormalEmphasis";
 
         VisualStateManager.GoToState(this, outlineState, false);

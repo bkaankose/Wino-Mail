@@ -85,5 +85,6 @@ public enum WinoPage
     VirtualFoldersPage,
     VirtualFolderEditorPage,
     CommandPaletteSettingsPage,
-    AccessibilityPage
+    AccessibilityPage,
+    AddCalendarPage
 }
