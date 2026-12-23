@@ -458,7 +458,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Reading pane and reader
 - **What:** Shows the open message. It includes:
   - Sender and recipients ("You" for mail sent to any of your aliases). Clicking a name opens the person hub (see "Person hub").
-  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder". Windows: "Copy" in the attachment menu puts the attachment on the clipboard as a file, to paste into a folder or another app.
+  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder". Windows and macOS: "Copy" in the attachment menu puts the attachment on the clipboard as a file, to paste into a folder or another app.
   - "Unsubscribe".
   - A Junk banner ("This message is in Junk.").
   - Light or dark message view ("Dark" / "Light").

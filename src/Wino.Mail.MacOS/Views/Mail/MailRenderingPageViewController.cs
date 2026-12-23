@@ -568,6 +568,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         tile.Opened += (_, _) => Observe(ViewModel.OpenAttachmentCommand.ExecuteAsync(attachment));
         tile.Menu = new NSMenu();
         tile.Menu.AddItem(new NSMenuItem(Translator.Buttons_Open, (_, _) => Observe(ViewModel.OpenAttachmentCommand.ExecuteAsync(attachment))) { Image = OpenIcon });
+        tile.Menu.AddItem(new NSMenuItem(Translator.Buttons_Copy, (_, _) => Observe(ViewModel.CopyAttachmentCommand.ExecuteAsync(attachment))) { Image = CopyIcon });
         tile.Menu.AddItem(new NSMenuItem(Translator.Buttons_Save, (_, _) => Observe(ViewModel.SaveAttachmentCommand.ExecuteAsync(attachment))) { Image = SaveIcon });
         if (ViewModel.CanSaveAttachmentAs)
             tile.Menu.AddItem(new NSMenuItem(Translator.Attachment_SaveAs, (_, _) => Observe(ViewModel.SaveAttachmentAsCommand.ExecuteAsync(attachment))));
@@ -575,6 +576,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     }
 
     private static readonly NSImage OpenIcon = WinoIcons.Image(WinoIconGlyph.Open, 16);
+    private static readonly NSImage CopyIcon = WinoIcons.Image(WinoIconGlyph.Copy, 16);
     private static readonly NSImage SaveIcon = WinoIcons.Image(WinoIconGlyph.Save, 16);
 
     // ---- Rendering ----
@@ -829,7 +831,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         }
     }
 
-    /// <summary>Attachment tile: click opens, right-click shows Open and Save.</summary>
+    /// <summary>Attachment tile: click opens, right-click shows Open, Copy and Save.</summary>
     private sealed class AttachmentTile : WinoSurfaceView
     {
         public event EventHandler? Opened;
