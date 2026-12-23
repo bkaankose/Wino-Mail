@@ -11,6 +11,7 @@ using Wino.Services.Extensions;
 using Wino.Tuval.Dom;
 using Wino.Tuval.Extraction;
 using Wino.Tuval.Html;
+using Wino.Tuval.Policy;
 using Wino.Tuval.Primitives;
 
 namespace Wino.Services.Briefing;
@@ -78,8 +79,10 @@ internal static partial class BriefingMailReader
         // A plain-text mail has no anchors, so its written https addresses become its numbered links.
         text = Url().Replace(text, match =>
         {
-            if (!Uri.TryCreate(match.Value.TrimEnd('.', ',', ')', '>', ';'), UriKind.Absolute, out var uri))
+            if (!Uri.TryCreate(match.Value.TrimEnd('.', ',', ')', '>', ';'), UriKind.Absolute, out var written))
                 return "[link]";
+
+            var uri = Unwrap(written);
 
             if (numbers.TryGetValue(uri.AbsoluteUri, out var number))
                 return $"[link {number}]";
@@ -140,6 +143,22 @@ internal static partial class BriefingMailReader
             .Select(static mailbox => (mailbox.Name ?? string.Empty, mailbox.Address))
             .ToArray();
 
+    private static readonly LinkPolicy UnwrapPolicy = MailPolicy.Default.Links with { UnwrapRedirectsOnActivation = true };
+
+    /// <summary>
+    /// The address the reader opens for a link: a wrapped link such as an Outlook safe link gives its target, so the site
+    /// name, the https check and the opened address all use the real site.
+    /// </summary>
+    public static Uri Unwrap(Uri address)
+    {
+        var link = LinkResolver.Resolve(address.AbsoluteUri, UnwrapPolicy);
+        return link.Kind == LinkKind.Web
+               && Uri.TryCreate(link.Effective, UriKind.Absolute, out var target)
+               && (target.Scheme == Uri.UriSchemeHttps || target.Scheme == Uri.UriSchemeHttp)
+            ? target
+            : address;
+    }
+
     private static void ReadLinks(Document document, List<BriefingMailLink> links)
     {
         if (!document.Atoms.TryGet("href", out var href))
@@ -156,12 +175,15 @@ internal static partial class BriefingMailReader
 
             var address = element.GetAttribute(href)?.Trim();
             if (string.IsNullOrEmpty(address)
-                || !Uri.TryCreate(address, UriKind.Absolute, out var uri)
-                || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)
-                || !seen.Add(uri.AbsoluteUri))
+                || !Uri.TryCreate(address, UriKind.Absolute, out var wrapped)
+                || (wrapped.Scheme != Uri.UriSchemeHttps && wrapped.Scheme != Uri.UriSchemeHttp))
             {
                 continue;
             }
+
+            var uri = Unwrap(wrapped);
+            if (!seen.Add(uri.AbsoluteUri))
+                continue;
 
             var site = SiteOf(uri);
             var text = Collapse(TextOf(element));

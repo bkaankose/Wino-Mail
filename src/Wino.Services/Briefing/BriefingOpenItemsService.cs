@@ -404,7 +404,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IStart
                 "checkin" => BriefingLineActionKind.CheckIn,
                 _ => BriefingLineActionKind.OpenLink,
             };
-            return (kind, line.ActionSite.Length > 0 ? line.ActionSite : BriefingMailReader.SiteOf(address), opening);
+            return (kind, BriefingMailReader.SiteOf(address), opening);
         }
 
         if (line.Turn == BriefingTurns.Me && opening is { Outgoing: false, Automatic: false })
@@ -419,7 +419,8 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IStart
     private Uri? WebAction(BriefingLineRow line)
     {
         if (line.ActionUrl.Length == 0
-            || !Uri.TryCreate(line.ActionUrl, UriKind.Absolute, out var address)
+            || !Uri.TryCreate(line.ActionUrl, UriKind.Absolute, out var stored)
+            || BriefingMailReader.Unwrap(stored) is not { } address
             || address.Scheme != Uri.UriSchemeHttps
             || !_mailRows.TryGetValue(line.ActionMailKey, out var mail)
             || !mail.SenderVerified)
@@ -1345,6 +1346,9 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IStart
             address = link.Address;
             kind = KindOfLink(line.Text + " " + link.Text);
         }
+
+        if (address is not null)
+            address = BriefingMailReader.Unwrap(address);
 
         if (address is null || address.Scheme != Uri.UriSchemeHttps)
             return;
