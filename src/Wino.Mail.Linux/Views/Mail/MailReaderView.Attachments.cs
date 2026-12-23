@@ -18,6 +18,7 @@ internal sealed partial class MailReaderView
     {
         if (_attachments is not { } strip) return;
         strip.OpenRequested += attachment => Observe(ViewModel.OpenAttachmentCommand.ExecuteAsync(attachment));
+        strip.CopyRequested += attachment => Observe(ViewModel.CopyAttachmentCommand.ExecuteAsync(attachment));
         strip.SaveRequested += attachment => Observe(ViewModel.SaveAttachmentCommand.ExecuteAsync(attachment));
         strip.SaveAsRequested += attachment => Observe(ViewModel.SaveAttachmentAsCommand.ExecuteAsync(attachment));
         strip.SaveAllRequested += () => Observe(ViewModel.SaveAllAttachmentsCommand.ExecuteAsync(null));
@@ -38,6 +39,7 @@ internal sealed partial class MailReaderView
 #if DEBUG
     internal AttachmentStrip? DebugAttachments => _attachments;
     internal void DebugOpenAttachment(Wino.Mail.ViewModels.Data.MailAttachmentViewModel attachment) => Observe(ViewModel.OpenAttachmentCommand.ExecuteAsync(attachment));
+    internal void DebugCopyAttachment(Wino.Mail.ViewModels.Data.MailAttachmentViewModel attachment) => Observe(ViewModel.CopyAttachmentCommand.ExecuteAsync(attachment));
     internal void DebugSaveAttachment(Wino.Mail.ViewModels.Data.MailAttachmentViewModel attachment) => Observe(ViewModel.SaveAttachmentCommand.ExecuteAsync(attachment));
     internal void DebugSaveAll() => Observe(ViewModel.SaveAllAttachmentsCommand.ExecuteAsync(null));
 #endif

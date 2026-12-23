@@ -72,6 +72,21 @@ public sealed class LinuxClipboardService(IDispatcher dispatcher) : IClipboardSe
         });
         return new PlatformOperationResult(status);
     }
+
+    public async Task<PlatformOperationResult> CopyFilesAsync(IReadOnlyList<string> filePaths, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filePaths);
+        var paths = filePaths.Where(File.Exists).Select(Path.GetFullPath).ToArray();
+        if (paths.Length == 0) return new PlatformOperationResult(PlatformOperationStatus.Unavailable);
+
+        var status = PlatformOperationStatus.Unavailable;
+        await dispatcher.ExecuteOnUIThread(() =>
+        {
+            if (Gdk.Display.GetDefault() is not { } display) return;
+            status = Native.FileClipboard.Set(display.GetClipboard(), paths) ? PlatformOperationStatus.Succeeded : PlatformOperationStatus.Unavailable;
+        });
+        return new PlatformOperationResult(status);
+    }
 }
 
 /// <summary>Dark or light as libadwaita resolved it from the Settings portal (<c>org.freedesktop.appearance color-scheme</c>).</summary>

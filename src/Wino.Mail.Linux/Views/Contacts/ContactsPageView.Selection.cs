@@ -114,6 +114,9 @@ internal sealed partial class ContactsPageView
         var self = _self;
         return ContactContextMenu.Build(contact, targets, lists, hasCandidates, categories, isListFilter, new ContactContextMenu.Actions(
             SendMail: items => self.Value?.ComposeTo(items),
+            ExportVCard: items => self.Value?.Observe(self.Value.ViewModel.ExportVCardAsync(items)),
+            CopyVCard: items => self.Value?.Observe(self.Value.ViewModel.CopyVCardAsync(items)),
+            SendVCard: items => self.Value?.Observe(self.Value.ViewModel.SendVCardAsync(items)),
             Edit: item => self.Value?.ViewModel.EditContactCommand.Execute(item),
             ToggleFavorite: items => self.Value?.Observe(self.Value.ViewModel.FavoriteContactsAsync(items)),
             AddToList: (list, items) => self.Value?.Observe(self.Value.ViewModel.AssignContactsToListAsync(list, [.. items.Select(static i => i.Id)])),

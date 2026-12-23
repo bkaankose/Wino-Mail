@@ -19,6 +19,7 @@ The port's status, the skipped features, the open handoffs to shared code and it
 - Fonts: a CJK font (`fonts-noto-cjk`) for Chinese, Japanese and Korean text. The Liberation fonts (`fonts-liberation`, `liberation-fonts`, `ttf-liberation`) stand in for Arial, Times New Roman and Courier New, which many messages name; without them fontconfig picks another family and the layout differs. The Wino icon fonts ship next to the executable.
 - Pictures: gdk-pixbuf decodes them. JPEG, PNG, GIF, BMP, TIFF and ICO always work; WebP needs `webp-pixbuf-loader` (Ubuntu and Arch; Fedora has no package for it). Animated WebP shows its first frame.
 - A Secret Service with an unlocked default collection (GNOME Keyring in a normal GNOME login). The app stores its protection key there and does not start without it.
+- For Read aloud (optional): `speech-dispatcher` with a synthesizer such as espeak-ng. The app talks to its socket and starts it when needed; without the program on `PATH` the "Read aloud" entry does not appear.
 - For spell checking in the composer (optional): Enchant 2 and a dictionary for each language to check. The renderer loads `libenchant-2.so.2` by name; without it the composer has no spell checking, and a language without a dictionary is silently not checked.
   - Ubuntu: `sudo apt install libenchant-2-2 hunspell-en-us` (or `aspell-en`; other languages: `hunspell-de-de` and so on)
   - Fedora: `sudo dnf install enchant2 hunspell-en-US`
