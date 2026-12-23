@@ -1113,21 +1113,6 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             GetRowMailItems(row).Select(static item => item.MailCopy)));
     }
 
-    /// <summary>
-    /// Opens a mail of the active folder that the list has not loaded, such as an older mail that a briefing line or a
-    /// notification names. The list keeps its selection; only the reader shows the mail.
-    /// </summary>
-    public async Task<bool> OpenUnlistedMailAsync(Guid mailUniqueId)
-    {
-        var mailCopy = await _mailService.GetSingleMailItemAsync(mailUniqueId).ConfigureAwait(false);
-        if (mailCopy is null)
-            return false;
-
-        var opened = false;
-        await ExecuteUIThread(() => opened = OpenItem(CreateMailItemViewModel(mailCopy))).ConfigureAwait(false);
-        return opened;
-    }
-
     /// <summary>Shows a draft in the composer and any other mail in the reader.</summary>
     public bool OpenItem(MailItemViewModel item, NavigationTransitionType composeTransition = NavigationTransitionType.None)
     {
@@ -4018,6 +4003,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 {
                     return;
                 }
+
+                // An older mail of this folder that the list has not paged in yet (a briefing line, a notification) is
+                // added to the list, so it can be selected and read like any other row.
+                if (!MailCollection.ContainsMailUniqueId(message.UniqueMailId))
+                    await MailCollection.AddLiveAsync(mailCopy, EntityUpdateSource.Server, MatchesActiveListSeed).ConfigureAwait(false);
 
                 Messenger.Send(new SelectMailItemContainerEvent(message.UniqueMailId, message.ScrollToItem));
                 return;

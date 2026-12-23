@@ -253,6 +253,9 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
     };
 
     /// <summary>"[New, ]title, sender, state", joined with the culture's list separator.</summary>
+    /// <summary>The ListView item container reads its automation name from this text.</summary>
+    public override string ToString() => AutomationName;
+
     public string AutomationName
     {
         get
