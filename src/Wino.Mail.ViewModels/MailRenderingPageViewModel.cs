@@ -1258,6 +1258,15 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     }
 
     [RelayCommand]
+    private async Task CopyAttachmentAsync(MailAttachmentViewModel attachmentViewModel)
+    {
+        if (attachmentViewModel == null || initializedMimeMessageInformation == null || _attachmentActions == null)
+            return;
+
+        await _attachmentActions.CopyAsync(attachmentViewModel, initializedMimeMessageInformation.Path);
+    }
+
+    [RelayCommand]
     private async Task SaveAttachmentAsync(MailAttachmentViewModel attachmentViewModel)
     {
         if (attachmentViewModel == null || _attachmentActions == null)

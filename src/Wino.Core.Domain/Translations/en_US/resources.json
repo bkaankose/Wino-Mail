@@ -1081,6 +1081,8 @@
   "Info_AccountIssueFixSuccessMessage": "Fixed all account issues.",
   "Info_AccountIssueFixAppliedMessage": "The account issue was addressed. Wino is synchronizing this account again.",
   "Info_AccountIssueFixSuccessTitle": "Success",
+  "Info_AttachmentCopyFailedMessage": "Can't copy this attachment.",
+  "Info_AttachmentCopyFailedTitle": "Failed",
   "Info_AttachmentOpenFailedMessage": "Can't open this attachment.",
   "Info_AttachmentOpenFailedTitle": "Failed",
   "Info_AttachmentSaveFailedMessage": "Can't save this attachment.",

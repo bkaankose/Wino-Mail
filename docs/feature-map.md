@@ -66,6 +66,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Search](feature-guide.md#search) | Local and online mail search with scope and filters. | yes | yes | yes | yes | yes | yes |
 | [Full-content search](feature-guide.md#full-content-search) | Automatic, with no setting: downloads synchronized mail in the background and searches its full content on the device, with people matched across their addresses and `from:`, `to:`, `cc:`, `bcc:`, `has:attachment` and `filename:` operators. | yes | yes | no | no | no | yes |
 | [Reading pane and reader](feature-guide.md#reading-pane-and-reader) | Shows the open message, attachments and unsubscribe. | yes | yes | partial | ? | partial | yes |
+| [Copy attachment](feature-guide.md#reading-pane-and-reader) | Copy a received attachment as a file and paste it into a folder or another app. | yes | no | no | no | no | no |
 | [Attachment save folder](feature-guide.md#rendering-settings) | Save attachments straight into a chosen folder instead of asking each time. | yes | yes | no | no | no | yes |
 | [Person hub](feature-guide.md#person-hub) | Everything with one person: overview, messages and files. | yes | yes | yes | yes | yes | yes |
 | [Reader actions](feature-guide.md#reader-actions) | Choose and reorder the buttons above an open message. | yes | yes | yes | yes | yes | yes |

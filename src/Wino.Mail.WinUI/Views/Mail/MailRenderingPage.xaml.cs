@@ -841,6 +841,14 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             },
             new ContextFlyoutCommandEntry
             {
+                Text = Translator.Buttons_Copy,
+                Icon = new ContextFlyoutIcon(WinoIconGlyphs.GetGlyph(WinoIconGlyph.Copy)),
+                Command = ViewModel.CopyAttachmentCommand,
+                CommandParameter = attachment,
+                AutomationId = "MailRenderingAttachmentCopy"
+            },
+            new ContextFlyoutCommandEntry
+            {
                 Text = Translator.Buttons_Save,
                 Icon = new ContextFlyoutIcon(WinoIconGlyphs.GetGlyph(WinoIconGlyph.Save)),
                 Command = ViewModel.SaveAttachmentCommand,
