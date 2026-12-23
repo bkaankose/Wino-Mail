@@ -84,6 +84,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Draft upload retry](feature-guide.md#draft-upload-retry) | Retry a draft that could not reach the server. | yes | yes | yes | yes | yes | yes |
 | [Send later](feature-guide.md#send-later) | Schedule a message to send at a chosen time. | yes | yes | yes | yes | yes | yes |
 | [Check before sending](feature-guide.md#check-before-sending) | Warn about missing picture text, hard colors, large messages. | yes | yes | yes | yes | yes | yes |
+| [Reply-all check](feature-guide.md#reply-all-check) | Warn before a reply to all goes to more than 10 recipients. | yes | no | no | no | no | no |
 | [Reply style](feature-guide.md#reply-style) | Header block or quoted text in replies. | yes | yes | yes | yes | yes | yes |
 | [Signatures](feature-guide.md#signatures) | Per-account signatures for new messages and replies. | yes | yes | yes | yes | yes | yes |
 | [Email templates](feature-guide.md#email-templates) | Save reusable messages with recipients, a signature and placeholders, and insert them in the composer. | yes | yes | yes | yes | yes | yes |
