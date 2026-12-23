@@ -96,6 +96,7 @@ internal static class Composition
             identity, () => owner() != null, provider.GetRequiredService<IWinoAccountBrowserAuthBroker>()));
         services.AddSingleton<IExternalLauncher, MacExternalLauncher>();
         services.AddSingleton<IClipboardService, MacClipboardService>();
+        services.AddSingleton<IReadAloudService, MacReadAloudService>();
         services.AddSingleton<IShortcutPlatformService, MacShortcutPlatformService>();
         services.AddSingleton<IScreenReaderDetector, MacScreenReaderDetector>();
         services.AddSingleton<IScreenReaderAnnouncer, MacScreenReaderAnnouncer>();

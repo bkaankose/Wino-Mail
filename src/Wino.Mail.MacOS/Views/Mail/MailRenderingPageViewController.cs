@@ -705,6 +705,14 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             _mailView.LinkHoverChanged -= OnHover;
             return $"hover={hovered ?? "unchanged"} targetBar={(_linkTarget.Hidden ? "hidden" : "shown")}";
         }));
+        // "reader-more" lists the bar's More menu; "reader-more TITLE" runs the entry with that title.
+        MacDebugBridge.Register("reader-more", args => ReaderDebugAsync(() => RunMenu(
+            BuildMoreMenu(MailReaderCommandLayout.Build(ViewModel.MenuItems, _currentItem is not null, offerMove: false).Overflow), args)));
+        // "reader-attachment N" lists the menu of the Nth attachment tile; "reader-attachment N TITLE" runs the entry with that title.
+        MacDebugBridge.Register("reader-attachment", args => ReaderDebugAsync(() =>
+            args.Length > 0 && int.TryParse(args[0], out var tile) && _attachmentTiles.ArrangedSubviews.ElementAtOrDefault(tile)?.Menu is { } menu
+                ? RunMenu(menu, args[1..])
+                : "no such attachment"));
         MacDebugBridge.Register("reader-source", _ => ReaderDebugAsync(() =>
         {
             var item = ViewModel.MenuItems.OfType<MailOperationMenuItem>().FirstOrDefault(candidate => candidate.Operation == MailOperation.ViewMessageSource);
@@ -712,6 +720,16 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             Observe(ViewModel.OperationClickedCommand.ExecuteAsync(item));
             return "message source requested";
         }));
+    }
+
+    private static string RunMenu(NSMenu menu, string[] title)
+    {
+        if (title.Length == 0) return string.Join(" | ", menu.Items.Select(item => item.IsSeparatorItem ? "-" : item.Title));
+        var name = string.Join(' ', title);
+        var index = Array.FindIndex(menu.Items, item => item.Title == name);
+        if (index < 0) return "no item " + name;
+        menu.PerformActionForItem(index);
+        return "ran " + name;
     }
 
     private async Task<string> ReaderDebugAsync(Func<string> read)
