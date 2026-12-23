@@ -63,6 +63,7 @@ public enum WinoPage
     IntelligenceCoveragePage,
     CompanionSettingsPage,
     NotificationSettingsPage,
+    CustomNotificationSoundsPage,
     ReaderActionsPage,
     WidgetsLiveTilesSettingsPage,
     PrivacySecurityPage,

@@ -15,6 +15,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Notifications;
 using Wino.Core.Domain.Models.PushRelay;
 using Wino.Core.Domain.Translations;
+using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Mail.ViewModels.Common.Data;
 using CommunityToolkit.Mvvm.Messaging;
@@ -118,9 +119,7 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
             new(MailNotificationContent.Nothing, Translator.MailNotificationContent_Nothing)
         ];
 
-        SoundOptions = Enum.GetValues<NotificationSoundEvent>()
-            .Select(soundEvent => new NotificationSoundOption(soundEvent, GetNotificationSoundDisplayText(soundEvent)))
-            .ToArray();
+        SoundOptions = NotificationSoundOption.CreateAll();
 
         QuietHoursStanceOptions = (AccountQuietHoursStanceOption[])
         [
@@ -298,6 +297,11 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
                 SelectedTaskReminderTiming?.DisplayText ?? string.Empty,
                 GetOptionAt(TaskSnoozeOptions, SelectedTaskSnoozeIndex))
             : Translator.NotificationSettings_Tasks_Off;
+
+    public void OpenCustomNotificationSounds()
+        => Messenger.Send(new BreadcrumbNavigationRequested(
+            Translator.NotificationSettings_Mail_Custom_Title,
+            WinoPage.CustomNotificationSoundsPage));
 
     public NotificationSoundEvent SelectedMailSoundEvent => SelectedMailSound?.Value ?? NotificationSoundEvent.Mail;
     public NotificationSoundEvent SelectedCalendarSoundEvent => SelectedCalendarSound?.Value ?? NotificationSoundEvent.Reminder;
@@ -1111,18 +1115,6 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
             NotificationSnoozePreset.UntilTurnedBackOn => Translator.NotificationSnooze_UntilTurnedBackOn,
             NotificationSnoozePreset.Custom => Translator.NotificationSnooze_Custom,
             _ => preset.ToString()
-        };
-
-    private static string GetNotificationSoundDisplayText(NotificationSoundEvent soundEvent)
-        => soundEvent switch
-        {
-            NotificationSoundEvent.Default => Translator.NotificationSound_Default,
-            NotificationSoundEvent.IM => Translator.NotificationSound_IM,
-            NotificationSoundEvent.Mail => Translator.NotificationSound_Mail,
-            NotificationSoundEvent.Reminder => Translator.NotificationSound_Reminder,
-            NotificationSoundEvent.SMS => Translator.NotificationSound_SMS,
-            NotificationSoundEvent.None => Translator.NotificationSound_None,
-            _ => soundEvent.ToString()
         };
 
     private static string GetOperationDisplayText(MailOperation action)

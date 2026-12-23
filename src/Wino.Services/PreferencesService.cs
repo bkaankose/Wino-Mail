@@ -522,6 +522,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(MailNotificationSoundEvent), value);
     }
 
+    public string CustomNotificationSoundRules
+    {
+        get => _configurationService.Get(nameof(CustomNotificationSoundRules), string.Empty);
+        set => SetPropertyAndSave(nameof(CustomNotificationSoundRules), value);
+    }
+
     public AppLanguage CurrentLanguage
     {
         get => _configurationService.Get(nameof(CurrentLanguage), TranslationService.DefaultAppLanguage);

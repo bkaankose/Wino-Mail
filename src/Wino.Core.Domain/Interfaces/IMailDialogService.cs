@@ -14,6 +14,7 @@ using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Notifications;
 using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.Tasks;
@@ -294,4 +295,11 @@ public interface IMailDialogService : IDialogServiceBase
     /// <summary>Edits the icon and colors of a virtual folder, previewed with <paramref name="previewName"/>. Null when the user cancels or the head has no dialog.</summary>
     Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
         => Task.FromResult<VirtualFolderAppearance?>(null);
+
+    /// <summary>
+    /// Adds or edits a custom notification sound rule; null <paramref name="current"/> adds one. Null when the user
+    /// cancels or the head has no dialog.
+    /// </summary>
+    Task<CustomNotificationSoundDraft?> ShowCustomNotificationSoundDialogAsync(CustomNotificationSoundDraft? current)
+        => Task.FromResult<CustomNotificationSoundDraft?>(null);
 }

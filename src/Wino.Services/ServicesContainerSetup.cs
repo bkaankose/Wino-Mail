@@ -150,6 +150,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<ISyncSnapshotKeyService, SyncSnapshotKeyService>();
         services.AddTransient<IWinoAccountDataSyncService, WinoAccountDataSyncService>();
         services.AddSingleton<IPictureStorageService, PictureStorageService>();
+        services.AddSingleton<ICustomNotificationSoundService, CustomNotificationSoundService>();
         services.AddSingleton<IThumbnailService, ThumbnailService>();
         services.AddSingleton<IBrandIndicatorService, BrandIndicators.BrandIndicatorService>();
         services.AddSingleton<AccountProfilePictureMaintenance>();

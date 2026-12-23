@@ -129,6 +129,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<ReadComposePanePageViewModel>();
         services.AddTransient<ReaderActionsPageViewModel>();
         services.AddTransient<NotificationSettingsPageViewModel>();
+        services.AddTransient<CustomNotificationSoundsPageViewModel>();
         services.AddTransient<UnreadBadgeSettingsPageViewModel>();
         services.AddTransient<AccountUnreadBadgePageViewModel>();
         services.AddTransient<KeyboardShortcutsPageViewModel>();

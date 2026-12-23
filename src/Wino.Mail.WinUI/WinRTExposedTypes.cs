@@ -48,6 +48,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailNotificationScopeOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailNotificationContentOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(NotificationSoundOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(CustomNotificationSoundRuleViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<CustomNotificationSoundRuleViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountQuietHoursStanceOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(TaskReminderTimingOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ReminderOption))]
