@@ -1209,9 +1209,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - A rule never raises a notification on its own: quiet hours, snooze and "Notify for" work as before. A summary of several new messages keeps the normal sound, and so does a notification that shows neither sender nor subject ("Hide notification content", or "Show in the notification" set to "Nothing — “New message”").
   - "Reset notification settings" also removes all rules and the copied sound files.
   - The rules are part of the settings backup, but the sound files are not. A rule whose file is missing on a device plays the normal sound.
-- **Where:** Windows: Settings > General > Notifications > "New mail" > "Custom notifications".
+- **Where:** Windows and macOS: Settings > General > Notifications > "New mail" > "Custom notifications". macOS: the built-in sounds are the Mac's alert sounds, own files can also be AIFF or CAF, and only the first 29 seconds of a file play; the row menu has "Move up" and "Move down".
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/CustomNotificationSoundsPage.xaml`, `src/Wino.Mail.ViewModels/Common/CustomNotificationSoundsPageViewModel.cs`, `src/Wino.Services/CustomNotificationSoundService.cs`, `src/Wino.Core.Domain/Models/Notifications/CustomNotificationSoundMatcher.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/CustomNotificationSoundsPage.xaml`, `src/Wino.Mail.ViewModels/Common/CustomNotificationSoundsPageViewModel.cs`, `src/Wino.Services/CustomNotificationSoundService.cs`, `src/Wino.Core.Domain/Models/Notifications/CustomNotificationSoundMatcher.cs`, `src/Wino.Mail.MacOS/Views/Settings/CustomNotificationSoundsPageViewController.cs`, `src/Wino.Platform.Apple/Services/AppleCustomNotificationSounds.cs`
 
 ### Snooze notifications and quiet hours
 - **What:** "Snooze all notifications" for 30 minutes, 1 hour, 2 hours, "Rest of the day", "Until tomorrow, 8:00" or "Until I turn it back on". "Quiet hours" set a daily window ("Quiet from", "to", "Repeat on"). "Snooze automatically while presenting" waits while you share your screen (Windows and macOS).

@@ -121,6 +121,7 @@ internal static class Composition
         services.AddSingleton<IApplicationBadgePresenter, MacDockBadgePresenter>();
         services.AddSingleton<AppleNotificationSounds>();
         services.AddSingleton<INotificationSoundProvider>(provider => provider.GetRequiredService<AppleNotificationSounds>());
+        services.AddSingleton<AppleCustomNotificationSounds>();
         services.AddSingleton<INotificationBuilder, AppleNotificationBuilder>();
         services.AddSingleton<MacCalendarReminderScheduler>();
         services.AddSingleton<AppleMailSnoozeScheduler>();

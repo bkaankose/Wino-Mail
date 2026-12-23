@@ -43,6 +43,7 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
     private readonly IApplicationBadgePresenter _badgePresenter;
     private readonly IRelayAlertCoverage? _relayCoverage;
     private readonly ISecureItemStore? _secureItems;
+    private readonly AppleCustomNotificationSounds? _customSounds;
     private readonly SemaphoreSlim _badgeLock = new(1, 1);
     private readonly object _categoryLock = new();
     private Task<bool>? _authorization;
@@ -61,8 +62,10 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
                                   INotificationImageConverter imageConverter,
                                   IApplicationBadgePresenter badgePresenter,
                                   IRelayAlertCoverage? relayCoverage = null,
-                                  ISecureItemStore? secureItems = null)
+                                  ISecureItemStore? secureItems = null,
+                                  AppleCustomNotificationSounds? customSounds = null)
     {
+        _customSounds = customSounds;
         _relayCoverage = relayCoverage;
         _secureItems = secureItems;
         _dispatcher = dispatcher;
@@ -378,6 +381,10 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
             ? NotificationContentRules.ComposeHiddenMail(1)
             : NotificationContentRules.ComposeMailText(mailItem, settings.Content);
 
+        var sound = _sounds.ResolveMail(accountPreferences);
+        if (_customSounds is not null && !hidesContent && settings.Content != MailNotificationContent.Nothing)
+            sound = await _customSounds.ResolveAsync(mailItem.FromAddress, mailItem.Subject).ConfigureAwait(false) ?? sound;
+
         var accountId = mailItem.AssignedFolder?.MailAccountId;
         return new NotificationRequest(
             Identifier: mailItem.UniqueId.ToString(),
@@ -393,7 +400,7 @@ public sealed class AppleNotificationBuilder : INotificationBuilder
                 [Constants.ToastModeKey] = Constants.ToastModeMail
             },
             ImagePath: imagePath,
-            Sound: _sounds.ResolveMail(accountPreferences));
+            Sound: sound);
     }
 
     /// <summary>

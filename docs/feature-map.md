@@ -176,7 +176,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Mail, calendar and To Do notifications](feature-guide.md#mail-calendar-and-to-do-notifications) | Alerts for new mail, events and task reminders. | yes | yes | yes | yes | yes | yes |
-| [Custom notification sounds](feature-guide.md#custom-notification-sounds) | Your own sound for new mail from a sender or with a word in the subject. | yes | no | no | no | no | no |
+| [Custom notification sounds](feature-guide.md#custom-notification-sounds) | Your own sound for new mail from a sender or with a word in the subject. | yes | yes | no | no | no | no |
 | [Snooze notifications and quiet hours](feature-guide.md#snooze-notifications-and-quiet-hours) | Pause notifications or set a daily quiet window. | yes | yes | partial | partial | partial | partial |
 | [Hide notification content](feature-guide.md#hide-notification-content) | Show only a message count for an account. | yes | yes | yes | yes | yes | yes |
 | [Live notifications (push relay)](feature-guide.md#live-notifications-push-relay) | Instant updates when mail reaches your server. | yes | partial | yes | yes | ? | no |
