@@ -1302,12 +1302,6 @@
                         </Grid>
                         <TextBlock
                             HorizontalAlignment="Center"
-                            Style="{StaticResource AccountSetupCaptionStyle}"
-                            Text="{x:Bind domain:Translator.AccountSetup_Review_NameDescription}"
-                            TextAlignment="Center"
-                            Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.HasAccountNameError), Mode=OneWay}" />
-                        <TextBlock
-                            HorizontalAlignment="Center"
                             AutomationProperties.LiveSetting="Assertive"
                             Style="{StaticResource AccountSetupErrorStyle}"
                             Text="{x:Bind ViewModel.AccountNameError, Mode=OneWay}"

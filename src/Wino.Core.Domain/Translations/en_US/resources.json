@@ -3844,7 +3844,6 @@
   "AccountSetup_Failure_Row": "{0}: {1}",
   "AccountSetup_SignIn_Title": "Sign in to {0}",
   "AccountSetup_Review_Title": "Choose what this account is used for",
-  "AccountSetup_Review_Subtitle": "Everything Wino found is on. Change only what you want different.",
   "AccountSetup_Review_NamePlaceholder": "Name this account",
   "AccountSetup_Review_NameDescription": "Only you see this name. It tells your accounts apart in Wino.",
   "AccountSetup_Title_Address": "Add your account",
