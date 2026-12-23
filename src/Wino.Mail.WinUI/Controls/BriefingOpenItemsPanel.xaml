@@ -347,6 +347,8 @@
             BorderThickness="1"
             ColumnSpacing="8"
             CornerRadius="{ThemeResource ControlCornerRadius}"
+            PointerEntered="UndoBar_PointerEntered"
+            PointerExited="UndoBar_PointerExited"
             Visibility="{x:Bind ViewModel.IsUndoVisible, Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

@@ -51,6 +51,10 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
 
     private void CloseClicked(object sender, RoutedEventArgs e) => RequestClose();
 
+    private void UndoBar_PointerEntered(object sender, PointerRoutedEventArgs e) => ViewModel.HoldUndo(true);
+
+    private void UndoBar_PointerExited(object sender, PointerRoutedEventArgs e) => ViewModel.HoldUndo(false);
+
     private void GroupClicked(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: BriefingOpenItemGroupViewModel group })

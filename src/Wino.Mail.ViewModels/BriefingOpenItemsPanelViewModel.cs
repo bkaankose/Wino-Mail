@@ -32,7 +32,7 @@ namespace Wino.Mail.ViewModels;
 /// </summary>
 public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, IRecipient<BriefingOpenItemsChanged>, IDisposable
 {
-    private static readonly TimeSpan UndoTime = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan UndoTime = TimeSpan.FromSeconds(8);
 
     private readonly IMessenger _messenger;
     private readonly IBriefingOpenItemsService _service;
@@ -49,6 +49,7 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
     private CancellationTokenSource? _undoCancellation;
     private (string LineId, bool Done)? _undo;
+    private bool _undoHeld;
     private bool _isRegistered;
     private bool _isLoading;
     private bool _loadAgain;
@@ -251,9 +252,27 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
             IsUndoVisible = true;
         }).ConfigureAwait(false);
 
+        if (!_undoHeld)
+            await HideUndoLaterAsync(cancellation.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>The Undo message stays while the pointer is on it; the time starts again when the pointer leaves.</summary>
+    public void HoldUndo(bool hold)
+    {
+        _undoHeld = hold;
+        _undoCancellation?.Cancel();
+        if (hold || _undo is null)
+            return;
+
+        var cancellation = _undoCancellation = new CancellationTokenSource();
+        _ = HideUndoLaterAsync(cancellation.Token);
+    }
+
+    private async Task HideUndoLaterAsync(CancellationToken cancellationToken)
+    {
         try
         {
-            await Task.Delay(UndoTime, cancellation.Token).ConfigureAwait(false);
+            await Task.Delay(UndoTime, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
