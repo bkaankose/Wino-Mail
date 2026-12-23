@@ -103,6 +103,39 @@ The shell's briefing badge means "today's page has a card you have not seen": it
 the same facts the panel shows for today, so classifying older mail, ignored cards, hidden accounts
 and removed mail never raise it.
 
+### Open items briefing (experimental, hidden switch)
+
+An open items list replaces the day pages while the hidden switch is on. It is off by default and has no settings UI.
+
+- **Switch.** Set the user environment variable `WINO_BRIEFING_OPEN_ITEMS=1` and start the app again
+  (`BriefingOpenItemsSwitch`, read once per process). Off, nothing of it runs: its tables are not created, the service
+  is not started and the shell shows the day pages as before.
+- **Local API.** A Debug build talks to an API on this machine when the user environment variable `WINO_API_URL` names
+  one, for example `http://localhost:5000` (`WinoAccountApiClient.ResolveApiUrl`). Only a loopback address is
+  accepted and Release builds never read it; no build has a local address as its default.
+- **What is sent.** Inbox and Sent mail of the accounts with automatic Intelligence, one mail per request to
+  `POST api/v3/ai/briefing/mailboxes/{mailboxId}/mail` (contracts in `Wino.Mail.Contracts.Briefing`), in send order. The
+  request envelope is encrypted to the transport key and the result to the device result key, like the v3 stream. The
+  device sends the mail (text cut to 1,500 characters with links as "[link N]", attachment names and types only, the
+  List-Unsubscribe flag), the notes of the thread's earlier mails, the candidate subjects and the open lines, the own
+  addresses, the app language and the time zone. Link addresses stay on the device: the server sees the link text and
+  site and answers with a link number.
+- **First start.** The last 30 days of each account are queued and sent oldest first, one request about every three
+  seconds. Mail older than what the server already saw for that account (late mail) joins its thread's subject on the
+  device and changes no line. A failed mail is tried again and skipped after three failures. Without a network, or after
+  `AI_QUOTA_EXCEEDED`, the queue waits and the list stays visible.
+- **Device state.** `WinoMailIntelligence.db` holds `BriefingSubject`, `BriefingLine`, `BriefingLineHistory`,
+  `BriefingMail` (who, when, the short note and hashed shortlist words, no body), `BriefingQueue` and `BriefingState`
+  (`MailIntelligenceStore.Briefing.cs`). The subject shortlist (`BriefingTrackIndex`) and the state rules are ported from
+  the Wino Brain Lab's track state (commit 816551e). Lines also end on the device by time. Removing an account or
+  withdrawing consent deletes that account's briefing data; deleting the only mails of a line closes it.
+- **Actions.** A web action (Pay, Track, Check in, a link) comes from the sender's schema.org data first, else from the
+  link the server chose; it shows only over https and when the sender passed DMARC
+  (`IBrandIndicatorService.IsSenderAuthenticatedAsync`), with its site shown before the click. Otherwise a line offers
+  Copy code, Reply, Add to calendar or only Open mail.
+- **Panel.** Windows only (`BriefingOpenItemsPanel`, `BriefingOpenItemsPanelViewModel`). The daily briefing headline is
+  still produced by the v3 stream on the server; the client only stops showing the day pages.
+
 ## Wiring
 
 Every DTO crossing the API boundary must be registered in `WinoAccountApiJsonContext`, or for the
