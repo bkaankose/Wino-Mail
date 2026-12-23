@@ -192,15 +192,9 @@ public class OutlookChangeProcessor(IDatabaseService databaseService, IMessenger
         {
             switch (calendarEvent.ResponseStatus.Response.Value)
             {
-                // "None" is not a pending invitation: appointments and other people's events report it.
                 case ResponseType.None:
-                    savingItem.Status = CalendarItemStatus.Accepted;
-                    break;
                 case ResponseType.NotResponded:
-                    // A read-only calendar or an invitation without a response request leaves nothing to answer.
-                    savingItem.Status = assignedCalendar.IsReadOnly || calendarEvent.ResponseRequested == false
-                        ? CalendarItemStatus.Accepted
-                        : CalendarItemStatus.NotResponded;
+                    savingItem.Status = CalendarItemStatus.NotResponded;
                     break;
                 case ResponseType.TentativelyAccepted:
                     savingItem.Status = CalendarItemStatus.Tentative;
