@@ -303,8 +303,9 @@
                     ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupToDo, Mode=OneTime}">
                     <SelectorBarItem.Child>
                         <StackPanel
-                            Width="68"
+                            Width="80"
                             Padding="0,4,0,2"
+                            VerticalAlignment="Top"
                             Spacing="4">
                             <Grid
                                 Width="34"
@@ -347,8 +348,9 @@
                     ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupWaiting, Mode=OneTime}">
                     <SelectorBarItem.Child>
                         <StackPanel
-                            Width="68"
+                            Width="80"
                             Padding="0,4,0,2"
+                            VerticalAlignment="Top"
                             Spacing="4">
                             <Grid
                                 Width="34"
@@ -391,8 +393,9 @@
                     ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupGoodToKnow, Mode=OneTime}">
                     <SelectorBarItem.Child>
                         <StackPanel
-                            Width="68"
+                            Width="80"
                             Padding="0,4,0,2"
+                            VerticalAlignment="Top"
                             Spacing="4">
                             <Grid
                                 Width="34"
@@ -435,8 +438,9 @@
                     ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupDone, Mode=OneTime}">
                     <SelectorBarItem.Child>
                         <StackPanel
-                            Width="68"
+                            Width="80"
                             Padding="0,4,0,2"
+                            VerticalAlignment="Top"
                             Spacing="4">
                             <Grid
                                 Width="34"
