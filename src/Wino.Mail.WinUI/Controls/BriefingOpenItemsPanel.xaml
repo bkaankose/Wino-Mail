@@ -104,7 +104,7 @@
                     </Button>
                     <Button
                         Grid.Column="1"
-                        Padding="4,4"
+                        Padding="14,4,4,4"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Left"
                         AutomationProperties.Name="{x:Bind Title}"
@@ -113,20 +113,18 @@
                         Click="DetailsClicked"
                         Tag="{x:Bind}">
                         <StackPanel Spacing="1">
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                            <!--  The new dot sits in the left gutter, so the title and the second line share one left edge.  -->
+                            <Grid>
                                 <Ellipse
                                     Width="6"
                                     Height="6"
-                                    VerticalAlignment="Center"
+                                    Margin="-10,7,0,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
                                     AutomationProperties.Name="{x:Bind domain:Translator.BriefingOpenItems_NewLine}"
                                     Fill="{ThemeResource AccentFillColorDefaultBrush}"
                                     Visibility="{x:Bind IsNew}" />
                                 <TextBlock
-                                    Grid.Column="1"
                                     MaxLines="2"
                                     Text="{x:Bind Title}"
                                     TextTrimming="CharacterEllipsis"
