@@ -82,16 +82,13 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
         _isSyncingCategories = true;
         try
         {
-            var item = ViewModel.SelectedGroup switch
+            CategoryBar.SelectedItem = ViewModel.SelectedGroup switch
             {
                 BriefingLineGroup.Waiting => WaitingItem,
                 BriefingLineGroup.GoodToKnow => GoodToKnowItem,
                 BriefingLineGroup.Done => DoneItem,
                 _ => ToDoItem,
             };
-
-            CategoryBar.SelectedItem = ReferenceEquals(item, DoneItem) ? null : item;
-            DoneBar.SelectedItem = ReferenceEquals(item, DoneItem) ? DoneItem : null;
         }
         finally
         {
@@ -119,6 +116,12 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
     {
         if (sender is Button { Tag: BriefingOpenItemSectionViewModel section })
             ViewModel.ToggleSectionCommand.Execute(section);
+    }
+
+    private void MarkSectionDoneClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: BriefingOpenItemSectionViewModel section })
+            ViewModel.MarkSectionDoneCommand.Execute(section);
     }
 
     private void LinesList_ItemClick(object sender, ItemClickEventArgs e)

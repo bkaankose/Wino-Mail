@@ -129,16 +129,25 @@ An open items list replaces the day pages while the hidden switch is on. It is o
   (`MailIntelligenceStore.Briefing.cs`). The subject shortlist (`BriefingTrackIndex`) and the state rules are ported from
   the Wino Brain Lab's track state (commit 816551e). Lines also end on the device by time. Removing an account or
   withdrawing consent deletes that account's briefing data; deleting the only mails of a line closes it.
-- **Panel (Windows).** `BriefingOpenItemsPanel` shows one category at a time: To do, Waiting and Good to know in a
-  `SelectorBar` on the left and Done as an icon in a second bar at the right edge (`SelectedGroup` is the one
-  selection). A sign-in code sits in a fixed card above the bar. Lines are grouped in time sections (Overdue, Today,
-  This week, Later, No date; Good to know and Done untitled) with a closed Older section for lines past 7 (dated) or
-  14 (undated) days. Each line is a `BriefingOpenItemRow`; one line at a time expands to its values, at most three
-  notes and the action and Open mail buttons.
+- **Panel (Windows).** `BriefingOpenItemsPanel` shows one category at a time. A `SelectorBar` holds four items, To do,
+  Waiting, Good to know and Done, each an icon on a tinted circle (terracotta, ochre, slate, sage) with its label below,
+  a dot for new lines and the selected one with a stronger tint and the accent underline (`SelectedGroup` is the one
+  selection). A sign-in code sits in a fixed card above the categories; its X hides the code. Lines are grouped in time
+  sections (Overdue, Today, This week, Later, No date; Good to know and Done untitled) with a closed Older section for
+  lines past 7 (dated) or 14 (undated) days. Each section header outside Done has **Mark all as done**, and one Undo
+  opens the whole section again.
+- **Cards.** Each line is a `BriefingOpenItemRow` card of one row: the sender picture (`WinoContactPicture`, initials
+  without an address), the title (two lines at most, full text in a tooltip when trimmed), "sender · date" below it
+  (an overdue date in red), the action button when the line has one, and the Done button at the right end, at the same
+  place on every card. A click, tap or Enter on the card opens the mail; the list has no selection. Done fills its ring
+  with a check, then the line closes and the Undo bar shows; in the Done category the filled check opens the line again.
+  Ctrl+D does the same from the keyboard. The card's menu has Open mail, the action, Mark as done and the values to
+  copy. There is no Dismiss: a Good to know line the user wants gone is marked as done.
 - **Actions.** A web action (Pay, Track, Check in, a link) comes from the sender's schema.org data first, else from the
   link the server chose; it shows only over https and when the sender passed DMARC
   (`IBrandIndicatorService.IsSenderAuthenticatedAsync`), with its site shown before the click. Otherwise a line offers
-  Copy code, Reply, Add to calendar or only Open mail.
+  Copy code, Reply, Add to calendar or only Open mail. The card's button shows the action's name (a plain link says
+  Visit, with the site in its tooltip), runs the action and never opens the mail.
 - **Panel.** Windows only (`BriefingOpenItemsPanel`, `BriefingOpenItemsPanelViewModel`). The daily briefing headline is
   still produced by the v3 stream on the server; the client only stops showing the day pages.
 

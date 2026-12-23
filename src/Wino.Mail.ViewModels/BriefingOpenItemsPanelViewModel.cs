@@ -48,7 +48,7 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
     private readonly ConnectedItemsCoordinator _connectedItems;
 
     private CancellationTokenSource? _undoCancellation;
-    private (string LineId, bool Done)? _undo;
+    private (IReadOnlyList<string> LineIds, bool Done)? _undo;
     private bool _undoHeld;
     private bool _isRegistered;
     private bool _isLoading;
@@ -88,7 +88,16 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
     public ObservableCollection<BriefingOpenItemSectionViewModel> Sections { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsToDoSelected), nameof(IsWaitingSelected), nameof(IsGoodToKnowSelected), nameof(IsDoneSelected))]
     public partial BriefingLineGroup SelectedGroup { get; set; }
+
+    public bool IsToDoSelected => SelectedGroup == BriefingLineGroup.ToDo;
+
+    public bool IsWaitingSelected => SelectedGroup == BriefingLineGroup.Waiting;
+
+    public bool IsGoodToKnowSelected => SelectedGroup == BriefingLineGroup.GoodToKnow;
+
+    public bool IsDoneSelected => SelectedGroup == BriefingLineGroup.Done;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ToDoName))]
@@ -320,7 +329,7 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
             if (existing < 0)
             {
-                var section = new BriefingOpenItemSectionViewModel(kind, _isOlderOpen);
+                var section = new BriefingOpenItemSectionViewModel(kind, group, _isOlderOpen);
                 section.Update(items);
                 Sections.Insert(index, section);
                 continue;
@@ -385,7 +394,7 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         _isOlderOpen = section.IsExpanded;
     }
 
-    /// <summary>The circle: Done for To do and Waiting, Dismiss for Good to know, Open again for Done. Offers Undo.</summary>
+    /// <summary>The Done button: Done for an open line, Open again in the Done category. Offers Undo.</summary>
     [RelayCommand]
     private async Task ToggleDoneAsync(BriefingOpenItemViewModel? item)
     {
@@ -403,10 +412,40 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
             return;
         }
 
-        var message = !done
-            ? Translator.BriefingOpenItems_Reopened
-            : item.Line.Group == BriefingLineGroup.GoodToKnow ? Translator.BriefingOpenItems_Dismissed : Translator.BriefingOpenItems_MarkedDone;
-        await ShowUndoAsync(item.Id, done, message).ConfigureAwait(false);
+        await ShowUndoAsync(new List<string> { item.Id }, done, done ? Translator.BriefingOpenItems_MarkedDone : Translator.BriefingOpenItems_Reopened).ConfigureAwait(false);
+    }
+
+    /// <summary>Closes every line of a section; one Undo opens them all again.</summary>
+    [RelayCommand]
+    private async Task MarkSectionDoneAsync(BriefingOpenItemSectionViewModel? section)
+    {
+        if (section is not { CanMarkAllDone: true })
+            return;
+
+        var ids = section.AllItems.Where(static item => item.IsOpen).Select(static item => item.Id).ToList();
+        if (ids.Count == 0)
+            return;
+
+        var closed = new List<string>(ids.Count);
+        try
+        {
+            foreach (var id in ids)
+            {
+                await _service.SetLineDoneAsync(id, true).ConfigureAwait(false);
+                closed.Add(id);
+            }
+        }
+        catch (Exception exception)
+        {
+            await ShowErrorAsync(exception).ConfigureAwait(false);
+            if (closed.Count == 0)
+                return;
+        }
+
+        var message = closed.Count == 1
+            ? Translator.BriefingOpenItems_MarkedDone
+            : string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_MarkedAllDone, closed.Count);
+        await ShowUndoAsync(closed, true, message).ConfigureAwait(false);
     }
 
     [RelayCommand]
@@ -416,15 +455,18 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         _undo = null;
         _undoCancellation?.Cancel();
         await _dispatcher.ExecuteOnUIThread(() => IsUndoVisible = false).ConfigureAwait(false);
-        if (undo is { } last)
-            await _service.SetLineDoneAsync(last.LineId, !last.Done).ConfigureAwait(false);
+        if (undo is not { } last)
+            return;
+
+        foreach (var lineId in last.LineIds)
+            await _service.SetLineDoneAsync(lineId, !last.Done).ConfigureAwait(false);
     }
 
-    private async Task ShowUndoAsync(string lineId, bool done, string message)
+    private async Task ShowUndoAsync(IReadOnlyList<string> lineIds, bool done, string message)
     {
         _undoCancellation?.Cancel();
         var cancellation = _undoCancellation = new CancellationTokenSource();
-        _undo = (lineId, done);
+        _undo = (lineIds, done);
         await _dispatcher.ExecuteOnUIThread(() =>
         {
             UndoMessage = message;

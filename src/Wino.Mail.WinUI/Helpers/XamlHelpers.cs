@@ -323,6 +323,9 @@ public static class XamlHelpers
         return new ContactPictureIdentity(resolvedName, resolvedAddress, localImagePath, message);
     }
 
+    public static object GetSenderContactPicture(string? displayName, string? address)
+        => GetContactPicture(null, displayName, address, null);
+
     public static object GetContactPicture(IMailItemDisplayInformation? item)
         => item is null
             ? new ContactPictureIdentity(string.Empty, string.Empty)

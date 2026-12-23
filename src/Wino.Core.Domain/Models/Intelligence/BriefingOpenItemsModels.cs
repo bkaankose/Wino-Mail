@@ -35,10 +35,11 @@ public sealed record BriefingLineMail(Guid LocalAccountId, Guid FileId, string S
 /// <summary>One line as the panel shows it.</summary>
 /// <param name="Title">The line's text in the app language.</param>
 /// <param name="SenderName">The person or company of the line: the sender of the mail that opened it.</param>
+/// <param name="SenderAddress">That sender's address; empty when it is not known.</param>
 /// <param name="Due">The line's date, when it has one.</param>
 /// <param name="IsOverdue">An open To do or Waiting line whose date passed.</param>
 /// <param name="IsNew">A mail opened or changed it since the panel was last closed.</param>
-/// <param name="ClosedBy">"mail", "time", "me", "dismissed" or "deleted" for a Done line; empty while open.</param>
+/// <param name="ClosedBy">"mail", "time", "me" or "deleted" for a Done line ("dismissed" on lines closed before Dismiss was removed); empty while open.</param>
 /// <param name="ActionSite">The site of a web action, shown before the click; empty for other actions.</param>
 /// <param name="ActionMailAccountId">The account of the mail the action works on (the reply or the calendar event); the mail is found by its file id.</param>
 /// <param name="Mails">The mails of the line's subject, oldest first.</param>
@@ -47,6 +48,7 @@ public sealed record BriefingOpenLine(
     BriefingLineGroup Group,
     string Title,
     string SenderName,
+    string SenderAddress,
     DateOnly? Due,
     bool IsOverdue,
     bool IsNew,

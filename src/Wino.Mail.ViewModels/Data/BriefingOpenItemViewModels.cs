@@ -33,9 +33,10 @@ public sealed partial class BriefingOpenItemSectionViewModel : ObservableCollect
     private List<BriefingOpenItemViewModel> _hidden = [];
     private bool _isExpanded;
 
-    public BriefingOpenItemSectionViewModel(BriefingOpenItemSectionKind kind, bool isExpanded)
+    public BriefingOpenItemSectionViewModel(BriefingOpenItemSectionKind kind, BriefingLineGroup group, bool isExpanded)
     {
         Kind = kind;
+        CanMarkAllDone = group != BriefingLineGroup.Done;
         _isExpanded = isExpanded || kind != BriefingOpenItemSectionKind.Older;
         Title = kind switch
         {
@@ -62,6 +63,12 @@ public sealed partial class BriefingOpenItemSectionViewModel : ObservableCollect
     public bool IsCollapsible => Kind == BriefingOpenItemSectionKind.Older;
 
     public bool IsPlain => !IsCollapsible;
+
+    /// <summary>The header offers Mark all as done; not in the Done category.</summary>
+    public bool CanMarkAllDone { get; }
+
+    /// <summary>Every line of the section, also those a closed Older section keeps aside.</summary>
+    internal List<BriefingOpenItemViewModel> AllItems => IsExpanded ? [.. this] : [.. _hidden];
 
     public bool IsExpanded
     {
@@ -151,11 +158,6 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
 
         _actionSite = line.ActionSite.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? line.ActionSite[4..] : line.ActionSite;
         DateText = isInTodaySection ? string.Empty : FormatDate(LineDate());
-
-        var detail = IsDone ? Translator.BriefingOpenItems_GroupDone : HasAction ? DateText : string.Empty;
-        SubText = HasSender && detail.Length > 0
-            ? string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_SenderAndDetail, SenderName, detail)
-            : HasSender ? SenderName : detail;
     }
 
     private readonly string _actionSite;
@@ -170,6 +172,11 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
 
     public bool HasSender => Line.SenderName.Length > 0;
 
+    public string SenderAddress => Line.SenderAddress;
+
+    /// <summary>A small dot before the title of a new line; empty otherwise.</summary>
+    public string NewMarker => IsNew ? "\u25CF\u2009" : string.Empty;
+
     public bool IsNew => Line.IsNew;
 
     public bool IsDone => Line.Group == BriefingLineGroup.Done;
@@ -178,45 +185,25 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
 
     public bool IsOverdue => Line.IsOverdue;
 
-    /// <summary>The line's action has its own icon on the row. A plain web link is offered only in the row's menu.</summary>
-    public bool HasAction => Line.Action is not (BriefingLineActionKind.None or BriefingLineActionKind.OpenLink);
-
-    public bool HasMenuAction => Line.Action != BriefingLineActionKind.None;
-
-    /// <summary>Without an action icon the date sits at the right of the title; with one it moves to the second line.</summary>
-    public bool ShowsDateBesideTitle => !HasAction;
-
-    public bool IsNewBesideTitle => IsNew && !HasAction;
-
-    public bool IsNewOnSecondLine => IsNew && HasAction;
+    /// <summary>Every action of a line works without opening the mail, so each one gets its button on the card.</summary>
+    public bool HasAction => Line.Action != BriefingLineActionKind.None;
 
     /// <summary>The due date when there is one, else the date of the last mail; in Done the closing date. Empty in the Today section.</summary>
     public string DateText { get; }
 
-    /// <summary>The sender, followed by the date when the row has an action icon, or by Done in the Done category.</summary>
-    public string SubText { get; }
+    public bool HasDate => DateText.Length > 0;
 
-    public bool HasSecondLine => SubText.Length > 0 || IsNewOnSecondLine;
+    public bool IsDateOverdue => HasDate && IsOverdue;
+
+    public bool IsDateNormal => HasDate && !IsOverdue;
+
+    public bool HasSenderAndDate => HasSender && HasDate;
 
     /// <summary>The values to copy from the row's menu: booking codes, invoice numbers and the like.</summary>
     public BriefingOpenItemValueViewModel[] Values { get; }
 
-    /// <summary>The circle's tooltip: Done for To do and Waiting, Dismiss for Good to know, Open again for Done.</summary>
-    public string ToggleLabel => Line.Group switch
-    {
-        BriefingLineGroup.Done => Translator.BriefingOpenItems_Reopen,
-        BriefingLineGroup.GoodToKnow => Translator.BriefingOpenItems_Dismiss,
-        _ => Translator.BriefingOpenItems_MarkDone,
-    };
-
-    public string ToggleGlyph => WinoIconGlyphs.GetGlyph(Line.Group switch
-    {
-        BriefingLineGroup.Done => WinoIconGlyph.CheckmarkCircleFilled,
-        BriefingLineGroup.GoodToKnow => WinoIconGlyph.Dismiss,
-        _ => WinoIconGlyph.Circle,
-    });
-
-    public double ToggleGlyphSize => Line.Group == BriefingLineGroup.GoodToKnow ? 12 : 16;
+    /// <summary>The Done button's name: Mark as done, or Open again in the Done category.</summary>
+    public string ToggleLabel => IsDone ? Translator.BriefingOpenItems_Reopen : Translator.BriefingOpenItems_MarkDone;
 
     public string ActionLabel => Line.Action switch
     {
@@ -229,6 +216,9 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
         BriefingLineActionKind.OpenLink => Translator.BriefingOpenItems_OpenLink,
         _ => string.Empty,
     };
+
+    /// <summary>The word on the card's action button; a plain web link says Visit.</summary>
+    public string ActionButtonLabel => Line.Action == BriefingLineActionKind.OpenLink ? Translator.BriefingOpenItems_Visit : ActionLabel;
 
     /// <summary>The action's name, and for a web action the site it opens.</summary>
     public string ActionToolTip => _actionSite.Length > 0
@@ -297,6 +287,7 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
         => other.Line.Group == Line.Group
            && other.Line.Title == Line.Title
            && other.Line.SenderName == Line.SenderName
+           && other.Line.SenderAddress == Line.SenderAddress
            && other.Line.Due == Line.Due
            && other.Line.IsOverdue == Line.IsOverdue
            && other.Line.IsNew == Line.IsNew

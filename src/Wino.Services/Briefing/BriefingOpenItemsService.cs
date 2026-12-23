@@ -193,7 +193,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IStart
             var now = DateTime.UtcNow;
             var changes = new BriefingChanges();
             line.IsOpen = !done;
-            line.ClosedBy = done ? (line.Turn == BriefingTurns.See ? "dismissed" : "me") : string.Empty;
+            line.ClosedBy = done ? "me" : string.Empty;
             line.ClosedUtc = done ? now : null;
             line.IsNew = false;
             if (!done)
@@ -336,6 +336,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IStart
                 group,
                 line.DisplayText.Length > 0 ? line.DisplayText : line.Text,
                 line.OpenedByName.Length > 0 ? line.OpenedByName : line.OpenedByAddress,
+                line.OpenedByAddress,
                 due,
                 line.IsOpen && line.Turn != BriefingTurns.See && due is { } d && d < today,
                 line.IsNew,

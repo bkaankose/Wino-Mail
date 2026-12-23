@@ -18,7 +18,7 @@ public interface IBriefingOpenItemsService
 
     Task<BriefingOpenItemsSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Closes a line by the user (Done, or Dismiss for a Good to know line or a code), or opens it again.</summary>
+    /// <summary>Closes a line by the user (Done), or opens it again.</summary>
     Task SetLineDoneAsync(string lineId, bool done, CancellationToken cancellationToken = default);
 
     /// <summary>The https address of the line's web action; null when it has none or the sender check did not pass.</summary>
