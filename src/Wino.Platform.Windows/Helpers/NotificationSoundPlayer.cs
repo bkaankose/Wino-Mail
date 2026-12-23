@@ -51,6 +51,19 @@ public static class NotificationSoundPlayer
         }
     }
 
+    /// <summary>
+    /// Plays the sound of a toast that was shown muted. Windows hides toasts while an app is full screen or a
+    /// presentation runs, and then the file stays silent too. Do not disturb is not readable here, so the file
+    /// still plays while it is on.
+    /// </summary>
+    public static void PlayFileWithToast(string path)
+    {
+        if (SHQueryUserNotificationState(out var state) == 0 && state != UserNotificationStateAcceptsNotifications)
+            return;
+
+        PlayFile(path);
+    }
+
     public static void StopFile()
     {
         if (FilePlayer.IsValueCreated)
@@ -66,6 +79,11 @@ public static class NotificationSoundPlayer
 
         return player;
     }
+
+    private const int UserNotificationStateAcceptsNotifications = 5;
+
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int state);
 
     [DllImport("winmm.dll", EntryPoint = "PlaySoundW", CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)]

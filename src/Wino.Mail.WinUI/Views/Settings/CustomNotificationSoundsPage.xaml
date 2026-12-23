@@ -65,6 +65,7 @@
 
                         <coreControls:WinoFontIcon
                             VerticalAlignment="Center"
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
                             FontSize="14"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Icon="ReOrderDotsVertical" />
@@ -93,7 +94,10 @@
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Tag="{x:Bind}"
                                 ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Edit}">
-                                <coreControls:WinoFontIcon FontSize="16" Icon="Edit" />
+                                <coreControls:WinoFontIcon
+                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                    FontSize="16"
+                                    Icon="Edit" />
                             </Button>
                             <Button
                                 AutomationProperties.AutomationId="CustomNotificationSoundsDeleteButton"
@@ -102,7 +106,10 @@
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Tag="{x:Bind}"
                                 ToolTipService.ToolTip="{x:Bind domain:Translator.Buttons_Delete}">
-                                <coreControls:WinoFontIcon FontSize="16" Icon="Delete" />
+                                <coreControls:WinoFontIcon
+                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                    FontSize="16"
+                                    Icon="Delete" />
                             </Button>
                         </StackPanel>
                     </Grid>
