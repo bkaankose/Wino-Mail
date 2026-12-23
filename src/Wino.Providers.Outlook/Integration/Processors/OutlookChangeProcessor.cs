@@ -194,10 +194,7 @@ public class OutlookChangeProcessor(IDatabaseService databaseService, IMessenger
             {
                 case ResponseType.None:
                 case ResponseType.NotResponded:
-                    // A read-only calendar or an invitation without a response request leaves nothing to answer.
-                    savingItem.Status = assignedCalendar.IsReadOnly || calendarEvent.ResponseRequested == false
-                        ? CalendarItemStatus.Accepted
-                        : CalendarItemStatus.NotResponded;
+                    savingItem.Status = CalendarItemStatus.NotResponded;
                     break;
                 case ResponseType.TentativelyAccepted:
                     savingItem.Status = CalendarItemStatus.Tentative;
