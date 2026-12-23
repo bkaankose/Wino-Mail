@@ -145,6 +145,9 @@ internal sealed partial class MailReaderView : IMailMessageReader
         return model;
     }
 
+    string IMailMessageReader.GetCurrentMessageText()
+        => _reader is { } reader && !IsReleased ? reader.GetCurrentMessageText() : string.Empty;
+
     Task IMailMessageReader.ClearAsync()
     {
         foreach (var reset in _rendering) reset();

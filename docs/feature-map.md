@@ -71,7 +71,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Person hub](feature-guide.md#person-hub) | Everything with one person: overview, messages and files. | yes | yes | yes | yes | yes | yes |
 | [Reader actions](feature-guide.md#reader-actions) | Choose and reorder the buttons above an open message. | yes | yes | yes | yes | yes | yes |
 | [Find in message](feature-guide.md#find-in-message) | Find text in the open message. | yes | yes | yes | yes | yes | yes |
-| [Read aloud](feature-guide.md#read-aloud) | Speak the open message with the system voice. | yes | no | no | no | no | no |
+| [Read aloud](feature-guide.md#read-aloud) | Speak the open message with the system voice. | yes | no | no | no | no | yes |
 | [Print and save a message](feature-guide.md#print-and-save-a-message) | Print, save as PDF or .eml, view source. | yes | yes | yes | yes | partial | yes |
 | [Open .eml files and mail links](feature-guide.md#open-eml-files-and-mail-links) | Open saved .eml files and mailto links. | yes | yes | ? | ? | ? | ? |
 | [Remote content and sender rules](feature-guide.md#remote-content-and-sender-rules) | Block remote content and trackers; per-sender rules. | yes | yes | yes | yes | yes | yes |

@@ -502,7 +502,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Speaks the open message with the operating system's default voice and speed: the subject, the sender, then the text without quoted earlier messages and the signature. It stops when another message opens, the reader closes or the app lock engages.
 - **Where:**
   - Windows: the open message's More menu > "Read aloud"; the same entry is "Stop reading" while it speaks.
-  - macOS, iPhone, iPad, Android, Linux: not available.
+  - Linux: the same entry in the open message's More menu. It uses Speech Dispatcher; without the `speech-dispatcher` package the entry does not appear.
+  - macOS, iPhone, iPad, Android: not available.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ReadAloud.cs`, `src/Wino.Platform.Windows/Services/WindowsReadAloudService.cs`
 
