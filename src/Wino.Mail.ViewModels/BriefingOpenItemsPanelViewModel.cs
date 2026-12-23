@@ -80,22 +80,40 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         _shellHost = shellHost;
         _mailNavigator = mailNavigator;
         _connectedItems = connectedItems;
-
-        Groups =
-        [
-            new BriefingOpenItemGroupViewModel(BriefingLineGroup.ToDo, true),
-            new BriefingOpenItemGroupViewModel(BriefingLineGroup.Waiting, true),
-            new BriefingOpenItemGroupViewModel(BriefingLineGroup.GoodToKnow, true),
-            new BriefingOpenItemGroupViewModel(BriefingLineGroup.Done, false),
-        ];
     }
 
     public event EventHandler? CloseRequested;
 
-    public ObservableCollection<BriefingOpenItemGroupViewModel> Groups { get; }
+    /// <summary>The time sections of the selected category.</summary>
+    public ObservableCollection<BriefingOpenItemSectionViewModel> Sections { get; } = [];
 
     [ObservableProperty]
+    public partial BriefingLineGroup SelectedGroup { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ToDoName))]
+    public partial bool HasNewToDo { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WaitingName))]
+    public partial bool HasNewWaiting { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GoodToKnowName))]
+    public partial bool HasNewGoodToKnow { get; set; }
+
+    public string ToDoName => CategoryName(Translator.BriefingOpenItems_GroupToDo, HasNewToDo);
+
+    public string WaitingName => CategoryName(Translator.BriefingOpenItems_GroupWaiting, HasNewWaiting);
+
+    public string GoodToKnowName => CategoryName(Translator.BriefingOpenItems_GroupGoodToKnow, HasNewGoodToKnow);
+
+    /// <summary>The selected category has no lines.</summary>
+    [ObservableProperty]
     public partial bool IsEmpty { get; set; }
+
+    [ObservableProperty]
+    public partial string EmptyText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool HasCode { get; set; }
@@ -113,6 +131,12 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
     public partial string UndoMessage { get; set; } = string.Empty;
 
     private string _codeMailKey = string.Empty;
+    private BriefingOpenItemsSnapshot _snapshot = BriefingOpenItemsSnapshot.Empty;
+    private readonly HashSet<BriefingLineGroup> _visitedGroups = [];
+    private bool _hasChosenGroup;
+    private bool _isOlderOpen;
+    private string? _expandedLineId;
+    private CancellationTokenSource? _codeExpiry;
 
     public async Task InitializeAsync()
     {
@@ -121,6 +145,14 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
             _messenger.Register(this);
             _isRegistered = true;
         }
+
+        await _dispatcher.ExecuteOnUIThread(() =>
+        {
+            _hasChosenGroup = false;
+            _isOlderOpen = false;
+            _expandedLineId = null;
+            _visitedGroups.Clear();
+        }).ConfigureAwait(false);
 
         await LoadAsync().ConfigureAwait(false);
     }
@@ -161,49 +193,226 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
     private void Show(BriefingOpenItemsSnapshot snapshot)
     {
-        foreach (var group in Groups)
-        {
-            var expanded = group.Items.Where(static item => item.IsExpanded).Select(static item => item.Id).ToHashSet(StringComparer.Ordinal);
-            group.Items.Clear();
-            foreach (var line in snapshot.Lines.Where(line => line.Group == group.Group))
-                group.Items.Add(new BriefingOpenItemViewModel(line) { IsExpanded = expanded.Contains(line.Id) });
+        _snapshot = snapshot;
+        ShowCode(snapshot.Code);
 
-            group.HasItems = group.Items.Count > 0;
+        if (!_hasChosenGroup)
+        {
+            _hasChosenGroup = true;
+            var start = StartGroup(snapshot);
+            if (start != SelectedGroup)
+            {
+                SelectedGroup = start;
+                return;
+            }
+
+            _visitedGroups.Add(start);
+            BuildSections(reset: true);
+            return;
         }
 
-        IsEmpty = !snapshot.Lines.Any(static line => line.Group != BriefingLineGroup.Done);
-        if (snapshot.Code is { } code)
+        BuildSections(reset: false);
+    }
+
+    private static BriefingLineGroup StartGroup(BriefingOpenItemsSnapshot snapshot)
+    {
+        foreach (var group in (BriefingLineGroup[])[BriefingLineGroup.ToDo, BriefingLineGroup.Waiting, BriefingLineGroup.GoodToKnow])
         {
-            _codeMailKey = code.MailKey;
-            Code = code.Code;
-            CodeDetails = string.Format(
-                CultureInfo.CurrentCulture,
-                Translator.BriefingOpenItems_CodeFrom,
-                code.SenderName,
-                code.ValidUntilUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture));
-            HasCode = true;
+            if (snapshot.Lines.Any(line => line.Group == group))
+                return group;
         }
-        else
+
+        return BriefingLineGroup.ToDo;
+    }
+
+    partial void OnSelectedGroupChanged(BriefingLineGroup value)
+    {
+        _visitedGroups.Add(value);
+        _expandedLineId = null;
+        _isOlderOpen = false;
+        BuildSections(reset: true);
+    }
+
+    private void ShowCode(BriefingCodeCard? code)
+    {
+        _codeExpiry?.Cancel();
+        _codeExpiry = null;
+        if (code is null)
         {
             _codeMailKey = string.Empty;
             Code = string.Empty;
             CodeDetails = string.Empty;
             HasCode = false;
+            return;
+        }
+
+        _codeMailKey = code.MailKey;
+        Code = code.Code;
+        CodeDetails = string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_CodeFrom, code.SenderName);
+        HasCode = true;
+
+        var remaining = code.ValidUntilUtc - DateTime.UtcNow;
+        if (remaining > TimeSpan.Zero)
+        {
+            var expiry = _codeExpiry = new CancellationTokenSource();
+            _ = ReloadAfterAsync(remaining + TimeSpan.FromSeconds(1), expiry.Token);
         }
     }
 
-    [RelayCommand]
-    private void ToggleGroup(BriefingOpenItemGroupViewModel? group)
+    private async Task ReloadAfterAsync(TimeSpan delay, CancellationToken cancellationToken)
     {
-        if (group is not null)
-            group.IsExpanded = !group.IsExpanded;
+        try
+        {
+            await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await LoadAsync().ConfigureAwait(false);
     }
 
+    private void BuildSections(bool reset)
+    {
+        var group = SelectedGroup;
+        var lines = _snapshot.Lines.Where(line => line.Group == group).ToList();
+
+        HasNewToDo = HasNew(BriefingLineGroup.ToDo);
+        HasNewWaiting = HasNew(BriefingLineGroup.Waiting);
+        HasNewGoodToKnow = HasNew(BriefingLineGroup.GoodToKnow);
+        IsEmpty = lines.Count == 0;
+        EmptyText = group switch
+        {
+            BriefingLineGroup.Waiting => Translator.BriefingOpenItems_EmptyWaiting,
+            BriefingLineGroup.GoodToKnow => Translator.BriefingOpenItems_EmptyGoodToKnow,
+            BriefingLineGroup.Done => Translator.BriefingOpenItems_EmptyDone,
+            _ => Translator.BriefingOpenItems_EmptyToDo,
+        };
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var built = lines
+            .GroupBy(line => SectionOf(line, today))
+            .OrderBy(static section => section.Key)
+            .Select(section => (Kind: section.Key, Items: Order(section.Key, section)
+                .Select(line => new BriefingOpenItemViewModel(line, section.Key == BriefingOpenItemSectionKind.Today)
+                {
+                    IsExpanded = string.Equals(line.Id, _expandedLineId, StringComparison.Ordinal),
+                })
+                .ToList()))
+            .ToList();
+
+        if (_expandedLineId is not null && !lines.Any(line => string.Equals(line.Id, _expandedLineId, StringComparison.Ordinal)))
+            _expandedLineId = null;
+
+        if (reset)
+            Sections.Clear();
+
+        for (var index = Sections.Count - 1; index >= 0; index--)
+        {
+            if (!built.Any(section => section.Kind == Sections[index].Kind))
+                Sections.RemoveAt(index);
+        }
+
+        for (var index = 0; index < built.Count; index++)
+        {
+            var (kind, items) = built[index];
+            var existing = -1;
+            for (var search = index; search < Sections.Count; search++)
+            {
+                if (Sections[search].Kind == kind)
+                {
+                    existing = search;
+                    break;
+                }
+            }
+
+            if (existing < 0)
+            {
+                var section = new BriefingOpenItemSectionViewModel(kind, _isOlderOpen);
+                section.Update(items);
+                Sections.Insert(index, section);
+                continue;
+            }
+
+            if (existing != index)
+                Sections.Move(existing, index);
+
+            Sections[index].Update(items);
+        }
+    }
+
+    private bool HasNew(BriefingLineGroup group)
+        => !_visitedGroups.Contains(group) && _snapshot.Lines.Any(line => line.Group == group && line.IsNew);
+
+    private static BriefingOpenItemSectionKind SectionOf(BriefingOpenLine line, DateOnly today)
+    {
+        var activity = DateOnly.FromDateTime(line.LastActivityUtc.ToLocalTime());
+        switch (line.Group)
+        {
+            case BriefingLineGroup.GoodToKnow:
+                return line.IsNew || activity > today.AddDays(-7) ? BriefingOpenItemSectionKind.Recent : BriefingOpenItemSectionKind.Older;
+            case BriefingLineGroup.Done:
+                var closed = DateOnly.FromDateTime((line.ClosedUtc ?? line.LastActivityUtc).ToLocalTime());
+                return line.IsNew || closed > today.AddDays(-7) ? BriefingOpenItemSectionKind.Recent : BriefingOpenItemSectionKind.Older;
+        }
+
+        if (line.Due is not { } due)
+            return line.IsNew || activity >= today.AddDays(-14) ? BriefingOpenItemSectionKind.NoDate : BriefingOpenItemSectionKind.Older;
+
+        if (line.IsOverdue || due < today)
+            return line.IsNew || due >= today.AddDays(-7) ? BriefingOpenItemSectionKind.Overdue : BriefingOpenItemSectionKind.Older;
+
+        if (due == today)
+            return BriefingOpenItemSectionKind.Today;
+
+        return due <= today.AddDays(7) ? BriefingOpenItemSectionKind.ThisWeek : BriefingOpenItemSectionKind.Later;
+    }
+
+    private static IEnumerable<BriefingOpenLine> Order(BriefingOpenItemSectionKind kind, IEnumerable<BriefingOpenLine> lines)
+    {
+        var important = lines.OrderByDescending(static line => line.Important);
+        return kind switch
+        {
+            BriefingOpenItemSectionKind.Overdue => important.ThenByDescending(static line => line.Due),
+            BriefingOpenItemSectionKind.ThisWeek or BriefingOpenItemSectionKind.Later => important.ThenBy(static line => line.Due),
+            _ => important.ThenByDescending(static line => line.Group == BriefingLineGroup.Done ? line.ClosedUtc ?? line.LastActivityUtc : line.LastActivityUtc),
+        };
+    }
+
+    private static string CategoryName(string label, bool hasNew)
+        => hasNew ? string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_CategoryHasNew, label) : label;
+
+    /// <summary>Opens or closes the Older section; the other sections have no toggle.</summary>
+    [RelayCommand]
+    private void ToggleSection(BriefingOpenItemSectionViewModel? section)
+    {
+        if (section is not { IsCollapsible: true })
+            return;
+
+        section.IsExpanded = !section.IsExpanded;
+        _isOlderOpen = section.IsExpanded;
+    }
+
+    /// <summary>Expands a line's details; the line that was open before closes.</summary>
     [RelayCommand]
     private void ToggleDetails(BriefingOpenItemViewModel? item)
     {
-        if (item is not null)
-            item.IsExpanded = !item.IsExpanded;
+        if (item is null)
+            return;
+
+        var expand = !item.IsExpanded;
+        foreach (var section in Sections)
+        {
+            foreach (var other in section)
+            {
+                if (!ReferenceEquals(other, item) && other.IsExpanded)
+                    other.IsExpanded = false;
+            }
+        }
+
+        item.IsExpanded = expand;
+        _expandedLineId = expand ? item.Id : null;
     }
 
     /// <summary>The circle: Done for To do and Waiting, Dismiss for Good to know, Open again for Done. Offers Undo.</summary>
@@ -465,6 +674,7 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
     public void Dispose()
     {
         _undoCancellation?.Cancel();
+        _codeExpiry?.Cancel();
         if (_isRegistered)
         {
             _messenger.UnregisterAll(this);

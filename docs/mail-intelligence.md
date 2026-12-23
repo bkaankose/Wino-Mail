@@ -129,6 +129,12 @@ An open items list replaces the day pages while the hidden switch is on. It is o
   (`MailIntelligenceStore.Briefing.cs`). The subject shortlist (`BriefingTrackIndex`) and the state rules are ported from
   the Wino Brain Lab's track state (commit 816551e). Lines also end on the device by time. Removing an account or
   withdrawing consent deletes that account's briefing data; deleting the only mails of a line closes it.
+- **Panel (Windows).** `BriefingOpenItemsPanel` shows one category at a time: To do, Waiting and Good to know in a
+  `SelectorBar` on the left and Done as an icon in a second bar at the right edge (`SelectedGroup` is the one
+  selection). A sign-in code sits in a fixed card above the bar. Lines are grouped in time sections (Overdue, Today,
+  This week, Later, No date; Good to know and Done untitled) with a closed Older section for lines past 7 (dated) or
+  14 (undated) days. Each line is a `BriefingOpenItemRow`; one line at a time expands to its values, at most three
+  notes and the action and Open mail buttons.
 - **Actions.** A web action (Pay, Track, Check in, a link) comes from the sender's schema.org data first, else from the
   link the server chose; it shows only over https and when the sender passed DMARC
   (`IBrandIndicatorService.IsSenderAuthenticatedAsync`), with its site shown before the click. Otherwise a line offers

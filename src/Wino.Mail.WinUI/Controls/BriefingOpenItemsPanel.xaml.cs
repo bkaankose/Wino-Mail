@@ -3,7 +3,11 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Windows.System;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
 
@@ -15,17 +19,35 @@ namespace Wino.Mail.WinUI.Controls;
 /// </summary>
 public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
 {
+    private bool _isSyncingCategories;
+
     public BriefingOpenItemsPanel()
     {
         InitializeComponent();
+
+        SectionsSource.Source = ViewModel.Sections;
+
+        // Native AOT needs the grouped view handed to the list in code; the generated x:Bind path to
+        // CollectionViewSource.View does not root the grouped ABI.
+        LinesList.ItemsSource = SectionsSource.View;
     }
 
     public BriefingOpenItemsPanelViewModel ViewModel { get; } =
         WinoApplication.Current.Services.GetRequiredService<BriefingOpenItemsPanelViewModel>();
 
+    private CollectionViewSource SectionsSource
+    {
+        [WinRT.DynamicWindowsRuntimeCast(typeof(CollectionViewSource))]
+        get => (CollectionViewSource)Resources["SectionsSource"];
+    }
+
     public event EventHandler? CloseRequested;
 
-    public Task OnPaneOpenedAsync() => ViewModel.InitializeAsync();
+    public async Task OnPaneOpenedAsync()
+    {
+        await ViewModel.InitializeAsync();
+        ShowSelectedGroup();
+    }
 
     public void OnPaneClosed() => _ = ViewModel.MarkSeenAsync();
 
@@ -55,45 +77,95 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
 
     private void UndoBar_PointerExited(object sender, PointerRoutedEventArgs e) => ViewModel.HoldUndo(false);
 
-    private void GroupClicked(object sender, RoutedEventArgs e)
+    private void ShowSelectedGroup()
     {
-        if (sender is Button { Tag: BriefingOpenItemGroupViewModel group })
-            ViewModel.ToggleGroupCommand.Execute(group);
+        _isSyncingCategories = true;
+        try
+        {
+            var item = ViewModel.SelectedGroup switch
+            {
+                BriefingLineGroup.Waiting => WaitingItem,
+                BriefingLineGroup.GoodToKnow => GoodToKnowItem,
+                BriefingLineGroup.Done => DoneItem,
+                _ => ToDoItem,
+            };
+
+            CategoryBar.SelectedItem = ReferenceEquals(item, DoneItem) ? null : item;
+            DoneBar.SelectedItem = ReferenceEquals(item, DoneItem) ? DoneItem : null;
+        }
+        finally
+        {
+            _isSyncingCategories = false;
+        }
     }
 
-    private void ToggleDoneClicked(object sender, RoutedEventArgs e)
+    private void CategoryBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
-        if (sender is Button { Tag: BriefingOpenItemViewModel item })
-            ViewModel.ToggleDoneCommand.Execute(item);
+        if (_isSyncingCategories || sender.SelectedItem is not { } selected)
+            return;
+
+        var group = selected == WaitingItem ? BriefingLineGroup.Waiting
+            : selected == GoodToKnowItem ? BriefingLineGroup.GoodToKnow
+            : selected == DoneItem ? BriefingLineGroup.Done
+            : BriefingLineGroup.ToDo;
+
+        ViewModel.SelectedGroup = group;
+        ShowSelectedGroup();
+        if (LinesList.Items.Count > 0)
+            LinesList.ScrollIntoView(LinesList.Items[0]);
     }
 
-    private void DetailsClicked(object sender, RoutedEventArgs e)
+    private void SectionClicked(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: BriefingOpenItemViewModel item })
+        if (sender is Button { Tag: BriefingOpenItemSectionViewModel section })
+            ViewModel.ToggleSectionCommand.Execute(section);
+    }
+
+    private void LinesList_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is BriefingOpenItemViewModel item)
             ViewModel.ToggleDetailsCommand.Execute(item);
     }
 
-    private void ActionClicked(object sender, RoutedEventArgs e)
+    private void LinesList_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (sender is Button { Tag: BriefingOpenItemViewModel item })
-            ViewModel.ExecuteActionCommand.Execute(item);
-    }
+        if (!Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
+            return;
 
-    private void OpenMailClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: BriefingOpenItemViewModel item })
+        if (e.Key is not (VirtualKey.Enter or VirtualKey.D) || FocusedItem() is not { } item)
+            return;
+
+        if (e.Key == VirtualKey.Enter)
             ViewModel.OpenMailCommand.Execute(item);
+        else
+            ViewModel.ToggleDoneCommand.Execute(item);
+
+        e.Handled = true;
     }
 
-    private void LineMailClicked(object sender, RoutedEventArgs e)
+    [WinRT.DynamicWindowsRuntimeCast(typeof(DependencyObject))]
+    [WinRT.DynamicWindowsRuntimeCast(typeof(ListViewItem))]
+    private BriefingOpenItemViewModel? FocusedItem()
     {
-        if (sender is Button { Tag: BriefingOpenItemMailViewModel mail })
-            ViewModel.OpenLineMailCommand.Execute(mail);
+        if (XamlRoot is null || FocusManager.GetFocusedElement(XamlRoot) is not DependencyObject focused)
+            return null;
+
+        for (DependencyObject? current = focused; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (current is ListViewItem container)
+                return LinesList.ItemFromContainer(container) as BriefingOpenItemViewModel;
+        }
+
+        return null;
     }
 
-    private void CopyValueClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: BriefingOpenItemValueViewModel value })
-            ViewModel.CopyValueCommand.Execute(value);
-    }
+    private void Row_DoneRequested(object? sender, BriefingOpenItemViewModel item) => ViewModel.ToggleDoneCommand.Execute(item);
+
+    private void Row_ActionRequested(object? sender, BriefingOpenItemViewModel item) => ViewModel.ExecuteActionCommand.Execute(item);
+
+    private void Row_OpenMailRequested(object? sender, BriefingOpenItemViewModel item) => ViewModel.OpenMailCommand.Execute(item);
+
+    private void Row_CopyValueRequested(object? sender, BriefingOpenItemValueViewModel value) => ViewModel.CopyValueCommand.Execute(value);
+
+    private void Row_NoteRequested(object? sender, BriefingOpenItemMailViewModel mail) => ViewModel.OpenLineMailCommand.Execute(mail);
 }

@@ -218,8 +218,8 @@ using WinRT;
 // The open items briefing panel (hidden briefing switch).
 
 [assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemsPanelViewModel))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemGroupViewModel))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemGroupViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemSectionViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemSectionViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemMailViewModel))]
