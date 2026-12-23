@@ -6,7 +6,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 
 /// <summary>
 /// <c>debug-next-folder</c> <c>s</c> path (answers the next folder picker, once), <c>debug-attachment</c> <c>s</c>
-/// <c>open:n</c>, <c>save:n</c> or <c>save-all</c> on the current reader's strip.
+/// <c>open:n</c>, <c>copy:n</c>, <c>menu:n</c>, <c>save:n</c> or <c>save-all</c> on the current reader's strip.
 /// </summary>
 internal static partial class ReaderDebugActions
 {
@@ -30,6 +30,8 @@ internal static partial class ReaderDebugActions
             var attachment = parts.Length == 2 ? strip.DebugAttachment(int.Parse(parts[1], CultureInfo.InvariantCulture)) : null;
             if (attachment is null) throw new ArgumentException($"No attachment for '{value}'.");
             if (parts[0] == "open") view.DebugOpenAttachment(attachment);
+            else if (parts[0] == "copy") view.DebugCopyAttachment(attachment);
+            else if (parts[0] == "menu") strip.DebugOpenMenu(int.Parse(parts[1], CultureInfo.InvariantCulture));
             else if (parts[0] == "save") view.DebugSaveAttachment(attachment);
             else throw new ArgumentException($"Unknown attachment command '{value}'.");
         });
