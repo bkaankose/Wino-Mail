@@ -826,6 +826,12 @@ public sealed partial class MailListPage : MailListPageAbstract,
                 await Task.Delay(SELECT_MAIL_CONTAINER_RETRY_DELAY_MS);
             }
 
+            if (IsPendingMailContainerSelectionCurrent(requestVersion) &&
+                await ViewModel.OpenUnlistedMailAsync(message.MailUniqueId))
+            {
+                return;
+            }
+
             Log.Warning("Mail item container selection target was not found after retries. MailUniqueId: {MailUniqueId}", message.MailUniqueId);
         }
         catch (Exception ex)
