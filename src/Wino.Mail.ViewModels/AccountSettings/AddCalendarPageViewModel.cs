@@ -89,6 +89,11 @@ public partial class AddCalendarPageViewModel : CoreBaseViewModel
         _loadCancellation?.Cancel();
         var cancellation = _loadCancellation = new CancellationTokenSource();
 
+        // The page can be shown again with its old list; only what the server answers now is offered.
+        _countries.Clear();
+        HasCountries = false;
+        ApplySearch();
+
         HasCountryListError = false;
         IsLoadingCountries = true;
 

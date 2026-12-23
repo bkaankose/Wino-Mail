@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -458,7 +459,15 @@ public sealed class AdditionalCalendarService : IAdditionalCalendarService, IDis
     }
 
     private async Task<HolidayCalendarManifest> DownloadManifestAsync(CancellationToken cancellationToken)
-        => HolidayCalendarManifest.Parse(await _httpClient.GetStringAsync(ResolveManifestUrl(), cancellationToken).ConfigureAwait(false));
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, ResolveManifestUrl());
+        request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
+
+        using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+
+        return HolidayCalendarManifest.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+    }
 
     private async Task<CalendarFileReader> DownloadHolidaysAsync(string url, string language, CancellationToken cancellationToken)
     {

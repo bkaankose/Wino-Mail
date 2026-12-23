@@ -13,10 +13,10 @@ The app accepts only `https://calendar.google.com` links and ignores other entri
 ## Publish
 
 1. Check each link that you added or changed: with `en` in place of `{language}` it must return an ICS file. Google answers an unknown calendar with an error page.
-2. Upload the file to the `wino-downloads` R2 bucket with the key `holidayCalendars/manifest.json` and the content type `application/json`, for example in the Cloudflare dashboard. [Local script environment](../../docs/local-script-environment.md) describes the bucket and its keys.
+2. Upload the file to the `wino-downloads` R2 bucket with the key `holidayCalendars/manifest.json`, the content type `application/json` and the header `Cache-Control: no-cache`, for example in the Cloudflare dashboard. [Local script environment](../../docs/local-script-environment.md) describes the bucket and its keys.
 3. Purge the file from the Cloudflare cache when it replaces an older one, then open the address above.
 
-Apps read the new list the next time the page opens, and at the daily update of the holiday calendars. A country that is taken off the list keeps working for the accounts that have it.
+Apps request the list again each time the page opens, and at the daily update of the holiday calendars. A country that is taken off the list keeps working for the accounts that have it.
 
 ## Test a list
 
