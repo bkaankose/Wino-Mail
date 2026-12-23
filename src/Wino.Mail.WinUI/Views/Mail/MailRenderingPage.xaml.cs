@@ -300,6 +300,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     Task IMailMessageReader.ClearAsync() => ClearRenderedContentAsync();
 
+    string IMailMessageReader.GetCurrentMessageText() => _messageReader.GetCurrentMessageText();
+
     private static async Task ObserveIntelligenceLoadAsync(Task intelligenceLoadingTask)
     {
         try

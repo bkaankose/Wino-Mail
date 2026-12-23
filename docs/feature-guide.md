@@ -498,6 +498,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/MailReaderView.Find.cs`
 
+### Read aloud
+- **What:** Speaks the open message with the operating system's default voice and speed: the subject, the sender, then the text without quoted earlier messages and the signature. It stops when another message opens or the reader closes.
+- **Where:**
+  - Windows: the open message's More menu > "Read aloud"; the same entry is "Stop reading" while it speaks.
+  - macOS, iPhone, iPad, Android, Linux: not available.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ReadAloud.cs`, `src/Wino.Platform.Windows/Services/WindowsReadAloudService.cs`
+
 ### Print and save a message
 - **What:** "Print" a message. "Save As" saves it as a PDF ("Export to PDF") or an .eml file. "View message source" shows the raw message.
 - **Where:**
