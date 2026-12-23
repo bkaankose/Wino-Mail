@@ -93,6 +93,37 @@ internal sealed class AttachmentFileService(
         }
     }
 
+    public async Task<AttachmentFileOperationResult> MaterializeAsync(
+        AttachmentFileSource source,
+        string workingFolderPath,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        try
+        {
+            if (source.Origin == AttachmentFileOrigin.Local &&
+                !string.IsNullOrWhiteSpace(source.LocalFilePath) &&
+                File.Exists(source.LocalFilePath))
+            {
+                return new AttachmentFileOperationResult(AttachmentFileOperationStatus.Succeeded, source.LocalFilePath);
+            }
+
+            var materializedPath = await MaterializeReceivedFileAsync(source, workingFolderPath, cancellationToken);
+            var policy = await attachmentPlatformService.ApplySavePolicyAsync(materializedPath, cancellationToken);
+            return policy with { FilePath = materializedPath };
+        }
+        catch (OperationCanceledException)
+        {
+            return new AttachmentFileOperationResult(AttachmentFileOperationStatus.Cancelled);
+        }
+        catch (Exception ex)
+        {
+            logger.CaptureException(ex, "AttachmentFileMaterialize");
+            return new AttachmentFileOperationResult(AttachmentFileOperationStatus.Failed, ErrorMessage: ex.Message);
+        }
+    }
+
     public async Task<AttachmentFileOperationResult> SaveAsync(
         AttachmentFileSource source,
         string destinationFolderPath,
