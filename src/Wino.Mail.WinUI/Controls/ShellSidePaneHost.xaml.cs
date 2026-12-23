@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Input;
 using Serilog;
 using Windows.System;
 using Windows.UI.ViewManagement;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Mail.ViewModels.Shell;
 
 namespace Wino.Mail.WinUI.Controls;
@@ -31,10 +32,19 @@ public sealed partial class ShellSidePaneHost : UserControl
     private readonly UISettings _uiSettings = new();
     private CompositionScopedBatch? _closingBatch;
 
+    // The open items briefing replaces the daily briefing only while its hidden switch is on; off, it is never created.
+    private readonly BriefingOpenItemsPanel? _openItemsPane;
+
     public ShellSidePaneHost()
     {
         InitializeComponent();
         Visibility = Visibility.Collapsed;
+        if (BriefingOpenItemsSwitch.IsOn)
+        {
+            _openItemsPane = new BriefingOpenItemsPanel { Visibility = Visibility.Collapsed };
+            _openItemsPane.CloseRequested += PaneCloseRequested;
+            PanelRoot.Children.Add(_openItemsPane);
+        }
     }
 
     public ShellSidePaneKind? ActivePane { get; private set; }
@@ -168,14 +178,16 @@ public sealed partial class ShellSidePaneHost : UserControl
 
     private IShellSidePane GetPane(ShellSidePaneKind kind) => kind switch
     {
-        ShellSidePaneKind.DailyBriefing => DailyBriefingPane,
+        ShellSidePaneKind.DailyBriefing => _openItemsPane ?? (IShellSidePane)DailyBriefingPane,
         ShellSidePaneKind.Agenda => AgendaPane,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     private void ShowOnly(ShellSidePaneKind kind)
     {
-        DailyBriefingPane.Visibility = kind == ShellSidePaneKind.DailyBriefing ? Visibility.Visible : Visibility.Collapsed;
+        DailyBriefingPane.Visibility = kind == ShellSidePaneKind.DailyBriefing && _openItemsPane is null ? Visibility.Visible : Visibility.Collapsed;
+        if (_openItemsPane is not null)
+            _openItemsPane.Visibility = kind == ShellSidePaneKind.DailyBriefing ? Visibility.Visible : Visibility.Collapsed;
         AgendaPane.Visibility = kind == ShellSidePaneKind.Agenda ? Visibility.Visible : Visibility.Collapsed;
     }
 

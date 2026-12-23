@@ -775,9 +775,12 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             var eligible = hasAccess
                 ? await LocalIntelligenceService.GetEligibleAccountsAsync().ConfigureAwait(false)
                 : [];
-            var unseen = eligible.Count > 0
-                ? await LocalIntelligenceService.GetUnseenStateAsync().ConfigureAwait(false)
-                : new DailyBriefingUnseenState(false, null);
+            var unseen = eligible.Count == 0
+                ? new DailyBriefingUnseenState(false, null)
+                : BriefingOpenItemsSwitch.IsOn
+                    ? new DailyBriefingUnseenState(
+                        await WinoApplication.Current.Services.GetRequiredService<IBriefingOpenItemsService>().HasNewToDoAsync().ConfigureAwait(false), null)
+                    : await LocalIntelligenceService.GetUnseenStateAsync().ConfigureAwait(false);
             DispatcherQueue.TryEnqueue(() =>
             {
                 _hasDailyBriefingAccess = hasAccess;

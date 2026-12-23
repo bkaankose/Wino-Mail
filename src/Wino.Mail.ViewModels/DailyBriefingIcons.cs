@@ -44,6 +44,7 @@ public static class DailyBriefingIcons
     public static string VisibilityGlyph => Visibility;
     public static string TimeGlyph => Time;
     public static string WarningGlyph => Warning;
+    public static string CopyGlyph => Copy;
 
     /// <summary>Glyph for one smart-label chip.</summary>
     public static string Label(MailSmartLabel label) => label switch

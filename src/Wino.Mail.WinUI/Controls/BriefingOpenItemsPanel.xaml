@@ -1,0 +1,363 @@
+﻿<UserControl
+    x:Class="Wino.Mail.WinUI.Controls.BriefingOpenItemsPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:data="using:Wino.Mail.ViewModels.Data"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:presentation="using:Wino.Mail.WinUI.Controls"
+    xmlns:vm="using:Wino.Mail.ViewModels"
+    AutomationProperties.AutomationId="BriefingOpenItemsPanel"
+    AutomationProperties.Name="{x:Bind domain:Translator.DailyBriefing_Title, Mode=OneTime}"
+    Loaded="OnLoaded"
+    Unloaded="OnUnloaded"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="LineMailTemplate" x:DataType="data:BriefingOpenItemMailViewModel">
+            <Button
+                Padding="8,4"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left"
+                AutomationProperties.Name="{x:Bind Header}"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="LineMailClicked"
+                Tag="{x:Bind}">
+                <StackPanel Spacing="1">
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Header}" />
+                    <TextBlock
+                        MaxLines="3"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Note}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind HasNote}" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ValueTemplate" x:DataType="data:BriefingOpenItemValueViewModel">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Label}" />
+                    <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Value}" />
+                </StackPanel>
+                <Button
+                    Grid.Column="1"
+                    Width="30"
+                    Height="28"
+                    Padding="0"
+                    AutomationProperties.Name="{x:Bind domain:Translator.BriefingOpenItems_Copy}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="CopyValueClicked"
+                    Tag="{x:Bind}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_Copy}">
+                    <presentation:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="12"
+                        Glyph="{x:Bind vm:DailyBriefingIcons.CopyGlyph}" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+
+        <!--
+            One line: the circle closes it (Done, or Dismiss for Good to know) or opens a Done line again; the text expands
+            the details; the two small buttons are the line's action and Open mail.
+        -->
+        <DataTemplate x:Key="LineTemplate" x:DataType="data:BriefingOpenItemViewModel">
+            <StackPanel Margin="0,1" Spacing="2">
+                <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        Width="30"
+                        Height="30"
+                        Padding="0"
+                        VerticalAlignment="Top"
+                        AutomationProperties.Name="{x:Bind ToggleLabel}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="ToggleDoneClicked"
+                        Tag="{x:Bind}"
+                        ToolTipService.ToolTip="{x:Bind ToggleLabel}">
+                        <presentation:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="16"
+                            Glyph="{x:Bind ToggleGlyph}" />
+                    </Button>
+                    <Button
+                        Grid.Column="1"
+                        Padding="4,4"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        AutomationProperties.Name="{x:Bind Title}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="DetailsClicked"
+                        Tag="{x:Bind}">
+                        <StackPanel Spacing="1">
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Ellipse
+                                    Width="6"
+                                    Height="6"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="{x:Bind domain:Translator.BriefingOpenItems_NewLine}"
+                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                    Visibility="{x:Bind IsNew}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    MaxLines="2"
+                                    Text="{x:Bind Title}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Subtitle}"
+                                TextTrimming="CharacterEllipsis"
+                                Visibility="{x:Bind IsNotOverdue}" />
+                            <TextBlock
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Subtitle}"
+                                TextTrimming="CharacterEllipsis"
+                                Visibility="{x:Bind IsOverdue}" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        Grid.Column="2"
+                        Width="30"
+                        Height="30"
+                        Padding="0"
+                        VerticalAlignment="Top"
+                        AutomationProperties.Name="{x:Bind ActionToolTip}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="ActionClicked"
+                        Tag="{x:Bind}"
+                        ToolTipService.ToolTip="{x:Bind ActionToolTip}"
+                        Visibility="{x:Bind HasAction}">
+                        <presentation:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="14"
+                            Glyph="{x:Bind ActionGlyph}" />
+                    </Button>
+                    <Button
+                        Grid.Column="3"
+                        Width="30"
+                        Height="30"
+                        Padding="0"
+                        VerticalAlignment="Top"
+                        AutomationProperties.Name="{x:Bind domain:Translator.DailyBriefing_ActionOpen}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="OpenMailClicked"
+                        Tag="{x:Bind}"
+                        ToolTipService.ToolTip="{x:Bind domain:Translator.DailyBriefing_ActionOpen}">
+                        <presentation:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="14"
+                            Glyph="{x:Bind vm:DailyBriefingIcons.OpenMailGlyph}" />
+                    </Button>
+                </Grid>
+
+                <StackPanel
+                    Margin="34,0,8,8"
+                    Spacing="8"
+                    Visibility="{x:Bind IsExpanded, Mode=OneWay}">
+                    <ItemsControl
+                        ItemTemplate="{StaticResource ValueTemplate}"
+                        ItemsSource="{x:Bind Values}"
+                        Visibility="{x:Bind HasValues}" />
+                    <TextBlock
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ActionDetails}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind HasActionDetails}" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.BriefingOpenItems_Mails}"
+                        Visibility="{x:Bind HasMails}" />
+                    <ItemsControl ItemTemplate="{StaticResource LineMailTemplate}" ItemsSource="{x:Bind Mails}" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="GroupTemplate" x:DataType="data:BriefingOpenItemGroupViewModel">
+            <StackPanel Margin="0,0,0,8" Visibility="{x:Bind HasItems, Mode=OneWay}">
+                <Button
+                    Padding="8,6"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    AutomationProperties.Name="{x:Bind Title}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="GroupClicked"
+                    Tag="{x:Bind}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <presentation:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="10"
+                            Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" />
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
+                    </StackPanel>
+                </Button>
+                <ItemsControl
+                    ItemTemplate="{StaticResource LineTemplate}"
+                    ItemsSource="{x:Bind Items}"
+                    Visibility="{x:Bind IsExpanded, Mode=OneWay}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid
+            Height="48"
+            Padding="16,0,8,0"
+            ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                VerticalAlignment="Center"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="{x:Bind domain:Translator.DailyBriefing_Title, Mode=OneTime}" />
+            <Button
+                Grid.Column="1"
+                Width="34"
+                Height="32"
+                Padding="0"
+                AutomationProperties.AutomationId="BriefingOpenItemsCloseButton"
+                AutomationProperties.Name="{x:Bind domain:Translator.DailyBriefing_ClosePane, Mode=OneTime}"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="CloseClicked"
+                ToolTipService.ToolTip="{x:Bind domain:Translator.DailyBriefing_ClosePane, Mode=OneTime}">
+                <presentation:WinoFontIcon FontSize="13" Glyph="{x:Bind vm:DailyBriefingIcons.CloseGlyph, Mode=OneTime}" />
+            </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="8,0,8,12" Spacing="4">
+                <Border
+                    Padding="12,10"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    Visibility="{x:Bind ViewModel.HasCode, Mode=OneWay}">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.BriefingOpenItems_SignInCode, Mode=OneTime}" />
+                            <TextBlock
+                                AutomationProperties.AutomationId="BriefingOpenItemsCode"
+                                IsTextSelectionEnabled="True"
+                                Style="{StaticResource SubtitleTextBlockStyle}"
+                                Text="{x:Bind ViewModel.Code, Mode=OneWay}" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind ViewModel.CodeDetails, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <Button
+                                AutomationProperties.AutomationId="BriefingOpenItemsCopyCodeButton"
+                                Command="{x:Bind ViewModel.CopyCodeCommand}"
+                                Content="{x:Bind domain:Translator.BriefingOpenItems_Copy, Mode=OneTime}" />
+                            <Button
+                                AutomationProperties.AutomationId="BriefingOpenItemsDismissCodeButton"
+                                Command="{x:Bind ViewModel.DismissCodeCommand}"
+                                Content="{x:Bind domain:Translator.BriefingOpenItems_Dismiss, Mode=OneTime}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <StackPanel
+                    Margin="16,32"
+                    HorizontalAlignment="Center"
+                    Spacing="8"
+                    Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.BriefingOpenItems_Empty, Mode=OneTime}" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind domain:Translator.BriefingOpenItems_EmptyMessage, Mode=OneTime}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+
+                <ItemsControl
+                    AutomationProperties.AutomationId="BriefingOpenItemsGroups"
+                    ItemTemplate="{StaticResource GroupTemplate}"
+                    ItemsSource="{x:Bind ViewModel.Groups, Mode=OneTime}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid
+            Grid.Row="2"
+            Margin="8"
+            Padding="12,6"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            ColumnSpacing="8"
+            CornerRadius="{ThemeResource ControlCornerRadius}"
+            Visibility="{x:Bind ViewModel.IsUndoVisible, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.UndoMessage, Mode=OneWay}" />
+            <Button
+                Grid.Column="1"
+                AutomationProperties.AutomationId="BriefingOpenItemsUndoButton"
+                Command="{x:Bind ViewModel.UndoCommand}"
+                Content="{x:Bind domain:Translator.BriefingOpenItems_Undo, Mode=OneTime}" />
+        </Grid>
+    </Grid>
+</UserControl>

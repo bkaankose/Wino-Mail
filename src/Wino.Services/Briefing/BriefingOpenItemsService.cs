@@ -1537,7 +1537,11 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IStart
             connection.InsertOrReplace(state, typeof(BriefingStateRow));
     }
 
-    private void NotifyChanged() => _messenger.Send(new BriefingOpenItemsChanged());
+    private void NotifyChanged()
+    {
+        _messenger.Send(new BriefingOpenItemsChanged());
+        _messenger.Send(new DailyBriefingStateChanged());
+    }
 
     private static IEnumerable<string> SubjectIdsOf(BriefingMailRow mail)
         => mail.SubjectIds.Split(',', StringSplitOptions.RemoveEmptyEntries);
