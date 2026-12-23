@@ -322,8 +322,10 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IContextMenuItemService contextMenuItemService = null,
         IMailAttachmentIndexService attachmentIndex = null,
         MailAttachmentActions attachmentActions = null,
-        Suggestions.SuggestionDismissals suggestionDismissals = null) : base(messenger)
+        Suggestions.SuggestionDismissals suggestionDismissals = null,
+        IReadAloudService readAloudService = null) : base(messenger)
     {
+        _readAloudService = readAloudService;
         _suggestionDismissals = suggestionDismissals;
         _attachmentIndex = attachmentIndex;
         _attachmentActions = attachmentActions;
@@ -502,6 +504,18 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             {
                 await ExecuteUIThread(OpenFind);
             }
+            else if (operation == MailOperation.ReadAloud)
+            {
+                await ExecuteUIThread(StartReadAloud);
+            }
+            else if (operation == MailOperation.StopReadAloud)
+            {
+                await ExecuteUIThread(() =>
+                {
+                    StopReadAloud();
+                    InitializeCommandBarItems();
+                });
+            }
             else if (operation == MailOperation.SaveAs)
             {
                 await SaveAsPdfAsync();
@@ -660,6 +674,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         initializedMimeMessageInformation = null;
         CurrentRenderModel = null;
 
+        StopReadAloud();
         ResetFind();
         ResetProgress();
     }
@@ -1138,6 +1153,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         ResetReadReceipt();
         ResetLinkedItems();
         ResetFind();
+        StopReadAloud();
 
         StatePersistenceService.IsReadingMail = false;
     }
@@ -1172,6 +1188,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         };
 
         var menuItems = ReaderCommandLayout.CreateMenuItems(ReaderCommandLayout.Parse(PreferencesService.ReaderCommandLayout), context);
+
+        if (CreateReadAloudMenuItem() is { } readAloudItem)
+            menuItems.Add(readAloudItem);
 
         // Snooze, Ignore and Block are not arrangeable reader actions, so they always sit in the More menu.
         if (context.HasMailItem && _contextMenuItemService != null && initializedMailItemViewModel != null)
@@ -1245,7 +1264,11 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         if (initializedMailItemViewModel.MailCopy.UniqueId != removedMail.UniqueId)
             return;
 
-        await ExecuteUIThread(() => CloseRequested?.Invoke(this, EventArgs.Empty));
+        await ExecuteUIThread(() =>
+        {
+            StopReadAloud();
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+        });
     }
 
     [RelayCommand]
