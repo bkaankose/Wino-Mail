@@ -32,6 +32,12 @@ public sealed partial class AccountCalendarSettingsPage : AccountCalendarSetting
             await ViewModel.UpdateCalendarDefaultReminderAsync(calendarItem, option);
     }
 
+    private void CalendarRemoveClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: AccountCalendarSettingsItemViewModel calendarItem })
+            ViewModel.RemoveCalendarCommand.Execute(calendarItem);
+    }
+
     private async void CalendarColorItemClick(object sender, ItemClickEventArgs e)
     {
         if (sender is GridView { Tag: AccountCalendarSettingsItemViewModel calendarItem } && e.ClickedItem is AppColorViewModel color)

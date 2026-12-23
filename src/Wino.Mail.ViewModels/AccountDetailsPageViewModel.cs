@@ -1063,12 +1063,14 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
 
             foreach (var calendar in calendars)
             {
-                AccountCalendars.Add(calendar);
+                if (!calendar.IsAdded)
+                    AccountCalendars.Add(calendar);
+
                 AccountCalendarSettingsItems.Add(new AccountCalendarSettingsItemViewModel(
                     calendar,
                     ShowAsOptions,
                     AvailableColors,
-                    IsCalendarSynchronizationConfigurable,
+                    IsCalendarSynchronizationConfigurable && !calendar.IsAdded,
                     CalendarDefaultReminderOption.CreateOptions(_preferencesService.DefaultReminderDurationInSeconds, calendar.DefaultReminderInSeconds)));
             }
         });
@@ -1405,6 +1407,12 @@ public partial class AccountCalendarSettingsItemViewModel : ObservableObject
     public string TimeZone => Calendar.TimeZone;
     public string BackgroundColorHex => Calendar.BackgroundColorHex;
     public bool IsSynchronizationConfigurable { get; }
+
+    /// <summary>Added from a file or the holiday list, so the user can remove it.</summary>
+    public bool IsAdded => Calendar.IsAdded;
+
+    /// <summary>New events can be created, so the values they start with matter. An added read-only calendar never gets one.</summary>
+    public bool HasNewEventDefaults => !Calendar.IsAdded || !Calendar.IsReadOnly;
 
     [ObservableProperty]
     public partial bool IsSynchronizationEnabled { get; set; }

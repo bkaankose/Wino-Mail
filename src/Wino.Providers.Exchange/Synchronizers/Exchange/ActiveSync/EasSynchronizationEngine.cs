@@ -143,7 +143,7 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
             if (itemClass == "Calendar" && _account.CalendarIntegrationSource == AccountIntegrationSource.Provider)
             {
                 var activeCalendars = states.Where(state => ItemClass(state.Type) == "Calendar").Select(state => state.Id).ToHashSet();
-                foreach (var previous in await _calendars.GetAccountCalendarsAsync(_account.Id).ConfigureAwait(false))
+                foreach (var previous in await GetServerCalendarsAsync().ConfigureAwait(false))
                 {
                     if (!activeCalendars.Contains(previous.Id) && !string.IsNullOrWhiteSpace(previous.RemoteCalendarId) &&
                         !previous.RemoteCalendarId.StartsWith("local", StringComparison.Ordinal) &&
@@ -755,6 +755,10 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
         await _database.Connection.InsertOrReplaceAsync(state, typeof(EasCollectionState)).ConfigureAwait(false);
     }
 
+    /// <summary>The account's calendars without the ones the user added by hand, which the server never lists.</summary>
+    private async Task<List<AccountCalendar>> GetServerCalendarsAsync()
+        => (await _calendars.GetAccountCalendarsAsync(_account.Id).ConfigureAwait(false)).Where(calendar => !calendar.IsAdded).ToList();
+
     /// <summary>
     /// The id of a new collection state. A calendar collection's state shares its id with the calendar row, so a
     /// calendar row this collection already has (after the account's sync state was reset) gives its id; otherwise the
@@ -764,7 +768,7 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
     {
         if (ItemClass(type) == "Calendar" && _account.IsCalendarAccessGranted && _account.CalendarIntegrationSource == AccountIntegrationSource.Provider)
         {
-            var calendars = await _calendars.GetAccountCalendarsAsync(_account.Id).ConfigureAwait(false);
+            var calendars = await GetServerCalendarsAsync().ConfigureAwait(false);
             if (calendars.FirstOrDefault(calendar => IsOwnCalendar(calendar, serverId)) is { } own)
                 return own.Id;
         }
@@ -822,7 +826,7 @@ internal sealed partial class EasSynchronizationEngine : IDisposable
                 // EWS. The account's calendars precede in a fixed order (primary first, then by id), so they settle.
                 var isPrimary = state.Type == 8;
                 var usedColors = (await _calendars.GetPrecedingAccountsCalendarColorsAsync(_account.Id).ConfigureAwait(false))
-                    .Concat((await _calendars.GetAccountCalendarsAsync(_account.Id).ConfigureAwait(false))
+                    .Concat((await GetServerCalendarsAsync().ConfigureAwait(false))
                         .Where(other => other.Id != id && !string.IsNullOrWhiteSpace(other.BackgroundColorHex) &&
                             (other.IsPrimary && !isPrimary || other.IsPrimary == isPrimary && other.Id.CompareTo(id) < 0))
                         .Select(other => other.BackgroundColorHex))

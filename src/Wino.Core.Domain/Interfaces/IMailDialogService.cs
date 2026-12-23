@@ -302,4 +302,11 @@ public interface IMailDialogService : IDialogServiceBase
     /// </summary>
     Task<CustomNotificationSoundDraft?> ShowCustomNotificationSoundDialogAsync(CustomNotificationSoundDraft? current)
         => Task.FromResult<CustomNotificationSoundDraft?>(null);
+
+    /// <summary>
+    /// Asks for the name of an imported calendar and whether its events can be changed. Null when the user cancels or
+    /// the head has no dialog.
+    /// </summary>
+    Task<CalendarFileImportChoice?> ShowImportCalendarDialogAsync(string suggestedName)
+        => Task.FromResult<CalendarFileImportChoice?>(null);
 }

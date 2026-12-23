@@ -87,6 +87,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AccountCollectionItem>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarSettingsItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AccountCalendarSettingsItemViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(HolidayCountryItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<HolidayCountryItemViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarShowAsOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AccountCalendarShowAsOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ExchangeTransportOption))]

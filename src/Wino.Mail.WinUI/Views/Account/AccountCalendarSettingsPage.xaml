@@ -24,7 +24,7 @@
                 AutomationProperties.AutomationId="AccountCalendarPrimaryCard"
                 Description="{x:Bind domain:Translator.CalendarAccountSettings_PrimaryCalendarDescription, Mode=OneTime}"
                 Header="{x:Bind domain:Translator.CalendarAccountSettings_PrimaryCalendar, Mode=OneTime}"
-                Visibility="{x:Bind ViewModel.HasCalendars, Mode=OneWay}">
+                Visibility="{x:Bind ViewModel.HasPrimaryChoice, Mode=OneWay}">
                 <controls:SettingsCard.HeaderIcon>
                     <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Star" />
                 </controls:SettingsCard.HeaderIcon>
@@ -41,6 +41,17 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
             </controls:SettingsCard>
+
+            <coreControls:WinoSettingsCard
+                AutomationProperties.AutomationId="AccountCalendarAddCard"
+                Command="{x:Bind ViewModel.AddCalendarCommand}"
+                Description="{x:Bind domain:Translator.AdditionalCalendars_Description, Mode=OneTime}"
+                Header="{x:Bind domain:Translator.AdditionalCalendars_Title, Mode=OneTime}"
+                IsClickEnabled="True">
+                <coreControls:WinoSettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Add" />
+                </coreControls:WinoSettingsCard.HeaderIcon>
+            </coreControls:WinoSettingsCard>
 
             <TextBlock
                 Margin="2,4"
@@ -117,7 +128,8 @@
                                 <controls:SettingsCard
                                     AutomationProperties.AutomationId="AccountCalendarShowAsCard"
                                     Description="{x:Bind domain:Translator.CalendarAccountSettings_DefaultShowAsDescription, Mode=OneTime}"
-                                    Header="{x:Bind domain:Translator.CalendarAccountSettings_DefaultShowAs, Mode=OneTime}">
+                                    Header="{x:Bind domain:Translator.CalendarAccountSettings_DefaultShowAs, Mode=OneTime}"
+                                    Visibility="{x:Bind HasNewEventDefaults}">
                                     <controls:SettingsCard.HeaderIcon>
                                         <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Calendar" />
                                     </controls:SettingsCard.HeaderIcon>
@@ -139,7 +151,8 @@
                                 <controls:SettingsCard
                                     AutomationProperties.AutomationId="AccountCalendarDefaultReminderCard"
                                     Description="{x:Bind domain:Translator.CalendarAccountSettings_DefaultReminderDescription, Mode=OneTime}"
-                                    Header="{x:Bind domain:Translator.CalendarAccountSettings_DefaultReminder, Mode=OneTime}">
+                                    Header="{x:Bind domain:Translator.CalendarAccountSettings_DefaultReminder, Mode=OneTime}"
+                                    Visibility="{x:Bind HasNewEventDefaults}">
                                     <controls:SettingsCard.HeaderIcon>
                                         <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Reminder" />
                                     </controls:SettingsCard.HeaderIcon>
@@ -156,6 +169,21 @@
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
+                                </controls:SettingsCard>
+
+                                <controls:SettingsCard
+                                    AutomationProperties.AutomationId="AccountCalendarRemoveCard"
+                                    Description="{x:Bind domain:Translator.AdditionalCalendars_RemoveDescription, Mode=OneTime}"
+                                    Header="{x:Bind domain:Translator.AdditionalCalendars_RemoveTitle, Mode=OneTime}"
+                                    Visibility="{x:Bind IsAdded}">
+                                    <controls:SettingsCard.HeaderIcon>
+                                        <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Delete" />
+                                    </controls:SettingsCard.HeaderIcon>
+                                    <Button
+                                        AutomationProperties.AutomationId="AccountCalendarRemoveButton"
+                                        Click="CalendarRemoveClicked"
+                                        Content="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}"
+                                        Tag="{x:Bind}" />
                                 </controls:SettingsCard>
                             </controls:SettingsExpander.Items>
                         </controls:SettingsExpander>

@@ -146,6 +146,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<AccountHubPageViewModel>();
         services.AddTransient<AccountMailSettingsPageViewModel>();
         services.AddTransient<AccountCalendarSettingsPageViewModel>();
+        services.AddTransient<AddCalendarPageViewModel>();
         services.AddTransient<AccountPeopleSettingsPageViewModel>();
         services.AddTransient<AccountToDoSettingsPageViewModel>();
         services.AddTransient<AccountSignInPageViewModel>();

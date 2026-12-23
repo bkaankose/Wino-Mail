@@ -117,6 +117,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Fill a new event from a past one](feature-guide.md#fill-a-new-event-from-a-past-one) | Typing an event title suggests past events; picking one fills the details you have not set. Location suggests past locations. | yes | no | no | no | no | no |
 | [Print the calendar](feature-guide.md#print-the-calendar) | Print or save the calendar as a list or month grid. | yes | yes | yes | yes | yes | yes |
 | [Calendar settings](feature-guide.md#calendar-settings) | Calendar preferences, rendering and per-calendar settings. | yes | yes | yes | yes | yes | yes |
+| [Additional calendars](feature-guide.md#additional-calendars) | Import a calendar file or add public holidays to an account; the calendars exist only in Wino. | yes | no | no | no | no | no |
 | [Calendar sources](feature-guide.md#calendar-sources) | Outlook, Google, Exchange, CalDAV, local and webcal calendars. | yes | yes | ? | ? | ? | ? |
 
 ## Contacts (People)

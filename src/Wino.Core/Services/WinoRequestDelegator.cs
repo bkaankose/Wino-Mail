@@ -271,6 +271,7 @@ public class WinoRequestDelegator : IWinoRequestDelegator
             CalendarSynchronizerOperation.CreateEvent => await CreateCalendarEventRequestAsync(calendarPreparationRequest).ConfigureAwait(false),
             CalendarSynchronizerOperation.DeleteEvent => new DeleteCalendarEventRequest(calendarPreparationRequest.CalendarItem),
             CalendarSynchronizerOperation.AcceptEvent => new AcceptEventRequest(calendarPreparationRequest.CalendarItem, calendarPreparationRequest.ResponseMessage),
+            CalendarSynchronizerOperation.DeclineEvent when resolvedCalendar?.IsAdded == true => new DeclineEventRequest(calendarPreparationRequest.CalendarItem, calendarPreparationRequest.ResponseMessage),
             CalendarSynchronizerOperation.DeclineEvent => CreateDeclineRequest(calendarPreparationRequest.CalendarItem, calendarPreparationRequest.ResponseMessage),
             CalendarSynchronizerOperation.TentativeEvent => new TentativeEventRequest(calendarPreparationRequest.CalendarItem, calendarPreparationRequest.ResponseMessage),
             CalendarSynchronizerOperation.UpdateEvent => new UpdateCalendarEventRequest(
@@ -309,7 +310,8 @@ public class WinoRequestDelegator : IWinoRequestDelegator
 
         try
         {
-            if (account?.IsCalendarAccessEnabled == true && !account.IsCalendarAccessGranted)
+            // Decided per calendar: an account that synchronizes with a server can also hold calendars the user added.
+            if (account != null && (resolvedCalendar?.IsAdded == true || (account.IsCalendarAccessEnabled && !account.IsCalendarAccessGranted)))
             {
                 await ExecuteLocalCalendarRequestAsync(account, request).ConfigureAwait(false);
                 return new WinoRequestDelegationResult(1, null);

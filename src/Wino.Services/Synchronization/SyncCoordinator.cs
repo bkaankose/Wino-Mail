@@ -164,6 +164,8 @@ public sealed class SyncCoordinator : ISyncCoordinator,
     public TimeSpan CalendarSyncInterval
         => TimeSpan.FromMinutes(Math.Max(1, HasIntervals ? _preferences.CalendarSyncIntervalMinutes : Constants.DefaultCalendarSyncIntervalMinutes));
 
+    public TimeSpan HolidayCalendarRefreshInterval { get; } = TimeSpan.FromDays(1);
+
     public TimeSpan QuotaWindow => _quota.QuotaWindow;
 
     public bool IsQuotaBound(MailAccount account, WinoApplicationMode mode) => _quota.IsQuotaBound(account, mode);

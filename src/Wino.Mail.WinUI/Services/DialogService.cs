@@ -231,6 +231,18 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.Result;
     }
 
+    public async Task<CalendarFileImportChoice?> ShowImportCalendarDialogAsync(string suggestedName)
+    {
+        var dialog = new ImportCalendarDialog(suggestedName)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
+    }
+
     public async Task<DateTime?> ShowSendLaterDialogAsync()
     {
         var dialog = new SnoozeMailDialog(false, Translator.SendLater_DialogTitle, Translator.SendLater_DialogConfirm)

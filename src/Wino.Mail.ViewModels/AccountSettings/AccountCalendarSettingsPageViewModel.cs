@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Calendar;
@@ -12,6 +13,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Mail.ViewModels.Calendar;
 using Wino.Mail.ViewModels.Common.Data;
 
@@ -22,6 +24,7 @@ public partial class AccountCalendarSettingsPageViewModel : AccountAppPageViewMo
 {
     private readonly ICalendarService _calendarService;
     private readonly IPreferencesService _preferencesService;
+    private readonly IAdditionalCalendarService _additionalCalendars;
     private bool _isLoadingContent;
 
     public AccountCalendarSettingsPageViewModel(
@@ -32,11 +35,13 @@ public partial class AccountCalendarSettingsPageViewModel : AccountAppPageViewMo
         AccountAppChangeCoordinator appChanges,
         ICalendarService calendarService,
         IPreferencesService preferencesService,
-        INewThemeService themeService)
+        INewThemeService themeService,
+        IAdditionalCalendarService additionalCalendars)
         : base(messenger, WinoApplicationMode.Calendar, accountService, dialogService, capabilityService, appChanges)
     {
         _calendarService = calendarService;
         _preferencesService = preferencesService;
+        _additionalCalendars = additionalCalendars;
         AvailableColors = themeService.GetAvailableAccountColors().Select(hex => new AppColorViewModel(hex)).ToList();
 
         ShowAsOptions.Add(new AccountCalendarShowAsOption(CalendarItemShowAs.Free, Translator.CalendarShowAs_Free));
@@ -50,6 +55,7 @@ public partial class AccountCalendarSettingsPageViewModel : AccountAppPageViewMo
 
     public ObservableCollection<AccountCalendarShowAsOption> ShowAsOptions { get; } = [];
 
+    /// <summary>The calendars that can be the primary one: all but those the user added by hand.</summary>
     public ObservableCollection<AccountCalendar> AccountCalendars { get; } = [];
 
     public ObservableCollection<AccountCalendarSettingsItemViewModel> CalendarItems { get; } = [];
@@ -58,6 +64,49 @@ public partial class AccountCalendarSettingsPageViewModel : AccountAppPageViewMo
     public partial AccountCalendar? SelectedPrimaryCalendar { get; set; }
 
     public bool HasCalendars => CalendarItems.Count > 0;
+
+    public bool HasPrimaryChoice => AccountCalendars.Count > 0;
+
+    [RelayCommand]
+    private void AddCalendar()
+    {
+        if (Account != null)
+            Messenger.Send(new BreadcrumbNavigationRequested(Translator.AdditionalCalendars_Title, WinoPage.AddCalendarPage, Account.Id));
+    }
+
+    [RelayCommand]
+    private async Task RemoveCalendarAsync(AccountCalendarSettingsItemViewModel? item)
+    {
+        if (item is not { IsAdded: true })
+            return;
+
+        // Holidays can be added again; the events of an imported file may exist nowhere else.
+        if (item.Calendar.AddedKind == AddedCalendarKind.ImportedFile &&
+            !await DialogService.ShowConfirmationDialogAsync(
+                string.Format(Translator.AdditionalCalendars_RemoveConfirmation, item.Name),
+                Translator.AdditionalCalendars_RemoveTitle,
+                Translator.Buttons_Remove))
+        {
+            return;
+        }
+
+        try
+        {
+            await _additionalCalendars.RemoveCalendarAsync(item.Calendar.Id);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "Could not remove added calendar {CalendarId}", item.Calendar.Id);
+            DialogService.InfoBarMessage(Translator.GeneralTitle_Error, Translator.AdditionalCalendars_RemoveFailed, InfoBarMessageType.Error);
+            return;
+        }
+
+        await ExecuteUIThread(() =>
+        {
+            CalendarItems.Remove(item);
+            OnPropertyChanged(nameof(HasCalendars));
+        });
+    }
 
     protected override async Task LoadContentAsync(MailAccount account)
     {
@@ -77,12 +126,14 @@ public partial class AccountCalendarSettingsPageViewModel : AccountAppPageViewMo
 
                 foreach (var calendar in calendars)
                 {
-                    AccountCalendars.Add(calendar);
+                    if (!calendar.IsAdded)
+                        AccountCalendars.Add(calendar);
+
                     CalendarItems.Add(new AccountCalendarSettingsItemViewModel(
                         calendar,
                         ShowAsOptions,
                         AvailableColors,
-                        isSynchronizationConfigurable,
+                        isSynchronizationConfigurable && !calendar.IsAdded,
                         CalendarDefaultReminderOption.CreateOptions(_preferencesService.DefaultReminderDurationInSeconds, calendar.DefaultReminderInSeconds)));
                 }
 
@@ -94,6 +145,7 @@ public partial class AccountCalendarSettingsPageViewModel : AccountAppPageViewMo
             }
 
             OnPropertyChanged(nameof(HasCalendars));
+            OnPropertyChanged(nameof(HasPrimaryChoice));
         });
     }
 

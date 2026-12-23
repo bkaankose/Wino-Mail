@@ -211,7 +211,7 @@ public sealed partial class AgentPlanExecutor
     private async Task<EventTarget> ToTargetAsync(CalendarItem item, MailAccount account, PlanRun run)
     {
         var attendees = await GetAttendeesAsync(item, run).ConfigureAwait(false);
-        var isOrganizer = string.IsNullOrWhiteSpace(item.OrganizerEmail) || SameAddress(item.OrganizerEmail, account.Address);
+        var isOrganizer = item.AssignedCalendar?.IsAdded == true || string.IsNullOrWhiteSpace(item.OrganizerEmail) || SameAddress(item.OrganizerEmail, account.Address);
         var others = attendees.Count(attendee => !SameAddress(attendee.Email, account.Address));
         return new EventTarget(item, account, isOrganizer, others);
     }
