@@ -39,7 +39,13 @@ public class DeltaTokenExpiredHandler : ISynchronizerErrorHandler
 
         try
         {
-            if (error.FolderId.HasValue)
+            if (error.CalendarId.HasValue)
+            {
+                await _outlookChangeProcessor
+                    .UpdateCalendarDeltaSynchronizationToken(error.CalendarId.Value, string.Empty)
+                    .ConfigureAwait(false);
+            }
+            else if (error.FolderId.HasValue)
             {
                 await _outlookChangeProcessor.UpdateFolderDeltaSynchronizationIdentifierAsync(error.FolderId.Value, string.Empty).ConfigureAwait(false);
             }
