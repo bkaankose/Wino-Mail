@@ -228,7 +228,9 @@ internal sealed class NotificationSettingsPage(NotificationSettingsPageViewModel
                 static s => s.MailActionOptions, nameof(vm.SelectedFirstAction), static s => s.SelectedFirstAction, static (s, v) => s.SelectedFirstAction = v),
             Option(vm, Translator.NotificationSettings_Mail_SecondAction_Title, Translator.NotificationSettings_Mail_SecondAction_Description,
                 static s => s.MailActionOptions, nameof(vm.SelectedSecondAction), static s => s.SelectedSecondAction, static (s, v) => s.SelectedSecondAction = v),
-            TypeSoundRow(NotificationSoundKind.Mail));
+            TypeSoundRow(NotificationSoundKind.Mail),
+            Settings.Navigation(Translator.NotificationSettings_Mail_Custom_Title, Translator.NotificationSettings_Mail_Custom_Description, WinoIconGlyph.None,
+                vm.OpenCustomNotificationSounds));
         SectionSwitch(expander, vm, p, Translator.NotificationSettings_Mail_Title, nameof(p.AreNewMailNotificationsEnabled),
             static s => s.AreNewMailNotificationsEnabled, static (s, v) => s.AreNewMailNotificationsEnabled = v);
         Settings.Subtitle(expander, vm, nameof(vm.MailSummary), static s => s.MailSummary);

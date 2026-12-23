@@ -1213,6 +1213,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Reset notification settings" also removes all rules and the copied sound files.
   - The rules are part of the settings backup, but the sound files are not. A rule whose file is missing on a device plays the normal sound.
 - **Where:** Windows: Settings > General > Notifications > "New mail" > "Custom notifications".
+  - Linux: the same place. Your own file is a WAV (8 or 16 bits) or Ogg Vorbis file; MP3 does not play, because the desktop's sound library cannot read it.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/CustomNotificationSoundsPage.xaml`, `src/Wino.Mail.ViewModels/Common/CustomNotificationSoundsPageViewModel.cs`, `src/Wino.Services/CustomNotificationSoundService.cs`, `src/Wino.Core.Domain/Models/Notifications/CustomNotificationSoundMatcher.cs`
 

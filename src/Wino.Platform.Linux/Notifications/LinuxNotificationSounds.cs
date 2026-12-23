@@ -32,6 +32,8 @@ public sealed class LinuxNotificationSounds(IConfigurationService configuration,
 
     private NotificationSoundChoice[]? _choices;
     private long _lastNotificationSound;
+    private string? _lastRuleSound;
+    private uint _previewId;
 
     public event EventHandler? Changed;
 
@@ -91,6 +93,9 @@ public sealed class LinuxNotificationSounds(IConfigurationService configuration,
         return string.IsNullOrEmpty(stored) ? Map(account.AccountNotificationSoundEvent) : stored;
     }
 
+    /// <summary>The sound file types libcanberra decodes.</summary>
+    public static string[] FileExtensions { get; } = [".wav", ".ogg", ".oga"];
+
     public static string Map(NotificationSoundEvent soundEvent) => soundEvent switch
     {
         NotificationSoundEvent.Mail => "message-new-email",
@@ -129,6 +134,40 @@ public sealed class LinuxNotificationSounds(IConfigurationService configuration,
         if (now - Interlocked.Read(ref _lastNotificationSound) < NotificationGap.TotalMilliseconds) return;
         Interlocked.Exchange(ref _lastNotificationSound, now);
         _ = Task.Run(() => Play(id, kind));
+    }
+
+    /// <summary>
+    /// The sound of a custom rule: a sound id, or the file at <paramref name="filePath"/>, which leaves
+    /// <paramref name="id"/> when it cannot play. It also plays right after another notification of the same batch, so
+    /// that the batch rule does not swallow it; several mails with the same rule sound once.
+    /// </summary>
+    public void PlayRuleForNotification(string id, string? filePath)
+    {
+        if (string.Equals(id, NoSound, StringComparison.Ordinal) && filePath is null) return;
+        var sound = filePath ?? id;
+        var now = Environment.TickCount64;
+        var previous = Interlocked.Exchange(ref _lastRuleSound, sound);
+        if (string.Equals(previous, sound, StringComparison.Ordinal) && now - Interlocked.Read(ref _lastNotificationSound) < NotificationGap.TotalMilliseconds) return;
+        Interlocked.Exchange(ref _lastNotificationSound, now);
+        _ = Task.Run(() =>
+        {
+            if (filePath is null || Canberra.TryPlayFile(filePath, Translator.NotificationSound_Title) == 0) Play(id, NotificationSoundKind.Mail);
+        });
+    }
+
+    /// <summary>Plays a sound file once; a new one stops the one before. False when the file cannot play.</summary>
+    public Task<bool> PreviewFileAsync(string path) => Task.Run(() =>
+    {
+        StopPreview();
+        _previewId = Canberra.TryPlayFile(path, Translator.NotificationSound_Title);
+        // Without a sound server nothing plays, which says nothing about the file.
+        return _previewId != 0 || Canberra.IsUnavailable;
+    });
+
+    public void StopPreview()
+    {
+        Canberra.Cancel(_previewId);
+        _previewId = 0;
     }
 
     private static string AccountKey(Guid accountId) => AccountKeyPrefix + accountId.ToString("N");

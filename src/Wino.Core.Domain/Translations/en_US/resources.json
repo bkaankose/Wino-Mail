@@ -6995,6 +6995,7 @@
   "Linux_VoiceControl_Shortcut_Change": "Change in system settings",
   "Linux_VoiceControl_Shortcut_Unavailable": "This desktop has no global shortcuts. While Wino Mail is in front, press {0} to speak or {1} to type.",
   "Linux_VoiceControl_Shortcut_Refused": "The desktop did not accept the shortcuts.",
+  "Linux_NotificationSound_FileNotPlayable": "This file cannot play. Choose an Ogg Vorbis file or a 16-bit WAV file.",
   "Linux_Keymap_AssistantVoice": "Ask Wino Assistant by voice",
   "Linux_Keymap_AssistantText": "Ask Wino Assistant by typing",
   "PersonHub_TabOverview": "Overview",
