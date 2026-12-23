@@ -62,6 +62,8 @@ public class NewThemeService : INewThemeService
 
     // Keys and fonts must match Styles/WinoIcons.xaml; the fonts come from icons/tools/build_fonts.py.
     private const string IconFontFamilyKey = "WinoIconFontFamily";
+    private const string FlatLayoutKey = "WinoFlatLayout";
+    private const string FlatLayoutDictionaryUri = "ms-appx:///Styles/FlatLayout.xaml";
     private const string MonochromeIconFontFamily = "ms-appx:///Assets/WinoIcons.ttf#WinoIcons";
     private const string LightIconFontFamily = "ms-appx:///Assets/WinoIconsColor-Light.ttf#WinoIconsColorLight";
     private const string DarkIconFontFamily = "ms-appx:///Assets/WinoIconsColor-Dark.ttf#WinoIconsColorDark";
@@ -288,6 +290,7 @@ public class NewThemeService : INewThemeService
 
         // Icon fonts are theme resources; set them before the theme refresh below re-evaluates everything.
         ApplyIconStyle(refresh: false);
+        ApplyFlatLayout(refresh: false);
 
         _preferencesService.PreferenceChanged -= PreferenceChanged;
         _preferencesService.PreferenceChanged += PreferenceChanged;
@@ -632,16 +635,57 @@ public class NewThemeService : INewThemeService
 
     private void PreferenceChanged(object? sender, string propertyName)
     {
-        if (propertyName != nameof(IPreferencesService.IconStyle)) return;
+        Action<bool>? apply = propertyName switch
+        {
+            nameof(IPreferencesService.IconStyle) => ApplyIconStyle,
+            nameof(IPreferencesService.IsFlatLayoutEnabled) => ApplyFlatLayout,
+            _ => null
+        };
+
+        if (apply == null) return;
 
         var dispatcherQueue = GetThemeWindow()?.DispatcherQueue;
         if (dispatcherQueue == null)
         {
-            ApplyIconStyle(refresh: false);
+            apply(false);
             return;
         }
 
-        dispatcherQueue.TryEnqueue(() => ApplyIconStyle(refresh: true));
+        dispatcherQueue.TryEnqueue(() => apply(true));
+    }
+
+    /// <summary>
+    /// Merges Styles/FlatLayout.xaml while the flat layout setting is on and removes it when it is off.
+    /// It sits right before the theme dictionary, which has to stay the last merged dictionary, so it
+    /// overrides the layout defaults in DataTemplates.xaml and survives theme changes.
+    /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(ResourceDictionary))]
+    private void ApplyFlatLayout(bool refresh)
+    {
+        var mergedDictionaries = Application.Current.Resources.MergedDictionaries;
+        var flatDictionary = mergedDictionaries.FirstOrDefault(dictionary => dictionary.ContainsKey(FlatLayoutKey));
+        var isEnabled = _preferencesService.IsFlatLayoutEnabled;
+
+        if (isEnabled == (flatDictionary != null)) return;
+
+        if (isEnabled)
+        {
+            var themeDictionary = FindMergedThemeDictionary();
+            var index = themeDictionary == null ? mergedDictionaries.Count : mergedDictionaries.IndexOf(themeDictionary);
+
+            mergedDictionaries.Insert(index, new ResourceDictionary { Source = new Uri(FlatLayoutDictionaryUri) });
+        }
+        else
+        {
+            mergedDictionaries.Remove(flatDictionary!);
+        }
+
+        if (!refresh) return;
+
+        RefreshThemeResource();
+
+        // The card shadows are set in code; the pages update them on ApplicationThemeChanged.
+        NotifyThemeUpdate();
     }
 
     public void ApplyIconStyle() => ApplyIconStyle(refresh: false);

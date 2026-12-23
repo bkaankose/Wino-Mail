@@ -151,6 +151,16 @@
         </controls:SettingsCard>
 
         <controls:SettingsCard
+            AutomationProperties.AutomationId="PersonalizationFlatLayoutCard"
+            Description="{x:Bind domain:Translator.SettingsFlatLayout_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.SettingsFlatLayout_Title, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Grid" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch AutomationProperties.AutomationId="PersonalizationFlatLayoutToggle" IsOn="{x:Bind ViewModel.PreferencesService.IsFlatLayoutEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
             AutomationProperties.AutomationId="PersonalizationBackdropCard"
             Description="{x:Bind domain:Translator.SettingsWindowBackdrop_Description, Mode=OneTime}"
             Header="{x:Bind domain:Translator.SettingsWindowBackdrop_Title, Mode=OneTime}"
