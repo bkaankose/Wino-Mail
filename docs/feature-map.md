@@ -127,7 +127,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Edit a contact](feature-guide.md#edit-a-contact) | Full contact editor. | yes | yes | yes | yes | yes | yes |
 | [People settings](feature-guide.md#people-settings) | Save location, name display, sort order, suggestions. | yes | yes | yes | yes | yes | yes |
 | [vCard files](feature-guide.md#vcard-files) | Open .vcf contact files. | no | yes | ? | ? | ? | yes |
-| [Share contacts as vCard](feature-guide.md#share-contacts-as-vcard) | Export, copy or send contacts as a .vcf file. | yes | no | no | no | no | no |
+| [Share contacts as vCard](feature-guide.md#share-contacts-as-vcard) | Export, copy or send contacts as a .vcf file. | yes | yes | no | no | no | no |
 
 ## To Do
 
