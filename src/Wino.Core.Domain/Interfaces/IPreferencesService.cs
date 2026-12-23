@@ -602,6 +602,12 @@ public interface IPreferencesService : INotifyPropertyChanged
     NotificationSoundEvent MailNotificationSoundEvent { get; set; }
 
     /// <summary>
+    /// Setting: The ordered custom sound rules for received mail, as JSON. Read and write them through
+    /// <see cref="ICustomNotificationSoundService"/>.
+    /// </summary>
+    string CustomNotificationSoundRules { get; set; }
+
+    /// <summary>
     /// Setting: Display font for the mail reader.
     /// </summary>
     string ReaderFont { get; set; }

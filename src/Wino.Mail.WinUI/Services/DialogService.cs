@@ -22,6 +22,7 @@ using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Notifications;
 using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.Synchronization;
@@ -209,6 +210,18 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
     public async Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
     {
         var dialog = new VirtualFolderAppearanceDialog(current, previewName)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
+    }
+
+    public async Task<CustomNotificationSoundDraft?> ShowCustomNotificationSoundDialogAsync(CustomNotificationSoundDraft? current)
+    {
+        var dialog = new CustomNotificationSoundDialog(current, async () => (await PickFileAsync(".wav", ".mp3"))?.Path)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };

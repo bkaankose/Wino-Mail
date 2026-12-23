@@ -69,6 +69,7 @@ public class NotificationBuilder : INotificationBuilder
     private readonly INotificationPolicyService _notificationPolicyService;
     private readonly IApplicationConfiguration _applicationConfiguration;
     private readonly IAppLockService _appLockService;
+    private readonly ICustomNotificationSoundService _customNotificationSoundService;
     private readonly CalendarReminderToastPlan _calendarReminderToastPlan;
 
     public NotificationBuilder(IAccountService accountService,
@@ -82,6 +83,7 @@ public class NotificationBuilder : INotificationBuilder
                                INotificationPolicyService notificationPolicyService,
                                IApplicationConfiguration applicationConfiguration,
                                IAppLockService appLockService,
+                               ICustomNotificationSoundService customNotificationSoundService,
                                CalendarReminderToastPlan calendarReminderToastPlan)
     {
         _calendarReminderToastPlan = calendarReminderToastPlan;
@@ -96,6 +98,7 @@ public class NotificationBuilder : INotificationBuilder
         _notificationPolicyService = notificationPolicyService;
         _applicationConfiguration = applicationConfiguration;
         _appLockService = appLockService;
+        _customNotificationSoundService = customNotificationSoundService;
 
         WeakReferenceMessenger.Default.Register<MailReadStatusChanged>(this, (r, msg) =>
         {
@@ -754,7 +757,7 @@ public class NotificationBuilder : INotificationBuilder
         }
 
         builder.AddButton(CreateDismissButton());
-        SetSound(builder, settings.Sound);
+        SetReceivedMailSound(builder, mailItem, settings.Sound);
 
         return builder;
     }
@@ -880,6 +883,17 @@ public class NotificationBuilder : INotificationBuilder
 
     private static AppNotificationButton CreateOpenButton()
         => CreateButton(Translator.Buttons_Open, "open");
+
+    /// <summary>A custom rule replaces the configured sound; a rule whose file is not on this device leaves it as it is.</summary>
+    private void SetReceivedMailSound(AppNotificationBuilder builder, MailCopy mailItem, NotificationSoundEvent configuredSound)
+    {
+        var rule = CustomNotificationSoundMatcher.Match(_customNotificationSoundService.GetRules(), mailItem.FromAddress, mailItem.Subject);
+
+        if (rule is { Sound: null } && _customNotificationSoundService.GetSoundFileUri(rule.SoundFileName) is { } soundUri)
+            builder.SetAudioUri(soundUri);
+        else
+            SetSound(builder, rule?.Sound ?? configuredSound);
+    }
 
     private static void SetSound(AppNotificationBuilder builder, NotificationSoundEvent sound)
     {

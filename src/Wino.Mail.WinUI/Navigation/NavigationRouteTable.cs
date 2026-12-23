@@ -64,6 +64,7 @@ public static class NavigationRouteTable
         Settings(WinoPage.RemoteContentRulesPage, typeof(RemoteContentRulesPage)),
         Settings(WinoPage.MessageListPage, typeof(MessageListPage)),
         Settings(WinoPage.NotificationSettingsPage, typeof(NotificationSettingsPage)),
+        Settings(WinoPage.CustomNotificationSoundsPage, typeof(CustomNotificationSoundsPage)),
         Settings(WinoPage.UnreadBadgeSettingsPage, typeof(UnreadBadgeSettingsPage)),
         Settings(WinoPage.AccountUnreadBadgePage, typeof(AccountUnreadBadgePage)),
         Settings(WinoPage.ReadComposePanePage, typeof(ReadComposePanePage)),

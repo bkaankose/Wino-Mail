@@ -1180,6 +1180,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/NotificationSettingsPage.xaml`, `src/Wino.Mail.ViewModels/Common/NotificationSettingsPageViewModel.cs`
 
+### Custom notification sounds
+- **What:** Rules that change the sound of a new-mail notification. A rule has one condition ("Sender": an address such as `anna@company.com` or a domain such as `@company.com`; or "Subject contains") and one sound: a built-in one or your own WAV or MP3 file ("Choose a file…"), which Wino copies. The first matching rule wins; drag a rule, or press Alt+Up or Alt+Down on it, to change the order. One list applies to all accounts.
+  - A rule never raises a notification on its own: quiet hours, snooze and "Notify for" work as before. A summary of several new messages keeps the normal sound.
+  - The rules are part of the settings backup, but the sound files are not. A rule whose file is missing on a device plays the normal sound.
+- **Where:** Windows: Settings > General > Notifications > "New mail" > "Custom notifications".
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/CustomNotificationSoundsPage.xaml`, `src/Wino.Mail.ViewModels/Common/CustomNotificationSoundsPageViewModel.cs`, `src/Wino.Services/CustomNotificationSoundService.cs`, `src/Wino.Core.Domain/Models/Notifications/CustomNotificationSoundMatcher.cs`
+
 ### Snooze notifications and quiet hours
 - **What:** "Snooze all notifications" for 30 minutes, 1 hour, 2 hours, "Rest of the day", "Until tomorrow, 8:00" or "Until I turn it back on". "Quiet hours" set a daily window ("Quiet from", "to", "Repeat on"). "Snooze automatically while presenting" waits while you share your screen (Windows and macOS).
 - **Where:**
