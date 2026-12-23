@@ -644,6 +644,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`
 
+### Reply-all check
+- **What:** When you select Send on a reply with more than 10 recipients (To, Cc and Bcc together), the "Before you send" dialog lists "You are replying to many people". "Send anyway" sends. Off by default.
+- **Where:** Windows: Settings > Mail > Rendering > "Check before sending" > "Reply all to many people".
+- **Needs:** "Check before sending" on.
+- **Code:** `src/Wino.Mail.ViewModels/ComposePageViewModel.DraftChecks.cs`, `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`
+
 ### Reply style
 - **What:** How the original message appears in replies: "Header block (Outlook style)" or "Quoted (On … wrote:)". Forwards always show the full header.
 - **Where:** All platforms: Settings > Mail > Rendering > "Reply style".

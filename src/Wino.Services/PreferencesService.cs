@@ -606,6 +606,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(IsDraftMessageSizeCheckEnabled), value);
     }
 
+    public bool IsDraftReplyAllCheckEnabled
+    {
+        get => _configurationService.Get(nameof(IsDraftReplyAllCheckEnabled), false);
+        set => SetPropertyAndSave(nameof(IsDraftReplyAllCheckEnabled), value);
+    }
+
     public bool IsComposerMentionSuggestionEnabled
     {
         get => _configurationService.Get(nameof(IsComposerMentionSuggestionEnabled), true);

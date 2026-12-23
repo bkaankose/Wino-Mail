@@ -684,6 +684,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     /// </summary>
     bool IsDraftMessageSizeCheckEnabled { get; set; }
 
+    /// <summary>
+    /// Setting: Before sending, point out a reply to all that goes to many recipients.
+    /// </summary>
+    bool IsDraftReplyAllCheckEnabled { get; set; }
+
 
 
     /// <summary>
