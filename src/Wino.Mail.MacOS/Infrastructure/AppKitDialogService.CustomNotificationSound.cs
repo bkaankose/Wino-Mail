@@ -13,8 +13,6 @@ namespace Wino.Mail.MacOS.Infrastructure;
 public sealed partial class AppKitDialogService
 {
     private const string SystemSoundsFolder = "/System/Library/Sounds";
-    private static readonly string[] SoundFileTypes = ["wav", "mp3", "aiff", "aif", "caf"];
-
     /// <summary>An entry of the sound list: one of the Mac's sounds (with its id) or the user's own file.</summary>
     private sealed record CustomSoundOption(string Title, NotificationSoundEvent? Sound, string? FilePath, string? SoundId);
 
@@ -57,7 +55,6 @@ public sealed partial class AppKitDialogService
         popUp.WidthAnchor.ConstraintGreaterThanOrEqualTo(210).Active = true;
         WinoAccessibility.Label(popUp, Translator.NotificationSound_Title);
         var entries = new List<CustomSoundOption?>();
-        var chooseFileIndex = 0;
 
         void FillSounds()
         {
@@ -77,10 +74,13 @@ public sealed partial class AppKitDialogService
             foreach (var option in options.Take(2)) Add(option);
             AddSeparator();
             foreach (var option in options.Skip(2)) Add(option);
-            AddSeparator();
-            if (ownFile is not null) Add(ownFile);
-            chooseFileIndex = entries.Count;
-            popUp.Menu.AddItem(new NSMenuItem(Translator.NotificationSettings_Mail_Custom_ChooseFile));
+            // The Mac's notification center does not find a sound file in the app container, so a file of the user
+            // would play the default sound. A rule from another device keeps its file and is shown, but none can be chosen.
+            if (ownFile is not null)
+            {
+                AddSeparator();
+                Add(ownFile);
+            }
             popUp.SelectItem(entries.IndexOf(selected));
         }
 
@@ -106,20 +106,12 @@ public sealed partial class AppKitDialogService
             preview.Play();
         }
 
-        popUp.Activated += async (_, _) =>
+        popUp.Activated += (_, _) =>
         {
             try
             {
-                if (popUp.IndexOfSelectedItem != chooseFileIndex)
-                {
-                    if (entries[(int)popUp.IndexOfSelectedItem] is { } option) selected = option;
-                    Play();
-                    return;
-                }
-
-                if (await PickSoundFileAsync(form.Window) is { } path)
-                    selected = ownFile = new CustomSoundOption(Path.GetFileName(path), null, path, null);
-                FillSounds();
+                if (entries[(int)popUp.IndexOfSelectedItem] is { } option) selected = option;
+                Play();
             }
             catch (Exception exception) { error(exception); }
         };
@@ -165,23 +157,5 @@ public sealed partial class AppKitDialogService
                 ? new CustomSoundOption(choice.DisplayName, events[choice.Id].First(), null, choice.Id)
                 : new CustomSoundOption(choice.DisplayName, null, Path.Combine(SystemSoundsFolder, choice.Id + ".aiff"), choice.Id))
             .ToList();
-    }
-
-    private static Task<string?> PickSoundFileAsync(NSWindow sheet)
-    {
-        var panel = NSOpenPanel.OpenPanel;
-        panel.CanChooseDirectories = false;
-        panel.CanChooseFiles = true;
-        panel.AllowsMultipleSelection = false;
-#pragma warning disable CA1422 // AllowedFileTypes keeps extension filters simple; UTType mapping is not needed here.
-        panel.AllowedFileTypes = SoundFileTypes;
-#pragma warning restore CA1422
-        var completion = new TaskCompletionSource<string?>();
-        panel.BeginSheet(sheet, response =>
-        {
-            completion.TrySetResult((long)response == 1 ? panel.Url?.Path : null);
-            panel.Dispose();
-        });
-        return completion.Task;
     }
 }
