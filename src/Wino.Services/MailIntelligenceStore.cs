@@ -21,7 +21,7 @@ namespace Wino.Services;
 /// Device-local intelligence database. Separate from the mail database so the cutover is
 /// a file delete rather than a migration against live mail.
 /// </summary>
-public sealed class MailIntelligenceStore(
+public sealed partial class MailIntelligenceStore(
     IApplicationConfiguration applicationConfiguration) : IMailIntelligenceStore, IIntelligenceResultKeyRows, IAsyncDisposable
 {
     private const string DatabaseName = "WinoMailIntelligence.db";
@@ -64,6 +64,7 @@ public sealed class MailIntelligenceStore(
             await connection.CreateTableAsync<IntelligenceResultKeyRow>().ConfigureAwait(false);
             await connection.CreateTableAsync<LocalInsightArtifactRow>().ConfigureAwait(false);
             await connection.CreateTableAsync<LocalAnalysisStateRow>().ConfigureAwait(false);
+            await CreateBriefingTablesAsync(connection).ConfigureAwait(false);
 
             _connection = connection;
             return connection;
@@ -748,6 +749,7 @@ public sealed class MailIntelligenceStore(
             connection.Execute("DELETE FROM MailIntelligenceAccess WHERE LocalAccountId = ?", localAccountId);
             connection.Execute("DELETE FROM LocalInsightArtifact WHERE LocalAccountId = ?", localAccountId);
             connection.Execute("DELETE FROM LocalAnalysisState WHERE LocalAccountId = ?", localAccountId);
+            DeleteBriefingAccount(connection, localAccountId);
         }).ConfigureAwait(false);
     }
 

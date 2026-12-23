@@ -324,6 +324,28 @@ public sealed class BrandIndicatorService : IBrandIndicatorService
         }
     }
 
+    public async Task<bool> IsSenderAuthenticatedAsync(Guid accountId, Guid fileId, string? fromAddress, CancellationToken cancellationToken = default)
+    {
+        var domain = DomainOf(fromAddress);
+        if (domain is null || fileId == Guid.Empty)
+            return false;
+
+        try
+        {
+            // Not through the verdict cache: that cache holds answers for the BIMI domain's own alignment rule.
+            return await VerifyMessageAsync(accountId, fileId, domain, strictDkimAlignment: false, cancellationToken).ConfigureAwait(false) == true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Logger.Debug(ex, "The sender check of a message failed.");
+            return false;
+        }
+    }
+
     private async Task<bool> PassesDmarcAsync(Guid accountId, Guid fileId, string domain, bool strictDkimAlignment, CancellationToken cancellationToken)
     {
         if (_verdicts.TryGetValue((accountId, fileId), out var known))

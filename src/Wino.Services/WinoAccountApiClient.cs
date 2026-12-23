@@ -23,6 +23,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.PushRelay;
 using Wino.Core.Domain.Models.Voice;
+using Wino.Services.Briefing;
 using Wino.Mail.Api.Contracts.Ai;
 using Wino.Mail.Api.Contracts.Auth;
 using Wino.Mail.Api.Contracts.Billing;
@@ -30,6 +31,7 @@ using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Api.Contracts.Store;
 using Wino.Mail.Api.Contracts.Users;
 using Wino.Mail.Api.Contracts.Assistant;
+using Wino.Mail.Contracts.Briefing;
 using Wino.Mail.Contracts.Intelligence;
 using Wino.Mail.Contracts.Content;
 using Wino.Mail.Contracts.Envelope;
@@ -669,6 +671,52 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             WinoAccountApiJsonContext.Default.ApiEnvelopeAnalyzeMailResponseDto,
             cancellationToken).ConfigureAwait(false);
         return RequireResult(envelope, "Analyzing the message failed.");
+    }
+
+    public async Task<BriefingMailResponseDto> SendBriefingMailAsync(
+        Guid mailboxId,
+        BriefingMailRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var body = JsonSerializer.SerializeToUtf8Bytes(request, BriefingJsonContext.Default.BriefingMailRequest);
+        try
+        {
+            if (body.Length > BriefingLimits.MaxRequestBytes)
+            {
+                throw new WinoAccountApiException(ApiErrorCodes.IntelligenceUploadTooLarge, HttpStatusCode.RequestEntityTooLarge);
+            }
+
+            using var response = await SendAuthorizedAsync(
+                () => CreateAuthorizedRequestAsync(
+                    HttpMethod.Post,
+                    $"api/v3/ai/briefing/mailboxes/{mailboxId:D}/mail",
+                    () =>
+                    {
+                        var content = new ByteArrayContent(body);
+                        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+                        return content;
+                    }),
+                cancellationToken).ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw await ReadStreamRefusalAsync(response, cancellationToken).ConfigureAwait(false);
+            }
+
+            var envelope = await ReadEnvelopeAsync(
+                response,
+                BriefingJsonContext.Default.ApiEnvelopeBriefingMailResponseDto,
+                cancellationToken).ConfigureAwait(false);
+            return envelope.IsSuccess && envelope.Result is not null
+                ? envelope.Result
+                : throw new WinoAccountApiException(envelope.ErrorCode ?? WinoAccountClientErrorCodes.InvalidServiceResponse, response.StatusCode);
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(body);
+        }
     }
 
     private static T RequireResult<T>(ApiEnvelope<T> envelope, string fallback) where T : class
