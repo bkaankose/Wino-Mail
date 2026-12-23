@@ -948,6 +948,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Send" starts a new mail with the .vcf file attached.
 - **Where:**
   - Windows: People mode, right-click a contact > "vCard".
+  - Linux: People mode, the context menu of a contact > "vCard".
   - Other platforms: not available.
 - **Needs:** "Send" needs a mail account.
 - **Code:** `src/Wino.Mail.WinUI/Controls/ContactCardMenuFlyout.cs`, `src/Wino.Mail.ViewModels/ContactsPageViewModel.VCard.cs`, `src/Wino.Services/CardDav/ContactVCardExporter.cs`
