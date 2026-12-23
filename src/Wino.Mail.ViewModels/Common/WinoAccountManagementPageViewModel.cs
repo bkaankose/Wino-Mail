@@ -31,7 +31,9 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     IRecipient<WinoAccountProfileDeletedMessage>,
     IRecipient<WinoIntelligenceAccessChanged>,
     IRecipient<WinoIntelligenceEntitlementChanged>,
-    IRecipient<ProEntitlementChanged>
+    IRecipient<ProEntitlementChanged>,
+    IRecipient<MailIntelligenceJobChanged>,
+    IRecipient<AccountSynchronizationCompleted>
 {
     private readonly IWinoAccountProfileService _profileService;
     private readonly IMailDialogService _dialogService;
@@ -57,6 +59,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     private readonly IMicrosoftStoreService? _storeService;
     private readonly IWinoStorePurchaseRedeemService? _storeRedeemService;
     private readonly IWinoAppStorePurchaseService? _appStorePurchases;
+    private readonly IIntelligenceSetupService? _setupService;
     private WinoStoreRedeemCandidate? _storeRedeemCandidate;
     private string _intelligencePolicyVersion = string.Empty;
     private WinoIntelligenceEntitlementState _entitlementState = WinoIntelligenceEntitlementState.SignedOut;
@@ -403,7 +406,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
                                                IWinoLogger? logger = null,
                                                IMicrosoftStoreService? storeService = null,
                                                IWinoStorePurchaseRedeemService? storeRedeemService = null,
-                                               IWinoAppStorePurchaseService? appStorePurchases = null) : base(messenger)
+                                               IWinoAppStorePurchaseService? appStorePurchases = null,
+                                               IIntelligenceSetupService? setupService = null) : base(messenger)
     {
         _profileService = profileService;
         _dialogService = dialogService;
@@ -421,6 +425,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         _storeService = storeService;
         _storeRedeemService = storeRedeemService;
         _appStorePurchases = appStorePurchases;
+        _setupService = setupService;
 
         _aiPackAddOn = CreateAddOnItem(WinoAddOnProductType.AI_PACK);
         _plusAddOn = CreateAddOnItem(WinoAddOnProductType.PLUS);
@@ -946,6 +951,74 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     }
 
     [RelayCommand]
+    private async Task SetupIntelligenceMailboxAsync(WinoIntelligenceMailboxItemViewModel? mailbox)
+    {
+        if (_setupService is null || mailbox?.LocalAccountId is not Guid localAccountId || !mailbox.CanSetUp)
+            return;
+
+        await ExecuteUIThread(() => mailbox.IsChangingSetup = true);
+        try
+        {
+            var folders = await _setupService.GetFolderChoicesAsync(localAccountId).ConfigureAwait(false);
+            var result = await _dialogService.ShowIntelligenceSetupDialogAsync(
+                new IntelligenceSetupDialogRequest(localAccountId, mailbox.Address, folders, IsFoldersOnly: false)).ConfigureAwait(false);
+            if (result is null)
+                return;
+
+            await _setupService.SaveSetupAsync(localAccountId, result.Folders, result.StartDateUtc).ConfigureAwait(false);
+            await RefreshSetupStateAsync(mailbox, localAccountId).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logger?.CaptureException(exception, nameof(SetupIntelligenceMailboxAsync));
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, Translator.IntelligenceSetup_SaveFailed, InfoBarMessageType.Error);
+        }
+        finally
+        {
+            await ExecuteUIThread(() => mailbox.IsChangingSetup = false);
+        }
+    }
+
+    [RelayCommand]
+    private async Task DisconnectIntelligenceMailboxAsync(WinoIntelligenceMailboxItemViewModel? mailbox)
+    {
+        if (_setupService is null || mailbox?.LocalAccountId is not Guid localAccountId || !mailbox.CanDisconnect)
+            return;
+
+        var choice = await _dialogService.ShowIntelligenceDisconnectDialogAsync(mailbox.Address).ConfigureAwait(false);
+        if (!choice.IsConfirmed)
+            return;
+
+        await ExecuteUIThread(() => mailbox.IsChangingSetup = true);
+        try
+        {
+            await _setupService.DisconnectAsync(localAccountId, choice.DeleteData).ConfigureAwait(false);
+            await RefreshSetupStateAsync(mailbox, localAccountId).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logger?.CaptureException(exception, nameof(DisconnectIntelligenceMailboxAsync));
+            _dialogService.InfoBarMessage(
+                Translator.GeneralTitle_Error,
+                WinoAccountApiErrorTranslator.Translate(exception.Message),
+                InfoBarMessageType.Error);
+        }
+        finally
+        {
+            await ExecuteUIThread(() => mailbox.IsChangingSetup = false);
+        }
+    }
+
+    private async Task RefreshSetupStateAsync(WinoIntelligenceMailboxItemViewModel mailbox, Guid localAccountId)
+    {
+        if (_setupService is null)
+            return;
+
+        var state = await _setupService.GetSetupStateAsync(localAccountId).ConfigureAwait(false);
+        await ExecuteUIThread(() => mailbox.ApplySetupState(state));
+    }
+
+    [RelayCommand]
     private void OpenDailyBriefing() => Messenger.Send(new DailyBriefingOpenRequested());
 
     [RelayCommand]
@@ -1228,6 +1301,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         Messenger.Register<WinoIntelligenceAccessChanged>(this);
         Messenger.Register<WinoIntelligenceEntitlementChanged>(this);
         Messenger.Register<ProEntitlementChanged>(this);
+        Messenger.Register<MailIntelligenceJobChanged>(this);
+        Messenger.Register<AccountSynchronizationCompleted>(this);
     }
 
     public void Receive(ProEntitlementChanged message)
@@ -1243,6 +1318,25 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         Messenger.Unregister<WinoIntelligenceAccessChanged>(this);
         Messenger.Unregister<WinoIntelligenceEntitlementChanged>(this);
         Messenger.Unregister<ProEntitlementChanged>(this);
+        Messenger.Unregister<MailIntelligenceJobChanged>(this);
+        Messenger.Unregister<AccountSynchronizationCompleted>(this);
+    }
+
+    public void Receive(MailIntelligenceJobChanged message)
+        => TrackAcceptedWork(() => ExecuteUIThread(() =>
+        {
+            var mailbox = IntelligenceMailboxes.FirstOrDefault(item => item.LocalAccountId == message.AccountId);
+            mailbox?.ApplyReading(
+                message.Snapshot.IsActive,
+                message.Snapshot.ProcessedMessageCount,
+                message.Snapshot.SelectedMessageCount);
+        }));
+
+    public void Receive(AccountSynchronizationCompleted message)
+    {
+        var mailbox = IntelligenceMailboxes.FirstOrDefault(item => item.LocalAccountId == message.AccountId);
+        if (mailbox is { IsInitialSyncDone: false })
+            TrackAcceptedWork(() => RefreshSetupStateAsync(mailbox, message.AccountId));
     }
 
     public void Receive(WinoAccountProfileUpdatedMessage message)
@@ -1619,6 +1713,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         var usage = snapshot.Usage;
         var plan = WithBilling(await LoadPlanAsync().ConfigureAwait(false), snapshot.Billing);
         var processedCounts = await LoadProcessedMessageCountsAsync(localAccounts).ConfigureAwait(false);
+        var setupStates = await LoadSetupStatesAsync(localAccounts).ConfigureAwait(false);
         await ApplySessionUIAsync(session, () =>
         {
             ApplyPlan(plan, localAccounts.Count);
@@ -1632,7 +1727,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             HasIntelligenceAccess = entitlement.CanAccessSurfaces;
             ApplyAiPackBillingTexts(aiPack);
             if (snapshot.Consent is not null) ApplyIntelligenceConsent(snapshot.Consent);
-            var mailboxItems = localAccounts.Select(account => CreateLocalIntelligenceMailboxItem(account, processedCounts)).ToArray();
+            var mailboxItems = localAccounts.Select(account => CreateLocalIntelligenceMailboxItem(account, processedCounts, setupStates)).ToArray();
             ApplyIntelligenceMailboxes(mailboxItems);
             ApplyIntelligenceUsage(usage);
             IntelligenceResetText = usage?.ResetsAtUtc is DateTimeOffset reset ? string.Format(Translator.WinoAccount_Management_IntelligenceResets, reset.LocalDateTime) : string.Empty;
@@ -2116,7 +2211,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         // rather than from a server mailbox registry.
         var mailboxError = string.Empty;
         var processedCounts = await LoadProcessedMessageCountsAsync(localAccounts).ConfigureAwait(false);
-        var mailboxItems = localAccounts.Select(account => CreateLocalIntelligenceMailboxItem(account, processedCounts)).ToArray();
+        var setupStates = await LoadSetupStatesAsync(localAccounts).ConfigureAwait(false);
+        var mailboxItems = localAccounts.Select(account => CreateLocalIntelligenceMailboxItem(account, processedCounts, setupStates)).ToArray();
 
         var usage = usageResponse?.IsSuccess == true ? usageResponse.Result : null;
         await ExecuteUIThread(() =>
@@ -2172,10 +2268,34 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             ? string.Format(Translator.SemanticIndex_IndexedCount, processedMessageCount)
             : Translator.WinoIntelligence_Classification_NoneYet;
 
+    private async Task<IReadOnlyDictionary<Guid, IntelligenceSetupState>> LoadSetupStatesAsync(
+        IReadOnlyCollection<Wino.Core.Domain.Entities.Shared.MailAccount> accounts)
+    {
+        var states = new Dictionary<Guid, IntelligenceSetupState>();
+        if (_setupService is null)
+            return states;
+
+        foreach (var account in accounts)
+        {
+            try
+            {
+                states[account.Id] = await _setupService.GetSetupStateAsync(account.Id).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _logger?.CaptureException(exception, nameof(LoadSetupStatesAsync));
+            }
+        }
+
+        return states;
+    }
+
     private IntelligenceMailboxData CreateLocalIntelligenceMailboxItem(
         Wino.Core.Domain.Entities.Shared.MailAccount account,
-        IReadOnlyDictionary<Guid, int> processedCounts)
-        => new()
+        IReadOnlyDictionary<Guid, int> processedCounts,
+        IReadOnlyDictionary<Guid, IntelligenceSetupState> setupStates)
+    {
+        var item = new IntelligenceMailboxData
         {
             MailboxId = account.Id,
             Address = account.Address,
@@ -2193,8 +2313,15 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             DeleteCommand = DeleteIntelligenceCommand,
             ToggleEnabledCommand = ToggleIntelligenceMailboxCommand,
             OpenCommand = OpenMailClassificationAccountCommand,
+            SetupCommand = SetupIntelligenceMailboxCommand,
+            DisconnectCommand = DisconnectIntelligenceMailboxCommand,
+            HasSetupAccess = HasIntelligenceAccess && IsConsentGranted,
             IsInDailyBriefing = account.Preferences?.IsDailyBriefingEnabled ?? true,
         };
+        item.ApplySetupState(setupStates.GetValueOrDefault(account.Id)
+            ?? IntelligenceSetupState.NotSetUp(account.Id, isInitialSyncDone: _setupService is null));
+        return item;
+    }
 
     /// <summary>
     /// Renders one usage response: every monthly bucket, with the intelligence bucket as the headline.

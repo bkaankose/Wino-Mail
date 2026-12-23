@@ -82,12 +82,13 @@ The on-device model writes into the same file (`LocalMailAnalysisService`, `Mail
   only be replaced. "Going to" is the coordinator's automatic selection,
   `IMailIntelligenceCoordinator.GetAutomaticallyProcessedAsync`: the add-on can take work (entitlement `Active`, not
   paused for its allowance, consent active), the account has indexing on with New mail = Automatic, and a copy of the
-  message sits in a folder of its "What gets indexed" selection (`AutomaticIndexingSelection`). The same model call
+  message sits in a folder it reads: a folder of its setup (see "Account setup" below) for an account that is set up,
+  otherwise a folder of its "What gets indexed" selection (`AutomaticIndexingSelection`). The same model call
   still stores the insights: such mail always gets a `LocalInsightArtifact` row, with empty JSON when nothing was found,
   and that row marks it analysed. A server row it already has still takes the local scores. Local-only rows written
   before are left alone; the import replaces them.
-- When that coverage ends (the entitlement stops being `Active`, or an account's indexing switch, New mail mode or
-  folder selection changes) and the account has mail analysed without labels, its `LocalAnalysisState` value is
+- When that coverage ends (the entitlement stops being `Active`, or an account's indexing switch, New mail mode,
+  folder selection or setup folders change) and the account has mail analysed without labels, its `LocalAnalysisState` value is
   cleared, so the next sweep analyses that mail again and writes its labels.
 - `GetProcessedMessageIdsAsync` and the per-message "processed" state count server rows only, so local rows never stop
   mail from being sent to Intelligence. Local-only chips show while the AI Features are available, also without the
@@ -150,6 +151,27 @@ An open items list replaces the day pages while the hidden switch is on. It is o
   Visit, with the site in its tooltip), runs the action and never opens the mail.
 - **Panel.** Windows only (`BriefingOpenItemsPanel`, `BriefingOpenItemsPanelViewModel`). The daily briefing headline is
   still produced by the v3 stream on the server; the client only stops showing the day pages.
+
+## Account setup
+
+Windows sets an account up for Intelligence through `IIntelligenceSetupService` (`Wino.Core.Domain`, implemented
+by `IntelligenceSetupService` in `Wino.Services`); the other heads still use the per-account indexing settings.
+
+- Stored in `MailAccountPreferences`, device-local: `IsIntelligenceSetUp`, `IntelligenceFolderChoicesStorage` (one
+  line per folder, flags `L` for smart labels and `B` for briefing, a tab, the remote folder id) and
+  `IntelligenceStartDateUtc` (null for "Only new mail"). Accounts configured with the earlier settings are not set up.
+- Processing rules: each folder has its own flags (smart labels, briefing); older mail is read from the start date,
+  oldest to newest; new mail goes before older mail. A folder added with "Change folders" is read from new mail on.
+- Setup is offered only after the account's first synchronization (`IMailSynchronizationRangeService`).
+- The estimate counts the distinct messages on the device in the ticked folders since the start date (a message in
+  two folders once) and compares count × cost per mail with the monthly quota left. The cost per mail is
+  `IntelligenceSetupService.ApproximateCostPerMail` (1) and the quota comes from `GetAiUsageAsync` until a server
+  estimate replaces both.
+- Until the new processing route reads the setup: saving it turns indexing on with New mail = Automatic, new mail in a
+  ticked folder goes through `AutomaticIndexingSelection`, and the older mail from the start date is sent once through
+  `StartProcessingAsync`, oldest first. A run already going for the account makes new mail wait for it.
+  `IsDailyBriefingEnabled` follows whether any folder is ticked for the briefing. Disconnect turns indexing and the
+  briefing off and clears the setup; the folder flags are not yet applied per artifact.
 
 ## Wiring
 

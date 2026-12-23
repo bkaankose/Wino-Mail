@@ -21,6 +21,7 @@ using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Notifications;
 using Wino.Core.Domain.Models.Personalization;
@@ -33,6 +34,7 @@ using Wino.Mail.WinUI.Extensions;
 using Wino.Mail.WinUI.Interfaces;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
+using Wino.Mail.ViewModels.Intelligence;
 using Wino.Mail.WinUI.Services;
 using Wino.Core.Domain.Messaging.Server;
 using Wino.Core.Domain.Messaging.UI;
@@ -229,6 +231,31 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         await HandleDialogPresentationAsync(dialog);
 
         return dialog.Result;
+    }
+
+    public async Task<IntelligenceSetupDialogResult?> ShowIntelligenceSetupDialogAsync(IntelligenceSetupDialogRequest request)
+    {
+        var wizard = new IntelligenceSetupWizard(WinoApplication.Current.Services.GetRequiredService<IIntelligenceSetupService>(), request);
+        var dialog = new IntelligenceSetupDialog(wizard)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
+    }
+
+    public async Task<IntelligenceDisconnectChoice> ShowIntelligenceDisconnectDialogAsync(string accountAddress)
+    {
+        var dialog = new IntelligenceDisconnectDialog(accountAddress)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        var isConfirmed = await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
+
+        return new IntelligenceDisconnectChoice(isConfirmed, isConfirmed && dialog.DeleteData);
     }
 
     public async Task<CalendarFileImportChoice?> ShowImportCalendarDialogAsync(string suggestedName)

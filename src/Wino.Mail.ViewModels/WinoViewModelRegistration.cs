@@ -169,6 +169,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<CreateEmailTemplatePageViewModel>();
         services.AddTransient<WinoAccountManagementPageViewModel>();
         services.AddTransient<WinoIntelligenceManagementPageViewModel>();
+        services.AddTransient<IntelligenceAccountPageViewModel>();
         services.AddTransient<IntelligenceCoveragePageViewModel>();
         services.AddTransient<CalendarPreferenceSettingsPageViewModel>();
         services.AddTransient<CalendarRenderingSettingsPageViewModel>();

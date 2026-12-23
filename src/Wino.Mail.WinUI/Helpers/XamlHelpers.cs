@@ -108,6 +108,9 @@ public static class XamlHelpers
     public static Brush GetSelectionBorderBrush(bool isSelected)
         => GetThemeBrush(isSelected ? "AccentFillColorDefaultBrush" : "CardStrokeColorDefaultBrush");
 
+    public static Brush GetCriticalOrSecondaryTextBrush(bool isCritical)
+        => GetThemeBrush(isCritical ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush", "TextFillColorSecondaryBrush");
+
     public static Brush GetRemoteContentPolicyBrush(RemoteContentSenderPolicy? policy) => GetThemeBrush(policy switch
     {
         RemoteContentSenderPolicy.LoadEverything => "SystemFillColorSuccessBrush",

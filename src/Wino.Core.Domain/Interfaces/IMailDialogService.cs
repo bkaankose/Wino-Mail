@@ -13,6 +13,7 @@ using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Notifications;
 using Wino.Core.Domain.Models.Personalization;
@@ -309,4 +310,16 @@ public interface IMailDialogService : IDialogServiceBase
     /// </summary>
     Task<CalendarFileImportChoice?> ShowImportCalendarDialogAsync(string suggestedName)
         => Task.FromResult<CalendarFileImportChoice?>(null);
+
+    /// <summary>
+    /// Sets up Wino Intelligence for a mail account: the folders it reads, then where it starts. With
+    /// <see cref="IntelligenceSetupDialogRequest.IsFoldersOnly"/> only the folders are chosen. Null when the user
+    /// cancels or the head has no dialog.
+    /// </summary>
+    Task<IntelligenceSetupDialogResult?> ShowIntelligenceSetupDialogAsync(IntelligenceSetupDialogRequest request)
+        => Task.FromResult<IntelligenceSetupDialogResult?>(null);
+
+    /// <summary>Confirms disconnecting a mail account from Wino Intelligence, and whether its data is deleted too.</summary>
+    Task<IntelligenceDisconnectChoice> ShowIntelligenceDisconnectDialogAsync(string accountAddress)
+        => Task.FromResult(new IntelligenceDisconnectChoice(false, false));
 }

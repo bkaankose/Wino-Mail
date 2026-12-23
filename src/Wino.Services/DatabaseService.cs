@@ -763,6 +763,27 @@ WHERE ImapUid > 0 AND COALESCE(ImapUidValidity, 0) = 0
                 .ConfigureAwait(false);
         }
 
+        if (!accountPreferencesColumns.Any(c => c.Name == nameof(MailAccountPreferences.IsIntelligenceSetUp)))
+        {
+            await Connection
+                .ExecuteAsync($"ALTER TABLE {nameof(MailAccountPreferences)} ADD COLUMN {nameof(MailAccountPreferences.IsIntelligenceSetUp)} INTEGER NOT NULL DEFAULT 0")
+                .ConfigureAwait(false);
+        }
+
+        if (!accountPreferencesColumns.Any(c => c.Name == nameof(MailAccountPreferences.IntelligenceFolderChoicesStorage)))
+        {
+            await Connection
+                .ExecuteAsync($"ALTER TABLE {nameof(MailAccountPreferences)} ADD COLUMN {nameof(MailAccountPreferences.IntelligenceFolderChoicesStorage)} TEXT NOT NULL DEFAULT ''")
+                .ConfigureAwait(false);
+        }
+
+        if (!accountPreferencesColumns.Any(c => c.Name == nameof(MailAccountPreferences.IntelligenceStartDateUtc)))
+        {
+            await Connection
+                .ExecuteAsync($"ALTER TABLE {nameof(MailAccountPreferences)} ADD COLUMN {nameof(MailAccountPreferences.IntelligenceStartDateUtc)} BIGINT NULL")
+                .ConfigureAwait(false);
+        }
+
         if (!accountPreferencesColumns.Any(c => c.Name == nameof(MailAccountPreferences.FolderSynchronizationMode)))
         {
             await Connection

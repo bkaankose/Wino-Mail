@@ -335,7 +335,8 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
             case WinoPage.AccountSignInPage:
                 return string.Format(Translator.AccountSignIn_PageDescription, await GetAccountNameAsync(parameter).ConfigureAwait(false) ?? pageTitle);
             case WinoPage.WinoIntelligenceManagementPage:
-                return Translator.SemanticIndex_PageDescription;
+                // The page leads with the account's live status instead.
+                return string.Empty;
             case WinoPage.IntelligenceCoveragePage:
                 return Translator.SemanticIndex_CoverageEditorPageDescription;
             case WinoPage.WinoIntelligencePage:
@@ -345,7 +346,7 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
             case WinoPage.VoiceBrainPage:
                 return Translator.VoiceBrain_Description;
             case WinoPage.MailClassificationPage:
-                return Translator.WinoIntelligence_MailClassification_PageDescription;
+                return Translator.IntelligenceSetup_PageDescription;
             case WinoPage.ProviderSelectionPage:
             case WinoPage.AccountSetupPage:
             case WinoPage.ExchangeSettingsPage:

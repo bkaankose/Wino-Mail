@@ -97,7 +97,6 @@ public static class NavigationRouteTable
         Settings(WinoPage.WinoIntelligencePage, typeof(WinoIntelligencePage)),
         Settings(WinoPage.MailClassificationPage, typeof(MailClassificationPage)),
         Settings(WinoPage.WinoIntelligenceManagementPage, typeof(WinoIntelligenceManagementPage)),
-        Settings(WinoPage.IntelligenceCoveragePage, typeof(IntelligenceCoveragePage)),
         Settings(WinoPage.CalendarSettingsPage, typeof(CalendarPreferenceSettingsPage)),
         Settings(WinoPage.CalendarPreferenceSettingsPage, typeof(CalendarPreferenceSettingsPage)),
         Settings(WinoPage.CalendarRenderingSettingsPage, typeof(CalendarRenderingSettingsPage)),

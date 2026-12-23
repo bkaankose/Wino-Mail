@@ -615,9 +615,11 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
         if (preferences is null)
             return string.Empty;
 
-        var folders = preferences.IsIntelligenceFolderSelectionInitialized
-            ? string.Join('\u001f', preferences.SelectedIntelligenceFolderIds.Order(StringComparer.Ordinal))
-            : "inbox";
+        var folders = preferences.IsIntelligenceSetUp
+            ? "setup\u001f" + preferences.IntelligenceFolderChoicesStorage
+            : preferences.IsIntelligenceFolderSelectionInitialized
+                ? string.Join('\u001f', preferences.SelectedIntelligenceFolderIds.Order(StringComparer.Ordinal))
+                : "inbox";
         return $"{account.IsMailAccessGranted}|{preferences.IsSemanticIndexingEnabled}|{preferences.AutomaticallyIndexNewMessages}|{folders}";
     }
 
