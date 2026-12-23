@@ -66,12 +66,12 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Search](feature-guide.md#search) | Local and online mail search with scope and filters. | yes | yes | yes | yes | yes | yes |
 | [Full-content search](feature-guide.md#full-content-search) | Automatic, with no setting: downloads synchronized mail in the background and searches its full content on the device, with people matched across their addresses and `from:`, `to:`, `cc:`, `bcc:`, `has:attachment` and `filename:` operators. | yes | yes | no | no | no | yes |
 | [Reading pane and reader](feature-guide.md#reading-pane-and-reader) | Shows the open message, attachments and unsubscribe. | yes | yes | partial | ? | partial | yes |
-| [Copy attachment](feature-guide.md#reading-pane-and-reader) | Copy a received attachment as a file and paste it into a folder or another app. | yes | no | no | no | no | no |
+| [Copy attachment](feature-guide.md#reading-pane-and-reader) | Copy a received attachment as a file and paste it into a folder or another app. | yes | yes | no | no | no | no |
 | [Attachment save folder](feature-guide.md#rendering-settings) | Save attachments straight into a chosen folder instead of asking each time. | yes | yes | no | no | no | yes |
 | [Person hub](feature-guide.md#person-hub) | Everything with one person: overview, messages and files. | yes | yes | yes | yes | yes | yes |
 | [Reader actions](feature-guide.md#reader-actions) | Choose and reorder the buttons above an open message. | yes | yes | yes | yes | yes | yes |
 | [Find in message](feature-guide.md#find-in-message) | Find text in the open message. | yes | yes | yes | yes | yes | yes |
-| [Read aloud](feature-guide.md#read-aloud) | Speak the open message with the system voice. | yes | no | no | no | no | no |
+| [Read aloud](feature-guide.md#read-aloud) | Speak the open message with the system voice. | yes | yes | no | no | no | no |
 | [Print and save a message](feature-guide.md#print-and-save-a-message) | Print, save as PDF or .eml, view source. | yes | yes | yes | yes | partial | yes |
 | [Open .eml files and mail links](feature-guide.md#open-eml-files-and-mail-links) | Open saved .eml files and mailto links. | yes | yes | ? | ? | ? | ? |
 | [Remote content and sender rules](feature-guide.md#remote-content-and-sender-rules) | Block remote content and trackers; per-sender rules. | yes | yes | yes | yes | yes | yes |
@@ -86,7 +86,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Draft upload retry](feature-guide.md#draft-upload-retry) | Retry a draft that could not reach the server. | yes | yes | yes | yes | yes | yes |
 | [Send later](feature-guide.md#send-later) | Schedule a message to send at a chosen time. | yes | yes | yes | yes | yes | yes |
 | [Check before sending](feature-guide.md#check-before-sending) | Warn about missing picture text, hard colors, large messages. | yes | yes | yes | yes | yes | yes |
-| [Reply-all check](feature-guide.md#reply-all-check) | Warn before a reply to all goes to more than 10 recipients. | yes | no | no | no | no | no |
+| [Reply-all check](feature-guide.md#reply-all-check) | Warn before a reply to all goes to more than 10 recipients. | yes | yes | no | no | no | no |
 | [Reply style](feature-guide.md#reply-style) | Header block or quoted text in replies. | yes | yes | yes | yes | yes | yes |
 | [Signatures](feature-guide.md#signatures) | Per-account signatures for new messages and replies. | yes | yes | yes | yes | yes | yes |
 | [Email templates](feature-guide.md#email-templates) | Save reusable messages with recipients, a signature and placeholders, and insert them in the composer. | yes | yes | yes | yes | yes | yes |
@@ -127,7 +127,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Edit a contact](feature-guide.md#edit-a-contact) | Full contact editor. | yes | yes | yes | yes | yes | yes |
 | [People settings](feature-guide.md#people-settings) | Save location, name display, sort order, suggestions. | yes | yes | yes | yes | yes | yes |
 | [vCard files](feature-guide.md#vcard-files) | Open .vcf contact files. | no | yes | ? | ? | ? | yes |
-| [Share contacts as vCard](feature-guide.md#share-contacts-as-vcard) | Export, copy or send contacts as a .vcf file. | yes | no | no | no | no | no |
+| [Share contacts as vCard](feature-guide.md#share-contacts-as-vcard) | Export, copy or send contacts as a .vcf file. | yes | yes | no | no | no | no |
 
 ## To Do
 
@@ -176,7 +176,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Mail, calendar and To Do notifications](feature-guide.md#mail-calendar-and-to-do-notifications) | Alerts for new mail, events and task reminders. | yes | yes | yes | yes | yes | yes |
-| [Custom notification sounds](feature-guide.md#custom-notification-sounds) | Your own sound for new mail from a sender or with a word in the subject. | yes | no | no | no | no | no |
+| [Custom notification sounds](feature-guide.md#custom-notification-sounds) | Your own sound for new mail from a sender or with a word in the subject. | yes | yes | no | no | no | no |
 | [Snooze notifications and quiet hours](feature-guide.md#snooze-notifications-and-quiet-hours) | Pause notifications or set a daily quiet window. | yes | yes | partial | partial | partial | partial |
 | [Hide notification content](feature-guide.md#hide-notification-content) | Show only a message count for an account. | yes | yes | yes | yes | yes | yes |
 | [Live notifications (push relay)](feature-guide.md#live-notifications-push-relay) | Instant updates when mail reaches your server. | yes | partial | yes | yes | ? | no |

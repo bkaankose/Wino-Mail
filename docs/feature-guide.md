@@ -458,7 +458,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Reading pane and reader
 - **What:** Shows the open message. It includes:
   - Sender and recipients ("You" for mail sent to any of your aliases). Clicking a name opens the person hub (see "Person hub").
-  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder". Windows: "Copy" in the attachment menu puts the attachment on the clipboard as a file, to paste into a folder or another app.
+  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder". Windows and macOS: "Copy" in the attachment menu puts the attachment on the clipboard as a file, to paste into a folder or another app.
   - "Unsubscribe".
   - A Junk banner ("This message is in Junk.").
   - Light or dark message view ("Dark" / "Light").
@@ -501,10 +501,10 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Read aloud
 - **What:** Speaks the open message with the operating system's default voice and speed: the subject, the sender, then the text without quoted earlier messages and the signature. It stops when another message opens, the reader closes or the app lock engages.
 - **Where:**
-  - Windows: the open message's More menu > "Read aloud"; the same entry is "Stop reading" while it speaks.
-  - macOS, iPhone, iPad, Android, Linux: not available.
+  - Windows and macOS: the open message's More menu > "Read aloud"; the same entry is "Stop reading" while it speaks.
+  - iPhone, iPad, Android, Linux: not available.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ReadAloud.cs`, `src/Wino.Platform.Windows/Services/WindowsReadAloudService.cs`
+- **Code:** `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ReadAloud.cs`, `src/Wino.Platform.Windows/Services/WindowsReadAloudService.cs`, `src/Wino.Platform.MacOS/Services/MacReadAloudService.cs`
 
 ### Print and save a message
 - **What:** "Print" a message. "Save As" saves it as a PDF ("Export to PDF") or an .eml file. "View message source" shows the raw message.
@@ -654,7 +654,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Reply-all check
 - **What:** When you select Send on a reply with more than 10 recipients (To, Cc and Bcc together), the "Before you send" dialog lists "You are replying to many people". "Send anyway" sends. Off by default.
-- **Where:** Windows: Settings > Mail > Rendering > "Check before sending" > "Reply all to many people".
+- **Where:** Windows and macOS: Settings > Mail > Rendering > "Check before sending" > "Reply all to many people".
 - **Needs:** "Check before sending" on.
 - **Code:** `src/Wino.Mail.ViewModels/ComposePageViewModel.DraftChecks.cs`, `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`
 
@@ -945,7 +945,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Copy" puts the vCard text on the clipboard.
   - "Send" starts a new mail with the .vcf file attached.
 - **Where:**
-  - Windows: People mode, right-click a contact > "vCard".
+  - Windows and macOS: People mode, right-click a contact > "vCard".
   - Other platforms: not available.
 - **Needs:** "Send" needs a mail account.
 - **Code:** `src/Wino.Mail.WinUI/Controls/ContactCardMenuFlyout.cs`, `src/Wino.Mail.ViewModels/ContactsPageViewModel.VCard.cs`, `src/Wino.Services/CardDav/ContactVCardExporter.cs`
@@ -1209,9 +1209,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - A rule never raises a notification on its own: quiet hours, snooze and "Notify for" work as before. A summary of several new messages keeps the normal sound, and so does a notification that shows neither sender nor subject ("Hide notification content", or "Show in the notification" set to "Nothing — “New message”").
   - "Reset notification settings" also removes all rules and the copied sound files.
   - The rules are part of the settings backup, but the sound files are not. A rule whose file is missing on a device plays the normal sound.
-- **Where:** Windows: Settings > General > Notifications > "New mail" > "Custom notifications".
+- **Where:** Windows and macOS: Settings > General > Notifications > "New mail" > "Custom notifications". macOS: the built-in sounds are the Mac's alert sounds, own files can also be AIFF or CAF, and only the first 29 seconds of a file play; the row menu has "Move up" and "Move down".
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/CustomNotificationSoundsPage.xaml`, `src/Wino.Mail.ViewModels/Common/CustomNotificationSoundsPageViewModel.cs`, `src/Wino.Services/CustomNotificationSoundService.cs`, `src/Wino.Core.Domain/Models/Notifications/CustomNotificationSoundMatcher.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/CustomNotificationSoundsPage.xaml`, `src/Wino.Mail.ViewModels/Common/CustomNotificationSoundsPageViewModel.cs`, `src/Wino.Services/CustomNotificationSoundService.cs`, `src/Wino.Core.Domain/Models/Notifications/CustomNotificationSoundMatcher.cs`, `src/Wino.Mail.MacOS/Views/Settings/CustomNotificationSoundsPageViewController.cs`, `src/Wino.Platform.Apple/Services/AppleCustomNotificationSounds.cs`
 
 ### Snooze notifications and quiet hours
 - **What:** "Snooze all notifications" for 30 minutes, 1 hour, 2 hours, "Rest of the day", "Until tomorrow, 8:00" or "Until I turn it back on". "Quiet hours" set a daily window ("Quiet from", "to", "Repeat on"). "Snooze automatically while presenting" waits while you share your screen (Windows and macOS).

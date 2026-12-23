@@ -96,6 +96,7 @@ internal static class Composition
             identity, () => owner() != null, provider.GetRequiredService<IWinoAccountBrowserAuthBroker>()));
         services.AddSingleton<IExternalLauncher, MacExternalLauncher>();
         services.AddSingleton<IClipboardService, MacClipboardService>();
+        services.AddSingleton<IReadAloudService, MacReadAloudService>();
         services.AddSingleton<IShortcutPlatformService, MacShortcutPlatformService>();
         services.AddSingleton<IScreenReaderDetector, MacScreenReaderDetector>();
         services.AddSingleton<IScreenReaderAnnouncer, MacScreenReaderAnnouncer>();
@@ -120,6 +121,7 @@ internal static class Composition
         services.AddSingleton<IApplicationBadgePresenter, MacDockBadgePresenter>();
         services.AddSingleton<AppleNotificationSounds>();
         services.AddSingleton<INotificationSoundProvider>(provider => provider.GetRequiredService<AppleNotificationSounds>());
+        services.AddSingleton<AppleCustomNotificationSounds>();
         services.AddSingleton<INotificationBuilder, AppleNotificationBuilder>();
         services.AddSingleton<MacCalendarReminderScheduler>();
         services.AddSingleton<AppleMailSnoozeScheduler>();
