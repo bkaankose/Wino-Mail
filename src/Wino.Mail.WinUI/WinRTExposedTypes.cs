@@ -222,10 +222,6 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemSectionViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemViewModel>))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemMailViewModel))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemMailViewModel>))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemValueViewModel))]
-[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemValueViewModel>))]
 
 // The command palette window and its settings page.
 

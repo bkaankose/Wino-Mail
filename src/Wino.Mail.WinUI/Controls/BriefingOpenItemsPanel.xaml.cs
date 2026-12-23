@@ -124,10 +124,10 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
     private void LinesList_ItemClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is BriefingOpenItemViewModel item)
-            ViewModel.ToggleDetailsCommand.Execute(item);
+            ViewModel.OpenMailCommand.Execute(item);
     }
 
-    private void LinesList_KeyDown(object sender, KeyRoutedEventArgs e)
+    private void LinesList_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (!Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
             return;
@@ -166,6 +166,4 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
     private void Row_OpenMailRequested(object? sender, BriefingOpenItemViewModel item) => ViewModel.OpenMailCommand.Execute(item);
 
     private void Row_CopyValueRequested(object? sender, BriefingOpenItemValueViewModel value) => ViewModel.CopyValueCommand.Execute(value);
-
-    private void Row_NoteRequested(object? sender, BriefingOpenItemMailViewModel mail) => ViewModel.OpenLineMailCommand.Execute(mail);
 }

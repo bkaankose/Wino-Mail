@@ -1,23 +1,19 @@
 using System;
-using System.ComponentModel;
+using System.Collections.Generic;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using Wino.Mail.ViewModels.Data;
 
 namespace Wino.Mail.WinUI.Controls;
 
 /// <summary>
-/// One line of the open items briefing. The date and the two action icons share the right cell: pointer-over or focus
-/// inside the row swaps them, so the row needs visual states and is a control rather than a template.
+/// One line of the open items briefing. A control rather than a template, because its menu gets one Copy item for each
+/// value of the line when it opens.
 /// </summary>
 public sealed partial class BriefingOpenItemRow : UserControl
 {
-    private bool _isLoaded;
-    private bool _isPointerOver;
-    private bool _hasFocusWithin;
+    private readonly List<MenuFlyoutItem> _valueMenuItems = [];
 
     public BriefingOpenItemRow()
     {
@@ -35,87 +31,24 @@ public sealed partial class BriefingOpenItemRow : UserControl
 
     public event EventHandler<BriefingOpenItemValueViewModel>? CopyValueRequested;
 
-    public event EventHandler<BriefingOpenItemMailViewModel>? NoteRequested;
-
-    partial void OnItemPropertyChanged(DependencyPropertyChangedEventArgs e)
+    private void RowMenu_Opening(object sender, object e)
     {
-        if (e.OldValue is BriefingOpenItemViewModel oldItem)
-            oldItem.PropertyChanged -= ItemPropertyChanged;
+        var items = RowMenu.Items;
+        foreach (var valueMenuItem in _valueMenuItems)
+            items.Remove(valueMenuItem);
+        _valueMenuItems.Clear();
 
-        // Only a loaded row listens: the item outlives recycled rows, and its event would keep them alive.
-        if (_isLoaded && e.NewValue is BriefingOpenItemViewModel newItem)
-            newItem.PropertyChanged += ItemPropertyChanged;
+        if (Item is not { } item)
+            return;
 
-        _isPointerOver = false;
-        _hasFocusWithin = false;
-        UpdateState();
-    }
-
-    private void OnLoaded(object sender, RoutedEventArgs e)
-    {
-        _isLoaded = true;
-        if (Item is { } item)
+        var insertAt = items.IndexOf(OpenMailMenuItem);
+        foreach (var value in item.Values)
         {
-            item.PropertyChanged -= ItemPropertyChanged;
-            item.PropertyChanged += ItemPropertyChanged;
+            var menuItem = new MenuFlyoutItem { Text = value.MenuText };
+            menuItem.Click += (_, _) => CopyValueRequested?.Invoke(this, value);
+            items.Insert(insertAt++, menuItem);
+            _valueMenuItems.Add(menuItem);
         }
-
-        UpdateState();
-    }
-
-    private void OnUnloaded(object sender, RoutedEventArgs e)
-    {
-        _isLoaded = false;
-        if (Item is { } item)
-            item.PropertyChanged -= ItemPropertyChanged;
-    }
-
-    private void ItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(BriefingOpenItemViewModel.IsExpanded))
-            UpdateState();
-    }
-
-    private void UpdateState()
-    {
-        var show = (_isPointerOver || _hasFocusWithin) && Item is { IsExpanded: false };
-        VisualStateManager.GoToState(this, show ? "Actions" : "Rest", false);
-    }
-
-    private void Root_PointerEntered(object sender, PointerRoutedEventArgs e)
-    {
-        _isPointerOver = true;
-        UpdateState();
-    }
-
-    private void Root_PointerExited(object sender, PointerRoutedEventArgs e)
-    {
-        _isPointerOver = false;
-        UpdateState();
-    }
-
-    private void Root_GotFocus(object sender, RoutedEventArgs e)
-    {
-        _hasFocusWithin = true;
-        UpdateState();
-    }
-
-    [WinRT.DynamicWindowsRuntimeCast(typeof(DependencyObject))]
-    private void Root_LostFocus(object sender, RoutedEventArgs e)
-    {
-        _hasFocusWithin = XamlRoot is not null && FocusManager.GetFocusedElement(XamlRoot) is DependencyObject focused && IsInside(focused);
-        UpdateState();
-    }
-
-    private bool IsInside(DependencyObject element)
-    {
-        for (DependencyObject? current = element; current is not null; current = VisualTreeHelper.GetParent(current))
-        {
-            if (ReferenceEquals(current, Root))
-                return true;
-        }
-
-        return false;
     }
 
     private void TitleText_IsTextTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args)
@@ -137,17 +70,5 @@ public sealed partial class BriefingOpenItemRow : UserControl
     {
         if (Item is { } item)
             OpenMailRequested?.Invoke(this, item);
-    }
-
-    private void CopyValueClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: BriefingOpenItemValueViewModel value })
-            CopyValueRequested?.Invoke(this, value);
-    }
-
-    private void NoteClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: BriefingOpenItemMailViewModel mail })
-            NoteRequested?.Invoke(this, mail);
     }
 }

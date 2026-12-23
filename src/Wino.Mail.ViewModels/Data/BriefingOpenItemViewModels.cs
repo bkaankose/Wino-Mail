@@ -142,26 +142,23 @@ public sealed partial class BriefingOpenItemSectionViewModel : ObservableCollect
 /// <summary>One line of the open items panel.</summary>
 public sealed partial class BriefingOpenItemViewModel : ObservableObject
 {
-    private const int NoteCount = 3;
-
     public BriefingOpenItemViewModel(BriefingOpenLine line, bool isInTodaySection)
     {
         Line = line;
-        Values = [];
-        Notes = [];
-        foreach (var value in line.Values)
-            Values.Add(new BriefingOpenItemValueViewModel(value));
+        Values = [.. line.Values
+            .Where(value => line.Action != BriefingLineActionKind.CopyCode || !string.Equals(value.Value, line.Code, StringComparison.Ordinal))
+            .Select(static value => new BriefingOpenItemValueViewModel(value))];
 
-        var newest = true;
-        for (var index = line.Mails.Count - 1; index >= 0 && Notes.Count < NoteCount; index--)
-        {
-            Notes.Add(new BriefingOpenItemMailViewModel(line.Mails[index], line.SenderName, newest));
-            newest = false;
-        }
-
-        ActionSite = line.ActionSite.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? line.ActionSite[4..] : line.ActionSite;
+        _actionSite = line.ActionSite.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? line.ActionSite[4..] : line.ActionSite;
         DateText = isInTodaySection ? string.Empty : FormatDate(LineDate());
+
+        var detail = IsDone ? Translator.BriefingOpenItems_GroupDone : HasAction ? DateText : string.Empty;
+        SubText = HasSender && detail.Length > 0
+            ? string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_SenderAndDetail, SenderName, detail)
+            : HasSender ? SenderName : detail;
     }
+
+    private readonly string _actionSite;
 
     public BriefingOpenLine Line { get; }
 
@@ -181,30 +178,28 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
 
     public bool IsOverdue => Line.IsOverdue;
 
-    public bool HasAction => Line.Action != BriefingLineActionKind.None;
+    /// <summary>The line's action has its own icon on the row. A plain web link is offered only in the row's menu.</summary>
+    public bool HasAction => Line.Action is not (BriefingLineActionKind.None or BriefingLineActionKind.OpenLink);
 
-    public bool HasValues => Values.Count > 0;
+    public bool HasMenuAction => Line.Action != BriefingLineActionKind.None;
 
-    public bool HasNotes => Notes.Count > 0;
+    /// <summary>Without an action icon the date sits at the right of the title; with one it moves to the second line.</summary>
+    public bool ShowsDateBesideTitle => !HasAction;
+
+    public bool IsNewBesideTitle => IsNew && !HasAction;
+
+    public bool IsNewOnSecondLine => IsNew && HasAction;
 
     /// <summary>The due date when there is one, else the date of the last mail; in Done the closing date. Empty in the Today section.</summary>
     public string DateText { get; }
 
-    /// <summary>The site of a web action without "www.", after the SafeLinks unwrap of the service.</summary>
-    public string ActionSite { get; }
+    /// <summary>The sender, followed by the date when the row has an action icon, or by Done in the Done category.</summary>
+    public string SubText { get; }
 
-    public bool HasActionSite => ActionSite.Length > 0;
+    public bool HasSecondLine => SubText.Length > 0 || IsNewOnSecondLine;
 
-    public ObservableCollection<BriefingOpenItemValueViewModel> Values { get; }
-
-    /// <summary>At most three mails of the line, newest first.</summary>
-    public ObservableCollection<BriefingOpenItemMailViewModel> Notes { get; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TitleMaxLines))]
-    public partial bool IsExpanded { get; set; }
-
-    public int TitleMaxLines => IsExpanded ? 4 : 2;
+    /// <summary>The values to copy from the row's menu: booking codes, invoice numbers and the like.</summary>
+    public BriefingOpenItemValueViewModel[] Values { get; }
 
     /// <summary>The circle's tooltip: Done for To do and Waiting, Dismiss for Good to know, Open again for Done.</summary>
     public string ToggleLabel => Line.Group switch
@@ -235,9 +230,9 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
         _ => string.Empty,
     };
 
-    /// <summary>The action's tooltip: its full name, and for a web action the site it opens.</summary>
-    public string ActionToolTip => ActionSite.Length > 0
-        ? string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_ActionOnSite, ActionLabel, ActionSite)
+    /// <summary>The action's name, and for a web action the site it opens.</summary>
+    public string ActionToolTip => _actionSite.Length > 0
+        ? string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_ActionOnSite, ActionLabel, _actionSite)
         : ActionLabel;
 
     public string ActionGlyph => Line.Action switch
@@ -252,10 +247,10 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
         _ => string.Empty,
     };
 
-    /// <summary>"[New, ]title, sender, state", joined with the culture's list separator.</summary>
     /// <summary>The ListView item container reads its automation name from this text.</summary>
     public override string ToString() => AutomationName;
 
+    /// <summary>"[New, ]title, sender, state", joined with the culture's list separator.</summary>
     public string AutomationName
     {
         get
@@ -287,15 +282,7 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
     private string StateText()
     {
         if (IsDone)
-        {
-            return Line.ClosedBy switch
-            {
-                "time" => Translator.BriefingOpenItems_EndedByTime,
-                "mail" => Translator.BriefingOpenItems_ClosedByMail,
-                "dismissed" => Translator.BriefingOpenItems_Dismiss,
-                _ => Translator.BriefingOpenItems_ClosedByYou,
-            };
-        }
+            return Translator.BriefingOpenItems_GroupDone;
 
         if (Line.Due is { } due)
         {
@@ -313,7 +300,6 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
            && other.Line.Due == Line.Due
            && other.Line.IsOverdue == Line.IsOverdue
            && other.Line.IsNew == Line.IsNew
-           && other.Line.ClosedBy == Line.ClosedBy
            && other.Line.Action == Line.Action
            && other.Line.ActionSite == Line.ActionSite
            && other.Line.Code == Line.Code
@@ -339,60 +325,17 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
     }
 }
 
-/// <summary>One mail of a line in the expanded details: its date and a one-line note.</summary>
-public sealed class BriefingOpenItemMailViewModel
-{
-    private const int MinimumSentenceLength = 20;
-
-    public BriefingOpenItemMailViewModel(BriefingLineMail mail, string lineSenderName, bool isNewest)
-    {
-        Mail = mail;
-        DateText = BriefingOpenItemViewModel.FormatDate(mail.TimeUtc.ToLocalTime());
-        MaxLines = isNewest ? 2 : 1;
-
-        var sender = mail.Outgoing ? Translator.BriefingOpenItems_You : mail.SenderName;
-        var note = FirstSentence(mail.Note.Trim());
-        if (note.Length == 0)
-            Text = sender;
-        else if (mail.Outgoing || (sender.Length > 0 && !string.Equals(sender, lineSenderName, StringComparison.CurrentCultureIgnoreCase)))
-            Text = string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_NoteFrom, sender, note);
-        else
-            Text = note;
-    }
-
-    public BriefingLineMail Mail { get; }
-
-    public string DateText { get; }
-
-    public string Text { get; }
-
-    public int MaxLines { get; }
-
-    public string AutomationName => $"{DateText}{BriefingOpenItemViewModel.ListSeparator()}{Text}";
-
-    private static string FirstSentence(string note)
-    {
-        for (var index = MinimumSentenceLength - 1; index < note.Length - 1; index++)
-        {
-            if (note[index] is '.' or '!' or '?' && note[index + 1] == ' ')
-                return note[..(index + 1)];
-        }
-
-        return note;
-    }
-}
-
-/// <summary>A value to copy in the expanded details.</summary>
+/// <summary>A value to copy from the row's menu.</summary>
 public sealed class BriefingOpenItemValueViewModel(BriefingCopyValue value)
 {
-    public string Label { get; } = value.Label switch
+    public string MenuText { get; } = value.Label switch
     {
-        "code" or "signin" => Translator.BriefingOpenItems_ValueCode,
-        "tracking" => Translator.BriefingOpenItems_ValueTracking,
-        "order" => Translator.BriefingOpenItems_ValueOrder,
-        "invoice" => Translator.BriefingOpenItems_ValueInvoice,
-        "booking" => Translator.BriefingOpenItems_ValueBooking,
-        _ => value.Label,
+        "code" or "signin" => Translator.BriefingOpenItems_CopyCode,
+        "tracking" => Translator.BriefingOpenItems_CopyTracking,
+        "order" => Translator.BriefingOpenItems_CopyOrder,
+        "invoice" => Translator.BriefingOpenItems_CopyInvoice,
+        "booking" => Translator.BriefingOpenItems_CopyBooking,
+        _ => string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_CopyValue, value.Label),
     };
 
     public string Value { get; } = value.Value;

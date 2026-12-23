@@ -256,7 +256,7 @@
             AutomationProperties.Name="{x:Bind domain:Translator.DailyBriefing_Title, Mode=OneTime}"
             IsItemClickEnabled="True"
             ItemClick="LinesList_ItemClick"
-            KeyDown="LinesList_KeyDown"
+            PreviewKeyDown="LinesList_PreviewKeyDown"
             SelectionMode="None">
             <ListView.Resources>
                 <SolidColorBrush x:Key="ListViewHeaderItemDividerStroke" Color="Transparent" />
@@ -293,7 +293,6 @@
                         CopyValueRequested="Row_CopyValueRequested"
                         DoneRequested="Row_DoneRequested"
                         Item="{x:Bind}"
-                        NoteRequested="Row_NoteRequested"
                         OpenMailRequested="Row_OpenMailRequested" />
                 </DataTemplate>
             </ListView.ItemTemplate>

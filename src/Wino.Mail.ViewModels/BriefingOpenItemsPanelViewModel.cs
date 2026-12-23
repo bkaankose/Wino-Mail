@@ -135,7 +135,6 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
     private readonly HashSet<BriefingLineGroup> _visitedGroups = [];
     private bool _hasChosenGroup;
     private bool _isOlderOpen;
-    private string? _expandedLineId;
     private CancellationTokenSource? _codeExpiry;
 
     public async Task InitializeAsync()
@@ -150,7 +149,6 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         {
             _hasChosenGroup = false;
             _isOlderOpen = false;
-            _expandedLineId = null;
             _visitedGroups.Clear();
         }).ConfigureAwait(false);
 
@@ -228,7 +226,6 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
     partial void OnSelectedGroupChanged(BriefingLineGroup value)
     {
         _visitedGroups.Add(value);
-        _expandedLineId = null;
         _isOlderOpen = false;
         BuildSections(reset: true);
     }
@@ -295,15 +292,9 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
             .GroupBy(line => SectionOf(line, today))
             .OrderBy(static section => section.Key)
             .Select(section => (Kind: section.Key, Items: Order(section.Key, section)
-                .Select(line => new BriefingOpenItemViewModel(line, section.Key == BriefingOpenItemSectionKind.Today)
-                {
-                    IsExpanded = string.Equals(line.Id, _expandedLineId, StringComparison.Ordinal),
-                })
+                .Select(line => new BriefingOpenItemViewModel(line, section.Key == BriefingOpenItemSectionKind.Today))
                 .ToList()))
             .ToList();
-
-        if (_expandedLineId is not null && !lines.Any(line => string.Equals(line.Id, _expandedLineId, StringComparison.Ordinal)))
-            _expandedLineId = null;
 
         if (reset)
             Sections.Clear();
@@ -392,27 +383,6 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
         section.IsExpanded = !section.IsExpanded;
         _isOlderOpen = section.IsExpanded;
-    }
-
-    /// <summary>Expands a line's details; the line that was open before closes.</summary>
-    [RelayCommand]
-    private void ToggleDetails(BriefingOpenItemViewModel? item)
-    {
-        if (item is null)
-            return;
-
-        var expand = !item.IsExpanded;
-        foreach (var section in Sections)
-        {
-            foreach (var other in section)
-            {
-                if (!ReferenceEquals(other, item) && other.IsExpanded)
-                    other.IsExpanded = false;
-            }
-        }
-
-        item.IsExpanded = expand;
-        _expandedLineId = expand ? item.Id : null;
     }
 
     /// <summary>The circle: Done for To do and Waiting, Dismiss for Good to know, Open again for Done. Offers Undo.</summary>
@@ -534,10 +504,6 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         var mail = item?.Line.Mails.LastOrDefault(static mail => !mail.Outgoing) ?? item?.Line.Mails.LastOrDefault();
         return mail is null ? Task.CompletedTask : OpenAsync(mail.LocalAccountId, mail.FileId);
     }
-
-    [RelayCommand]
-    private Task OpenLineMailAsync(BriefingOpenItemMailViewModel? mail)
-        => mail is null ? Task.CompletedTask : OpenAsync(mail.Mail.LocalAccountId, mail.Mail.FileId);
 
     [RelayCommand]
     private Task CopyValueAsync(BriefingOpenItemValueViewModel? value)
