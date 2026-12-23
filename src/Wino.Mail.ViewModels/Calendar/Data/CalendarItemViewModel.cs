@@ -101,8 +101,7 @@ public partial class CalendarItemViewModel : ObservableObject, ICalendarItem, IC
     /// <summary>Declined invitations are stored as cancelled and hidden, so this covers cancelled events only.</summary>
     public bool IsCancelled => CalendarItem.Status == CalendarItemStatus.Cancelled;
 
-    /// <summary>Synchronizers set NotResponded only for invitations the user has not answered.</summary>
-    public bool NeedsResponse => CalendarItem.Status == CalendarItemStatus.NotResponded;
+    public bool NeedsResponse => AssignedCalendar?.IsReadOnly != true && CalendarItem.Status == CalendarItemStatus.NotResponded;
 
     public bool IsPrivate => CalendarItem.Visibility is CalendarItemVisibility.Private or CalendarItemVisibility.Confidential;
 

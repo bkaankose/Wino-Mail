@@ -39,7 +39,7 @@ internal sealed partial class CalendarPageView
 
     partial void OpenQuickEvent(CalendarSlotEventArgs args)
     {
-        if (IsReleased || _surface is not { } surface || !ViewModel.Readiness.IsReady) return;
+        if (IsReleased || _surface is not { } surface || !ViewModel.CanBeginQuickEvent) return;
         var month = ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Month;
         var isAllDay = args.IsAllDay || month;
         _quickEvent?.Dismiss();

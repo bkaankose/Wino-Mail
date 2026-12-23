@@ -192,7 +192,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
 
         // Clicking or dragging an empty slot creates an event; not while Calendar is blocked, and not
         // over a dialog that opened after the click.
-        if (!ViewModel.Readiness.IsReady || !IsLoaded || HasOpenDialog())
+        if (!ViewModel.CanBeginQuickEvent || !IsLoaded || HasOpenDialog())
             return;
 
         var isAllDay = e.IsAllDay || ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Month;
@@ -250,12 +250,16 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
 
     private void QuickEventAccountSelectorItemClicked(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is not Wino.Mail.ViewModels.Calendar.Data.AccountCalendarViewModel accountCalendar)
+        if (e.ClickedItem is not Wino.Mail.ViewModels.Calendar.Data.AccountCalendarViewModel { IsReadOnly: false } accountCalendar)
             return;
 
         ViewModel.SelectedQuickEventAccountCalendar = accountCalendar;
         QuickEventAccountSelectorFlyout.Hide();
     }
+
+    private void QuickEventAccountSelectorFlyoutOpening(object sender, object e)
+        => QuickEventCalendarList.ItemsSource = ViewModel.AccountCalendarStateService.AllCalendars
+            .Where(calendar => !calendar.IsReadOnly).ToList();
 
     // The popup is not light-dismissed: a light-dismiss popup swallows the press that closes it, so
     // Today, Next or New event needed a second click. A press anywhere outside it closes it here and
