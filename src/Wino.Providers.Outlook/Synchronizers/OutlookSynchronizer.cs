@@ -5027,7 +5027,7 @@ IAuthenticator authenticator,
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        await SynchronizeCalendarsAsync(cancellationToken).ConfigureAwait(false);
+        var remoteCalendars = await SynchronizeCalendarsAsync(cancellationToken).ConfigureAwait(false);
 
         if (options?.Type == CalendarSynchronizationType.CalendarMetadata)
             return CalendarSynchronizationResult.Empty;
@@ -5238,13 +5238,13 @@ IAuthenticator authenticator,
             calendarEvent.ResponseStatus.Response = ResponseType.Accepted;
     }
 
-    private async Task SynchronizeCalendarsAsync(CancellationToken cancellationToken = default)
+    private async Task<IList<Calendar>> SynchronizeCalendarsAsync(CancellationToken cancellationToken = default)
     {
         // Invitation mail can discover calendars concurrently with normal calendar sync.
         await _calendarMetadataSynchronizationSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await SynchronizeCalendarMetadataInternalAsync(cancellationToken).ConfigureAwait(false);
+            return await SynchronizeCalendarMetadataInternalAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -5252,7 +5252,7 @@ IAuthenticator authenticator,
         }
     }
 
-    private async Task SynchronizeCalendarMetadataInternalAsync(CancellationToken cancellationToken)
+    private async Task<IList<Calendar>> SynchronizeCalendarMetadataInternalAsync(CancellationToken cancellationToken)
     {
         var calendars = await _graphClient.Me.Calendars.GetAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var remotePrimaryCalendarId = await GetPrimaryCalendarIdAsync(calendars.Value, cancellationToken).ConfigureAwait(false);
@@ -5340,6 +5340,8 @@ IAuthenticator authenticator,
             // TODO: Notify calendar updates.
             // Messenger.Send(new AccountFolderConfigurationUpdated(Account.Id));
         }
+
+        return calendars.Value;
     }
 
     private bool ShouldUpdateCalendar(Calendar calendar, AccountCalendar accountCalendar, string remotePrimaryCalendarId, string remoteBackgroundColor)
