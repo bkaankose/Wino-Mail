@@ -18,6 +18,22 @@
     xmlns:winuiControls="using:CommunityToolkit.WinUI.Controls"
     xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers">
 
+    <!--  The normal layout uses these aliases; WinoLayoutResources overrides them in the flat layout.  -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <StaticResource x:Key="MailListCardBorderBrush" ResourceKey="CardStrokeColorDefaultBrush" />
+            <StaticResource x:Key="WinoNavigationViewItemCornerRadius" ResourceKey="ControlCornerRadius" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <StaticResource x:Key="MailListCardBorderBrush" ResourceKey="CardStrokeColorDefaultBrush" />
+            <StaticResource x:Key="WinoNavigationViewItemCornerRadius" ResourceKey="ControlCornerRadius" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <StaticResource x:Key="MailListCardBorderBrush" ResourceKey="CardStrokeColorDefaultBrush" />
+            <StaticResource x:Key="WinoNavigationViewItemCornerRadius" ResourceKey="ControlCornerRadius" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
     <!--  Removes default styles for content of navigation view  -->
     <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
     <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />

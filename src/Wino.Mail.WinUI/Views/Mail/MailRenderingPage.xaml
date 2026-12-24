@@ -208,7 +208,7 @@
     </Page.Resources>
 
     <!--  Attachments and the message body  -->
-    <Grid x:Name="RendererGridFrame" Margin="0,2,0,0">
+    <Grid x:Name="RendererGridFrame" Margin="{ThemeResource ReadingPaneFrameMargin}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -228,499 +228,507 @@
 
         <Border
             x:Name="ReaderHeaderCard"
-            Background="{ThemeResource ReadingPaneBackgroundColorBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="{StaticResource ReaderCardCornerRadius}"
+            BorderThickness="{ThemeResource ReadingPaneCardBorderThickness}"
+            CornerRadius="{ThemeResource ReadingPaneCardCornerRadius}"
             Translation="0,0,20">
             <Border.Shadow>
                 <ThemeShadow />
             </Border.Shadow>
-            <coreControls:NamedGroupGrid Margin="8" AutomationProperties.Name="{x:Bind GetHeaderAutomationName(ViewModel.Subject, ViewModel.CreationDate, ViewModel.PreferencesService.MailTimeFormatPreference), Mode=OneWay}">
-                <coreControls:NamedGroupGrid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </coreControls:NamedGroupGrid.RowDefinitions>
-                <Grid
-                    x:Name="ReaderHeaderActions"
-                    Grid.Row="0"
-                    Margin="5,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        AutomationProperties.HeadingLevel="Level1"
-                        IsTextSelectionEnabled="True"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{x:Bind ViewModel.Subject, Mode=OneWay}"
-                        TextWrapping="Wrap"
-                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}" />
-
-                    <!--
-                        The bar is sized by a proportional column rather than by an alignment plus a
-                        MaxWidth: a shimmer has no content, so a Left-aligned one would measure to
-                        zero width and never appear.
-                    -->
+            <Grid>
+                <!--  Optional blur layer (Classic: AcrylicBrush like the folder pane). Default: Transparent.  -->
+                <Border Background="{ThemeResource ReadingPaneHeaderBlurBrush}" CornerRadius="{ThemeResource ReadingPaneCardCornerRadius}" />
+                <!--  Header background as its own layer so its opacity is theme-controlled (Classic: 0, the blur layer shows).  -->
+                <Border
+                    Background="{ThemeResource ReadingPaneBackgroundColorBrush}"
+                    CornerRadius="{ThemeResource ReadingPaneCardCornerRadius}"
+                    Opacity="{ThemeResource ReadingPaneHeaderBackgroundOpacity}" />
+                <coreControls:NamedGroupGrid Margin="8" AutomationProperties.Name="{x:Bind GetHeaderAutomationName(ViewModel.Subject, ViewModel.CreationDate, ViewModel.PreferencesService.MailTimeFormatPreference), Mode=OneWay}">
+                    <coreControls:NamedGroupGrid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </coreControls:NamedGroupGrid.RowDefinitions>
                     <Grid
-                        x:Name="SubjectSkeleton"
-                        VerticalAlignment="Center"
-                        x:Load="{x:Bind ViewModel.IsLoadingMailContent, Mode=OneWay}"
-                        AutomationProperties.AccessibilityView="Raw">
+                        x:Name="ReaderHeaderActions"
+                        Grid.Row="0"
+                        Margin="5,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2*" />
-                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <shimmer:WinoShimmer Height="18" />
-                    </Grid>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            AutomationProperties.HeadingLevel="Level1"
+                            IsTextSelectionEnabled="True"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{x:Bind ViewModel.Subject, Mode=OneWay}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}" />
 
-                    <HyperlinkButton
-                        Grid.Column="2"
-                        Padding="5,1,5,1"
-                        VerticalAlignment="Top"
-                        AutomationProperties.AutomationId="MailRenderingPageHyperlinkButton"
-                        AutomationProperties.Name="{x:Bind domain:Translator.Unsubscribe, Mode=OneTime}"
-                        Command="{x:Bind ViewModel.UnsubscribeCommand}"
-                        Visibility="{x:Bind ViewModel.CanUnsubscribe, Mode=OneWay}">
-                        <StackPanel Orientation="Horizontal" Spacing="3">
-                            <Viewbox Width="16" Height="16">
-                                <coreControls:WinoFontIcon
-                                    HorizontalAlignment="Center"
+                        <!--
+                            The bar is sized by a proportional column rather than by an alignment plus a
+                            MaxWidth: a shimmer has no content, so a Left-aligned one would measure to
+                            zero width and never appear.
+                        -->
+                        <Grid
+                            x:Name="SubjectSkeleton"
+                            VerticalAlignment="Center"
+                            x:Load="{x:Bind ViewModel.IsLoadingMailContent, Mode=OneWay}"
+                            AutomationProperties.AccessibilityView="Raw">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="3*" />
+                            </Grid.ColumnDefinitions>
+
+                            <shimmer:WinoShimmer Height="18" />
+                        </Grid>
+
+                        <HyperlinkButton
+                            Grid.Column="2"
+                            Padding="5,1,5,1"
+                            VerticalAlignment="Top"
+                            AutomationProperties.AutomationId="MailRenderingPageHyperlinkButton"
+                            AutomationProperties.Name="{x:Bind domain:Translator.Unsubscribe, Mode=OneTime}"
+                            Command="{x:Bind ViewModel.UnsubscribeCommand}"
+                            Visibility="{x:Bind ViewModel.CanUnsubscribe, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                <Viewbox Width="16" Height="16">
+                                    <coreControls:WinoFontIcon
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                                        Icon="PersonDelete" />
+                                </Viewbox>
+                                <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.Unsubscribe}" />
+                            </StackPanel>
+                        </HyperlinkButton>
+
+
+                        <HyperlinkButton
+                            x:Name="PrivacyButton"
+                            Grid.Column="1"
+                            Padding="5,1,5,1"
+                            VerticalAlignment="Stretch"
+                            VerticalContentAlignment="Center"
+                            AutomationProperties.AutomationId="MailRenderingPrivacyButton"
+                            AutomationProperties.Name="{x:Bind ViewModel.PrivacyButtonAutomationName, Mode=OneWay}"
+                            Click="PrivacyButton_Click"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.PrivacyButtonAutomationName, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.HasPrivacyDecision, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                <Grid Width="16" Height="16">
+                                    <coreControls:WinoFontIcon
+                                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                                        FontSize="16"
+                                        Icon="Shield"
+                                        Visibility="{x:Bind GetPlainPrivacyIconVisibility(ViewModel.PrivacyState), Mode=OneWay}" />
+                                    <coreControls:WinoFontIcon
+                                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                                        FontSize="16"
+                                        Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                        Icon="Shield"
+                                        Visibility="{x:Bind GetPrivacyIconVisibility(ViewModel.PrivacyState, enums:PrivacyButtonState.Rule), Mode=OneWay}" />
+                                    <coreControls:WinoFontIcon
+                                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                                        FontSize="16"
+                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                        Icon="ShieldError"
+                                        Visibility="{x:Bind GetPrivacyIconVisibility(ViewModel.PrivacyState, enums:PrivacyButtonState.Blocked), Mode=OneWay}" />
+                                </Grid>
+                                <TextBlock
                                     VerticalAlignment="Center"
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    Icon="PersonDelete" />
-                            </Viewbox>
-                            <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.Unsubscribe}" />
-                        </StackPanel>
-                    </HyperlinkButton>
+                                    Text="{x:Bind ViewModel.BlockedTrackerCount, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.IsPrivacyCountVisible, Mode=OneWay}" />
+                            </StackPanel>
+                            <FlyoutBase.AttachedFlyout>
+                                <Flyout x:Name="PrivacyFlyout" Placement="BottomEdgeAlignedRight">
+                                    <StackPanel
+                                        Width="340"
+                                        AutomationProperties.AutomationId="MailRenderingPrivacyFlyout"
+                                        Spacing="8">
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <coreControls:WinoFontIcon
+                                                VerticalAlignment="Top"
+                                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                FontSize="18"
+                                                Icon="{x:Bind ViewModel.PrivacyButtonIcon, Mode=OneWay}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock
+                                                    AutomationProperties.AutomationId="MailRenderingPrivacyPolicyLine"
+                                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                                    Text="{x:Bind ViewModel.PrivacyPolicyLine, Mode=OneWay}"
+                                                    TextWrapping="Wrap" />
+                                                <TextBlock
+                                                    AutomationProperties.AutomationId="MailRenderingPrivacyReasonLine"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Text="{x:Bind ViewModel.PrivacyReasonLine, Mode=OneWay}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
 
+                                        <TextBlock
+                                            AutomationProperties.AutomationId="MailRenderingPrivacyDetailLine"
+                                            Text="{x:Bind ViewModel.PrivacyDetailLine, Mode=OneWay}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{x:Bind ViewModel.HasPrivacyDetailLine, Mode=OneWay}" />
 
-                    <HyperlinkButton
-                        x:Name="PrivacyButton"
-                        Grid.Column="1"
-                        Padding="5,1,5,1"
-                        VerticalAlignment="Stretch"
-                        VerticalContentAlignment="Center"
-                        AutomationProperties.AutomationId="MailRenderingPrivacyButton"
-                        AutomationProperties.Name="{x:Bind ViewModel.PrivacyButtonAutomationName, Mode=OneWay}"
-                        Click="PrivacyButton_Click"
-                        ToolTipService.ToolTip="{x:Bind ViewModel.PrivacyButtonAutomationName, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.HasPrivacyDecision, Mode=OneWay}">
-                        <StackPanel Orientation="Horizontal" Spacing="3">
+                                        <ItemsControl
+                                            ItemTemplate="{StaticResource PrivacyBlockedHostTemplate}"
+                                            ItemsSource="{x:Bind ViewModel.PrivacyBlockedHosts, Mode=OneWay}"
+                                            Visibility="{x:Bind ViewModel.HasPrivacyBlockedHosts, Mode=OneWay}" />
+
+                                        <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                                        <ItemsControl
+                                            AutomationProperties.AutomationId="MailRenderingPrivacyActions"
+                                            IsTabStop="False"
+                                            ItemTemplate="{StaticResource PrivacyMenuItemTemplate}"
+                                            ItemsSource="{x:Bind ViewModel.PrivacyMenuItems, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </FlyoutBase.AttachedFlyout>
+                        </HyperlinkButton>
+
+                        <!--  S/MIME Signed Email Indicator  -->
+                        <HyperlinkButton
+                            Grid.Column="3"
+                            Padding="5,1,5,1"
+                            VerticalAlignment="Stretch"
+                            VerticalContentAlignment="Center"
+                            AutomationProperties.AutomationId="XBindDomainTranslatorSmimeSignedTooltipModeOneTime"
+                            AutomationProperties.Name="{x:Bind domain:Translator.SmimeSignedTooltip, Mode=OneTime}"
+                            Command="{x:Bind ViewModel.ShowSmimeSigningCertificateInfoCommand}"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.SmimeSignedTooltip}"
+                            Visibility="{x:Bind ViewModel.IsSmimeSigned, Mode=OneWay}">
+                            <!--  The badges overlay the icon's corner, so they never move the icon off the row's centre.  -->
                             <Grid Width="16" Height="16">
                                 <coreControls:WinoFontIcon
                                     FontFamily="{ThemeResource WinoIconFontFamily}"
                                     FontSize="16"
-                                    Icon="Shield"
-                                    Visibility="{x:Bind GetPlainPrivacyIconVisibility(ViewModel.PrivacyState), Mode=OneWay}" />
-                                <coreControls:WinoFontIcon
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="16"
-                                    Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                    Icon="Shield"
-                                    Visibility="{x:Bind GetPrivacyIconVisibility(ViewModel.PrivacyState, enums:PrivacyButtonState.Rule), Mode=OneWay}" />
-                                <coreControls:WinoFontIcon
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="16"
-                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                    Icon="ShieldError"
-                                    Visibility="{x:Bind GetPrivacyIconVisibility(ViewModel.PrivacyState, enums:PrivacyButtonState.Blocked), Mode=OneWay}" />
+                                    Icon="Certificate" />
+                                <muxc:InfoBadge
+                                    Width="8"
+                                    Height="8"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Style="{ThemeResource CautionIconInfoBadgeStyle}"
+                                    Visibility="{x:Bind ViewModel.SmimeSignaturesInvalid, Mode=OneWay}" />
+                                <muxc:InfoBadge
+                                    Width="8"
+                                    Height="8"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Style="{ThemeResource SuccessIconInfoBadgeStyle}"
+                                    Visibility="{x:Bind ViewModel.SmimeSignaturesValid, Mode=OneWay}" />
                             </Grid>
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Text="{x:Bind ViewModel.BlockedTrackerCount, Mode=OneWay}"
-                                Visibility="{x:Bind ViewModel.IsPrivacyCountVisible, Mode=OneWay}" />
-                        </StackPanel>
-                        <FlyoutBase.AttachedFlyout>
-                            <Flyout x:Name="PrivacyFlyout" Placement="BottomEdgeAlignedRight">
-                                <StackPanel
-                                    Width="340"
-                                    AutomationProperties.AutomationId="MailRenderingPrivacyFlyout"
-                                    Spacing="8">
-                                    <Grid ColumnSpacing="10">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <coreControls:WinoFontIcon
-                                            VerticalAlignment="Top"
-                                            FontFamily="{ThemeResource WinoIconFontFamily}"
-                                            FontSize="18"
-                                            Icon="{x:Bind ViewModel.PrivacyButtonIcon, Mode=OneWay}" />
-                                        <StackPanel Grid.Column="1" Spacing="2">
-                                            <TextBlock
-                                                AutomationProperties.AutomationId="MailRenderingPrivacyPolicyLine"
-                                                Style="{StaticResource BodyStrongTextBlockStyle}"
-                                                Text="{x:Bind ViewModel.PrivacyPolicyLine, Mode=OneWay}"
-                                                TextWrapping="Wrap" />
-                                            <TextBlock
-                                                AutomationProperties.AutomationId="MailRenderingPrivacyReasonLine"
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                Style="{StaticResource CaptionTextBlockStyle}"
-                                                Text="{x:Bind ViewModel.PrivacyReasonLine, Mode=OneWay}"
-                                                TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </Grid>
+                        </HyperlinkButton>
 
-                                    <TextBlock
-                                        AutomationProperties.AutomationId="MailRenderingPrivacyDetailLine"
-                                        Text="{x:Bind ViewModel.PrivacyDetailLine, Mode=OneWay}"
-                                        TextWrapping="Wrap"
-                                        Visibility="{x:Bind ViewModel.HasPrivacyDetailLine, Mode=OneWay}" />
-
-                                    <ItemsControl
-                                        ItemTemplate="{StaticResource PrivacyBlockedHostTemplate}"
-                                        ItemsSource="{x:Bind ViewModel.PrivacyBlockedHosts, Mode=OneWay}"
-                                        Visibility="{x:Bind ViewModel.HasPrivacyBlockedHosts, Mode=OneWay}" />
-
-                                    <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
-                                    <ItemsControl
-                                        AutomationProperties.AutomationId="MailRenderingPrivacyActions"
-                                        IsTabStop="False"
-                                        ItemTemplate="{StaticResource PrivacyMenuItemTemplate}"
-                                        ItemsSource="{x:Bind ViewModel.PrivacyMenuItems, Mode=OneWay}" />
-                                </StackPanel>
-                            </Flyout>
-                        </FlyoutBase.AttachedFlyout>
-                    </HyperlinkButton>
-
-                    <!--  S/MIME Signed Email Indicator  -->
-                    <HyperlinkButton
-                        Grid.Column="3"
-                        Padding="5,1,5,1"
-                        VerticalAlignment="Stretch"
-                        VerticalContentAlignment="Center"
-                        AutomationProperties.AutomationId="XBindDomainTranslatorSmimeSignedTooltipModeOneTime"
-                        AutomationProperties.Name="{x:Bind domain:Translator.SmimeSignedTooltip, Mode=OneTime}"
-                        Command="{x:Bind ViewModel.ShowSmimeSigningCertificateInfoCommand}"
-                        ToolTipService.ToolTip="{x:Bind domain:Translator.SmimeSignedTooltip}"
-                        Visibility="{x:Bind ViewModel.IsSmimeSigned, Mode=OneWay}">
-                        <!--  The badges overlay the icon's corner, so they never move the icon off the row's centre.  -->
-                        <Grid Width="16" Height="16">
+                        <!--  S/MIME Encrypted Email Indicator  -->
+                        <Grid
+                            Grid.Column="4"
+                            Padding="5,1,5,1"
+                            VerticalAlignment="Center"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.SmimeEncryptedTooltip}"
+                            Visibility="{x:Bind ViewModel.IsSmimeEncrypted, Mode=OneWay}">
                             <coreControls:WinoFontIcon
+                                Width="16"
+                                Height="16"
                                 FontFamily="{ThemeResource WinoIconFontFamily}"
                                 FontSize="16"
-                                Icon="Certificate" />
-                            <muxc:InfoBadge
-                                Width="8"
-                                Height="8"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Top"
-                                Style="{ThemeResource CautionIconInfoBadgeStyle}"
-                                Visibility="{x:Bind ViewModel.SmimeSignaturesInvalid, Mode=OneWay}" />
-                            <muxc:InfoBadge
-                                Width="8"
-                                Height="8"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Top"
-                                Style="{ThemeResource SuccessIconInfoBadgeStyle}"
-                                Visibility="{x:Bind ViewModel.SmimeSignaturesValid, Mode=OneWay}" />
+                                Icon="LockClosed" />
                         </Grid>
-                    </HyperlinkButton>
-
-                    <!--  S/MIME Encrypted Email Indicator  -->
-                    <Grid
-                        Grid.Column="4"
-                        Padding="5,1,5,1"
-                        VerticalAlignment="Center"
-                        ToolTipService.ToolTip="{x:Bind domain:Translator.SmimeEncryptedTooltip}"
-                        Visibility="{x:Bind ViewModel.IsSmimeEncrypted, Mode=OneWay}">
-                        <coreControls:WinoFontIcon
-                            Width="16"
-                            Height="16"
-                            FontFamily="{ThemeResource WinoIconFontFamily}"
-                            FontSize="16"
-                            Icon="LockClosed" />
                     </Grid>
-                </Grid>
-                <coreControls:OperationCommandBar
-                    x:Name="RendererCommandBar"
-                    Grid.Row="1"
-                    HorizontalContentAlignment="Stretch"
-                    DefaultLabelPosition="Right"
-                    EditorThemeToggled="RendererCommandBar_EditorThemeToggled"
-                    IsEditorThemeDark="{x:Bind ViewModel.IsDarkWebviewRenderer, Mode=TwoWay}"
-                    IsEditorThemeToggleVisible="True"
-                    IsPopOutButtonVisible="{x:Bind SupportsPopOut, Mode=OneTime}"
-                    IsReaderViewEnabled="{x:Bind IsReaderViewEnabled, Mode=TwoWay}"
-                    IsReaderViewToggleVisible="True"
-                    ItemInvokedCommand="{x:Bind ViewModel.OperationClickedCommand}"
-                    MenuItems="{x:Bind ViewModel.MenuItems, Mode=OneWay}"
-                    PopOutClicked="RendererCommandBar_PopOutClicked">
-                    <coreControls:OperationCommandBar.Content>
-                        <Grid Padding="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                    <coreControls:OperationCommandBar
+                        x:Name="RendererCommandBar"
+                        Grid.Row="1"
+                        HorizontalContentAlignment="Stretch"
+                        DefaultLabelPosition="Right"
+                        EditorThemeToggled="RendererCommandBar_EditorThemeToggled"
+                        IsEditorThemeDark="{x:Bind ViewModel.IsDarkWebviewRenderer, Mode=TwoWay}"
+                        IsEditorThemeToggleVisible="True"
+                        IsPopOutButtonVisible="{x:Bind SupportsPopOut, Mode=OneTime}"
+                        IsReaderViewEnabled="{x:Bind IsReaderViewEnabled, Mode=TwoWay}"
+                        IsReaderViewToggleVisible="True"
+                        ItemInvokedCommand="{x:Bind ViewModel.OperationClickedCommand}"
+                        MenuItems="{x:Bind ViewModel.MenuItems, Mode=OneWay}"
+                        PopOutClicked="RendererCommandBar_PopOutClicked">
+                        <coreControls:OperationCommandBar.Content>
+                            <Grid Padding="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <mailControls:WinoContactPicture
+                                    x:Name="ContactImage"
+                                    Width="36"
+                                    Height="36"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(ViewModel.CurrentMailItemDisplayInformation), Mode=OneWay}"
+                                    FontSize="16"
+                                    IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
+                                    IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}"
+                                    IsTabStop="False"
+                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}" />
+
+                                <!--  Stands in for the avatar, sender and date until the MIME is parsed.  -->
+                                <Grid
+                                    x:Name="SenderSkeleton"
+                                    Grid.ColumnSpan="2"
+                                    VerticalAlignment="Center"
+                                    x:Load="{x:Bind ViewModel.IsLoadingMailContent, Mode=OneWay}"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <shimmer:WinoShimmer
+                                        Width="36"
+                                        Height="36"
+                                        CornerRadius="18" />
+
+                                    <Grid
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        RowSpacing="6">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <shimmer:WinoShimmer
+                                            Width="220"
+                                            Height="13"
+                                            HorizontalAlignment="Left" />
+
+                                        <shimmer:WinoShimmer
+                                            Grid.Row="1"
+                                            Width="140"
+                                            Height="11"
+                                            HorizontalAlignment="Left" />
+                                    </Grid>
+                                </Grid>
+
+                                <Grid
+                                    x:Name="SenderContent"
+                                    Grid.Column="1"
+                                    Margin="12,0"
+                                    VerticalAlignment="Center"
+                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}">
+                                    <StackPanel Spacing="1">
+                                        <HyperlinkButton
+                                            Margin="0"
+                                            Padding="-1,2"
+                                            AutomationProperties.AutomationId="XBindHelpersXamlHelpersGetMailAddressAutomationNameDomainTranslatorComposerFromViewModelFromNameViewModelFromAddressModeOneWay"
+                                            AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetMailAddressAutomationName(domain:Translator.ComposerFrom, ViewModel.FromName, ViewModel.FromAddress), Mode=OneWay}"
+                                            Click="SenderClicked"
+                                            ContextRequested="SenderContextRequested"
+                                            FontWeight="SemiBold">
+                                            <Grid>
+                                                <TextBlock Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ViewModel.FromName), Mode=OneWay}">
+                                                    <Run Text="{x:Bind ViewModel.FromName, Mode=OneWay}" />
+                                                    <Run Text="&lt;" /><Run Text="{x:Bind ViewModel.FromAddress, Mode=OneWay}" /><Run Text="&gt;" />
+                                                </TextBlock>
+                                                <TextBlock Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(ViewModel.FromName), Mode=OneWay}">
+                                                    <Run Text="{x:Bind ViewModel.FromAddress, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </Grid>
+                                        </HyperlinkButton>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Text="{x:Bind winuiHelpers:XamlHelpers.GetCreationDateString(ViewModel.CreationDate, ViewModel.PreferencesService.MailTimeFormatPreference), Mode=OneWay}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </coreControls:OperationCommandBar.Content>
+                    </coreControls:OperationCommandBar>
+
+                    <ScrollViewer
+                        x:Name="ReaderRecipientsPanel"
+                        Grid.Row="2"
+                        MaxHeight="150"
+                        Margin="5,0"
+                        IsTabStop="False"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}">
+                        <Grid>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <mailControls:WinoContactPicture
-                                x:Name="ContactImage"
-                                Width="36"
-                                Height="36"
-                                AutomationProperties.AccessibilityView="Raw"
-                                ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(ViewModel.CurrentMailItemDisplayInformation), Mode=OneWay}"
-                                FontSize="16"
-                                IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
-                                IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}"
-                                IsTabStop="False"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}" />
-
-                            <!--  Stands in for the avatar, sender and date until the MIME is parsed.  -->
-                            <Grid
-                                x:Name="SenderSkeleton"
-                                Grid.ColumnSpan="2"
-                                VerticalAlignment="Center"
-                                x:Load="{x:Bind ViewModel.IsLoadingMailContent, Mode=OneWay}"
-                                AutomationProperties.AccessibilityView="Raw"
-                                ColumnSpacing="12">
+                            <Grid x:Name="ReaderToRow" ColumnSpacing="6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <shimmer:WinoShimmer
-                                    Width="36"
-                                    Height="36"
-                                    CornerRadius="18" />
-
-                                <Grid
-                                    Grid.Column="1"
+                                <TextBlock
+                                    Margin="0,-1,0,0"
                                     VerticalAlignment="Center"
-                                    RowSpacing="6">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind domain:Translator.ComposerTo}"
+                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.ToItems.Count), Mode=OneWay}" />
 
-                                    <shimmer:WinoShimmer
-                                        Width="220"
-                                        Height="13"
-                                        HorizontalAlignment="Left" />
-
-                                    <shimmer:WinoShimmer
-                                        Grid.Row="1"
-                                        Width="140"
-                                        Height="11"
-                                        HorizontalAlignment="Left" />
-                                </Grid>
+                                <ItemsControl
+                                    Grid.Column="1"
+                                    ItemTemplate="{StaticResource InternetAddressTemplate}"
+                                    ItemsSource="{x:Bind ViewModel.ToItems, Mode=OneWay}"
+                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.ToItems.Count), Mode=OneWay}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <customcontrols:CustomWrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
                             </Grid>
+                            <Grid Grid.Row="1" ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Margin="0,1,0,0"
+                                    VerticalAlignment="Top"
+                                    FontWeight="SemiBold"
+                                    Text="Cc:"
+                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.CcItems.Count), Mode=OneWay}" />
+                                <ItemsControl
+                                    Grid.Column="1"
+                                    ItemTemplate="{StaticResource InternetAddressTemplate}"
+                                    ItemsSource="{x:Bind ViewModel.CcItems, Mode=OneWay}"
+                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.CcItems.Count), Mode=OneWay}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <customcontrols:CustomWrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </Grid>
+                            <Grid Grid.Row="2" ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
 
-                            <Grid
-                                x:Name="SenderContent"
-                                Grid.Column="1"
-                                Margin="12,0"
-                                VerticalAlignment="Center"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}">
-                                <StackPanel Spacing="1">
-                                    <HyperlinkButton
-                                        Margin="0"
-                                        Padding="-1,2"
-                                        AutomationProperties.AutomationId="XBindHelpersXamlHelpersGetMailAddressAutomationNameDomainTranslatorComposerFromViewModelFromNameViewModelFromAddressModeOneWay"
-                                        AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetMailAddressAutomationName(domain:Translator.ComposerFrom, ViewModel.FromName, ViewModel.FromAddress), Mode=OneWay}"
-                                        Click="SenderClicked"
-                                        ContextRequested="SenderContextRequested"
-                                        FontWeight="SemiBold">
-                                        <Grid>
-                                            <TextBlock Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityConverter(ViewModel.FromName), Mode=OneWay}">
-                                                <Run Text="{x:Bind ViewModel.FromName, Mode=OneWay}" />
-                                                <Run Text="&lt;" /><Run Text="{x:Bind ViewModel.FromAddress, Mode=OneWay}" /><Run Text="&gt;" />
-                                            </TextBlock>
-                                            <TextBlock Visibility="{x:Bind winuiHelpers:XamlHelpers.StringToVisibilityReversedConverter(ViewModel.FromName), Mode=OneWay}">
-                                                <Run Text="{x:Bind ViewModel.FromAddress, Mode=OneWay}" />
-                                            </TextBlock>
-                                        </Grid>
-                                    </HyperlinkButton>
-                                    <TextBlock
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind winuiHelpers:XamlHelpers.GetCreationDateString(ViewModel.CreationDate, ViewModel.PreferencesService.MailTimeFormatPreference), Mode=OneWay}" />
-                                </StackPanel>
+                                <TextBlock
+                                    Margin="0,1,0,0"
+                                    VerticalAlignment="Top"
+                                    FontWeight="SemiBold"
+                                    Text="Bcc:"
+                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.BccItems.Count), Mode=OneWay}" />
+
+                                <ItemsControl
+                                    Grid.Column="1"
+                                    ItemTemplate="{StaticResource InternetAddressTemplate}"
+                                    ItemsSource="{x:Bind ViewModel.BccItems, Mode=OneWay}"
+                                    Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.BccItems.Count), Mode=OneWay}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <customcontrols:CustomWrapPanel />
+                                            <!--<toolkit:WrapPanel Orientation="Horizontal" />-->
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
                             </Grid>
                         </Grid>
-                    </coreControls:OperationCommandBar.Content>
-                </coreControls:OperationCommandBar>
+                    </ScrollViewer>
 
-                <ScrollViewer
-                    x:Name="ReaderRecipientsPanel"
-                    Grid.Row="2"
-                    MaxHeight="150"
-                    Margin="5,0"
-                    IsTabStop="False"
-                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}">
-                    <Grid>
+                    <!--
+                        With nothing for the Wino Intelligence row to show, its Translate and Summarize buttons sit at the right
+                        end of the To line; the card moves them here. The last glyph ends on the text edge.
+                    -->
+                    <ContentControl
+                        x:Name="IntelligenceCornerHost"
+                        Grid.Row="2"
+                        Margin="0,0,-3,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        HorizontalContentAlignment="Right"
+                        IsTabStop="False"
+                        SizeChanged="IntelligenceCornerHost_SizeChanged"
+                        Visibility="Collapsed" />
+
+
+                    <!--  Attachments  -->
+                    <Grid
+                        x:Name="ReaderAttachmentsPanel"
+                        Grid.Row="4"
+                        ColumnSpacing="8"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
+                        <ListView
+                            x:Name="AttachmentsListView"
+                            Grid.Row="0"
+                            AutomationProperties.AutomationId="AttachmentsListView"
+                            AutomationProperties.Name="{x:Bind domain:Translator.Composer_AttachmentsListLabel, Mode=OneTime}"
+                            IsItemClickEnabled="True"
+                            ItemClick="AttachmentClicked"
+                            ItemTemplate="{StaticResource FileAttachmentTemplate}"
+                            ItemsSource="{x:Bind ViewModel.DisplayedAttachments, Mode=OneWay}"
+                            SelectionMode="None"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.Attachments.Count), Mode=OneWay}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <customcontrols:CustomWrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ListView>
 
-                        <Grid x:Name="ReaderToRow" ColumnSpacing="6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                        <StackPanel
+                            Grid.Row="1"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <HyperlinkButton
+                                AutomationProperties.AutomationId="MailRenderingPageHyperlinkButton2"
+                                Command="{x:Bind ViewModel.ShowAllAttachmentsCommand}"
+                                Content="{x:Bind domain:Translator.Reader_ShowAllAttachmentsButtonText, Mode=OneTime}"
+                                Visibility="{x:Bind ViewModel.CanShowAllAttachments, Mode=OneWay}" />
 
-                            <TextBlock
-                                Margin="0,-1,0,0"
-                                VerticalAlignment="Center"
-                                FontWeight="SemiBold"
-                                Text="{x:Bind domain:Translator.ComposerTo}"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.ToItems.Count), Mode=OneWay}" />
-
-                            <ItemsControl
-                                Grid.Column="1"
-                                ItemTemplate="{StaticResource InternetAddressTemplate}"
-                                ItemsSource="{x:Bind ViewModel.ToItems, Mode=OneWay}"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.ToItems.Count), Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <customcontrols:CustomWrapPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                        </Grid>
-                        <Grid Grid.Row="1" ColumnSpacing="6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                Margin="0,1,0,0"
-                                VerticalAlignment="Top"
-                                FontWeight="SemiBold"
-                                Text="Cc:"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.CcItems.Count), Mode=OneWay}" />
-                            <ItemsControl
-                                Grid.Column="1"
-                                ItemTemplate="{StaticResource InternetAddressTemplate}"
-                                ItemsSource="{x:Bind ViewModel.CcItems, Mode=OneWay}"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.CcItems.Count), Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <customcontrols:CustomWrapPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                        </Grid>
-                        <Grid Grid.Row="2" ColumnSpacing="6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock
-                                Margin="0,1,0,0"
-                                VerticalAlignment="Top"
-                                FontWeight="SemiBold"
-                                Text="Bcc:"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.BccItems.Count), Mode=OneWay}" />
-
-                            <ItemsControl
-                                Grid.Column="1"
-                                ItemTemplate="{StaticResource InternetAddressTemplate}"
-                                ItemsSource="{x:Bind ViewModel.BccItems, Mode=OneWay}"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.BccItems.Count), Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <customcontrols:CustomWrapPanel />
-                                        <!--<toolkit:WrapPanel Orientation="Horizontal" />-->
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                        </Grid>
+                            <HyperlinkButton
+                                AutomationProperties.AutomationId="MailRenderingPageHyperlinkButton3"
+                                Command="{x:Bind ViewModel.SaveAllAttachmentsCommand}"
+                                Content="{x:Bind domain:Translator.Reader_SaveAllAttachmentButtonText}"
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverterWithThreshold(ViewModel.Attachments.Count, 1), Mode=OneWay}" />
+                        </StackPanel>
                     </Grid>
-                </ScrollViewer>
 
-                <!--
-                    With nothing for the Wino Intelligence row to show, its Translate and Summarize buttons sit at the right
-                    end of the To line; the card moves them here. The last glyph ends on the text edge.
-                -->
-                <ContentControl
-                    x:Name="IntelligenceCornerHost"
-                    Grid.Row="2"
-                    Margin="0,0,-3,0"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    HorizontalContentAlignment="Right"
-                    IsTabStop="False"
-                    SizeChanged="IntelligenceCornerHost_SizeChanged"
-                    Visibility="Collapsed" />
-
-
-                <!--  Attachments  -->
-                <Grid
-                    x:Name="ReaderAttachmentsPanel"
-                    Grid.Row="4"
-                    ColumnSpacing="8"
-                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsLoadingMailContent), Mode=OneWay}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <ListView
-                        x:Name="AttachmentsListView"
-                        Grid.Row="0"
-                        AutomationProperties.AutomationId="AttachmentsListView"
-                        AutomationProperties.Name="{x:Bind domain:Translator.Composer_AttachmentsListLabel, Mode=OneTime}"
-                        IsItemClickEnabled="True"
-                        ItemClick="AttachmentClicked"
-                        ItemTemplate="{StaticResource FileAttachmentTemplate}"
-                        ItemsSource="{x:Bind ViewModel.DisplayedAttachments, Mode=OneWay}"
-                        SelectionMode="None"
-                        Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverter(ViewModel.Attachments.Count), Mode=OneWay}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <customcontrols:CustomWrapPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ListView>
-
-                    <StackPanel
-                        Grid.Row="1"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        Orientation="Horizontal"
-                        Spacing="4">
-                        <HyperlinkButton
-                            AutomationProperties.AutomationId="MailRenderingPageHyperlinkButton2"
-                            Command="{x:Bind ViewModel.ShowAllAttachmentsCommand}"
-                            Content="{x:Bind domain:Translator.Reader_ShowAllAttachmentsButtonText, Mode=OneTime}"
-                            Visibility="{x:Bind ViewModel.CanShowAllAttachments, Mode=OneWay}" />
-
-                        <HyperlinkButton
-                            AutomationProperties.AutomationId="MailRenderingPageHyperlinkButton3"
-                            Command="{x:Bind ViewModel.SaveAllAttachmentsCommand}"
-                            Content="{x:Bind domain:Translator.Reader_SaveAllAttachmentButtonText}"
-                            Visibility="{x:Bind winuiHelpers:XamlHelpers.CountToVisibilityConverterWithThreshold(ViewModel.Attachments.Count, 1), Mode=OneWay}" />
-                    </StackPanel>
-                </Grid>
-
-                <ProgressBar
-                    x:Name="DownloadingProgressBar"
-                    Grid.Row="4"
-                    Margin="12,1"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Top"
-                    x:Load="{x:Bind ViewModel.ShouldDisplayDownloadProgress, Mode=OneWay}"
-                    IsIndeterminate="{x:Bind ViewModel.IsIndetermineProgress, Mode=OneWay}"
-                    Value="{x:Bind ViewModel.CurrentDownloadPercentage, Mode=OneWay}" />
-            </coreControls:NamedGroupGrid>
+                    <ProgressBar
+                        x:Name="DownloadingProgressBar"
+                        Grid.Row="4"
+                        Margin="12,1"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Top"
+                        x:Load="{x:Bind ViewModel.ShouldDisplayDownloadProgress, Mode=OneWay}"
+                        IsIndeterminate="{x:Bind ViewModel.IsIndetermineProgress, Mode=OneWay}"
+                        Value="{x:Bind ViewModel.CurrentDownloadPercentage, Mode=OneWay}" />
+                </coreControls:NamedGroupGrid>
+            </Grid>
         </Border>
 
         <StackPanel Grid.Row="1">
@@ -1327,10 +1335,10 @@
 
         <Border
             Grid.Row="3"
-            Margin="0,6,0,0"
+            Margin="{ThemeResource ReadingPaneBodyMargin}"
             Background="{ThemeResource ReadingPaneBackgroundColorBrush}"
-            CornerRadius="{StaticResource ReaderCardCornerRadius}">
-            <Grid CornerRadius="{StaticResource ReaderCardCornerRadius}">
+            CornerRadius="{ThemeResource ReadingPaneBodyCornerRadius}">
+            <Grid CornerRadius="{ThemeResource ReadingPaneBodyCornerRadius}">
 
                 <!--
                     Hosts the mail view, which the page creates in code. The host carries the reader's
@@ -1340,7 +1348,7 @@
                     x:Name="MailRendererHost"
                     ActualThemeChanged="MailRendererHost_ActualThemeChanged"
                     Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
-                    CornerRadius="{StaticResource ReaderCardCornerRadius}"
+                    CornerRadius="{ThemeResource ReadingPaneBodyCornerRadius}"
                     Loaded="MailRendererHost_Loaded"
                     RequestedTheme="{x:Bind GetReaderElementTheme(ViewModel.IsDarkWebviewRenderer), Mode=OneWay}"
                     Unloaded="MailRendererHost_Unloaded">
@@ -1496,7 +1504,7 @@
                     x:Load="{x:Bind ViewModel.IsLoadingMailContent, Mode=OneWay}"
                     AutomationProperties.AccessibilityView="Raw"
                     Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
-                    CornerRadius="{StaticResource ReaderCardCornerRadius}"
+                    CornerRadius="{ThemeResource ReadingPaneBodyCornerRadius}"
                     RowSpacing="12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -1535,8 +1543,8 @@
                 <Border
                     AutomationProperties.AccessibilityView="Raw"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource ReaderCardCornerRadius}"
+                    BorderThickness="{ThemeResource ReadingPaneBodyBorderThickness}"
+                    CornerRadius="{ThemeResource ReadingPaneBodyCornerRadius}"
                     IsHitTestVisible="False" />
             </Grid>
         </Border>

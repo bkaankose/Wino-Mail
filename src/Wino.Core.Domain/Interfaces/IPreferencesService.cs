@@ -300,6 +300,12 @@ public interface IPreferencesService : INotifyPropertyChanged
     WinoIconStyle IconStyle { get; set; }
 
     /// <summary>
+    /// Setting: Flat layout on Windows. Removes the rounded corners, gaps and shadows of the mail list,
+    /// reading pane and composer cards and draws thin lines between the panes instead. Default off.
+    /// </summary>
+    bool IsFlatLayoutEnabled { get; set; }
+
+    /// <summary>
     /// Setting: How the app mode switcher marks the selected mode. Defaults to the underline.
     /// </summary>
     ModeSwitcherStyle ModeSwitcherStyle { get; set; }
