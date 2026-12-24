@@ -10,10 +10,22 @@
 
     <Grid
         x:Name="RootGrid"
-        Padding="4,32,4,4"
         Background="{ThemeResource WinoApplicationBackgroundColor}"
         KeyboardAcceleratorPlacementMode="Hidden">
-        <Grid x:Name="ContentHost">
+        <!--  Title bar strip and the hairline under it, like the main window. Default: transparent, height 0.  -->
+        <Border
+            Height="32"
+            VerticalAlignment="Top"
+            Background="{ThemeResource PopoutTitleBarBackground}"
+            IsHitTestVisible="False" />
+        <Border
+            Height="{ThemeResource ShellContentTopSeparatorHeight}"
+            Margin="0,32,0,0"
+            VerticalAlignment="Top"
+            Background="{ThemeResource ShellContentTopSeparatorBrush}"
+            IsHitTestVisible="False" />
+
+        <Grid x:Name="ContentHost" Margin="{ThemeResource PopoutContentPadding}">
             <Grid.ChildrenTransitions>
                 <TransitionCollection>
                     <PopupThemeTransition />

@@ -45,6 +45,7 @@ public sealed partial class WinoModeSwitcher : UserControl
     private const string HorizontalLayoutStateName = "HorizontalLayout";
     private const string VerticalLayoutStateName = "VerticalLayout";
     private const string InlineLayoutStateName = "InlineLayout";
+    private const string FlushLayoutStateName = "FlushLayout";
 
     private static readonly TimeSpan ThumbResizeDuration = TimeSpan.FromMilliseconds(260);
     private static readonly TimeSpan ThumbFadeDuration = TimeSpan.FromMilliseconds(160);
@@ -343,10 +344,14 @@ public sealed partial class WinoModeSwitcher : UserControl
     {
         var isVertical = Orientation == Orientation.Vertical;
         var isInline = !isVertical && Presentation == WinoModeSwitcherPresentation.Inline;
-        var layoutState = isVertical ? VerticalLayoutStateName : isInline ? InlineLayoutStateName : HorizontalLayoutStateName;
+        var isFlush = !isVertical && Presentation == WinoModeSwitcherPresentation.Flush;
+        var layoutState = isVertical ? VerticalLayoutStateName
+            : isInline ? InlineLayoutStateName
+            : isFlush ? FlushLayoutStateName
+            : HorizontalLayoutStateName;
 
         VisualStateManager.GoToState(this, layoutState, false);
-        Card.Translation = new Vector3(0, 0, isVertical || isInline ? 0 : CardElevation);
+        Card.Translation = new Vector3(0, 0, isVertical || isInline || isFlush ? 0 : CardElevation);
 
         var unpinned = _views.Where(view => view.Item.IsVisible && !view.Item.IsPinned).ToList();
         var pinned = _views.Where(view => view.Item.IsVisible && view.Item.IsPinned).ToList();

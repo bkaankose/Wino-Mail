@@ -27,6 +27,7 @@ using Wino.Mail.WinUI.Helpers;
 using Wino.Mail.WinUI.Interfaces;
 using Wino.Mail.WinUI.Models.Personalization;
 using Wino.Mail.WinUI.Services;
+using Wino.Mail.WinUI.Styles;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Platform.Windows.Services;
 using WinRT;
@@ -286,8 +287,9 @@ public class NewThemeService : INewThemeService
         if (storedBackdropType != currentBackdropType)
             _configurationService.Set(WindowBackdropTypeKey, (int)currentBackdropType);
 
-        // Icon fonts are theme resources; set them before the theme refresh below re-evaluates everything.
+        // Icon fonts and layout values are theme resources; set them before the theme refresh below re-evaluates everything.
         ApplyIconStyle(refresh: false);
+        ApplyFlatLayout(refresh: false);
 
         _preferencesService.PreferenceChanged -= PreferenceChanged;
         _preferencesService.PreferenceChanged += PreferenceChanged;
@@ -335,7 +337,14 @@ public class NewThemeService : INewThemeService
     private async Task ApplyContrastThemeChangeAsync()
     {
         var isContrastThemeActive = ContrastThemeHelper.IsActive;
-        if (isContrastThemeActive == isContrastThemeApplied) return;
+        if (isContrastThemeActive == isContrastThemeApplied)
+        {
+            // Another contrast theme was chosen: the flat layout lines hold a copy of the old window text color.
+            if (isContrastThemeActive)
+                ApplyFlatLayout(refresh: true);
+
+            return;
+        }
 
         isContrastThemeApplied = isContrastThemeActive;
 
@@ -356,6 +365,7 @@ public class NewThemeService : INewThemeService
             }
 
             ApplyBackdrop(currentBackdropType);
+            ApplyFlatLayout(refresh: false);
             RefreshThemeResource();
         }
         catch (Exception ex)
@@ -632,16 +642,38 @@ public class NewThemeService : INewThemeService
 
     private void PreferenceChanged(object? sender, string propertyName)
     {
-        if (propertyName != nameof(IPreferencesService.IconStyle)) return;
+        Action<bool>? apply = propertyName switch
+        {
+            nameof(IPreferencesService.IconStyle) => ApplyIconStyle,
+            nameof(IPreferencesService.IsFlatLayoutEnabled) => ApplyFlatLayout,
+            _ => null
+        };
+
+        if (apply == null) return;
 
         var dispatcherQueue = GetThemeWindow()?.DispatcherQueue;
         if (dispatcherQueue == null)
         {
-            ApplyIconStyle(refresh: false);
+            apply(false);
             return;
         }
 
-        dispatcherQueue.TryEnqueue(() => ApplyIconStyle(refresh: true));
+        dispatcherQueue.TryEnqueue(() => apply(true));
+    }
+
+    /// <summary>
+    /// Writes the normal or the flat layout values into WinoLayoutResources, like the icon fonts below.
+    /// </summary>
+    private void ApplyFlatLayout(bool refresh)
+    {
+        WinoLayoutResources.Apply(Application.Current.Resources, _preferencesService.IsFlatLayoutEnabled);
+
+        if (!refresh) return;
+
+        RefreshThemeResource();
+
+        // The card shadows are set in code; the pages update them on ApplicationThemeChanged.
+        NotifyThemeUpdate();
     }
 
     public void ApplyIconStyle() => ApplyIconStyle(refresh: false);

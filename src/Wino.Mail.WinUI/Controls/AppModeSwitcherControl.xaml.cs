@@ -73,6 +73,7 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
         _preferencesService.PreferenceChanged += PreferenceChanged;
 
         ApplySelectionStyle();
+        ApplyPresentation();
         ApplyLayout();
         _ = RefreshVisibilityAsync();
     }
@@ -88,7 +89,13 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
     {
         if (propertyName == nameof(IPreferencesService.ModeSwitcherStyle))
             DispatcherQueue.TryEnqueue(ApplySelectionStyle);
+        else if (propertyName == nameof(IPreferencesService.IsFlatLayoutEnabled))
+            DispatcherQueue.TryEnqueue(ApplyPresentation);
     }
+
+    // The flat layout drops the floating card; the line on top uses the flat separator colour.
+    private void ApplyPresentation()
+        => Switcher.Presentation = _preferencesService.IsFlatLayoutEnabled ? WinoModeSwitcherPresentation.Flush : WinoModeSwitcherPresentation.Card;
 
     private void ApplySelectionStyle()
         => Switcher.SelectionStyle = _preferencesService.ModeSwitcherStyle switch

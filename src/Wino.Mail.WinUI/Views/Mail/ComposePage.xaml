@@ -231,7 +231,7 @@
         AllowDrop="True"
         DragLeave="OnComposeGridDragLeave"
         DragOver="OnComposeGridDragOver"
-        RowSpacing="7">
+        RowSpacing="{ThemeResource ReadingPaneRowSpacing}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -290,13 +290,22 @@
             </muxc:InfoBar>
         </StackPanel>
 
+        <!--  Header background as theme-controlled layers, like the reading pane header (Classic: blurred wallpaper).  -->
+        <Border
+            Grid.Row="1"
+            Background="{ThemeResource ReadingPaneHeaderBlurBrush}"
+            CornerRadius="{ThemeResource ReadingPaneCardCornerRadius}" />
         <Border
             x:Name="ComposeHeaderPane"
             Grid.Row="1"
             Background="{ThemeResource WinoContentZoneBackgroud}"
+            CornerRadius="{ThemeResource ReadingPaneCardCornerRadius}"
+            Opacity="{ThemeResource ReadingPaneHeaderBackgroundOpacity}" />
+        <Border
+            Grid.Row="1"
             BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="7">
+            BorderThickness="{ThemeResource ReadingPaneCardBorderThickness}"
+            CornerRadius="{ThemeResource ReadingPaneCardCornerRadius}">
             <Grid>
                 <Grid.Resources>
                     <SolidColorBrush x:Key="AutoSuggestBoxBorderThemeBrush">Transparent</SolidColorBrush>
@@ -1187,9 +1196,9 @@
             Grid.Row="2"
             Background="{ThemeResource ReadingPaneBackgroundColorBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="{ThemeResource ControlCornerRadius}">
-            <Grid CornerRadius="{ThemeResource ControlCornerRadius}">
+            BorderThickness="{ThemeResource ReadingPaneBodyBorderThickness}"
+            CornerRadius="{ThemeResource ReadingPaneBodyCornerRadius}">
+            <Grid CornerRadius="{ThemeResource ReadingPaneBodyCornerRadius}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />

@@ -1740,6 +1740,8 @@
   "SettingsIconStyle_Description": "Colorful icons add a soft tint to navigation, folders, calendar views, flags, and reminders. Commands stay monochrome.",
   "IconStyle_Monochrome": "Monochrome",
   "IconStyle_Colorful": "Colorful",
+  "SettingsFlatLayout_Title": "Flat layout",
+  "SettingsFlatLayout_Description": "Remove the rounded corners, gaps and shadows around the mail list, reading pane and composer, and show thin lines between them.",
   "SettingsModeSwitcherStyle_Title": "App switcher style",
   "SettingsModeSwitcherStyle_Description": "How the selected app is marked in the switcher at the bottom of the navigation pane.",
   "ModeSwitcherStyle_Underline": "Underline",
