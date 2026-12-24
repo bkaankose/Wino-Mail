@@ -49,7 +49,7 @@ public class OutlookChangeProcessor(IDatabaseService databaseService, IMessenger
     public Task UpdateFolderDeltaSynchronizationIdentifierAsync(Guid folderId, string synchronizationIdentifier)
         => Connection.ExecuteAsync("UPDATE MailItemFolder SET DeltaToken = ? WHERE Id = ?", synchronizationIdentifier, folderId);
 
-    public async Task ManageCalendarEventAsync(Event calendarEvent, AccountCalendar assignedCalendar, MailAccount organizerAccount)
+    public async Task ManageCalendarEventAsync(Event calendarEvent, AccountCalendar assignedCalendar, MailAccount organizerAccount, bool? isSharedWithMe)
     {
         // All event types are now handled: SingleInstance, SeriesMaster, Occurrence, and Exception.
         // Occurrences from CalendarView are individual instances that are saved separately.
@@ -193,11 +193,12 @@ public class OutlookChangeProcessor(IDatabaseService databaseService, IMessenger
             switch (calendarEvent.ResponseStatus.Response.Value)
             {
                 case ResponseType.None:
-                case ResponseType.NotResponded:
-                    // A read-only calendar or an invitation without a response request leaves nothing to answer.
-                    savingItem.Status = assignedCalendar.IsReadOnly || calendarEvent.ResponseRequested == false
+                    savingItem.Status = (isSharedWithMe ?? throw new InvalidOperationException("Graph calendar sharing status is missing."))
                         ? CalendarItemStatus.Accepted
                         : CalendarItemStatus.NotResponded;
+                    break;
+                case ResponseType.NotResponded:
+                    savingItem.Status = CalendarItemStatus.NotResponded;
                     break;
                 case ResponseType.TentativelyAccepted:
                     savingItem.Status = CalendarItemStatus.Tentative;
