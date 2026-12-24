@@ -726,6 +726,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         if (e.PropertyName == nameof(ViewModel.HasSuggestions))
         {
             UpdateIntelligenceCardVisibility();
+            SyncReaderIntelligenceTiles();
             return;
         }
 
@@ -1088,7 +1089,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 IntelligenceHeader.SummaryText = _intelligence.SummaryText;
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.IntelligenceTiles):
-                IntelligenceHeader.IntelligenceTiles = _intelligence.IntelligenceTiles;
+                SyncReaderIntelligenceTiles();
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.SelectedSourceLanguage):
                 IntelligenceHeader.SelectedSourceLanguage = _intelligence.SelectedSourceLanguage;
@@ -1115,6 +1116,18 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         => await _intelligence.CopyVerificationCodeAsync();
 
     /// <summary>The card shows while Wino Intelligence is on for the message or the device found something in it.</summary>
+    /// <summary>
+    /// The card's lead button already offers the mail's action, so the "Action required" and "Copy code" labels are left out
+    /// there: one fact, one control. The mail list keeps them.
+    /// </summary>
+    private void SyncReaderIntelligenceTiles()
+    {
+        var tiles = _intelligence.IntelligenceTiles;
+        IntelligenceHeader.IntelligenceTiles = tiles is not null && ViewModel.HasSuggestions
+            ? tiles.Where(static tile => !MailIntelligenceTileFactory.IsActionTile(tile)).ToArray()
+            : tiles;
+    }
+
     private void UpdateIntelligenceCardVisibility()
     {
         IntelligenceHeader.IsIntelligenceVisible = _intelligence.IsVisible;

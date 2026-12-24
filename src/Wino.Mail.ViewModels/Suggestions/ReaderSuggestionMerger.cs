@@ -215,7 +215,11 @@ public static class ReaderSuggestionMerger
         return $"{value.ToString("ddd", culture)}, {value.ToString("M", culture)}";
     }
 
-    /// <summary>A value two suggestions share when they are the same fact.</summary>
+    /// <summary>
+    /// A value two suggestions share when they are the same fact, so the card shows one button per fact. The fact is the
+    /// typed action, not the label: a code once whatever it was read as, one reply per mail ("Reply" from Wino Intelligence
+    /// and a device "Follow up" are the same request), one event per start time and one due date per day.
+    /// </summary>
     public static string ValueKey(MailSuggestionViewModel suggestion)
     {
         ArgumentNullException.ThrowIfNull(suggestion);
@@ -223,8 +227,15 @@ public static class ReaderSuggestionMerger
         if (!string.IsNullOrWhiteSpace(suggestion.CopyText))
             return $"copy|{NormalizeCode(suggestion.CopyText)}";
 
+        if (suggestion.Kind is MailSuggestionKind.ReplyExpected or MailSuggestionKind.FollowUp)
+            return "reply";
+
         if (suggestion.Start != default)
-            return $"when|{suggestion.Start.Ticks}|{suggestion.End.Ticks}|{suggestion.IsAllDay}";
+        {
+            return suggestion.Kind is MailSuggestionKind.Meeting or MailSuggestionKind.Flight or MailSuggestionKind.Booking
+                ? $"event|{suggestion.Start.Ticks}|{suggestion.IsAllDay}"
+                : $"due|{DateOnly.FromDateTime(suggestion.Start).DayNumber}";
+        }
 
         return $"key|{suggestion.Key}";
     }

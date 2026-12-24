@@ -93,6 +93,11 @@ public static class MailIntelligenceTileFactory
         return tiles;
     }
 
+    /// <summary>A tile that names the mail's action ("Action required", a verb, "Copy code") rather than describing the mail.</summary>
+    public static bool IsActionTile(WinoIntelligenceTile tile)
+        => tile.Kind == WinoIntelligenceTileKind.SmartLabel
+           && (tile.Glyph == CopyCodeGlyph || tile.Glyph == GetSmartLabelGlyph(MailSmartLabel.Action));
+
     // List tiles cannot be clicked; the reader header's Copy code button copies the code.
     private static WinoIntelligenceTile CreateCopyCodeTile(LocalMailAction action)
     {

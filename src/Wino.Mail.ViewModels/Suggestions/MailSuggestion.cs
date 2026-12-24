@@ -160,6 +160,13 @@ public sealed partial class MailSuggestionViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(EndGlyph))]
     public partial bool IsChecked { get; set; }
 
+    /// <summary>What a lasting action left, such as "Task created"; the reader's lead button then becomes this plain status.</summary>
+    [ObservableProperty]
+    public partial string? DoneText { get; set; }
+
+    /// <summary>Wino Intelligence says the sender waits for this reply; the reader's Reply button carries it in accent text.</summary>
+    public bool IsRequired => Kind == MailSuggestionKind.ReplyExpected && Source == MailSuggestionSource.WinoIntelligence;
+
     public WinoIconGlyph EndGlyph => IsChecked
         ? WinoIconGlyph.Checkmark
         : ChipKind switch

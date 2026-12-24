@@ -1658,6 +1658,8 @@
   "MailSuggestion_Kind_Booking": "Booking",
   "MailSuggestion_Kind_Reply": "Reply expected",
   "MailSuggestion_PayValueFormat": "Pay {0}",
+  "MailSuggestion_Copied": "Copied",
+  "MailSuggestion_TaskCreated": "Task created",
   "MailSuggestion_CopyTrackingNumber": "Copy tracking number",
   "MailSuggestion_CopyReference": "Copy reference",
   "SettingsAppPreferences_UndoActions_Title": "Undo recent actions",

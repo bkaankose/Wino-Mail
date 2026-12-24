@@ -1211,26 +1211,70 @@
             UnprocessedSubtitleText="{x:Bind domain:Translator.WinoIntelligence_NotProcessed, Mode=OneTime}"
             Visibility="Collapsed">
             <intelligenceControls:WinoIntelligenceHeader.HeaderActions>
-                <Button
-                    Height="28"
-                    Padding="8,0,10,0"
-                    AutomationProperties.AutomationId="MailReaderPrimaryAction"
-                    AutomationProperties.Name="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
-                    Click="PrimarySuggestion_Click"
-                    CornerRadius="4"
-                    FontSize="12"
-                    ToolTipService.ToolTip="{x:Bind ViewModel.PrimaryActionTooltip, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.HasSuggestions, Mode=OneWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                <Grid>
+                    <Button
+                        Height="28"
+                        Padding="8,0,10,0"
+                        AutomationProperties.AutomationId="MailReaderPrimaryAction"
+                        AutomationProperties.Name="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
+                        Click="PrimarySuggestion_Click"
+                        CornerRadius="4"
+                        FontSize="12"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.PrimaryActionTooltip, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsPrimaryActionButton, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <coreControls:WinoFontIcon
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Icon="{x:Bind ViewModel.PrimaryActionGlyph, Mode=OneWay}"
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsPrimaryActionRequired), Mode=OneWay}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsPrimaryActionRequired), Mode=OneWay}" />
+                            <!--  A reply the sender waits for: accent text carries "Action required", so no label repeats it.  -->
+                            <coreControls:WinoFontIcon
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Icon="{x:Bind ViewModel.PrimaryActionGlyph, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.IsPrimaryActionRequired, Mode=OneWay}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Text="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.IsPrimaryActionRequired, Mode=OneWay}" />
+                        </StackPanel>
+                    </Button>
+                    <!--  After a lasting action the lead is a plain status; undo is in the opened card.  -->
+                    <StackPanel
+                        Height="28"
+                        Padding="2,0,0,0"
+                        AutomationProperties.AutomationId="MailReaderPrimaryActionStatus"
+                        AutomationProperties.LiveSetting="Polite"
+                        AutomationProperties.Name="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        Visibility="{x:Bind ViewModel.IsPrimaryActionStatus, Mode=OneWay}">
                         <coreControls:WinoFontIcon
                             VerticalAlignment="Center"
                             AutomationProperties.AccessibilityView="Raw"
                             FontFamily="{ThemeResource WinoIconFontFamily}"
                             FontSize="14"
-                            Icon="{x:Bind ViewModel.PrimaryActionGlyph, Mode=OneWay}" />
-                        <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}" />
+                            Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                            Icon="Checkmark" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}" />
                     </StackPanel>
-                </Button>
+                </Grid>
             </intelligenceControls:WinoIntelligenceHeader.HeaderActions>
             <intelligenceControls:WinoIntelligenceHeader.ExpandedActions>
                 <coreControls:MailSuggestionPresenter

@@ -37,18 +37,31 @@ public partial class MailRenderingPageViewModel
     public ObservableCollection<MailSuggestionViewModel> Suggestions { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPrimaryActionButton))]
     public partial bool HasSuggestions { get; private set; }
 
     /// <summary>The suggestion whose first action is the reader card's one button.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PrimaryLineKind), nameof(PrimaryLineValue), nameof(PrimaryActionLabel), nameof(PrimaryActionTooltip), nameof(PrimaryActionGlyph))]
+    [NotifyPropertyChangedFor(nameof(PrimaryLineKind), nameof(PrimaryLineValue), nameof(PrimaryActionLabel), nameof(PrimaryActionTooltip), nameof(PrimaryActionGlyph),
+        nameof(IsPrimaryActionRequired), nameof(IsPrimaryActionStatus), nameof(IsPrimaryActionButton))]
     public partial MailSuggestionViewModel? PrimarySuggestion { get; private set; }
 
     public string PrimaryLineKind => PrimarySuggestion?.KindLabel ?? string.Empty;
 
     public string PrimaryLineValue => PrimarySuggestion?.Title ?? string.Empty;
 
-    public string PrimaryActionLabel => PrimarySuggestion?.PrimaryActionLabel ?? string.Empty;
+    /// <summary>The lead button's text; once its action ran, what it did ("Copied", "Task created").</summary>
+    public string PrimaryActionLabel => PrimarySuggestion is not { } primary
+        ? string.Empty
+        : IsPrimaryActionDone ? primary.DoneText ?? Translator.MailSuggestion_Copied : primary.PrimaryActionLabel;
+
+    /// <summary>The lead is a reply the sender waits for, shown in accent text instead of an "Action required" label.</summary>
+    public bool IsPrimaryActionRequired => PrimarySuggestion?.IsRequired == true && !IsPrimaryActionDone;
+
+    /// <summary>A lasting action ran, so the lead is a plain status, not a button; undo is in the opened card.</summary>
+    public bool IsPrimaryActionStatus => IsPrimaryActionDone && PrimarySuggestion?.DoneText is not null;
+
+    public bool IsPrimaryActionButton => HasSuggestions && !IsPrimaryActionStatus;
 
     public string PrimaryActionTooltip => PrimarySuggestion?.SourceText ?? string.Empty;
 
@@ -59,7 +72,7 @@ public partial class MailRenderingPageViewModel
 
     /// <summary>The primary suggestion's action just ran (copied, task created), so its button shows a check.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PrimaryActionGlyph))]
+    [NotifyPropertyChangedFor(nameof(PrimaryActionGlyph), nameof(PrimaryActionLabel), nameof(IsPrimaryActionRequired), nameof(IsPrimaryActionStatus), nameof(IsPrimaryActionButton))]
     public partial bool IsPrimaryActionDone { get; private set; }
 
     partial void OnPrimarySuggestionChanged(MailSuggestionViewModel? oldValue, MailSuggestionViewModel? newValue)
@@ -71,8 +84,13 @@ public partial class MailRenderingPageViewModel
 
     private void PrimarySuggestion_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MailSuggestionViewModel.IsChecked))
+        if (e.PropertyName is nameof(MailSuggestionViewModel.IsChecked) or nameof(MailSuggestionViewModel.DoneText))
+        {
             IsPrimaryActionDone = PrimarySuggestion?.IsChecked == true;
+            OnPropertyChanged(nameof(PrimaryActionLabel));
+            OnPropertyChanged(nameof(IsPrimaryActionStatus));
+            OnPropertyChanged(nameof(IsPrimaryActionButton));
+        }
     }
 
     private void ShowSuggestions(MailReaderInsights insights)
@@ -251,7 +269,11 @@ public partial class MailRenderingPageViewModel
                     break;
                 case MailSuggestionActionKind.CreateTask when initializedMailItemViewModel?.MailCopy is { } mail && _connectedItems is not null:
                     if (await _connectedItems.CreateTaskFromMailAsync(mail, chip.Start, chip.ItemTitle, onlyMailAccount: true))
-                        await ExecuteUIThread(() => chip.IsChecked = true);
+                        await ExecuteUIThread(() =>
+                        {
+                            chip.DoneText = Translator.MailSuggestion_TaskCreated;
+                            chip.IsChecked = true;
+                        });
                     break;
                 case MailSuggestionActionKind.OpenLink when chip.LinkAddress is { } address:
                     (await (_linkBrowserService?.OpenLinkAsync(address, CurrentMailAccountId) ?? ExternalLauncher.LaunchUriAsync(address))).ThrowIfNotSucceeded();
