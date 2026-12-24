@@ -50,13 +50,12 @@ public sealed partial class WinoMailIntelligenceTileBar : UserControl
         CompactItemsPanel.Visibility = IsCompact ? Visibility.Visible : Visibility.Collapsed;
         DetailedItemsPanel.Visibility = IsCompact ? Visibility.Collapsed : Visibility.Visible;
 
+        // Both modes show every tile in the order MailIntelligenceTileFactory gives, priority included, so the reader
+        // header lists the same labels as the mail row.
         var items = Items?.Where(static item => item is not null).ToArray() ?? [];
-        var detailedItems = items.Where(static item => item.Kind == WinoIntelligenceTileKind.SmartLabel).ToArray();
-        CompactItemsPanel.ItemsSource = items;
-        DetailedItemsPanel.ItemsSource = detailedItems;
-        Visibility = (IsCompact ? items : detailedItems).Length > 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        CompactItemsPanel.ItemsSource = IsCompact ? items : null;
+        DetailedItemsPanel.ItemsSource = IsCompact ? null : items;
+        Visibility = items.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         ApplyWrappingMode(CompactItemsPanel);
         ApplyWrappingMode(DetailedItemsPanel);
