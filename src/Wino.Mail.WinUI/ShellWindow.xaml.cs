@@ -779,7 +779,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
                 ? new DailyBriefingUnseenState(false, null)
                 : BriefingOpenItemsSwitch.IsOn
                     ? new DailyBriefingUnseenState(
-                        await WinoApplication.Current.Services.GetRequiredService<IBriefingOpenItemsService>().HasNewToDoAsync().ConfigureAwait(false), null)
+                        await WinoApplication.Current.Services.GetRequiredService<IBriefingOpenItemsService>().HasUnseenAsync().ConfigureAwait(false), null)
                     : await LocalIntelligenceService.GetUnseenStateAsync().ConfigureAwait(false);
             DispatcherQueue.TryEnqueue(() =>
             {

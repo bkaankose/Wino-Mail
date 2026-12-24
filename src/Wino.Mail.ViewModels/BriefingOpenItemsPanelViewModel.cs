@@ -105,7 +105,7 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
     public partial bool HasNewToDo { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(WaitingName))]
+    [NotifyPropertyChangedFor(nameof(WaitingName), nameof(IsWaitingCountNew), nameof(IsWaitingCountPlain))]
     public partial bool HasNewWaiting { get; set; }
 
     [ObservableProperty]
@@ -114,7 +114,26 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
     public string ToDoName => CategoryName(Translator.BriefingOpenItems_GroupToDo, HasNewToDo);
 
-    public string WaitingName => CategoryName(Translator.BriefingOpenItems_GroupWaiting, HasNewWaiting);
+    public string WaitingName => CategoryName(WaitingCount switch
+    {
+        0 => Translator.BriefingOpenItems_GroupWaiting,
+        1 => string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_CategoryItemCountOne, Translator.BriefingOpenItems_GroupWaiting),
+        _ => string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_CategoryItemCount, Translator.BriefingOpenItems_GroupWaiting, WaitingCount),
+    }, HasNewWaiting);
+
+    /// <summary>Open Waiting lines; the Waiting button shows the number, in the accent colour while some are new.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WaitingName), nameof(HasWaitingCount), nameof(WaitingCountText), nameof(IsWaitingCountNew), nameof(IsWaitingCountPlain))]
+    public partial int WaitingCount { get; set; }
+
+    public bool HasWaitingCount => WaitingCount > 0;
+
+    /// <summary>The count badge takes the place of the new-items dot on Waiting.</summary>
+    public bool IsWaitingCountNew => HasWaitingCount && HasNewWaiting;
+
+    public bool IsWaitingCountPlain => HasWaitingCount && !HasNewWaiting;
+
+    public string WaitingCountText => WaitingCount > 99 ? "99+" : WaitingCount.ToString(CultureInfo.CurrentCulture);
 
     public string GoodToKnowName => CategoryName(Translator.BriefingOpenItems_GroupGoodToKnow, HasNewGoodToKnow);
 
@@ -142,7 +161,10 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
     private string _codeMailKey = string.Empty;
     private BriefingOpenItemsSnapshot _snapshot = BriefingOpenItemsSnapshot.Empty;
-    private readonly HashSet<BriefingLineGroup> _visitedGroups = [];
+    // Lines that were new when their category was shown keep the place of a new line until the panel closes, so
+    // marking them seen does not move them while the user looks at them.
+    private readonly HashSet<string> _shownNewIds = [];
+    private bool _isOpen;
     private bool _hasChosenGroup;
     private bool _isOlderOpen;
     private CancellationTokenSource? _codeExpiry;
@@ -159,7 +181,8 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         {
             _hasChosenGroup = false;
             _isOlderOpen = false;
-            _visitedGroups.Clear();
+            _shownNewIds.Clear();
+            _isOpen = true;
         }).ConfigureAwait(false);
 
         await LoadAsync().ConfigureAwait(false);
@@ -167,8 +190,11 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
     public void Receive(BriefingOpenItemsChanged message) => _ = LoadAsync();
 
-    /// <summary>The panel closed: what it showed is no longer new.</summary>
-    public Task MarkSeenAsync() => _service.MarkSeenAsync();
+    public void OnClosed()
+    {
+        _isOpen = false;
+        _shownNewIds.Clear();
+    }
 
     private async Task LoadAsync()
     {
@@ -214,11 +240,12 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
                 return;
             }
 
-            _visitedGroups.Add(start);
+            MarkSelectedGroupSeen();
             BuildSections(reset: true);
             return;
         }
 
+        MarkSelectedGroupSeen();
         BuildSections(reset: false);
     }
 
@@ -235,9 +262,36 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
     partial void OnSelectedGroupChanged(BriefingLineGroup value)
     {
-        _visitedGroups.Add(value);
+        MarkSelectedGroupSeen();
         _isOlderOpen = false;
         BuildSections(reset: true);
+    }
+
+    private void MarkSelectedGroupSeen()
+    {
+        var group = SelectedGroup;
+        if (!_isOpen || !_snapshot.HasUnseen(group))
+            return;
+
+        foreach (var line in _snapshot.Lines)
+        {
+            if (line.Group == group && line.IsNew)
+                _shownNewIds.Add(line.Id);
+        }
+
+        _ = MarkGroupSeenAsync(group);
+    }
+
+    private async Task MarkGroupSeenAsync(BriefingLineGroup group)
+    {
+        try
+        {
+            await _service.MarkGroupSeenAsync(group).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Warning(exception, "Marking a briefing category seen failed.");
+        }
     }
 
     private void ShowCode(BriefingCodeCard? code)
@@ -288,6 +342,7 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         HasNewToDo = HasNew(BriefingLineGroup.ToDo);
         HasNewWaiting = HasNew(BriefingLineGroup.Waiting);
         HasNewGoodToKnow = HasNew(BriefingLineGroup.GoodToKnow);
+        WaitingCount = _snapshot.CountOf(BriefingLineGroup.Waiting);
         IsEmpty = lines.Count == 0;
         EmptyText = group switch
         {
@@ -299,7 +354,7 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
         var today = DateOnly.FromDateTime(DateTime.Today);
         var built = lines
-            .GroupBy(line => SectionOf(line, today))
+            .GroupBy(line => SectionOf(line, IsShownNew(line), today))
             .OrderBy(static section => section.Key)
             .Select(section => (Kind: section.Key, Items: Order(section.Key, section)
                 .Select(line => new BriefingOpenItemViewModel(line, section.Key == BriefingOpenItemSectionKind.Today))
@@ -343,26 +398,29 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         }
     }
 
+    // The open category is marked seen as soon as it shows, so its dot goes at once instead of after the reload.
     private bool HasNew(BriefingLineGroup group)
-        => !_visitedGroups.Contains(group) && _snapshot.Lines.Any(line => line.Group == group && line.IsNew);
+        => _snapshot.HasUnseen(group) && !(_isOpen && group == SelectedGroup);
 
-    private static BriefingOpenItemSectionKind SectionOf(BriefingOpenLine line, DateOnly today)
+    private bool IsShownNew(BriefingOpenLine line) => line.IsNew || _shownNewIds.Contains(line.Id);
+
+    private static BriefingOpenItemSectionKind SectionOf(BriefingOpenLine line, bool isNew, DateOnly today)
     {
         var activity = DateOnly.FromDateTime(line.LastActivityUtc.ToLocalTime());
         switch (line.Group)
         {
             case BriefingLineGroup.GoodToKnow:
-                return line.IsNew || activity > today.AddDays(-7) ? BriefingOpenItemSectionKind.Recent : BriefingOpenItemSectionKind.Older;
+                return isNew || activity > today.AddDays(-7) ? BriefingOpenItemSectionKind.Recent : BriefingOpenItemSectionKind.Older;
             case BriefingLineGroup.Done:
                 var closed = DateOnly.FromDateTime((line.ClosedUtc ?? line.LastActivityUtc).ToLocalTime());
-                return line.IsNew || closed > today.AddDays(-7) ? BriefingOpenItemSectionKind.Recent : BriefingOpenItemSectionKind.Older;
+                return isNew || closed > today.AddDays(-7) ? BriefingOpenItemSectionKind.Recent : BriefingOpenItemSectionKind.Older;
         }
 
         if (line.Due is not { } due)
-            return line.IsNew || activity >= today.AddDays(-14) ? BriefingOpenItemSectionKind.NoDate : BriefingOpenItemSectionKind.Older;
+            return isNew || activity >= today.AddDays(-14) ? BriefingOpenItemSectionKind.NoDate : BriefingOpenItemSectionKind.Older;
 
         if (line.IsOverdue || due < today)
-            return line.IsNew || due >= today.AddDays(-7) ? BriefingOpenItemSectionKind.Overdue : BriefingOpenItemSectionKind.Older;
+            return isNew || due >= today.AddDays(-7) ? BriefingOpenItemSectionKind.Overdue : BriefingOpenItemSectionKind.Older;
 
         if (due == today)
             return BriefingOpenItemSectionKind.Today;

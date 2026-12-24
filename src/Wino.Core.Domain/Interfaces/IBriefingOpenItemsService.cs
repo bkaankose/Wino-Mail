@@ -29,9 +29,9 @@ public interface IBriefingOpenItemsService
     /// <summary>The mail as it is in the mailbox now (a move gives it a new unique id); null when it is gone.</summary>
     Task<MailCopy?> GetMailAsync(Guid localAccountId, Guid fileId, CancellationToken cancellationToken = default);
 
-    /// <summary>The panel was closed: the lines it showed are no longer new.</summary>
-    Task MarkSeenAsync(CancellationToken cancellationToken = default);
+    /// <summary>The user opened the category: its lines are no longer new. Stored, so it holds after a restart.</summary>
+    Task MarkGroupSeenAsync(BriefingLineGroup group, CancellationToken cancellationToken = default);
 
-    /// <summary>An open To do line is new; drives the shell badge.</summary>
-    Task<bool> HasNewToDoAsync(CancellationToken cancellationToken = default);
+    /// <summary><see cref="BriefingOpenItemsSnapshot.HasAnyUnseen"/> of the current snapshot; drives the shell badge.</summary>
+    Task<bool> HasUnseenAsync(CancellationToken cancellationToken = default);
 }

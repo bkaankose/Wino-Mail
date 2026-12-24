@@ -1093,6 +1093,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Android: the app bar action in Mail, Calendar, People and To Do; a bottom sheet on phones, a side sheet on tablets.
   - Linux: the header button, in Mail, Calendar, People and To Do.
   - All platforms: also from Settings > Wino Intelligence > "Smart Labels and Daily Briefing" > "Open daily briefing".
+  - Windows, open items briefing (hidden switch): the categories To do, Waiting, Good to know and Done. To do, Waiting and Good to know get a dot when they have new items; Waiting shows the number of open items instead, in the accent colour while some are new. The title bar button shows its badge exactly when a category shows new items. Opening a category marks its items seen; this is kept after a restart. Narrator reads "new items" and the Waiting count with the category name.
 - **Needs:** Wino Intelligence, with at least one mail account set up and a folder ticked for "Briefing" (Windows), or Smart Labels indexing on (other platforms).
 - **Code:** `src/Wino.Mail.MacOS/Views/Extras/DailyBriefingPanelViewController.cs`, `src/Wino.Mail.Linux/Views/Extras/DailyBriefingPanel.cs`, `src/Wino.Mail.Android/Views/Extras/AndroidDailyBriefingPresenter.cs`
 

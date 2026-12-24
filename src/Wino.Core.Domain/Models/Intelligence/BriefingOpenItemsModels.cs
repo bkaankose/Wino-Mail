@@ -48,7 +48,7 @@ public sealed record BriefingLineMail(Guid LocalAccountId, Guid FileId, string S
 /// <param name="SenderAddress">That sender's address; empty when it is not known.</param>
 /// <param name="Due">The line's date, when it has one.</param>
 /// <param name="IsOverdue">An open To do or Waiting line whose date passed.</param>
-/// <param name="IsNew">A mail opened or changed it since the panel was last closed.</param>
+/// <param name="IsNew">A mail opened or changed it since its category was last opened.</param>
 /// <param name="ClosedBy">"mail", "time", "me" or "deleted" for a Done line ("dismissed" on lines closed before Dismiss was removed); empty while open.</param>
 /// <param name="ActionSite">The site of the link of Pay, Track or Check in, shown before the click; empty without a link.</param>
 /// <param name="ActionMailAccountId">The account of the mail the action works on (the reply or the calendar event); the mail is found by its file id.</param>
@@ -83,4 +83,38 @@ public sealed record BriefingCodeCard(string MailKey, string Code, string Sender
 public sealed record BriefingOpenItemsSnapshot(IReadOnlyList<BriefingOpenLine> Lines, BriefingCodeCard? Code)
 {
     public static BriefingOpenItemsSnapshot Empty { get; } = new(Array.Empty<BriefingOpenLine>(), null);
+
+    /// <summary>To do, Waiting and Good to know carry an unseen mark; Done never does.</summary>
+    public static bool MarksUnseen(BriefingLineGroup group) => group != BriefingLineGroup.Done;
+
+    /// <summary>The category's dot in the panel.</summary>
+    public bool HasUnseen(BriefingLineGroup group)
+    {
+        if (!MarksUnseen(group))
+            return false;
+
+        foreach (var line in Lines)
+        {
+            if (line.Group == group && line.IsNew)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The badge of the title bar button: shown exactly when a category shows its dot.</summary>
+    public bool HasAnyUnseen
+        => HasUnseen(BriefingLineGroup.ToDo) || HasUnseen(BriefingLineGroup.Waiting) || HasUnseen(BriefingLineGroup.GoodToKnow);
+
+    public int CountOf(BriefingLineGroup group)
+    {
+        var count = 0;
+        foreach (var line in Lines)
+        {
+            if (line.Group == group)
+                count++;
+        }
+
+        return count;
+    }
 }

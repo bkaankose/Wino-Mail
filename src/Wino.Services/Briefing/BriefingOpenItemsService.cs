@@ -346,7 +346,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         return best is null ? null : await _mails.GetSingleMailItemAsync(best.UniqueId).ConfigureAwait(false);
     }
 
-    public async Task MarkSeenAsync(CancellationToken cancellationToken = default)
+    public async Task MarkGroupSeenAsync(BriefingLineGroup group, CancellationToken cancellationToken = default)
     {
         if (!IsEnabled)
             return;
@@ -356,15 +356,16 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         {
             await EnsureLoadedAsync(cancellationToken).ConfigureAwait(false);
             var changes = new BriefingChanges();
-            foreach (var line in _lines.Values.Where(static line => line.IsNew))
+            foreach (var line in _lines.Values.Where(line => line.IsNew && GroupOf(line) == group))
             {
                 line.IsNew = false;
                 changes.Lines.Add(line);
             }
 
-            await PersistAsync(changes, cancellationToken).ConfigureAwait(false);
             if (changes.Lines.Count == 0)
                 return;
+
+            await PersistAsync(changes, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -374,7 +375,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         NotifyChanged();
     }
 
-    public async Task<bool> HasNewToDoAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> HasUnseenAsync(CancellationToken cancellationToken = default)
     {
         if (!IsEnabled)
             return false;
@@ -383,12 +384,22 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         try
         {
             await EnsureLoadedAsync(cancellationToken).ConfigureAwait(false);
-            return _lines.Values.Any(line => line.IsOpen && line.IsNew && TypeOf(line) is { } type && MailFlowActionMap.GroupOf(type) == BriefingLineGroup.ToDo);
+            var now = DateTime.UtcNow;
+            await PersistAsync(ExpireLines(now), cancellationToken).ConfigureAwait(false);
+            return BuildSnapshot(now).HasAnyUnseen;
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    private static BriefingLineGroup? GroupOf(BriefingLineRow line)
+    {
+        if (TypeOf(line) is not { } type || MailFlowActionMap.GroupOf(type) is not { } openGroup)
+            return null;
+
+        return line.IsOpen ? openGroup : BriefingLineGroup.Done;
     }
 
     private BriefingOpenItemsSnapshot BuildSnapshot(DateTime now)

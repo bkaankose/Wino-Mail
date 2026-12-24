@@ -202,7 +202,10 @@ The open items panel replaces the day pages while the hidden switch is on. It is
   or 14 days without news). Removing an account deletes its data; deleting every mail of an item closes it.
 - **Panel.** `BriefingOpenItemsPanel` shows one category at a time. A `SelectorBar` holds four items, To do, Waiting,
   Good to know and Done, each an icon on a tinted circle (terracotta, ochre, slate, sage) with its label below, a dot
-  for new items and the selected one with a stronger tint and the accent underline. The sign-in code of the newest
+  for new items (not on Done; Waiting shows its open count instead, accent while some are new) and the selected one with
+  a stronger tint and the accent underline. `BriefingLineRow.IsNew` is the one unseen state:
+  `BriefingOpenItemsSnapshot.HasUnseen` drives the dots and `HasAnyUnseen` the title bar badge, and opening a category
+  clears it for that category (`MarkGroupSeenAsync`). The sign-in code of the newest
   `oneTimeCode` action sits in a fixed card above the categories until it expires (`expiresInMinutes`, else 15
   minutes); its X hides the code. Items are grouped in time sections (Overdue, Today, This week, Later, No date; Good to
   know and Done untitled) with a closed Older section. Each section header outside Done has **Mark all as done**, and

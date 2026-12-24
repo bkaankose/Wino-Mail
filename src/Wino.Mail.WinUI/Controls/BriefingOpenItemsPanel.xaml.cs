@@ -55,7 +55,7 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
         ShowSelectedGroup();
     }
 
-    public void OnPaneClosed() => _ = ViewModel.MarkSeenAsync();
+    public void OnPaneClosed() => ViewModel.OnClosed();
 
     [WinRT.DynamicWindowsRuntimeCast(typeof(Control))]
     public void FocusFirst()

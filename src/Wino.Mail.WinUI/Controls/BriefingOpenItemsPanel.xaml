@@ -460,15 +460,48 @@
                                     FontSize="17"
                                     Foreground="{ThemeResource BriefingWaitingBrush}"
                                     Icon="Clock" />
-                                <Ellipse
-                                    Width="9"
-                                    Height="9"
-                                    Margin="0,-1,-2,0"
+                                <Border
+                                    Height="16"
+                                    MinWidth="16"
+                                    Margin="0,-4,-8,0"
+                                    Padding="4,0"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Top"
                                     AutomationProperties.AccessibilityView="Raw"
-                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
-                                    Visibility="{x:Bind ViewModel.HasNewWaiting, Mode=OneWay}" />
+                                    Background="{ThemeResource ControlSolidFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Visibility="{x:Bind ViewModel.IsWaitingCountPlain, Mode=OneWay}">
+                                    <TextBlock
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                        Text="{x:Bind ViewModel.WaitingCountText, Mode=OneWay}" />
+                                </Border>
+                                <Border
+                                    Height="16"
+                                    MinWidth="16"
+                                    Margin="0,-4,-8,0"
+                                    Padding="4,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Visibility="{x:Bind ViewModel.IsWaitingCountNew, Mode=OneWay}">
+                                    <TextBlock
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                        Text="{x:Bind ViewModel.WaitingCountText, Mode=OneWay}" />
+                                </Border>
                             </Grid>
                             <TextBlock
                                 HorizontalAlignment="Center"
