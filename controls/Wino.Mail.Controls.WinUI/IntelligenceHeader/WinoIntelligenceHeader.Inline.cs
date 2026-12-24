@@ -5,6 +5,7 @@ using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Wino.Mail.Controls.Core.IntelligenceHeader;
 using Wino.Mail.Controls.IntelligenceProgressRing;
@@ -30,33 +31,33 @@ public sealed partial class WinoIntelligenceHeader
     private FrameworkElement? _compactTranslateError;
     private ComboBox? _compactSourceComboBox;
     private ComboBox? _compactTargetComboBox;
-    private Button? _compactTranslateRunButton;
-    private Button? _compactTranslateCloseButton;
+    private ButtonBase? _compactTranslateRunButton;
+    private ButtonBase? _compactTranslateCloseButton;
     private WinoIntelligenceProgressRing? _compactTranslateRing;
     private TextBlock? _compactTranslateBusyText;
-    private Button? _compactTranslateCancelButton;
-    private Button? _compactTranslateChangeButton;
+    private ButtonBase? _compactTranslateCancelButton;
+    private ButtonBase? _compactTranslateChangeButton;
     private TextBlock? _compactTranslateResultText;
-    private Button? _compactTranslateToggleButton;
-    private Button? _compactTranslateRemoveButton;
+    private ButtonBase? _compactTranslateToggleButton;
+    private ButtonBase? _compactTranslateRemoveButton;
     private TextBlock? _compactTranslateErrorText;
-    private Button? _compactTranslateRetryButton;
-    private Button? _compactTranslateErrorCloseButton;
+    private ButtonBase? _compactTranslateRetryButton;
+    private ButtonBase? _compactTranslateErrorCloseButton;
     private FrameworkElement? _compactSummaryStrip;
     private FrameworkElement? _compactSummaryBusy;
     private FrameworkElement? _compactSummaryError;
     private WinoIntelligenceProgressRing? _compactSummaryRing;
     private TextBlock? _compactSummaryBusyText;
-    private Button? _compactSummaryCancelButton;
+    private ButtonBase? _compactSummaryCancelButton;
     private TextBlock? _compactSummaryErrorText;
-    private Button? _compactSummaryRetryButton;
-    private Button? _compactSummaryErrorCloseButton;
+    private ButtonBase? _compactSummaryRetryButton;
+    private ButtonBase? _compactSummaryErrorCloseButton;
     private FrameworkElement? _compactSummaryPanel;
-    private Button? _compactSummaryCopyButton;
+    private ButtonBase? _compactSummaryCopyButton;
     private FontIcon? _compactSummaryCopyIcon;
     private TextBlock? _compactSummaryCopyText;
-    private Button? _compactSummaryRegenerateButton;
-    private Button? _compactSummaryCloseButton;
+    private ButtonBase? _compactSummaryRegenerateButton;
+    private ButtonBase? _compactSummaryCloseButton;
     private TextBlock? _compactSummaryResultText;
 
     private bool _isTranslateFormOpen;
@@ -130,6 +131,7 @@ public sealed partial class WinoIntelligenceHeader
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     [DynamicWindowsRuntimeCast(typeof(ComboBox))]
     [DynamicWindowsRuntimeCast(typeof(Button))]
+    [DynamicWindowsRuntimeCast(typeof(ButtonBase))]
     [DynamicWindowsRuntimeCast(typeof(TextBlock))]
     [DynamicWindowsRuntimeCast(typeof(FontIcon))]
     [DynamicWindowsRuntimeCast(typeof(WinoIntelligenceProgressRing))]
@@ -142,33 +144,33 @@ public sealed partial class WinoIntelligenceHeader
         _compactTranslateError = GetTemplateChild("PART_CompactTranslateError") as FrameworkElement;
         _compactSourceComboBox = GetTemplateChild("PART_CompactSourceComboBox") as ComboBox;
         _compactTargetComboBox = GetTemplateChild("PART_CompactTargetComboBox") as ComboBox;
-        _compactTranslateRunButton = GetTemplateChild("PART_CompactTranslateRunButton") as Button;
-        _compactTranslateCloseButton = GetTemplateChild("PART_CompactTranslateCloseButton") as Button;
+        _compactTranslateRunButton = GetTemplateChild("PART_CompactTranslateRunButton") as ButtonBase;
+        _compactTranslateCloseButton = GetTemplateChild("PART_CompactTranslateCloseButton") as ButtonBase;
         _compactTranslateRing = GetTemplateChild("PART_CompactTranslateRing") as WinoIntelligenceProgressRing;
         _compactTranslateBusyText = GetTemplateChild("PART_CompactTranslateBusyText") as TextBlock;
-        _compactTranslateCancelButton = GetTemplateChild("PART_CompactTranslateCancelButton") as Button;
-        _compactTranslateChangeButton = GetTemplateChild("PART_CompactTranslateChangeButton") as Button;
+        _compactTranslateCancelButton = GetTemplateChild("PART_CompactTranslateCancelButton") as ButtonBase;
+        _compactTranslateChangeButton = GetTemplateChild("PART_CompactTranslateChangeButton") as ButtonBase;
         _compactTranslateResultText = GetTemplateChild("PART_CompactTranslateResultText") as TextBlock;
-        _compactTranslateToggleButton = GetTemplateChild("PART_CompactTranslateToggleButton") as Button;
-        _compactTranslateRemoveButton = GetTemplateChild("PART_CompactTranslateRemoveButton") as Button;
+        _compactTranslateToggleButton = GetTemplateChild("PART_CompactTranslateToggleButton") as ButtonBase;
+        _compactTranslateRemoveButton = GetTemplateChild("PART_CompactTranslateRemoveButton") as ButtonBase;
         _compactTranslateErrorText = GetTemplateChild("PART_CompactTranslateErrorText") as TextBlock;
-        _compactTranslateRetryButton = GetTemplateChild("PART_CompactTranslateRetryButton") as Button;
-        _compactTranslateErrorCloseButton = GetTemplateChild("PART_CompactTranslateErrorCloseButton") as Button;
+        _compactTranslateRetryButton = GetTemplateChild("PART_CompactTranslateRetryButton") as ButtonBase;
+        _compactTranslateErrorCloseButton = GetTemplateChild("PART_CompactTranslateErrorCloseButton") as ButtonBase;
         _compactSummaryStrip = GetTemplateChild("PART_CompactSummaryStrip") as FrameworkElement;
         _compactSummaryBusy = GetTemplateChild("PART_CompactSummaryBusy") as FrameworkElement;
         _compactSummaryError = GetTemplateChild("PART_CompactSummaryError") as FrameworkElement;
         _compactSummaryRing = GetTemplateChild("PART_CompactSummaryRing") as WinoIntelligenceProgressRing;
         _compactSummaryBusyText = GetTemplateChild("PART_CompactSummaryBusyText") as TextBlock;
-        _compactSummaryCancelButton = GetTemplateChild("PART_CompactSummaryCancelButton") as Button;
+        _compactSummaryCancelButton = GetTemplateChild("PART_CompactSummaryCancelButton") as ButtonBase;
         _compactSummaryErrorText = GetTemplateChild("PART_CompactSummaryErrorText") as TextBlock;
-        _compactSummaryRetryButton = GetTemplateChild("PART_CompactSummaryRetryButton") as Button;
-        _compactSummaryErrorCloseButton = GetTemplateChild("PART_CompactSummaryErrorCloseButton") as Button;
+        _compactSummaryRetryButton = GetTemplateChild("PART_CompactSummaryRetryButton") as ButtonBase;
+        _compactSummaryErrorCloseButton = GetTemplateChild("PART_CompactSummaryErrorCloseButton") as ButtonBase;
         _compactSummaryPanel = GetTemplateChild("PART_CompactSummaryPanel") as FrameworkElement;
-        _compactSummaryCopyButton = GetTemplateChild("PART_CompactSummaryCopyButton") as Button;
+        _compactSummaryCopyButton = GetTemplateChild("PART_CompactSummaryCopyButton") as ButtonBase;
         _compactSummaryCopyIcon = GetTemplateChild("PART_CompactSummaryCopyIcon") as FontIcon;
         _compactSummaryCopyText = GetTemplateChild("PART_CompactSummaryCopyText") as TextBlock;
-        _compactSummaryRegenerateButton = GetTemplateChild("PART_CompactSummaryRegenerateButton") as Button;
-        _compactSummaryCloseButton = GetTemplateChild("PART_CompactSummaryCloseButton") as Button;
+        _compactSummaryRegenerateButton = GetTemplateChild("PART_CompactSummaryRegenerateButton") as ButtonBase;
+        _compactSummaryCloseButton = GetTemplateChild("PART_CompactSummaryCloseButton") as ButtonBase;
         _compactSummaryResultText = GetTemplateChild("PART_CompactSummaryResultText") as TextBlock;
         _isTranslateFormOpen = false;
         _isSummaryCopied = false;
@@ -206,7 +208,7 @@ public sealed partial class WinoIntelligenceHeader
         }
     }
 
-    private static void Hook(Button? button, RoutedEventHandler handler, bool attach)
+    private static void Hook(ButtonBase? button, RoutedEventHandler handler, bool attach)
     {
         if (button is null) return;
         if (attach) button.Click += handler;
@@ -334,14 +336,14 @@ public sealed partial class WinoIntelligenceHeader
         if (textBlock is not null && textBlock.Text != text) textBlock.Text = text;
     }
 
-    private static void SetButton(Button? button, string text)
+    private static void SetButton(ButtonBase? button, string text)
     {
         if (button is null) return;
         button.Content = text;
         AutomationProperties.SetName(button, text);
     }
 
-    private static void SetIconButton(Button? button, string name)
+    private static void SetIconButton(ButtonBase? button, string name)
     {
         if (button is null) return;
         AutomationProperties.SetName(button, name);

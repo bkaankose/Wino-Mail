@@ -3,6 +3,7 @@ using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Wino.Mail.Controls.Core.IntelligenceHeader;
 using Wino.Mail.Controls.Core.IntelligenceTileBar;
 using Wino.Mail.Controls.IntelligenceProgressRing;
@@ -73,7 +74,7 @@ public sealed partial class WinoIntelligenceHeader
     private FrameworkElement? _compactLeadHost;
     private ContentPresenter? _compactLeadPresenter;
     private FrameworkElement? _compactToolsPanel;
-    private Button? _compactProcessButton;
+    private ButtonBase? _compactProcessButton;
     private Button? _compactTranslateButton;
     private Button? _compactSummarizeButton;
     private FrameworkElement? _compactChevronHost;
@@ -159,6 +160,7 @@ public sealed partial class WinoIntelligenceHeader
     [DynamicWindowsRuntimeCast(typeof(Grid))]
     [DynamicWindowsRuntimeCast(typeof(ContentPresenter))]
     [DynamicWindowsRuntimeCast(typeof(Button))]
+    [DynamicWindowsRuntimeCast(typeof(ButtonBase))]
     [DynamicWindowsRuntimeCast(typeof(WinoIntelligenceRowToggleButton))]
     [DynamicWindowsRuntimeCast(typeof(WinoIntelligenceProgressRing))]
     [DynamicWindowsRuntimeCast(typeof(WinoMailIntelligenceTileBar))]
@@ -179,7 +181,7 @@ public sealed partial class WinoIntelligenceHeader
         _compactLeadHost = GetTemplateChild(PartCompactLeadHostName) as FrameworkElement;
         _compactLeadPresenter = GetTemplateChild(PartCompactLeadPresenterName) as ContentPresenter;
         _compactToolsPanel = GetTemplateChild(PartCompactToolsPanelName) as FrameworkElement;
-        _compactProcessButton = GetTemplateChild(PartCompactProcessButtonName) as Button;
+        _compactProcessButton = GetTemplateChild(PartCompactProcessButtonName) as ButtonBase;
         _compactTranslateButton = GetTemplateChild(PartCompactTranslateButtonName) as Button;
         _compactSummarizeButton = GetTemplateChild(PartCompactSummarizeButtonName) as Button;
         _compactChevronHost = GetTemplateChild(PartCompactChevronHostName) as FrameworkElement;

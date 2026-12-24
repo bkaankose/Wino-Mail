@@ -229,6 +229,18 @@
         <Setter Property="CornerRadius" Value="4" />
     </Style>
 
+    <!--  Every text action in the compact card is a link like its lead action: no fill or border at rest, 12 px text.  -->
+    <Style
+        x:Key="WinoIntelligenceLinkButtonStyle"
+        BasedOn="{StaticResource DefaultHyperlinkButtonStyle}"
+        TargetType="HyperlinkButton">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
     <!--  Buttons inside the compact row's inline forms: subtle, 28 px high, 12 px text.  -->
     <Style
         x:Key="WinoIntelligenceStripButtonStyle"
@@ -242,13 +254,6 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="FontSize" Value="12" />
-    </Style>
-    <Style
-        x:Key="WinoIntelligenceStripAccentButtonStyle"
-        BasedOn="{StaticResource WinoIntelligenceStripButtonStyle}"
-        TargetType="Button">
-        <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style
         x:Key="WinoIntelligenceStripCloseButtonStyle"
@@ -1054,14 +1059,10 @@
                                 Spacing="4"
                                 Visibility="Collapsed">
                                 <ContentPresenter x:Name="PART_CompactLeadPresenter" VerticalAlignment="Center" />
-                                <Button
+                                <HyperlinkButton
                                     x:Name="PART_CompactProcessButton"
-                                    Height="28"
-                                    Padding="8,0,10,0"
-                                    VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="WinoIntelligenceHeaderRowProcessButton"
-                                    CornerRadius="4"
-                                    FontSize="12"
+                                    Style="{StaticResource WinoIntelligenceLinkButtonStyle}"
                                     Visibility="Collapsed" />
                             </StackPanel>
                             <StackPanel
@@ -1137,10 +1138,11 @@
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslationTarget"
                                                 ItemTemplate="{StaticResource WinoIntelligenceLanguageOptionTemplate}"
                                                 Style="{StaticResource WinoIntelligenceStripComboBoxStyle}" />
-                                            <Button
+                                            <HyperlinkButton
                                                 x:Name="PART_CompactTranslateRunButton"
+                                                Margin="6,0"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateRunButton"
-                                                Style="{StaticResource WinoIntelligenceStripAccentButtonStyle}" />
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
                                             <Button
                                                 x:Name="PART_CompactTranslateCloseButton"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateCloseButton"
@@ -1167,10 +1169,11 @@
                                                 VerticalAlignment="Center"
                                                 FontSize="12"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                            <Button
+                                            <HyperlinkButton
                                                 x:Name="PART_CompactTranslateCancelButton"
+                                                Margin="6,0"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateCancelButton"
-                                                Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
                                         </StackPanel>
                                         <StackPanel
                                             x:Name="PART_CompactTranslateResult"
@@ -1199,10 +1202,11 @@
                                                 VerticalAlignment="Center"
                                                 FontSize="12"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                            <Button
+                                            <HyperlinkButton
                                                 x:Name="PART_CompactTranslateToggleButton"
+                                                Margin="6,0"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateToggleButton"
-                                                Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
                                             <Button
                                                 x:Name="PART_CompactTranslateRemoveButton"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateRemoveButton"
@@ -1229,10 +1233,11 @@
                                                 FontSize="12"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 TextTrimming="CharacterEllipsis" />
-                                            <Button
+                                            <HyperlinkButton
                                                 x:Name="PART_CompactTranslateRetryButton"
+                                                Margin="6,0"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateRetryButton"
-                                                Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
                                             <Button
                                                 x:Name="PART_CompactTranslateErrorCloseButton"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateErrorCloseButton"
@@ -1288,10 +1293,11 @@
                                                 VerticalAlignment="Center"
                                                 FontSize="12"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                            <Button
+                                            <HyperlinkButton
                                                 x:Name="PART_CompactSummaryCancelButton"
+                                                Margin="6,0"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryCancelButton"
-                                                Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
                                         </StackPanel>
                                         <StackPanel
                                             x:Name="PART_CompactSummaryError"
@@ -1312,10 +1318,11 @@
                                                 FontSize="12"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 TextTrimming="CharacterEllipsis" />
-                                            <Button
+                                            <HyperlinkButton
                                                 x:Name="PART_CompactSummaryRetryButton"
+                                                Margin="6,0"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryRetryButton"
-                                                Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
                                             <Button
                                                 x:Name="PART_CompactSummaryErrorCloseButton"
                                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryErrorCloseButton"
@@ -2060,11 +2067,12 @@
                                     <StackPanel
                                         Grid.Column="1"
                                         Orientation="Horizontal"
-                                        Spacing="2">
-                                        <Button
+                                        Spacing="0">
+                                        <HyperlinkButton
                                             x:Name="PART_CompactSummaryCopyButton"
+                                            Margin="0,0,16,0"
                                             AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryCopyButton"
-                                            Style="{StaticResource WinoIntelligenceStripButtonStyle}">
+                                            Style="{StaticResource WinoIntelligenceLinkButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <accountIcon:WinoFontIcon
                                                     x:Name="PART_CompactSummaryCopyIcon"
@@ -2073,11 +2081,12 @@
                                                     Glyph="&#xE01F;" />
                                                 <TextBlock x:Name="PART_CompactSummaryCopyText" VerticalAlignment="Center" />
                                             </StackPanel>
-                                        </Button>
-                                        <Button
+                                        </HyperlinkButton>
+                                        <HyperlinkButton
                                             x:Name="PART_CompactSummaryRegenerateButton"
+                                            Margin="0,0,6,0"
                                             AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryRegenerateButton"
-                                            Style="{StaticResource WinoIntelligenceStripButtonStyle}">
+                                            Style="{StaticResource WinoIntelligenceLinkButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <accountIcon:WinoFontIcon
                                                     AutomationProperties.AccessibilityView="Raw"
@@ -2085,7 +2094,7 @@
                                                     Glyph="&#xE060;" />
                                                 <TextBlock VerticalAlignment="Center" Text="{TemplateBinding RegenerateText}" />
                                             </StackPanel>
-                                        </Button>
+                                        </HyperlinkButton>
                                         <Button
                                             x:Name="PART_CompactSummaryCloseButton"
                                             AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryCloseButton"
