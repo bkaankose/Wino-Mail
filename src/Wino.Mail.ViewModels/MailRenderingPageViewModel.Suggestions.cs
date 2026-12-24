@@ -42,13 +42,16 @@ public partial class MailRenderingPageViewModel
 
     /// <summary>The suggestion whose first action is the reader card's one button.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PrimaryLineKind), nameof(PrimaryLineValue), nameof(PrimaryActionLabel), nameof(PrimaryActionTooltip), nameof(PrimaryActionGlyph),
+    [NotifyPropertyChangedFor(nameof(PrimaryLineKind), nameof(PrimaryLineValue), nameof(PrimaryLineDetail), nameof(PrimaryActionLabel), nameof(PrimaryActionTooltip), nameof(PrimaryActionGlyph),
         nameof(IsPrimaryActionRequired), nameof(IsPrimaryActionStatus), nameof(IsPrimaryActionButton))]
     public partial MailSuggestionViewModel? PrimarySuggestion { get; private set; }
 
     public string PrimaryLineKind => PrimarySuggestion?.KindLabel ?? string.Empty;
 
     public string PrimaryLineValue => PrimarySuggestion?.Title ?? string.Empty;
+
+    /// <summary>The place of the first suggestion, shown dimmed after its value.</summary>
+    public string PrimaryLineDetail => PrimarySuggestion?.Location ?? string.Empty;
 
     /// <summary>The lead button's text; once its action ran, what it did ("Copied", "Task created").</summary>
     public string PrimaryActionLabel => PrimarySuggestion is not { } primary

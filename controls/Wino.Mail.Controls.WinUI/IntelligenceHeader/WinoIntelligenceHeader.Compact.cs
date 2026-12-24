@@ -76,6 +76,7 @@ public sealed partial class WinoIntelligenceHeader
     private Button? _compactSummarizeButton;
     private FrameworkElement? _compactChevronHost;
     private FrameworkElement? _compactChevronIcon;
+    private TextBlock? _compactDetailTextBlock;
     private FrameworkElement? _bodyFeatureHost;
     private ContentPresenter? _expandedActionsPresenter;
     private WinoIntelligenceTile[] _compactRowTiles = [];
@@ -108,6 +109,10 @@ public sealed partial class WinoIntelligenceHeader
     [GeneratedDependencyProperty(DefaultValue = "")]
     public partial string LineValueText { get; set; }
 
+    /// <summary>A quieter detail after <see cref="LineValueText"/>, such as the meeting's place.</summary>
+    [GeneratedDependencyProperty(DefaultValue = "")]
+    public partial string LineDetailText { get; set; }
+
     /// <summary>The accessible name of the card while Wino Intelligence is off.</summary>
     [GeneratedDependencyProperty(DefaultValue = "Suggestions")]
     public partial string HostActionsTitle { get; set; }
@@ -121,6 +126,7 @@ public sealed partial class WinoIntelligenceHeader
     partial void OnHasHostActionsChanged(bool newValue) => OnStatePropertyChanged(this, HasHostActionsProperty);
     partial void OnHasPrimaryActionChanged(bool newValue) => OnStatePropertyChanged(this, HasPrimaryActionProperty);
     partial void OnLineKindTextChanged(string newValue) => OnStatePropertyChanged(this, LineKindTextProperty);
+    partial void OnLineDetailTextChanged(string newValue) => OnStatePropertyChanged(this, LineDetailTextProperty);
     partial void OnLineValueTextChanged(string newValue) => OnStatePropertyChanged(this, LineValueTextProperty);
     partial void OnHostActionsTitleChanged(string newValue) => OnStatePropertyChanged(this, HostActionsTitleProperty);
     partial void OnExpandedActionsChanged(object? newValue) => OnStatePropertyChanged(this, ExpandedActionsProperty);
@@ -176,6 +182,7 @@ public sealed partial class WinoIntelligenceHeader
         _compactSummarizeButton = GetTemplateChild(PartCompactSummarizeButtonName) as Button;
         _compactChevronHost = GetTemplateChild(PartCompactChevronHostName) as FrameworkElement;
         _compactChevronIcon = GetTemplateChild(PartCompactChevronIconName) as FrameworkElement;
+        _compactDetailTextBlock = GetTemplateChild("PART_CompactDetailTextBlock") as TextBlock;
         _bodyFeatureHost = GetTemplateChild(PartBodyFeatureHostName) as FrameworkElement;
         _expandedActionsPresenter = GetTemplateChild(PartExpandedActionsPresenterName) as ContentPresenter;
         _compactRowTiles = [];
@@ -204,6 +211,13 @@ public sealed partial class WinoIntelligenceHeader
         }
         if (_compactTileBar is not null) _compactTileBar.SizeChanged += OnCompactRowPartSizeChanged;
         if (_compactChevronIcon is not null) _compactChevronIcon.SizeChanged += OnChevronSizeChanged;
+        if (_compactToggleButton is not null)
+        {
+            _compactToggleButton.PointerEntered += OnCompactTogglePointerEntered;
+            _compactToggleButton.PointerExited += OnCompactTogglePointerLeft;
+            _compactToggleButton.PointerCanceled += OnCompactTogglePointerLeft;
+            _compactToggleButton.PointerCaptureLost += OnCompactTogglePointerLeft;
+        }
         SizeChanged += OnCompactSizeChanged;
     }
 
@@ -226,6 +240,13 @@ public sealed partial class WinoIntelligenceHeader
         }
         if (_compactTileBar is not null) _compactTileBar.SizeChanged -= OnCompactRowPartSizeChanged;
         if (_compactChevronIcon is not null) _compactChevronIcon.SizeChanged -= OnChevronSizeChanged;
+        if (_compactToggleButton is not null)
+        {
+            _compactToggleButton.PointerEntered -= OnCompactTogglePointerEntered;
+            _compactToggleButton.PointerExited -= OnCompactTogglePointerLeft;
+            _compactToggleButton.PointerCanceled -= OnCompactTogglePointerLeft;
+            _compactToggleButton.PointerCaptureLost -= OnCompactTogglePointerLeft;
+        }
         SizeChanged -= OnCompactSizeChanged;
     }
 
@@ -324,6 +345,11 @@ public sealed partial class WinoIntelligenceHeader
             _compactValueTextBlock.Text = LineValueText;
             _compactValueTextBlock.TextTrimming = trimming;
         }
+        if (_compactDetailTextBlock is not null)
+        {
+            _compactDetailTextBlock.Text = LineDetailText;
+            _compactDetailTextBlock.Visibility = ToVisibility(!string.IsNullOrWhiteSpace(LineDetailText) && !_isNarrow);
+        }
         if (_compactStatusPanel is not null) _compactStatusPanel.Visibility = ToVisibility(showStatus);
         if (_compactStatusTextBlock is not null) _compactStatusTextBlock.Text = status;
         if (_compactStatusRing is not null)
@@ -338,7 +364,7 @@ public sealed partial class WinoIntelligenceHeader
         if (_compactLeadHost is not null) _compactLeadHost.Visibility = ToVisibility(HasLeadArea);
         if (_compactProcessButton is not null)
         {
-            _compactProcessButton.Content = ProcessingState == WinoIntelligenceProcessingState.Failed ? RetryProcessButtonText : ProcessButtonText;
+            _compactProcessButton.Content = ProcessButtonContent(ProcessingState == WinoIntelligenceProcessingState.Failed);
             _compactProcessButton.Visibility = ToVisibility(CanRequestProcessing);
             AutomationProperties.SetName(_compactProcessButton, ProcessAutomationText);
         }
@@ -448,4 +474,35 @@ public sealed partial class WinoIntelligenceHeader
 
     /// <summary>A closed feature panel returns focus to the button that opened it.</summary>
     private Button? FeatureReturnTarget(Button? chip, Button? rowButton) => IsCompactCard ? rowButton : chip;
+
+    /// <summary>The chevron reads as part of the row's button: primary text while the row is under the pointer.</summary>
+    private void OnCompactTogglePointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) => SetChevronHot(true);
+
+    private void OnCompactTogglePointerLeft(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) => SetChevronHot(false);
+
+    [DynamicWindowsRuntimeCast(typeof(IconElement))]
+    [DynamicWindowsRuntimeCast(typeof(Microsoft.UI.Xaml.Media.Brush))]
+    private void SetChevronHot(bool hot)
+    {
+        if (_compactChevronIcon is not IconElement chevron) return;
+        var key = hot ? "TextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush";
+        if (Application.Current.Resources.TryGetValue(key, out var value) && value is Microsoft.UI.Xaml.Media.Brush brush)
+            chevron.Foreground = brush;
+    }
+
+    /// <summary>Process shows a spark, Try again a circular arrow, before its text.</summary>
+    private StackPanel ProcessButtonContent(bool retry)
+    {
+        var icon = new Wino.Mail.Controls.AccountIcon.WinoFontIcon
+        {
+            Glyph = retry ? "\uE060" : "\uE00A",
+            FontSize = 14,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        panel.Children.Add(icon);
+        panel.Children.Add(new TextBlock { Text = retry ? RetryProcessButtonText : ProcessButtonText, VerticalAlignment = VerticalAlignment.Center });
+        return panel;
+    }
 }

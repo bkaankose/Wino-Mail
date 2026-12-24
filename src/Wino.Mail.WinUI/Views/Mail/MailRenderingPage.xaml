@@ -1187,6 +1187,7 @@
             HostActionsTitle="{x:Bind domain:Translator.MailSuggestion_Header, Mode=OneTime}"
             IsCompact="True"
             LineKindText="{x:Bind ViewModel.PrimaryLineKind, Mode=OneWay}"
+            LineDetailText="{x:Bind ViewModel.PrimaryLineDetail, Mode=OneWay}"
             LineValueText="{x:Bind ViewModel.PrimaryLineValue, Mode=OneWay}"
             ActionHeadingText="{x:Bind domain:Translator.WinoIntelligence_AskWino, Mode=OneTime}"
             ActionInvoked="IntelligenceHeader_ActionInvoked"
