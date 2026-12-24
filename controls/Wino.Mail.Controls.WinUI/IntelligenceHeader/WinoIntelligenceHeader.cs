@@ -826,12 +826,12 @@ public sealed partial class WinoIntelligenceHeader : Control
         if (_subtitleTextBlock is not null)
         {
             _subtitleTextBlock.Text = ResolveSubtitleText();
-            _subtitleTextBlock.Visibility = ToVisibility(!hasBriefingFact && !IsProcessingRunning && !HasLineSuggestion);
+            _subtitleTextBlock.Visibility = ToVisibility(!hasBriefingFact && !IsProcessingRunning && !HasLineSuggestion && !IsSlimRow);
         }
         if (_processButton is not null)
         {
             _processButton.Content = ProcessingState == WinoIntelligenceProcessingState.Failed ? RetryProcessButtonText : ProcessButtonText;
-            _processButton.Visibility = ToVisibility(CanRequestProcessing && !(IsCompactCard && HasPrimaryAction));
+            _processButton.Visibility = ToVisibility(CanRequestProcessing && !(IsCompactCard && (HasPrimaryAction || IsSlimRow)));
             AutomationProperties.SetName(_processButton, ProcessAutomationText);
         }
         if (_copyCodeButton is not null)
@@ -844,10 +844,15 @@ public sealed partial class WinoIntelligenceHeader : Control
         var showProcessingStatus = IsProcessingRunning && !(HasLineSuggestion && !hasBriefingFact);
         if (_processingStatusPanel is not null) _processingStatusPanel.Visibility = ToVisibility(showProcessingStatus);
         if (_processingProgressRing is not null) _processingProgressRing.IsActive = showProcessingStatus;
-        if (_headerContentRoot is not null) _headerContentRoot.Opacity = CanExpand ? 1 : 0.6;
+        // The compact card's bar is not dimmed when it cannot open: its sparkle keeps the accent and its buttons work.
+        if (_headerContentRoot is not null) _headerContentRoot.Opacity = CanExpand || IsCompactCard ? 1 : 0.6;
         if (_headerToggleButton is not null) _headerToggleButton.IsEnabled = CanExpand;
         if (_chevronIcon is not null) _chevronIcon.Visibility = ToVisibility(CanExpand);
-        if (_chevronButton is not null) _chevronButton.IsEnabled = CanExpand;
+        if (_chevronButton is not null)
+        {
+            _chevronButton.IsEnabled = CanExpand;
+            _chevronButton.Visibility = ToVisibility(CanExpand || !IsCompactCard);
+        }
         UpdateHeaderRowPointerVisual();
         UpdateHeaderAutomationName(hasBriefingFact);
     }

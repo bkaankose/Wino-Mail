@@ -23,14 +23,25 @@ public sealed partial class WinoIntelligenceHeader
     private const string PartExpandedActionsPresenterName = "PART_ExpandedActionsPresenter";
     private const string PartBodyProcessButtonName = "PART_BodyProcessButton";
     private const string PartCompactIconName = "PART_CompactIcon";
+    private const string PartRowLeftGroupName = "PART_RowLeftGroup";
+    private const string PartRowProcessButtonName = "PART_RowProcessButton";
 
     /// <summary>At this width and below the main action moves under the line, so the line keeps its room.</summary>
     private const double NarrowWidth = 480;
 
+    // The bar: 10 px before the 16 px sparkle, 10 px to the line, so the line and the left group start 36 px in. The last
+    // thing on the right sits 4 px from the edge, as far as the 28 px chevron is from the top and bottom of the 36 px row.
+    private const double CompactColumnSpacing = 5;
+    private const double CompactChevronSize = 28;
     private static readonly Thickness CompactToggleThickness = new(10, 5, 10, 5);
     private static readonly Thickness WideActionsMargin = new(6, 4, 0, 4);
-    private static readonly Thickness NarrowActionsMargin = new(34, 0, 10, 6);
-    private static readonly Thickness CompactBodyPadding = new(12, 10, 12, 12);
+    private static readonly Thickness WideActionsLastMargin = new(6, 4, 4, 4);
+    private static readonly Thickness NarrowActionsMargin = new(36, 0, 4, 6);
+    private static readonly Thickness CompactChevronMargin = new(0, 0, 4, 0);
+    private static readonly Thickness DefaultChevronPadding = new(0, 0, 12, 0);
+
+    // The opened part starts where the line starts; its right edge lines up with the chevron's glyph.
+    private static readonly Thickness CompactBodyPadding = new(36, 10, 12, 12);
 
     private TextBlock? _lineKindTextBlock;
     private TextBlock? _lineValueTextBlock;
@@ -42,6 +53,8 @@ public sealed partial class WinoIntelligenceHeader
     private ContentPresenter? _expandedActionsPresenter;
     private Button? _bodyProcessButton;
     private FrameworkElement? _compactIcon;
+    private FrameworkElement? _rowLeftGroup;
+    private Button? _rowProcessButton;
     private bool _isNarrow;
 
     /// <summary>Lays the header out as the reader's one-line card.</summary>
@@ -102,11 +115,11 @@ public sealed partial class WinoIntelligenceHeader
     /// show a feature's panel or the labels.
     /// </summary>
     private bool IsSlimRow => IsCompactCard && IsIntelligenceVisible && !HasHostActions && !HasCompactBriefing && !HasLineSuggestion
-        && !IsProcessingRunning && string.IsNullOrWhiteSpace(ResolveSubtitleText()) && HasAnyFeature;
+        && !IsProcessingRunning && (CanRequestProcessing || string.IsNullOrWhiteSpace(ResolveSubtitleText())) && HasAnyFeature;
 
     private bool HasLabels => IsIntelligenceOn && IntelligenceTiles?.Any() == true;
 
-    private bool CanExpandCompact => HasHostActions || HasCompactBriefing || CanRequestProcessing || HasLabels
+    private bool CanExpandCompact => HasHostActions || HasCompactBriefing || (CanRequestProcessing && !IsSlimRow) || HasLabels
         || (HasInsights && (NeedsReply || !string.IsNullOrWhiteSpace(DeadlineText)))
         || (!IsSlimRow && HasAnyFeature);
 
@@ -128,17 +141,21 @@ public sealed partial class WinoIntelligenceHeader
         _expandedActionsPresenter = GetTemplateChild(PartExpandedActionsPresenterName) as ContentPresenter;
         _bodyProcessButton = GetTemplateChild(PartBodyProcessButtonName) as Button;
         _compactIcon = GetTemplateChild(PartCompactIconName) as FrameworkElement;
+        _rowLeftGroup = GetTemplateChild(PartRowLeftGroupName) as FrameworkElement;
+        _rowProcessButton = GetTemplateChild(PartRowProcessButtonName) as Button;
     }
 
     private void AttachCompactHandlers()
     {
         if (_bodyProcessButton is not null) _bodyProcessButton.Click += OnProcessClicked;
+        if (_rowProcessButton is not null) _rowProcessButton.Click += OnProcessClicked;
         SizeChanged += OnCompactSizeChanged;
     }
 
     private void DetachCompactHandlers()
     {
         if (_bodyProcessButton is not null) _bodyProcessButton.Click -= OnProcessClicked;
+        if (_rowProcessButton is not null) _rowProcessButton.Click -= OnProcessClicked;
         SizeChanged -= OnCompactSizeChanged;
     }
 
@@ -152,6 +169,7 @@ public sealed partial class WinoIntelligenceHeader
 
     /// <summary>Applies the card's layout: the icon, the line, where the actions and the feature buttons sit.</summary>
     [DynamicWindowsRuntimeCast(typeof(Border))]
+    [DynamicWindowsRuntimeCast(typeof(Grid))]
     private void SyncCompactVisuals()
     {
         var compact = IsCompactCard;
@@ -165,6 +183,7 @@ public sealed partial class WinoIntelligenceHeader
         }
         if (compact && _bodyRoot is Border body) body.Padding = CompactBodyPadding;
 
+        if (_headerContentRoot is Grid contentRoot) contentRoot.ColumnSpacing = compact ? CompactColumnSpacing : 8;
         if (_headerIcon is not null) _headerIcon.Visibility = ToVisibility(!compact);
         if (_compactIcon is not null) _compactIcon.Visibility = ToVisibility(compact);
 
@@ -187,10 +206,38 @@ public sealed partial class WinoIntelligenceHeader
             AutomationProperties.SetName(_bodyProcessButton, ProcessAutomationText);
         }
 
+        if (_rowProcessButton is not null)
+        {
+            _rowProcessButton.Content = ProcessingState == WinoIntelligenceProcessingState.Failed ? RetryProcessButtonText : ProcessButtonText;
+            _rowProcessButton.Visibility = ToVisibility(slim && CanRequestProcessing);
+            AutomationProperties.SetName(_rowProcessButton, ProcessAutomationText);
+        }
+        if (_rowLeftGroup is not null) _rowLeftGroup.Visibility = ToVisibility(slim);
+
         if (_intelligenceTileBar is not null) _intelligenceTileBar.Visibility = ToVisibility(IsIntelligenceOn);
 
+        SyncChevron(compact);
         MoveFeatureRail(slim);
-        PlaceHeaderActions(compact && _isNarrow && (HasPrimaryAction || slim));
+        PlaceHeaderActions(compact && _isNarrow && HasPrimaryAction);
+    }
+
+    /// <summary>
+    /// The compact card's chevron is a 28 px square 4 px from the edge, and is gone when the card cannot open; the other
+    /// headers keep the template's chevron.
+    /// </summary>
+    private void SyncChevron(bool compact)
+    {
+        if (_chevronButton is null) return;
+
+        _chevronButton.Width = compact ? CompactChevronSize : double.NaN;
+        _chevronButton.Height = compact ? CompactChevronSize : double.NaN;
+        _chevronButton.MinWidth = compact ? 0 : 32;
+        _chevronButton.Padding = compact ? default : DefaultChevronPadding;
+        _chevronButton.Margin = compact ? CompactChevronMargin : default;
+        _chevronButton.CornerRadius = new CornerRadius(compact ? 4 : 0);
+        _chevronButton.HorizontalContentAlignment = HorizontalAlignment.Center;
+        _chevronButton.VerticalAlignment = compact ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+        _chevronButton.Visibility = ToVisibility(CanExpand || !compact);
     }
 
     private void MoveFeatureRail(bool intoRow)
@@ -216,7 +263,8 @@ public sealed partial class WinoIntelligenceHeader
         Grid.SetRow(_headerActionsPanel, underLine ? 1 : 0);
         Grid.SetColumn(_headerActionsPanel, underLine ? 0 : 1);
         Grid.SetColumnSpan(_headerActionsPanel, underLine ? 3 : 1);
-        _headerActionsPanel.Margin = underLine ? NarrowActionsMargin : WideActionsMargin;
+        var isLast = IsCompactCard && !CanExpand;
+        _headerActionsPanel.Margin = underLine ? NarrowActionsMargin : isLast ? WideActionsLastMargin : WideActionsMargin;
         _headerActionsPanel.HorizontalAlignment = underLine ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
     }
 }

@@ -41,7 +41,7 @@ public partial class MailRenderingPageViewModel
 
     /// <summary>The suggestion whose first action is the reader card's one button.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PrimaryLineKind), nameof(PrimaryLineValue), nameof(PrimaryActionLabel), nameof(PrimaryActionTooltip))]
+    [NotifyPropertyChangedFor(nameof(PrimaryLineKind), nameof(PrimaryLineValue), nameof(PrimaryActionLabel), nameof(PrimaryActionTooltip), nameof(PrimaryActionGlyph))]
     public partial MailSuggestionViewModel? PrimarySuggestion { get; private set; }
 
     public string PrimaryLineKind => PrimarySuggestion?.KindLabel ?? string.Empty;
@@ -52,8 +52,14 @@ public partial class MailRenderingPageViewModel
 
     public string PrimaryActionTooltip => PrimarySuggestion?.SourceText ?? string.Empty;
 
+    /// <summary>The icon before the button's text: the action's own, or a check once it ran.</summary>
+    public WinoIconGlyph PrimaryActionGlyph => IsPrimaryActionDone
+        ? WinoIconGlyph.Checkmark
+        : PrimarySuggestion?.PrimaryAction.Glyph ?? WinoIconGlyph.None;
+
     /// <summary>The primary suggestion's action just ran (copied, task created), so its button shows a check.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PrimaryActionGlyph))]
     public partial bool IsPrimaryActionDone { get; private set; }
 
     partial void OnPrimarySuggestionChanged(MailSuggestionViewModel? oldValue, MailSuggestionViewModel? newValue)

@@ -1223,10 +1223,10 @@
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <coreControls:WinoFontIcon
                             VerticalAlignment="Center"
+                            AutomationProperties.AccessibilityView="Raw"
                             FontFamily="{ThemeResource WinoIconFontFamily}"
-                            FontSize="11"
-                            Icon="Checkmark"
-                            Visibility="{x:Bind ViewModel.IsPrimaryActionDone, Mode=OneWay}" />
+                            FontSize="13"
+                            Icon="{x:Bind ViewModel.PrimaryActionGlyph, Mode=OneWay}" />
                         <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}" />
                     </StackPanel>
                 </Button>

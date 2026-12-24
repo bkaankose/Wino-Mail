@@ -774,6 +774,28 @@
                                     </Grid>
                                 </Grid>
                             </Button>
+                            <!--
+                                Nothing was found: the compact card's Process button and feature buttons sit where the
+                                line would be, right after the sparkle, above the toggle button so they take the clicks.
+                            -->
+                            <StackPanel
+                                x:Name="PART_RowLeftGroup"
+                                Margin="36,0,0,0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                Visibility="Collapsed">
+                                <Button
+                                    x:Name="PART_RowProcessButton"
+                                    Padding="9,3"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="WinoIntelligenceHeaderRowProcessButton"
+                                    CornerRadius="4"
+                                    FontSize="11"
+                                    Visibility="Collapsed" />
+                                <Border x:Name="PART_RowFeatureHost" Visibility="Collapsed" />
+                            </StackPanel>
                             <StackPanel
                                 x:Name="PART_HeaderActionsPanel"
                                 Grid.Column="1"
@@ -781,8 +803,6 @@
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal"
                                 Spacing="10">
-                                <!--  The compact card's feature buttons sit here when nothing was found.  -->
-                                <Border x:Name="PART_RowFeatureHost" Visibility="Collapsed" />
                                 <ContentPresenter
                                     x:Name="PART_HeaderActionsPresenter"
                                     VerticalAlignment="Center"
