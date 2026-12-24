@@ -44,9 +44,10 @@ public sealed partial class WinoIntelligenceHeader
     /// <summary>At this width and below the line and the labels move under the lead action, the buttons and the chevron.</summary>
     private const double NarrowWidth = 540;
 
-    // The row's fill reaches 8 px past its text on both sides; its items are 28 px high in a 32 px row, the 18 px line
-    // sits 7 px from the top, and items on the line are 10 px apart. The chevron takes the last 28 px of the fill.
-    private const double CompactRowInset = 11;
+    // The first and the last ink of the row and of the opened part sit 12 px inside the card's 1 px border, 13 px from
+    // its outer edge, as the mail header's text does. Items are 28 px high in a 32 px row, the 18 px line sits 7 px
+    // from the top, and items on the line are 10 px apart. The chevron takes the last 28 px, its glyph ending on the inset.
+    private const double CompactRowInset = 12;
     private const double CompactItemGap = 10;
     private const double CompactFirstLineHeight = 32;
     private const double CompactLineTop = 7;
@@ -367,7 +368,7 @@ public sealed partial class WinoIntelligenceHeader
         }
 
         SyncCompactRowTiles();
-        PlaceCompactLine(wraps);
+        PlaceCompactLine(wraps, showSummary || showSuggestion || showStatus);
 
         if (_compactLeadHost is not null) _compactLeadHost.Visibility = ToVisibility(HasLeadArea);
         if (_compactProcessButton is not null)
@@ -430,7 +431,8 @@ public sealed partial class WinoIntelligenceHeader
         _compactTileBar.Items = tiles;
     }
 
-    private void PlaceCompactLine(bool wraps)
+    /// <summary>Labels follow the line with a gap; with no line they start on the row's inset like any first item.</summary>
+    private void PlaceCompactLine(bool wraps, bool hasLine)
     {
         if (_compactLineHost is null || _compactTileBar is null) return;
 
@@ -438,7 +440,8 @@ public sealed partial class WinoIntelligenceHeader
         Grid.SetRow(_compactTileBar, wraps ? 1 : 0);
         Grid.SetColumn(_compactTileBar, wraps ? 0 : 1);
         Grid.SetColumnSpan(_compactTileBar, wraps ? 3 : 1);
-        _compactTileBar.Margin = wraps ? new Thickness(0, CompactBelowGap + 2, 0, 0) : default;
+        _compactTileBar.Margin = wraps ? new Thickness(0, hasLine ? CompactBelowGap + 2 : 0, 0, 0)
+            : new Thickness(hasLine ? CompactItemGap : 0, 0, 0, 0);
         if (wraps) _compactLineHost.MaxWidth = double.PositiveInfinity;
     }
 
@@ -476,7 +479,7 @@ public sealed partial class WinoIntelligenceHeader
 
         if (_compactLineHost is null || wraps) return;
         var available = _compactToggleButton.ActualWidth - left - right;
-        var labels = _compactRowTiles.Length > 0 && _compactTileBar is not null ? _compactTileBar.ActualWidth + CompactItemGap : 0;
+        var labels = _compactRowTiles.Length > 0 && _compactTileBar is not null ? _compactTileBar.ActualWidth + _compactTileBar.Margin.Left : 0;
         var maxLine = Math.Max(0, available - labels);
         if (available > 0 && Math.Abs(_compactLineHost.MaxWidth - maxLine) > 0.5) _compactLineHost.MaxWidth = maxLine;
     }

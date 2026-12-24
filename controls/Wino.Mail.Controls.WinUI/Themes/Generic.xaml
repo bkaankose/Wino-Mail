@@ -966,7 +966,7 @@
                             <intelligence:WinoIntelligenceRowToggleButton
                                 x:Name="PART_CompactToggleButton"
                                 MinHeight="32"
-                                Padding="11,7"
+                                Padding="12,7"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
                                 HorizontalContentAlignment="Stretch"
@@ -977,7 +977,7 @@
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Style="{StaticResource WinoIntelligenceRowToggleButtonStyle}">
                                 <!--  The line and the labels; the code moves the labels under the line when the line wraps.  -->
-                                <Grid x:Name="PART_CompactLineGrid" ColumnSpacing="10">
+                                <Grid x:Name="PART_CompactLineGrid">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
@@ -1047,7 +1047,7 @@
                             <StackPanel
                                 x:Name="PART_CompactLeadHost"
                                 Height="28"
-                                Margin="11,2,0,0"
+                                Margin="12,2,0,0"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Top"
                                 Orientation="Horizontal"
@@ -2018,7 +2018,7 @@
                             x:Name="PART_CompactSummaryPanel"
                             Grid.Row="2"
                             Margin="0,2,0,0"
-                            Padding="12,8,8,10"
+                            Padding="12,8,4,10"
                             AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryPanel"
                             AutomationProperties.LiveSetting="Polite"
                             Background="Transparent"

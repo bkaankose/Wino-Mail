@@ -1295,7 +1295,6 @@
                     <!--  After a lasting action the lead is a plain status; undo is in the opened card.  -->
                     <StackPanel
                         Height="28"
-                        Padding="2,0,0,0"
                         AutomationProperties.AutomationId="MailReaderPrimaryActionStatus"
                         ChildrenTransitions="{x:Null}"
                         AutomationProperties.LiveSetting="Polite"
