@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
     x:Class="Wino.Mail.WinUI.Controls.BriefingOpenItemRow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -131,10 +131,7 @@
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="Wrap"
                 Visibility="{x:Bind Item.IsOpen, Mode=OneWay}">
-                <Run
-                    FontSize="10"
-                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                    Text="{x:Bind Item.NewMarker, Mode=OneWay}" /><Run Text="{x:Bind Item.Title, Mode=OneWay}" />
+                <Run Text="{x:Bind Item.Title, Mode=OneWay}" />
             </TextBlock>
             <TextBlock
                 FontSize="13"

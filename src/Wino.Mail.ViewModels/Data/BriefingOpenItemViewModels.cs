@@ -172,11 +172,6 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
 
     public string SenderAddress => Line.SenderAddress;
 
-    /// <summary>A small dot before the title of a new line; empty otherwise.</summary>
-    public string NewMarker => IsNew ? "\u25CF\u2009" : string.Empty;
-
-    public bool IsNew => Line.IsNew;
-
     public bool IsDone => Line.Group == BriefingLineGroup.Done;
 
     public bool IsOpen => !IsDone;
@@ -235,14 +230,12 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
     /// <summary>The ListView item container reads its automation name from this text.</summary>
     public override string ToString() => AutomationName;
 
-    /// <summary>"[New, ]title, sender, state", joined with the culture's list separator.</summary>
+    /// <summary>"title, sender, state", joined with the culture's list separator.</summary>
     public string AutomationName
     {
         get
         {
-            var parts = new List<string>(4);
-            if (IsNew)
-                parts.Add(Translator.BriefingOpenItems_NewLine);
+            var parts = new List<string>(3);
             parts.Add(Title);
             if (HasSender)
                 parts.Add(SenderName);
