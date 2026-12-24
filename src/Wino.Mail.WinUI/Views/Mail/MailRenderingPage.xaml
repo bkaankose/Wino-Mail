@@ -398,24 +398,20 @@
                     <!--  S/MIME Signed Email Indicator  -->
                     <HyperlinkButton
                         Grid.Column="3"
-                        Margin="0,0,0,4"
-                        VerticalAlignment="Center"
+                        Padding="5,1,5,1"
+                        VerticalAlignment="Stretch"
+                        VerticalContentAlignment="Center"
                         AutomationProperties.AutomationId="XBindDomainTranslatorSmimeSignedTooltipModeOneTime"
                         AutomationProperties.Name="{x:Bind domain:Translator.SmimeSignedTooltip, Mode=OneTime}"
                         Command="{x:Bind ViewModel.ShowSmimeSigningCertificateInfoCommand}"
                         ToolTipService.ToolTip="{x:Bind domain:Translator.SmimeSignedTooltip}"
                         Visibility="{x:Bind ViewModel.IsSmimeSigned, Mode=OneWay}">
-                        <Grid
-                            Width="Auto"
-                            Height="Auto"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Stretch">
-                            <Viewbox
-                                Width="16"
-                                Height="16"
-                                Margin="0,0,4,0">
-                                <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="Certificate" />
-                            </Viewbox>
+                        <!--  The badges overlay the icon's corner, so they never move the icon off the row's centre.  -->
+                        <Grid Width="16" Height="16">
+                            <coreControls:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="16"
+                                Icon="Certificate" />
                             <muxc:InfoBadge
                                 Width="8"
                                 Height="8"
@@ -434,16 +430,19 @@
                     </HyperlinkButton>
 
                     <!--  S/MIME Encrypted Email Indicator  -->
-                    <Viewbox
+                    <Grid
                         Grid.Column="4"
-                        Width="16"
-                        Height="16"
-                        Margin="0,0,0,4"
+                        Padding="5,1,5,1"
                         VerticalAlignment="Center"
                         ToolTipService.ToolTip="{x:Bind domain:Translator.SmimeEncryptedTooltip}"
                         Visibility="{x:Bind ViewModel.IsSmimeEncrypted, Mode=OneWay}">
-                        <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="LockClosed" />
-                    </Viewbox>
+                        <coreControls:WinoFontIcon
+                            Width="16"
+                            Height="16"
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="16"
+                            Icon="LockClosed" />
+                    </Grid>
                 </Grid>
                 <coreControls:OperationCommandBar
                     x:Name="RendererCommandBar"
