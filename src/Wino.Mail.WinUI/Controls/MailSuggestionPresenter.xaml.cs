@@ -251,7 +251,7 @@ public sealed partial class MailSuggestionPresenter : UserControl
         Place(what, row, 0);
 
         // The lead's own action is the card's button, whose status shows once it ran; its row keeps the other actions.
-        var actions = new WinoWrapPanel { HorizontalSpacing = 2, VerticalSpacing = 0, VerticalAlignment = VerticalAlignment.Center };
+        var actions = new WinoWrapPanel { HorizontalSpacing = 16, VerticalSpacing = 0, VerticalAlignment = VerticalAlignment.Center };
         if (suggestion.IsChecked && !isLead)
         {
             actions.Children.Add(FactState(suggestion.DoneText ?? Translator.MailSuggestion_Copied));
@@ -264,25 +264,22 @@ public sealed partial class MailSuggestionPresenter : UserControl
         Place(actions, row, 1);
     }
 
-    private Button ActionButton(MailSuggestionViewModel suggestion, MailSuggestionAction action, int row, int index)
+    /// <summary>A fact's action is a link like the card's lead: no fill at rest, its icon and text in the link colour.</summary>
+    private HyperlinkButton ActionButton(MailSuggestionViewModel suggestion, MailSuggestionAction action, int row, int index)
     {
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var content = new StackPanel { ChildrenTransitions = null, Orientation = Orientation.Horizontal, Spacing = 6 };
         var icon = CreateIcon(action.Glyph);
         icon.FontSize = 14;
         icon.VerticalAlignment = VerticalAlignment.Center;
-        icon.Foreground = ThemeBrush("TextFillColorSecondaryBrush");
         AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         content.Children.Add(icon);
         content.Children.Add(new TextBlock { Text = action.Label, VerticalAlignment = VerticalAlignment.Center });
 
-        var button = new Button
+        var button = new HyperlinkButton
         {
             Height = 28,
-            Padding = new Thickness(8, 0, 8, 0),
+            Padding = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Center,
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            CornerRadius = new CornerRadius(4),
             FontSize = 12,
             Content = content,
             Tag = action,
@@ -311,8 +308,7 @@ public sealed partial class MailSuggestionPresenter : UserControl
             ChildrenTransitions = null,
             Orientation = Orientation.Horizontal,
             Spacing = 6,
-            MinHeight = 28,
-            Padding = new Thickness(8, 0, 8, 0)
+            MinHeight = 28
         };
         AutomationProperties.SetLiveSetting(state, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         AutomationProperties.SetName(state, text);
@@ -334,10 +330,10 @@ public sealed partial class MailSuggestionPresenter : UserControl
         EmbeddedRoot.Children.Add(element);
     }
 
-    [DynamicWindowsRuntimeCast(typeof(Button))]
+    [DynamicWindowsRuntimeCast(typeof(HyperlinkButton))]
     private void FactAction_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: MailSuggestionAction action })
+        if (sender is HyperlinkButton { Tag: MailSuggestionAction action })
             ActionInvoked?.Invoke(this, action);
     }
 
