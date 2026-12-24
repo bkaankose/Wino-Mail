@@ -258,8 +258,11 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     }
 
     private void QuickEventAccountSelectorFlyoutOpening(object sender, object e)
-        => QuickEventCalendarList.ItemsSource = ViewModel.AccountCalendarStateService.AllCalendars
-            .Where(calendar => !calendar.IsReadOnly).ToList();
+    {
+        QuickEventCalendarList.ItemsSource = null;
+        QuickEventCalendarList.ItemsSource = ViewModel.AccountCalendarStateService.GroupedAccountCalendars
+            .Where(group => group.AccountCalendars.Any(calendar => !calendar.IsReadOnly)).ToList();
+    }
 
     // The popup is not light-dismissed: a light-dismiss popup swallows the press that closes it, so
     // Today, Next or New event needed a second click. A press anywhere outside it closes it here and
