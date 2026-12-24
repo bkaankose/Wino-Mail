@@ -30,6 +30,12 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
         // Native AOT needs the grouped view handed to the list in code; the generated x:Bind path to
         // CollectionViewSource.View does not root the grouped ABI.
         LinesList.ItemsSource = SectionsSource.View;
+
+        // SelectorBarItem handles the press itself, so the bar listens for handled presses too.
+        CategoryBar.AddHandler(PointerPressedEvent, new PointerEventHandler(CategoryBar_PointerPressed), true);
+        CategoryBar.AddHandler(PointerReleasedEvent, new PointerEventHandler(CategoryBar_PointerReleased), true);
+        CategoryBar.AddHandler(PointerCaptureLostEvent, new PointerEventHandler(CategoryBar_PointerReleased), true);
+        CategoryBar.AddHandler(PointerCanceledEvent, new PointerEventHandler(CategoryBar_PointerReleased), true);
     }
 
     public BriefingOpenItemsPanelViewModel ViewModel { get; } =
@@ -76,6 +82,71 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
     private void UndoBar_PointerEntered(object sender, PointerRoutedEventArgs e) => ViewModel.HoldUndo(true);
 
     private void UndoBar_PointerExited(object sender, PointerRoutedEventArgs e) => ViewModel.HoldUndo(false);
+
+    private SelectorBarItem? _hoveredCategory;
+    private SelectorBarItem? _pressedCategory;
+
+    private void CategoryItem_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is not SelectorBarItem item)
+            return;
+
+        _hoveredCategory = item;
+        UpdateCategoryPointerState(item);
+    }
+
+    private void CategoryItem_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is not SelectorBarItem item)
+            return;
+
+        if (_hoveredCategory == item)
+            _hoveredCategory = null;
+        UpdateCategoryPointerState(item);
+    }
+
+    private void CategoryBar_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        var previous = _pressedCategory;
+        _pressedCategory = CategoryOf(e.OriginalSource as DependencyObject);
+        if (previous is not null && previous != _pressedCategory)
+            UpdateCategoryPointerState(previous);
+        if (_pressedCategory is not null)
+            UpdateCategoryPointerState(_pressedCategory);
+    }
+
+    private void CategoryBar_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (_pressedCategory is not { } pressed)
+            return;
+
+        _pressedCategory = null;
+        UpdateCategoryPointerState(pressed);
+    }
+
+    [WinRT.DynamicWindowsRuntimeCast(typeof(SelectorBarItem))]
+    private SelectorBarItem? CategoryOf(DependencyObject? source)
+    {
+        for (var current = source; current is not null && current != CategoryBar; current = VisualTreeHelper.GetParent(current))
+        {
+            if (current is SelectorBarItem item)
+                return item;
+        }
+
+        return null;
+    }
+
+    private void UpdateCategoryPointerState(SelectorBarItem item)
+    {
+        var prefix = item == WaitingItem ? "Waiting"
+            : item == GoodToKnowItem ? "GoodToKnow"
+            : item == DoneItem ? "Done"
+            : "ToDo";
+        var state = _pressedCategory == item && _hoveredCategory == item ? "Pressed"
+            : _hoveredCategory == item ? "PointerOver"
+            : "Normal";
+        VisualStateManager.GoToState(this, prefix + state, true);
+    }
 
     private void ShowSelectedGroup()
     {

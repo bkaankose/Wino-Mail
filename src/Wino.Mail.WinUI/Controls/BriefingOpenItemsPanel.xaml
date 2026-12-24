@@ -54,6 +54,39 @@
                         x:Key="BriefingDoneSelectedTintBrush"
                         Opacity="0.11"
                         Color="#4C7A54" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#A14A32" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#A14A32" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#8A6A14" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#8A6A14" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#4B6584" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#4B6584" />
+                    <SolidColorBrush
+                        x:Key="BriefingDoneHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#4C7A54" />
+                    <SolidColorBrush
+                        x:Key="BriefingDonePressedTintBrush"
+                        Opacity="0.22"
+                        Color="#4C7A54" />
+                    <SolidColorBrush x:Key="BriefingCategoryHoverStrokeBrush" Color="Transparent" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="BriefingToDoBrush" Color="#E8A08A" />
@@ -92,6 +125,39 @@
                         x:Key="BriefingDoneSelectedTintBrush"
                         Opacity="0.11"
                         Color="#A3CDA9" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#E8A08A" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#E8A08A" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#DDBF73" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#DDBF73" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#A9BEDA" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#A9BEDA" />
+                    <SolidColorBrush
+                        x:Key="BriefingDoneHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#A3CDA9" />
+                    <SolidColorBrush
+                        x:Key="BriefingDonePressedTintBrush"
+                        Opacity="0.22"
+                        Color="#A3CDA9" />
+                    <SolidColorBrush x:Key="BriefingCategoryHoverStrokeBrush" Color="Transparent" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="BriefingToDoBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -106,6 +172,15 @@
                     <SolidColorBrush x:Key="BriefingDoneBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
                     <SolidColorBrush x:Key="BriefingDoneTintBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="BriefingDoneSelectedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingToDoHoverTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingToDoPressedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingWaitingHoverTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingWaitingPressedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingGoodToKnowHoverTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingGoodToKnowPressedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingDoneHoverTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingDonePressedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingCategoryHoverStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -205,6 +280,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+
         <Grid
             Height="48"
             Padding="16,0,8,0"
@@ -300,6 +376,8 @@
                 <SelectorBarItem
                     x:Name="ToDoItem"
                     AutomationProperties.Name="{x:Bind ViewModel.ToDoName, Mode=OneWay}"
+                    PointerEntered="CategoryItem_PointerEntered"
+                    PointerExited="CategoryItem_PointerExited"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupToDo, Mode=OneTime}">
                     <SelectorBarItem.Child>
                         <StackPanel
@@ -317,6 +395,13 @@
                                     Stroke="{ThemeResource BriefingToDoBrush}"
                                     StrokeThickness="1.5"
                                     Visibility="{x:Bind ViewModel.IsToDoSelected, Mode=OneWay}" />
+                                <Ellipse
+                                    x:Name="ToDoHoverRing"
+                                    Fill="{ThemeResource BriefingToDoHoverTintBrush}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0"
+                                    Stroke="{ThemeResource BriefingCategoryHoverStrokeBrush}"
+                                    StrokeThickness="1.5" />
                                 <presentation:WinoFontIcon
                                     FontSize="17"
                                     Foreground="{ThemeResource BriefingToDoBrush}"
@@ -345,6 +430,8 @@
                 <SelectorBarItem
                     x:Name="WaitingItem"
                     AutomationProperties.Name="{x:Bind ViewModel.WaitingName, Mode=OneWay}"
+                    PointerEntered="CategoryItem_PointerEntered"
+                    PointerExited="CategoryItem_PointerExited"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupWaiting, Mode=OneTime}">
                     <SelectorBarItem.Child>
                         <StackPanel
@@ -362,6 +449,13 @@
                                     Stroke="{ThemeResource BriefingWaitingBrush}"
                                     StrokeThickness="1.5"
                                     Visibility="{x:Bind ViewModel.IsWaitingSelected, Mode=OneWay}" />
+                                <Ellipse
+                                    x:Name="WaitingHoverRing"
+                                    Fill="{ThemeResource BriefingWaitingHoverTintBrush}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0"
+                                    Stroke="{ThemeResource BriefingCategoryHoverStrokeBrush}"
+                                    StrokeThickness="1.5" />
                                 <presentation:WinoFontIcon
                                     FontSize="17"
                                     Foreground="{ThemeResource BriefingWaitingBrush}"
@@ -390,6 +484,8 @@
                 <SelectorBarItem
                     x:Name="GoodToKnowItem"
                     AutomationProperties.Name="{x:Bind ViewModel.GoodToKnowName, Mode=OneWay}"
+                    PointerEntered="CategoryItem_PointerEntered"
+                    PointerExited="CategoryItem_PointerExited"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupGoodToKnow, Mode=OneTime}">
                     <SelectorBarItem.Child>
                         <StackPanel
@@ -407,6 +503,13 @@
                                     Stroke="{ThemeResource BriefingGoodToKnowBrush}"
                                     StrokeThickness="1.5"
                                     Visibility="{x:Bind ViewModel.IsGoodToKnowSelected, Mode=OneWay}" />
+                                <Ellipse
+                                    x:Name="GoodToKnowHoverRing"
+                                    Fill="{ThemeResource BriefingGoodToKnowHoverTintBrush}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0"
+                                    Stroke="{ThemeResource BriefingCategoryHoverStrokeBrush}"
+                                    StrokeThickness="1.5" />
                                 <presentation:WinoFontIcon
                                     FontSize="17"
                                     Foreground="{ThemeResource BriefingGoodToKnowBrush}"
@@ -435,6 +538,8 @@
                 <SelectorBarItem
                     x:Name="DoneItem"
                     AutomationProperties.Name="{x:Bind domain:Translator.BriefingOpenItems_GroupDone, Mode=OneTime}"
+                    PointerEntered="CategoryItem_PointerEntered"
+                    PointerExited="CategoryItem_PointerExited"
                     ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupDone, Mode=OneTime}">
                     <SelectorBarItem.Child>
                         <StackPanel
@@ -452,6 +557,13 @@
                                     Stroke="{ThemeResource BriefingDoneBrush}"
                                     StrokeThickness="1.5"
                                     Visibility="{x:Bind ViewModel.IsDoneSelected, Mode=OneWay}" />
+                                <Ellipse
+                                    x:Name="DoneHoverRing"
+                                    Fill="{ThemeResource BriefingDoneHoverTintBrush}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0"
+                                    Stroke="{ThemeResource BriefingCategoryHoverStrokeBrush}"
+                                    StrokeThickness="1.5" />
                                 <presentation:WinoFontIcon
                                     FontSize="17"
                                     Foreground="{ThemeResource BriefingDoneBrush}"
@@ -557,5 +669,68 @@
                 Command="{x:Bind ViewModel.UndoCommand}"
                 Content="{x:Bind domain:Translator.BriefingOpenItems_Undo, Mode=OneTime}" />
         </Grid>
+        <!--  SelectorBarItem keeps its background transparent on pointer over, so the round icon gives the feedback.  -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="ToDoPointerStates">
+                <VisualState x:Name="ToDoNormal" />
+                <VisualState x:Name="ToDoPointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="ToDoHoverRing.Opacity" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="ToDoPressed">
+                    <VisualState.Setters>
+                        <Setter Target="ToDoHoverRing.Opacity" Value="1" />
+                        <Setter Target="ToDoHoverRing.Fill" Value="{ThemeResource BriefingToDoPressedTintBrush}" />
+                        <Setter Target="ToDoHoverRing.StrokeThickness" Value="2.5" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="WaitingPointerStates">
+                <VisualState x:Name="WaitingNormal" />
+                <VisualState x:Name="WaitingPointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="WaitingHoverRing.Opacity" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="WaitingPressed">
+                    <VisualState.Setters>
+                        <Setter Target="WaitingHoverRing.Opacity" Value="1" />
+                        <Setter Target="WaitingHoverRing.Fill" Value="{ThemeResource BriefingWaitingPressedTintBrush}" />
+                        <Setter Target="WaitingHoverRing.StrokeThickness" Value="2.5" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="GoodToKnowPointerStates">
+                <VisualState x:Name="GoodToKnowNormal" />
+                <VisualState x:Name="GoodToKnowPointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="GoodToKnowHoverRing.Opacity" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="GoodToKnowPressed">
+                    <VisualState.Setters>
+                        <Setter Target="GoodToKnowHoverRing.Opacity" Value="1" />
+                        <Setter Target="GoodToKnowHoverRing.Fill" Value="{ThemeResource BriefingGoodToKnowPressedTintBrush}" />
+                        <Setter Target="GoodToKnowHoverRing.StrokeThickness" Value="2.5" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="DonePointerStates">
+                <VisualState x:Name="DoneNormal" />
+                <VisualState x:Name="DonePointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="DoneHoverRing.Opacity" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="DonePressed">
+                    <VisualState.Setters>
+                        <Setter Target="DoneHoverRing.Opacity" Value="1" />
+                        <Setter Target="DoneHoverRing.Fill" Value="{ThemeResource BriefingDonePressedTintBrush}" />
+                        <Setter Target="DoneHoverRing.StrokeThickness" Value="2.5" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
     </Grid>
 </UserControl>
