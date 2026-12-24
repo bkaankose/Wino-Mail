@@ -104,9 +104,9 @@ The shell's briefing badge means "today's page has a card you have not seen": it
 the same facts the panel shows for today, so classifying older mail, ignored cards, hidden accounts
 and removed mail never raise it.
 
-### Mail flow (Windows)
+### Mail flow (Windows and Linux)
 
-On Windows (`IPlatformCapabilities.IntelligenceAccountSetup`) every mail of an account set up for Intelligence goes to
+On Windows and Linux (`IPlatformCapabilities.IntelligenceAccountSetup`) every mail of an account set up for Intelligence goes to
 the server once, through the mail flow, and nothing else processes it automatically. Accounts that are not set up are
 not processed automatically; the v3 stream still serves manual runs and the other heads.
 
@@ -171,7 +171,7 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   action in `BriefingLine.ActionType` and `ActionJson` and its link in `ActionUrl` and `ActionSite`; both links come
   from one function (`VerifiedLinkOf`: the link the action numbers, https, sender passed DMARC), so the panel and the
   reader parse no text and offer the same link.
-- **Reader.** The Windows reader card reads the stored result of the shown mail with
+- **Reader.** The Windows and Linux reader card reads the stored result of the shown mail with
   `IBriefingOpenItemsService.GetMailActionsAsync(account, fileId)`: no request and no new model call. Each action gets
   its button from `MailFlowActionMap.ButtonOf` (Copy code, Add to calendar, Reply, Pay, Track, Check in), so a type
   without a button, or Pay, Track and Check in without a verified link, adds nothing. These suggestions come first in
@@ -186,8 +186,10 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   due day), so "Reply" and "Reply expected" never show together, and the reader drops the "Action required" and copy
   labels while a lead button carries them (`MailIntelligenceTileFactory.IsActionTile`); the mail list keeps them.
   Translate, Summarize and their errors work inside the row (`WinoIntelligenceHeaderPresenter.ReportsErrorsInline`,
-  set by the Windows reader only); with nothing to show the row is not drawn and both buttons move to the To line
-  (`CornerHost`).
+  set by the Windows and Linux readers only); with nothing to show the row is not drawn and both buttons move to the To
+  line (`CornerHost`). On Linux the card is `WinoIntelligenceHeader` in `Wino.Mail.Controls.Linux`: a click anywhere on
+  the row outside its buttons opens and closes it, and the reader gives it the lead and the fact rows
+  (`MailReaderView.IntelligenceActions.cs`) and puts its `CornerRoot` at the end of the To line.
 - **Mapping.** One table, `MailFlowActionMap` (`Wino.Core.Domain`):
 
   | Action | Category | Button |
@@ -206,10 +208,13 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   passed DMARC (`IBrandIndicatorService.IsSenderAuthenticatedAsync`). The copy menu offers the tracking, order or
   booking number of the action.
 
-### Open items panel (Windows)
+### Open items panel (Windows and Linux)
 
-The open items panel is the daily briefing of the Windows app; it replaced the day pages there. macOS, iOS, Android and
-Linux still show the day pages (`DailyBriefingPanelViewModel`) from the older briefing route until they are ported.
+The open items panel is the daily briefing of the Windows and Linux apps; it replaced the day pages there. macOS, iOS
+and Android still show the day pages (`DailyBriefingPanelViewModel`) from the older briefing route until they are ported.
+On Linux the panel is `Views/Extras/BriefingOpenItemsPanel.cs` over the same `BriefingOpenItemsPanelViewModel`: the
+categories are four grouped toggle buttons, each section a `Gtk.ListBox` of one-row cards (Enter opens the mail,
+Ctrl+D marks it done), and the Undo bar stays while the pointer or focus is on it.
 - **Local API.** A Debug build talks to an API on this machine when the user environment variable `WINO_API_URL` names
   one, for example `http://localhost:5000` (`WinoAccountApiClient.ResolveApiUrl`). Only a loopback address is
   accepted and Release builds never read it; no build has a local address as its default.
@@ -234,8 +239,10 @@ Linux still show the day pages (`DailyBriefingPanelViewModel`) from the older br
 
 ## Account setup
 
-Windows sets an account up for Intelligence through `IIntelligenceSetupService` (`Wino.Core.Domain`, implemented
-by `IntelligenceSetupService` in `Wino.Services`); the other heads still use the per-account indexing settings.
+Windows and Linux set an account up for Intelligence through `IIntelligenceSetupService` (`Wino.Core.Domain`,
+implemented by `IntelligenceSetupService` in `Wino.Services`); the other heads still use the per-account indexing
+settings. On Linux the wizard is `Views/Dialogs/IntelligenceSetupDialog.cs` (an `Adw.Dialog` over
+`IntelligenceSetupWizard`) and the details page `Views/Settings/Intelligence/IntelligenceAccountPage.cs`.
 
 - Stored in `MailAccountPreferences`, device-local: `IsIntelligenceSetUp`, `IntelligenceFolderChoicesStorage` (one
   line per folder, flags `L` for smart labels and `B` for briefing, a tab, the remote folder id) and
