@@ -206,10 +206,19 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   passed DMARC (`IBrandIndicatorService.IsSenderAuthenticatedAsync`). The copy menu offers the tracking, order or
   booking number of the action.
 
-### Open items panel (Windows)
+### Open items panel (Windows, macOS)
 
-The open items panel is the daily briefing of the Windows app; it replaced the day pages there. macOS, iOS, Android and
-Linux still show the day pages (`DailyBriefingPanelViewModel`) from the older briefing route until they are ported.
+The open items panel is the daily briefing of the Windows and macOS apps; it replaced the day pages there. iOS, Android
+and Linux still show the day pages (`DailyBriefingPanelViewModel`) from the older briefing route until they are ported.
+- **macOS.** `BriefingOpenItemsPanelViewController` (`src/Wino.Mail.MacOS/Views/Extras`) draws the same
+  `BriefingOpenItemsPanelViewModel` in the toolbar's right-edge panel: four category tiles in a radio group (the same
+  tints, a dot for new items, the Waiting count instead of its dot, the selected one ringed with the accent underline),
+  the sign-in code card with Copy and hide, untitled or titled time sections with Mark all as done (the Older section is
+  a disclosure button) and one-row cards (`BriefingOpenItemCardView`: picture, title, "sender · date", the mapped action
+  button, the Done circle). A click on a card opens the mail; its context menu has Open mail, the action, Mark as done
+  and the values to copy. The Undo bar sits at the foot of the panel for the VM's eight seconds; nothing depends on
+  hover. `DailyBriefingPresenter` shows the toolbar button while the Wino account can use Intelligence surfaces and
+  badges it with `IBriefingOpenItemsService.HasUnseenAsync` for eligible accounts, like the Windows title bar.
 - **Local API.** A Debug build talks to an API on this machine when the user environment variable `WINO_API_URL` names
   one, for example `http://localhost:5000` (`WinoAccountApiClient.ResolveApiUrl`). Only a loopback address is
   accepted and Release builds never read it; no build has a local address as its default.
