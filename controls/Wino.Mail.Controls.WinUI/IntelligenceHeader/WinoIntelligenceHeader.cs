@@ -868,6 +868,13 @@ public sealed partial class WinoIntelligenceHeader : Control
     {
         var expanded = IsExpanded && CanExpand;
         if (_bodyRoot is not null) _bodyRoot.Visibility = ToVisibility(expanded);
+        if (_briefingFactTextBlock is not null)
+        {
+            _briefingFactTextBlock.TextWrapping = expanded ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
+            _briefingFactTextBlock.TextTrimming = expanded ? TextTrimming.None : TextTrimming.CharacterEllipsis;
+            _briefingFactTextBlock.VerticalAlignment = expanded ? VerticalAlignment.Top : VerticalAlignment.Center;
+            _briefingFactTextBlock.Margin = expanded ? new Thickness(0, 2, 0, 2) : default;
+        }
         if (_chevronIcon is null) return;
         var visual = ElementCompositionPreview.GetElementVisual(_chevronIcon);
         visual.CenterPoint = new Vector3((float)(_chevronIcon.ActualWidth / 2), (float)(_chevronIcon.ActualHeight / 2), 0);

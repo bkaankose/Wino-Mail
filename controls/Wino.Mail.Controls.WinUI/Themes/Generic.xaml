@@ -693,7 +693,6 @@
                                     <TextBlock
                                         x:Name="PART_BriefingFactTextBlock"
                                         Grid.Column="2"
-                                        MaxWidth="360"
                                         HorizontalAlignment="Left"
                                         VerticalAlignment="Center"
                                         FontSize="11"
