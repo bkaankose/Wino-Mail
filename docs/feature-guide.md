@@ -549,7 +549,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Smart content in messages
 - **What:** In messages you get:
   - "Booking and order cards" with action buttons (for example Check in or Track package).
-  - "Copy code" for verification codes: the Wino Intelligence header's Copy code button, shown when the local model is sure (90% or more) of a one-time code in the message, from the code stored with the mail's local labels or from the reader's own read of the message.
+  - "Copy code" for verification codes: on Windows the "Code" suggestion of the reader card (its button reads "Copy" and the code), on the other platforms the Wino Intelligence header's Copy code button, shown when the local model is sure (90% or more) of a one-time code in the message, from the code stored with the mail's local labels or from the reader's own read of the message.
   - Underlined "Dates in messages", which you can add to Calendar or To Do. Dates come from the local model (see [Dates found in messages](#dates-found-in-messages)); without it, on iPhone, iPad and Android, no dates are underlined.
   - "Make web addresses clickable".
   - Copy menus for links, images and tables (tables also as CSV on Mac).
@@ -1098,7 +1098,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.MacOS/Views/Extras/DailyBriefingPanelViewController.cs`, `src/Wino.Mail.Linux/Views/Extras/DailyBriefingPanel.cs`, `src/Wino.Mail.Android/Views/Extras/AndroidDailyBriefingPresenter.cs`
 
 ### Summaries and translations
-- **What:** "Summarize" and "Translate" in the open message's Wino Intelligence header. Translate has "Source language", "Target language" and "Show original". "Default translation language" and "Summary language" are set on the Wino Intelligence page.
+- **What:** "Summarize" and "Translate" in the open message's Wino Intelligence header (on Windows, the opened reader card). Translate has "Source language", "Target language" and "Show original". "Default translation language" and "Summary language" are set on the Wino Intelligence page.
 - **Where:**
   - Windows, macOS, iPhone, iPad, Linux: the reader.
   - Android: summarize is in the reader; the reader's intelligence card is not built.
@@ -1185,12 +1185,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Only the account of the message or the draft counts: without a task list in that account there is no "Create task", without a calendar it can write to no "Add to calendar", and a chip with nothing left is not shown.
   - At most three chips. Messages with an unsubscribe header get codes, numbers and flights only; a message with an invitation gets no meeting chip; days in the past offer nothing. "Dismiss" is the last menu item, and a right-click (or Shift+F10) on a chip without a menu; "Dismiss all" is at the end of the strip. A dismissed chip stays away for that message.
 - **Where:**
-  - Windows: the reading pane and pop-out reader, and the composer.
+  - Windows: the reader and the pop-out reader show one card for Wino Intelligence and the suggestions (no title; a sparkle, a 38 px bar). The bar holds one line (the mail's summary, otherwise the first suggestion's kind and value, such as "Meeting  Thu, Jan 7, 3:00 PM"), the first suggestion's action as a button ("Copy 482913", "Add to calendar"; the tooltip says who found it) and the chevron. Clicking the line or the chevron opens the card: the whole summary, the labels, every suggestion as a wrapping chip with its menu and its own dismiss button, "Dismiss all", then Translate and Summarize. With Wino Intelligence and nothing found, the bar holds just the feature buttons; with neither, there is no card. A reader 480 px wide or narrower puts the action button on a second line. A fact found twice is shown once: a code the device verified for the message comes first and replaces a chip that read the same digits as "Tracking", and dismissing a suggestion also hides its copies. The suggestions work without Wino Intelligence and Wino Intelligence without them; Narrator calls the card "Wino Intelligence", or "Suggestions" when Wino Intelligence is off. The composer keeps the strip above the body.
   - macOS (Apple silicon): the reader, under the sender block, and the composer, above the body. The chip menus are pop-up menus; a right-click or Control-click on any chip shows its menu with "Dismiss".
   - Linux: the reader, under the sender block, and the composer, above the body. A right-click, a long press, the Menu key or Shift+F10 on a chip shows its menu with "Dismiss".
   - iPhone, iPad and Android: no.
 - **Needs:** AI Features on and available, and the local model on the device. Task items need To Do on with a list, and calendar items need Calendar on with a writable calendar, in the account of the message.
-- **Code:** `src/Wino.Mail.ViewModels/Suggestions/MailSuggestion.cs`, `src/Wino.Mail.ViewModels/Suggestions/MailSuggestionBuilder.cs`, `src/Wino.Mail.ViewModels/Suggestions/SuggestionDismissals.cs`, `src/Wino.Mail.ViewModels/Suggestions/AfterSendSuggestionActions.cs`, `src/Wino.Mail.ViewModels/Links/ConnectedItemsCoordinator.Suggestions.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.Suggestions.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Controls/MailSuggestionPresenter.xaml`, `src/Wino.Mail.MacOS/Views/Mail/MailSuggestionStrip.cs`, `src/Wino.Mail.Linux/Views/Mail/MailSuggestionStrip.cs`
+- **Code:** `src/Wino.Mail.ViewModels/Suggestions/MailSuggestion.cs`, `src/Wino.Mail.ViewModels/Suggestions/MailSuggestionBuilder.cs`, `src/Wino.Mail.ViewModels/Suggestions/SuggestionDismissals.cs`, `src/Wino.Mail.ViewModels/Suggestions/ReaderSuggestionMerger.cs`, `src/Wino.Mail.ViewModels/Suggestions/AfterSendSuggestionActions.cs`, `controls/Wino.Mail.Controls.WinUI/IntelligenceHeader/WinoIntelligenceHeader.Compact.cs`, `src/Wino.Mail.ViewModels/Links/ConnectedItemsCoordinator.Suggestions.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.Suggestions.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Controls/MailSuggestionPresenter.xaml`, `src/Wino.Mail.MacOS/Views/Mail/MailSuggestionStrip.cs`, `src/Wino.Mail.Linux/Views/Mail/MailSuggestionStrip.cs`
 
 ### Checks when you send
 - **What:** In the mail composer the local model reads your own text (not the quoted message or the signature).
