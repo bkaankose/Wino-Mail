@@ -692,15 +692,16 @@
                                         FontSize="16"
                                         Foreground="{ThemeResource WinoIntelligenceBrandIconBrush}"
                                         Glyph="&#xE076;" />
-                                    <accountIcon:WinoFontIcon
+                                    <!--  A filled sparkle: the outline glyph's thin strokes read as grey at this size, not as the accent.  -->
+                                    <Path
                                         x:Name="PART_CompactIcon"
-                                        Width="14"
-                                        Height="14"
+                                        Width="16"
+                                        Height="16"
                                         VerticalAlignment="Center"
                                         AutomationProperties.AccessibilityView="Raw"
-                                        FontSize="14"
-                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                        Glyph="&#xE00A;"
+                                        Data="M8.5,1.5 L10.2,6.8 15.5,8.5 10.2,10.2 8.5,15.5 6.8,10.2 1.5,8.5 6.8,6.8 Z M15.5,10.5 L16.6,13.9 20,15 16.6,16.1 15.5,19.5 14.4,16.1 11,15 14.4,13.9 Z"
+                                        Fill="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                        Stretch="Uniform"
                                         Visibility="Collapsed" />
                                     <TextBlock
                                         x:Name="PART_TitleTextBlock"
