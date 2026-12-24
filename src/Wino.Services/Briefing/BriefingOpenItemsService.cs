@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -45,7 +46,10 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
     private const int SeeDaysAfterDate = 3;
     private const int SeeDaysWithoutDate = 14;
     private const int DoneDays = 14;
-    private static readonly TimeSpan RequestSpacing = TimeSpan.FromSeconds(1);
+    private const int BatchSize = MailFlowBatchLimits.MaxMails;
+    private const int MaxFollowUpMails = 20;
+    private const int MaxFollowUpMailsPerItem = 5;
+    private const int MaxSenderChainMails = 8;
     private static readonly TimeSpan OfflineWait = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan QuotaWait = TimeSpan.FromHours(1);
     private static readonly TimeSpan FailureWait = TimeSpan.FromSeconds(30);
@@ -781,7 +785,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         }
     }
 
-    /// <summary>One mail at a time; returns how long to wait before the next step.</summary>
+    /// <summary>One batch of one account's queued mails; returns how long to wait before the next step.</summary>
     private async Task<TimeSpan> StepAsync(CancellationToken cancellationToken)
     {
         if (DateTime.UtcNow < _quotaUntilUtc)
@@ -793,31 +797,34 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         var eligible = await GetEligibleAccountsAsync().ConfigureAwait(false);
         await BackfillAsync(eligible, cancellationToken).ConfigureAwait(false);
 
-        BriefingQueueRow? next;
+        List<BriefingQueueRow> picked;
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             await EnsureLoadedAsync(cancellationToken).ConfigureAwait(false);
-            next = _queue.Values
+            var ordered = _queue.Values
                 .Where(row => eligible.ContainsKey(row.LocalAccountId))
                 .OrderByDescending(row => _requested.Contains(row.Key))
                 .ThenBy(static row => row.IsBackfill)
                 .ThenBy(static row => row.TimeUtc)
                 .ThenBy(static row => row.Key, StringComparer.Ordinal)
-                .FirstOrDefault();
+                .ToList();
+            picked = ordered.Count == 0
+                ? []
+                : ordered.Where(row => row.LocalAccountId == ordered[0].LocalAccountId).Take(BatchSize).ToList();
         }
         finally
         {
             _gate.Release();
         }
 
-        if (next is null)
+        if (picked.Count == 0)
             return IdleWait;
 
         if (!NetworkInterface.GetIsNetworkAvailable())
             return OfflineWait;
 
-        return await ProcessAsync(next, eligible[next.LocalAccountId], eligible.Values.ToList(), cancellationToken).ConfigureAwait(false);
+        return await RunBatchAsync(picked, eligible[picked[0].LocalAccountId], eligible.Values.ToList(), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<bool> CanSubmitAsync(CancellationToken cancellationToken)
@@ -923,14 +930,141 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         }
     }
 
-    private async Task<TimeSpan> ProcessAsync(BriefingQueueRow queued, MailAccount account, IReadOnlyList<MailAccount> accounts, CancellationToken cancellationToken)
+    /// <summary>
+    /// Sends one batch: the mails are read, grouped into chains (<see cref="BuildChains"/>) and sent in one request; each
+    /// result is saved and shown as it arrives. Then, once, the mails that should have seen an item this batch opened are
+    /// sent again (<see cref="FollowUpsOf"/>).
+    /// </summary>
+    private async Task<TimeSpan> RunBatchAsync(List<BriefingQueueRow> picked, MailAccount account, IReadOnlyList<MailAccount> accounts, CancellationToken cancellationToken)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var own = await GetOwnAddressesAsync(accounts).ConfigureAwait(false);
+        var mails = new List<FlowMail>(picked.Count);
+        foreach (var queued in picked)
+        {
+            if (await PrepareMailAsync(queued, account, own, cancellationToken).ConfigureAwait(false) is { } mail)
+                mails.Add(mail);
+        }
+
+        if (mails.Count == 0)
+            return TimeSpan.Zero;
+
+        Guid winoUserId;
+        Guid mailboxId;
+        try
+        {
+            var winoAccount = await _database.Connection.Table<WinoAccount>().FirstOrDefaultAsync().ConfigureAwait(false)
+                ?? throw new InvalidOperationException("A Wino account is required for the mail flow.");
+            winoUserId = winoAccount.Id;
+            mailboxId = await GetMailboxIdAsync(account.Id, winoUserId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            return IdleWait;
+        }
+
+        var run = new BatchRun();
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await EnsureLoadedAsync(cancellationToken).ConfigureAwait(false);
+            await PersistAsync(ExpireLines(DateTime.UtcNow), cancellationToken).ConfigureAwait(false);
+            mails.RemoveAll(mail => !_queue.ContainsKey(mail.Row.Key));
+            BuildChains(mails, own);
+            foreach (var mail in mails)
+                mail.Input = BuildInput(mail, []);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        mails = mails.OrderBy(static mail => mail.Chain).ThenBy(static mail => mail.Row.TimeUtc).ToList();
+        var wait = await SendAsync(account.Id, winoUserId, mailboxId, mails, run, followUp: false, cancellationToken).ConfigureAwait(false);
+        var unfinished = run.Failed + run.NotProcessed;
+        var chains = mails.Select(static mail => mail.Chain).Distinct().Count();
+        var longest = mails.GroupBy(static mail => mail.Chain).Max(static group => group.Count());
+
+        var resent = 0;
+        if (wait == TimeSpan.Zero && run.Opened.Count > 0)
+        {
+            List<FollowUp> followUps;
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                followUps = FollowUpsOf(run.Opened, mails);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
+            var ready = new List<FlowMail>(followUps.Count);
+            foreach (var followUp in followUps)
+            {
+                var queued = new BriefingQueueRow
+                {
+                    Key = followUp.Row.Key,
+                    LocalAccountId = followUp.Row.LocalAccountId,
+                    MailUniqueId = followUp.Row.MailUniqueId,
+                    FileId = followUp.Row.FileId,
+                    TimeUtc = followUp.Row.TimeUtc,
+                };
+                if (await PrepareMailAsync(queued, account, own, cancellationToken).ConfigureAwait(false) is not { Folder.Briefing: true } mail)
+                    continue;
+
+                mail.Chain = followUp.Chain;
+                mail.FollowUpItems = followUp.Items;
+                ready.Add(mail);
+            }
+
+            if (ready.Count > 0)
+            {
+                await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    foreach (var mail in ready)
+                        mail.Input = BuildInput(mail, mail.FollowUpItems ?? []);
+                }
+                finally
+                {
+                    _gate.Release();
+                }
+
+                var threads = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var mail in ready)
+                {
+                    if (!threads.TryGetValue(mail.Row.ThreadId, out var thread))
+                        threads[mail.Row.ThreadId] = thread = threads.Count;
+                    mail.Thread = thread;
+                }
+
+                ready = ready.OrderBy(static mail => mail.Chain).ThenBy(static mail => mail.Row.TimeUtc).ToList();
+                resent = ready.Count;
+                wait = await SendAsync(account.Id, winoUserId, mailboxId, ready, run, followUp: true, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        // Mails the server failed or skipped are sent again after a wait, so a busy provider does not use up their tries at once.
+        if (wait == TimeSpan.Zero && unfinished > 0)
+            wait = FailureWait;
+
+        Logger.Information(
+            "Mail flow batch: {Mails} mails, {Chains} chains (longest {Longest}), done {Done}, not processed {NotProcessed}, failed {Failed}, rejected {Rejected}, resent {Resent} (changed {FollowUpChanges}), opened {Opened}, {Elapsed} ms",
+            mails.Count, chains, longest, run.Done, run.NotProcessed, run.Failed, run.Rejected, resent, run.FollowUpChanges, run.Opened.Count,
+            (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        return wait;
+    }
+
+    /// <summary>Reads one queued mail for the flow. Null when it is gone, in no folder of the setup, or could not be read.</summary>
+    private async Task<FlowMail?> PrepareMailAsync(BriefingQueueRow queued, MailAccount account, HashSet<string> own, CancellationToken cancellationToken)
     {
         var candidate = await _resolver.FindCandidateByFileAsync(account.Id, queued.FileId, cancellationToken).ConfigureAwait(false);
         var mail = candidate is null ? null : await GetMailAsync(account.Id, queued.FileId, cancellationToken).ConfigureAwait(false);
         if (candidate is null || mail is null)
         {
             await DropAsync(queued, "gone", cancellationToken).ConfigureAwait(false);
-            return TimeSpan.Zero;
+            return null;
         }
 
         var choices = account.Preferences.IntelligenceFolderChoices;
@@ -940,7 +1074,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         if (!folder.Labels && !folder.Briefing)
         {
             await DropAsync(queued, "folder", cancellationToken).ConfigureAwait(false);
-            return TimeSpan.Zero;
+            return null;
         }
 
         MimeMessage message;
@@ -958,13 +1092,13 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         catch (Exception exception)
         {
             Logger.Debug(exception, "Reading a mail for the mail flow failed.");
-            return await FailAsync(queued, "read", cancellationToken).ConfigureAwait(false);
+            await FailAsync(queued, "read", cancellationToken).ConfigureAwait(false);
+            return null;
         }
 
         var content = MailFlowMailReader.Read(message);
         var from = body.From.Count > 0 ? body.From : [new MailAddress(candidate.Sender, candidate.SenderName)];
         var prepared = _contentProcessor.Prepare(from, candidate.Subject, body.Body, ContentProfile);
-        var own = await GetOwnAddressesAsync(accounts).ConfigureAwait(false);
         var outgoing = candidate.IsOutgoing || own.Contains(content.From.Address);
         var verified = !outgoing && await _senderCheck.IsSenderAuthenticatedAsync(account.Id, queued.FileId, content.From.Address, cancellationToken).ConfigureAwait(false);
         var timeUtc = ToUtc(candidate.ReceivedAt);
@@ -984,50 +1118,191 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
             SenderVerified = verified,
         };
 
-        MailFlowInput input;
-        IReadOnlyList<string> sentItemIds;
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        return new FlowMail(
+            row,
+            content,
+            folder,
+            prepared.ContentHash,
+            new MailFlowMail(
+                candidate.RemoteMessageId,
+                prepared.ContentHash,
+                prepared.Subject,
+                outgoing ? string.Empty : prepared.From,
+                prepared.Body,
+                new DateTimeOffset(timeUtc, TimeSpan.Zero),
+                outgoing,
+                body.ToRecipients.Any(address => string.Equals(address, account.Address, StringComparison.OrdinalIgnoreCase)),
+                candidate.HasLaterOutgoingReply,
+                candidate.ProviderImportance,
+                outgoing ? Recipients(content.To) : null),
+            !outgoing && IsAutomatic(message, content.From.Address));
+    }
+
+    /// <summary>
+    /// Groups the batch into chains: mails of one conversation, and mails with the same counterpart (the sender of a received
+    /// mail, the recipients of a sent one). An automatic sender (list or bulk headers, a no-reply address), or a sender of
+    /// more than <see cref="MaxSenderChainMails"/> mails in the batch that the user did not write to, links its mails only
+    /// by conversation unless an open item came from it, so one bulk sender does not make one long chain. Must run under
+    /// the gate.
+    /// </summary>
+    private void BuildChains(List<FlowMail> mails, HashSet<string> own)
+    {
+        var parent = Enumerable.Range(0, mails.Count).ToArray();
+        int Find(int i) => parent[i] == i ? i : parent[i] = Find(parent[i]);
+        void Union(int a, int b) => parent[Find(a)] = Find(b);
+
+        var withItems = _lines.Values
+            .Where(static line => line.IsOpen)
+            .SelectMany(PeopleOf)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var written = mails.Where(static mail => mail.Row.Outgoing)
+            .SelectMany(static mail => CounterpartsOf(mail.Row))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var bulk = mails.Where(static mail => !mail.Row.Outgoing)
+            .SelectMany(static mail => CounterpartsOf(mail.Row))
+            .GroupBy(static person => person, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > MaxSenderChainMails && !written.Contains(group.Key))
+            .Select(static group => group.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var byThread = new Dictionary<string, int>(StringComparer.Ordinal);
+        var byPerson = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < mails.Count; i++)
+        {
+            var mail = mails[i];
+            if (byThread.TryGetValue(mail.Row.ThreadId, out var other))
+                Union(i, other);
+            else
+                byThread[mail.Row.ThreadId] = i;
+
+            foreach (var person in CounterpartsOf(mail.Row).Where(person => !own.Contains(person)))
+            {
+                if ((mail.Automatic || bulk.Contains(person)) && !withItems.Contains(person))
+                    continue;
+
+                if (byPerson.TryGetValue(person, out other))
+                    Union(i, other);
+                else
+                    byPerson[person] = i;
+            }
+        }
+
+        var chains = new Dictionary<int, int>();
+        var threads = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < mails.Count; i++)
+        {
+            var root = Find(i);
+            if (!chains.TryGetValue(root, out var chain))
+                chains[root] = chain = chains.Count;
+            if (!threads.TryGetValue(mails[i].Row.ThreadId, out var thread))
+                threads[mails[i].Row.ThreadId] = thread = threads.Count;
+
+            mails[i].Chain = chain;
+            mails[i].Thread = thread;
+        }
+    }
+
+    /// <summary>
+    /// The mails to send once more after a batch: for each item the batch opened, the newer mails already processed that are
+    /// related to it (same conversation or the same people) but were not in its chain, so they never saw it. At most
+    /// <see cref="MaxFollowUpMailsPerItem"/> per item and <see cref="MaxFollowUpMails"/> in all. Must run under the gate.
+    /// </summary>
+    private List<FollowUp> FollowUpsOf(IReadOnlyList<string> openedLineIds, IReadOnlyList<FlowMail> batch)
+    {
+        var chainOf = batch.ToDictionary(static mail => mail.Row.Key, static mail => mail.Chain, StringComparer.Ordinal);
+        var targets = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var lineId in openedLineIds)
+        {
+            if (!_lines.TryGetValue(lineId, out var line) || !line.IsOpen || !_mailRows.TryGetValue(line.OpeningMailKey, out var opening))
+                continue;
+
+            var people = PeopleOf(line).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var chain = chainOf.GetValueOrDefault(opening.Key, -1);
+            var related = _mailRows.Values
+                .Where(mail => !mail.IsDeleted && mail.Key != opening.Key && mail.LocalAccountId == opening.LocalAccountId && mail.TimeUtc > opening.TimeUtc
+                               && (mail.ThreadId == line.ThreadKey || CounterpartsOf(mail).Any(people.Contains))
+                               && !(chainOf.TryGetValue(mail.Key, out var other) && other == chain))
+                .OrderBy(static mail => mail.TimeUtc)
+                .Take(MaxFollowUpMailsPerItem);
+            foreach (var mail in related)
+            {
+                if (!targets.TryGetValue(mail.Key, out var items))
+                {
+                    if (targets.Count >= MaxFollowUpMails)
+                        continue;
+                    targets[mail.Key] = items = [];
+                }
+
+                items.Add(line.Id);
+            }
+        }
+
+        // Mails that name the same item run in one chain, oldest first.
+        var chainOfItem = new Dictionary<string, int>(StringComparer.Ordinal);
+        var result = new List<FollowUp>(targets.Count);
+        foreach (var (key, items) in targets)
+        {
+            var row = _mailRows[key];
+            var chain = items.Select(item => chainOfItem.TryGetValue(item, out var known) ? known : -1).FirstOrDefault(static c => c >= 0, -1);
+            if (chain < 0)
+                chain = chainOfItem.Count == 0 ? 0 : chainOfItem.Values.Max() + 1;
+            foreach (var item in items)
+                chainOfItem.TryAdd(item, chain);
+
+            result.Add(new FollowUp(row, chain, items));
+        }
+
+        return result;
+    }
+
+    /// <summary>The mail's input: its open items (the given ones first) and the notes of its thread. Must run under the gate.</summary>
+    private MailFlowInput BuildInput(FlowMail mail, IReadOnlyList<string> first)
+    {
+        var items = new List<MailFlowOpenItem>();
+        if (mail.Folder.Briefing)
+        {
+            items.AddRange(first.Where(_lines.ContainsKey).Select(id => ItemOf(_lines[id])));
+            items.AddRange(RelatedItems(mail.Row, mail.Content).Where(item => !first.Contains(item.Id)));
+        }
+
+        return new MailFlowInput(
+            mail.Mail,
+            mail.Folder,
+            mail.Content.Links.Select(static link => new MailFlowLink(link.Number, link.Text, link.Site)).ToList(),
+            ThreadNotes(mail.Row),
+            items.Take(MailFlowLimits.MaxOpenItems).ToList(),
+            _translation.CurrentLanguageModel?.Code ?? "en-US",
+            IanaTimeZone());
+    }
+
+    private async Task<TimeSpan> SendAsync(Guid accountId, Guid winoUserId, Guid mailboxId, List<FlowMail> mails, BatchRun run, bool followUp, CancellationToken cancellationToken)
+    {
+        var inputs = mails.Select(static mail => new MailFlowBatchMailInput(
+            mail.Input ?? throw new InvalidOperationException("A batch mail has no input."), mail.Chain, mail.Thread)).ToList();
+        var answered = new HashSet<int>();
+        var quota = false;
+        MailFlowBatchOutcome outcome;
         try
         {
-            await EnsureLoadedAsync(cancellationToken).ConfigureAwait(false);
-            if (!_queue.ContainsKey(queued.Key))
-                return TimeSpan.Zero;
-
-            await PersistAsync(ExpireLines(DateTime.UtcNow), cancellationToken).ConfigureAwait(false);
-            var items = folder.Briefing ? RelatedItems(row, content) : [];
-            sentItemIds = items.Select(static item => item.Id).ToList();
-            input = new MailFlowInput(
-                new MailFlowMail(
-                    candidate.RemoteMessageId,
-                    prepared.ContentHash,
-                    prepared.Subject,
-                    outgoing ? string.Empty : prepared.From,
-                    prepared.Body,
-                    new DateTimeOffset(timeUtc, TimeSpan.Zero),
-                    outgoing,
-                    body.ToRecipients.Any(address => string.Equals(address, account.Address, StringComparison.OrdinalIgnoreCase)),
-                    candidate.HasLaterOutgoingReply,
-                    candidate.ProviderImportance,
-                    outgoing ? Recipients(content.To) : null),
-                folder,
-                content.Links.Select(static link => new MailFlowLink(link.Number, link.Text, link.Site)).ToList(),
-                ThreadNotes(row),
-                items,
-                _translation.CurrentLanguageModel?.Code ?? "en-US",
-                IanaTimeZone());
-        }
-        finally
-        {
-            _gate.Release();
-        }
-
-        MailFlowCheckedResult checkedResult;
-        try
-        {
-            var winoAccount = await _database.Connection.Table<WinoAccount>().FirstOrDefaultAsync().ConfigureAwait(false)
-                ?? throw new InvalidOperationException("A Wino account is required for the mail flow.");
-            var mailboxId = await GetMailboxIdAsync(account.Id, winoAccount.Id, cancellationToken).ConfigureAwait(false);
-            checkedResult = await _client.SendAsync(winoAccount.Id, mailboxId, input, cancellationToken).ConfigureAwait(false);
+            outcome = await _client.SendBatchAsync(winoUserId, mailboxId, inputs, async (result, token) =>
+            {
+                answered.Add(result.Index);
+                var mail = mails[result.Index];
+                switch (result.Status)
+                {
+                    case MailFlowBatchStatuses.Done:
+                        await SaveAsync(accountId, mail, result, run, followUp, token).ConfigureAwait(false);
+                        break;
+                    case MailFlowBatchStatuses.NotProcessed:
+                        run.NotProcessed++;
+                        quota |= result.ErrorCode == ApiErrorCodes.AiQuotaExceeded;
+                        break;
+                    default:
+                        run.Failed++;
+                        if (!followUp)
+                            await FailAsync(new BriefingQueueRow { Key = mail.Row.Key }, result.ErrorCode ?? "failed", token).ConfigureAwait(false);
+                        break;
+                }
+            }, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -1051,30 +1326,105 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         {
             Logger.Warning("Mail flow: the result key is not usable on this device");
             await _resultKeys.DeleteAsync(lost.KeyId).ConfigureAwait(false);
-            return await FailAsync(queued, "result key", cancellationToken).ConfigureAwait(false);
+            await FailRestAsync().ConfigureAwait(false);
+            return FailureWait;
         }
         catch (Exception exception)
         {
             var code = exception is WinoAccountApiException api ? api.ErrorCode : exception.GetType().Name;
-            Logger.Warning("Mail flow request failed: {ErrorCode}", code);
-            return await FailAsync(queued, code ?? "error", cancellationToken).ConfigureAwait(false);
+            Logger.Warning("Mail flow batch request failed: {ErrorCode}", code);
+            await FailRestAsync().ConfigureAwait(false);
+            return FailureWait;
         }
+
+        if (quota)
+        {
+            _quotaUntilUtc = DateTime.UtcNow + QuotaWait;
+            Logger.Information("Mail flow waits: the Intelligence allowance ran out during a batch");
+            return QuotaWait;
+        }
+
+        switch (outcome.End)
+        {
+            case MailFlowBatchEnd.Done:
+                return TimeSpan.Zero;
+            case MailFlowBatchEnd.Truncated:
+                Logger.Warning("Mail flow batch ended early after {Results} of {Mails} results", outcome.Results, mails.Count);
+                return FailureWait;
+            default:
+                Logger.Warning("Mail flow batch stopped ({End}, {ErrorCode}) after {Results} of {Mails} results", outcome.End, outcome.ErrorCode ?? "-", outcome.Results, mails.Count);
+                await FailRestAsync().ConfigureAwait(false);
+                return FailureWait;
+        }
+
+        async Task FailRestAsync()
+        {
+            if (followUp)
+                return;
+
+            for (var i = 0; i < mails.Count; i++)
+            {
+                if (!answered.Contains(i))
+                    await FailAsync(new BriefingQueueRow { Key = mails[i].Row.Key }, "batch", cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Saves one mail's checked result at once: its labels, priority and note, the mail row, and its item operations. A
+    /// mail sent again after a batch changes only the items it was sent for.
+    /// </summary>
+    private async Task SaveAsync(Guid accountId, FlowMail mail, MailFlowBatchMailResult answer, BatchRun run, bool followUp, CancellationToken cancellationToken)
+    {
+        if (answer.Checked is not { } checkedResult)
+            return;
 
         if (checkedResult.DroppedCodes.Count > 0)
             Logger.Warning("Mail flow answer: {Count} parts dropped ({Codes})", checkedResult.DroppedCodes.Count, string.Join(",", checkedResult.DroppedCodes));
+
+        if (followUp)
+        {
+            if (checkedResult.Result is not { } again)
+                return;
+
+            var targets = (mail.FollowUpItems ?? []).ToHashSet(StringComparer.Ordinal);
+            var only = again with
+            {
+                Items = again.Items.Where(op => op is MailFlowUpdateItemOperation update && targets.Contains(update.ItemId)
+                                                || op is MailFlowCloseItemOperation close && targets.Contains(close.ItemId)).ToList(),
+            };
+            run.Done++;
+            if (only.Items.Count == 0)
+                return;
+
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await PersistAsync(ApplyItems(mail.Row, mail.Content, only, answer.ChainItemIds, answer.OpenedItemIds, null), cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
+            run.FollowUpChanges += only.Items.Count;
+            NotifyChanged();
+            return;
+        }
 
         // The server charged the mail, so a rejected answer is not sent again: the mail is kept as processed without results.
         if (checkedResult.Result is not { } result)
         {
             Logger.Warning("Mail flow answer rejected: {Code}", checkedResult.RejectCode);
+            run.Rejected++;
             await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
                 var changes = new BriefingChanges();
-                StoreMail(row, changes);
-                _queue.Remove(row.Key);
-                _requested.Remove(row.Key);
-                changes.QueueDeletes.Add(row.Key);
+                StoreMail(mail.Row, changes);
+                _queue.Remove(mail.Row.Key);
+                _requested.Remove(mail.Row.Key);
+                changes.QueueDeletes.Add(mail.Row.Key);
                 await PersistAsync(changes, cancellationToken).ConfigureAwait(false);
                 RefreshProgress();
             }
@@ -1083,15 +1433,17 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
                 _gate.Release();
             }
 
-            return RequestSpacing;
+            SendBackfillProgress(accountId);
+            return;
         }
 
-        await StoreArtifactsAsync(account.Id, candidate.RemoteMessageId, prepared.ContentHash, folder, result, cancellationToken).ConfigureAwait(false);
+        run.Done++;
+        await StoreArtifactsAsync(accountId, mail.Mail.RemoteMessageId, mail.ContentHash, mail.Folder, result, cancellationToken).ConfigureAwait(false);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await PersistAsync(Apply(row, content, result, sentItemIds), cancellationToken).ConfigureAwait(false);
+            await PersistAsync(Apply(mail.Row, mail.Content, result, answer.ChainItemIds, answer.OpenedItemIds, run.Opened), cancellationToken).ConfigureAwait(false);
             RefreshProgress();
         }
         finally
@@ -1099,13 +1451,44 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
             _gate.Release();
         }
 
-        SendBackfillProgress(account.Id);
-
+        SendBackfillProgress(accountId);
         _messenger.Send(new IntelligenceMetadataChanged(
-            account.Id, new HashSet<string>(StringComparer.Ordinal) { candidate.RemoteMessageId }, IntelligenceMetadataChangeScope.Messages));
+            accountId, new HashSet<string>(StringComparer.Ordinal) { mail.Mail.RemoteMessageId }, IntelligenceMetadataChangeScope.Messages));
         NotifyChanged();
-        return RequestSpacing;
     }
+
+    /// <summary>List, bulk or automatic headers, or a no-reply address: the sender is a machine.</summary>
+    private static bool IsAutomatic(MimeMessage message, string address)
+    {
+        var submitted = message.Headers[HeaderId.AutoSubmitted];
+        if (!string.IsNullOrWhiteSpace(submitted) && !submitted.Trim().StartsWith("no", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (message.Headers.Contains(HeaderId.ListId) || message.Headers.Contains(HeaderId.ListUnsubscribe))
+            return true;
+
+        var precedence = message.Headers[HeaderId.Precedence]?.Trim();
+        if (precedence is not null && (precedence.Equals("bulk", StringComparison.OrdinalIgnoreCase)
+                                       || precedence.Equals("list", StringComparison.OrdinalIgnoreCase)
+                                       || precedence.Equals("junk", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        var local = address.Split('@')[0].Replace(".", string.Empty, StringComparison.Ordinal).Replace("_", "-", StringComparison.Ordinal);
+        return local.Contains("noreply", StringComparison.OrdinalIgnoreCase)
+               || local.Contains("no-reply", StringComparison.OrdinalIgnoreCase)
+               || local.Contains("donotreply", StringComparison.OrdinalIgnoreCase)
+               || local.Contains("do-not-reply", StringComparison.OrdinalIgnoreCase)
+               || local.Contains("notification", StringComparison.OrdinalIgnoreCase)
+               || local.Contains("mailer-daemon", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The other side of a mail: the sender of a received mail, the recipients of a sent one.</summary>
+    private static IEnumerable<string> CounterpartsOf(BriefingMailRow mail)
+        => mail.Outgoing
+            ? ParsePeople(mail.Recipients).Select(static person => person.Address)
+            : mail.FromAddress.Length > 0 ? [mail.FromAddress] : [];
 
     /// <summary>
     /// Labels (for a folder with smart labels), priority and the note go where the mail list and the reader read them.
@@ -1253,13 +1636,16 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
             .ThenByDescending(line => PeopleOf(line).Any(people.Contains))
             .ThenByDescending(static line => line.LastActivityUtc)
             .Take(MailFlowLimits.MaxOpenItems)
-            .Select(line => new MailFlowOpenItem(
-                line.Id,
-                TypeOf(line)!.Value,
-                Cut(line.Text, MailFlowLimits.MaxItemTextChars),
-                DateOnly.TryParseExact(line.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var due) ? due : null))
+            .Select(ItemOf)
             .ToList();
     }
+
+    private static MailFlowOpenItem ItemOf(BriefingLineRow line)
+        => new(
+            line.Id,
+            TypeOf(line) ?? MailFlowActionType.Task,
+            Cut(line.Text, MailFlowLimits.MaxItemTextChars),
+            DateOnly.TryParseExact(line.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var due) ? due : null);
 
     private IEnumerable<string> PeopleOf(BriefingLineRow line)
     {
@@ -1283,15 +1669,31 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
             .ToList();
 
     /// <summary>Applies a checked result: the mail with its note and actions, then each item operation in order.</summary>
-    private BriefingChanges Apply(BriefingMailRow mail, MailFlowMailContent content, MailFlowResult result, IReadOnlyList<string> sentItemIds)
+    private BriefingChanges Apply(
+        BriefingMailRow mail, MailFlowMailContent content, MailFlowResult result, IReadOnlySet<string> sentItemIds,
+        IReadOnlyDictionary<string, string> openedItemIds, List<string>? opened)
     {
-        var changes = new BriefingChanges();
         mail.Note = result.Note ?? string.Empty;
         mail.ActionsJson = result.Actions.Count == 0
             ? string.Empty
             : JsonSerializer.Serialize(result.Actions.ToList(), MailFlowJsonContext.Default.ListMailFlowAction);
+        var changes = ApplyItems(mail, content, result, sentItemIds, openedItemIds, opened);
         StoreMail(mail, changes);
+        _queue.Remove(mail.Key);
+        _requested.Remove(mail.Key);
+        changes.QueueDeletes.Add(mail.Key);
+        return changes;
+    }
 
+    /// <summary>
+    /// Each item operation of a checked result, in order. An opened item takes the id the server gave it, so later mails of
+    /// its chain name it; update and close name an item the mail was sent with or one its chain opened.
+    /// </summary>
+    private BriefingChanges ApplyItems(
+        BriefingMailRow mail, MailFlowMailContent content, MailFlowResult result, IReadOnlySet<string> sentItemIds,
+        IReadOnlyDictionary<string, string> openedItemIds, List<string>? opened)
+    {
+        var changes = new BriefingChanges();
         var actions = result.Actions.ToDictionary(static action => action.Id, StringComparer.Ordinal);
         var important = result.Priority is MailPriority.High or MailPriority.Urgent;
         foreach (var operation in result.Items)
@@ -1305,7 +1707,9 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
                         break;
                     }
 
-                    OpenItem(mail, content, action, open.Title, important, changes);
+                    var id = openedItemIds.TryGetValue(open.ActionId, out var serverId) && !_lines.ContainsKey(serverId) ? serverId : Guid.NewGuid().ToString("N");
+                    OpenItem(id, mail, content, action, open.Title, important, changes);
+                    opened?.Add(id);
                     break;
                 case MailFlowUpdateItemOperation update when _lines.TryGetValue(update.ItemId, out var line) && sentItemIds.Contains(update.ItemId):
                     if (update.Title is { } title)
@@ -1335,17 +1739,14 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
             }
         }
 
-        _queue.Remove(mail.Key);
-        _requested.Remove(mail.Key);
-        changes.QueueDeletes.Add(mail.Key);
         return changes;
     }
 
-    private void OpenItem(BriefingMailRow mail, MailFlowMailContent content, MailFlowAction action, string title, bool important, BriefingChanges changes)
+    private void OpenItem(string id, BriefingMailRow mail, MailFlowMailContent content, MailFlowAction action, string title, bool important, BriefingChanges changes)
     {
         var line = new BriefingLineRow
         {
-            Id = Guid.NewGuid().ToString("N"),
+            Id = id,
             ThreadKey = mail.ThreadId,
             IsOpen = true,
             ActionType = MailFlowActionTypeIds.Get(action.Type),
@@ -1615,6 +2016,33 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
 
         public bool IsEmpty => Lines.Count == 0 && History.Count == 0 && Mails.Count == 0
                                && Queue.Count == 0 && QueueDeletes.Count == 0 && State.Count == 0 && StateDeletes.Count == 0;
+    }
+
+    /// <summary>One mail read for a batch.</summary>
+    private sealed class FlowMail(BriefingMailRow row, MailFlowMailContent content, MailFlowFolder folder, string contentHash, MailFlowMail mail, bool automatic)
+    {
+        public BriefingMailRow Row { get; } = row;
+        public MailFlowMailContent Content { get; } = content;
+        public MailFlowFolder Folder { get; } = folder;
+        public string ContentHash { get; } = contentHash;
+        public MailFlowMail Mail { get; } = mail;
+        public bool Automatic { get; } = automatic;
+        public int Chain { get; set; }
+        public int Thread { get; set; }
+        public MailFlowInput? Input { get; set; }
+        public List<string>? FollowUpItems { get; set; }
+    }
+
+    private sealed record FollowUp(BriefingMailRow Row, int Chain, List<string> Items);
+
+    private sealed class BatchRun
+    {
+        public List<string> Opened { get; } = [];
+        public int Done { get; set; }
+        public int NotProcessed { get; set; }
+        public int Failed { get; set; }
+        public int Rejected { get; set; }
+        public int FollowUpChanges { get; set; }
     }
 
     private sealed class MailIdProjection

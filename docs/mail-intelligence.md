@@ -110,10 +110,13 @@ On Windows (`IPlatformCapabilities.IntelligenceAccountSetup`) every mail of an a
 the server once, through the mail flow, and nothing else processes it automatically. Accounts that are not set up are
 not processed automatically; the v3 stream still serves manual runs and the other heads.
 
-- **Route.** `POST api/v3/ai/flow/mailboxes/{mailboxId}/mail` with `{resultKeyId, resultPublicKeyPem, envelope}`; the
-  answer is `{requestId, envelope}`. The input is encrypted to the transport key and bound to `MailFlowRoutes.Request`,
-  the result to the device result key and bound to `MailFlowRoutes.Result` (`MailFlowClient`, contracts in
-  `Wino.Mail.Contracts.Flow`, JSON in `MailFlowJsonContext`). The server charges each mail.
+- **Route.** `POST api/v3/ai/flow/mailboxes/{mailboxId}/batch` with `{batchId, resultKeyId, resultPublicKeyPem, mails}`,
+  each mail `{chain, thread, envelope}`; the answer is NDJSON frames, one encrypted `MailFlowBatchItem` per mail as soon
+  as it is ready, then `done` (`MailFlowClient`, `WinoAccountApiClient.StreamMailFlowBatchAsync`, contracts in
+  `Wino.Mail.Contracts.Flow`, JSON in `MailFlowJsonContext`). Each input is encrypted to the transport key and bound to
+  `MailFlowBatchRoutes.Request`; each frame to the device result key and bound to `MailFlowBatchRoutes.Result` with its
+  sequence number. The app uses only this route; the single-mail route stays on the server. The server checks the pool
+  once per batch and charges the mails that were done once.
 - **Input.** The mail (subject, sender, the body prepared by `MailContentProcessor` like the stream, direction, whether
   the account is a direct recipient, whether a later reply was sent, the provider importance, and for sent mail up to
   10 recipients), the folder flags (`labels`, `briefing`: the union of the flags of every folder the mail is in), the
@@ -124,9 +127,30 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   first; then the older mail from the setup's start date, oldest to newest (`IsBackfill`), queued once per start date
   (`BriefingState` key `backfill:{account}`). A mail sent for processing from the reader goes first
   (`IMailFlowProcessor.RequestAsync`). The setup page reads the older mail's progress from
-  `IMailFlowProcessor.GetBackfillProgress`. A failed request is tried again and dropped after three failures; without a
-  network, after a 429 or after `AI_QUOTA_EXCEEDED` the queue waits. A rejected answer is not sent again: the server
-  already charged it.
+  `IMailFlowProcessor.GetBackfillProgress`.
+- **Batches.** Each step takes up to 100 queued mails of one account (`BatchSize`) in queue order and sends them in one
+  request, with no wait between batches. The mails are grouped into chains (`BuildChains`): one conversation, or the
+  same counterpart (the sender of a received mail, the recipients of a sent one), the relatedness the open items of a
+  mail are picked by. A sender with list, bulk or auto-submitted headers or a no-reply address, or one with more than 8
+  received mails in the batch whom the user did not write to (`MaxSenderChainMails`), links its mails by conversation
+  only, unless an open item came from it, so one bulk sender does not make one long chain. A chain is sent
+  oldest first; the server runs its mails one after another and carries the chain's open items (opened, changed,
+  closed) and each thread's notes from mail to mail, and chains run at the same time. An item opened in a batch takes
+  the id the server gave it (`MailFlowBatchItem.opened`), so a later mail of its chain can update or close it.
+- **Results as they come.** Each mail's result is checked and saved when its frame arrives: labels, priority and note,
+  the mail row, the item operations and the progress line. `notProcessed` mails stay queued; with
+  `AI_QUOTA_EXCEEDED` the queue waits as on a refused batch. A `failed` mail counts as a failure. A batch that ends early
+  keeps what was saved, and the rest is sent again.
+- **Follow-up.** After a batch, each item it opened is checked once: newer mails already processed that are related to
+  it (same conversation or the same people) but were not in its chain are sent again, at most 5 per item and 20 in all,
+  in one small batch with that item first in their open items. Only their update and close operations on that item are
+  used; nothing else of the answer is saved, and there is no second round. Those mails are charged again.
+- **Failures and waits.** A failed mail is tried again and dropped after three failures; a batch with failed or
+  `notProcessed` mails waits 30 seconds before the next one, so a busy provider does not use up their tries at once. The
+  server itself slows a batch down when the provider answers 429 (see `docs/briefing.md` in Wino-Mail-API). Without a
+  network, after a 429 from our API (its `Retry-After`, else 30 seconds) or after `AI_QUOTA_EXCEEDED` the queue waits. A
+  rejected answer is not sent again: the server already charged it. The log has one line per batch (mails, chains, longest chain, done, not
+  processed, failed, rejected, resent, opened, time) and the dropped parts of each mail by code.
 - **Checking the answer.** `MailFlowResultValidator` checks every answer before anything of it is used. The whole answer
   is rejected (logged as `shape.*` or `json`) when it is not an object with known `route`, `labels`, `priority`,
   `actions` and `items`, or has another property. Otherwise each invalid part is dropped and logged by code only: an
@@ -195,8 +219,9 @@ by `IntelligenceSetupService` in `Wino.Services`); the other heads still use the
 - Stored in `MailAccountPreferences`, device-local: `IsIntelligenceSetUp`, `IntelligenceFolderChoicesStorage` (one
   line per folder, flags `L` for smart labels and `B` for briefing, a tab, the remote folder id) and
   `IntelligenceStartDateUtc` (null for "Only new mail"). Accounts configured with the earlier settings are not set up.
-- Processing rules: each folder has its own flags (smart labels, briefing); older mail is read from the start date,
-  oldest to newest; new mail goes before older mail. A folder added with "Change folders" is read from new mail on.
+- Processing rules: each folder has its own flags (smart labels, briefing); older mail is processed from the start
+  date, oldest to newest; new mail goes before older mail. A folder added with "Change folders" is processed from new
+  mail on.
 - Setup is offered only after the account's first synchronization (`IMailSynchronizationRangeService`).
 - The estimate counts the distinct messages on the device in the ticked folders since the start date (a message in
   two folders once) and compares count × the server's average cost of one mail with the AI pool left, in micro-USD

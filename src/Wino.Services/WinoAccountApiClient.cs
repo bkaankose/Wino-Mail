@@ -673,49 +673,96 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
         return RequireResult(envelope, "Analyzing the message failed.");
     }
 
-    public async Task<MailFlowResponseDto> SendMailFlowAsync(
+    public async IAsyncEnumerable<MailFlowBatchFrameDto> StreamMailFlowBatchAsync(
         Guid mailboxId,
-        MailFlowRequest request,
-        CancellationToken cancellationToken = default)
+        MailFlowBatchRequest request,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var body = JsonSerializer.SerializeToUtf8Bytes(request, MailFlowJsonContext.Default.MailFlowRequest);
+        var body = JsonSerializer.SerializeToUtf8Bytes(request, MailFlowJsonContext.Default.MailFlowBatchRequest);
+        HttpResponseMessage response;
         try
         {
-            if (body.Length > MailFlowLimits.MaxRequestBytes)
+            if (body.Length > MailFlowBatchLimits.MaxRequestBytes)
             {
                 throw new WinoAccountApiException(ApiErrorCodes.IntelligenceUploadTooLarge, HttpStatusCode.RequestEntityTooLarge);
             }
 
-            using var response = await SendAuthorizedAsync(
+            response = await SendAuthorizedAsync(
                 () => CreateAuthorizedRequestAsync(
                     HttpMethod.Post,
-                    $"api/v3/ai/flow/mailboxes/{mailboxId:D}/mail",
+                    $"api/v3/ai/flow/mailboxes/{mailboxId:D}/batch",
                     () =>
                     {
                         var content = new ByteArrayContent(body);
                         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
                         return content;
                     }),
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(body);
+        }
 
+        using (response)
+        {
             if (!response.IsSuccessStatusCode)
             {
                 throw await ReadStreamRefusalAsync(response, cancellationToken).ConfigureAwait(false);
             }
 
-            var envelope = await ReadEnvelopeAsync(
-                response,
-                MailFlowJsonContext.Default.ApiEnvelopeMailFlowResponseDto,
-                cancellationToken).ConfigureAwait(false);
-            return envelope.IsSuccess && envelope.Result is not null
-                ? envelope.Result
-                : throw new WinoAccountApiException(envelope.ErrorCode ?? WinoAccountClientErrorCodes.InvalidServiceResponse, response.StatusCode);
-        }
-        finally
-        {
-            System.Security.Cryptography.CryptographicOperations.ZeroMemory(body);
+            if (IsHtmlResponse(response))
+            {
+                throw NonApiResponse(response.StatusCode, null);
+            }
+
+            Stream stream;
+            try
+            {
+                stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException)
+            {
+                throw ServiceUnavailable(ex, response.StatusCode);
+            }
+
+            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+            while (true)
+            {
+                string? line;
+                try
+                {
+                    line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (exception is IOException or HttpRequestException)
+                {
+                    throw WinoAccountApiException.ServiceUnavailable(exception);
+                }
+
+                if (line is null)
+                    yield break;
+
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                MailFlowBatchFrameDto? frame;
+                try
+                {
+                    frame = JsonSerializer.Deserialize(line, MailFlowJsonContext.Default.MailFlowBatchFrameDto);
+                }
+                catch (JsonException exception)
+                {
+                    throw WinoAccountApiException.InvalidResponse(HttpStatusCode.OK, exception);
+                }
+
+                if (frame is null || string.IsNullOrEmpty(frame.Type))
+                    throw WinoAccountApiException.InvalidResponse(HttpStatusCode.OK);
+
+                yield return frame;
+            }
         }
     }
 

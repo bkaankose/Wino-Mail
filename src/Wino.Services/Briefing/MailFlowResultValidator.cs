@@ -61,7 +61,7 @@ public static class MailFlowResultValidator
         }
     }
 
-    private static MailFlowCheckedResult Check(JsonElement root, MailFlowCheckContext context)
+    public static MailFlowCheckedResult Check(JsonElement root, MailFlowCheckContext context)
     {
         if (root.ValueKind != JsonValueKind.Object)
             return Reject("shape.root");

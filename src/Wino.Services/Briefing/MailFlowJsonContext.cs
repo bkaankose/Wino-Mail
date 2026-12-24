@@ -9,8 +9,8 @@ namespace Wino.Services.Briefing;
 
 /// <summary>The mail flow route speaks the web defaults (camelCase) both ways, for the request and for the envelope plaintexts.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
-[JsonSerializable(typeof(MailFlowRequest))]
-[JsonSerializable(typeof(ApiEnvelope<MailFlowResponseDto>))]
+[JsonSerializable(typeof(MailFlowBatchRequest))]
+[JsonSerializable(typeof(MailFlowBatchFrameDto))]
 [JsonSerializable(typeof(ApiEnvelope<MailFlowEstimateDto>))]
 [JsonSerializable(typeof(MailFlowInput))]
 [JsonSerializable(typeof(MailFlowAction))]

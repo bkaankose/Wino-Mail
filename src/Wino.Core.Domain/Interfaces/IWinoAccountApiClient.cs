@@ -149,11 +149,12 @@ public interface IWinoAccountApiClient
     Task<AnalyzeMailResponseDto> AnalyzeMailAsync(
         Guid mailboxId, byte[] encryptedEnvelope, string language, CancellationToken cancellationToken = default);
     /// <summary>
-    /// Sends one mail through the mail flow. A refusal throws <see cref="Exceptions.WinoAccountApiException"/> with the
-    /// API error code as it is (quota included) and <c>RetryAfter</c> on a 429.
+    /// Sends a batch of mails through the mail flow and yields the NDJSON frames of the response as they arrive. A refusal
+    /// before the stream starts throws <see cref="Exceptions.WinoAccountApiException"/> with the API error code as it is
+    /// (quota included) and <c>RetryAfter</c> on a 429. Cancelling the token closes the request, which stops the batch.
     /// </summary>
-    Task<MailFlowResponseDto> SendMailFlowAsync(
-        Guid mailboxId, MailFlowRequest request, CancellationToken cancellationToken = default);
+    IAsyncEnumerable<MailFlowBatchFrameDto> StreamMailFlowBatchAsync(
+        Guid mailboxId, MailFlowBatchRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>The approximate cost of one mail through the mail flow and the AI pool of the current period.</summary>
     Task<ApiEnvelope<MailFlowEstimateDto>> GetMailFlowEstimateAsync(CancellationToken cancellationToken = default);
