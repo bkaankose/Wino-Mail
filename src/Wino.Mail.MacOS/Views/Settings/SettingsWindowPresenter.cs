@@ -221,7 +221,17 @@ public sealed class SettingsWindowPresenter : ISettingsWindowPresenter, IRecipie
         => page is WinoPage.WinoIntelligenceManagementPage or WinoPage.IntelligenceCoveragePage or WinoPage.MailClassificationPage;
 
     private bool CanAccessIntelligence()
-        => _services.GetService<IWinoAccountIntelligenceSnapshotService>()?.CurrentEntitlement?.CanAccessSurfaces ?? false;
+    {
+#if DEBUG
+        if (DebugIntelligenceAccess) return true;
+#endif
+        return _services.GetService<IWinoAccountIntelligenceSnapshotService>()?.CurrentEntitlement?.CanAccessSurfaces ?? false;
+    }
+
+#if DEBUG
+    /// <summary>Debug bridge <c>intelaccess on</c>: opens the Intelligence sub-pages without a subscription, for checks with demo data.</summary>
+    internal static bool DebugIntelligenceAccess { get; set; }
+#endif
 
     private async Task ReloadAsync()
     {

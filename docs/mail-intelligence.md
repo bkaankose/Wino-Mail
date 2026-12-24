@@ -104,9 +104,9 @@ The shell's briefing badge means "today's page has a card you have not seen": it
 the same facts the panel shows for today, so classifying older mail, ignored cards, hidden accounts
 and removed mail never raise it.
 
-### Mail flow (Windows and Linux)
+### Mail flow (Windows, macOS and Linux)
 
-On Windows and Linux (`IPlatformCapabilities.IntelligenceAccountSetup`) every mail of an account set up for Intelligence goes to
+On Windows, macOS and Linux (`IPlatformCapabilities.IntelligenceAccountSetup`, set by each head's capability registration) every mail of an account set up for Intelligence goes to
 the server once, through the mail flow, and nothing else processes it automatically. Accounts that are not set up are
 not processed automatically; the v3 stream still serves manual runs and the other heads.
 
@@ -171,7 +171,7 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   action in `BriefingLine.ActionType` and `ActionJson` and its link in `ActionUrl` and `ActionSite`; both links come
   from one function (`VerifiedLinkOf`: the link the action numbers, https, sender passed DMARC), so the panel and the
   reader parse no text and offer the same link.
-- **Reader.** The Windows and Linux reader card reads the stored result of the shown mail with
+- **Reader.** The Windows, macOS and Linux reader card reads the stored result of the shown mail with
   `IBriefingOpenItemsService.GetMailActionsAsync(account, fileId)`: no request and no new model call. Each action gets
   its button from `MailFlowActionMap.ButtonOf` (Copy code, Add to calendar, Reply, Pay, Track, Check in), so a type
   without a button, or Pay, Track and Check in without a verified link, adds nothing. These suggestions come first in
@@ -186,10 +186,16 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   due day), so "Reply" and "Reply expected" never show together, and the reader drops the "Action required" and copy
   labels while a lead button carries them (`MailIntelligenceTileFactory.IsActionTile`); the mail list keeps them.
   Translate, Summarize and their errors work inside the row (`WinoIntelligenceHeaderPresenter.ReportsErrorsInline`,
-  set by the Windows and Linux readers only); with nothing to show the row is not drawn and both buttons move to the To
+  set by the Windows, macOS and Linux readers); with nothing to show the row is not drawn and both buttons move to the To
   line (`CornerHost`). On Linux the card is `WinoIntelligenceHeader` in `Wino.Mail.Controls.Linux`: a click anywhere on
   the row outside its buttons opens and closes it, and the reader gives it the lead and the fact rows
   (`MailReaderView.IntelligenceActions.cs`) and puts its `CornerRoot` at the end of the To line.
+- **Reader row (macOS).** `ReaderIntelligenceCard` (`src/Wino.Mail.MacOS/Views/Mail`) is the same card in AppKit, fed by
+  `MailRenderingPageViewController.Intelligence.cs` from the presenter (`OffersLocalCode` and `ReportsErrorsInline` on)
+  and the ViewModel (`IgnoresSuggestionDismissals`, `SetIntelligenceVisible`, `SetVerifiedCode`, `IsLeadBesideSummary`
+  as on Windows). The row is one disclosure for VoiceOver and the keyboard; its buttons are their own controls, so
+  nothing needs hover. The suggestion strip stays in the composer only. Debug builds offer the bridge's `intel-card
+  demo|empty` for invented Wino Intelligence state.
 - **Mapping.** One table, `MailFlowActionMap` (`Wino.Core.Domain`):
 
   | Action | Category | Button |
@@ -208,13 +214,22 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   passed DMARC (`IBrandIndicatorService.IsSenderAuthenticatedAsync`). The copy menu offers the tracking, order or
   booking number of the action.
 
-### Open items panel (Windows and Linux)
+### Open items panel (Windows, macOS and Linux)
 
-The open items panel is the daily briefing of the Windows and Linux apps; it replaced the day pages there. macOS, iOS
+The open items panel is the daily briefing of the Windows, macOS and Linux apps; it replaced the day pages there. iOS
 and Android still show the day pages (`DailyBriefingPanelViewModel`) from the older briefing route until they are ported.
-On Linux the panel is `Views/Extras/BriefingOpenItemsPanel.cs` over the same `BriefingOpenItemsPanelViewModel`: the
+- **Linux.** On Linux the panel is `Views/Extras/BriefingOpenItemsPanel.cs` over the same `BriefingOpenItemsPanelViewModel`: the
 categories are four grouped toggle buttons, each section a `Gtk.ListBox` of one-row cards (Enter opens the mail,
 Ctrl+D marks it done), and the Undo bar stays while the pointer or focus is on it.
+- **macOS.** `BriefingOpenItemsPanelViewController` (`src/Wino.Mail.MacOS/Views/Extras`) draws the same
+  `BriefingOpenItemsPanelViewModel` in the toolbar's right-edge panel: four category tiles in a radio group (the same
+  tints, a dot for new items, the Waiting count instead of its dot, the selected one ringed with the accent underline),
+  the sign-in code card with Copy and hide, untitled or titled time sections with Mark all as done (the Older section is
+  a disclosure button) and one-row cards (`BriefingOpenItemCardView`: picture, title, "sender · date", the mapped action
+  button, the Done circle). A click on a card opens the mail; its context menu has Open mail, the action, Mark as done
+  and the values to copy. The Undo bar sits at the foot of the panel for the VM's eight seconds; nothing depends on
+  hover. `DailyBriefingPresenter` shows the toolbar button while the Wino account can use Intelligence surfaces and
+  badges it with `IBriefingOpenItemsService.HasUnseenAsync` for eligible accounts, like the Windows title bar.
 - **Local API.** A Debug build talks to an API on this machine when the user environment variable `WINO_API_URL` names
   one, for example `http://localhost:5000` (`WinoAccountApiClient.ResolveApiUrl`). Only a loopback address is
   accepted and Release builds never read it; no build has a local address as its default.
@@ -239,10 +254,11 @@ Ctrl+D marks it done), and the Undo bar stays while the pointer or focus is on i
 
 ## Account setup
 
-Windows and Linux set an account up for Intelligence through `IIntelligenceSetupService` (`Wino.Core.Domain`,
+Windows, macOS and Linux set an account up for Intelligence through `IIntelligenceSetupService` (`Wino.Core.Domain`,
 implemented by `IntelligenceSetupService` in `Wino.Services`); the other heads still use the per-account indexing
 settings. On Linux the wizard is `Views/Dialogs/IntelligenceSetupDialog.cs` (an `Adw.Dialog` over
-`IntelligenceSetupWizard`) and the details page `Views/Settings/Intelligence/IntelligenceAccountPage.cs`.
+`IntelligenceSetupWizard`) and the details page `Views/Settings/Intelligence/IntelligenceAccountPage.cs`. The Mac asks through the same `IMailDialogService` calls as Windows: `IntelligenceSetupSheet` (a window sheet over the shared
+`IntelligenceSetupWizard`) and an alert sheet for Disconnect.
 
 - Stored in `MailAccountPreferences`, device-local: `IsIntelligenceSetUp`, `IntelligenceFolderChoicesStorage` (one
   line per folder, flags `L` for smart labels and `B` for briefing, a tab, the remote folder id) and
