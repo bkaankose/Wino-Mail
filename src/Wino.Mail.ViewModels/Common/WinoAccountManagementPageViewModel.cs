@@ -2404,9 +2404,11 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         IntelligenceConsentStatusText = IsConsentGranted
             ? Translator.WinoAccount_IntelligenceConsentGranted
             : Translator.WinoAccount_IntelligenceConsentNotGranted;
-        ConsentAcceptedText = IsConsentGranted && consent.AcceptedAtUtc is { } acceptedAt
-            ? string.Format(Translator.WinoIntelligence_Policy_Accepted, acceptedAt.ToLocalTime())
-            : Translator.WinoIntelligence_Policy_NotAccepted;
+        ConsentAcceptedText = !IsConsentGranted
+            ? Translator.WinoIntelligence_Policy_NotAccepted
+            : consent.AcceptedAtUtc is { } acceptedAt
+                ? string.Format(Translator.WinoIntelligence_Policy_Accepted, acceptedAt.ToLocalTime())
+                : Translator.WinoIntelligence_Policy_AcceptedNoDate;
     }
 
     private static bool IsCurrentIntelligenceConsent(IntelligenceConsentDto consent)

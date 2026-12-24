@@ -5362,6 +5362,7 @@
   "WinoIntelligence_Privacy_Title": "AI provider access",
   "WinoIntelligence_ProviderAccess_Description": "One permission for your Wino Account. Turn it off to stop Wino Assistant, Smart Labels, summaries, translations and rewrites.",
   "WinoIntelligence_Policy_Accepted": "Accepted {0:d MMMM yyyy}.",
+  "WinoIntelligence_Policy_AcceptedNoDate": "Accepted.",
   "WinoIntelligence_Policy_NotAccepted": "Not accepted yet.",
   "WinoIntelligence_Privacy_Header": "Privacy",
   "WinoIntelligence_Policy_ReviewLink": "Review privacy policy",
