@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
-using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Intelligence;
@@ -10,10 +9,10 @@ using Wino.Mail.ViewModels;
 namespace Wino.Mail.Linux.Infrastructure;
 
 /// <summary>
-/// Supplies the Daily briefing panel to the shell and tracks the header button the way the Windows ShellWindow and the
-/// macOS presenter do: the briefing is offered only while the signed-in Wino Account can use Intelligence surfaces, and
-/// it is unseen only when an account is eligible and the local store has unseen content (shared
-/// <see cref="DailyBriefingAvailability"/>). The panel is created once and kept.
+/// Supplies the open items briefing panel to the shell and tracks the header button the way the Windows ShellWindow
+/// does: the briefing is offered only while the signed-in Wino Account can use Intelligence surfaces, and its dot shows
+/// when an account is eligible and <see cref="IBriefingOpenItemsService.HasUnseenAsync"/> finds unseen items. The panel
+/// is created once and kept.
 /// </summary>
 internal sealed class DailyBriefingPresenter : IDailyBriefingPresenter,
     IRecipient<DailyBriefingStateChanged>,
@@ -28,7 +27,7 @@ internal sealed class DailyBriefingPresenter : IDailyBriefingPresenter,
     private readonly IWinoLogger _logger;
     private readonly ILocalIntelligenceService _localIntelligence;
     private readonly IWinoAccountIntelligenceSnapshotService _entitlements;
-    private DailyBriefingPanel? _panel;
+    private BriefingOpenItemsPanel? _panel;
     private Action? _close;
     private bool _hasUnseenItems;
     private bool _hasAccess;
@@ -66,16 +65,15 @@ internal sealed class DailyBriefingPresenter : IDailyBriefingPresenter,
     public event EventHandler? UnseenItemsChanged;
 
     /// <summary>The panel once created; null until the shell asked for it.</summary>
-    public DailyBriefingPanel? Panel => _panel;
+    public BriefingOpenItemsPanel? Panel => _panel;
 
     public Gtk.Widget CreatePanel(Action close)
     {
         // The panel outlives a shell: its close button goes to the shell that asked most recently.
         _close = close;
         if (_panel is { } existing) return existing.Root;
-        var viewModel = _services.GetRequiredService<DailyBriefingPanelViewModel>();
-        _panel = new DailyBriefingPanel(viewModel, _dispatcher, _logger, () => _close,
-            () => _services.GetService<INavigationService>()?.Navigate(WinoPage.MailClassificationPage));
+        var viewModel = _services.GetRequiredService<BriefingOpenItemsPanelViewModel>();
+        _panel = new BriefingOpenItemsPanel(viewModel, _dispatcher, _logger, _services.GetRequiredService<LinuxSenderPictureProvider>(), () => _close);
         return _panel.Root;
     }
 
@@ -108,8 +106,16 @@ internal sealed class DailyBriefingPresenter : IDailyBriefingPresenter,
                 try { await _entitlements.RefreshEntitlementAsync().ConfigureAwait(false); }
                 catch (Exception exception) { _logger.CaptureException(exception, nameof(DailyBriefingPresenter)); }
             }
-            var state = await DailyBriefingAvailability.ReadAsync(_entitlements, _localIntelligence).ConfigureAwait(false);
-            await Publish(state.IsAvailable, state.HasUnseenItems).ConfigureAwait(false);
+            var entitlement = await _entitlements.GetEntitlementAsync().ConfigureAwait(false);
+            if (!entitlement.CanAccessSurfaces)
+            {
+                await Publish(hasAccess: false, unseen: false).ConfigureAwait(false);
+                return;
+            }
+            var eligible = await _localIntelligence.GetEligibleAccountsAsync().ConfigureAwait(false);
+            var unseen = eligible.Count > 0
+                && await _services.GetRequiredService<IBriefingOpenItemsService>().HasUnseenAsync().ConfigureAwait(false);
+            await Publish(hasAccess: true, unseen).ConfigureAwait(false);
         }
         catch (Exception exception)
         {

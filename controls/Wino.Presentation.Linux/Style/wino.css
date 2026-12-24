@@ -587,20 +587,74 @@ levelbar.wino-bar-error block.filled { background-color: @error_color; }
 .wino-coverage-preset-active { color: @accent_color; background-color: alpha(@accent_bg_color, 0.18); font-weight: 600; }
 .wino-intelligence-link { color: @accent_color; }
 
-/* IN-01 intelligence header */
-.wino-intelligence-header { border-radius: 12px; border: 1px solid alpha(@accent_bg_color, 0.35); background-color: alpha(@accent_bg_color, 0.04); }
-.wino-intelligence-header-row { min-height: 40px; padding: 5px 8px 5px 12px; }
-.wino-intelligence-header-body { padding: 12px; }
-.wino-intelligence-header-button { min-height: 26px; padding: 0 8px; font-size: 0.9em; }
+/* IN-01 intelligence card: one quiet row, opened by a click on the row. No accent border; links are flat text. */
+.wino-intelligence-card { border-radius: 10px; border: 1px solid alpha(currentColor, 0.10); background-color: alpha(currentColor, 0.03); }
+.wino-intelligence-card-row { min-height: 36px; padding: 2px 6px 2px 12px; }
+.wino-intelligence-card-body { padding: 4px 12px 12px 12px; }
+.wino-intelligence-card-sparkle { opacity: 0.75; }
+.wino-intelligence-card-tool { min-height: 26px; min-width: 26px; padding: 0; }
+.wino-intelligence-card-chevron { min-height: 26px; min-width: 26px; padding: 0; }
+.wino-intelligence-card-label { padding: 0; }
+button.wino-intelligence-link, button.wino-intelligence-lead { min-height: 24px; padding: 0 4px; background: none; box-shadow: none; color: @accent_color; }
+button.wino-intelligence-link:hover, button.wino-intelligence-lead:hover { text-decoration: underline; }
+button.wino-intelligence-link:focus-visible, button.wino-intelligence-lead:focus-visible { outline: 2px solid alpha(@accent_color, 0.6); outline-offset: 1px; }
+button.wino-intelligence-lead.wino-intelligence-lead-fact { color: inherit; }
+.wino-intelligence-suggestion { padding: 8px 10px; border-radius: 6px; background-color: alpha(currentColor, 0.04); }
+@media (prefers-contrast: more) { .wino-intelligence-card { border-color: alpha(currentColor, 0.5); } .wino-intelligence-card-sparkle { opacity: 1; } }
 .wino-intelligence-inner-card { padding: 8px 10px; border-radius: 6px; background-color: alpha(currentColor, 0.05); border: 1px solid alpha(currentColor, 0.08); }
 
-/* IN-02 briefing */
+/* IN-02 briefing: the open items panel. The category hues are the Windows panel's, light and dark. */
+.wino-briefing-panel { --briefing-todo: #A14A32; --briefing-waiting: #8A6A14; --briefing-goodtoknow: #4B6584; --briefing-done: #4C7A54; --briefing-done-fill: #4C7A54; }
+@media (prefers-color-scheme: dark) {
+  .wino-briefing-panel { --briefing-todo: #E8A08A; --briefing-waiting: #DDBF73; --briefing-goodtoknow: #A9BEDA; --briefing-done: #A3CDA9; --briefing-done-fill: #3F6E48; }
+}
 .wino-briefing-panel { background-color: @sidebar_bg_color; border-left: 1px solid alpha(currentColor, 0.1); }
 .wino-briefing-header { min-height: 48px; padding: 0 8px 0 16px; }
-.wino-date-pager { min-height: 40px; padding: 0 4px; border-top: 1px solid alpha(currentColor, 0.08); border-bottom: 1px solid alpha(currentColor, 0.08); }
-.wino-briefing-card { padding: 10px 12px; border-radius: 6px; background-color: alpha(@card_bg_color, 0.85); border: 1px solid alpha(currentColor, 0.08); }
-.wino-briefing-new { min-width: 6px; min-height: 6px; border-radius: 999px; background-color: @accent_bg_color; }
-.wino-briefing-action { min-height: 26px; padding: 0 8px; font-size: 0.9em; }
+.wino-briefing-code-card { margin: 0 12px 4px 12px; padding: 8px 8px 8px 12px; }
+.wino-briefing-code { font-family: monospace; letter-spacing: 0.08em; }
+.wino-briefing-categories { margin: 0 8px 4px 8px; }
+.wino-briefing-category { min-width: 80px; padding: 4px 0 2px 0; border-radius: 8px; }
+.wino-briefing-category:checked { background: none; }
+.wino-briefing-circle { min-width: 34px; min-height: 34px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px transparent; }
+.wino-briefing-category:hover .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px alpha(currentColor, 0.15); }
+.wino-briefing-cat-todo .wino-briefing-circle { background-color: alpha(var(--briefing-todo), 0.15); }
+.wino-briefing-cat-waiting .wino-briefing-circle { background-color: alpha(var(--briefing-waiting), 0.15); }
+.wino-briefing-cat-goodtoknow .wino-briefing-circle { background-color: alpha(var(--briefing-goodtoknow), 0.15); }
+.wino-briefing-cat-done .wino-briefing-circle { background-color: alpha(var(--briefing-done), 0.15); }
+.wino-briefing-cat-todo .wino-briefing-category-glyph { color: var(--briefing-todo); }
+.wino-briefing-cat-waiting .wino-briefing-category-glyph { color: var(--briefing-waiting); }
+.wino-briefing-cat-goodtoknow .wino-briefing-category-glyph { color: var(--briefing-goodtoknow); }
+.wino-briefing-cat-done .wino-briefing-category-glyph { color: var(--briefing-done); }
+.wino-briefing-cat-todo:checked .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px var(--briefing-todo); }
+.wino-briefing-cat-waiting:checked .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px var(--briefing-waiting); }
+.wino-briefing-cat-goodtoknow:checked .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px var(--briefing-goodtoknow); }
+.wino-briefing-cat-done:checked .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px var(--briefing-done); }
+.wino-briefing-category:checked label.caption { font-weight: 700; }
+.wino-briefing-dot { min-width: 9px; min-height: 9px; margin: 0 -2px 0 0; border-radius: 999px; background-color: @accent_bg_color; }
+.wino-briefing-count { min-width: 16px; min-height: 16px; margin: -4px -10px 0 0; padding: 0 4px; border-radius: 8px; font-size: 0.72em; font-weight: 700; background-color: @card_bg_color; box-shadow: inset 0 0 0 1px alpha(currentColor, 0.35); }
+.wino-briefing-count.wino-briefing-count-new { background-color: @accent_bg_color; color: @accent_fg_color; box-shadow: none; }
+.wino-briefing-empty { margin: 20px 16px 0 16px; }
+.wino-briefing-sections { padding-bottom: 12px; }
+.wino-briefing-section-header { min-height: 32px; padding: 6px 12px 4px 16px; }
+.wino-briefing-section-toggle { padding: 0 4px; min-height: 26px; }
+.wino-briefing-mark-all { padding: 2px 8px; min-height: 26px; font-size: 0.85em; color: alpha(currentColor, 0.75); }
+.wino-briefing-list { background: none; }
+.wino-briefing-list > row { padding: 0; margin: 0 12px 4px 12px; border-radius: 8px; background: none; }
+.wino-briefing-card { min-height: 54px; padding: 6px 4px 6px 10px; border-radius: 8px; background-color: @card_bg_color; box-shadow: inset 0 0 0 1px alpha(currentColor, 0.08); }
+.wino-briefing-list > row:hover .wino-briefing-card { background-color: mix(@card_bg_color, currentColor, 0.04); }
+.wino-briefing-list > row:active .wino-briefing-card { background-color: mix(@card_bg_color, currentColor, 0.08); }
+.wino-briefing-title { font-weight: 500; }
+.wino-briefing-action { min-height: 26px; padding: 2px 9px; font-size: 0.9em; }
+.wino-briefing-done { min-width: 26px; min-height: 26px; margin: 0 4px; padding: 0; background: none; box-shadow: inset 0 0 0 1.5px alpha(currentColor, 0.45); color: transparent; }
+.wino-briefing-done:hover { box-shadow: inset 0 0 0 1.5px var(--briefing-done); color: var(--briefing-done); }
+.wino-briefing-done.wino-briefing-done-checked { background-color: var(--briefing-done-fill); box-shadow: none; color: white; }
+.wino-briefing-undo { margin: 8px; padding: 6px 8px 6px 12px; }
+@media (prefers-contrast: more) {
+  .wino-briefing-circle { background-color: transparent; }
+  .wino-briefing-category-glyph { color: currentColor; }
+  .wino-briefing-category:checked .wino-briefing-circle { box-shadow: inset 0 0 0 2px currentColor; }
+  .wino-briefing-done { box-shadow: inset 0 0 0 2px currentColor; color: currentColor; }
+}
 
 /* Agenda in Mail */
 .wino-agenda-panel { background-color: @sidebar_bg_color; border-left: 1px solid alpha(currentColor, 0.1); }
