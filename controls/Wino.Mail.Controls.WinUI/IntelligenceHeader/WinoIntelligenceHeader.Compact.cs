@@ -50,14 +50,18 @@ public sealed partial class WinoIntelligenceHeader
     // from the top, and items on the line are 10 px apart. The chevron takes the last 28 px, its glyph ending on the inset.
     private const double CompactRowInset = 12;
     private const double CompactItemGap = 10;
+
+    // The row starts with a 16 px sparkle on the inset; the row's first item, a wrapped line and the opened part all
+    // start 8 px after it, so every row of the card shares one text edge.
+    private const double CompactContentInset = CompactRowInset + 16 + 8;
     private const double CompactFirstLineHeight = 32;
     private const double CompactLineTop = 7;
     private const double CompactChevronWidth = 28;
     private const double CompactRightInset = 4;
     private const double CompactBelowGap = 3;
 
-    // The opened part starts at the row's text edge.
-    private static readonly Thickness CompactBodyPadding = new(CompactRowInset, 1, CompactRowInset, 2);
+    // The opened part starts at the row's text edge, after the sparkle.
+    private static readonly Thickness CompactBodyPadding = new(CompactContentInset, 1, CompactRowInset, 2);
 
     private FrameworkElement? _compactRow;
     private WinoIntelligenceRowToggleButton? _compactToggleButton;
@@ -469,7 +473,7 @@ public sealed partial class WinoIntelligenceHeader
         var wraps = _isNarrow;
         var hasLabelsBelow = wraps && _compactRowTiles.Length > 0;
 
-        var left = HasLeadArea && !_isLineStacked ? CompactRowInset + leadWidth + CompactItemGap : CompactRowInset;
+        var left = HasLeadArea && !_isLineStacked ? CompactContentInset + leadWidth + CompactItemGap : CompactContentInset;
         var right = _isLineStacked
             ? CompactRowInset
             : Math.Max(CanExpand ? CompactChevronWidth + CompactRightInset : CompactRowInset, toolsWidth > 0 ? toolsRight + toolsWidth + CompactItemGap : 0);
@@ -504,19 +508,21 @@ public sealed partial class WinoIntelligenceHeader
             chevron.Foreground = brush;
     }
 
-    /// <summary>Process shows a spark, Try again a circular arrow, before its text.</summary>
-    private StackPanel ProcessButtonContent(bool retry)
+    /// <summary>Process is its text alone, after the row's sparkle; Try again shows a circular arrow before its text.</summary>
+    private object ProcessButtonContent(bool retry)
     {
+        if (!retry) return ProcessButtonText;
+
         var icon = new Wino.Mail.Controls.AccountIcon.WinoFontIcon
         {
-            Glyph = retry ? "\uE060" : "\uE00A",
+            Glyph = "\uE060",
             FontSize = 14,
             VerticalAlignment = VerticalAlignment.Center
         };
         AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         panel.Children.Add(icon);
-        panel.Children.Add(new TextBlock { Text = retry ? RetryProcessButtonText : ProcessButtonText, VerticalAlignment = VerticalAlignment.Center });
+        panel.Children.Add(new TextBlock { Text = RetryProcessButtonText, VerticalAlignment = VerticalAlignment.Center });
         return panel;
     }
 }

@@ -1048,11 +1048,24 @@
                                         IsSingleRow="True" />
                                 </Grid>
                             </intelligence:WinoIntelligenceRowToggleButton>
+                            <!--  The row always starts with a quiet sparkle, centred on the first line, its ink on the inset.  -->
+                            <Path
+                                x:Name="PART_CompactSparkle"
+                                Width="16"
+                                Height="16"
+                                Margin="12,8,0,0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Data="M8.5,1.5 L10.2,6.8 15.5,8.5 10.2,10.2 8.5,15.5 6.8,10.2 1.5,8.5 6.8,6.8 Z M15.5,10.5 L16.6,13.9 20,15 16.6,16.1 15.5,19.5 14.4,16.1 11,15 14.4,13.9 Z"
+                                Fill="{ThemeResource TextFillColorSecondaryBrush}"
+                                IsHitTestVisible="False"
+                                Stretch="Uniform" />
                             <!--  Laid over the row button: their clicks never reach it.  -->
                             <StackPanel
                                 x:Name="PART_CompactLeadHost"
                                 Height="28"
-                                Margin="12,2,0,0"
+                                Margin="36,2,0,0"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Top"
                                 Orientation="Horizontal"
@@ -2025,7 +2038,7 @@
                             x:Name="PART_CompactSummaryPanel"
                             Grid.Row="2"
                             Margin="0,2,0,0"
-                            Padding="12,8,4,10"
+                            Padding="36,8,4,10"
                             AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryPanel"
                             AutomationProperties.LiveSetting="Polite"
                             Background="Transparent"
