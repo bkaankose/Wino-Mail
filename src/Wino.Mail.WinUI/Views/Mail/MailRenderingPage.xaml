@@ -1247,7 +1247,10 @@
                         FontSize="12"
                         ToolTipService.ToolTip="{x:Bind ViewModel.PrimaryActionTooltip, Mode=OneWay}"
                         Visibility="{x:Bind ViewModel.IsPrimaryActionButton, Mode=OneWay}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel
+                            ChildrenTransitions="{x:Null}"
+                            Orientation="Horizontal"
+                            Spacing="6">
                             <coreControls:WinoFontIcon
                                 VerticalAlignment="Center"
                                 AutomationProperties.AccessibilityView="Raw"
@@ -1294,6 +1297,7 @@
                         Height="28"
                         Padding="2,0,0,0"
                         AutomationProperties.AutomationId="MailReaderPrimaryActionStatus"
+                        ChildrenTransitions="{x:Null}"
                         AutomationProperties.LiveSetting="Polite"
                         AutomationProperties.Name="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
                         Orientation="Horizontal"

@@ -78,6 +78,7 @@ public sealed partial class WinoIntelligenceHeader
     private FrameworkElement? _compactChevronHost;
     private FrameworkElement? _compactChevronIcon;
     private TextBlock? _compactDetailTextBlock;
+    private TextBlock? _compactFullLineTextBlock;
     private FrameworkElement? _bodyFeatureHost;
     private ContentPresenter? _expandedActionsPresenter;
     private WinoIntelligenceTile[] _compactRowTiles = [];
@@ -183,6 +184,7 @@ public sealed partial class WinoIntelligenceHeader
         _compactChevronHost = GetTemplateChild(PartCompactChevronHostName) as FrameworkElement;
         _compactChevronIcon = GetTemplateChild(PartCompactChevronIconName) as FrameworkElement;
         _compactDetailTextBlock = GetTemplateChild("PART_CompactDetailTextBlock") as TextBlock;
+        _compactFullLineTextBlock = GetTemplateChild("PART_CompactFullLineTextBlock") as TextBlock;
         _bodyFeatureHost = GetTemplateChild(PartBodyFeatureHostName) as FrameworkElement;
         _expandedActionsPresenter = GetTemplateChild(PartExpandedActionsPresenterName) as ContentPresenter;
         _compactRowTiles = [];
@@ -264,10 +266,9 @@ public sealed partial class WinoIntelligenceHeader
 
     private void OnCompactRowPartSizeChanged(object sender, SizeChangedEventArgs e) => SyncCompactInsets();
 
-    // Only the closed row says whether the line is cut: the opened row shows it whole.
     private void OnCompactLineTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args)
     {
-        if (!IsCompactCard || (IsExpanded && CanExpand)) return;
+        if (!IsCompactCard) return;
 
         var isCut = (_compactSummaryTextBlock?.Visibility == Visibility.Visible && _compactSummaryTextBlock.IsTextTrimmed)
             || (_compactSuggestionLine?.Visibility == Visibility.Visible && _compactValueTextBlock?.IsTextTrimmed == true);
@@ -316,13 +317,14 @@ public sealed partial class WinoIntelligenceHeader
         PlaceCompactTools(rowEmpty);
         SyncCompactChrome(!rowEmpty);
 
-        // A cut line, or a narrow reader, puts the line on its own: under the first line when the row starts with a button,
-        // otherwise wrapping on the first line itself. The labels then go under the line.
-        var wraps = _isNarrow || (expanded && _isLineCut);
+        // A narrow reader puts the line on its own: under the first line when the row starts with a button, otherwise
+        // wrapping on the first line itself. The labels then go under the line. Opening the card never changes the row:
+        // a cut line is shown whole in the opened part instead.
+        var wraps = _isNarrow;
         _isLineStacked = wraps && HasLeadArea;
-        var wrapping = expanded ? TextWrapping.WrapWholeWords : _isNarrow ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
-        var maxLines = expanded ? 0 : _isNarrow ? 2 : 1;
-        var trimming = expanded ? TextTrimming.None : TextTrimming.CharacterEllipsis;
+        var wrapping = _isNarrow ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
+        var maxLines = _isNarrow ? 2 : 1;
+        var trimming = TextTrimming.CharacterEllipsis;
 
         if (_compactSummaryTextBlock is not null)
         {
@@ -347,6 +349,14 @@ public sealed partial class WinoIntelligenceHeader
         {
             _compactDetailTextBlock.Text = LineDetailText;
             _compactDetailTextBlock.Visibility = ToVisibility(!string.IsNullOrWhiteSpace(LineDetailText) && !_isNarrow);
+        }
+        if (_compactFullLineTextBlock is not null)
+        {
+            var showFullLine = _isLineCut && (showSummary || showSuggestion);
+            _compactFullLineTextBlock.Text = !showFullLine ? string.Empty
+                : showSummary ? BriefingFactText
+                : string.Join("  ", new[] { LineKindText, LineValueText, LineDetailText }.Where(static x => !string.IsNullOrWhiteSpace(x)));
+            _compactFullLineTextBlock.Visibility = ToVisibility(showFullLine);
         }
         if (_compactStatusPanel is not null) _compactStatusPanel.Visibility = ToVisibility(showStatus);
         if (_compactStatusTextBlock is not null) _compactStatusTextBlock.Text = status;
@@ -451,7 +461,7 @@ public sealed partial class WinoIntelligenceHeader
         var leadWidth = HasLeadArea && _compactLeadHost is not null ? _compactLeadHost.ActualWidth : 0;
         var toolsWidth = _compactToolsPanel?.ActualWidth ?? 0;
         var toolsRight = CompactToolsRight;
-        var wraps = _isNarrow || (IsExpanded && CanExpand && _isLineCut);
+        var wraps = _isNarrow;
         var hasLabelsBelow = wraps && _compactRowTiles.Length > 0;
 
         var left = HasLeadArea && !_isLineStacked ? CompactRowInset + leadWidth + CompactItemGap : CompactRowInset;
