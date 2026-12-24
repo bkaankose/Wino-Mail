@@ -249,12 +249,10 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
 
     private DateTime LineDate()
     {
-        if (IsDone)
-            return (Line.ClosedUtc ?? Line.LastActivityUtc).ToLocalTime();
-        if (Line.Due is { } due)
+        if (!IsDone && Line.Due is { } due)
             return due.ToDateTime(TimeOnly.MinValue);
 
-        return (Line.Mails.Count > 0 ? Line.Mails[^1].TimeUtc : Line.LastActivityUtc).ToLocalTime();
+        return Line.ShownTimeUtc.ToLocalTime();
     }
 
     private string StateText()

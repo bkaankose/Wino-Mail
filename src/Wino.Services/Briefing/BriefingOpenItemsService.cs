@@ -503,11 +503,9 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
 
         var ordered = lines
             .OrderBy(static line => line.Group)
-            .ThenByDescending(line => line.Group == BriefingLineGroup.Done ? line.ClosedUtc ?? line.LastActivityUtc : DateTime.MinValue)
-            .ThenByDescending(static line => line.IsOverdue)
-            .ThenBy(static line => line.Due ?? DateOnly.MaxValue)
-            .ThenByDescending(static line => line.Important)
-            .ThenByDescending(static line => line.LastActivityUtc)
+            .ThenByDescending(static line => line.Group != BriefingLineGroup.Done && line.IsOverdue)
+            .ThenBy(static line => line.Group == BriefingLineGroup.Done ? DateOnly.MaxValue : line.Due ?? DateOnly.MaxValue)
+            .ThenByDescending(static line => line.ShownTimeUtc)
             .ToList();
         return new BriefingOpenItemsSnapshot(ordered, CodeCard(now));
     }

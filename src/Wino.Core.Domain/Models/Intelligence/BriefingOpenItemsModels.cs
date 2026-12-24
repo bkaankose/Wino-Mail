@@ -73,7 +73,13 @@ public sealed record BriefingOpenLine(
     Guid ActionMailAccountId,
     Guid ActionMailFileId,
     IReadOnlyList<BriefingCopyValue> Values,
-    IReadOnlyList<BriefingLineMail> Mails);
+    IReadOnlyList<BriefingLineMail> Mails)
+{
+    /// <summary>The time the card shows when it has no due date, and the order of lines without one: the closing time in Done, else the last mail's time.</summary>
+    public DateTime ShownTimeUtc => Group == BriefingLineGroup.Done
+        ? ClosedUtc ?? LastActivityUtc
+        : Mails.Count > 0 ? Mails[^1].TimeUtc : LastActivityUtc;
+}
 
 /// <summary>A one-time code of a <see cref="MailFlowActionType.OneTimeCode"/> action that is still valid, shown above the groups.</summary>
 /// <param name="MailKey">The briefing key of the mail that carries the code.</param>

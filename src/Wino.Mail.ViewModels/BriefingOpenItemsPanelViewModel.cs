@@ -430,12 +430,11 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
 
     private static IEnumerable<BriefingOpenLine> Order(BriefingOpenItemSectionKind kind, IEnumerable<BriefingOpenLine> lines)
     {
-        var important = lines.OrderByDescending(static line => line.Important);
         return kind switch
         {
-            BriefingOpenItemSectionKind.Overdue => important.ThenByDescending(static line => line.Due),
-            BriefingOpenItemSectionKind.ThisWeek or BriefingOpenItemSectionKind.Later => important.ThenBy(static line => line.Due),
-            _ => important.ThenByDescending(static line => line.Group == BriefingLineGroup.Done ? line.ClosedUtc ?? line.LastActivityUtc : line.LastActivityUtc),
+            BriefingOpenItemSectionKind.Overdue => lines.OrderByDescending(static line => line.Due).ThenByDescending(static line => line.ShownTimeUtc),
+            BriefingOpenItemSectionKind.ThisWeek or BriefingOpenItemSectionKind.Later => lines.OrderBy(static line => line.Due).ThenByDescending(static line => line.ShownTimeUtc),
+            _ => lines.OrderByDescending(static line => line.ShownTimeUtc),
         };
     }
 
