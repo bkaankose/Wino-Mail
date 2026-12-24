@@ -127,7 +127,6 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
     }
 
     /// <summary>The panel shows the items while the hidden switch is on; the mail flow runs either way.</summary>
-    public bool IsEnabled => BriefingOpenItemsSwitch.IsOn;
 
     private bool IsProcessing => _capabilities?.IntelligenceAccountSetup == true;
 
@@ -247,9 +246,6 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
 
     public async Task<BriefingOpenItemsSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default)
     {
-        if (!IsEnabled)
-            return BriefingOpenItemsSnapshot.Empty;
-
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -266,9 +262,6 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
 
     public async Task SetLineDoneAsync(string lineId, bool done, CancellationToken cancellationToken = default)
     {
-        if (!IsEnabled)
-            return;
-
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -299,9 +292,6 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
 
     public async Task DismissCodeAsync(string mailKey, CancellationToken cancellationToken = default)
     {
-        if (!IsEnabled)
-            return;
-
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -319,9 +309,6 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
 
     public async Task<Uri?> GetActionAddressAsync(string lineId, CancellationToken cancellationToken = default)
     {
-        if (!IsEnabled)
-            return null;
-
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -400,9 +387,6 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
 
     public async Task MarkGroupSeenAsync(BriefingLineGroup group, CancellationToken cancellationToken = default)
     {
-        if (!IsEnabled)
-            return;
-
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -429,9 +413,6 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
 
     public async Task<bool> HasUnseenAsync(CancellationToken cancellationToken = default)
     {
-        if (!IsEnabled)
-            return false;
-
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

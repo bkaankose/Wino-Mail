@@ -206,13 +206,10 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   passed DMARC (`IBrandIndicatorService.IsSenderAuthenticatedAsync`). The copy menu offers the tracking, order or
   booking number of the action.
 
-### Open items panel (experimental, hidden switch)
+### Open items panel (Windows)
 
-The open items panel replaces the day pages while the hidden switch is on. It is off by default and has no settings UI.
-
-- **Switch.** Set the user environment variable `WINO_BRIEFING_OPEN_ITEMS=1` and start the app again
-  (`BriefingOpenItemsSwitch`, read once per process). It decides only whether the panel shows; the mail flow runs either
-  way.
+The open items panel is the daily briefing of the Windows app; it replaced the day pages there. macOS, iOS, Android and
+Linux still show the day pages (`DailyBriefingPanelViewModel`) from the older briefing route until they are ported.
 - **Local API.** A Debug build talks to an API on this machine when the user environment variable `WINO_API_URL` names
   one, for example `http://localhost:5000` (`WinoAccountApiClient.ResolveApiUrl`). Only a loopback address is
   accepted and Release builds never read it; no build has a local address as its default.

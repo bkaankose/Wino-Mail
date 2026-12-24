@@ -259,7 +259,7 @@ public sealed class DailyBriefingPanelViewController : NSViewController
         }
     }
 
-    /// <summary>Mirrors the Windows DailyBriefingPanelPresentation helpers.</summary>
+    /// <summary>The card of one briefing item, in the words of <see cref="DailyBriefingCardContent"/>.</summary>
     private static WinoBriefingCardData Describe(DailyBriefingItem item)
     {
         var card = DailyBriefingCardContent.From(item);

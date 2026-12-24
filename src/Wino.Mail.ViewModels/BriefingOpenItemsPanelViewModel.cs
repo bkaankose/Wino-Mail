@@ -28,8 +28,7 @@ using Wino.Services.Models.MailItem;
 namespace Wino.Mail.ViewModels;
 
 /// <summary>
-/// Drives the open items panel that replaces the daily briefing while <see cref="BriefingOpenItemsSwitch"/> is on: a
-/// sign-in code card, then the To do, Waiting, Good to know and Done groups of <see cref="IBriefingOpenItemsService"/>.
+/// Drives the open items panel, the daily briefing of the Windows app: a sign-in code card, then the To do, Waiting, Good to know and Done groups of <see cref="IBriefingOpenItemsService"/>.
 /// </summary>
 public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, IRecipient<BriefingOpenItemsChanged>, IDisposable
 {

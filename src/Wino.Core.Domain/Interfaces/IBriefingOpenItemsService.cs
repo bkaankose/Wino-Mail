@@ -10,13 +10,10 @@ namespace Wino.Core.Domain.Interfaces;
 
 /// <summary>
 /// The open items briefing (docs/mail-intelligence.md): Inbox and Sent mail of the accounts with automatic Intelligence go
-/// to the server one at a time in send order, and the lines it returns are kept on the device. Does nothing while
-/// <see cref="BriefingOpenItemsSwitch"/> is off.
+/// to the server one at a time in send order, and the lines it returns are kept on the device.
 /// </summary>
 public interface IBriefingOpenItemsService
 {
-    bool IsEnabled { get; }
-
     Task<BriefingOpenItemsSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Closes a line by the user (Done), or opens it again.</summary>

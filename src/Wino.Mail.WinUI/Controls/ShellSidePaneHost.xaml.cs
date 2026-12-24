@@ -32,19 +32,10 @@ public sealed partial class ShellSidePaneHost : UserControl
     private readonly UISettings _uiSettings = new();
     private CompositionScopedBatch? _closingBatch;
 
-    // The open items briefing replaces the daily briefing only while its hidden switch is on; off, it is never created.
-    private readonly BriefingOpenItemsPanel? _openItemsPane;
-
     public ShellSidePaneHost()
     {
         InitializeComponent();
         Visibility = Visibility.Collapsed;
-        if (BriefingOpenItemsSwitch.IsOn)
-        {
-            _openItemsPane = new BriefingOpenItemsPanel { Visibility = Visibility.Collapsed };
-            _openItemsPane.CloseRequested += PaneCloseRequested;
-            PanelRoot.Children.Add(_openItemsPane);
-        }
     }
 
     public ShellSidePaneKind? ActivePane { get; private set; }
@@ -178,16 +169,14 @@ public sealed partial class ShellSidePaneHost : UserControl
 
     private IShellSidePane GetPane(ShellSidePaneKind kind) => kind switch
     {
-        ShellSidePaneKind.DailyBriefing => _openItemsPane ?? (IShellSidePane)DailyBriefingPane,
+        ShellSidePaneKind.DailyBriefing => OpenItemsPane,
         ShellSidePaneKind.Agenda => AgendaPane,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     private void ShowOnly(ShellSidePaneKind kind)
     {
-        DailyBriefingPane.Visibility = kind == ShellSidePaneKind.DailyBriefing && _openItemsPane is null ? Visibility.Visible : Visibility.Collapsed;
-        if (_openItemsPane is not null)
-            _openItemsPane.Visibility = kind == ShellSidePaneKind.DailyBriefing ? Visibility.Visible : Visibility.Collapsed;
+        OpenItemsPane.Visibility = kind == ShellSidePaneKind.DailyBriefing ? Visibility.Visible : Visibility.Collapsed;
         AgendaPane.Visibility = kind == ShellSidePaneKind.Agenda ? Visibility.Visible : Visibility.Collapsed;
     }
 

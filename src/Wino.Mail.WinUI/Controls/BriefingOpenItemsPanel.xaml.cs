@@ -14,8 +14,7 @@ using Wino.Mail.ViewModels.Data;
 namespace Wino.Mail.WinUI.Controls;
 
 /// <summary>
-/// The open items briefing, shown by <see cref="ShellSidePaneHost"/> in place of <see cref="DailyBriefingPanel"/> while the
-/// hidden briefing switch is on.
+/// The open items briefing, the daily briefing pane of <see cref="ShellSidePaneHost"/>.
 /// </summary>
 public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
 {
