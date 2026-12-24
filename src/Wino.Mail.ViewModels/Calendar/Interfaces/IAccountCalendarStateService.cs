@@ -13,6 +13,7 @@ public interface IAccountCalendarStateService : INotifyPropertyChanged
 {
     IDispatcher Dispatcher { get; set; }
     ReadOnlyObservableCollection<GroupedAccountCalendarViewModel> GroupedAccountCalendars { get; }
+    ReadOnlyObservableCollection<GroupedAccountCalendarViewModel> WriteableGroupedAccountCalendars { get; }
 
     event EventHandler<GroupedAccountCalendarViewModel> CollectiveAccountGroupSelectionStateChanged;
     event EventHandler<AccountCalendarViewModel> AccountCalendarSelectionStateChanged;

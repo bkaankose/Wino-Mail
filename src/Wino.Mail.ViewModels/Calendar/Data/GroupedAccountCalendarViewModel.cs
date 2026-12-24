@@ -11,11 +11,16 @@ namespace Wino.Mail.ViewModels.Calendar.Data;
 
 public partial class GroupedAccountCalendarViewModel : ObservableObject
 {
+    private readonly ObservableCollection<AccountCalendarViewModel> _writeableAccountCalendars = new();
+    private readonly HashSet<AccountCalendarViewModel> _observedCalendars = new();
+
     public event EventHandler CollectiveSelectionStateChanged;
     public event EventHandler<AccountCalendarViewModel> CalendarSelectionStateChanged;
 
     public MailAccount Account { get; }
     public ObservableCollection<AccountCalendarViewModel> AccountCalendars { get; }
+    public ReadOnlyObservableCollection<AccountCalendarViewModel> WriteableAccountCalendars { get; }
+    public bool HasWriteableAccountCalendars => WriteableAccountCalendars.Count > 0;
 
     public static bool SupportsCalendar(MailAccount account)
         => account?.IsCalendarAccessEnabled == true || account?.IsCalendarAccessGranted == true;
@@ -24,47 +29,71 @@ public partial class GroupedAccountCalendarViewModel : ObservableObject
     {
         Account = account;
         AccountCalendars = new ObservableCollection<AccountCalendarViewModel>(calendarViewModels);
+        WriteableAccountCalendars = new ReadOnlyObservableCollection<AccountCalendarViewModel>(_writeableAccountCalendars);
         AccountColorHex = account.AccountColorHex;
 
         ManageIsCheckedState();
-
-        foreach (var calendarViewModel in calendarViewModels)
-        {
-            calendarViewModel.PropertyChanged += CalendarPropertyChanged;
-        }
-
         AccountCalendars.CollectionChanged += CalendarListUpdated;
+        UpdateWriteableAccountCalendars();
     }
 
     private void CalendarListUpdated(object sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Add)
+        UpdateWriteableAccountCalendars();
+    }
+
+    private void UpdateWriteableAccountCalendars()
+    {
+        var currentCalendars = AccountCalendars.ToHashSet();
+        foreach (var calendar in _observedCalendars.Except(currentCalendars).ToList())
         {
-            foreach (AccountCalendarViewModel calendar in e.NewItems)
-            {
-                calendar.PropertyChanged += CalendarPropertyChanged;
-            }
+            calendar.PropertyChanged -= CalendarPropertyChanged;
+            _observedCalendars.Remove(calendar);
         }
-        else if (e.Action == NotifyCollectionChangedAction.Remove)
+        foreach (var calendar in currentCalendars.Except(_observedCalendars))
         {
-            foreach (AccountCalendarViewModel calendar in e.OldItems)
-            {
-                calendar.PropertyChanged -= CalendarPropertyChanged;
-            }
+            calendar.PropertyChanged += CalendarPropertyChanged;
+            _observedCalendars.Add(calendar);
         }
-        else if (e.Action == NotifyCollectionChangedAction.Reset)
+
+        var hadWriteableCalendars = HasWriteableAccountCalendars;
+        var writeableCalendars = AccountCalendars.Where(calendar => !calendar.IsReadOnly).ToList();
+        for (var index = 0; index < writeableCalendars.Count; index++)
         {
-            foreach (AccountCalendarViewModel calendar in e.OldItems)
+            if (index < _writeableAccountCalendars.Count && _writeableAccountCalendars[index] == writeableCalendars[index])
+                continue;
+
+            var existingIndex = -1;
+            for (var candidate = index + 1; candidate < _writeableAccountCalendars.Count; candidate++)
             {
-                calendar.PropertyChanged -= CalendarPropertyChanged;
+                if (_writeableAccountCalendars[candidate] == writeableCalendars[index])
+                {
+                    existingIndex = candidate;
+                    break;
+                }
             }
+
+            if (existingIndex >= 0)
+                _writeableAccountCalendars.Move(existingIndex, index);
+            else
+                _writeableAccountCalendars.Insert(index, writeableCalendars[index]);
         }
+        while (_writeableAccountCalendars.Count > writeableCalendars.Count)
+            _writeableAccountCalendars.RemoveAt(_writeableAccountCalendars.Count - 1);
+
+        if (hadWriteableCalendars != HasWriteableAccountCalendars)
+            OnPropertyChanged(nameof(HasWriteableAccountCalendars));
     }
 
     private void CalendarPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (sender is AccountCalendarViewModel viewModel &&
-            e.PropertyName == nameof(AccountCalendarViewModel.IsChecked))
+        if (sender is not AccountCalendarViewModel viewModel)
+            return;
+
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(AccountCalendarViewModel.IsReadOnly))
+            UpdateWriteableAccountCalendars();
+
+        if (e.PropertyName == nameof(AccountCalendarViewModel.IsChecked))
         {
             ManageIsCheckedState();
             UpdateCalendarCheckedState(viewModel, viewModel.IsChecked, true);

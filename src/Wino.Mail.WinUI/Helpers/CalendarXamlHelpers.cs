@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Ical.Net.CalendarComponents;
@@ -16,9 +14,6 @@ namespace Wino.Mail.WinUI.Helpers;
 
 public static class CalendarXamlHelpers
 {
-    public static List<AccountCalendarViewModel> GetWritableCalendars(ObservableCollection<AccountCalendarViewModel> calendars)
-        => calendars.Where(calendar => !calendar.IsReadOnly).ToList();
-
     public static string GetEventAutomationName(string title, DateTime start, DateTime end, bool isAllDay,
         bool isRecurring, string location, string calendarName, string stateDescription, CalendarSettings settings)
         => string.Join(", ", new[]

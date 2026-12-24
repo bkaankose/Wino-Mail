@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.Collections;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -38,10 +39,13 @@ public partial class AccountCalendarStateService : ObservableRecipient,
     public event EventHandler<AccountCalendarViewModel>? AccountCalendarSelectionStateChanged;
 
     private readonly ObservableCollection<GroupedAccountCalendarViewModel> _internalGroupedAccountCalendars;
+    private readonly ObservableCollection<GroupedAccountCalendarViewModel> _writeableGroupedAccountCalendars;
     private readonly ObservableGroupedCollection<MailAccount, AccountCalendarViewModel> _internalGroupedCalendars;
 
     [ObservableProperty]
     public partial ReadOnlyObservableCollection<GroupedAccountCalendarViewModel> GroupedAccountCalendars { get; set; }
+
+    public ReadOnlyObservableCollection<GroupedAccountCalendarViewModel> WriteableGroupedAccountCalendars { get; }
 
     [ObservableProperty]
     public partial ReadOnlyObservableGroupedCollection<MailAccount, AccountCalendarViewModel> GroupedCalendars { get; set; }
@@ -86,6 +90,8 @@ public partial class AccountCalendarStateService : ObservableRecipient,
 
         _internalGroupedAccountCalendars = new ObservableCollection<GroupedAccountCalendarViewModel>();
         GroupedAccountCalendars = new ReadOnlyObservableCollection<GroupedAccountCalendarViewModel>(_internalGroupedAccountCalendars);
+        _writeableGroupedAccountCalendars = new ObservableCollection<GroupedAccountCalendarViewModel>();
+        WriteableGroupedAccountCalendars = new ReadOnlyObservableCollection<GroupedAccountCalendarViewModel>(_writeableGroupedAccountCalendars);
 
         _internalGroupedCalendars = new ObservableGroupedCollection<MailAccount, AccountCalendarViewModel>();
         GroupedCalendars = new ReadOnlyObservableGroupedCollection<MailAccount, AccountCalendarViewModel>(_internalGroupedCalendars);
@@ -104,6 +110,30 @@ public partial class AccountCalendarStateService : ObservableRecipient,
     private void SingleCalendarSelectionStateChanged(object? sender, AccountCalendarViewModel e)
         => AccountCalendarSelectionStateChanged?.Invoke(this, e);
 
+    private void GroupCalendarPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not GroupedAccountCalendarViewModel group ||
+            e.PropertyName != nameof(GroupedAccountCalendarViewModel.HasWriteableAccountCalendars))
+            return;
+
+        lock (_calendarStateLock)
+            UpdateWriteableGroup(group);
+    }
+
+    private void UpdateWriteableGroup(GroupedAccountCalendarViewModel group)
+    {
+        if (!group.HasWriteableAccountCalendars)
+        {
+            _writeableGroupedAccountCalendars.Remove(group);
+        }
+        else if (!_writeableGroupedAccountCalendars.Contains(group))
+        {
+            var index = _internalGroupedAccountCalendars.TakeWhile(candidate => candidate != group)
+                .Count(candidate => candidate.HasWriteableAccountCalendars);
+            _writeableGroupedAccountCalendars.Insert(index, group);
+        }
+    }
+
     public void AddGroupedAccountCalendar(GroupedAccountCalendarViewModel groupedAccountCalendar)
     {
         lock (_calendarStateLock)
@@ -113,6 +143,7 @@ public partial class AccountCalendarStateService : ObservableRecipient,
 
             groupedAccountCalendar.CalendarSelectionStateChanged += SingleCalendarSelectionStateChanged;
             groupedAccountCalendar.CollectiveSelectionStateChanged += SingleGroupCalendarCollectiveStateChanged;
+            groupedAccountCalendar.PropertyChanged += GroupCalendarPropertyChanged;
             try
             {
                 groupedAccountCalendar.ApplySynchronizationProgress(_synchronizationManager.GetSynchronizationProgress(
@@ -124,6 +155,7 @@ public partial class AccountCalendarStateService : ObservableRecipient,
             }
 
             _internalGroupedAccountCalendars.Add(groupedAccountCalendar);
+            UpdateWriteableGroup(groupedAccountCalendar);
 
             // Maintain the grouped calendars collection
             var group = _internalGroupedCalendars.FirstOrDefault<ObservableGroup<MailAccount, AccountCalendarViewModel>>(g => g.Key.Id == groupedAccountCalendar.Account.Id);
@@ -149,8 +181,10 @@ public partial class AccountCalendarStateService : ObservableRecipient,
         {
             groupedAccountCalendar.CalendarSelectionStateChanged -= SingleCalendarSelectionStateChanged;
             groupedAccountCalendar.CollectiveSelectionStateChanged -= SingleGroupCalendarCollectiveStateChanged;
+            groupedAccountCalendar.PropertyChanged -= GroupCalendarPropertyChanged;
 
             _internalGroupedAccountCalendars.Remove(groupedAccountCalendar);
+            _writeableGroupedAccountCalendars.Remove(groupedAccountCalendar);
 
             // Maintain the grouped calendars collection
             var group = _internalGroupedCalendars.FirstOrDefault<ObservableGroup<MailAccount, AccountCalendarViewModel>>(g => g.Key.Id == groupedAccountCalendar.Account.Id);

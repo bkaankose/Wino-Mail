@@ -196,11 +196,11 @@
                             </Grid>
                         </Button.Content>
                         <Button.Flyout>
-                            <Flyout x:Name="QuickEventAccountSelectorFlyout" Opening="QuickEventAccountSelectorFlyoutOpening" Placement="Bottom">
+                            <Flyout x:Name="QuickEventAccountSelectorFlyout" Placement="Bottom">
                                 <ListView
-                                    x:Name="QuickEventCalendarList"
                                     MaxHeight="300"
                                     AutomationProperties.AutomationId="CalendarPageListView"
+                                    ItemsSource="{x:Bind ViewModel.AccountCalendarStateService.WriteableGroupedAccountCalendars, Mode=OneWay}"
                                     SelectionMode="None">
                                     <ListView.ItemTemplate>
                                         <DataTemplate x:DataType="calendarData:GroupedAccountCalendarViewModel">
@@ -214,7 +214,7 @@
                                                     AutomationProperties.Name="{x:Bind Account.Name, Mode=OneWay}"
                                                     IsItemClickEnabled="True"
                                                     ItemClick="QuickEventAccountSelectorItemClicked"
-                                                    ItemsSource="{x:Bind winuiHelpers:CalendarXamlHelpers.GetWritableCalendars(AccountCalendars), Mode=OneTime}"
+                                                    ItemsSource="{x:Bind WriteableAccountCalendars, Mode=OneWay}"
                                                     SelectionMode="None">
                                                     <ListView.ItemTemplate>
                                                         <DataTemplate x:DataType="calendarData:AccountCalendarViewModel">
