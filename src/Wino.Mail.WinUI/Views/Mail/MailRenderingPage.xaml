@@ -1224,7 +1224,7 @@
                         Height="28"
                         Padding="8,0,10,0"
                         AutomationProperties.AutomationId="MailReaderPrimaryAction"
-                        AutomationProperties.Name="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
+                        AutomationProperties.Name="{x:Bind ViewModel.PrimaryActionAutomationName, Mode=OneWay}"
                         Click="PrimarySuggestion_Click"
                         CornerRadius="4"
                         FontSize="12"
@@ -1241,7 +1241,20 @@
                             <TextBlock
                                 VerticalAlignment="Center"
                                 Text="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
-                                Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsPrimaryActionRequired), Mode=OneWay}" />
+                                Visibility="{x:Bind ViewModel.IsPrimaryLabelPlain, Mode=OneWay}" />
+                            <!--  Beside the summary the lead names its fact: kind, then the value in bold.  -->
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind ViewModel.PrimaryLineKind, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.IsPrimaryLabelFact, Mode=OneWay}" />
+                            <TextBlock
+                                MaxWidth="220"
+                                VerticalAlignment="Center"
+                                FontWeight="SemiBold"
+                                Text="{x:Bind ViewModel.PrimaryLineValue, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis"
+                                Visibility="{x:Bind ViewModel.IsPrimaryLabelFact, Mode=OneWay}" />
                             <!--  A reply the sender waits for: accent text carries "Action required", so no label repeats it.  -->
                             <coreControls:WinoFontIcon
                                 VerticalAlignment="Center"

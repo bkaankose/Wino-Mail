@@ -1057,6 +1057,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             case nameof(WinoIntelligenceHeaderPresenter.IsVisible):
                 ViewModel.SetIntelligenceVisible(_intelligence.IsVisible);
                 UpdateIntelligenceCardVisibility();
+                SyncLeadBesideSummary();
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.ContentKey):
                 IntelligenceHeader.ContentKey = _intelligence.ContentKey;
@@ -1077,6 +1078,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.BriefingFactText):
                 IntelligenceHeader.BriefingFactText = _intelligence.BriefingFactText;
+                SyncLeadBesideSummary();
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.DeadlineText):
                 IntelligenceHeader.DeadlineText = _intelligence.DeadlineText;
@@ -1134,6 +1136,9 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             ? tiles.Where(static tile => !MailIntelligenceTileFactory.IsActionTile(tile)).ToArray()
             : tiles;
     }
+
+    private void SyncLeadBesideSummary()
+        => ViewModel.IsLeadBesideSummary = _intelligence.IsVisible && !string.IsNullOrWhiteSpace(_intelligence.BriefingFactText);
 
     /// <summary>The card shows while Wino Intelligence is on for the message or the device found something in it.</summary>
     private void UpdateIntelligenceCardVisibility()

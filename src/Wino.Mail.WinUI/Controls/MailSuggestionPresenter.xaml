@@ -6,7 +6,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:primitives="using:Wino.Mail.Controls.Primitives"
     xmlns:suggestions="using:Wino.Mail.ViewModels.Suggestions"
     AutomationProperties.AutomationId="MailSuggestions"
     AutomationProperties.Name="{x:Bind domain:Translator.MailSuggestion_Header}"
@@ -16,7 +15,7 @@
 
     <!--
         One row above the body of a draft. The whole chip is the click target; the icon at its end says what a click does.
-        Embedded in the reader's card, the chips wrap and each has its own dismiss button.
+        Embedded in the reader's card, each fact is a row with its actions and its dismiss button.
     -->
     <Grid>
         <Grid
@@ -119,88 +118,33 @@
             </Button>
         </Grid>
 
-        <Grid
-            x:Name="EmbeddedRoot"
-            ColumnSpacing="8"
-            Visibility="Collapsed">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ItemsSource, Mode=OneWay}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <primitives:WinoWrapPanel HorizontalSpacing="6" VerticalSpacing="6" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="suggestions:MailSuggestionViewModel">
-                        <StackPanel Orientation="Horizontal" Spacing="2">
-                            <Button
-                                Padding="10,3,8,3"
-                                AutomationProperties.AutomationId="MailSuggestionChip"
-                                AutomationProperties.Name="{x:Bind AccessibleName}"
-                                Click="Chip_Click"
-                                ContextRequested="Chip_ContextRequested"
-                                CornerRadius="13"
-                                Tag="{x:Bind}"
-                                ToolTipService.ToolTip="{x:Bind SourceText}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <controls:WinoFontIcon
-                                        VerticalAlignment="Center"
-                                        FontFamily="{ThemeResource WinoIconFontFamily}"
-                                        FontSize="12"
-                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                        Icon="{x:Bind Glyph}" />
-                                    <TextBlock
-                                        VerticalAlignment="Center"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind KindLabel}" />
-                                    <TextBlock
-                                        VerticalAlignment="Center"
-                                        FontWeight="SemiBold"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind Title}" />
-                                    <controls:WinoFontIcon
-                                        Margin="2,0,0,0"
-                                        VerticalAlignment="Center"
-                                        FontFamily="{ThemeResource WinoIconFontFamily}"
-                                        FontSize="11"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Icon="{x:Bind EndGlyph, Mode=OneWay}" />
-                                </StackPanel>
-                            </Button>
-                            <Button
-                                Width="24"
-                                Height="24"
-                                Padding="0"
-                                VerticalAlignment="Center"
-                                AutomationProperties.AutomationId="MailSuggestionDismiss"
-                                AutomationProperties.Name="{x:Bind DismissName}"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Click="ChipDismiss_Click"
-                                Tag="{x:Bind}"
-                                ToolTipService.ToolTip="{x:Bind domain:Translator.MailSuggestion_Dismiss}">
-                                <controls:WinoFontIcon
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="10"
-                                    Icon="Dismiss" />
-                            </Button>
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+        <!--
+            Embedded in the reader's card: one quiet 30 px row per fact, built in code so the kind column is shared.
+            The first fact is the card's lead button, so its row has only its kind, its other choices and its dismiss.
+        -->
+        <StackPanel x:Name="EmbeddedRoot" Visibility="Collapsed">
+            <Grid x:Name="EmbeddedRows" ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+            </Grid>
             <Button
-                Grid.Column="1"
-                Padding="8,2"
-                VerticalAlignment="Top"
+                x:Name="EmbeddedDismissAllButton"
+                Height="28"
+                Margin="0,0,-8,0"
+                Padding="8,0"
+                HorizontalAlignment="Right"
                 AutomationProperties.AutomationId="MailSuggestionsDismissAll"
+                Background="Transparent"
+                BorderThickness="0"
                 Click="DismissAll_Click"
                 Content="{x:Bind domain:Translator.MailSuggestion_DismissAll}"
                 CornerRadius="4"
-                FontSize="12" />
-        </Grid>
+                FontSize="12"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Visibility="Collapsed" />
+        </StackPanel>
     </Grid>
 </UserControl>

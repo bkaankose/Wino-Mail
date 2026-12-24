@@ -63,6 +63,34 @@ public partial class MailRenderingPageViewModel
 
     public bool IsPrimaryActionButton => HasSuggestions && !IsPrimaryActionStatus;
 
+    /// <summary>The card's row shows Wino Intelligence's sentence, so the lead button names its fact instead of its verb.</summary>
+    [ObservableProperty]
+    public partial bool IsLeadBesideSummary { get; set; }
+
+    /// <summary>
+    /// The lead reads "Meeting  Thu 3:00 PM" (kind and value) when the row's text is the summary and the fact has no verb of its own;
+    /// a code keeps "Copy 482913" and a payment its "Pay ..." text. Without a summary the row's text is the fact, so the lead is the verb.
+    /// </summary>
+    public bool IsPrimaryLabelFact => IsLeadBesideSummary && !IsPrimaryActionDone && PrimarySuggestion is { } primary
+        && !primary.IsRequired && string.IsNullOrWhiteSpace(primary.PrimaryActionText) && primary.PrimaryAction.Kind != MailSuggestionActionKind.Copy;
+
+    public bool IsPrimaryLabelPlain => !IsPrimaryActionRequired && !IsPrimaryLabelFact;
+
+    public string PrimaryActionAutomationName => IsPrimaryLabelFact && PrimarySuggestion is { } primary
+        ? $"{primary.PrimaryAction.Label}, {primary.AccessibleName}"
+        : PrimaryActionLabel;
+
+    partial void OnIsLeadBesideSummaryChanged(bool value) => NotifyLeadLabel();
+
+    partial void OnIsPrimaryActionDoneChanged(bool value) => NotifyLeadLabel();
+
+    private void NotifyLeadLabel()
+    {
+        OnPropertyChanged(nameof(IsPrimaryLabelFact));
+        OnPropertyChanged(nameof(IsPrimaryLabelPlain));
+        OnPropertyChanged(nameof(PrimaryActionAutomationName));
+    }
+
     public string PrimaryActionTooltip => PrimarySuggestion?.SourceText ?? string.Empty;
 
     /// <summary>The icon before the button's text: the action's own, or a check once it ran.</summary>
@@ -80,6 +108,7 @@ public partial class MailRenderingPageViewModel
         if (oldValue is not null) oldValue.PropertyChanged -= PrimarySuggestion_PropertyChanged;
         if (newValue is not null) newValue.PropertyChanged += PrimarySuggestion_PropertyChanged;
         IsPrimaryActionDone = newValue?.IsChecked == true;
+        NotifyLeadLabel();
     }
 
     private void PrimarySuggestion_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
