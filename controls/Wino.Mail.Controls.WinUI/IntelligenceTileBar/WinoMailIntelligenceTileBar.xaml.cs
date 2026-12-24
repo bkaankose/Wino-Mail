@@ -26,6 +26,10 @@ public sealed partial class WinoMailIntelligenceTileBar : UserControl
     [GeneratedDependencyProperty(DefaultValue = false)]
     public partial bool IsSingleRow { get; set; }
 
+    /// <summary>Gets or sets whether tiles are plain text with a small icon, without a chip; wins over <see cref="IsCompact"/>.</summary>
+    [GeneratedDependencyProperty(DefaultValue = false)]
+    public partial bool IsPlain { get; set; }
+
     public WinoMailIntelligenceTileBar()
     {
         InitializeComponent();
@@ -42,23 +46,31 @@ public sealed partial class WinoMailIntelligenceTileBar : UserControl
 
     partial void OnIsSingleRowChanged(bool newValue) => UpdatePresentation();
 
+    partial void OnIsPlainChanged(bool newValue) => UpdatePresentation();
+
     private void UpdatePresentation()
     {
         if (LayoutRoot is null)
             return;
 
-        CompactItemsPanel.Visibility = IsCompact ? Visibility.Visible : Visibility.Collapsed;
-        DetailedItemsPanel.Visibility = IsCompact ? Visibility.Collapsed : Visibility.Visible;
+        var plain = IsPlain;
+        var compact = IsCompact && !plain;
+        var detailed = !IsCompact && !plain;
+        CompactItemsPanel.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        DetailedItemsPanel.Visibility = detailed ? Visibility.Visible : Visibility.Collapsed;
+        PlainItemsPanel.Visibility = plain ? Visibility.Visible : Visibility.Collapsed;
 
         // Both modes show every tile in the order MailIntelligenceTileFactory gives, priority included, so the reader
         // header lists the same labels as the mail row.
         var items = Items?.Where(static item => item is not null).ToArray() ?? [];
-        CompactItemsPanel.ItemsSource = IsCompact ? items : null;
-        DetailedItemsPanel.ItemsSource = IsCompact ? null : items;
+        CompactItemsPanel.ItemsSource = compact ? items : null;
+        DetailedItemsPanel.ItemsSource = detailed ? items : null;
+        PlainItemsPanel.ItemsSource = plain ? items : null;
         Visibility = items.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         ApplyWrappingMode(CompactItemsPanel);
         ApplyWrappingMode(DetailedItemsPanel);
+        ApplyWrappingMode(PlainItemsPanel);
     }
 
     private void ApplyWrappingMode(ItemsControl itemsControl)

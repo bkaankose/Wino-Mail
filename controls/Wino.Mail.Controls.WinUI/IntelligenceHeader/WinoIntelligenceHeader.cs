@@ -436,8 +436,8 @@ public sealed partial class WinoIntelligenceHeader : Control
             || !string.IsNullOrWhiteSpace(BriefingFactText)
             || IsSuggestedRepliesAvailable || IsFindSimilarMailAvailable));
 
-    /// <summary>The body is open, or a feature started from the slim bar shows its panel.</summary>
-    private bool IsBodyShown => (IsExpanded && CanExpand) || (IsSlimRow && _openPanel is not null);
+    /// <summary>The body is open, or a feature started from the compact row shows its panel.</summary>
+    private bool IsBodyShown => (IsExpanded && CanExpand) || (IsCompactCard && _openPanel is not null);
 
     internal string AccessibleTitle => IsCompactCard && !IsIntelligenceVisible ? HostActionsTitle : HeaderTitle;
 
@@ -740,6 +740,7 @@ public sealed partial class WinoIntelligenceHeader : Control
     {
         SyncExpansionVisuals(animate: true);
         SyncHeaderVisuals();
+        SyncCompactVisuals();
         ExpansionChanged?.Invoke(this, IsExpanded);
     }
 
@@ -801,7 +802,8 @@ public sealed partial class WinoIntelligenceHeader : Control
 
         if (_intelligenceBody is not null) _intelligenceBody.Visibility = ToVisibility(!hasHostContent);
         if (_bodyContentPresenter is not null) _bodyContentPresenter.Visibility = ToVisibility(hasHostContent);
-        if (_headerActionsPresenter is not null) _headerActionsPresenter.Visibility = ToVisibility(HeaderActions is not null);
+        SyncHeaderActionsHost();
+        if (_headerActionsPresenter is not null) _headerActionsPresenter.Visibility = ToVisibility(HeaderActions is not null && !IsCompactCard);
         if (_headerIcon is null) return;
 
         if (!string.IsNullOrEmpty(HeaderGlyph)) _headerIcon.Glyph = HeaderGlyph;
@@ -826,12 +828,12 @@ public sealed partial class WinoIntelligenceHeader : Control
         if (_subtitleTextBlock is not null)
         {
             _subtitleTextBlock.Text = ResolveSubtitleText();
-            _subtitleTextBlock.Visibility = ToVisibility(!hasBriefingFact && !IsProcessingRunning && !HasLineSuggestion && !IsSlimRow);
+            _subtitleTextBlock.Visibility = ToVisibility(!hasBriefingFact && !IsProcessingRunning && !HasLineSuggestion);
         }
         if (_processButton is not null)
         {
             _processButton.Content = ProcessingState == WinoIntelligenceProcessingState.Failed ? RetryProcessButtonText : ProcessButtonText;
-            _processButton.Visibility = ToVisibility(CanRequestProcessing && !(IsCompactCard && (HasPrimaryAction || IsSlimRow)));
+            _processButton.Visibility = ToVisibility(CanRequestProcessing && !IsCompactCard);
             AutomationProperties.SetName(_processButton, ProcessAutomationText);
         }
         if (_copyCodeButton is not null)
@@ -871,7 +873,6 @@ public sealed partial class WinoIntelligenceHeader : Control
 
     private void UpdateHeaderAutomationName(bool hasBriefingFact)
     {
-        if (_headerToggleButton is null) return;
         var parts = new List<string> { AccessibleTitle };
         if (hasBriefingFact) parts.Add(BriefingFactText);
         else if (HasLineSuggestion) parts.Add(string.IsNullOrWhiteSpace(LineKindText) ? LineValueText : $"{LineKindText} {LineValueText}");
@@ -880,6 +881,9 @@ public sealed partial class WinoIntelligenceHeader : Control
             var subtitle = ResolveSubtitleText();
             if (!string.IsNullOrWhiteSpace(subtitle)) parts.Add(subtitle);
         }
+        // The compact row button reports open or closed through its expand-collapse pattern, so its name leaves it out.
+        if (_compactToggleButton is not null) AutomationProperties.SetName(_compactToggleButton, string.Join(", ", parts));
+        if (_headerToggleButton is null) return;
         if (CanExpand) parts.Add(IsExpanded ? ExpandedText : CollapsedText);
         AutomationProperties.SetName(_headerToggleButton, string.Join(", ", parts));
     }
@@ -895,9 +899,15 @@ public sealed partial class WinoIntelligenceHeader : Control
             _briefingFactTextBlock.VerticalAlignment = expanded ? VerticalAlignment.Top : VerticalAlignment.Center;
             _briefingFactTextBlock.Margin = expanded ? new Thickness(0, 2, 0, 2) : default;
         }
-        if (_chevronIcon is null) return;
-        var visual = ElementCompositionPreview.GetElementVisual(_chevronIcon);
-        visual.CenterPoint = new Vector3((float)(_chevronIcon.ActualWidth / 2), (float)(_chevronIcon.ActualHeight / 2), 0);
+        RotateChevron(_chevronIcon, expanded, animate);
+        RotateChevron(_compactChevronIcon, expanded, animate);
+    }
+
+    private void RotateChevron(FrameworkElement? icon, bool expanded, bool animate)
+    {
+        if (icon is null) return;
+        var visual = ElementCompositionPreview.GetElementVisual(icon);
+        visual.CenterPoint = new Vector3((float)(icon.ActualWidth / 2), (float)(icon.ActualHeight / 2), 0);
         if (!animate || !_uiSettings.AnimationsEnabled)
         {
             visual.StopAnimation("RotationAngleInDegrees");
@@ -929,7 +939,7 @@ public sealed partial class WinoIntelligenceHeader : Control
     private void SyncFeatureVisuals()
     {
         if (_summaryResultTextBlock is not null) _summaryResultTextBlock.Text = SummaryText;
-        SyncFeature(_summaryParts, SummaryState, IsSummaryAvailable && IsIntelligenceOn,
+        SyncFeature(_summaryParts, SummaryState, IsSummaryAvailable && IsIntelligenceOn && !IsCompactCard,
             SummarizeButtonText, string.Empty, SummarizingText, CancelButtonText);
         SyncFeature(_repliesParts, SuggestedRepliesState, IsSuggestedRepliesAvailable && HasInsights,
             SuggestRepliesButtonText,
@@ -996,7 +1006,7 @@ public sealed partial class WinoIntelligenceHeader : Control
             IsTranslationBusy ? WinoIntelligenceFeatureState.Busy
                 : HasTranslationResult ? WinoIntelligenceFeatureState.Done
                 : WinoIntelligenceFeatureState.Idle,
-            IsTranslateAvailable && IsIntelligenceOn,
+            IsTranslateAvailable && IsIntelligenceOn && !IsCompactCard,
             TranslateButtonText,
             hint,
             TranslationStatusText,
@@ -1182,10 +1192,11 @@ public sealed partial class WinoIntelligenceHeader : Control
     private void OnHeaderToggleClicked(object sender, RoutedEventArgs e) { if (CanExpand) IsExpanded = !IsExpanded; }
 
     // A header that starts expanded rotates its chevron before the icon has a size; the center follows the real size.
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     private void OnChevronSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (_chevronIcon is null) return;
-        ElementCompositionPreview.GetElementVisual(_chevronIcon).CenterPoint = new Vector3((float)(e.NewSize.Width / 2), (float)(e.NewSize.Height / 2), 0);
+        if (sender is not FrameworkElement icon) return;
+        ElementCompositionPreview.GetElementVisual(icon).CenterPoint = new Vector3((float)(e.NewSize.Width / 2), (float)(e.NewSize.Height / 2), 0);
     }
 
     private void OnHeaderRowPointerEntered(object sender, PointerRoutedEventArgs e)
@@ -1262,15 +1273,15 @@ public sealed partial class WinoIntelligenceHeader : Control
     {
         if (!IsTranslationBusy) return;
         ActionInvoked?.Invoke(this, new WinoIntelligenceActionEventArgs(WinoIntelligenceAction.CancelTranslation));
-        ClosePanel(TranslationFeature, _translateParts?.MainButton);
+        ClosePanel(TranslationFeature, FeatureReturnTarget(_translateParts?.MainButton, _compactTranslateButton));
     }
 
     private void OnSummaryRegenerateClicked(object sender, RoutedEventArgs e) => StartFeature(WinoIntelligenceFeature.Summary);
     private void OnRepliesRegenerateClicked(object sender, RoutedEventArgs e) => StartFeature(WinoIntelligenceFeature.SuggestedReplies);
     private void OnSimilarRegenerateClicked(object sender, RoutedEventArgs e) => StartFeature(WinoIntelligenceFeature.FindSimilarMail);
-    private void OnSummaryCloseClicked(object sender, RoutedEventArgs e) => ClosePanel(WinoIntelligenceFeature.Summary, _summaryParts?.MainButton);
+    private void OnSummaryCloseClicked(object sender, RoutedEventArgs e) => ClosePanel(WinoIntelligenceFeature.Summary, FeatureReturnTarget(_summaryParts?.MainButton, _compactSummarizeButton));
     private void OnRepliesCloseClicked(object sender, RoutedEventArgs e) => ClosePanel(WinoIntelligenceFeature.SuggestedReplies, _repliesParts?.MainButton);
-    private void OnTranslateCloseClicked(object sender, RoutedEventArgs e) => ClosePanel(TranslationFeature, _translateParts?.MainButton);
+    private void OnTranslateCloseClicked(object sender, RoutedEventArgs e) => ClosePanel(TranslationFeature, FeatureReturnTarget(_translateParts?.MainButton, _compactTranslateButton));
     private void OnSimilarCloseClicked(object sender, RoutedEventArgs e) => ClosePanel(WinoIntelligenceFeature.FindSimilarMail, _similarParts?.MainButton);
 
     private void OnSummaryCopyClicked(object sender, RoutedEventArgs e)

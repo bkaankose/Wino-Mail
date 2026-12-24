@@ -1165,7 +1165,7 @@
         <intelligenceControls:WinoIntelligenceHeader
             x:Name="IntelligenceHeader"
             Grid.Row="2"
-            Margin="0,6,0,0"
+            Margin="5,6,5,0"
             HasHostActions="{x:Bind ViewModel.HasSuggestions, Mode=OneWay}"
             HasPrimaryAction="{x:Bind ViewModel.HasSuggestions, Mode=OneWay}"
             HostActionsTitle="{x:Bind domain:Translator.MailSuggestion_Header, Mode=OneTime}"
@@ -1212,7 +1212,8 @@
             Visibility="Collapsed">
             <intelligenceControls:WinoIntelligenceHeader.HeaderActions>
                 <Button
-                    Padding="8,2"
+                    Height="28"
+                    Padding="8,0,10,0"
                     AutomationProperties.AutomationId="MailReaderPrimaryAction"
                     AutomationProperties.Name="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}"
                     Click="PrimarySuggestion_Click"
@@ -1225,7 +1226,7 @@
                             VerticalAlignment="Center"
                             AutomationProperties.AccessibilityView="Raw"
                             FontFamily="{ThemeResource WinoIconFontFamily}"
-                            FontSize="13"
+                            FontSize="14"
                             Icon="{x:Bind ViewModel.PrimaryActionGlyph, Mode=OneWay}" />
                         <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.PrimaryActionLabel, Mode=OneWay}" />
                     </StackPanel>

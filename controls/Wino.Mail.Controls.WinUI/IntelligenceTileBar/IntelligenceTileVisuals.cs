@@ -14,4 +14,10 @@ public static class IntelligenceTileVisuals
     public static Visibility DotVisibility(string? glyph)
         => string.IsNullOrWhiteSpace(glyph) ? Visibility.Visible : Visibility.Collapsed;
 
+    public static Visibility PlainGlyphVisibility(string? glyph, bool isWarning, bool forWarning)
+        => !string.IsNullOrWhiteSpace(glyph) && isWarning == forWarning ? Visibility.Visible : Visibility.Collapsed;
+
+    public static Visibility WarningVisibility(bool isWarning, bool forWarning)
+        => isWarning == forWarning ? Visibility.Visible : Visibility.Collapsed;
+
 }

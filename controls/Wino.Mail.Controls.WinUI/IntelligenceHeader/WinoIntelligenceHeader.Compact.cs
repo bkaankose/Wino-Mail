@@ -1,63 +1,90 @@
+using System;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Wino.Mail.Controls.Core.IntelligenceHeader;
+using Wino.Mail.Controls.Core.IntelligenceTileBar;
+using Wino.Mail.Controls.IntelligenceProgressRing;
+using Wino.Mail.Controls.IntelligenceTileBar;
 using WinRT;
 
 namespace Wino.Mail.Controls.IntelligenceHeader;
 
 /// <summary>
-/// The reader's one-line card. One bar holds a line of text, the host's main action and the chevron; Wino Intelligence
-/// and the host's suggestions share it, and either works without the other.
+/// The reader's compact card. Closed it is one borderless row: the lead action, the summary or what was found, the
+/// first labels, the Translate and Summarize buttons and the chevron. The whole row is one button that opens the
+/// rest; with nothing more to show it has no chevron and does not react.
 /// </summary>
 public sealed partial class WinoIntelligenceHeader
 {
-    private const string PartLineKindTextBlockName = "PART_LineKindTextBlock";
-    private const string PartLineValueTextBlockName = "PART_LineValueTextBlock";
-    private const string PartLinePanelName = "PART_LinePanel";
-    private const string PartHeaderActionsPanelName = "PART_HeaderActionsPanel";
-    private const string PartFeatureRailName = "PART_FeatureRail";
+    private const string PartCompactRowName = "PART_CompactRow";
+    private const string PartCompactToggleButtonName = "PART_CompactToggleButton";
+    private const string PartCompactSummaryTextBlockName = "PART_CompactSummaryTextBlock";
+    private const string PartCompactSuggestionLineName = "PART_CompactSuggestionLine";
+    private const string PartCompactKindTextBlockName = "PART_CompactKindTextBlock";
+    private const string PartCompactValueTextBlockName = "PART_CompactValueTextBlock";
+    private const string PartCompactStatusPanelName = "PART_CompactStatusPanel";
+    private const string PartCompactStatusRingName = "PART_CompactStatusRing";
+    private const string PartCompactStatusTextBlockName = "PART_CompactStatusTextBlock";
+    private const string PartCompactTileBarName = "PART_CompactTileBar";
+    private const string PartCompactLineGridName = "PART_CompactLineGrid";
+    private const string PartCompactLineHostName = "PART_CompactLineHost";
+    private const string PartCompactLeadHostName = "PART_CompactLeadHost";
+    private const string PartCompactLeadPresenterName = "PART_CompactLeadPresenter";
+    private const string PartCompactToolsPanelName = "PART_CompactToolsPanel";
+    private const string PartCompactProcessButtonName = "PART_CompactProcessButton";
+    private const string PartCompactTranslateButtonName = "PART_CompactTranslateButton";
+    private const string PartCompactSummarizeButtonName = "PART_CompactSummarizeButton";
+    private const string PartCompactChevronHostName = "PART_CompactChevronHost";
+    private const string PartCompactChevronIconName = "PART_CompactChevronIcon";
     private const string PartBodyFeatureHostName = "PART_BodyFeatureHost";
-    private const string PartRowFeatureHostName = "PART_RowFeatureHost";
     private const string PartExpandedActionsPresenterName = "PART_ExpandedActionsPresenter";
-    private const string PartBodyProcessButtonName = "PART_BodyProcessButton";
-    private const string PartCompactIconName = "PART_CompactIcon";
-    private const string PartRowLeftGroupName = "PART_RowLeftGroup";
-    private const string PartRowProcessButtonName = "PART_RowProcessButton";
 
-    /// <summary>At this width and below the main action moves under the line, so the line keeps its room.</summary>
-    private const double NarrowWidth = 480;
+    /// <summary>At this width and below the line and the labels move under the lead action, the buttons and the chevron.</summary>
+    private const double NarrowWidth = 540;
 
-    // The bar: 10 px before the 16 px sparkle, 10 px to the line, so the line and the left group start 36 px in. The last
-    // thing on the right sits 4 px from the edge, as far as the 28 px chevron is from the top and bottom of the 36 px row.
-    private const double CompactColumnSpacing = 5;
-    private const double CompactChevronSize = 28;
-    private static readonly Thickness CompactToggleThickness = new(10, 5, 10, 5);
-    private static readonly Thickness WideActionsMargin = new(6, 4, 0, 4);
-    private static readonly Thickness WideActionsLastMargin = new(6, 4, 4, 4);
-    private static readonly Thickness NarrowActionsMargin = new(36, 0, 4, 6);
-    private static readonly Thickness CompactChevronMargin = new(0, 0, 4, 0);
-    private static readonly Thickness DefaultChevronPadding = new(0, 0, 12, 0);
+    // The row's fill reaches 8 px past its text on both sides; its items are 28 px high in a 32 px row, the 18 px line
+    // sits 7 px from the top, and items on the line are 10 px apart. The chevron takes the last 28 px of the fill.
+    private const double CompactRowInset = 8;
+    private const double CompactItemGap = 10;
+    private const double CompactFirstLineHeight = 32;
+    private const double CompactLineTop = 7;
+    private const double CompactChevronWidth = 28;
+    private const double CompactBelowGap = 3;
 
-    // The opened part starts where the line starts; its right edge lines up with the chevron's glyph.
-    private static readonly Thickness CompactBodyPadding = new(36, 10, 12, 12);
+    // The opened part starts at the row's text edge.
+    private static readonly Thickness CompactBodyPadding = new(CompactRowInset, 1, CompactRowInset, 2);
 
-    private TextBlock? _lineKindTextBlock;
-    private TextBlock? _lineValueTextBlock;
-    private FrameworkElement? _linePanel;
-    private FrameworkElement? _headerActionsPanel;
-    private Panel? _featureRail;
-    private Border? _bodyFeatureHost;
-    private Border? _rowFeatureHost;
+    private FrameworkElement? _compactRow;
+    private WinoIntelligenceRowToggleButton? _compactToggleButton;
+    private TextBlock? _compactSummaryTextBlock;
+    private FrameworkElement? _compactSuggestionLine;
+    private TextBlock? _compactKindTextBlock;
+    private TextBlock? _compactValueTextBlock;
+    private FrameworkElement? _compactStatusPanel;
+    private WinoIntelligenceProgressRing? _compactStatusRing;
+    private TextBlock? _compactStatusTextBlock;
+    private WinoMailIntelligenceTileBar? _compactTileBar;
+    private Grid? _compactLineGrid;
+    private FrameworkElement? _compactLineHost;
+    private FrameworkElement? _compactLeadHost;
+    private ContentPresenter? _compactLeadPresenter;
+    private FrameworkElement? _compactToolsPanel;
+    private Button? _compactProcessButton;
+    private Button? _compactTranslateButton;
+    private Button? _compactSummarizeButton;
+    private FrameworkElement? _compactChevronHost;
+    private FrameworkElement? _compactChevronIcon;
+    private FrameworkElement? _bodyFeatureHost;
     private ContentPresenter? _expandedActionsPresenter;
-    private Button? _bodyProcessButton;
-    private FrameworkElement? _compactIcon;
-    private FrameworkElement? _rowLeftGroup;
-    private Button? _rowProcessButton;
+    private WinoIntelligenceTile[] _compactRowTiles = [];
+    private bool _isLineStacked;
     private bool _isNarrow;
+    private bool _isLineCut;
+    private bool _isCompactChromeApplied;
 
-    /// <summary>Lays the header out as the reader's one-line card.</summary>
+    /// <summary>Lays the header out as the reader's compact card.</summary>
     [GeneratedDependencyProperty(DefaultValue = false)]
     public partial bool IsCompact { get; set; }
 
@@ -107,56 +134,99 @@ public sealed partial class WinoIntelligenceHeader
 
     private bool HasCompactBriefing => IsIntelligenceOn && HasInsights && !string.IsNullOrWhiteSpace(BriefingFactText);
 
-    private bool HasAnyFeature => IsIntelligenceOn && (IsSummaryAvailable || IsTranslateAvailable
-        || (HasInsights && (IsSuggestedRepliesAvailable || IsFindSimilarMailAvailable)));
+    private bool HasLead => IsCompactCard && HasPrimaryAction && HeaderActions is not null;
 
-    /// <summary>
-    /// Nothing was found and there is nothing to report: the bar carries the feature buttons itself and only opens to
-    /// show a feature's panel or the labels.
-    /// </summary>
-    private bool IsSlimRow => IsCompactCard && IsIntelligenceVisible && !HasHostActions && !HasCompactBriefing && !HasLineSuggestion
-        && !IsProcessingRunning && (CanRequestProcessing || string.IsNullOrWhiteSpace(ResolveSubtitleText())) && HasAnyFeature;
+    /// <summary>The row starts with a button: the lead action, or Process while the message is not processed.</summary>
+    private bool HasLeadArea => HasLead || (IsCompactCard && CanRequestProcessing);
 
-    private bool HasLabels => IsIntelligenceOn && IntelligenceTiles?.Any() == true;
+    private bool HasBodyFeature => HasInsights && (IsSuggestedRepliesAvailable || IsFindSimilarMailAvailable);
 
-    private bool CanExpandCompact => HasHostActions || HasCompactBriefing || (CanRequestProcessing && !IsSlimRow) || HasLabels
+    /// <summary>The opened part would show something the row does not: a cut summary, a fact or a feature.</summary>
+    private bool CanExpandCompact => HasHostActions || _isLineCut
         || (HasInsights && (NeedsReply || !string.IsNullOrWhiteSpace(DeadlineText)))
-        || (!IsSlimRow && HasAnyFeature);
+        || HasBodyFeature;
 
     [DynamicWindowsRuntimeCast(typeof(TextBlock))]
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
-    [DynamicWindowsRuntimeCast(typeof(Panel))]
-    [DynamicWindowsRuntimeCast(typeof(Border))]
+    [DynamicWindowsRuntimeCast(typeof(Grid))]
     [DynamicWindowsRuntimeCast(typeof(ContentPresenter))]
     [DynamicWindowsRuntimeCast(typeof(Button))]
+    [DynamicWindowsRuntimeCast(typeof(WinoIntelligenceRowToggleButton))]
+    [DynamicWindowsRuntimeCast(typeof(WinoIntelligenceProgressRing))]
+    [DynamicWindowsRuntimeCast(typeof(WinoMailIntelligenceTileBar))]
     private void GetCompactTemplateParts()
     {
-        _lineKindTextBlock = GetTemplateChild(PartLineKindTextBlockName) as TextBlock;
-        _lineValueTextBlock = GetTemplateChild(PartLineValueTextBlockName) as TextBlock;
-        _linePanel = GetTemplateChild(PartLinePanelName) as FrameworkElement;
-        _headerActionsPanel = GetTemplateChild(PartHeaderActionsPanelName) as FrameworkElement;
-        _featureRail = GetTemplateChild(PartFeatureRailName) as Panel;
-        _bodyFeatureHost = GetTemplateChild(PartBodyFeatureHostName) as Border;
-        _rowFeatureHost = GetTemplateChild(PartRowFeatureHostName) as Border;
+        _compactRow = GetTemplateChild(PartCompactRowName) as FrameworkElement;
+        _compactToggleButton = GetTemplateChild(PartCompactToggleButtonName) as WinoIntelligenceRowToggleButton;
+        _compactLineGrid = GetTemplateChild(PartCompactLineGridName) as Grid;
+        _compactLineHost = GetTemplateChild(PartCompactLineHostName) as FrameworkElement;
+        _compactSummaryTextBlock = GetTemplateChild(PartCompactSummaryTextBlockName) as TextBlock;
+        _compactSuggestionLine = GetTemplateChild(PartCompactSuggestionLineName) as FrameworkElement;
+        _compactKindTextBlock = GetTemplateChild(PartCompactKindTextBlockName) as TextBlock;
+        _compactValueTextBlock = GetTemplateChild(PartCompactValueTextBlockName) as TextBlock;
+        _compactStatusPanel = GetTemplateChild(PartCompactStatusPanelName) as FrameworkElement;
+        _compactStatusRing = GetTemplateChild(PartCompactStatusRingName) as WinoIntelligenceProgressRing;
+        _compactStatusTextBlock = GetTemplateChild(PartCompactStatusTextBlockName) as TextBlock;
+        _compactTileBar = GetTemplateChild(PartCompactTileBarName) as WinoMailIntelligenceTileBar;
+        _compactLeadHost = GetTemplateChild(PartCompactLeadHostName) as FrameworkElement;
+        _compactLeadPresenter = GetTemplateChild(PartCompactLeadPresenterName) as ContentPresenter;
+        _compactToolsPanel = GetTemplateChild(PartCompactToolsPanelName) as FrameworkElement;
+        _compactProcessButton = GetTemplateChild(PartCompactProcessButtonName) as Button;
+        _compactTranslateButton = GetTemplateChild(PartCompactTranslateButtonName) as Button;
+        _compactSummarizeButton = GetTemplateChild(PartCompactSummarizeButtonName) as Button;
+        _compactChevronHost = GetTemplateChild(PartCompactChevronHostName) as FrameworkElement;
+        _compactChevronIcon = GetTemplateChild(PartCompactChevronIconName) as FrameworkElement;
+        _bodyFeatureHost = GetTemplateChild(PartBodyFeatureHostName) as FrameworkElement;
         _expandedActionsPresenter = GetTemplateChild(PartExpandedActionsPresenterName) as ContentPresenter;
-        _bodyProcessButton = GetTemplateChild(PartBodyProcessButtonName) as Button;
-        _compactIcon = GetTemplateChild(PartCompactIconName) as FrameworkElement;
-        _rowLeftGroup = GetTemplateChild(PartRowLeftGroupName) as FrameworkElement;
-        _rowProcessButton = GetTemplateChild(PartRowProcessButtonName) as Button;
+        _compactRowTiles = [];
+        _isLineCut = false;
+        _isLineStacked = false;
+        _isCompactChromeApplied = false;
     }
 
     private void AttachCompactHandlers()
     {
-        if (_bodyProcessButton is not null) _bodyProcessButton.Click += OnProcessClicked;
-        if (_rowProcessButton is not null) _rowProcessButton.Click += OnProcessClicked;
+        if (_compactToggleButton is not null)
+        {
+            _compactToggleButton.Click += OnHeaderToggleClicked;
+            _compactToggleButton.ExpandRequested = OnCompactExpandRequested;
+            _compactToggleButton.SizeChanged += OnCompactRowPartSizeChanged;
+        }
+        if (_compactProcessButton is not null) _compactProcessButton.Click += OnProcessClicked;
+        if (_compactTranslateButton is not null) _compactTranslateButton.Click += OnTranslateChipClicked;
+        if (_compactSummarizeButton is not null) _compactSummarizeButton.Click += OnSummaryClicked;
+        if (_compactSummaryTextBlock is not null) _compactSummaryTextBlock.IsTextTrimmedChanged += OnCompactLineTrimmedChanged;
+        if (_compactValueTextBlock is not null) _compactValueTextBlock.IsTextTrimmedChanged += OnCompactLineTrimmedChanged;
+        if (_compactLeadHost is not null) _compactLeadHost.SizeChanged += OnCompactRowPartSizeChanged;
+        if (_compactToolsPanel is not null) _compactToolsPanel.SizeChanged += OnCompactRowPartSizeChanged;
+        if (_compactTileBar is not null) _compactTileBar.SizeChanged += OnCompactRowPartSizeChanged;
+        if (_compactChevronIcon is not null) _compactChevronIcon.SizeChanged += OnChevronSizeChanged;
         SizeChanged += OnCompactSizeChanged;
     }
 
     private void DetachCompactHandlers()
     {
-        if (_bodyProcessButton is not null) _bodyProcessButton.Click -= OnProcessClicked;
-        if (_rowProcessButton is not null) _rowProcessButton.Click -= OnProcessClicked;
+        if (_compactToggleButton is not null)
+        {
+            _compactToggleButton.Click -= OnHeaderToggleClicked;
+            _compactToggleButton.ExpandRequested = null;
+            _compactToggleButton.SizeChanged -= OnCompactRowPartSizeChanged;
+        }
+        if (_compactProcessButton is not null) _compactProcessButton.Click -= OnProcessClicked;
+        if (_compactTranslateButton is not null) _compactTranslateButton.Click -= OnTranslateChipClicked;
+        if (_compactSummarizeButton is not null) _compactSummarizeButton.Click -= OnSummaryClicked;
+        if (_compactSummaryTextBlock is not null) _compactSummaryTextBlock.IsTextTrimmedChanged -= OnCompactLineTrimmedChanged;
+        if (_compactValueTextBlock is not null) _compactValueTextBlock.IsTextTrimmedChanged -= OnCompactLineTrimmedChanged;
+        if (_compactLeadHost is not null) _compactLeadHost.SizeChanged -= OnCompactRowPartSizeChanged;
+        if (_compactToolsPanel is not null) _compactToolsPanel.SizeChanged -= OnCompactRowPartSizeChanged;
+        if (_compactTileBar is not null) _compactTileBar.SizeChanged -= OnCompactRowPartSizeChanged;
+        if (_compactChevronIcon is not null) _compactChevronIcon.SizeChanged -= OnChevronSizeChanged;
         SizeChanged -= OnCompactSizeChanged;
+    }
+
+    private void OnCompactExpandRequested(bool expand)
+    {
+        if (CanExpand) IsExpanded = expand;
     }
 
     private void OnCompactSizeChanged(object sender, SizeChangedEventArgs e)
@@ -167,104 +237,202 @@ public sealed partial class WinoIntelligenceHeader
         SyncCompactVisuals();
     }
 
-    /// <summary>Applies the card's layout: the icon, the line, where the actions and the feature buttons sit.</summary>
+    private void OnCompactRowPartSizeChanged(object sender, SizeChangedEventArgs e) => SyncCompactInsets();
+
+    // Only the closed row says whether the line is cut: the opened row shows it whole.
+    private void OnCompactLineTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args)
+    {
+        if (!IsCompactCard || (IsExpanded && CanExpand)) return;
+
+        var isCut = (_compactSummaryTextBlock?.Visibility == Visibility.Visible && _compactSummaryTextBlock.IsTextTrimmed)
+            || (_compactSuggestionLine?.Visibility == Visibility.Visible && _compactValueTextBlock?.IsTextTrimmed == true);
+        if (isCut == _isLineCut) return;
+
+        _isLineCut = isCut;
+        SyncHeaderVisuals();
+        SyncCompactVisuals();
+    }
+
+    /// <summary>Hands <see cref="HeaderActions"/> to the presenter of the current layout; an element has one parent.</summary>
+    private void SyncHeaderActionsHost()
+    {
+        var compact = IsCompactCard;
+        var leaving = compact ? _headerActionsPresenter : _compactLeadPresenter;
+        var target = compact ? _compactLeadPresenter : _headerActionsPresenter;
+        if (leaving is not null && leaving.Content is not null) leaving.Content = null;
+        if (target is not null && !ReferenceEquals(target.Content, HeaderActions)) target.Content = HeaderActions;
+    }
+
+    /// <summary>Applies the compact card's layout; the other headers keep the template's.</summary>
     [DynamicWindowsRuntimeCast(typeof(Border))]
-    [DynamicWindowsRuntimeCast(typeof(Grid))]
     private void SyncCompactVisuals()
     {
         var compact = IsCompactCard;
-        var slim = IsSlimRow;
-
-        if (_layoutRoot is not null) _layoutRoot.CornerRadius = new CornerRadius(compact ? 6 : 8);
-        if (_headerToggleButton is not null)
+        if (_headerRow is not null) _headerRow.Visibility = ToVisibility(!compact);
+        if (_compactRow is not null) _compactRow.Visibility = ToVisibility(compact);
+        if (!compact)
         {
-            _headerToggleButton.MinHeight = compact ? 36 : 40;
-            _headerToggleButton.Padding = CompactToggleThickness;
-        }
-        if (compact && _bodyRoot is Border body) body.Padding = CompactBodyPadding;
-
-        if (_headerContentRoot is Grid contentRoot) contentRoot.ColumnSpacing = compact ? CompactColumnSpacing : 8;
-        if (_headerIcon is not null) _headerIcon.Visibility = ToVisibility(!compact);
-        if (_compactIcon is not null) _compactIcon.Visibility = ToVisibility(compact);
-
-        if (_titleTextBlock is not null) _titleTextBlock.Visibility = ToVisibility(!compact);
-
-        var showSuggestionLine = HasLineSuggestion && !HasCompactBriefing;
-        if (_linePanel is not null) _linePanel.Visibility = ToVisibility(showSuggestionLine);
-        if (_lineKindTextBlock is not null)
-        {
-            _lineKindTextBlock.Text = LineKindText;
-            _lineKindTextBlock.Visibility = ToVisibility(!string.IsNullOrWhiteSpace(LineKindText));
-        }
-        if (_lineValueTextBlock is not null) _lineValueTextBlock.Text = LineValueText;
-
-        if (_expandedActionsPresenter is not null) _expandedActionsPresenter.Visibility = ToVisibility(compact && HasHostActions);
-        if (_bodyProcessButton is not null)
-        {
-            _bodyProcessButton.Content = ProcessingState == WinoIntelligenceProcessingState.Failed ? RetryProcessButtonText : ProcessButtonText;
-            _bodyProcessButton.Visibility = ToVisibility(compact && CanRequestProcessing && HasPrimaryAction);
-            AutomationProperties.SetName(_bodyProcessButton, ProcessAutomationText);
+            if (_compactStatusRing is not null) _compactStatusRing.IsActive = false;
+            return;
         }
 
-        if (_rowProcessButton is not null)
+        ApplyCompactChrome();
+        if (_bodyRoot is Border body) body.Padding = CompactBodyPadding;
+
+        var expanded = IsExpanded && CanExpand;
+        var showSummary = HasCompactBriefing;
+        var showSuggestion = !showSummary && HasLineSuggestion;
+        var status = !showSummary && !showSuggestion && IsIntelligenceVisible ? ResolveSubtitleText() : string.Empty;
+        var showStatus = !string.IsNullOrWhiteSpace(status);
+
+        // A cut line, or a narrow reader, puts the line on its own: under the first line when the row starts with a button,
+        // otherwise wrapping on the first line itself. The labels then go under the line.
+        var wraps = _isNarrow || (expanded && _isLineCut);
+        _isLineStacked = wraps && HasLeadArea;
+        var wrapping = expanded ? TextWrapping.WrapWholeWords : _isNarrow ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
+        var maxLines = expanded ? 0 : _isNarrow ? 2 : 1;
+        var trimming = expanded ? TextTrimming.None : TextTrimming.CharacterEllipsis;
+
+        if (_compactSummaryTextBlock is not null)
         {
-            _rowProcessButton.Content = ProcessingState == WinoIntelligenceProcessingState.Failed ? RetryProcessButtonText : ProcessButtonText;
-            _rowProcessButton.Visibility = ToVisibility(slim && CanRequestProcessing);
-            AutomationProperties.SetName(_rowProcessButton, ProcessAutomationText);
+            _compactSummaryTextBlock.Text = BriefingFactText;
+            _compactSummaryTextBlock.Visibility = ToVisibility(showSummary);
+            _compactSummaryTextBlock.TextWrapping = wrapping;
+            _compactSummaryTextBlock.MaxLines = maxLines;
+            _compactSummaryTextBlock.TextTrimming = trimming;
         }
-        if (_rowLeftGroup is not null) _rowLeftGroup.Visibility = ToVisibility(slim);
+        if (_compactSuggestionLine is not null) _compactSuggestionLine.Visibility = ToVisibility(showSuggestion);
+        if (_compactKindTextBlock is not null)
+        {
+            _compactKindTextBlock.Text = LineKindText;
+            _compactKindTextBlock.Visibility = ToVisibility(!string.IsNullOrWhiteSpace(LineKindText));
+        }
+        if (_compactValueTextBlock is not null)
+        {
+            _compactValueTextBlock.Text = LineValueText;
+            _compactValueTextBlock.TextTrimming = trimming;
+        }
+        if (_compactStatusPanel is not null) _compactStatusPanel.Visibility = ToVisibility(showStatus);
+        if (_compactStatusTextBlock is not null) _compactStatusTextBlock.Text = status;
+        if (_compactStatusRing is not null)
+        {
+            _compactStatusRing.IsActive = showStatus && IsProcessingRunning;
+            _compactStatusRing.Visibility = ToVisibility(showStatus && IsProcessingRunning);
+        }
 
-        if (_intelligenceTileBar is not null) _intelligenceTileBar.Visibility = ToVisibility(IsIntelligenceOn);
+        SyncCompactRowTiles();
+        PlaceCompactLine(wraps);
 
-        SyncChevron(compact);
-        MoveFeatureRail(slim);
-        PlaceHeaderActions(compact && _isNarrow && HasPrimaryAction);
+        if (_compactLeadHost is not null) _compactLeadHost.Visibility = ToVisibility(HasLeadArea);
+        if (_compactProcessButton is not null)
+        {
+            _compactProcessButton.Content = ProcessingState == WinoIntelligenceProcessingState.Failed ? RetryProcessButtonText : ProcessButtonText;
+            _compactProcessButton.Visibility = ToVisibility(CanRequestProcessing);
+            AutomationProperties.SetName(_compactProcessButton, ProcessAutomationText);
+        }
+        SyncRowIconButton(_compactTranslateButton, IsTranslateAvailable && IsIntelligenceOn, TranslateButtonText);
+        SyncRowIconButton(_compactSummarizeButton, IsSummaryAvailable && IsIntelligenceOn, SummarizeButtonText);
+
+        // With a chevron the buttons end where it starts; without one the last button's glyph sits on the text edge.
+        if (_compactToolsPanel is not null) _compactToolsPanel.Margin = new Thickness(0, 2, CanExpand ? CompactChevronWidth : 0, 0);
+        if (_compactChevronHost is not null) _compactChevronHost.Visibility = ToVisibility(CanExpand);
+        if (_compactToggleButton is not null)
+        {
+            _compactToggleButton.IsHitTestVisible = CanExpand;
+            _compactToggleButton.IsTabStop = CanExpand;
+            _compactToggleButton.SetExpandState(CanExpand, expanded);
+        }
+
+        // Translate and Summarize are in the row and the labels stay in it, so the opened part keeps only the rest.
+        if (_translateParts?.MainButton is not null) _translateParts.MainButton.Visibility = Visibility.Collapsed;
+        if (_summaryParts?.MainButton is not null) _summaryParts.MainButton.Visibility = Visibility.Collapsed;
+        if (_bodyFeatureHost is not null) _bodyFeatureHost.Visibility = ToVisibility(HasBodyFeature);
+        if (_insightsLockedPanel is not null) _insightsLockedPanel.Visibility = Visibility.Collapsed;
+        if (_expandedActionsPresenter is not null) _expandedActionsPresenter.Visibility = ToVisibility(HasHostActions);
+        if (_intelligenceTileBar is not null) _intelligenceTileBar.Visibility = Visibility.Collapsed;
+
+        SyncCompactInsets();
+    }
+
+    /// <summary>The compact card has no box: no fill, no border, no separator above the opened part.</summary>
+    [DynamicWindowsRuntimeCast(typeof(Border))]
+    private void ApplyCompactChrome()
+    {
+        if (_isCompactChromeApplied) return;
+        _isCompactChromeApplied = true;
+
+        if (_layoutRoot is not null)
+        {
+            _layoutRoot.Background = null;
+            _layoutRoot.BorderThickness = default;
+            _layoutRoot.CornerRadius = default;
+        }
+        if (_bodyRoot is Border body) body.BorderThickness = default;
+    }
+
+    private void SyncCompactRowTiles()
+    {
+        if (_compactTileBar is null) return;
+
+        WinoIntelligenceTile[] tiles = IsIntelligenceOn && HasInsights
+            ? (IntelligenceTiles ?? []).Where(static x => x is not null).ToArray()
+            : [];
+        if (tiles.SequenceEqual(_compactRowTiles)) return;
+        _compactRowTiles = tiles;
+        _compactTileBar.Items = tiles;
+    }
+
+    private void PlaceCompactLine(bool wraps)
+    {
+        if (_compactLineHost is null || _compactTileBar is null) return;
+
+        Grid.SetColumnSpan(_compactLineHost, wraps ? 3 : 1);
+        Grid.SetRow(_compactTileBar, wraps ? 1 : 0);
+        Grid.SetColumn(_compactTileBar, wraps ? 0 : 1);
+        Grid.SetColumnSpan(_compactTileBar, wraps ? 3 : 1);
+        _compactTileBar.Margin = wraps ? new Thickness(0, CompactBelowGap + 2, 0, 0) : default;
+        if (wraps) _compactLineHost.MaxWidth = double.PositiveInfinity;
+    }
+
+    private static void SyncRowIconButton(Button? button, bool visible, string name)
+    {
+        if (button is null) return;
+        button.Visibility = ToVisibility(visible);
+        AutomationProperties.SetName(button, name);
+        ToolTipService.SetToolTip(button, name);
     }
 
     /// <summary>
-    /// The compact card's chevron is a 28 px square 4 px from the edge, and is gone when the card cannot open; the other
-    /// headers keep the template's chevron.
+    /// The row button spans the whole row; its padding keeps its text clear of the buttons laid over it. On one line the
+    /// line gives up room before the labels do, so the labels stay right after it.
     /// </summary>
-    private void SyncChevron(bool compact)
+    private void SyncCompactInsets()
     {
-        if (_chevronButton is null) return;
+        if (_compactToggleButton is null || !IsCompactCard) return;
 
-        _chevronButton.Width = compact ? CompactChevronSize : double.NaN;
-        _chevronButton.Height = compact ? CompactChevronSize : double.NaN;
-        _chevronButton.MinWidth = compact ? 0 : 32;
-        _chevronButton.Padding = compact ? default : DefaultChevronPadding;
-        _chevronButton.Margin = compact ? CompactChevronMargin : default;
-        _chevronButton.CornerRadius = new CornerRadius(compact ? 4 : 0);
-        _chevronButton.HorizontalContentAlignment = HorizontalAlignment.Center;
-        _chevronButton.VerticalAlignment = compact ? VerticalAlignment.Center : VerticalAlignment.Stretch;
-        _chevronButton.Visibility = ToVisibility(CanExpand || !compact);
+        var leadWidth = HasLeadArea && _compactLeadHost is not null ? _compactLeadHost.ActualWidth : 0;
+        var toolsWidth = _compactToolsPanel?.ActualWidth ?? 0;
+        var toolsRight = CanExpand ? CompactChevronWidth : 0;
+        var wraps = _isNarrow || (IsExpanded && CanExpand && _isLineCut);
+        var hasLabelsBelow = wraps && _compactRowTiles.Length > 0;
+
+        var left = HasLeadArea && !_isLineStacked ? CompactRowInset + leadWidth + CompactItemGap : CompactRowInset;
+        var right = _isLineStacked
+            ? CompactRowInset
+            : Math.Max(CompactRowInset + (CanExpand ? CompactChevronWidth - CompactRowInset : 0), toolsWidth > 0 ? toolsRight + toolsWidth + CompactItemGap : 0);
+        var top = _isLineStacked ? CompactFirstLineHeight + CompactBelowGap : CompactLineTop;
+        var bottom = hasLabelsBelow ? CompactBelowGap + 2 : CompactLineTop;
+
+        var padding = new Thickness(left, top, right, bottom);
+        if (_compactToggleButton.Padding != padding) _compactToggleButton.Padding = padding;
+
+        if (_compactLineHost is null || wraps) return;
+        var available = _compactToggleButton.ActualWidth - left - right;
+        var labels = _compactRowTiles.Length > 0 && _compactTileBar is not null ? _compactTileBar.ActualWidth + CompactItemGap : 0;
+        var maxLine = Math.Max(0, available - labels);
+        if (available > 0 && Math.Abs(_compactLineHost.MaxWidth - maxLine) > 0.5) _compactLineHost.MaxWidth = maxLine;
     }
 
-    private void MoveFeatureRail(bool intoRow)
-    {
-        if (_featureRail is null || _bodyFeatureHost is null || _rowFeatureHost is null) return;
-
-        var target = intoRow ? _rowFeatureHost : _bodyFeatureHost;
-        var other = intoRow ? _bodyFeatureHost : _rowFeatureHost;
-        if (!ReferenceEquals(target.Child, _featureRail))
-        {
-            other.Child = null;
-            target.Child = _featureRail;
-        }
-
-        _rowFeatureHost.Visibility = ToVisibility(intoRow);
-        _bodyFeatureHost.Visibility = ToVisibility(!intoRow);
-    }
-
-    private void PlaceHeaderActions(bool underLine)
-    {
-        if (_headerActionsPanel is null) return;
-
-        Grid.SetRow(_headerActionsPanel, underLine ? 1 : 0);
-        Grid.SetColumn(_headerActionsPanel, underLine ? 0 : 1);
-        Grid.SetColumnSpan(_headerActionsPanel, underLine ? 3 : 1);
-        var isLast = IsCompactCard && !CanExpand;
-        _headerActionsPanel.Margin = underLine ? NarrowActionsMargin : isLast ? WideActionsLastMargin : WideActionsMargin;
-        _headerActionsPanel.HorizontalAlignment = underLine ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
-    }
+    /// <summary>A closed feature panel returns focus to the button that opened it.</summary>
+    private Button? FeatureReturnTarget(Button? chip, Button? rowButton) => IsCompactCard ? rowButton : chip;
 }
