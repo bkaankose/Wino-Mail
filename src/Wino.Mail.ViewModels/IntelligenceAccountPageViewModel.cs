@@ -158,7 +158,7 @@ public partial class IntelligenceAccountPageViewModel : MailBaseViewModel,
         try
         {
             await ExecuteUIThread(() => IsBusy = true);
-            var folders = await _setupService.GetFolderChoicesAsync(account.Id).ConfigureAwait(false);
+            var folders = await _setupService.GetFolderChoicesAsync(account.Id);
             var result = await _dialogService.ShowIntelligenceSetupDialogAsync(
                 new IntelligenceSetupDialogRequest(account.Id, account.Address, folders, IsFoldersOnly: true)).ConfigureAwait(false);
             if (result is null)

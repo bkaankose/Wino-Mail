@@ -959,7 +959,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         await ExecuteUIThread(() => mailbox.IsChangingSetup = true);
         try
         {
-            var folders = await _setupService.GetFolderChoicesAsync(localAccountId).ConfigureAwait(false);
+            var folders = await _setupService.GetFolderChoicesAsync(localAccountId);
             var result = await _dialogService.ShowIntelligenceSetupDialogAsync(
                 new IntelligenceSetupDialogRequest(localAccountId, mailbox.Address, folders, IsFoldersOnly: false)).ConfigureAwait(false);
             if (result is null)

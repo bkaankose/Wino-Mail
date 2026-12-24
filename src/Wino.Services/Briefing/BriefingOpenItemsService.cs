@@ -23,6 +23,7 @@ using Wino.Core.Domain.Intelligence.Keys;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Intelligence;
+using Wino.Core.Domain.Models.SemanticIndexing;
 using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Contracts.Content;
 using Wino.Mail.Contracts.Flow;
@@ -1098,6 +1099,8 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
             _gate.Release();
         }
 
+        SendBackfillProgress(account.Id);
+
         _messenger.Send(new IntelligenceMetadataChanged(
             account.Id, new HashSet<string>(StringComparer.Ordinal) { candidate.RemoteMessageId }, IntelligenceMetadataChangeScope.Messages));
         NotifyChanged();
@@ -1406,6 +1409,15 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
     {
         _state[key] = value;
         changes.State.Add(new BriefingStateRow { Key = key, Value = value });
+    }
+
+    private void SendBackfillProgress(Guid accountId)
+    {
+        var progress = GetBackfillProgress(accountId);
+        var snapshot = progress.Total > 0
+            ? new MailIntelligenceJobSnapshot(accountId, MailIntelligenceJobStatus.Uploading, progress.Total, progress.Done, 0, 0)
+            : MailIntelligenceJobSnapshot.Idle(accountId);
+        _messenger.Send(new MailIntelligenceJobChanged(accountId, snapshot));
     }
 
     private void RefreshProgress()
