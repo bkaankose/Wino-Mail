@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Entities.Mail;
@@ -23,6 +24,12 @@ public interface IBriefingOpenItemsService
 
     /// <summary>The https address of the line's web action; null when it has none or the sender check did not pass.</summary>
     Task<Uri?> GetActionAddressAsync(string lineId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The checked actions the mail flow stored for one mail, each with its verified https link; empty when the mail was
+    /// not processed. Read from the device only, whether the panel switch is on or off: no request is made.
+    /// </summary>
+    Task<List<BriefingMailAction>> GetMailActionsAsync(Guid localAccountId, Guid fileId, CancellationToken cancellationToken = default);
 
     Task DismissCodeAsync(string mailKey, CancellationToken cancellationToken = default);
 

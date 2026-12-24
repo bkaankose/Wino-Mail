@@ -118,3 +118,12 @@ public sealed record BriefingOpenItemsSnapshot(IReadOnlyList<BriefingOpenLine> L
         return count;
     }
 }
+
+/// <summary>The https link an action names, kept per mail only when the sender passed its check.</summary>
+public sealed record BriefingActionLink(string Url, string Site);
+
+/// <summary>
+/// A checked action of one processed mail as the mail flow returned it, with its verified https link when it has one.
+/// <see cref="MailFlowActionMap.ButtonOf"/> turns it into a button: Pay, Track and Check in only with <see cref="Link"/>.
+/// </summary>
+public sealed record BriefingMailAction(MailFlowAction Action, Uri? Link, string Site);

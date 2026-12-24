@@ -1052,13 +1052,16 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         switch (e.PropertyName)
         {
             case nameof(WinoIntelligenceHeaderPresenter.IsVisible):
+                ViewModel.SetIntelligenceVisible(_intelligence.IsVisible);
                 UpdateIntelligenceCardVisibility();
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.ContentKey):
                 IntelligenceHeader.ContentKey = _intelligence.ContentKey;
+                ViewModel.SetIntelligenceVisible(_intelligence.IsVisible);
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.ProcessingState):
                 IntelligenceHeader.ProcessingState = _intelligence.ProcessingState;
+                ViewModel.SetIntelligenceVisible(_intelligence.IsVisible);
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.IsSummaryAvailable):
                 IntelligenceHeader.IsSummaryAvailable = _intelligence.IsSummaryAvailable;

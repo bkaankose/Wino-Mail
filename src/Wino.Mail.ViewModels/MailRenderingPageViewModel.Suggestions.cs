@@ -11,6 +11,8 @@ using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.ViewModels.Suggestions;
 
@@ -23,7 +25,10 @@ namespace Wino.Mail.ViewModels;
 public partial class MailRenderingPageViewModel
 {
     private readonly SuggestionDismissals? _suggestionDismissals;
+    private readonly IBriefingOpenItemsService? _briefingOpenItems;
+    private readonly List<MailSuggestionViewModel> _intelligenceSuggestions = [];
     private readonly List<MailSuggestionViewModel> _deviceSuggestions = [];
+    private bool _isIntelligenceShown;
     private MailSuggestionViewModel? _verifiedCodeSuggestion;
     private string _verifiedCode = string.Empty;
     private bool _hasDeviceAnalysis;
@@ -68,6 +73,7 @@ public partial class MailRenderingPageViewModel
     {
         _deviceSuggestions.Clear();
         _hasDeviceAnalysis = false;
+        LoadIntelligenceSuggestions();
 
         // Mail in the Junk folder offers nothing: a scam's code or date is not one to act on.
         if (insights is AnalyzedReaderInsights analyzed && IsSuggestionEligible(initializedMailItemViewModel?.MailCopy) &&
@@ -98,6 +104,63 @@ public partial class MailRenderingPageViewModel
         RebuildSuggestions();
     }
 
+    /// <summary>
+    /// Wino Intelligence is on or off for the shown message. While it is on, the actions it stored for the mail lead the
+    /// card; they are read from the device again, since the mail may have been processed after it was opened.
+    /// </summary>
+    public void SetIntelligenceVisible(bool visible)
+    {
+        _isIntelligenceShown = visible;
+        LoadIntelligenceSuggestions();
+    }
+
+    private void LoadIntelligenceSuggestions()
+    {
+        var mail = initializedMailItemViewModel?.MailCopy;
+        var accountId = mail?.AssignedAccount?.Id ?? mail?.AssignedFolder?.MailAccountId ?? Guid.Empty;
+        if (!_isIntelligenceShown || _briefingOpenItems is null || mail is null || accountId == Guid.Empty || mail.FileId == Guid.Empty)
+        {
+            if (_intelligenceSuggestions.Count > 0)
+            {
+                _intelligenceSuggestions.Clear();
+                RebuildSuggestions();
+            }
+
+            return;
+        }
+
+        _ = LoadIntelligenceSuggestionsAsync(mail, accountId);
+    }
+
+    private async Task LoadIntelligenceSuggestionsAsync(MailCopy mail, Guid accountId)
+    {
+        try
+        {
+            List<BriefingMailAction> actions = _briefingOpenItems is null ? [] : await _briefingOpenItems.GetMailActionsAsync(accountId, mail.FileId);
+            var suggestions = ReaderSuggestionMerger.FromMailFlow(actions);
+
+            await ExecuteUIThread(() =>
+            {
+                if (!ReferenceEquals(initializedMailItemViewModel?.MailCopy, mail))
+                    return;
+
+                if (!_isIntelligenceShown)
+                    suggestions.Clear();
+
+                if (suggestions.Select(static item => item.Key).SequenceEqual(_intelligenceSuggestions.Select(static item => item.Key)))
+                    return;
+
+                _intelligenceSuggestions.Clear();
+                _intelligenceSuggestions.AddRange(suggestions);
+                RebuildSuggestions();
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Reading the stored Wino Intelligence actions of a message failed.");
+        }
+    }
+
     private static bool IsSuggestionEligible(MailCopy? mail)
         => mail is { IsDraft: false } && mail.AssignedFolder?.SpecialFolderType != SpecialFolderType.Junk;
 
@@ -105,13 +168,15 @@ public partial class MailRenderingPageViewModel
     {
         var mail = initializedMailItemViewModel?.MailCopy;
         var merged = new List<MailSuggestionViewModel>();
-        if (_hasDeviceAnalysis && IsSuggestionEligible(mail))
+        if (IsSuggestionEligible(mail))
         {
+            var intelligence = _isIntelligenceShown ? _intelligenceSuggestions : new List<MailSuggestionViewModel>();
             var verified = new List<MailSuggestionViewModel>(1);
-            if (_verifiedCodeSuggestion is not null)
+            if (_hasDeviceAnalysis && _verifiedCodeSuggestion is not null)
                 verified.Add(_verifiedCodeSuggestion);
 
-            merged = ReaderSuggestionMerger.Merge(verified, _deviceSuggestions);
+            var device = _hasDeviceAnalysis ? _deviceSuggestions : new List<MailSuggestionViewModel>();
+            merged = ReaderSuggestionMerger.Merge(intelligence, verified, device);
         }
 
         if (mail is not null)
@@ -182,6 +247,12 @@ public partial class MailRenderingPageViewModel
                     if (await _connectedItems.CreateTaskFromMailAsync(mail, chip.Start, chip.ItemTitle, onlyMailAccount: true))
                         await ExecuteUIThread(() => chip.IsChecked = true);
                     break;
+                case MailSuggestionActionKind.OpenLink when chip.LinkAddress is { } address:
+                    (await (_linkBrowserService?.OpenLinkAsync(address, CurrentMailAccountId) ?? ExternalLauncher.LaunchUriAsync(address))).ThrowIfNotSucceeded();
+                    break;
+                case MailSuggestionActionKind.Reply:
+                    await HandleMailOperationAsync(MailOperation.Reply);
+                    break;
                 case MailSuggestionActionKind.Copy when chip.CopyText is { Length: > 0 } text:
                     (await _clipboardService.CopyTextAsync(text)).ThrowIfNotSucceeded();
                     await ExecuteUIThread(() => chip.IsChecked = true);
@@ -207,7 +278,7 @@ public partial class MailRenderingPageViewModel
             return;
 
         var valueKey = ReaderSuggestionMerger.ValueKey(card);
-        var sameFact = _deviceSuggestions.Where(chip => ReaderSuggestionMerger.ValueKey(chip) == valueKey).ToList();
+        var sameFact = _deviceSuggestions.Concat(_intelligenceSuggestions).Where(chip => ReaderSuggestionMerger.ValueKey(chip) == valueKey).ToList();
         if (_verifiedCodeSuggestion is { } code && ReaderSuggestionMerger.ValueKey(code) == valueKey)
             sameFact.Add(code);
 
@@ -219,6 +290,7 @@ public partial class MailRenderingPageViewModel
         }
 
         _deviceSuggestions.RemoveAll(sameFact.Contains);
+        _intelligenceSuggestions.RemoveAll(sameFact.Contains);
         if (_verifiedCodeSuggestion is not null && sameFact.Contains(_verifiedCodeSuggestion))
             _verifiedCodeSuggestion = null;
 
@@ -230,7 +302,7 @@ public partial class MailRenderingPageViewModel
     {
         if (initializedMailItemViewModel?.MailCopy is { } mail)
         {
-            foreach (var card in Suggestions.Concat(_deviceSuggestions))
+            foreach (var card in Suggestions.Concat(_deviceSuggestions).Concat(_intelligenceSuggestions))
                 _suggestionDismissals?.Dismiss(mail.UniqueId, card);
 
             if (_verifiedCodeSuggestion is { } code)
@@ -238,6 +310,7 @@ public partial class MailRenderingPageViewModel
         }
 
         _deviceSuggestions.Clear();
+        _intelligenceSuggestions.Clear();
         _verifiedCodeSuggestion = null;
         Suggestions.Clear();
         UpdateSuggestionState();

@@ -324,8 +324,10 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         MailAttachmentActions attachmentActions = null,
         Suggestions.SuggestionDismissals suggestionDismissals = null,
         IReadAloudService readAloudService = null,
-        IAppLockService appLockService = null) : base(messenger)
+        IAppLockService appLockService = null,
+        IBriefingOpenItemsService briefingOpenItems = null) : base(messenger)
     {
+        _briefingOpenItems = briefingOpenItems;
         _readAloudService = readAloudService;
         _appLockService = appLockService;
         _suggestionDismissals = suggestionDismissals;

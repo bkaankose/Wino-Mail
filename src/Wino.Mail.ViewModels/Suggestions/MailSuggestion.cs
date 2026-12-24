@@ -20,7 +20,10 @@ public enum MailSuggestionKind
     OrderNumber,
     Commitment,
     WaitingForReply,
-    MissingAttachment
+    MissingAttachment,
+    Payment,
+    Booking,
+    ReplyExpected
 }
 
 /// <summary>Who found a suggestion. The reader card lists Wino Intelligence first and names the source only in the tooltip.</summary>
@@ -36,7 +39,9 @@ public enum MailSuggestionActionKind
     CreateTask,
     Copy,
     RemindIfNoReply,
-    AttachFiles
+    AttachFiles,
+    OpenLink,
+    Reply
 }
 
 /// <summary>What a click on the chip does, which also decides the icon at its end.</summary>
@@ -122,6 +127,12 @@ public sealed partial class MailSuggestionViewModel : ObservableObject
 
     public string? CopyText { get; set; }
 
+    /// <summary>The verified https address <see cref="MailSuggestionActionKind.OpenLink"/> opens.</summary>
+    public Uri? LinkAddress { get; set; }
+
+    /// <summary>The single button's text when it is not the first action's label, such as "Pay 84.20 EUR".</summary>
+    public string? PrimaryActionText { get; set; }
+
     /// <summary>Days to wait for a reply, for <see cref="MailSuggestionActionKind.RemindIfNoReply"/>.</summary>
     public int FollowUpDays { get; set; }
 
@@ -134,9 +145,11 @@ public sealed partial class MailSuggestionViewModel : ObservableObject
     public MailSuggestionAction PrimaryAction => Actions[0];
 
     /// <summary>Verb and value of the first action, for a single button: "Copy 482913", "Add to calendar".</summary>
-    public string PrimaryActionLabel => PrimaryAction.Kind == MailSuggestionActionKind.Copy && !string.IsNullOrWhiteSpace(CopyText)
-        ? string.Format(CultureInfo.CurrentCulture, Translator.MailSuggestion_CopyValueFormat, CopyText)
-        : PrimaryAction.Label;
+    public string PrimaryActionLabel => !string.IsNullOrWhiteSpace(PrimaryActionText)
+        ? PrimaryActionText
+        : PrimaryAction.Kind == MailSuggestionActionKind.Copy && !string.IsNullOrWhiteSpace(CopyText)
+            ? string.Format(CultureInfo.CurrentCulture, Translator.MailSuggestion_CopyValueFormat, CopyText)
+            : PrimaryAction.Label;
 
     public string AccessibleName => $"{KindLabel}: {Title}";
 

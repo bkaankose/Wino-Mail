@@ -136,6 +136,12 @@ public sealed class BriefingMailRow
     /// <summary>The sender passed DMARC for its From domain.</summary>
     public bool SenderVerified { get; set; }
 
+    /// <summary>
+    /// The verified https link of each action that names one, as JSON (action id to address and site); empty when no
+    /// action has one. Null for mail processed before links were kept: added by the table upgrade, so those rows read null.
+    /// </summary>
+    public string? ActionLinksJson { get; set; }
+
     /// <summary>The mail is gone from the mailbox.</summary>
     public bool IsDeleted { get; set; }
 

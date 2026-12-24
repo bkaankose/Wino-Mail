@@ -166,8 +166,20 @@ not processed automatically; the v3 stream still serves manual runs and the othe
 - **Results.** Labels (only for a folder with the labels flag; `action` as the server returns it) and the priority go to
   `ClassificationArtifact`, the note to `EnrichmentArtifact.Headline` (the reader's line), both under the message's
   remote id and content hash; then `IntelligenceMetadataChanged` refreshes the list and the reader. The mail's typed
-  actions are kept in `BriefingMail.ActionsJson`; each opened item keeps its action in `BriefingLine.ActionType` and
-  `ActionJson`, so the panel reads typed fields and parses no text.
+  actions are kept in `BriefingMail.ActionsJson`, and the verified https link of each action that names one in
+  `BriefingMail.ActionLinksJson` (action id to address and site; empty when none has one). Each opened item keeps its
+  action in `BriefingLine.ActionType` and `ActionJson` and its link in `ActionUrl` and `ActionSite`; both links come
+  from one function (`VerifiedLinkOf`: the link the action numbers, https, sender passed DMARC), so the panel and the
+  reader parse no text and offer the same link.
+- **Reader.** The Windows reader card reads the stored result of the shown mail with
+  `IBriefingOpenItemsService.GetMailActionsAsync(account, fileId)`: no request and no new model call. Each action gets
+  its button from `MailFlowActionMap.ButtonOf` (Copy code, Add to calendar, Reply, Pay, Track, Check in), so a type
+  without a button, or Pay, Track and Check in without a verified link, adds nothing. These suggestions come first in
+  `ReaderSuggestionMerger` and replace a device chip with the same typed value (code, tracking or booking number, event
+  time); the tooltip names Wino Intelligence. They show while Wino Intelligence is on for the message, also with the
+  panel switch off and without on-device AI; Junk and drafts get none. Mail processed before `ActionLinksJson` existed
+  (the column reads null) takes the link of the briefing line its action opened, with the line's own check, or gets no
+  link button; nothing is processed again.
 - **Mapping.** One table, `MailFlowActionMap` (`Wino.Core.Domain`):
 
   | Action | Category | Button |
@@ -197,8 +209,9 @@ The open items panel replaces the day pages while the hidden switch is on. It is
   one, for example `http://localhost:5000` (`WinoAccountApiClient.ResolveApiUrl`). Only a loopback address is
   accepted and Release builds never read it; no build has a local address as its default.
 - **Device state.** `WinoMailIntelligence.db` holds `BriefingLine`, `BriefingLineHistory`, `BriefingMail` (who, when,
-  the note and the typed actions, no body), `BriefingQueue` and `BriefingState` (`MailIntelligenceStore.Briefing.cs`),
-  created the first time the mail flow uses them. Good to know items end on the device by time (3 days after their date,
+  the note, the typed actions and their verified links, no body), `BriefingQueue` and `BriefingState`
+  (`MailIntelligenceStore.Briefing.cs`), created the first time the mail flow uses them. `CreateTableAsync` adds a new
+  column to an existing table (`ActionLinksJson` came that way), so older rows keep their data and read null there. Good to know items end on the device by time (3 days after their date,
   or 14 days without news). Removing an account deletes its data; deleting every mail of an item closes it.
 - **Panel.** `BriefingOpenItemsPanel` shows one category at a time. A `SelectorBar` holds four items, To do, Waiting,
   Good to know and Done, each an icon on a tinted circle (terracotta, ochre, slate, sage) with its label below, a dot

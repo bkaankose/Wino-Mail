@@ -334,6 +334,58 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         }
     }
 
+    public async Task<List<BriefingMailAction>> GetMailActionsAsync(Guid localAccountId, Guid fileId, CancellationToken cancellationToken = default)
+    {
+        if (localAccountId == Guid.Empty || fileId == Guid.Empty)
+            return [];
+
+        // Without the account setup nothing was processed; reading would create the mail flow tables on a device that never used them.
+        if (!IsProcessing && !_loaded)
+            return [];
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await EnsureLoadedAsync(cancellationToken).ConfigureAwait(false);
+            if (!_mailRows.TryGetValue(BriefingMailRow.BuildKey(localAccountId, fileId), out var mail) || mail.IsDeleted || mail.ActionsJson.Length == 0)
+                return [];
+
+            var links = ReadActionLinks(mail.ActionLinksJson);
+            var actions = new List<BriefingMailAction>();
+            foreach (var action in ReadActions(mail.ActionsJson))
+            {
+                (Uri? Address, string Site) found = (null, string.Empty);
+                if (links is null)
+                    found = LineLinkOf(mail, action);
+                else if (links.TryGetValue(action.Id, out var link) && VerifiedAddressOf(mail, link) is { } stored)
+                    found = (stored, link.Site);
+
+                actions.Add(new BriefingMailAction(action, found.Address, found.Address is null ? string.Empty : found.Site));
+            }
+
+            return actions;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Mail processed before links were kept per mail: the link of the briefing line the action opened, with the line's
+    /// own check. Must run under the gate.
+    /// </summary>
+    private (Uri? Address, string Site) LineLinkOf(BriefingMailRow mail, MailFlowAction action)
+    {
+        foreach (var line in _lines.Values)
+        {
+            if (line.ActionMailKey == mail.Key && ReadAction(line.ActionJson) is { } source && source.Id == action.Id && WebAction(line) is { } address)
+                return (address, line.ActionSite);
+        }
+
+        return (null, string.Empty);
+    }
+
     public async Task<MailCopy?> GetMailAsync(Guid localAccountId, Guid fileId, CancellationToken cancellationToken = default)
     {
         var rows = await _database.Connection.QueryAsync<MailIdProjection>(
@@ -1688,6 +1740,7 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
         mail.ActionsJson = result.Actions.Count == 0
             ? string.Empty
             : JsonSerializer.Serialize(result.Actions.ToList(), MailFlowJsonContext.Default.ListMailFlowAction);
+        mail.ActionLinksJson = ActionLinksJsonOf(mail, content, result.Actions.ToList());
         var changes = ApplyItems(mail, content, result, sentItemIds, openedItemIds, opened);
         StoreMail(mail, changes);
         _queue.Remove(mail.Key);
@@ -1775,16 +1828,63 @@ public sealed class BriefingOpenItemsService : IBriefingOpenItemsService, IMailF
             IsNew = true,
         };
 
-        if (action.Link > 0 && content.Links.FirstOrDefault(link => link.Number == action.Link) is { } link && link.Address.Scheme == Uri.UriSchemeHttps)
+        if (VerifiedLinkOf(mail, content, action) is { } link)
         {
-            line.ActionUrl = link.Address.AbsoluteUri;
-            line.ActionSite = MailFlowMailReader.SiteOf(link.Address);
+            line.ActionUrl = link.Url;
+            line.ActionSite = link.Site;
         }
 
         _lines[line.Id] = line;
         changes.Lines.Add(line);
         changes.History.Add(AddHistory(line, mail.TimeUtc, "open", mail.Key, action.Quote));
     }
+
+    /// <summary>
+    /// The link an action names, when it is https and the sender passed its check. The briefing line and the mail's own
+    /// record both take it from here, so the briefing card and the reader offer the same link.
+    /// </summary>
+    private static BriefingActionLink? VerifiedLinkOf(BriefingMailRow mail, MailFlowMailContent content, MailFlowAction action)
+        => action.Link > 0
+           && mail.SenderVerified
+           && content.Links.FirstOrDefault(link => link.Number == action.Link) is { } link
+           && link.Address.Scheme == Uri.UriSchemeHttps
+            ? new BriefingActionLink(link.Address.AbsoluteUri, MailFlowMailReader.SiteOf(link.Address))
+            : null;
+
+    private static string ActionLinksJsonOf(BriefingMailRow mail, MailFlowMailContent content, IReadOnlyList<MailFlowAction> actions)
+    {
+        var links = new Dictionary<string, BriefingActionLink>(StringComparer.Ordinal);
+        foreach (var action in actions)
+        {
+            if (VerifiedLinkOf(mail, content, action) is { } link)
+                links[action.Id] = link;
+        }
+
+        return links.Count == 0 ? string.Empty : JsonSerializer.Serialize(links, MailFlowJsonContext.Default.DictionaryStringBriefingActionLink);
+    }
+
+    private static Dictionary<string, BriefingActionLink>? ReadActionLinks(string? json)
+    {
+        if (json is null)
+            return null;
+        if (json.Length == 0)
+            return [];
+
+        try
+        {
+            return JsonSerializer.Deserialize(json, MailFlowJsonContext.Default.DictionaryStringBriefingActionLink) ?? [];
+        }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The stored link again checked against the rule it was stored by: https and a sender that passed its check.</summary>
+    private static Uri? VerifiedAddressOf(BriefingMailRow mail, BriefingActionLink link)
+        => mail.SenderVerified && Uri.TryCreate(link.Url, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps
+            ? address
+            : null;
 
     private static (string Name, string Address) FirstRecipient(MailFlowMailContent content)
         => content.To.Concat(content.Cc).FirstOrDefault();
