@@ -124,6 +124,8 @@ internal sealed class IntelligenceAccountPage(IntelligenceAccountPageViewModel v
 #if DEBUG
     internal static IntelligenceAccountPage? Current { get; private set; }
 
+    internal void DebugExpandAll() => _indicators?.SetExpanded(true);
+
     internal string Describe()
     {
         var vm = ViewModel;

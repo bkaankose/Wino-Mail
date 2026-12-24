@@ -121,6 +121,8 @@ internal static class IntelligenceGalleryDebugActions
         column.SetMarginBottom(12);
         column.SetMarginStart(12);
         column.SetMarginEnd(12);
+        // debug-screenshot finds the gallery by this label.
+        WinoA11y.Label(column, WindowTitle);
         foreach (var name in Names)
         {
             if (only is not null && only != name) continue;

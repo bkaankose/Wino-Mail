@@ -159,11 +159,10 @@ internal sealed class IntelligenceSetupDialog
         check.SetHalign(Gtk.Align.Center);
         WinoA11y.Label(check, accessibleName);
         _owned.Add(GtkSignals.OnToggled(check, () => changed(check.GetActive())));
-        var cell = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
+        // A bin centres the check in a fixed column; a hexpand check would spread to the row and push the columns out of line.
+        var cell = Adw.Bin.New();
         cell.SetSizeRequest(SmartLabelsColumnWidth, -1);
-        cell.SetHalign(Gtk.Align.Center);
-        check.SetHexpand(true);
-        cell.Append(check);
+        cell.SetChild(check);
         return cell;
     }
 

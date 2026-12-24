@@ -20,7 +20,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// forces a hub state with sample rows on the open page's ViewModel (the real views render it; nothing reaches the
 /// backend); <c>['consent', 'ok'|'fail']</c> opens the consent dialog over Settings with an accept that answers the
 /// parameter; <c>['consent-ack', 'on'|'off']</c>, <c>['consent-accept']</c>, <c>['consent-close']</c>; <c>['expand']</c>
-/// opens the home page's expanders; <c>['setup', 'new'|'folders']</c> opens the setup wizard over sample folders (folders:
+/// opens the expanders of the home page and the details page; <c>['setup', 'new'|'folders']</c> opens the setup wizard over sample folders (folders:
 /// Change folders), <c>['setup-primary']</c>, <c>['setup-back']</c>, <c>['setup-start', i]</c>, <c>['setup-close']</c>;
 /// <c>['disconnect']</c> opens the Disconnect alert for a sample address; <c>['state', path]</c> writes the open page's state.
 /// </summary>
@@ -79,7 +79,11 @@ internal static class IntelligenceDebugActions
                 });
                 break;
             case "expand":
-                await dispatcher.ExecuteOnUIThread(() => WinoIntelligencePage.Current?.DebugExpandAll());
+                await dispatcher.ExecuteOnUIThread(() =>
+                {
+                    WinoIntelligencePage.Current?.DebugExpandAll();
+                    IntelligenceAccountPage.Current?.DebugExpandAll();
+                });
                 break;
             case "consent-ack":
                 await dispatcher.ExecuteOnUIThread(() => IntelligenceConsentDialog.Acknowledgement?.SetActive(value == "on"));
