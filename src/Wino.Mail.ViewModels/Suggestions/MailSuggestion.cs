@@ -1,7 +1,9 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 
 namespace Wino.Mail.ViewModels.Suggestions;
@@ -19,6 +21,13 @@ public enum MailSuggestionKind
     Commitment,
     WaitingForReply,
     MissingAttachment
+}
+
+/// <summary>Who found a suggestion. The reader card lists Wino Intelligence first and names the source only in the tooltip.</summary>
+public enum MailSuggestionSource
+{
+    OnDevice,
+    WinoIntelligence
 }
 
 public enum MailSuggestionActionKind
@@ -115,6 +124,19 @@ public sealed partial class MailSuggestionViewModel : ObservableObject
 
     /// <summary>Days to wait for a reply, for <see cref="MailSuggestionActionKind.RemindIfNoReply"/>.</summary>
     public int FollowUpDays { get; set; }
+
+    public MailSuggestionSource Source { get; init; } = MailSuggestionSource.OnDevice;
+
+    public string SourceText => Source == MailSuggestionSource.WinoIntelligence
+        ? Translator.MailSuggestion_SourceWinoIntelligence
+        : Translator.MailSuggestion_HeaderTooltip;
+
+    public MailSuggestionAction PrimaryAction => Actions[0];
+
+    /// <summary>Verb and value of the first action, for a single button: "Copy 482913", "Add to calendar".</summary>
+    public string PrimaryActionLabel => PrimaryAction.Kind == MailSuggestionActionKind.Copy && !string.IsNullOrWhiteSpace(CopyText)
+        ? string.Format(CultureInfo.CurrentCulture, Translator.MailSuggestion_CopyValueFormat, CopyText)
+        : PrimaryAction.Label;
 
     public string AccessibleName => $"{KindLabel}: {Title}";
 

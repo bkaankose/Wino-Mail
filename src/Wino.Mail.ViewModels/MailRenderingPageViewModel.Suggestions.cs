@@ -1,6 +1,8 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Globalization;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -21,21 +23,82 @@ namespace Wino.Mail.ViewModels;
 public partial class MailRenderingPageViewModel
 {
     private readonly SuggestionDismissals? _suggestionDismissals;
+    private readonly List<MailSuggestionViewModel> _deviceSuggestions = [];
+    private MailSuggestionViewModel? _verifiedCodeSuggestion;
+    private string _verifiedCode = string.Empty;
+    private bool _hasDeviceAnalysis;
 
+    /// <summary>Every suggestion of the shown message, once each, in the order the reader card offers them.</summary>
     public ObservableCollection<MailSuggestionViewModel> Suggestions { get; } = [];
 
     [ObservableProperty]
     public partial bool HasSuggestions { get; private set; }
 
+    /// <summary>The suggestion whose first action is the reader card's one button.</summary>
+    [ObservableProperty]
+    public partial MailSuggestionViewModel? PrimarySuggestion { get; private set; }
+
     private void ShowSuggestions(MailReaderInsights insights)
     {
-        Suggestions.Clear();
-        UpdateSuggestionState();
+        _deviceSuggestions.Clear();
+        _hasDeviceAnalysis = false;
 
         // Mail in the Junk folder offers nothing: a scam's code or date is not one to act on.
-        if (insights is AnalyzedReaderInsights analyzed && initializedMailItemViewModel?.MailCopy is { IsDraft: false } mail &&
-            mail.AssignedFolder?.SpecialFolderType != SpecialFolderType.Junk)
+        if (insights is AnalyzedReaderInsights analyzed && IsSuggestionEligible(initializedMailItemViewModel?.MailCopy) &&
+            initializedMailItemViewModel?.MailCopy is { } mail)
+        {
+            _hasDeviceAnalysis = true;
+            RebuildSuggestions();
             _ = ShowSuggestionsAsync(analyzed, mail);
+            return;
+        }
+
+        RebuildSuggestions();
+    }
+
+    /// <summary>
+    /// Takes the one-time code the device verified for the shown message (the stored local verdict, or the reader's own
+    /// analysis). It joins the suggestions only where on-device suggestions are offered, so the settings that hide them
+    /// hide it too.
+    /// </summary>
+    public void SetVerifiedCode(string? code)
+    {
+        code = code?.Trim() ?? string.Empty;
+        if (string.Equals(code, _verifiedCode, StringComparison.Ordinal))
+            return;
+
+        _verifiedCode = code;
+        _verifiedCodeSuggestion = code.Length == 0 ? null : ReaderSuggestionMerger.CreateCodeSuggestion(code, MailSuggestionSource.OnDevice);
+        RebuildSuggestions();
+    }
+
+    private static bool IsSuggestionEligible(MailCopy? mail)
+        => mail is { IsDraft: false } && mail.AssignedFolder?.SpecialFolderType != SpecialFolderType.Junk;
+
+    private void RebuildSuggestions()
+    {
+        var mail = initializedMailItemViewModel?.MailCopy;
+        var merged = new List<MailSuggestionViewModel>();
+        if (_hasDeviceAnalysis && IsSuggestionEligible(mail))
+        {
+            var verified = new List<MailSuggestionViewModel>(1);
+            if (_verifiedCodeSuggestion is not null)
+                verified.Add(_verifiedCodeSuggestion);
+
+            merged = ReaderSuggestionMerger.Merge(verified, _deviceSuggestions);
+        }
+
+        if (mail is not null)
+            merged.RemoveAll(suggestion => _suggestionDismissals?.IsDismissed(mail.UniqueId, suggestion) == true);
+
+        if (merged.SequenceEqual(Suggestions))
+            return;
+
+        Suggestions.Clear();
+        foreach (var suggestion in merged)
+            Suggestions.Add(suggestion);
+
+        UpdateSuggestionState();
     }
 
     private async Task ShowSuggestionsAsync(AnalyzedReaderInsights analyzed, MailCopy mail)
@@ -59,14 +122,9 @@ public partial class MailRenderingPageViewModel
                     CanCreateTask: abilities.CanCreateTask,
                     CanAddToCalendar: abilities.CanAddToCalendar);
 
-                Suggestions.Clear();
-                foreach (var chip in MailSuggestionBuilder.BuildForReader(analyzed.Analysis, context))
-                {
-                    if (_suggestionDismissals?.IsDismissed(mail.UniqueId, chip) != true)
-                        Suggestions.Add(chip);
-                }
-
-                UpdateSuggestionState();
+                _deviceSuggestions.Clear();
+                _deviceSuggestions.AddRange(MailSuggestionBuilder.BuildForReader(analyzed.Analysis, context));
+                RebuildSuggestions();
             });
         }
         catch (Exception ex)
@@ -78,6 +136,7 @@ public partial class MailRenderingPageViewModel
     private void UpdateSuggestionState()
     {
         HasSuggestions = Suggestions.Count > 0;
+        PrimarySuggestion = Suggestions.Count > 0 ? Suggestions[0] : null;
     }
 
     [RelayCommand]
@@ -114,14 +173,28 @@ public partial class MailRenderingPageViewModel
 
     private static readonly TimeSpan CopiedCheckDuration = TimeSpan.FromSeconds(2);
 
+    /// <summary>Dismisses the fact, not only the chip: a copy of it from another source does not take its place.</summary>
     [RelayCommand]
     private void DismissSuggestion(MailSuggestionViewModel? card)
     {
         if (card is null || !Suggestions.Remove(card))
             return;
 
+        var valueKey = ReaderSuggestionMerger.ValueKey(card);
+        var sameFact = _deviceSuggestions.Where(chip => ReaderSuggestionMerger.ValueKey(chip) == valueKey).ToList();
+        if (_verifiedCodeSuggestion is { } code && ReaderSuggestionMerger.ValueKey(code) == valueKey)
+            sameFact.Add(code);
+
         if (initializedMailItemViewModel?.MailCopy is { } mail)
+        {
             _suggestionDismissals?.Dismiss(mail.UniqueId, card);
+            foreach (var chip in sameFact)
+                _suggestionDismissals?.Dismiss(mail.UniqueId, chip);
+        }
+
+        _deviceSuggestions.RemoveAll(sameFact.Contains);
+        if (_verifiedCodeSuggestion is not null && sameFact.Contains(_verifiedCodeSuggestion))
+            _verifiedCodeSuggestion = null;
 
         UpdateSuggestionState();
     }
@@ -131,10 +204,15 @@ public partial class MailRenderingPageViewModel
     {
         if (initializedMailItemViewModel?.MailCopy is { } mail)
         {
-            foreach (var card in Suggestions)
+            foreach (var card in Suggestions.Concat(_deviceSuggestions))
                 _suggestionDismissals?.Dismiss(mail.UniqueId, card);
+
+            if (_verifiedCodeSuggestion is { } code)
+                _suggestionDismissals?.Dismiss(mail.UniqueId, code);
         }
 
+        _deviceSuggestions.Clear();
+        _verifiedCodeSuggestion = null;
         Suggestions.Clear();
         UpdateSuggestionState();
     }
