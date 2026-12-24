@@ -18,93 +18,19 @@
     xmlns:winuiControls="using:CommunityToolkit.WinUI.Controls"
     xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers">
 
-    <!--
-        Mail item container baseline in ThemeDictionaries (not root) so a runtime
-        theme switch re-resolves them the way colors are. Root-level keys are not
-        refreshed on theme change. Values match the previous WinoListViewStyles.xaml
-        literals exactly, so the Default look stays unchanged; only Classic.xaml
-        (and future themes) override them to a different shape.
-    -->
+    <!--  The normal layout uses these aliases; WinoLayoutResources overrides them in the flat layout.  -->
     <ResourceDictionary.ThemeDictionaries>
-        <ResourceDictionary x:Name="Light">
-            <CornerRadius x:Key="WinoMailItemContainerCornerRadius">4</CornerRadius>
-            <Thickness x:Key="WinoMailItemContainerMargin">0,2</Thickness>
-            <Thickness x:Key="WinoMailItemContainerBorderThickness">0</Thickness>
-            <SolidColorBrush x:Key="WinoMailItemContainerBorderBrush" Color="Transparent" />
-
-            <!--  Mail list "card" frame + reading pane. Baseline = current MailListPage.xaml literals; Classic makes them flush.  -->
-            <Thickness x:Key="MailListCardMargin">6,2</Thickness>
-            <Thickness x:Key="MailListCardPadding">5,5,5,0</Thickness>
-            <CornerRadius x:Key="MailListCardCornerRadius">8</CornerRadius>
-            <Thickness x:Key="MailListCardBorderThickness">1</Thickness>
-            <Thickness x:Key="MailListRootPadding">0,2,0,0</Thickness>
-            <Thickness x:Key="MailRenderingGridMargin">0,3,8,4</Thickness>
-
-            <!--  Mail list group header + item group padding; Classic makes headers flat and full-width.  -->
-            <Thickness x:Key="MailListGroupPadding">4,0,4,4</Thickness>
-            <CornerRadius x:Key="MailListHeaderCornerRadius">6</CornerRadius>
-            <Thickness x:Key="MailListHeaderMargin">0,0,0,6</Thickness>
-
-            <!--  Separator color for the mail list card border + shell top hairline; Classic unifies + shows them.  -->
+        <ResourceDictionary x:Key="Light">
             <StaticResource x:Key="MailListCardBorderBrush" ResourceKey="CardStrokeColorDefaultBrush" />
-            <x:Double x:Key="ShellContentTopSeparatorHeight">0</x:Double>
-            <SolidColorBrush x:Key="ShellContentTopSeparatorBrush" Color="Transparent" />
-
-            <!--  Reading pane "card" (MailRenderingPage). Baseline = current literals; Classic makes it flush.  -->
-            <Thickness x:Key="ReadingPaneCardBorderThickness">1</Thickness>
-            <CornerRadius x:Key="ReadingPaneCardCornerRadius">8</CornerRadius>
-            <Thickness x:Key="ReadingPaneFrameMargin">0,2,0,0</Thickness>
-            <!--  Composer: gap between the header card and the editor  -->
-            <x:Double x:Key="ReadingPaneRowSpacing">7</x:Double>
-            <Thickness x:Key="ReadingPaneBodyMargin">0,6,0,0</Thickness>
-            <CornerRadius x:Key="ReadingPaneBodyCornerRadius">8</CornerRadius>
-            <Thickness x:Key="ReadingPaneBodyBorderThickness">1</Thickness>
-            <x:Double x:Key="ReadingPaneHeaderBackgroundOpacity">1</x:Double>
-            <SolidColorBrush x:Key="ReadingPaneHeaderBlurBrush" Color="Transparent" />
-            <Thickness x:Key="PopoutContentPadding">4,32,4,4</Thickness>
-            <!--  Folder rows in the navigation pane. Baseline = ControlCornerRadius.  -->
             <StaticResource x:Key="WinoNavigationViewItemCornerRadius" ResourceKey="ControlCornerRadius" />
-            <SolidColorBrush x:Key="PopoutTitleBarBackground" Color="Transparent" />
         </ResourceDictionary>
-        <ResourceDictionary x:Name="Dark">
-            <CornerRadius x:Key="WinoMailItemContainerCornerRadius">4</CornerRadius>
-            <Thickness x:Key="WinoMailItemContainerMargin">0,2</Thickness>
-            <Thickness x:Key="WinoMailItemContainerBorderThickness">0</Thickness>
-            <SolidColorBrush x:Key="WinoMailItemContainerBorderBrush" Color="Transparent" />
-
-            <!--  Mail list "card" frame + reading pane. Baseline = current MailListPage.xaml literals; Classic makes them flush.  -->
-            <Thickness x:Key="MailListCardMargin">6,2</Thickness>
-            <Thickness x:Key="MailListCardPadding">5,5,5,0</Thickness>
-            <CornerRadius x:Key="MailListCardCornerRadius">8</CornerRadius>
-            <Thickness x:Key="MailListCardBorderThickness">1</Thickness>
-            <Thickness x:Key="MailListRootPadding">0,2,0,0</Thickness>
-            <Thickness x:Key="MailRenderingGridMargin">0,3,8,4</Thickness>
-
-            <!--  Mail list group header + item group padding; Classic makes headers flat and full-width.  -->
-            <Thickness x:Key="MailListGroupPadding">4,0,4,4</Thickness>
-            <CornerRadius x:Key="MailListHeaderCornerRadius">6</CornerRadius>
-            <Thickness x:Key="MailListHeaderMargin">0,0,0,6</Thickness>
-
-            <!--  Separator color for the mail list card border + shell top hairline; Classic unifies + shows them.  -->
+        <ResourceDictionary x:Key="Dark">
             <StaticResource x:Key="MailListCardBorderBrush" ResourceKey="CardStrokeColorDefaultBrush" />
-            <x:Double x:Key="ShellContentTopSeparatorHeight">0</x:Double>
-            <SolidColorBrush x:Key="ShellContentTopSeparatorBrush" Color="Transparent" />
-
-            <!--  Reading pane "card" (MailRenderingPage). Baseline = current literals; Classic makes it flush.  -->
-            <Thickness x:Key="ReadingPaneCardBorderThickness">1</Thickness>
-            <CornerRadius x:Key="ReadingPaneCardCornerRadius">8</CornerRadius>
-            <Thickness x:Key="ReadingPaneFrameMargin">0,2,0,0</Thickness>
-            <!--  Composer: gap between the header card and the editor  -->
-            <x:Double x:Key="ReadingPaneRowSpacing">7</x:Double>
-            <Thickness x:Key="ReadingPaneBodyMargin">0,6,0,0</Thickness>
-            <CornerRadius x:Key="ReadingPaneBodyCornerRadius">8</CornerRadius>
-            <Thickness x:Key="ReadingPaneBodyBorderThickness">1</Thickness>
-            <x:Double x:Key="ReadingPaneHeaderBackgroundOpacity">1</x:Double>
-            <SolidColorBrush x:Key="ReadingPaneHeaderBlurBrush" Color="Transparent" />
-            <Thickness x:Key="PopoutContentPadding">4,32,4,4</Thickness>
-            <!--  Folder rows in the navigation pane. Baseline = ControlCornerRadius.  -->
             <StaticResource x:Key="WinoNavigationViewItemCornerRadius" ResourceKey="ControlCornerRadius" />
-            <SolidColorBrush x:Key="PopoutTitleBarBackground" Color="Transparent" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <StaticResource x:Key="MailListCardBorderBrush" ResourceKey="CardStrokeColorDefaultBrush" />
+            <StaticResource x:Key="WinoNavigationViewItemCornerRadius" ResourceKey="ControlCornerRadius" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

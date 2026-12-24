@@ -136,8 +136,7 @@ public static class XamlHelpers
         };
     public static Thickness GetMailGroupHeaderMargin()
     {
-        // Flat themes (Classic) draw the group headers flush, without the density gap.
-        if (Application.Current.Resources.TryGetValue("MailListCardFlat", out var flat) && flat is true)
+        if (PreferencesService?.IsFlatLayoutEnabled == true)
             return new Thickness(0);
 
         return PreferencesService?.MailItemDisplayMode is MailListDisplayMode.Compact or MailListDisplayMode.SingleLine ? new Thickness(0, 0, 0, 4) : new Thickness(0, 0, 0, 6);

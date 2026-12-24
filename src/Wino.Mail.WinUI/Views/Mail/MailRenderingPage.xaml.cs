@@ -760,15 +760,12 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     }
 
     /// <summary>
-    /// The reading-pane card elevation (Translation + ThemeShadow) cannot be a ThemeResource, so the
-    /// MailListCardFlat theme flag drives it (border/corner/margin are handled via XAML ThemeResources).
+    /// The card elevation (Translation + ThemeShadow) cannot be a ThemeResource, so the flat layout removes it here.
+    /// The other layout values come from WinoLayoutResources.
     /// </summary>
     private void ApplyReadingPaneCardStyle()
     {
-        var flat = Application.Current.Resources.TryGetValue("MailListCardFlat", out var value)
-                   && value is bool isFlat && isFlat;
-
-        if (flat)
+        if (_preferencesService.IsFlatLayoutEnabled)
         {
             ReaderHeaderCard.Translation = System.Numerics.Vector3.Zero;
             ReaderHeaderCard.Shadow = null;

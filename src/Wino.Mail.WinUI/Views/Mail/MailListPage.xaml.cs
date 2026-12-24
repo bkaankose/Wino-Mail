@@ -930,16 +930,12 @@ public sealed partial class MailListPage : MailListPageAbstract,
         => DispatcherQueue.TryEnqueue(ApplyMailListCardStyle);
 
     /// <summary>
-    /// The mail list "card" elevation (Translation + ThemeShadow) cannot be expressed as a
-    /// ThemeResource, so a theme opts out of the floating look via the MailListCardFlat flag.
-    /// The margin/padding/corner/border keys are handled declaratively in XAML.
+    /// The card elevation (Translation + ThemeShadow) cannot be a ThemeResource, so the flat layout removes it here.
+    /// The other layout values come from WinoLayoutResources.
     /// </summary>
     private void ApplyMailListCardStyle()
     {
-        var flat = Application.Current.Resources.TryGetValue("MailListCardFlat", out var value)
-                   && value is bool isFlat && isFlat;
-
-        if (flat)
+        if (ViewModel.PreferencesService.IsFlatLayoutEnabled)
         {
             MailListContainer.Translation = Vector3.Zero;
             MailListContainer.Shadow = null;

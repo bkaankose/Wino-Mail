@@ -27,6 +27,7 @@ using Wino.Mail.WinUI.Helpers;
 using Wino.Mail.WinUI.Interfaces;
 using Wino.Mail.WinUI.Models.Personalization;
 using Wino.Mail.WinUI.Services;
+using Wino.Mail.WinUI.Styles;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Platform.Windows.Services;
 using WinRT;
@@ -62,8 +63,6 @@ public class NewThemeService : INewThemeService
 
     // Keys and fonts must match Styles/WinoIcons.xaml; the fonts come from icons/tools/build_fonts.py.
     private const string IconFontFamilyKey = "WinoIconFontFamily";
-    private const string FlatLayoutKey = "WinoFlatLayout";
-    private const string FlatLayoutDictionaryUri = "ms-appx:///Styles/FlatLayout.xaml";
     private const string MonochromeIconFontFamily = "ms-appx:///Assets/WinoIcons.ttf#WinoIcons";
     private const string LightIconFontFamily = "ms-appx:///Assets/WinoIconsColor-Light.ttf#WinoIconsColorLight";
     private const string DarkIconFontFamily = "ms-appx:///Assets/WinoIconsColor-Dark.ttf#WinoIconsColorDark";
@@ -288,7 +287,7 @@ public class NewThemeService : INewThemeService
         if (storedBackdropType != currentBackdropType)
             _configurationService.Set(WindowBackdropTypeKey, (int)currentBackdropType);
 
-        // Icon fonts are theme resources; set them before the theme refresh below re-evaluates everything.
+        // Icon fonts and layout values are theme resources; set them before the theme refresh below re-evaluates everything.
         ApplyIconStyle(refresh: false);
         ApplyFlatLayout(refresh: false);
 
@@ -338,7 +337,14 @@ public class NewThemeService : INewThemeService
     private async Task ApplyContrastThemeChangeAsync()
     {
         var isContrastThemeActive = ContrastThemeHelper.IsActive;
-        if (isContrastThemeActive == isContrastThemeApplied) return;
+        if (isContrastThemeActive == isContrastThemeApplied)
+        {
+            // Another contrast theme was chosen: the flat layout lines hold a copy of the old window text color.
+            if (isContrastThemeActive)
+                ApplyFlatLayout(refresh: true);
+
+            return;
+        }
 
         isContrastThemeApplied = isContrastThemeActive;
 
@@ -359,6 +365,7 @@ public class NewThemeService : INewThemeService
             }
 
             ApplyBackdrop(currentBackdropType);
+            ApplyFlatLayout(refresh: false);
             RefreshThemeResource();
         }
         catch (Exception ex)
@@ -655,30 +662,11 @@ public class NewThemeService : INewThemeService
     }
 
     /// <summary>
-    /// Merges Styles/FlatLayout.xaml while the flat layout setting is on and removes it when it is off.
-    /// It sits right before the theme dictionary, which has to stay the last merged dictionary, so it
-    /// overrides the layout defaults in DataTemplates.xaml and survives theme changes.
+    /// Writes the normal or the flat layout values into WinoLayoutResources, like the icon fonts below.
     /// </summary>
-    [DynamicWindowsRuntimeCast(typeof(ResourceDictionary))]
     private void ApplyFlatLayout(bool refresh)
     {
-        var mergedDictionaries = Application.Current.Resources.MergedDictionaries;
-        var flatDictionary = mergedDictionaries.FirstOrDefault(dictionary => dictionary.ContainsKey(FlatLayoutKey));
-        var isEnabled = _preferencesService.IsFlatLayoutEnabled;
-
-        if (isEnabled == (flatDictionary != null)) return;
-
-        if (isEnabled)
-        {
-            var themeDictionary = FindMergedThemeDictionary();
-            var index = themeDictionary == null ? mergedDictionaries.Count : mergedDictionaries.IndexOf(themeDictionary);
-
-            mergedDictionaries.Insert(index, new ResourceDictionary { Source = new Uri(FlatLayoutDictionaryUri) });
-        }
-        else
-        {
-            mergedDictionaries.Remove(flatDictionary!);
-        }
+        WinoLayoutResources.Apply(Application.Current.Resources, _preferencesService.IsFlatLayoutEnabled);
 
         if (!refresh) return;
 
