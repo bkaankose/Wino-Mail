@@ -20,7 +20,6 @@ public partial class GroupedAccountCalendarViewModel : ObservableObject
     public MailAccount Account { get; }
     public ObservableCollection<AccountCalendarViewModel> AccountCalendars { get; }
     public ReadOnlyObservableCollection<AccountCalendarViewModel> WriteableAccountCalendars { get; }
-    public bool HasWriteableAccountCalendars => WriteableAccountCalendars.Count > 0;
 
     public static bool SupportsCalendar(MailAccount account)
         => account?.IsCalendarAccessEnabled == true || account?.IsCalendarAccessGranted == true;
@@ -56,7 +55,6 @@ public partial class GroupedAccountCalendarViewModel : ObservableObject
             _observedCalendars.Add(calendar);
         }
 
-        var hadWriteableCalendars = HasWriteableAccountCalendars;
         var writeableCalendars = AccountCalendars.Where(calendar => !calendar.IsReadOnly).ToList();
         for (var index = 0; index < writeableCalendars.Count; index++)
         {
@@ -80,9 +78,6 @@ public partial class GroupedAccountCalendarViewModel : ObservableObject
         }
         while (_writeableAccountCalendars.Count > writeableCalendars.Count)
             _writeableAccountCalendars.RemoveAt(_writeableAccountCalendars.Count - 1);
-
-        if (hadWriteableCalendars != HasWriteableAccountCalendars)
-            OnPropertyChanged(nameof(HasWriteableAccountCalendars));
     }
 
     private void CalendarPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
