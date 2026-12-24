@@ -736,8 +736,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     private void MailRendererHost_Loaded(object sender, RoutedEventArgs e)
     {
-        _readerPresentation.HighContrastChanged -= ReaderPresentation_HighContrastChanged;
-        _readerPresentation.HighContrastChanged += ReaderPresentation_HighContrastChanged;
+        _readerPresentation.AppearanceChanged -= ReaderPresentation_AppearanceChanged;
+        _readerPresentation.AppearanceChanged += ReaderPresentation_AppearanceChanged;
         _readerPresentation.StartWatching(MailRendererHost.XamlRoot);
         ApplyReaderPresentation();
     }
@@ -745,10 +745,10 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     private void MailRendererHost_Unloaded(object sender, RoutedEventArgs e)
     {
         _readerPresentation.StopWatching();
-        _readerPresentation.HighContrastChanged -= ReaderPresentation_HighContrastChanged;
+        _readerPresentation.AppearanceChanged -= ReaderPresentation_AppearanceChanged;
     }
 
-    private void ReaderPresentation_HighContrastChanged(object? sender, EventArgs e) => ApplyReaderPresentation();
+    private void ReaderPresentation_AppearanceChanged(object? sender, EventArgs e) => ApplyReaderPresentation();
 
     void IRecipient<ApplicationThemeChanged>.Receive(ApplicationThemeChanged message)
     {
