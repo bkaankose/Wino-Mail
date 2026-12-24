@@ -780,7 +780,22 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     {
         if (string.IsNullOrWhiteSpace(code))
             return string.Empty;
-        return TranslationLanguages.FirstOrDefault(x => x.Code.Length > 0 && string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase))?.Label ?? code;
+        var name = code.Trim();
+        var primary = name.Split('-', '_')[0];
+        var match = TranslationLanguages.FirstOrDefault(x => x.Code.Length > 0 && string.Equals(x.Code, name, StringComparison.OrdinalIgnoreCase))
+            ?? TranslationLanguages.FirstOrDefault(x => x.Code.Length > 0 && string.Equals(x.Code.Split('-')[0], primary, StringComparison.OrdinalIgnoreCase));
+        if (match is not null)
+            return match.Label;
+
+        // A detected language outside the list is named by the system, in the app's language.
+        try
+        {
+            return System.Globalization.CultureInfo.GetCultureInfo(name).DisplayName;
+        }
+        catch (System.Globalization.CultureNotFoundException)
+        {
+            return name;
+        }
     }
 
     private async Task RequestRerenderAsync()
