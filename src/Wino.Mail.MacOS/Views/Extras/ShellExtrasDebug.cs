@@ -76,6 +76,10 @@ internal static class ShellExtrasDebug
                 return await SeedAsync();
             case "clear":
                 return await ClearAsync();
+            case "access":
+                DailyBriefingPresenter.DebugAccess = true;
+                if (presenter is DailyBriefingPresenter shown) await shown.DebugRefreshAsync();
+                return $"available {presenter.IsAvailable}, unseen {presenter.HasUnseenItems}";
             case "group" when vm is not null && args.Length > 1:
                 vm.SelectedGroup = args[1].ToLowerInvariant() switch
                 {

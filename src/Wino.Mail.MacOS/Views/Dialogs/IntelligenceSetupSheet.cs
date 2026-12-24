@@ -123,7 +123,8 @@ internal sealed class IntelligenceSetupSheet
             row.RowAlignment = NSGridRowAlignment.FirstBaseline;
             _rows.Add((item, smart, briefing));
         }
-        grid.GetColumn(0).Width = 0;
+        grid.GetColumn(1).Width = 96;
+        grid.GetColumn(2).Width = 96;
         grid.GetColumn(1).X = NSGridCellPlacement.Center;
         grid.GetColumn(2).X = NSGridCellPlacement.Center;
         var header = grid.GetRow(0);
@@ -172,8 +173,8 @@ internal sealed class IntelligenceSetupSheet
 
     private NSButton Box(string accessibleName, bool value, Action<bool> changed)
     {
-        var box = NSButton.CreateCheckbox(string.Empty, null!);
-        box.TranslatesAutoresizingMaskIntoConstraints = false;
+        var box = new NSButton { Title = string.Empty, TranslatesAutoresizingMaskIntoConstraints = false };
+        box.SetButtonType(NSButtonType.Switch);
         box.State = value ? NSCellStateValue.On : NSCellStateValue.Off;
         WinoAccessibility.Label(box, accessibleName);
         box.Activated += (_, _) => changed(box.State == NSCellStateValue.On);
@@ -220,6 +221,7 @@ internal sealed class IntelligenceSetupSheet
             _customDate.DateValue = (NSDate)DateTime.SpecifyKind(date.Date, DateTimeKind.Local).ToUniversalTime();
 
         if (wizard.IsEstimating) _estimating.StartAnimation(null); else _estimating.StopAnimation(null);
+        _estimating.Hidden = !wizard.IsEstimating;
         _estimateHeadline.StringValue = wizard.EstimateHeadline;
         _estimateHeadline.Hidden = string.IsNullOrWhiteSpace(wizard.EstimateHeadline);
         _estimateDetail.StringValue = wizard.EstimateDetail;

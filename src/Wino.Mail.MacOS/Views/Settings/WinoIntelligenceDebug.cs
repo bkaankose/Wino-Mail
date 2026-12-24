@@ -70,8 +70,14 @@ internal static class WinoIntelligenceDebug
             var setup = Services.GetRequiredService<IIntelligenceSetupService>();
             var folders = await setup.GetFolderChoicesAsync(account.Id);
             var request = new IntelligenceSetupDialogRequest(account.Id, account.Address, folders, IsFoldersOnly: args.Length > 0 && args[0] == "folders");
-            _ = Services.GetRequiredService<IMailDialogService>().ShowIntelligenceSetupDialogAsync(request);
-            return "ok";
+            var shown = Services.GetRequiredService<IMailDialogService>().ShowIntelligenceSetupDialogAsync(request);
+            await Task.WhenAny(shown, Task.Delay(1500));
+            return shown.IsFaulted ? "error: " + shown.Exception : "ok";
+        });
+        MacDebugBridge.Register("intelaccess", args =>
+        {
+            SettingsWindowPresenter.DebugIntelligenceAccess = args.Length == 0 || args[0] != "off";
+            return Task.FromResult("ok");
         });
         MacDebugBridge.Register("inteldisconnect", args =>
         {
@@ -107,8 +113,12 @@ internal static class WinoIntelligenceDebug
         vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("rewrite", Translator.WinoIntelligence_UsageBucketRewrite, 12, 200));
         vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("translate", Translator.WinoIntelligence_UsageBucketTranslate, 300, 300));
         vm.IntelligenceMailboxes.Clear();
-        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = "8,412 indexed messages • Updated 09:12", ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, CanToggle = true, IsEnabled = true });
-        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "team@example.com", IntelligenceSummary = Translator.WinoAccount_Management_NoIntelligenceData, ProviderType = MailProviderType.Gmail, LocalAccountId = Guid.NewGuid(), CanToggle = true });
+        var setUp = new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = "8,412 indexed messages • Updated 09:12", ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, CanToggle = true, IsEnabled = true, HasSetupAccess = true };
+        setUp.ApplySetupState(new IntelligenceSetupState(setUp.MailboxId, true, true, true, 120, 640, DateTime.UtcNow.AddDays(-7)));
+        vm.IntelligenceMailboxes.Add(setUp);
+        var notSetUp = new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "team@example.com", IntelligenceSummary = Translator.WinoAccount_Management_NoIntelligenceData, ProviderType = MailProviderType.Gmail, LocalAccountId = Guid.NewGuid(), CanToggle = true, HasSetupAccess = true };
+        notSetUp.ApplySetupState(IntelligenceSetupState.NotSetUp(notSetUp.MailboxId, isInitialSyncDone: true));
+        vm.IntelligenceMailboxes.Add(notSetUp);
         vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@icloud.com", IntelligenceSummary = Translator.WinoAccount_Management_IntelligenceManageUnavailable, ProviderType = MailProviderType.IMAP4, SpecialProvider = SpecialImapProvider.iCloud });
         return "ok";
     }

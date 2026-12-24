@@ -64,16 +64,22 @@ public sealed class WinoIntelligenceManagementPageViewController(IntelligenceAcc
         IntelligenceSettingsViews.Clear(_indicatorRows);
         foreach (var item in ViewModel.IntelligenceIndicatorSettings.ToList())
         {
-            var toggle = new WinoTextSwitch(Translator.SemanticIndex_On, Translator.SemanticIndex_Off, item.DisplayName);
+            var toggle = new NSSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
+            WinoAccessibility.Label(toggle, item.DisplayName);
             scope.Own(new AnyPropertyBinding<IntelligenceIndicatorSettingsItem, (bool IsVisible, bool IsBusy)>(
-                item, i => (i.IsVisible, i.IsBusy), s => { toggle.IsOn = s.IsVisible; toggle.IsEnabled = !s.IsBusy && ViewModel.IsPageReady; }, Dispatcher, ReportError));
-            toggle.Toggled += async (_, _) =>
+                item, i => (i.IsVisible, i.IsBusy), s =>
+                {
+                    toggle.State = s.IsVisible ? 1 : 0;
+                    toggle.Enabled = !s.IsBusy && ViewModel.IsPageReady;
+                }, Dispatcher, ReportError));
+            toggle.Activated += async (_, _) =>
             {
-                if (!ViewModel.IsPageReady || item.IsBusy || toggle.IsOn == item.IsVisible) return;
+                var requested = toggle.State == 1;
+                if (!ViewModel.IsPageReady || item.IsBusy || requested == item.IsVisible) return;
                 item.IsBusy = true;
-                try { item.IsVisible = await ViewModel.SetIntelligenceIndicatorVisibilityAsync(item.Identifier, toggle.IsOn); }
+                try { item.IsVisible = await ViewModel.SetIntelligenceIndicatorVisibilityAsync(item.Identifier, requested); }
                 catch (Exception exception) { ReportError(exception); }
-                finally { item.IsBusy = false; toggle.IsOn = item.IsVisible; }
+                finally { item.IsBusy = false; toggle.State = item.IsVisible ? 1 : 0; }
             };
             var card = new WinoSettingsCard(item.DisplayName, null, WinoIconGlyph.None, toggle) { IsNested = true };
             if (_indicatorRows.ArrangedSubviews.Length > 0)

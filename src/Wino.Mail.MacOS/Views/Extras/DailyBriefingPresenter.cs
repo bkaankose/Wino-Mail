@@ -98,6 +98,13 @@ public sealed class DailyBriefingPresenter : IDailyBriefingPresenter,
                 try { await _entitlements.RefreshEntitlementAsync().ConfigureAwait(false); }
                 catch (Exception exception) { _logger.CaptureException(exception, nameof(DailyBriefingPresenter)); }
             }
+#if DEBUG
+            if (DebugAccess)
+            {
+                await Publish(true, await _openItems.HasUnseenAsync().ConfigureAwait(false)).ConfigureAwait(false);
+                return;
+            }
+#endif
             var entitlement = await _entitlements.GetEntitlementAsync().ConfigureAwait(false);
             var hasAccess = entitlement.CanAccessSurfaces;
             var unseen = hasAccess
@@ -111,6 +118,13 @@ public sealed class DailyBriefingPresenter : IDailyBriefingPresenter,
             await Publish(hasAccess: false, unseen: false).ConfigureAwait(false);
         }
     }
+
+#if DEBUG
+    /// <summary>Debug bridge <c>briefing access</c>: shows the toolbar button with the demo items' badge, without a subscription.</summary>
+    internal static bool DebugAccess { get; set; }
+
+    internal Task DebugRefreshAsync() => RefreshStateAsync();
+#endif
 
     private Task Publish(bool hasAccess, bool unseen) => _dispatcher.ExecuteOnUIThread(() =>
     {

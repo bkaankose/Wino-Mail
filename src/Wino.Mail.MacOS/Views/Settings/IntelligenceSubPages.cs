@@ -112,16 +112,16 @@ public sealed class MailClassificationPageViewController(WinoAccountManagementPa
         var setup = SettingsBinder.CreateButton(Translator.IntelligenceSetup_SetupButton, primary: true);
         WinoAccessibility.Label(setup, item.SetupButtonName);
         rows.OnActivated(setup, () => Execute(item.SetupCommand, item));
-        rows.Visible(setup, item, nameof(item.IsSetupButtonVisible), i => i.IsSetupButtonVisible);
-        rows.Enabled(setup, item, nameof(item.CanSetUp), i => i.CanSetUp);
-
         var disconnect = SettingsBinder.CreateButton(Translator.IntelligenceSetup_DisconnectButton);
         WinoAccessibility.Label(disconnect, item.DisconnectButtonName);
         rows.OnActivated(disconnect, () => Execute(item.DisconnectCommand, item));
+
+        // The card enables its content when it is set, so the state bindings come after it.
+        var card = Card(item.Address, item.SetupStatusText, WinoIconGlyph.None, Row(setup, disconnect));
+        rows.Visible(setup, item, nameof(item.IsSetupButtonVisible), i => i.IsSetupButtonVisible);
+        rows.Enabled(setup, item, nameof(item.CanSetUp), i => i.CanSetUp);
         rows.Visible(disconnect, item, nameof(item.IsSetUp), i => i.IsSetUp);
         rows.Enabled(disconnect, item, nameof(item.CanDisconnect), i => i.CanDisconnect);
-
-        var card = Card(item.Address, item.SetupStatusText, WinoIconGlyph.None, Row(setup, disconnect));
         card.LeadingView = IntelligenceSettingsViews.MailboxIcon(item, pictures);
         rows.Bind(item, nameof(item.SetupStatusText), i => i.SetupStatusText, text => card.Description = text);
         rows.Bind(item, nameof(item.CanOpenDetails), i => i.CanOpenDetails, open => card.IsClickable = open);
