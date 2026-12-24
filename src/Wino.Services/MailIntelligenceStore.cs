@@ -752,6 +752,19 @@ public sealed partial class MailIntelligenceStore(
         }).ConfigureAwait(false);
     }
 
+    public async Task DeleteServerResultsAsync(Guid localAccountId, CancellationToken cancellationToken = default)
+    {
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        await lease.Connection.RunInTransactionAsync(connection =>
+        {
+            connection.Execute("DELETE FROM ClassificationArtifact WHERE LocalAccountId = ? AND IsLocalOnly = 0", localAccountId);
+            connection.Execute("DELETE FROM EnrichmentArtifact WHERE LocalAccountId = ?", localAccountId);
+            connection.Execute("DELETE FROM BriefingIgnore WHERE LocalAccountId = ?", localAccountId);
+            connection.Execute("DELETE FROM BriefingViewState WHERE LocalAccountId = ?", localAccountId);
+            DeleteBriefingAccount(connection, localAccountId);
+        }).ConfigureAwait(false);
+    }
+
     public async Task DeleteDatabaseAsync(CancellationToken cancellationToken = default)
     {
         await _operationLock.WaitAsync(cancellationToken).ConfigureAwait(false);

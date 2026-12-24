@@ -996,7 +996,7 @@ public sealed class MailIntelligenceCoordinator(
 
     public async Task DeleteLocalIntelligenceAsync(Guid localMailAccountId, CancellationToken cancellationToken = default)
     {
-        await store.DeleteAccountAsync(localMailAccountId, cancellationToken).ConfigureAwait(false);
+        await store.DeleteServerResultsAsync(localMailAccountId, cancellationToken).ConfigureAwait(false);
         messenger.Send(new IntelligenceMetadataChanged(
             localMailAccountId, new HashSet<string>(StringComparer.Ordinal), IntelligenceMetadataChangeScope.MailboxReset));
     }

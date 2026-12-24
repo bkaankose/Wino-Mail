@@ -96,6 +96,7 @@ public sealed class IntelligenceSetupService(
         var folders = allFolders
             .Where(IntelligenceFolderFilter.IsSelectable)
             .Where(folder => visibleFolderIds.Contains(folder.RemoteFolderId) || stored?.ContainsKey(folder.RemoteFolderId) == true)
+            .Where(folder => stored?.ContainsKey(folder.RemoteFolderId) == true || !IsExchangeSystemFolder(account.ProviderType, folder, allFolders))
             .GroupBy(static folder => folder.RemoteFolderId, StringComparer.Ordinal)
             .Select(static group => group.First())
             .ToList();
@@ -117,6 +118,33 @@ public sealed class IntelligenceSetupService(
                     briefing);
             })
             .ToArray();
+    }
+
+    // Graph and EWS report no folder type for these Exchange folders (Outlook desktop's sync logs, the outbox, feeds
+    // and chat history), so the default English names identify them; the subfolders of Sync Issues go with it.
+    private static readonly HashSet<string> ExchangeSystemFolderNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Sync Issues", "Conflicts", "Local Failures", "Server Failures", "Outbox", "RSS Feeds", "RSS Subscriptions",
+        "Conversation History", "Conversation Action Settings", "Quick Step Settings", "Social Activity Notifications",
+    };
+
+    private static bool IsExchangeSystemFolder(MailProviderType providerType, MailItemFolder folder, IReadOnlyList<MailItemFolder> allFolders)
+    {
+        if (providerType is not (MailProviderType.Outlook or MailProviderType.Exchange) || folder.SpecialFolderType != SpecialFolderType.Other)
+            return false;
+
+        var current = folder;
+        for (var depth = 0; current is not null && depth < 16; depth++)
+        {
+            if (ExchangeSystemFolderNames.Contains(current.FolderName ?? string.Empty))
+                return true;
+
+            current = string.IsNullOrEmpty(current.ParentRemoteFolderId)
+                ? null
+                : allFolders.FirstOrDefault(candidate => candidate.RemoteFolderId == current.ParentRemoteFolderId);
+        }
+
+        return false;
     }
 
     public async Task SaveSetupAsync(

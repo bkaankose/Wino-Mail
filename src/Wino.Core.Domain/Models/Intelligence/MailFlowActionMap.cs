@@ -21,13 +21,13 @@ public static class MailFlowActionMap
 
     /// <summary>
     /// The button of an action of <paramref name="type"/>. <paramref name="hasLink"/>: the action carries a link the
-    /// app sent, resolved to an https address. Track and Check in need that link; Pay opens it when there is one and the
-    /// mail otherwise. The other types have no button: the card opens the mail.
+    /// app sent, resolved to a verified https address. Pay, Track and Check in need that link; without it they have no
+    /// button. The other types have no button either: the card opens the mail.
     /// </summary>
     public static BriefingLineActionKind ButtonOf(MailFlowActionType type, bool hasLink) => type switch
     {
         MailFlowActionType.ReplyExpected => BriefingLineActionKind.Reply,
-        MailFlowActionType.PaymentDue => BriefingLineActionKind.Pay,
+        MailFlowActionType.PaymentDue when hasLink => BriefingLineActionKind.Pay,
         MailFlowActionType.Shipment when hasLink => BriefingLineActionKind.Track,
         MailFlowActionType.Booking when hasLink => BriefingLineActionKind.CheckIn,
         MailFlowActionType.OneTimeCode => BriefingLineActionKind.CopyCode,
