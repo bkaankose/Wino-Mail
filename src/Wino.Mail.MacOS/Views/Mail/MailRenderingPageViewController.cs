@@ -35,9 +35,8 @@ namespace Wino.Mail.MacOS.Views.Mail;
 /// <see cref="MacEngineMailPrintPresenter"/> while the reader is active.
 /// The controller is reused across selections; <see cref="RenavigateAsync"/> loads the next message.
 /// Pop out moves it into its own window (MailRenderingPageViewController.PopOut.cs).
-/// The Wino Intelligence header lives in MailRenderingPageViewController.Intelligence.cs, the calendar invitation
-/// card in MailRenderingPageViewController.Invitation.cs, the read-receipt card in MailRenderingPageViewController.ReadReceipt.cs,
-/// the suggestion strip in MailRenderingPageViewController.Suggestions.cs.
+/// The Wino Intelligence card with the suggestions lives in MailRenderingPageViewController.Intelligence.cs, the calendar
+/// invitation card in MailRenderingPageViewController.Invitation.cs and the read-receipt card in MailRenderingPageViewController.ReadReceipt.cs.
 /// </summary>
 public sealed partial class MailRenderingPageViewController(MailRenderingPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IServiceProvider services)
     : WinoViewController<MailRenderingPageViewModel>(viewModel, dispatcher, logger)
@@ -137,7 +136,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         var nameLine = WinoLayout.HStack(6, _senderName, _senderAddress);
         nameLine.Alignment = NSLayoutAttribute.FirstBaseline;
         AttachSenderLink(nameLine);
-        var recipientRows = BuildRecipientRows();
+        var recipientRows = WithIntelligenceCorner(BuildRecipientRows());
         var senderText = WinoLayout.VStack(3, nameLine, recipientRows);
         // NSStackView sizes itself by its own hugging priority: the column takes the row's free width.
         senderText.SetHuggingPriority(1, NSLayoutConstraintOrientation.Horizontal);
@@ -178,10 +177,9 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         BuildIntelligenceHeader(_intelligenceHost);
 
         var linkedRow = BuildLinkedItemsRow();
-        var suggestionStrip = BuildSuggestionStrip();
-        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, suggestionStrip, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard);
+        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard);
         header.EdgeInsets = new NSEdgeInsets(14, 24, 10, 24);
-        foreach (var view in new NSView[] { senderRow, _actionCardsHost, suggestionStrip, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard })
+        foreach (var view in new NSView[] { senderRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard })
             _headerWidths.Add(view.WidthAnchor.ConstraintEqualTo(header.WidthAnchor, 1, -48));
         // The tile row hugs its chips from the leading edge; it is only capped (and clips) at the header width.
         _headerWidths.Add(_chips.WidthAnchor.ConstraintLessThanOrEqualTo(header.WidthAnchor, 1, -48));

@@ -188,6 +188,12 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   Translate, Summarize and their errors work inside the row (`WinoIntelligenceHeaderPresenter.ReportsErrorsInline`,
   set by the Windows reader only); with nothing to show the row is not drawn and both buttons move to the To line
   (`CornerHost`).
+- **Reader row (macOS).** `ReaderIntelligenceCard` (`src/Wino.Mail.MacOS/Views/Mail`) is the same card in AppKit, fed by
+  `MailRenderingPageViewController.Intelligence.cs` from the presenter (`OffersLocalCode` and `ReportsErrorsInline` on)
+  and the ViewModel (`IgnoresSuggestionDismissals`, `SetIntelligenceVisible`, `SetVerifiedCode`, `IsLeadBesideSummary`
+  as on Windows). The row is one disclosure for VoiceOver and the keyboard; its buttons are their own controls, so
+  nothing needs hover. The suggestion strip stays in the composer only. Debug builds offer the bridge's `intel-card
+  demo|empty` for invented Wino Intelligence state.
 - **Mapping.** One table, `MailFlowActionMap` (`Wino.Core.Domain`):
 
   | Action | Category | Button |
