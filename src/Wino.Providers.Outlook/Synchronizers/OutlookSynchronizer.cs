@@ -4984,7 +4984,7 @@ IAuthenticator authenticator,
                 if (fullEvent == null)
                     continue;
 
-                bool? isSharedWithMe = null;
+                bool isSharedWithMe = false;
                 if (fullEvent.ResponseStatus?.Response == ResponseType.None)
                 {
                     var remoteCalendar = await _graphClient.Me.Calendars[calendar.RemoteCalendarId]
@@ -4992,10 +4992,11 @@ IAuthenticator authenticator,
                         {
                             requestConfiguration.QueryParameters.Select = ["isSharedWithMe"];
                         }, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    isSharedWithMe = remoteCalendar?.IsSharedWithMe;
+                    isSharedWithMe = remoteCalendar?.IsSharedWithMe == true;
                 }
 
-                await _outlookChangeProcessor.ManageCalendarEventAsync(fullEvent, calendar, Account, isSharedWithMe).ConfigureAwait(false);
+                NormalizeSharedCalendarResponse(fullEvent, isSharedWithMe);
+                await _outlookChangeProcessor.ManageCalendarEventAsync(fullEvent, calendar, Account).ConfigureAwait(false);
 
                 var localCalendarItem = await _outlookChangeProcessor.GetCalendarItemAsync(calendar.Id, fullEvent.Id).ConfigureAwait(false);
                 if (localCalendarItem == null)
@@ -5059,7 +5060,7 @@ IAuthenticator authenticator,
         for (int i = 0; i < totalCalendars; i++)
         {
             var calendar = localCalendars[i];
-            var isSharedWithMe = remoteCalendars.FirstOrDefault(remote => remote.Id == calendar.RemoteCalendarId)?.IsSharedWithMe;
+            bool isSharedWithMe = remoteCalendars.FirstOrDefault(remote => remote.Id == calendar.RemoteCalendarId)?.IsSharedWithMe == true;
 
             try
             {
@@ -5152,7 +5153,8 @@ IAuthenticator authenticator,
                                 // Expand attachments but only get metadata, not the full content
                                 requestConfiguration.QueryParameters.Expand = new[] { "attachments($select=id,name,contentType,size,isInline)" };
                             }, cancellationToken: cancellationToken).ConfigureAwait(false);
-                        await _outlookChangeProcessor.ManageCalendarEventAsync(fullEvent, calendar, Account, isSharedWithMe).ConfigureAwait(false);
+                        NormalizeSharedCalendarResponse(fullEvent, isSharedWithMe);
+                        await _outlookChangeProcessor.ManageCalendarEventAsync(fullEvent, calendar, Account).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {
@@ -5238,6 +5240,13 @@ IAuthenticator authenticator,
 
         // TODO: Return proper results.
         return CalendarSynchronizationResult.Empty;
+    }
+
+    private static void NormalizeSharedCalendarResponse(Event calendarEvent, bool isSharedWithMe)
+    {
+        // A shared calendar's "none" response is not an invitation for the current user.
+        if (isSharedWithMe && calendarEvent.ResponseStatus?.Response == ResponseType.None)
+            calendarEvent.ResponseStatus.Response = ResponseType.Accepted;
     }
 
     private async Task<IList<Calendar>> SynchronizeCalendarsAsync(CancellationToken cancellationToken = default)

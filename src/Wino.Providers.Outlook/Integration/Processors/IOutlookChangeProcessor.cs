@@ -26,5 +26,5 @@ public interface IOutlookChangeProcessor : IDefaultChangeProcessor
     /// <returns>Empty string to assign folder delta sync for.</returns>
     Task<string> ResetFolderDeltaTokenAsync(Guid folderId);
 
-    Task ManageCalendarEventAsync(Microsoft.Graph.Models.Event calendarEvent, AccountCalendar assignedCalendar, MailAccount organizerAccount, bool? isSharedWithMe);
+    Task ManageCalendarEventAsync(Microsoft.Graph.Models.Event calendarEvent, AccountCalendar assignedCalendar, MailAccount organizerAccount);
 }
