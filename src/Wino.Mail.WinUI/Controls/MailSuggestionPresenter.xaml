@@ -133,7 +133,7 @@
             <Button
                 x:Name="EmbeddedDismissAllButton"
                 Height="28"
-                Margin="0,0,-8,0"
+                Margin="0,0,-7,0"
                 Padding="8,0"
                 HorizontalAlignment="Right"
                 AutomationProperties.AutomationId="MailSuggestionsDismissAll"

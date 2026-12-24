@@ -46,11 +46,12 @@ public sealed partial class WinoIntelligenceHeader
 
     // The row's fill reaches 8 px past its text on both sides; its items are 28 px high in a 32 px row, the 18 px line
     // sits 7 px from the top, and items on the line are 10 px apart. The chevron takes the last 28 px of the fill.
-    private const double CompactRowInset = 8;
+    private const double CompactRowInset = 11;
     private const double CompactItemGap = 10;
     private const double CompactFirstLineHeight = 32;
     private const double CompactLineTop = 7;
     private const double CompactChevronWidth = 28;
+    private const double CompactRightInset = 4;
     private const double CompactBelowGap = 3;
 
     // The opened part starts at the row's text edge.
@@ -83,7 +84,6 @@ public sealed partial class WinoIntelligenceHeader
     private bool _isLineStacked;
     private bool _isNarrow;
     private bool _isLineCut;
-    private bool _isCompactChromeApplied;
 
     /// <summary>Lays the header out as the reader's compact card.</summary>
     [GeneratedDependencyProperty(DefaultValue = false)]
@@ -188,7 +188,6 @@ public sealed partial class WinoIntelligenceHeader
         _compactRowTiles = [];
         _isLineCut = false;
         _isLineStacked = false;
-        _isCompactChromeApplied = false;
         RememberToolsPlace();
     }
 
@@ -300,10 +299,10 @@ public sealed partial class WinoIntelligenceHeader
         {
             if (_compactStatusRing is not null) _compactStatusRing.IsActive = false;
             PlaceCompactTools(false);
+            if (_layoutRoot is not null) _layoutRoot.Visibility = Visibility.Visible;
             return;
         }
 
-        ApplyCompactChrome();
         if (_bodyRoot is Border body) body.Padding = CompactBodyPadding;
 
         var expanded = IsExpanded && CanExpand;
@@ -315,8 +314,7 @@ public sealed partial class WinoIntelligenceHeader
         var rowEmpty = ResolveRowEmpty(showSummary, showSuggestion, showStatus);
         if (_compactRow is not null) _compactRow.Visibility = ToVisibility(!rowEmpty);
         PlaceCompactTools(rowEmpty);
-        // The row brings its own gap to the mail header; without it the card takes no room.
-        if (_layoutRoot is not null) _layoutRoot.Padding = new Thickness(0, rowEmpty ? 0 : 6, 0, 0);
+        SyncCompactChrome(!rowEmpty);
 
         // A cut line, or a narrow reader, puts the line on its own: under the first line when the row starts with a button,
         // otherwise wrapping on the first line itself. The labels then go under the line.
@@ -373,13 +371,15 @@ public sealed partial class WinoIntelligenceHeader
         SyncCompactInline();
 
         // With a chevron the buttons end where it starts; without one the last button's glyph sits on the text edge.
-        if (_compactToolsPanel is not null && !rowEmpty) _compactToolsPanel.Margin = new Thickness(0, 2, CanExpand ? CompactChevronWidth : 0, 0);
+        if (_compactToolsPanel is not null && !rowEmpty) _compactToolsPanel.Margin = new Thickness(0, 2, CompactToolsRight, 0);
         if (_compactChevronHost is not null) _compactChevronHost.Visibility = ToVisibility(CanExpand);
         if (_compactToggleButton is not null)
         {
             _compactToggleButton.IsHitTestVisible = CanExpand;
             _compactToggleButton.IsTabStop = CanExpand;
             _compactToggleButton.SetExpandState(CanExpand, expanded);
+            // The row's hover fill follows the box: rounded all round when closed, only at the top when the card is open.
+            _compactToggleButton.CornerRadius = expanded ? new CornerRadius(7, 7, 0, 0) : new CornerRadius(7);
         }
 
         // Translate and Summarize are in the row and the labels stay in it, so the opened part keeps only the rest.
@@ -393,19 +393,18 @@ public sealed partial class WinoIntelligenceHeader
         SyncCompactInsets();
     }
 
-    /// <summary>The compact card has no box: no fill, no border, no separator above the opened part.</summary>
-    [DynamicWindowsRuntimeCast(typeof(Border))]
-    private void ApplyCompactChrome()
-    {
-        if (_isCompactChromeApplied) return;
-        _isCompactChromeApplied = true;
+    private double CompactToolsRight => CanExpand ? CompactChevronWidth + CompactRightInset : CompactRightInset;
 
-        if (_layoutRoot is not null)
-        {
-            _layoutRoot.Background = null;
-            _layoutRoot.BorderThickness = default;
-            _layoutRoot.CornerRadius = default;
-        }
+    /// <summary>
+    /// The compact card keeps the header's surface (fill, border and corners) around the row, the opened part and the inline
+    /// results. With nothing to show there is no surface; the card then takes no room and its buttons sit on the To line.
+    /// </summary>
+    private void SyncCompactChrome(bool boxed)
+    {
+        if (_layoutRoot is null) return;
+        _layoutRoot.Visibility = ToVisibility(boxed);
+        _layoutRoot.Padding = default;
+        _layoutRoot.Margin = new Thickness(0, 6, 0, 0);
         if (_bodyRoot is Border body) body.BorderThickness = default;
     }
 
@@ -451,14 +450,14 @@ public sealed partial class WinoIntelligenceHeader
 
         var leadWidth = HasLeadArea && _compactLeadHost is not null ? _compactLeadHost.ActualWidth : 0;
         var toolsWidth = _compactToolsPanel?.ActualWidth ?? 0;
-        var toolsRight = CanExpand ? CompactChevronWidth : 0;
+        var toolsRight = CompactToolsRight;
         var wraps = _isNarrow || (IsExpanded && CanExpand && _isLineCut);
         var hasLabelsBelow = wraps && _compactRowTiles.Length > 0;
 
         var left = HasLeadArea && !_isLineStacked ? CompactRowInset + leadWidth + CompactItemGap : CompactRowInset;
         var right = _isLineStacked
             ? CompactRowInset
-            : Math.Max(CompactRowInset + (CanExpand ? CompactChevronWidth - CompactRowInset : 0), toolsWidth > 0 ? toolsRight + toolsWidth + CompactItemGap : 0);
+            : Math.Max(CanExpand ? CompactChevronWidth + CompactRightInset : CompactRowInset, toolsWidth > 0 ? toolsRight + toolsWidth + CompactItemGap : 0);
         var top = _isLineStacked ? CompactFirstLineHeight + CompactBelowGap : CompactLineTop;
         var bottom = hasLabelsBelow ? CompactBelowGap + 2 : CompactLineTop;
 

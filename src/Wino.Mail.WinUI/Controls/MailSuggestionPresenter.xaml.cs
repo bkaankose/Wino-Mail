@@ -271,7 +271,7 @@ public sealed partial class MailSuggestionPresenter : UserControl
             Width = 28,
             Height = 28,
             Padding = new Thickness(0),
-            Margin = new Thickness(0, 0, -8, 0),
+            Margin = new Thickness(0, 0, -7, 0),
             VerticalAlignment = VerticalAlignment.Center,
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0),

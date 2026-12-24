@@ -902,7 +902,7 @@
                             <intelligence:WinoIntelligenceRowToggleButton
                                 x:Name="PART_CompactToggleButton"
                                 MinHeight="32"
-                                Padding="8,7"
+                                Padding="11,7"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
                                 HorizontalContentAlignment="Stretch"
@@ -910,7 +910,7 @@
                                 AutomationProperties.AutomationId="WinoIntelligenceHeaderRowButton"
                                 Background="Transparent"
                                 BorderThickness="0"
-                                CornerRadius="6"
+                                CornerRadius="7"
                                 FontSize="13"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                                 <intelligence:WinoIntelligenceRowToggleButton.Resources>
@@ -1016,7 +1016,7 @@
                             <StackPanel
                                 x:Name="PART_CompactLeadHost"
                                 Height="28"
-                                Margin="8,2,0,0"
+                                Margin="11,2,0,0"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Top"
                                 Orientation="Horizontal"
@@ -1036,7 +1036,7 @@
                             <StackPanel
                                 x:Name="PART_CompactToolsPanel"
                                 Height="28"
-                                Margin="0,2,28,0"
+                                Margin="0,2,32,0"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top"
                                 Orientation="Horizontal"
@@ -1066,11 +1066,11 @@
                                 <Border
                                     x:Name="PART_CompactTranslateStrip"
                                     MinHeight="28"
-                                    Padding="8,0,0,0"
+                                    Padding="0"
                                     VerticalAlignment="Center"
-                                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                    Background="Transparent"
                                     BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                    BorderThickness="1"
+                                    BorderThickness="0"
                                     CornerRadius="4"
                                     Visibility="Collapsed">
                                     <Grid>
@@ -1230,11 +1230,11 @@
                                 <Border
                                     x:Name="PART_CompactSummaryStrip"
                                     MinHeight="28"
-                                    Padding="8,0,0,0"
+                                    Padding="0"
                                     VerticalAlignment="Center"
-                                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                    Background="Transparent"
                                     BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                    BorderThickness="1"
+                                    BorderThickness="0"
                                     CornerRadius="4"
                                     Visibility="Collapsed">
                                     <Grid>
@@ -1321,7 +1321,7 @@
                                 x:Name="PART_CompactChevronHost"
                                 Width="28"
                                 Height="28"
-                                Margin="0,2,0,0"
+                                Margin="0,2,4,0"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top"
                                 IsHitTestVisible="False"
@@ -1976,14 +1976,14 @@
                         <Border
                             x:Name="PART_CompactSummaryPanel"
                             Grid.Row="2"
-                            Margin="8,6,8,0"
-                            Padding="12,8,6,10"
+                            Margin="0,2,0,0"
+                            Padding="12,8,8,10"
                             AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryPanel"
                             AutomationProperties.LiveSetting="Polite"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="6"
+                            Background="Transparent"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0"
+                            CornerRadius="0"
                             Visibility="Collapsed">
                             <Border.Resources>
                                 <ResourceDictionary>
