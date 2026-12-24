@@ -139,6 +139,7 @@ public static class LinuxPlatformRegistration
             FileBackup: true,
             FlaggedMailTaskView: true,
             GeneralActivation: true,
+            IntelligenceAccountSetup: true,
             KeyboardShortcuts: true,
             LocalAi: true,
             LocalSearch: true,
