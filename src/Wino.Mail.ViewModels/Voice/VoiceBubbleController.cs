@@ -1608,7 +1608,7 @@ public sealed partial class VoiceBubbleController : IDisposable
         WinoAccountClientErrorCodes.SignInRequired or ApiErrorCodes.SessionInvalid => Translator.VoiceBubble_Error_SignIn,
         ApiErrorCodes.AiPackRequired => Translator.VoiceBubble_Error_IntelligenceRequired,
         ApiErrorCodes.IntelligenceConsentRequired or ApiErrorCodes.IntelligenceConsentVersionOutdated => Translator.VoiceBubble_Error_Consent,
-        ApiErrorCodes.AiQuotaExceeded or AssistantErrorCodes.QuotaExceeded => Translator.VoiceBubble_Error_Quota,
+        ApiErrorCodes.AiQuotaExceeded or AssistantErrorCodes.QuotaExceeded => Translator.WinoIntelligence_AllowanceUsedUpMessage,
         VoiceClientErrorCodes.AccessDenied => Translator.VoiceBubble_Error_AccessDenied,
         ApiErrorCodes.RateLimited => Translator.VoiceBubble_Error_RateLimited,
         AssistantErrorCodes.TranscriptionFailed => Translator.VoiceBubble_Error_NotHeard,

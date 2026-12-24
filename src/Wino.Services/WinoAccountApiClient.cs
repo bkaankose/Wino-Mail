@@ -814,7 +814,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
     private static InvalidOperationException IntelligenceApiFailure(string? errorCode, string fallbackMessage)
         => errorCode switch
         {
-            ApiErrorCodes.AiQuotaExceeded => new InvalidOperationException(Translator.Intelligence_QuotaExceeded),
+            ApiErrorCodes.AiQuotaExceeded => new InvalidOperationException(Translator.WinoIntelligence_AllowanceUsedUpMessage),
             _ => new WinoAccountApiException(errorCode ?? fallbackMessage),
         };
 

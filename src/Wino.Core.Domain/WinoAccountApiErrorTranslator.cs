@@ -54,7 +54,7 @@ public static class WinoAccountApiErrorTranslator
             ApiErrorCodes.ExternalAuthStateInvalid => Translator.WinoAccount_Error_ExternalAuthStateInvalid,
             ApiErrorCodes.ExternalAuthCodeInvalid => Translator.WinoAccount_Error_ExternalAuthCodeInvalid,
             ApiErrorCodes.AiPackRequired => Translator.WinoAccount_Error_AiPackRequired,
-            ApiErrorCodes.AiQuotaExceeded => Translator.WinoAccount_Error_AiQuotaExceeded,
+            ApiErrorCodes.AiQuotaExceeded => Translator.WinoIntelligence_AllowanceUsedUpMessage,
             ApiErrorCodes.AiHtmlEmpty => Translator.WinoAccount_Error_AiHtmlEmpty,
             ApiErrorCodes.AiHtmlTooLarge => Translator.WinoAccount_Error_AiHtmlTooLarge,
             ApiErrorCodes.AiUnsupportedLanguage => Translator.WinoAccount_Error_AiUnsupportedLanguage,

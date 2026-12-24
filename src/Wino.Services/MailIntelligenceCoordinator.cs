@@ -647,7 +647,7 @@ public sealed class MailIntelligenceCoordinator(
     private void StopForQuota(RunState run)
     {
         Interlocked.Exchange(ref _quotaExhaustedUntilTicks, (DateTime.UtcNow + QuotaBackoff).Ticks);
-        if (run.Stop(MailIntelligenceJobStatus.PausedForQuota, Translator.Intelligence_QuotaExceeded))
+        if (run.Stop(MailIntelligenceJobStatus.PausedForQuota, Translator.WinoIntelligence_AllowanceUsedUpMessage))
         {
             // The fresh usage moves the entitlement to QuotaExhausted, which every surface reads.
             _ = entitlementService?.RefreshEntitlementAsync();
