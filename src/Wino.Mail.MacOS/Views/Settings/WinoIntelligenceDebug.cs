@@ -3,11 +3,8 @@ using AppKit;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
-using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
-using Wino.Core.Domain.Models.SemanticIndexing;
 using Wino.Core.Domain.Interfaces;
-using Wino.Core.Domain.Models.Ai;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels;
@@ -20,12 +17,11 @@ namespace Wino.Mail.MacOS.Views.Settings;
 /// Debug bridge commands for the Intelligence pages: <c>intel signedout|notsub|sub</c> forces a hub state
 /// with sample rows, <c>intelquota</c> expands the status expander, <c>intelcmd NAME</c> runs the visible
 /// Intelligence page's NAMECommand (OpenDailyBriefing, OpenMailClassification, ...), <c>intelmanage</c> opens the first mailbox's
-/// management page and <c>coverage</c> opens its coverage editor. Sample data only lives in the page.
+/// details page and <c>intelsetup [folders]</c> opens the setup sheet for the first account. Sample data only lives in the page.
 /// </summary>
 internal static class WinoIntelligenceDebug
 {
     public static WinoAccountManagementPageViewModel? Current { get; set; }
-    public static WinoIntelligenceManagementPageViewModel? Management { get; set; }
     public static Action? OpenQuota { get; set; }
 
     private static IServiceProvider Services => typeof(MacDebugBridge).GetField("_services", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as IServiceProvider
@@ -66,43 +62,22 @@ internal static class WinoIntelligenceDebug
             var id = accounts.Count == 0 ? Guid.NewGuid() : accounts[0].Id;
             return Services.GetRequiredService<AppKitNavigationService>().Navigate(WinoPage.WinoIntelligenceManagementPage, id) ? "ok" : "refused";
         });
-        MacDebugBridge.Register("coverage", args =>
+        MacDebugBridge.Register("intelsetup", async args =>
         {
-            if (args.Length > 0 && args[0] == "fake")
-                return Task.FromResult(Services.GetRequiredService<AppKitNavigationService>().Navigate(WinoPage.IntelligenceCoveragePage, FakeCoverage()) ? "ok" : "refused");
-            if (Management is not { } vm) return Task.FromResult("no page");
-            if (!vm.OpenCoverageEditorCommand.CanExecute(null)) return Task.FromResult("not ready");
-            vm.OpenCoverageEditorCommand.Execute(null);
+            var accounts = await Services.GetRequiredService<IAccountService>().GetAccountsAsync();
+            if (accounts.Count == 0) return "no account";
+            var account = accounts[0];
+            var setup = Services.GetRequiredService<IIntelligenceSetupService>();
+            var folders = await setup.GetFolderChoicesAsync(account.Id);
+            var request = new IntelligenceSetupDialogRequest(account.Id, account.Address, folders, IsFoldersOnly: args.Length > 0 && args[0] == "folders");
+            _ = Services.GetRequiredService<IMailDialogService>().ShowIntelligenceSetupDialogAsync(request);
+            return "ok";
+        });
+        MacDebugBridge.Register("inteldisconnect", args =>
+        {
+            _ = Services.GetRequiredService<IMailDialogService>().ShowIntelligenceDisconnectDialogAsync("demo@example.com");
             return Task.FromResult("ok");
         });
-    }
-
-    /// <summary>Sample folders and a two-year inventory for the coverage editor snapshot.</summary>
-    private static IntelligenceCoverageEditorArgs FakeCoverage()
-    {
-        var account = Guid.NewGuid();
-        MailItemFolder Folder(string id, string name, SpecialFolderType type = SpecialFolderType.Other, string? parent = null)
-            => new() { Id = Guid.NewGuid(), RemoteFolderId = id, FolderName = name, SpecialFolderType = type, ParentRemoteFolderId = parent!, IsSynchronizationEnabled = true, MailAccountId = account };
-        var folders = new List<MailItemFolder>
-        {
-            Folder("inbox", "Inbox", SpecialFolderType.Inbox), Folder("archive", "Archive", SpecialFolderType.Archive), Folder("sent", "Sent Items", SpecialFolderType.Sent),
-            Folder("projects", "Projects"), Folder("mac", "macOS release", parent: "projects"), Folder("team", "Wino Team", parent: "projects")
-        };
-        var counts = new Dictionary<string, int> { ["inbox"] = 6210, ["archive"] = 3944, ["sent"] = 1102, ["projects"] = 0, ["mac"] = 212, ["team"] = 328 };
-        var rows = new List<IntelligenceCoverageInventoryRow>();
-        var now = DateTimeOffset.UtcNow;
-        foreach (var (folder, count) in counts)
-            for (int i = 0; i < count; i++)
-                rows.Add(new IntelligenceCoverageInventoryRow($"{folder}-{i}", now.AddHours(-i * (17520.0 / Math.Max(1, count)) * (1 + 0.6 * Math.Sin(i * 0.01))), folder));
-        var inventory = IntelligenceCoverageInventory.Create(account, rows);
-        var indexed = Enumerable.Range(0, 1180).Select(i => $"inbox-{i}").ToHashSet(StringComparer.Ordinal);
-        var rules = new[]
-        {
-            SemanticIndexFolderCoverageRule.Latest("inbox", 2500),
-            SemanticIndexFolderCoverageRule.DateRange("archive", SemanticIndexRangePreset.SixMonths, null, null),
-            SemanticIndexFolderCoverageRule.Latest("mac", 212)
-        };
-        return new IntelligenceCoverageEditorArgs(account, folders, inventory, indexed, new HashSet<string>(["inbox", "archive", "mac"], StringComparer.Ordinal), rules, SemanticIndexFolderCoverageRule.Latest(string.Empty, 1000));
     }
 
     private static string Apply(string state)

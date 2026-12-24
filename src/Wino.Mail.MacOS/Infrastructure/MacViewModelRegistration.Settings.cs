@@ -51,7 +51,6 @@ public static partial class MacViewModelRegistration
         services.AddTransient<SharedMailboxesPageViewController>();
         services.AddTransient<WinoIntelligencePageViewController>();
         services.AddTransient<WinoIntelligenceManagementPageViewController>();
-        services.AddTransient<IntelligenceCoveragePageViewController>();
         services.AddTransient<MailClassificationPageViewController>();
 #if DEBUG
         WinoIntelligenceDebug.Register();

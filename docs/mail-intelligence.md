@@ -104,9 +104,9 @@ The shell's briefing badge means "today's page has a card you have not seen": it
 the same facts the panel shows for today, so classifying older mail, ignored cards, hidden accounts
 and removed mail never raise it.
 
-### Mail flow (Windows)
+### Mail flow (Windows, macOS)
 
-On Windows (`IPlatformCapabilities.IntelligenceAccountSetup`) every mail of an account set up for Intelligence goes to
+On Windows and macOS (`IPlatformCapabilities.IntelligenceAccountSetup`, set by each head's capability registration) every mail of an account set up for Intelligence goes to
 the server once, through the mail flow, and nothing else processes it automatically. Accounts that are not set up are
 not processed automatically; the v3 stream still serves manual runs and the other heads.
 
@@ -234,8 +234,10 @@ Linux still show the day pages (`DailyBriefingPanelViewModel`) from the older br
 
 ## Account setup
 
-Windows sets an account up for Intelligence through `IIntelligenceSetupService` (`Wino.Core.Domain`, implemented
-by `IntelligenceSetupService` in `Wino.Services`); the other heads still use the per-account indexing settings.
+Windows and macOS set an account up for Intelligence through `IIntelligenceSetupService` (`Wino.Core.Domain`, implemented
+by `IntelligenceSetupService` in `Wino.Services`); the other heads still use the per-account indexing settings. The Mac
+asks through the same `IMailDialogService` calls as Windows: `IntelligenceSetupSheet` (a window sheet over the shared
+`IntelligenceSetupWizard`) and an alert sheet for Disconnect.
 
 - Stored in `MailAccountPreferences`, device-local: `IsIntelligenceSetUp`, `IntelligenceFolderChoicesStorage` (one
   line per folder, flags `L` for smart labels and `B` for briefing, a tab, the remote folder id) and

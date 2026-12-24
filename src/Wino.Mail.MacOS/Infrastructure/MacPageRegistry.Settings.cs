@@ -63,7 +63,6 @@ public sealed partial class MacPageRegistry
         Register<SharedMailboxesPageViewController>(WinoPage.SharedMailboxesPage, MacPageHost.SettingsWindow);
         Register<WinoIntelligencePageViewController>(WinoPage.WinoIntelligencePage, MacPageHost.SettingsWindow);
         Register<WinoIntelligenceManagementPageViewController>(WinoPage.WinoIntelligenceManagementPage, MacPageHost.SettingsWindow);
-        Register<IntelligenceCoveragePageViewController>(WinoPage.IntelligenceCoveragePage, MacPageHost.SettingsWindow);
 
         RegisterCalendarSettingsPages();
         RegisterCategorySettingsPages();
