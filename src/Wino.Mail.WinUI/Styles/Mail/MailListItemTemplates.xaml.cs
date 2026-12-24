@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Wino.Mail.Controls.Core;
+using Wino.Mail.Controls.MailListView;
 using Wino.Mail.WinUI.Views.Mail;
 using WinRT;
 
@@ -33,12 +34,13 @@ public sealed partial class MailListItemTemplates
         presenter.Content = null;
         presenter.Visibility = Visibility.Collapsed;
 
-        // The shared body also appears in Settings, where there is no mail row.
+        // The container knows its row before the row body gets a data context, which is still null here for
+        // rows realized outside the viewport. The shared body also appears in Settings, where there is no container.
         for (var parent = VisualTreeHelper.GetParent(presenter); parent != null; parent = VisualTreeHelper.GetParent(parent))
         {
-            if (parent is FrameworkElement { DataContext: MailListRow row })
+            if (parent is WinoMailListViewItem container)
             {
-                if (row.Kind == MailListRowKind.ThreadHead)
+                if (container.Row is { Kind: MailListRowKind.ThreadHead } row)
                 {
                     presenter.Content = row;
                     presenter.Visibility = Visibility.Visible;
@@ -53,6 +55,10 @@ public sealed partial class MailListItemTemplates
     private void ThreadChevronUnloaded(object sender, RoutedEventArgs e)
     {
         var presenter = (ContentPresenter)sender;
+
+        // WinUI can raise Unloaded after the Loaded of a quick re-insert; the row is on screen again then.
+        if (presenter.IsLoaded) return;
+
         presenter.Content = null;
         presenter.Visibility = Visibility.Collapsed;
     }
