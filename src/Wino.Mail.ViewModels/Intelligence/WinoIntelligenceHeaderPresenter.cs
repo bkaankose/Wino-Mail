@@ -177,6 +177,23 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     [ObservableProperty]
     public partial bool IsShowingTranslation { get; set; }
 
+    /// <summary>The name of the language the shown translation was made from, such as "German".</summary>
+    [ObservableProperty]
+    public partial string TranslatedFromLanguage { get; set; } = string.Empty;
+
+    /// <summary>Why the last translation failed, while <see cref="ReportsErrorsInline"/> is set; empty otherwise.</summary>
+    [ObservableProperty]
+    public partial string TranslationErrorText { get; set; } = string.Empty;
+
+    /// <summary>Why the last summary failed, read when <see cref="SummaryFailed"/> is raised while <see cref="ReportsErrorsInline"/> is set.</summary>
+    public string LastSummaryError { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// The host's header shows failures of translation, summary and processing in place, so no info bar is shown for them.
+    /// Off by default: the other heads keep the info bar.
+    /// </summary>
+    public bool ReportsErrorsInline { get; set; }
+
     /// <summary>Mirrors the header's process button: processing can be requested now.</summary>
     public bool CanRequestProcessing => IsProcessingAvailable
         && ProcessingState is WinoIntelligenceProcessingState.NotProcessed or WinoIntelligenceProcessingState.Failed;
@@ -435,7 +452,8 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
             if (!IsCurrent(context.ContentKey))
                 return;
             ProcessingState = WinoIntelligenceProcessingState.Failed;
-            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, WinoAccountApiErrorTranslator.Translate(exception.Message), InfoBarMessageType.Error);
+            if (!ReportsErrorsInline)
+                _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, WinoAccountApiErrorTranslator.Translate(exception.Message), InfoBarMessageType.Error);
         }
     }
 
@@ -449,6 +467,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         var context = _intelligenceContext;
         if (context is null)
             return;
+        TranslationErrorText = string.Empty;
         try
         {
             await TranslateCurrentMessageAsync(context);
@@ -456,8 +475,64 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         catch (Exception exception)
         {
             if (IsCurrent(context.ContentKey))
-                _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, WinoAccountApiErrorTranslator.Translate(exception.Message), InfoBarMessageType.Error);
+                ReportTranslationError(WinoAccountApiErrorTranslator.Translate(exception.Message));
         }
+    }
+
+    /// <summary>
+    /// Shows the message in <see cref="SelectedTargetLanguage"/>, translating it when needed. Unlike
+    /// <see cref="TranslateAsync"/> it never switches back to the original, so it suits a Translate button with new languages.
+    /// </summary>
+    public async Task ShowSelectedTranslationAsync()
+    {
+        var context = _intelligenceContext;
+        if (context is null)
+            return;
+
+        var languagePair = $"{SelectedSourceLanguage}>{SelectedTargetLanguage}";
+        var wasShowing = IsShowingTranslation;
+        if (wasShowing && string.Equals(_translationMapLanguagePair, languagePair, StringComparison.Ordinal))
+            return;
+
+        IsShowingTranslation = false;
+        IsTranslationApplied = false;
+        TranslationErrorText = string.Empty;
+        try
+        {
+            await TranslateCurrentMessageAsync(context);
+        }
+        catch (Exception exception)
+        {
+            if (!IsCurrent(context.ContentKey))
+                return;
+            ReportTranslationError(WinoAccountApiErrorTranslator.Translate(exception.Message));
+        }
+
+        // Failed or canceled: the body still shows the old translation, so show the original.
+        if (wasShowing && !IsShowingTranslation && IsCurrent(context.ContentKey))
+            await RequestRerenderAsync();
+    }
+
+    /// <summary>Shows the original again and forgets that a translation was shown.</summary>
+    public async Task RemoveTranslationAsync()
+    {
+        var wasShowing = IsShowingTranslation;
+        IsShowingTranslation = false;
+        HasTranslationResult = false;
+        IsTranslationApplied = false;
+        TranslationStatusText = string.Empty;
+        TranslatedFromLanguage = string.Empty;
+        TranslationErrorText = string.Empty;
+        if (wasShowing)
+            await RequestRerenderAsync();
+    }
+
+    private void ReportTranslationError(string message)
+    {
+        if (ReportsErrorsInline)
+            TranslationErrorText = string.IsNullOrWhiteSpace(message) ? Translator.WinoIntelligence_ActionFailed : message;
+        else
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, message, InfoBarMessageType.Error);
     }
 
     /// <summary>Cancels a running translation.</summary>
@@ -616,6 +691,8 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         HasTranslationResult = false;
         IsTranslationApplied = false;
         TranslationStatusText = string.Empty;
+        TranslatedFromLanguage = string.Empty;
+        TranslationErrorText = string.Empty;
         _intelligenceContextCancellation?.Cancel();
         _intelligenceContextCancellation?.Dispose();
         _intelligenceContextCancellation = null;
@@ -695,7 +772,15 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         HasTranslationResult = true;
         IsTranslationApplied = true;
         TranslationStatusText = $"{result.Value.DetectedSourceLanguage} → {targetLanguage}";
+        TranslatedFromLanguage = LanguageName(string.IsNullOrWhiteSpace(sourceLanguage) ? result.Value.DetectedSourceLanguage : sourceLanguage);
         await RequestRerenderAsync();
+    }
+
+    private string LanguageName(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return string.Empty;
+        return TranslationLanguages.FirstOrDefault(x => x.Code.Length > 0 && string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase))?.Label ?? code;
     }
 
     private async Task RequestRerenderAsync()
@@ -730,8 +815,11 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
 
     private void ReportFeatureFailure(Guid requestId, string? error)
     {
-        if (FailSummaryRequest(requestId))
+        var message = string.IsNullOrWhiteSpace(error) ? Translator.WinoIntelligence_ActionFailed : WinoAccountApiErrorTranslator.Translate(error);
+        LastSummaryError = ReportsErrorsInline ? message : string.Empty;
+        if (FailSummaryRequest(requestId) && !ReportsErrorsInline)
             _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, error ?? Translator.WinoIntelligence_ActionFailed, InfoBarMessageType.Error);
+        LastSummaryError = string.Empty;
     }
 
     private bool IsCurrent(string contentKey)
@@ -765,6 +853,8 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         HasTranslationResult = false;
         IsTranslationApplied = false;
         TranslationStatusText = string.Empty;
+        TranslatedFromLanguage = string.Empty;
+        TranslationErrorText = string.Empty;
     }
 
     // A summary text set outside a request (a cached summary) is a finished summary.

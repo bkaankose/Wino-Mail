@@ -1027,6 +1027,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             App.Current.Services, new PageQueueDispatcher(this));
         // The device's verified code joins the suggestions, where it replaces a chip that read the same digits differently.
         _intelligence.OffersLocalCode = true;
+        // The compact row shows failures in place with Try again.
+        _intelligence.ReportsErrorsInline = true;
 
         IntelligenceHeader.TranslationLanguages = _intelligence.TranslationLanguages;
         IntelligenceHeader.SelectedSourceLanguage = _intelligence.SelectedSourceLanguage;
@@ -1042,7 +1044,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         _intelligence.PropertyChanged += Intelligence_PropertyChanged;
         _intelligence.RerenderRequested += RenderActiveContentAsync;
         _intelligence.SummaryCompleted += (requestId, summary) => IntelligenceHeader.CompleteSummary(requestId, summary);
-        _intelligence.SummaryFailed += requestId => IntelligenceHeader.FailRequest(requestId);
+        _intelligence.SummaryFailed += requestId => IntelligenceHeader.FailRequest(requestId, _intelligence.LastSummaryError);
     }
 
     private Task LoadIntelligenceContextAsync()
@@ -1109,13 +1111,18 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             case nameof(WinoIntelligenceHeaderPresenter.TranslationStatusText):
                 IntelligenceHeader.TranslationStatusText = _intelligence.TranslationStatusText;
                 break;
+            case nameof(WinoIntelligenceHeaderPresenter.TranslatedFromLanguage):
+                IntelligenceHeader.TranslatedFromLanguage = _intelligence.TranslatedFromLanguage;
+                break;
+            case nameof(WinoIntelligenceHeaderPresenter.TranslationErrorText):
+                IntelligenceHeader.TranslationErrorText = _intelligence.TranslationErrorText;
+                break;
         }
     }
 
     private async void IntelligenceHeader_CopyCodeRequested(object? sender, EventArgs e)
         => await _intelligence.CopyVerificationCodeAsync();
 
-    /// <summary>The card shows while Wino Intelligence is on for the message or the device found something in it.</summary>
     /// <summary>
     /// The card's lead button already offers the mail's action, so the "Action required" and "Copy code" labels are left out
     /// there: one fact, one control. The mail list keeps them.
@@ -1128,6 +1135,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             : tiles;
     }
 
+    /// <summary>The card shows while Wino Intelligence is on for the message or the device found something in it.</summary>
     private void UpdateIntelligenceCardVisibility()
     {
         IntelligenceHeader.IsIntelligenceVisible = _intelligence.IsVisible;
@@ -1168,6 +1176,14 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 _intelligence.SelectedSourceLanguage = IntelligenceHeader.SelectedSourceLanguage;
                 _intelligence.SelectedTargetLanguage = IntelligenceHeader.SelectedTargetLanguage;
                 await _intelligence.TranslateAsync();
+                break;
+            case WinoIntelligenceAction.TranslateSelected:
+                _intelligence.SelectedSourceLanguage = IntelligenceHeader.SelectedSourceLanguage;
+                _intelligence.SelectedTargetLanguage = IntelligenceHeader.SelectedTargetLanguage;
+                await _intelligence.ShowSelectedTranslationAsync();
+                break;
+            case WinoIntelligenceAction.RemoveTranslation:
+                await _intelligence.RemoveTranslationAsync();
                 break;
             case WinoIntelligenceAction.CancelTranslation:
                 _intelligence.CancelTranslation();

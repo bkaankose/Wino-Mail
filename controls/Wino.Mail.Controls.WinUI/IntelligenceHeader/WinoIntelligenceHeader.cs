@@ -437,7 +437,9 @@ public sealed partial class WinoIntelligenceHeader : Control
             || IsSuggestedRepliesAvailable || IsFindSimilarMailAvailable));
 
     /// <summary>The body is open, or a feature started from the compact row shows its panel.</summary>
-    private bool IsBodyShown => (IsExpanded && CanExpand) || (IsCompactCard && _openPanel is not null);
+    // Summary and translation open in the compact row itself, so only the other features open the body below it.
+    private bool IsBodyShown => (IsExpanded && CanExpand)
+        || (IsCompactCard && _openPanel is not null and not WinoIntelligenceFeature.Summary && _openPanel != TranslationFeature);
 
     internal string AccessibleTitle => IsCompactCard && !IsIntelligenceVisible ? HostActionsTitle : HeaderTitle;
 
@@ -528,6 +530,7 @@ public sealed partial class WinoIntelligenceHeader : Control
         _translateCloseButton = GetTemplateChild(PartTranslateCloseButtonName) as Button;
         _similarCloseButton = GetTemplateChild(PartSimilarCloseButtonName) as Button;
         GetCompactTemplateParts();
+        GetInlineTemplateParts();
 
         if (_suggestedRepliesList is not null) _suggestedRepliesList.ItemsSource = _replies;
         if (_similarMailList is not null) _similarMailList.ItemsSource = _similarItems;
@@ -590,6 +593,7 @@ public sealed partial class WinoIntelligenceHeader : Control
         if (_translateCloseButton is not null) _translateCloseButton.Click += OnTranslateCloseClicked;
         if (_similarCloseButton is not null) _similarCloseButton.Click += OnSimilarCloseClicked;
         AttachCompactHandlers();
+        AttachInlineHandlers(true);
     }
 
     private void DetachTemplateHandlers()
@@ -627,6 +631,7 @@ public sealed partial class WinoIntelligenceHeader : Control
         if (_translateCloseButton is not null) _translateCloseButton.Click -= OnTranslateCloseClicked;
         if (_similarCloseButton is not null) _similarCloseButton.Click -= OnSimilarCloseClicked;
         DetachCompactHandlers();
+        AttachInlineHandlers(false);
     }
 
     private static void AttachFeatureHandlers(FeatureParts? parts, RoutedEventHandler main, RoutedEventHandler cancel)
@@ -713,6 +718,8 @@ public sealed partial class WinoIntelligenceHeader : Control
         _repliesRequestId = null;
         _similarRequestId = null;
         _openPanel = null;
+        _isTranslateFormOpen = false;
+        _summaryError = string.Empty;
         SummaryState = WinoIntelligenceFeatureState.Idle;
         SuggestedRepliesState = WinoIntelligenceFeatureState.Idle;
         SimilarMailState = WinoIntelligenceFeatureState.Idle;
@@ -1060,12 +1067,12 @@ public sealed partial class WinoIntelligenceHeader : Control
     /// </remarks>
     private void SyncPanels()
     {
-        var summaryOpen = _openPanel == WinoIntelligenceFeature.Summary;
+        var summaryOpen = _openPanel == WinoIntelligenceFeature.Summary && !IsCompactCard;
         var repliesOpen = _openPanel == WinoIntelligenceFeature.SuggestedReplies;
-        var translateOpen = _openPanel == TranslationFeature;
+        var translateOpen = _openPanel == TranslationFeature && !IsCompactCard;
         var similarOpen = _openPanel == WinoIntelligenceFeature.FindSimilarMail;
 
-        if (_panelHost is not null) _panelHost.Visibility = ToVisibility(_openPanel is not null);
+        if (_panelHost is not null) _panelHost.Visibility = ToVisibility(summaryOpen || repliesOpen || translateOpen || similarOpen);
         if (_bodyRoot is not null && IsCompactCard) _bodyRoot.Visibility = ToVisibility(IsBodyShown);
         SetPanel(_summaryPanel, summaryOpen);
         SetPanel(_repliesPanel, repliesOpen);
@@ -1103,6 +1110,7 @@ public sealed partial class WinoIntelligenceHeader : Control
         {
             _translationAppliedPanel.Visibility = ToVisibility(translateOpen && HasTranslationResult && !IsTranslationBusy);
         }
+        SyncCompactInline();
     }
 
     private static void SetPanel(FrameworkElement? panel, bool visible)

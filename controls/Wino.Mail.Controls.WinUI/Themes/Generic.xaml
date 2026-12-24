@@ -220,6 +220,51 @@
         <Setter Property="CornerRadius" Value="4" />
     </Style>
 
+    <!--  Buttons inside the compact row's inline forms: subtle, 28 px high, 12 px text.  -->
+    <Style
+        x:Key="WinoIntelligenceStripButtonStyle"
+        BasedOn="{StaticResource DefaultButtonStyle}"
+        TargetType="Button">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style
+        x:Key="WinoIntelligenceStripAccentButtonStyle"
+        BasedOn="{StaticResource WinoIntelligenceStripButtonStyle}"
+        TargetType="Button">
+        <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style
+        x:Key="WinoIntelligenceStripCloseButtonStyle"
+        BasedOn="{StaticResource WinoIntelligenceStripButtonStyle}"
+        TargetType="Button">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+    </Style>
+    <Style
+        x:Key="WinoIntelligenceStripComboBoxStyle"
+        BasedOn="{StaticResource DefaultComboBoxStyle}"
+        TargetType="ComboBox">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MaxWidth" Value="138" />
+        <Setter Property="Padding" Value="8,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
 
     <!--
         A chrome-less text box for the AutoSuggestBox inside the field. The field Border paints the
@@ -637,6 +682,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <!--
@@ -988,6 +1034,155 @@
                                 VerticalAlignment="Top"
                                 Orientation="Horizontal"
                                 Spacing="2">
+                                <!--  Translate works in place: languages, progress and result replace its button.  -->
+                                <Border
+                                    x:Name="PART_CompactTranslateStrip"
+                                    MinHeight="28"
+                                    Padding="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Visibility="Collapsed">
+                                    <Grid>
+                                        <StackPanel
+                                            x:Name="PART_CompactTranslatePick"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <Path
+                                                Width="16"
+                                                Height="16"
+                                                Margin="0,0,4,0"
+                                                VerticalAlignment="Center"
+                                                Data="M1.8,4.3 H8.8 M5.3,2.6 V4.3 M7.5,4.3 C6.9,7 5.2,9 2.4,10.2 M3.5,6.5 C4.3,8 5.6,9.2 7.3,10 M8.7,14 L11.4,7.4 L14.1,14 M9.6,11.9 H13.2"
+                                                Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                                                StrokeEndLineCap="Round"
+                                                StrokeLineJoin="Round"
+                                                StrokeStartLineCap="Round"
+                                                StrokeThickness="1.15" />
+                                            <ComboBox
+                                                x:Name="PART_CompactSourceComboBox"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslationSource"
+                                                ItemTemplate="{StaticResource WinoIntelligenceLanguageOptionTemplate}"
+                                                Style="{StaticResource WinoIntelligenceStripComboBoxStyle}" />
+                                            <accountIcon:WinoFontIcon
+                                                Margin="2,0"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                Glyph="&#xE00E;" />
+                                            <ComboBox
+                                                x:Name="PART_CompactTargetComboBox"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslationTarget"
+                                                ItemTemplate="{StaticResource WinoIntelligenceLanguageOptionTemplate}"
+                                                Style="{StaticResource WinoIntelligenceStripComboBoxStyle}" />
+                                            <Button
+                                            x:Name="PART_CompactTranslateRunButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateRunButton"
+                                            Style="{StaticResource WinoIntelligenceStripAccentButtonStyle}" />
+                                            <Button
+                                            x:Name="PART_CompactTranslateCloseButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateCloseButton"
+                                            Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                            <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                        </Button>
+                                        </StackPanel>
+                                        <StackPanel
+                                            x:Name="PART_CompactTranslateBusy"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <intelligenceProgress:WinoIntelligenceProgressRing
+                                            x:Name="PART_CompactTranslateRing"
+                                            Width="12"
+                                            Height="12"
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            Animation="Translate"
+                                            AutomationProperties.AccessibilityView="Raw"
+                                            IsActive="False" />
+                                            <TextBlock
+                                            x:Name="PART_CompactTranslateBusyText"
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <Button
+                                            x:Name="PART_CompactTranslateCancelButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateCancelButton"
+                                            Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            x:Name="PART_CompactTranslateResult"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <Button
+                                                x:Name="PART_CompactTranslateChangeButton"
+                                                Width="28"
+                                                Margin="-8,0,0,0"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateChangeButton"
+                                                Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                                <Path
+                                                    Width="16"
+                                                    Height="16"
+                                                    Data="M1.8,4.3 H8.8 M5.3,2.6 V4.3 M7.5,4.3 C6.9,7 5.2,9 2.4,10.2 M3.5,6.5 C4.3,8 5.6,9.2 7.3,10 M8.7,14 L11.4,7.4 L14.1,14 M9.6,11.9 H13.2"
+                                                    Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                    StrokeEndLineCap="Round"
+                                                    StrokeLineJoin="Round"
+                                                    StrokeStartLineCap="Round"
+                                                    StrokeThickness="1.15" />
+                                            </Button>
+                                            <TextBlock
+                                            x:Name="PART_CompactTranslateResultText"
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Padding="2,0,0,0" />
+                                            <Button
+                                            x:Name="PART_CompactTranslateToggleButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateToggleButton"
+                                            Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                            <Button
+                                            x:Name="PART_CompactTranslateRemoveButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateRemoveButton"
+                                            Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                            <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                        </Button>
+                                        </StackPanel>
+                                        <StackPanel
+                                            x:Name="PART_CompactTranslateError"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <accountIcon:WinoFontIcon
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AccessibilityView="Raw"
+                                            FontSize="14"
+                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                            Glyph="&#xE063;" />
+                                            <TextBlock
+                                            x:Name="PART_CompactTranslateErrorText"
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            MaxWidth="280"
+                                            TextTrimming="CharacterEllipsis" />
+                                            <Button
+                                            x:Name="PART_CompactTranslateRetryButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateRetryButton"
+                                            Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                            <Button
+                                            x:Name="PART_CompactTranslateErrorCloseButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateErrorCloseButton"
+                                            Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                            <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                        </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
                                 <Button
                                     x:Name="PART_CompactTranslateButton"
                                     AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateButton"
@@ -1003,6 +1198,74 @@
                                             StrokeStartLineCap="Round"
                                             StrokeThickness="1.15" />
                                 </Button>
+                                <!--  Summarize runs in place; only the finished summary opens below the row.  -->
+                                <Border
+                                    x:Name="PART_CompactSummaryStrip"
+                                    MinHeight="28"
+                                    Padding="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Visibility="Collapsed">
+                                    <Grid>
+                                        <StackPanel
+                                            x:Name="PART_CompactSummaryBusy"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <intelligenceProgress:WinoIntelligenceProgressRing
+                                            x:Name="PART_CompactSummaryRing"
+                                            Width="12"
+                                            Height="12"
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            Animation="Summarize"
+                                            AutomationProperties.AccessibilityView="Raw"
+                                            IsActive="False" />
+                                            <TextBlock
+                                            x:Name="PART_CompactSummaryBusyText"
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <Button
+                                            x:Name="PART_CompactSummaryCancelButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryCancelButton"
+                                            Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            x:Name="PART_CompactSummaryError"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <accountIcon:WinoFontIcon
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AccessibilityView="Raw"
+                                            FontSize="14"
+                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                            Glyph="&#xE063;" />
+                                            <TextBlock
+                                            x:Name="PART_CompactSummaryErrorText"
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            MaxWidth="280"
+                                            TextTrimming="CharacterEllipsis" />
+                                            <Button
+                                            x:Name="PART_CompactSummaryRetryButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryRetryButton"
+                                            Style="{StaticResource WinoIntelligenceStripButtonStyle}" />
+                                            <Button
+                                            x:Name="PART_CompactSummaryErrorCloseButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryErrorCloseButton"
+                                            Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                            <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                        </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
                                 <Button
                                     x:Name="PART_CompactSummarizeButton"
                                     AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummarizeButton"
@@ -1680,6 +1943,78 @@
                                     Content="{TemplateBinding BodyContent}"
                                     Visibility="Collapsed" />
                             </Grid>
+                        </Border>
+                        <!--  The compact card's finished summary: the one result that opens below the row.  -->
+                        <Border
+                            x:Name="PART_CompactSummaryPanel"
+                            Grid.Row="2"
+                            Margin="8,6,8,0"
+                            Padding="12,8,6,10"
+                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryPanel"
+                            AutomationProperties.LiveSetting="Polite"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Visibility="Collapsed">
+                            <StackPanel>
+                                <Grid MinHeight="28" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                        Text="{TemplateBinding SummaryHeadingText}" />
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="2">
+                                        <Button
+                                            x:Name="PART_CompactSummaryCopyButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryCopyButton"
+                                            Style="{StaticResource WinoIntelligenceStripButtonStyle}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <accountIcon:WinoFontIcon
+                                                    x:Name="PART_CompactSummaryCopyIcon"
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontSize="14"
+                                                    Glyph="&#xE01F;" />
+                                                <TextBlock x:Name="PART_CompactSummaryCopyText" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button
+                                            x:Name="PART_CompactSummaryRegenerateButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryRegenerateButton"
+                                            Style="{StaticResource WinoIntelligenceStripButtonStyle}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <accountIcon:WinoFontIcon
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontSize="14"
+                                                    Glyph="&#xE060;" />
+                                                <TextBlock VerticalAlignment="Center" Text="{TemplateBinding RegenerateText}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button
+                                            x:Name="PART_CompactSummaryCloseButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryCloseButton"
+                                            Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                            <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock
+                                    x:Name="PART_CompactSummaryResultText"
+                                    MaxWidth="640"
+                                    Padding="0,0,8,0"
+                                    HorizontalAlignment="Left"
+                                    FontSize="13"
+                                    IsTextSelectionEnabled="True"
+                                    LineHeight="19"
+                                    TextWrapping="WrapWholeWords" />
+                            </StackPanel>
                         </Border>
                     </Grid>
                 </ControlTemplate>

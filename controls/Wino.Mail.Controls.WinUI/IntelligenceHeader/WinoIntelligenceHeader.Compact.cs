@@ -193,8 +193,6 @@ public sealed partial class WinoIntelligenceHeader
             _compactToggleButton.SizeChanged += OnCompactRowPartSizeChanged;
         }
         if (_compactProcessButton is not null) _compactProcessButton.Click += OnProcessClicked;
-        if (_compactTranslateButton is not null) _compactTranslateButton.Click += OnTranslateChipClicked;
-        if (_compactSummarizeButton is not null) _compactSummarizeButton.Click += OnSummaryClicked;
         if (_compactSummaryTextBlock is not null) _compactSummaryTextBlock.IsTextTrimmedChanged += OnCompactLineTrimmedChanged;
         if (_compactValueTextBlock is not null) _compactValueTextBlock.IsTextTrimmedChanged += OnCompactLineTrimmedChanged;
         if (_compactLeadHost is not null) _compactLeadHost.SizeChanged += OnCompactRowPartSizeChanged;
@@ -213,8 +211,6 @@ public sealed partial class WinoIntelligenceHeader
             _compactToggleButton.SizeChanged -= OnCompactRowPartSizeChanged;
         }
         if (_compactProcessButton is not null) _compactProcessButton.Click -= OnProcessClicked;
-        if (_compactTranslateButton is not null) _compactTranslateButton.Click -= OnTranslateChipClicked;
-        if (_compactSummarizeButton is not null) _compactSummarizeButton.Click -= OnSummaryClicked;
         if (_compactSummaryTextBlock is not null) _compactSummaryTextBlock.IsTextTrimmedChanged -= OnCompactLineTrimmedChanged;
         if (_compactValueTextBlock is not null) _compactValueTextBlock.IsTextTrimmedChanged -= OnCompactLineTrimmedChanged;
         if (_compactLeadHost is not null) _compactLeadHost.SizeChanged -= OnCompactRowPartSizeChanged;
@@ -332,6 +328,7 @@ public sealed partial class WinoIntelligenceHeader
         }
         SyncRowIconButton(_compactTranslateButton, IsTranslateAvailable && IsIntelligenceOn, TranslateButtonText);
         SyncRowIconButton(_compactSummarizeButton, IsSummaryAvailable && IsIntelligenceOn, SummarizeButtonText);
+        SyncCompactInline();
 
         // With a chevron the buttons end where it starts; without one the last button's glyph sits on the text edge.
         if (_compactToolsPanel is not null) _compactToolsPanel.Margin = new Thickness(0, 2, CanExpand ? CompactChevronWidth : 0, 0);
