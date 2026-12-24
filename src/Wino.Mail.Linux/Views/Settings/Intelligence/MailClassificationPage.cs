@@ -79,9 +79,13 @@ internal sealed class MailClassificationPage(WinoAccountManagementPageViewModel 
         foreach (var item in ViewModel.IntelligenceMailboxes.ToList()) group.Add(MailboxRow(item, rows));
     }
 
+    /// <summary>
+    /// One mail account (Windows SmartLabelsMailboxTemplate): its setup status, Set up while it is not set up (enabled after
+    /// the first synchronization and with Intelligence access), Disconnect once it is; a set-up row opens its details.
+    /// </summary>
     private Adw.ActionRow MailboxRow(WinoIntelligenceMailboxItemViewModel item, SettingsBinder rows)
     {
-        var row = WinoSettingsRows.Action(item.Address, item.SmartLabelsDescription);
+        var row = WinoSettingsRows.Action(item.Address, item.SetupStatusText);
         var icon = new WinoAccountIcon(28)
         {
             Account = item.Account is not null
@@ -90,35 +94,30 @@ internal sealed class MailClassificationPage(WinoAccountManagementPageViewModel 
             AccessibleName = item.Address,
         };
         row.AddPrefix(icon.Root);
-        rows.Subtitle(row, item, nameof(item.SmartLabelsDescription), static i => i.SmartLabelsDescription);
+        rows.Subtitle(row, item, nameof(item.SetupStatusText), static i => i.SetupStatusText);
 
-        var toggle = Gtk.Switch.New();
-        toggle.SetValign(Gtk.Align.Center);
-        WinoA11y.Label(toggle, $"{Translator.WinoIntelligence_MailClassification_ToggleName} {item.Address}");
-        toggle.SetTooltipText(item.ToggleUnavailableTooltip);
-        var applying = false;
-        rows.Bind(item, nameof(item.IsEnabled), static i => i.IsEnabled, on =>
-        {
-            applying = true;
-            try { toggle.SetActive(on); }
-            finally { applying = false; }
-        });
-        rows.Enabled(toggle, item, nameof(item.CanChangeEnabled), static i => i.CanChangeEnabled);
-        rows.Own(GtkSignals.OnNotify(toggle, "active", () =>
-        {
-            if (applying) return;
-            var requested = toggle.GetActive();
-            applying = true;
-            try { toggle.SetActive(item.IsEnabled); }
-            finally { applying = false; }
-            if (requested != item.IsEnabled) Execute(ViewModel.ToggleIntelligenceMailboxCommand, item);
-        }));
-        WinoSettingsRows.Suffix(row, toggle);
+        var setup = Gtk.Button.NewWithLabel(Translator.IntelligenceSetup_SetupButton);
+        setup.AddCssClass("suggested-action");
+        setup.SetValign(Gtk.Align.Center);
+        WinoA11y.Label(setup, item.SetupButtonName);
+        rows.Visible(setup, item, nameof(item.IsSetupButtonVisible), static i => i.IsSetupButtonVisible);
+        rows.Enabled(setup, item, nameof(item.CanSetUp), static i => i.CanSetUp);
+        rows.Own(GtkSignals.OnClicked(setup, () => Execute(item.SetupCommand, item)));
+        WinoSettingsRows.Suffix(row, setup);
+
+        var disconnect = Gtk.Button.NewWithLabel(Translator.IntelligenceSetup_DisconnectButton);
+        disconnect.SetValign(Gtk.Align.Center);
+        WinoA11y.Label(disconnect, item.DisconnectButtonName);
+        rows.Visible(disconnect, item, nameof(item.IsSetUp), static i => i.IsSetUp);
+        rows.Enabled(disconnect, item, nameof(item.CanDisconnect), static i => i.CanDisconnect);
+        rows.Own(GtkSignals.OnClicked(disconnect, () => Execute(item.DisconnectCommand, item)));
+        WinoSettingsRows.Suffix(row, disconnect);
 
         if (item.OpenCommand is { } openCommand)
         {
             var open = WinoSettingsRows.Suffix(row, WinoSettingsRows.ChevronButton($"{Translator.Buttons_Open} {item.Address}"));
-            row.SetActivatableWidget(open);
+            rows.Visible(open, item, nameof(item.CanOpenDetails), static i => i.CanOpenDetails);
+            rows.Bind(item, nameof(item.CanOpenDetails), static i => i.CanOpenDetails, canOpen => row.SetActivatableWidget(canOpen ? open : null));
             rows.Own(GtkSignals.OnClicked(open, () => Execute(openCommand, item)));
         }
         return row;
@@ -136,6 +135,6 @@ internal sealed class MailClassificationPage(WinoAccountManagementPageViewModel 
 
     internal string Describe()
         => $"consent={ViewModel.IsConsentGranted} mailboxes={ViewModel.IntelligenceMailboxes.Count} rows={_mailboxes?.Count ?? 0} "
-           + string.Join(" ", ViewModel.IntelligenceMailboxes.Select(static m => $"[{m.Address} enabled={m.IsEnabled} canToggle={m.CanChangeEnabled}]"));
+           + string.Join(" ", ViewModel.IntelligenceMailboxes.Select(static m => $"[{m.Address} setUp={m.IsSetUp} canSetUp={m.CanSetUp} canDisconnect={m.CanDisconnect} status='{m.SetupStatusText}']"));
 #endif
 }

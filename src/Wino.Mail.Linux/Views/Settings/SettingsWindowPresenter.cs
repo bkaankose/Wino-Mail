@@ -216,7 +216,7 @@ internal sealed class SettingsWindowPresenter : ISettingsWindowPresenter
     }
 
     private static bool IsIntelligenceSubPage(WinoPage page)
-        => page is WinoPage.WinoIntelligenceManagementPage or WinoPage.IntelligenceCoveragePage or WinoPage.MailClassificationPage;
+        => page is WinoPage.WinoIntelligenceManagementPage or WinoPage.MailClassificationPage;
 
     private bool CanAccessIntelligence()
     {

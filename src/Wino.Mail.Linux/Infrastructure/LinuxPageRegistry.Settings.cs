@@ -31,7 +31,6 @@ internal sealed partial class LinuxPageRegistry
         WinoPage.WinoAccountManagementPage,
         WinoPage.WinoIntelligencePage,
         WinoPage.WinoIntelligenceManagementPage,
-        WinoPage.IntelligenceCoveragePage,
         WinoPage.MailClassificationPage,
         WinoPage.AppPreferencesPage,
         WinoPage.CommandPaletteSettingsPage,
