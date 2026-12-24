@@ -333,9 +333,11 @@ public sealed class AdditionalCalendarService : IAdditionalCalendarService, IDis
 
     private async Task<AccountCalendar> CreateCalendarAsync(Guid accountId, string name, AddedCalendarKind kind, bool isReadOnly)
     {
-        var usedColors = new List<string?>();
+        var usedColors = new List<string>();
         foreach (var account in await _accountService.GetAccountsAsync().ConfigureAwait(false))
-            usedColors.AddRange((await _calendarService.GetAccountCalendarsAsync(account.Id).ConfigureAwait(false)).Select(item => item.BackgroundColorHex));
+            usedColors.AddRange((await _calendarService.GetAccountCalendarsAsync(account.Id).ConfigureAwait(false))
+                .Select(item => item.BackgroundColorHex)
+                .OfType<string>());
 
         var id = Guid.NewGuid();
         var color = ColorPalette.GetDistinctColor(usedColors);
