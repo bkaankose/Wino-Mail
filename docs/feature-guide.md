@@ -1052,19 +1052,17 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ## Wino Intelligence
 
 ### Wino Intelligence overview
-- **What:** An optional monthly subscription. It covers the daily briefing, smart labels and priority, summaries, translations, rewrites, and Wino Assistant. Allowances as the app states them:
-  - 2,500 indexed messages a month (smart labels and the briefing).
-  - 200 summaries a month.
-  - 300 translations a month.
-  - 150 rewrites a month.
-  - Wino Assistant: 200 requests a month, 50 of them spoken.
-  - Usage shows as "Usage - {used}/{limit} used"; "This month's allowance … is used up" when one runs out.
+- **What:** An optional monthly subscription. It covers the daily briefing, smart labels and priority, summaries, translations, rewrites, and Wino Assistant. Every feature spends one monthly allowance; the app shows it only as a percentage, never as money, tokens or per-feature counts.
+  - Windows (subscribed): one header card with "Wino Intelligence", "Monthly subscription · Renews {date}", "Manage subscription" and a Refresh icon button; under it "Monthly allowance" with "38% used", one bar and "Resets on {date}". From 90% the bar takes the warning colour. When the allowance is used up the bar takes the error colour, the right text reads "Used up" and the line reads "Wino Intelligence is paused until {date}. New mail waits and is processed then." The percentage is rounded up but never shows 100% before the allowance is really empty. Without allowance data from the server only the subscription line shows. Then "Features": "Wino Assistant" ("Ask by voice or text to find mail and get things done"), "Smart labels and daily briefing" ("Choose accounts and folders") and "Summaries, translations and rewrites" ("Languages and writing options"), and "Privacy" (see below).
+  - Windows (not subscribed): a header card with "Wino Intelligence", "One monthly allowance for all features below" and "Subscribe" (signed out: "Get Wino Intelligence" and "Create account"), then "Included" with the same three features.
+  - macOS, Linux, iPhone, iPad, Android: the earlier layout; their usage rows show the one allowance ("Monthly allowance", "38% used" or "Used up") and the notice reads the paused sentence above.
+  - Quota messages elsewhere (Wino Assistant, a refused batch) read "This month's Wino Intelligence allowance is used up."
 - **Where:** All platforms: Settings > Wino Intelligence ("Get Wino Intelligence", "Subscribe", "Manage subscription").
 - **Needs:** A Wino Account and the subscription. The page also explains the subscription to signed-out users. Android offers sign-in and "Learn more" but no checkout.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/WinoIntelligencePage.xaml`, `src/Wino.Core.Domain/Models/Intelligence/IntelligenceOfferCatalog.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/WinoIntelligencePage.xaml`, `src/Wino.Mail.ViewModels/Common/WinoAccountManagementPageViewModel.cs`, `src/Wino.Core.Domain/Models/Intelligence/IntelligenceAllowance.cs`, `src/Wino.Core.Domain/Models/Intelligence/IntelligenceOfferCatalog.cs`
 
 ### AI provider access (consent)
-- **What:** Nothing is processed until you allow "AI provider access" ("Allowed" / "Not allowed") and set up at least one mail account (Windows, macOS and Linux: "Setup" in "Smart Labels and Daily Briefing"; other platforms: turn on indexing for it). You can withdraw the permission at any time ("Review privacy policy").
+- **What:** Nothing is processed until you allow "AI provider access" ("Wino Intelligence can send mail to its AI provider", "Allowed" / "Not allowed"; on Windows "Review privacy policy" shows only while consent is missing or for an older policy) and set up at least one mail account (Windows, macOS and Linux: "Setup" in "Smart Labels and Daily Briefing"; other platforms: turn on indexing for it). You can withdraw the permission at any time ("Review privacy policy").
 - **Where:**
   - All platforms: Settings > Wino Intelligence > "Privacy".
   - A consent sheet opens the first time.
@@ -1124,7 +1122,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Windows, macOS: Settings > Wino Intelligence > "Wino Assistant", plus the global shortcuts.
   - Linux: Settings > Wino Intelligence > "Wino Assistant". The desktop owns the keys (GlobalShortcuts portal): Wino proposes Ctrl+Alt+P to speak and Ctrl+Alt+A to type, the page shows the keys the desktop assigned, a switch per shortcut and "Change in system settings". Without the portal the same keys work while Wino Mail is in front. The microphone needs PulseAudio or PipeWire (libpulse).
   - iPhone, iPad, Android: not available.
-- **Needs:** Wino Intelligence. 200 requests a month, 50 spoken.
+- **Needs:** Wino Intelligence; each request counts against the monthly allowance.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceControlSettingsPage.xaml`, `src/Wino.Mail.MacOS/AppDelegate.Voice.cs`, `src/Wino.Mail.Linux/Infrastructure/Voice/`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceControlSettingsPage.cs`
 
 ### What Wino remembers

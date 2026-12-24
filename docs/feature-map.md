@@ -152,7 +152,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Wino Intelligence overview](feature-guide.md#wino-intelligence-overview) | Optional AI subscription and its monthly allowances. | yes | yes | yes | yes | partial | yes |
+| [Wino Intelligence overview](feature-guide.md#wino-intelligence-overview) | Optional AI subscription with one monthly allowance for every feature, shown as a percentage. | yes | yes | yes | yes | partial | yes |
 | [AI provider access (consent)](feature-guide.md#ai-provider-access-consent) | Permission needed before any AI processing. | yes | yes | yes | yes | yes | yes |
 | [Smart Labels](feature-guide.md#smart-labels) | AI labels and priority on incoming mail. | yes | yes | yes | yes | yes | yes |
 | [Daily briefing](feature-guide.md#daily-briefing) | Daily summary of the messages that matter. | yes | yes | yes | yes | yes | yes |

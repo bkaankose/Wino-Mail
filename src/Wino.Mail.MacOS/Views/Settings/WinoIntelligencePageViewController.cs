@@ -203,14 +203,13 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
         return IntelligenceViews.Surface(row, 20, 8);
     }
 
-    /// <summary>"What's included": Wino Assistant first (logo, New badge, allowance), then one card per perk.</summary>
+    /// <summary>"What's included": Wino Assistant first (logo, New badge), then one card per perk.</summary>
     private NSView IncludedExpander()
     {
         var expander = new WinoSettingsExpander(Translator.WinoIntelligence_Included_Title, Translator.WinoIntelligence_Included_Description, WinoIconGlyph.None, null, isExpanded: true);
         expander.HeaderCard.LeadingView = new BrandIconView(WinoIconGlyph.WinoIntelligence, 20);
 
-        var assistant = Card(Translator.WinoIntelligence_Perk_Voice_Title,
-            $"{Translator.WinoIntelligence_Perk_Voice_Description}\n{Translator.WinoIntelligence_Perk_Voice_Allowance}");
+        var assistant = Card(Translator.WinoIntelligence_Perk_Voice_Title, Translator.WinoIntelligence_Perk_Voice_Description);
         assistant.LeadingView = IntelligenceSettingsViews.AppLogo(36);
         assistant.Content = IntelligenceSettingsViews.AccentPill(Translator.WinoIntelligence_NewBadge);
         expander.Add(assistant);
@@ -225,7 +224,7 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
         IntelligenceSettingsViews.Clear(_perkRows);
         foreach (var perk in ViewModel.OfferPerks.ToList())
         {
-            var card = Card(perk.Title, perk.Description, perk.Icon, string.IsNullOrWhiteSpace(perk.TrailingText) ? null : Caption(perk.TrailingText));
+            var card = Card(perk.Title, perk.Description, perk.Icon);
             card.IsNested = true;
             _perkRows.AddArrangedSubview(card);
             card.WidthAnchor.ConstraintEqualTo(_perkRows.WidthAnchor).Active = true;

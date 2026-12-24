@@ -42,6 +42,8 @@ One allowance shown to users, two buckets internally:
 
 > **Assistant: 200 requests a month, up to 50 of them spoken.**
 
+The app no longer shows this sentence or any per-feature count (25 Dec 2026): every feature spends one monthly allowance, shown as a percentage on the Wino Intelligence page (see "Monthly allowance" in [mail intelligence](mail-intelligence.md)). The buckets below describe the original server plan.
+
 | Bucket | Charged when | Limit |
 |---|---|---|
 | Assistant | Every request that reaches the planner: typed or spoken, with or without context, Private or Personal | 200 / month |

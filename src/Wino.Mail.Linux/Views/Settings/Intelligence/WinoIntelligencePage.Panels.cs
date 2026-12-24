@@ -119,14 +119,6 @@ internal sealed partial class WinoIntelligencePage
         foreach (var perk in ViewModel.OfferPerks.ToList())
         {
             var row = WinoSettingsRows.Action(perk.Title, perk.Description, perk.Icon);
-            if (!string.IsNullOrWhiteSpace(perk.TrailingText))
-            {
-                var trailing = IntelligenceViews.Text(perk.TrailingText, "caption", "dim-label");
-                trailing.SetXalign(1);
-                trailing.SetWrapMode(Pango.WrapMode.Word);
-                trailing.SetMaxWidthChars(14);
-                WinoSettingsRows.Suffix(row, trailing);
-            }
             expander.AddRow(row);
             _perkRows.Add(row);
         }

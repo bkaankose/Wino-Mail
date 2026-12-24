@@ -276,6 +276,30 @@ settings. On Linux the wizard is `Views/Dialogs/IntelligenceSetupDialog.cs` (an 
   whether any folder is ticked for the briefing. On the heads without the mail flow, saving still sends the older mail
   once through `StartProcessingAsync`.
 
+## Monthly allowance
+
+Every feature (the mail flow and the v3 stream, summaries, translations, rewrites and Wino Assistant) spends one AI
+pool per period. `GET api/v1/ai/usage` (`AiUsageStatusDto`) carries it as `poolLimitMicroUsd`, `poolUsedMicroUsd`,
+`poolRemainingMicroUsd`, `isExhausted`, `resetsAtUtc` and `subscriptionRenewsAtUtc`; the cached snapshot keeps the DTO
+as it came. `IntelligenceAllowance.From` (`Wino.Core.Domain`) turns it into the one thing the app shows: the percent
+used (`poolUsed / poolLimit`, rounded up, at most 99 while anything is left; 100 once `isExhausted` or nothing is
+left), the state (normal, almost used from 90%, used up) and the reset date. A pool limit of 0 means the server sent no
+pool: no bar and no allowance line. Money, tokens and per-feature counts are never shown. The settings page binds
+`WinoAccountManagementPageViewModel` (`HasAllowance`, `AllowanceUsedPercent`, `AllowanceState`,
+`AllowanceRightText`, `AllowanceDetailText`); quota errors read "This month's Wino Intelligence allowance is used up."
+
+When the pool is empty (`AI_QUOTA_EXCEEDED`, or the snapshot's `isExhausted`):
+
+- New mail of a set-up account is still queued (`BriefingOpenItemsService.EnqueueAsync` does not look at the
+  entitlement) and stays in the persisted `BriefingQueue`; `notProcessed` mails stay queued and do not count as
+  failures.
+- After `AI_QUOTA_EXCEEDED` the mail flow waits one hour (`QuotaWait`) and tries again, so it resumes within an hour of
+  the reset while the app runs.
+- When a usage refresh has moved the entitlement to `QuotaExhausted`, `CanSubmitAsync` stops the flow until the
+  entitlement is refreshed again: at app start, when the Mail window opens, on the Settings pages that refresh it, after
+  sign-in, or after a purchase. Nothing refreshes it on a timer, so an app that stays open across the reset without any
+  of these resumes only at the next one. A `WinoIntelligenceEntitlementChanged` message clears the wait at once.
+
 ## Wiring
 
 Every DTO crossing the API boundary must be registered in `WinoAccountApiJsonContext`, or for the
