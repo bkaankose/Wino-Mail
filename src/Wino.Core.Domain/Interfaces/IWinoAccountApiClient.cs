@@ -13,7 +13,7 @@ using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Api.Contracts.Store;
 using Wino.Mail.Api.Contracts.Users;
 using Wino.Mail.Api.Contracts.Assistant;
-using Wino.Mail.Contracts.Briefing;
+using Wino.Mail.Contracts.Flow;
 using Wino.Mail.Contracts.Intelligence;
 using Wino.Mail.Contracts.Content;
 
@@ -149,11 +149,14 @@ public interface IWinoAccountApiClient
     Task<AnalyzeMailResponseDto> AnalyzeMailAsync(
         Guid mailboxId, byte[] encryptedEnvelope, string language, CancellationToken cancellationToken = default);
     /// <summary>
-    /// Sends one mail to the open items briefing. A refusal throws <see cref="Exceptions.WinoAccountApiException"/> with the
+    /// Sends one mail through the mail flow. A refusal throws <see cref="Exceptions.WinoAccountApiException"/> with the
     /// API error code as it is (quota included) and <c>RetryAfter</c> on a 429.
     /// </summary>
-    Task<BriefingMailResponseDto> SendBriefingMailAsync(
-        Guid mailboxId, BriefingMailRequest request, CancellationToken cancellationToken = default);
+    Task<MailFlowResponseDto> SendMailFlowAsync(
+        Guid mailboxId, MailFlowRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The approximate cost of one mail through the mail flow and the AI pool of the current period.</summary>
+    Task<ApiEnvelope<MailFlowEstimateDto>> GetMailFlowEstimateAsync(CancellationToken cancellationToken = default);
     Task<IntelligenceConsentDto> GetIntelligenceConsentAsync(CancellationToken cancellationToken = default);
     Task<IntelligenceConsentDto> AcceptIntelligenceConsentAsync(string policyVersion, string source, CancellationToken cancellationToken = default);
     Task<IntelligenceConsentDto> RevokeIntelligenceConsentAsync(string source, CancellationToken cancellationToken = default);

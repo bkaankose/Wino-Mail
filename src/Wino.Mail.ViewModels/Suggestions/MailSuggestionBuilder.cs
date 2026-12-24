@@ -84,7 +84,6 @@ public static class MailSuggestionBuilder
         var isMeeting = analysis.Signals.Contains(TextSignal.MeetingRequest) && !context.HasInvitation;
         var isDue = analysis.Signals.Contains(TextSignal.Deadline) || (context.IsSentByUser && analysis.Signals.Contains(TextSignal.Commitment));
         var asksSomething = isMeeting || isDue || analysis.Signals.Contains(TextSignal.Question);
-        var amount = sure.Select(static entity => entity.Value).OfType<AmountValue>().FirstOrDefault();
 
         if (!context.IsBulk)
         {
@@ -106,14 +105,6 @@ public static class MailSuggestionBuilder
                     AddDated(cards, context, MailSuggestionKind.Meeting, WinoIconGlyph.CalendarAdd, Translator.MailSuggestion_Kind_Meeting, moment,
                         [MailSuggestionActionKind.AddToCalendar, MailSuggestionActionKind.CreateTask], titlePrefix: null, itemTitle: null, location);
                     location = null;
-                }
-                else if (amount is not null && moments.Count == 1 && !isMeeting)
-                {
-                    var money = FormatAmount(amount);
-                    var title = string.Format(CultureInfo.CurrentCulture, Translator.MailSuggestion_PayFormat, money);
-                    AddDated(cards, context, MailSuggestionKind.Payment, WinoIconGlyph.Payment, Translator.MailSuggestion_Kind_Payment, moment,
-                        [MailSuggestionActionKind.CreateTask, MailSuggestionActionKind.AddToCalendar], titlePrefix: money, itemTitle: title, location: null);
-                    amount = null;
                 }
                 else if (asksSomething && !context.IsSentByUser)
                 {
@@ -400,9 +391,4 @@ public static class MailSuggestionBuilder
         var value = day.ToDateTime(TimeOnly.MinValue);
         return $"{value.ToString("ddd", culture)}, {value.ToString("M", culture)}";
     }
-
-    private static string FormatAmount(AmountValue amount)
-        => string.IsNullOrWhiteSpace(amount.Currency)
-            ? amount.Amount.ToString("N2", CultureInfo.CurrentCulture)
-            : $"{amount.Amount.ToString("N2", CultureInfo.CurrentCulture)} {amount.Currency}";
 }

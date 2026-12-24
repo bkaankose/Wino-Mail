@@ -31,20 +31,20 @@ public sealed record IntelligenceSetupState(
 }
 
 /// <param name="MessageCount">Distinct messages on this device in the chosen folders since the start date. A message in two folders counts once.</param>
-/// <param name="ApproximateCostPerMail">Quota units one message is expected to use.</param>
-/// <param name="PoolTotal">The monthly quota. Zero when it is not known.</param>
-/// <param name="PoolRemaining">What is left of the monthly quota.</param>
+/// <param name="ApproximateMicroUsdPerMail">The server's fixed average cost of one mail through the mail flow, in micro-USD.</param>
+/// <param name="PoolLimitMicroUsd">The AI pool of the current period, in micro-USD. Zero when it is not known.</param>
+/// <param name="PoolRemainingMicroUsd">What is left of the pool, in micro-USD.</param>
 public sealed record IntelligenceSetupEstimate(
     int MessageCount,
-    double ApproximateCostPerMail,
-    int PoolTotal,
-    int PoolRemaining)
+    long ApproximateMicroUsdPerMail,
+    long PoolLimitMicroUsd,
+    long PoolRemainingMicroUsd)
 {
-    public bool IsQuotaKnown => PoolTotal > 0;
+    public bool IsQuotaKnown => PoolLimitMicroUsd > 0;
 
-    public double EstimatedCost => MessageCount * ApproximateCostPerMail;
+    public long EstimatedMicroUsd => MessageCount * ApproximateMicroUsdPerMail;
 
-    public bool Fits => !IsQuotaKnown || EstimatedCost <= PoolRemaining;
+    public bool Fits => !IsQuotaKnown || EstimatedMicroUsd <= PoolRemainingMicroUsd;
 }
 
 /// <param name="IsFoldersOnly">Change folders: only the folder step, with Save instead of Next.</param>

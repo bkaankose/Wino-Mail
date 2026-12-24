@@ -4,21 +4,10 @@ using SQLite;
 
 namespace Wino.Core.Domain.Entities.Intelligence;
 
-/// <summary>A subject of the open items briefing: the thing several mails and lines are about.</summary>
-[Table("BriefingSubject")]
-public sealed class BriefingSubjectRow
-{
-    [PrimaryKey]
-    public string Id { get; set; } = string.Empty;
-
-    public string Title { get; set; } = string.Empty;
-
-    public DateTime LastMailUtc { get; set; }
-}
-
 /// <summary>
-/// One line of the open items briefing. <see cref="Text"/> is the English text the server reads back; <see cref="DisplayText"/>
-/// is the same text in the app language.
+/// One open item of the briefing, opened by an action of a mail flow result. <see cref="ActionType"/> and
+/// <see cref="ActionJson"/> keep that action as the server returned it, so the panel maps its type to a category and a
+/// button without reading the mail again. Rows without an action type come from the removed briefing route and are not shown.
 /// </summary>
 [Table("BriefingLine")]
 public sealed class BriefingLineRow
@@ -26,17 +15,20 @@ public sealed class BriefingLineRow
     [PrimaryKey]
     public string Id { get; set; } = string.Empty;
 
+    /// <summary>The <see cref="BriefingMailRow.ThreadId"/> of the mail that opened the item.</summary>
     [Indexed]
-    public string SubjectId { get; set; } = string.Empty;
+    public string ThreadKey { get; set; } = string.Empty;
 
     public bool IsOpen { get; set; }
 
-    /// <summary>"me", "them" or "see".</summary>
-    public string Turn { get; set; } = string.Empty;
+    /// <summary>The <c>MailFlowActionTypeIds</c> id of the action that opened the item.</summary>
+    public string ActionType { get; set; } = string.Empty;
 
+    /// <summary>The opening action as JSON (a <c>MailFlowAction</c> with its type discriminator).</summary>
+    public string ActionJson { get; set; } = string.Empty;
+
+    /// <summary>The item title in the app language.</summary>
     public string Text { get; set; } = string.Empty;
-
-    public string DisplayText { get; set; } = string.Empty;
 
     /// <summary>YYYY-MM-DD or empty.</summary>
     public string Date { get; set; } = string.Empty;
@@ -45,15 +37,14 @@ public sealed class BriefingLineRow
 
     public DateTime OpenedUtc { get; set; }
 
-    public DateTime? EndsUtc { get; set; }
-
+    /// <summary>The quote of the opening action.</summary>
     public string OpenedBy { get; set; } = string.Empty;
 
     public string OpenedByName { get; set; } = string.Empty;
 
     public string OpenedByAddress { get; set; } = string.Empty;
 
-    /// <summary>The <see cref="BriefingMailRow.Key"/> of the mail that opened the line.</summary>
+    /// <summary>The <see cref="BriefingMailRow.Key"/> of the mail that opened the item.</summary>
     public string OpeningMailKey { get; set; } = string.Empty;
 
     public DateTime? LastChangeMailUtc { get; set; }
@@ -66,17 +57,14 @@ public sealed class BriefingLineRow
 
     public DateTime LastActivityUtc { get; set; }
 
-    /// <summary>"reply", "pay", "track", "checkin" or "link" for a web action; empty when the line has none.</summary>
-    public string ActionKind { get; set; } = string.Empty;
-
-    /// <summary>The https address of the line's web action, from the sender's schema.org data or the link the server chose.</summary>
+    /// <summary>The https address of the opening action's link, resolved from the links the device sent; empty without one.</summary>
     public string ActionUrl { get; set; } = string.Empty;
 
     public string ActionSite { get; set; } = string.Empty;
 
     public string ActionMailKey { get; set; } = string.Empty;
 
-    /// <summary>Why the line is closed: "mail", "time", "me", "dismissed" or "deleted"; empty while open.</summary>
+    /// <summary>Why the item is closed: "mail", "time", "me" or "deleted"; empty while open.</summary>
     public string ClosedBy { get; set; } = string.Empty;
 
     public DateTime? ClosedUtc { get; set; }
@@ -85,7 +73,7 @@ public sealed class BriefingLineRow
     public bool IsNew { get; set; }
 }
 
-/// <summary>One change of a briefing line, oldest first.</summary>
+/// <summary>One change of a briefing item, oldest first.</summary>
 [Table("BriefingLineHistory")]
 public sealed class BriefingLineHistoryRow
 {
@@ -97,6 +85,7 @@ public sealed class BriefingLineHistoryRow
 
     public DateTime AtUtc { get; set; }
 
+    /// <summary>"open", "update", "close", "end", "done" or "reopen".</summary>
     public string Action { get; set; } = string.Empty;
 
     public string MailKey { get; set; } = string.Empty;
@@ -106,10 +95,7 @@ public sealed class BriefingLineHistoryRow
     public string Text { get; set; } = string.Empty;
 }
 
-/// <summary>
-/// A mail the briefing processed: who wrote to whom and when, its short note and its subjects. No body text: the shortlist
-/// words are kept as hashes only.
-/// </summary>
+/// <summary>A mail the mail flow processed: who wrote to whom and when, its note and its checked actions. No body text.</summary>
 [Table("BriefingMail")]
 public sealed class BriefingMailRow
 {
@@ -123,6 +109,8 @@ public sealed class BriefingMailRow
     public Guid MailUniqueId { get; set; }
 
     public Guid FileId { get; set; }
+
+    public string RemoteMessageId { get; set; } = string.Empty;
 
     [Indexed]
     public string ThreadId { get; set; } = string.Empty;
@@ -139,33 +127,22 @@ public sealed class BriefingMailRow
 
     public bool Outgoing { get; set; }
 
+    /// <summary>The result note; sent again as a thread note of later mails.</summary>
     public string Note { get; set; } = string.Empty;
 
-    /// <summary>Comma separated subject ids.</summary>
-    public string SubjectIds { get; set; } = string.Empty;
-
-    /// <summary>Hashed shortlist words of the body and header as "hash:count" entries separated by spaces.</summary>
-    public string Terms { get; set; } = string.Empty;
-
-    /// <summary>Hashed words of the subject line, separated by spaces.</summary>
-    public string SubjectTerms { get; set; } = string.Empty;
-
-    /// <summary>Sent by a machine: a List-Unsubscribe header, bulk precedence or Auto-Submitted.</summary>
-    public bool Automatic { get; set; }
+    /// <summary>The result's checked actions as JSON (a list of <c>MailFlowAction</c>); empty without actions.</summary>
+    public string ActionsJson { get; set; } = string.Empty;
 
     /// <summary>The sender passed DMARC for its From domain.</summary>
     public bool SenderVerified { get; set; }
 
-    /// <summary>Values to copy (codes, tracking and order numbers) as "label\u001fvalue" entries separated by "\u001e".</summary>
-    public string Values { get; set; } = string.Empty;
-
-    /// <summary>The mail is gone from the mailbox; it stays as a note of its subject.</summary>
+    /// <summary>The mail is gone from the mailbox.</summary>
     public bool IsDeleted { get; set; }
 
     public static string BuildKey(Guid localAccountId, Guid fileId) => $"{localAccountId:N}|{fileId:N}";
 }
 
-/// <summary>A mail waiting for the briefing, taken oldest first.</summary>
+/// <summary>A mail waiting for the mail flow. New mail goes first, oldest first; older mail from the setup's start date after it.</summary>
 [Table("BriefingQueue")]
 public sealed class BriefingQueueRow
 {
@@ -183,9 +160,12 @@ public sealed class BriefingQueueRow
     public DateTime TimeUtc { get; set; }
 
     public int Failures { get; set; }
+
+    /// <summary>Older mail from the setup's start date; it waits while new mail is queued.</summary>
+    public bool IsBackfill { get; set; }
 }
 
-/// <summary>Small values of the briefing: the backfill mark per account, the processed watermark.</summary>
+/// <summary>Small values of the mail flow: the backfill mark per account and dismissed codes.</summary>
 [Table("BriefingState")]
 public sealed class BriefingStateRow
 {

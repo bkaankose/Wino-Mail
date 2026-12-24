@@ -208,9 +208,9 @@ public sealed partial class IntelligenceSetupWizard : ObservableObject
                 return;
             }
 
-            var usesPercent = estimate.EstimatedCost * 100d / estimate.PoolTotal;
-            var leftPercent = estimate.PoolRemaining * 100d / estimate.PoolTotal;
-            var usedPercent = (estimate.PoolTotal - estimate.PoolRemaining) * 100d / estimate.PoolTotal;
+            var usesPercent = estimate.EstimatedMicroUsd * 100d / estimate.PoolLimitMicroUsd;
+            var leftPercent = estimate.PoolRemainingMicroUsd * 100d / estimate.PoolLimitMicroUsd;
+            var usedPercent = (estimate.PoolLimitMicroUsd - estimate.PoolRemainingMicroUsd) * 100d / estimate.PoolLimitMicroUsd;
             IsQuotaBarVisible = true;
             ProjectedQuotaPercentage = Math.Clamp(usedPercent + usesPercent, 0, 100);
 

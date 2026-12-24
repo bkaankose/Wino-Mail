@@ -12,7 +12,6 @@ public enum MailSuggestionKind
     Meeting,
     Deadline,
     FollowUp,
-    Payment,
     Flight,
     VerificationCode,
     TrackingNumber,

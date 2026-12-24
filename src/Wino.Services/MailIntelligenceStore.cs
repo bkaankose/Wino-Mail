@@ -64,7 +64,6 @@ public sealed partial class MailIntelligenceStore(
             await connection.CreateTableAsync<IntelligenceResultKeyRow>().ConfigureAwait(false);
             await connection.CreateTableAsync<LocalInsightArtifactRow>().ConfigureAwait(false);
             await connection.CreateTableAsync<LocalAnalysisStateRow>().ConfigureAwait(false);
-            await CreateBriefingTablesAsync(connection).ConfigureAwait(false);
 
             _connection = connection;
             return connection;
@@ -762,6 +761,7 @@ public sealed partial class MailIntelligenceStore(
             {
                 await _connection.CloseAsync().ConfigureAwait(false);
                 _connection = null;
+                _briefingTablesReady = false;
             }
 
             var path = GetDatabasePath();

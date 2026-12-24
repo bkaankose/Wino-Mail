@@ -42,4 +42,5 @@ public sealed record PlatformCapabilities(
     bool LocalAi = false,
     bool CommandPalette = false,
     bool SingleLineMailList = false,
-    bool AccessibilityMode = false) : IPlatformCapabilities;
+    bool AccessibilityMode = false,
+    bool IntelligenceAccountSetup = false) : IPlatformCapabilities;

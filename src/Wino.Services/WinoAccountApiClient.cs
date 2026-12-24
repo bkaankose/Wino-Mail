@@ -31,7 +31,7 @@ using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Api.Contracts.Store;
 using Wino.Mail.Api.Contracts.Users;
 using Wino.Mail.Api.Contracts.Assistant;
-using Wino.Mail.Contracts.Briefing;
+using Wino.Mail.Contracts.Flow;
 using Wino.Mail.Contracts.Intelligence;
 using Wino.Mail.Contracts.Content;
 using Wino.Mail.Contracts.Envelope;
@@ -673,17 +673,17 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
         return RequireResult(envelope, "Analyzing the message failed.");
     }
 
-    public async Task<BriefingMailResponseDto> SendBriefingMailAsync(
+    public async Task<MailFlowResponseDto> SendMailFlowAsync(
         Guid mailboxId,
-        BriefingMailRequest request,
+        MailFlowRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var body = JsonSerializer.SerializeToUtf8Bytes(request, BriefingJsonContext.Default.BriefingMailRequest);
+        var body = JsonSerializer.SerializeToUtf8Bytes(request, MailFlowJsonContext.Default.MailFlowRequest);
         try
         {
-            if (body.Length > BriefingLimits.MaxRequestBytes)
+            if (body.Length > MailFlowLimits.MaxRequestBytes)
             {
                 throw new WinoAccountApiException(ApiErrorCodes.IntelligenceUploadTooLarge, HttpStatusCode.RequestEntityTooLarge);
             }
@@ -691,7 +691,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             using var response = await SendAuthorizedAsync(
                 () => CreateAuthorizedRequestAsync(
                     HttpMethod.Post,
-                    $"api/v3/ai/briefing/mailboxes/{mailboxId:D}/mail",
+                    $"api/v3/ai/flow/mailboxes/{mailboxId:D}/mail",
                     () =>
                     {
                         var content = new ByteArrayContent(body);
@@ -707,7 +707,7 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
 
             var envelope = await ReadEnvelopeAsync(
                 response,
-                BriefingJsonContext.Default.ApiEnvelopeBriefingMailResponseDto,
+                MailFlowJsonContext.Default.ApiEnvelopeMailFlowResponseDto,
                 cancellationToken).ConfigureAwait(false);
             return envelope.IsSuccess && envelope.Result is not null
                 ? envelope.Result
@@ -718,6 +718,12 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             System.Security.Cryptography.CryptographicOperations.ZeroMemory(body);
         }
     }
+
+    public Task<ApiEnvelope<MailFlowEstimateDto>> GetMailFlowEstimateAsync(CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync(
+            "api/v3/ai/flow/estimate",
+            MailFlowJsonContext.Default.ApiEnvelopeMailFlowEstimateDto,
+            cancellationToken);
 
     private static T RequireResult<T>(ApiEnvelope<T> envelope, string fallback) where T : class
         => envelope.IsSuccess && envelope.Result is not null

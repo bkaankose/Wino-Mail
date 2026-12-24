@@ -18,6 +18,7 @@ using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Domain.Models.Requests;
+using Wino.Mail.Contracts.Flow;
 using Wino.Mail.ViewModels.Activation;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Links;
@@ -514,10 +515,10 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         {
             switch (item.Line.Action)
             {
-                case BriefingLineActionKind.CopyCode when item.Line.Code is { } code:
-                    await CopyAsync(code, Translator.DailyBriefing_CodeCopied).ConfigureAwait(false);
+                case BriefingLineActionKind.CopyCode when item.Line.Source is MailFlowOneTimeCode code:
+                    await CopyAsync(code.Code, Translator.DailyBriefing_CodeCopied).ConfigureAwait(false);
                     break;
-                case BriefingLineActionKind.Pay or BriefingLineActionKind.Track or BriefingLineActionKind.CheckIn or BriefingLineActionKind.OpenLink:
+                case BriefingLineActionKind.Pay or BriefingLineActionKind.Track or BriefingLineActionKind.CheckIn:
                     if (await _service.GetActionAddressAsync(item.Id).ConfigureAwait(false) is { } address)
                         (await _linkBrowser.OpenLinkAsync(address, item.Line.ActionMailAccountId).ConfigureAwait(false)).ThrowIfNotSucceeded();
                     else
@@ -661,16 +662,27 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
             await _mailNavigator.OpenComposerAsync(draftMailCopy).ConfigureAwait(false);
     }
 
-    /// <summary>An all-day event on the line's date, named after the line.</summary>
+    /// <summary>
+    /// The event of the item's calendarEvent action, with its own title, times and place. A start at midnight with no end
+    /// is a whole day.
+    /// </summary>
     private async Task AddToCalendarAsync(BriefingOpenItemViewModel item)
     {
+        if (item.Line.Source is not MailFlowCalendarEvent calendarEvent)
+        {
+            await OpenMailAsync(item).ConfigureAwait(false);
+            return;
+        }
+
         var mail = await ActionMailAsync(item).ConfigureAwait(false);
         if (mail is null)
             return;
 
-        DateTime? start = item.Line.Due is { } due ? due.ToDateTime(TimeOnly.MinValue) : null;
+        var isAllDay = calendarEvent.End is null && calendarEvent.Start.TimeOfDay == TimeSpan.Zero;
+        var end = isAllDay ? calendarEvent.Start.AddDays(1) : calendarEvent.End;
         await _dispatcher.ExecuteOnUIThread(() => CloseRequested?.Invoke(this, EventArgs.Empty)).ConfigureAwait(false);
-        await _connectedItems.CreateEventFromMailAsync(mail, start, start?.AddDays(1), start is not null, item.Title).ConfigureAwait(false);
+        await _connectedItems.CreateEventFromMailAsync(
+            mail, calendarEvent.Start, end, isAllDay, calendarEvent.Title, calendarEvent.Location).ConfigureAwait(false);
     }
 
     private Task ShowErrorAsync(Exception exception)

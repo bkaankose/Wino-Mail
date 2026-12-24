@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Wino.Mail.Contracts.Flow;
 
 namespace Wino.Core.Domain.Models.Intelligence;
 
@@ -13,7 +14,7 @@ public enum BriefingLineGroup
     Done,
 }
 
-/// <summary>The one action a line offers next to Open mail.</summary>
+/// <summary>The one button an item offers; <see cref="MailFlowActionMap"/> picks it from the item's action type.</summary>
 public enum BriefingLineActionKind
 {
     None,
@@ -23,28 +24,39 @@ public enum BriefingLineActionKind
     CheckIn,
     CopyCode,
     AddToCalendar,
-    OpenLink,
 }
 
-/// <summary>A value of a line's mails the user can copy, such as a code or a tracking number.</summary>
-public sealed record BriefingCopyValue(string Label, string Value);
+/// <summary>A typed field of an item's action the user can copy.</summary>
+public enum BriefingCopyValueKind
+{
+    TrackingNumber,
+    OrderNumber,
+    BookingReference,
+}
+
+/// <summary>A value of an item's action the user can copy, such as a tracking number.</summary>
+public sealed record BriefingCopyValue(BriefingCopyValueKind Kind, string Value);
 
 /// <summary>One mail of a line's subject, in send order, with its short note.</summary>
 public sealed record BriefingLineMail(Guid LocalAccountId, Guid FileId, string SenderName, DateTime TimeUtc, string Note, bool Outgoing);
 
-/// <summary>One line as the panel shows it.</summary>
-/// <param name="Title">The line's text in the app language.</param>
+/// <summary>One item as the panel shows it.</summary>
+/// <param name="Type">The type of the action that opened the item; it decides <paramref name="Group"/> and <paramref name="Action"/>.</param>
+/// <param name="Source">The action as the server returned it, with its typed fields.</param>
+/// <param name="Title">The item's title in the app language.</param>
 /// <param name="SenderName">The person or company of the line: the sender of the mail that opened it.</param>
 /// <param name="SenderAddress">That sender's address; empty when it is not known.</param>
 /// <param name="Due">The line's date, when it has one.</param>
 /// <param name="IsOverdue">An open To do or Waiting line whose date passed.</param>
 /// <param name="IsNew">A mail opened or changed it since the panel was last closed.</param>
 /// <param name="ClosedBy">"mail", "time", "me" or "deleted" for a Done line ("dismissed" on lines closed before Dismiss was removed); empty while open.</param>
-/// <param name="ActionSite">The site of a web action, shown before the click; empty for other actions.</param>
+/// <param name="ActionSite">The site of the link of Pay, Track or Check in, shown before the click; empty without a link.</param>
 /// <param name="ActionMailAccountId">The account of the mail the action works on (the reply or the calendar event); the mail is found by its file id.</param>
 /// <param name="Mails">The mails of the line's subject, oldest first.</param>
 public sealed record BriefingOpenLine(
     string Id,
+    MailFlowActionType Type,
+    MailFlowAction Source,
     BriefingLineGroup Group,
     string Title,
     string SenderName,
@@ -60,11 +72,10 @@ public sealed record BriefingOpenLine(
     string ActionSite,
     Guid ActionMailAccountId,
     Guid ActionMailFileId,
-    string? Code,
     IReadOnlyList<BriefingCopyValue> Values,
     IReadOnlyList<BriefingLineMail> Mails);
 
-/// <summary>A sign-in code that is still valid, shown above the groups.</summary>
+/// <summary>A one-time code of a <see cref="MailFlowActionType.OneTimeCode"/> action that is still valid, shown above the groups.</summary>
 /// <param name="MailKey">The briefing key of the mail that carries the code.</param>
 public sealed record BriefingCodeCard(string MailKey, string Code, string SenderName, DateTime ValidUntilUtc);
 

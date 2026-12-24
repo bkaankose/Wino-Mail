@@ -16,9 +16,10 @@ using Wino.Services.Interfaces;
 namespace Wino.Services;
 
 /// <summary>
-/// Stores the Wino Intelligence setup of each mail account in its preferences. Until processing reads the setup
-/// itself, the setup also drives the existing automatic run: new mail in a chosen folder is submitted as it arrives,
-/// and the older mail from the start date is submitted once, oldest first.
+/// Stores the Wino Intelligence setup of each mail account in its preferences. Where the platform runs the mail flow
+/// (<see cref="IPlatformCapabilities.IntelligenceAccountSetup"/>), the flow reads the setup itself; elsewhere the setup
+/// drives the automatic run: new mail in a chosen folder is submitted as it arrives, and the older mail from the start
+/// date is submitted once, oldest first.
 /// </summary>
 public sealed class IntelligenceSetupService(
     IDatabaseService databaseService,
@@ -27,21 +28,19 @@ public sealed class IntelligenceSetupService(
     IMailIntelligenceCoordinator coordinator,
     IWinoAccountApiClient apiClient,
     IMessenger messenger,
-    IMailSynchronizationRangeService? rangeService = null) : IIntelligenceSetupService
+    IMailSynchronizationRangeService? rangeService = null,
+    IMailFlowProcessor? mailFlow = null,
+    IPlatformCapabilities? capabilities = null) : IIntelligenceSetupService
 {
     private static readonly Serilog.ILogger Logger = Serilog.Log.ForContext<IntelligenceSetupService>();
 
     private static readonly TimeSpan QuotaCacheLifetime = TimeSpan.FromMinutes(1);
 
     private readonly SemaphoreSlim _quotaGate = new(1, 1);
-    private IntelligenceUsageItem? _cachedQuota;
-    private DateTime _cachedQuotaAtUtc;
+    private MailFlowEstimate? _cachedEstimate;
+    private DateTime _cachedEstimateAtUtc;
 
-    /// <summary>
-    /// Quota units one message is expected to use. One message is one unit of the monthly quota until the server
-    /// estimate replaces this.
-    /// </summary>
-    public double ApproximateCostPerMail { get; set; } = 1d;
+    private IMailFlowProcessor? MailFlow => capabilities?.IntelligenceAccountSetup == true ? mailFlow : null;
 
     public async Task<IntelligenceSetupState> GetSetupStateAsync(Guid accountId, CancellationToken cancellationToken = default)
     {
@@ -52,6 +51,19 @@ public sealed class IntelligenceSetupService(
         var isInitialSyncDone = await IsInitialSyncDoneAsync(accountId).ConfigureAwait(false);
         if (account.Preferences?.IsIntelligenceSetUp != true)
             return IntelligenceSetupState.NotSetUp(accountId, isInitialSyncDone);
+
+        if (MailFlow is { } flow)
+        {
+            var progress = flow.GetBackfillProgress(accountId);
+            return new IntelligenceSetupState(
+                accountId,
+                true,
+                isInitialSyncDone,
+                progress.IsReading,
+                progress.IsReading ? progress.Done : 0,
+                progress.IsReading ? progress.Total : 0,
+                account.Preferences.IntelligenceStartDateUtc);
+        }
 
         var job = coordinator.GetJobSnapshot(accountId);
         return new IntelligenceSetupState(
@@ -126,7 +138,9 @@ public sealed class IntelligenceSetupService(
 
         NotifyChanged();
 
-        if (startDateUtc is { } startDate)
+        if (MailFlow is { } flow)
+            await flow.SetupChangedAsync(accountId, cancellationToken).ConfigureAwait(false);
+        else if (startDateUtc is { } startDate)
             await StartReadingOlderMailAsync(account, preferences.IntelligenceFolderChoices.Keys, startDate, cancellationToken).ConfigureAwait(false);
     }
 
@@ -145,6 +159,8 @@ public sealed class IntelligenceSetupService(
         await accountService.UpdateAccountPreferencesAsync(preferences).ConfigureAwait(false);
 
         NotifyChanged();
+        if (MailFlow is { } flow)
+            await flow.SetupChangedAsync(accountId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DisconnectAsync(Guid accountId, bool deleteData, CancellationToken cancellationToken = default)
@@ -160,6 +176,9 @@ public sealed class IntelligenceSetupService(
         preferences.IsSemanticIndexingEnabled = false;
         preferences.IsDailyBriefingEnabled = false;
         await accountService.UpdateAccountPreferencesAsync(preferences).ConfigureAwait(false);
+
+        if (MailFlow is { } flow)
+            await flow.SetupChangedAsync(accountId, cancellationToken).ConfigureAwait(false);
 
         if (deleteData)
             await coordinator.DeleteLocalIntelligenceAsync(accountId, cancellationToken).ConfigureAwait(false);
@@ -185,13 +204,13 @@ public sealed class IntelligenceSetupService(
         var messageCount = startDateUtc is { } startDate && remoteFolderIds.Count > 0
             ? (await GetOlderMessageIdsAsync(accountId, remoteFolderIds, startDate, cancellationToken).ConfigureAwait(false)).Count
             : 0;
-        var quota = await GetQuotaAsync(refreshQuota, cancellationToken).ConfigureAwait(false);
+        var estimate = await GetFlowEstimateAsync(refreshQuota, cancellationToken).ConfigureAwait(false);
 
         return new IntelligenceSetupEstimate(
             messageCount,
-            ApproximateCostPerMail,
-            quota?.Limit ?? 0,
-            quota?.Remaining ?? 0);
+            estimate?.ApproximateMicroUsdPerMail ?? 0,
+            estimate?.PoolLimitMicroUsd ?? 0,
+            estimate?.PoolRemainingMicroUsd ?? 0);
     }
 
     public async Task<bool> IsInitialSyncDoneAsync(Guid accountId)
@@ -281,32 +300,43 @@ public sealed class IntelligenceSetupService(
             .ToArray();
     }
 
-    private async Task<IntelligenceUsageItem?> GetQuotaAsync(bool refresh, CancellationToken cancellationToken)
+    /// <summary>The server's cost of one mail and the AI pool, read at most once a minute unless a refresh is asked.</summary>
+    private async Task<MailFlowEstimate?> GetFlowEstimateAsync(bool refresh, CancellationToken cancellationToken)
     {
         await _quotaGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (!refresh && _cachedQuota is not null && DateTime.UtcNow - _cachedQuotaAtUtc < QuotaCacheLifetime)
-                return _cachedQuota;
+            if (!refresh && _cachedEstimate is not null && DateTime.UtcNow - _cachedEstimateAtUtc < QuotaCacheLifetime)
+                return _cachedEstimate;
 
             try
             {
-                var response = await apiClient.GetAiUsageAsync(cancellationToken).ConfigureAwait(false);
-                _cachedQuota = IntelligenceUsage.Headline(response?.IsSuccess == true ? response.Result : null);
-                _cachedQuotaAtUtc = DateTime.UtcNow;
+                var response = await apiClient.GetMailFlowEstimateAsync(cancellationToken).ConfigureAwait(false);
+                if (response is { IsSuccess: true, Result: { } result }
+                    && result.ApproximateMicroUsdPerMail >= 0 && result.PoolLimitMicroUsd >= 0 && result.PoolRemainingMicroUsd >= 0)
+                {
+                    _cachedEstimate = new MailFlowEstimate(result.ApproximateMicroUsdPerMail, result.PoolLimitMicroUsd, result.PoolRemainingMicroUsd);
+                    _cachedEstimateAtUtc = DateTime.UtcNow;
+                }
+                else
+                {
+                    Logger.Warning("The mail flow estimate was refused: {ErrorCode}", response?.ErrorCode);
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                Logger.Warning(exception, "Could not read the Wino Intelligence quota for a setup estimate.");
+                Logger.Warning(exception, "Could not read the mail flow estimate.");
             }
 
-            return _cachedQuota;
+            return _cachedEstimate;
         }
         finally
         {
             _quotaGate.Release();
         }
     }
+
+    private sealed record MailFlowEstimate(long ApproximateMicroUsdPerMail, long PoolLimitMicroUsd, long PoolRemainingMicroUsd);
 
     private async Task<MailAccount> RequireAccountAsync(Guid accountId)
     {

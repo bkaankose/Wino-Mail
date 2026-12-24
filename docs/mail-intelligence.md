@@ -104,53 +104,88 @@ The shell's briefing badge means "today's page has a card you have not seen": it
 the same facts the panel shows for today, so classifying older mail, ignored cards, hidden accounts
 and removed mail never raise it.
 
-### Open items briefing (experimental, hidden switch)
+### Mail flow (Windows)
 
-An open items list replaces the day pages while the hidden switch is on. It is off by default and has no settings UI.
+On Windows (`IPlatformCapabilities.IntelligenceAccountSetup`) every mail of an account set up for Intelligence goes to
+the server once, through the mail flow, and nothing else processes it automatically. Accounts that are not set up are
+not processed automatically; the v3 stream still serves manual runs and the other heads.
+
+- **Route.** `POST api/v3/ai/flow/mailboxes/{mailboxId}/mail` with `{resultKeyId, resultPublicKeyPem, envelope}`; the
+  answer is `{requestId, envelope}`. The input is encrypted to the transport key and bound to `MailFlowRoutes.Request`,
+  the result to the device result key and bound to `MailFlowRoutes.Result` (`MailFlowClient`, contracts in
+  `Wino.Mail.Contracts.Flow`, JSON in `MailFlowJsonContext`). The server charges each mail.
+- **Input.** The mail (subject, sender, the body prepared by `MailContentProcessor` like the stream, direction, whether
+  the account is a direct recipient, whether a later reply was sent, the provider importance, and for sent mail up to
+  10 recipients), the folder flags (`labels`, `briefing`: the union of the flags of every folder the mail is in), the
+  numbered links (text and site only; `MailFlowMailReader`, safe links unwrapped), the notes of the thread's earlier
+  mails (6 at most), up to 8 open items of the account (same thread, then the same people, then the newest), the app
+  language and the time zone. Link addresses stay on the device.
+- **Order.** `BriefingOpenItemsService` keeps one queue (`BriefingQueue`): new mail of a ticked folder first, oldest
+  first; then the older mail from the setup's start date, oldest to newest (`IsBackfill`), queued once per start date
+  (`BriefingState` key `backfill:{account}`). A mail sent for processing from the reader goes first
+  (`IMailFlowProcessor.RequestAsync`). The setup page reads the older mail's progress from
+  `IMailFlowProcessor.GetBackfillProgress`. A failed request is tried again and dropped after three failures; without a
+  network, after a 429 or after `AI_QUOTA_EXCEEDED` the queue waits. A rejected answer is not sent again: the server
+  already charged it.
+- **Checking the answer.** `MailFlowResultValidator` checks every answer before anything of it is used. The whole answer
+  is rejected (logged as `shape.*` or `json`) when it is not an object with known `route`, `labels`, `priority`,
+  `actions` and `items`, or has another property. Otherwise each invalid part is dropped and logged by code only: an
+  unknown label, an action with an unknown type or property, a duplicate or empty id, a quote of more than 120
+  characters, a link that was not sent (0 is no link), a missing or malformed field (code 4-12 characters without
+  spaces, `expiresInMinutes` 0-2880, texts 1-200 characters, dates `yyyy-MM-dd`, date-times without offset, end not
+  before start, amount a positive JSON number, currency three capitals, booking kind and security event from their
+  enums), `replyExpected` on sent mail or `waitingForAnswer` on received mail; an `open` that names no kept action or
+  repeats one, an `update` or `close` of an item that was not sent, an `update` with no field, a second operation on one
+  item, an unknown `op`. Actions are dropped when the route is `stop`, item operations when it is not `full` or the
+  folder has no briefing flag, labels when it has no labels flag. At most 8 actions and 16 operations. Nothing dropped is
+  shown, repaired or guessed, and no text of the mail or the answer is logged.
+- **Results.** Labels (only for a folder with the labels flag; `action` as the server returns it) and the priority go to
+  `ClassificationArtifact`, the note to `EnrichmentArtifact.Headline` (the reader's line), both under the message's
+  remote id and content hash; then `IntelligenceMetadataChanged` refreshes the list and the reader. The mail's typed
+  actions are kept in `BriefingMail.ActionsJson`; each opened item keeps its action in `BriefingLine.ActionType` and
+  `ActionJson`, so the panel reads typed fields and parses no text.
+- **Mapping.** One table, `MailFlowActionMap` (`Wino.Core.Domain`):
+
+  | Action | Category | Button |
+  | --- | --- | --- |
+  | `replyExpected` | To do | Reply |
+  | `paymentDue` | To do | Pay (opens the action's link, else the mail) |
+  | `task` | To do | none |
+  | `waitingForAnswer` | Waiting | none |
+  | `shipment` | Good to know | Track, only with the action's link |
+  | `booking` | Good to know | Check in, only with the action's link |
+  | `order`, `securityNotice` | Good to know | none |
+  | `calendarEvent` | Good to know | Add to calendar (its title, start, end and place) |
+  | `oneTimeCode` | the code card above the list, not an item | Copy code |
+
+  A card without a button opens the mail. There is no Visit button. A link is used only over https and when the sender
+  passed DMARC (`IBrandIndicatorService.IsSenderAuthenticatedAsync`). The copy menu offers the tracking, order or
+  booking number of the action.
+
+### Open items panel (experimental, hidden switch)
+
+The open items panel replaces the day pages while the hidden switch is on. It is off by default and has no settings UI.
 
 - **Switch.** Set the user environment variable `WINO_BRIEFING_OPEN_ITEMS=1` and start the app again
-  (`BriefingOpenItemsSwitch`, read once per process). Off, nothing of it runs: its tables are not created, the service
-  is not started and the shell shows the day pages as before.
+  (`BriefingOpenItemsSwitch`, read once per process). It decides only whether the panel shows; the mail flow runs either
+  way.
 - **Local API.** A Debug build talks to an API on this machine when the user environment variable `WINO_API_URL` names
   one, for example `http://localhost:5000` (`WinoAccountApiClient.ResolveApiUrl`). Only a loopback address is
   accepted and Release builds never read it; no build has a local address as its default.
-- **What is sent.** Inbox and Sent mail of the accounts with automatic Intelligence, one mail per request to
-  `POST api/v3/ai/briefing/mailboxes/{mailboxId}/mail` (contracts in `Wino.Mail.Contracts.Briefing`), in send order. The
-  request envelope is encrypted to the transport key and the result to the device result key, like the v3 stream. The
-  device sends the mail (text cut to 1,500 characters with links as "[link N]", attachment names and types only, the
-  List-Unsubscribe flag), the notes of the thread's earlier mails, the candidate subjects and the open lines, the own
-  addresses, the app language and the time zone. Link addresses stay on the device: the server sees the link text and
-  site and answers with a link number.
-- **First start.** The last 30 days of each account are queued and sent oldest first, one request about every three
-  seconds. Mail older than what the server already saw for that account (late mail) joins its thread's subject on the
-  device and changes no line. A failed mail is tried again and skipped after three failures. Without a network, or after
-  `AI_QUOTA_EXCEEDED`, the queue waits and the list stays visible.
-- **Device state.** `WinoMailIntelligence.db` holds `BriefingSubject`, `BriefingLine`, `BriefingLineHistory`,
-  `BriefingMail` (who, when, the short note and hashed shortlist words, no body), `BriefingQueue` and `BriefingState`
-  (`MailIntelligenceStore.Briefing.cs`). The subject shortlist (`BriefingTrackIndex`) and the state rules are ported from
-  the Wino Brain Lab's track state (commit 816551e). Lines also end on the device by time. Removing an account or
-  withdrawing consent deletes that account's briefing data; deleting the only mails of a line closes it.
-- **Panel (Windows).** `BriefingOpenItemsPanel` shows one category at a time. A `SelectorBar` holds four items, To do,
-  Waiting, Good to know and Done, each an icon on a tinted circle (terracotta, ochre, slate, sage) with its label below,
-  a dot for new lines and the selected one with a stronger tint and the accent underline (`SelectedGroup` is the one
-  selection). A sign-in code sits in a fixed card above the categories; its X hides the code. Lines are grouped in time
-  sections (Overdue, Today, This week, Later, No date; Good to know and Done untitled) with a closed Older section for
-  lines past 7 (dated) or 14 (undated) days. Each section header outside Done has **Mark all as done**, and one Undo
-  opens the whole section again.
-- **Cards.** Each line is a `BriefingOpenItemRow` card of one row: the sender picture (`WinoContactPicture`, initials
-  without an address), the title (two lines at most, full text in a tooltip when trimmed), "sender · date" below it
-  (an overdue date in red), the action button when the line has one, and the Done button at the right end, at the same
-  place on every card. A click, tap or Enter on the card opens the mail; the list has no selection. Done fills its ring
-  with a check, then the line closes and the Undo bar shows; in the Done category the filled check opens the line again.
-  Ctrl+D does the same from the keyboard. The card's menu has Open mail, the action, Mark as done and the values to
-  copy. There is no Dismiss: a Good to know line the user wants gone is marked as done.
-- **Actions.** A web action (Pay, Track, Check in, a link) comes from the sender's schema.org data first, else from the
-  link the server chose; it shows only over https and when the sender passed DMARC
-  (`IBrandIndicatorService.IsSenderAuthenticatedAsync`), with its site shown before the click. Otherwise a line offers
-  Copy code, Reply, Add to calendar or only Open mail. The card's button shows the action's name (a plain link says
-  Visit, with the site in its tooltip), runs the action and never opens the mail.
-- **Panel.** Windows only (`BriefingOpenItemsPanel`, `BriefingOpenItemsPanelViewModel`). The daily briefing headline is
-  still produced by the v3 stream on the server; the client only stops showing the day pages.
+- **Device state.** `WinoMailIntelligence.db` holds `BriefingLine`, `BriefingLineHistory`, `BriefingMail` (who, when,
+  the note and the typed actions, no body), `BriefingQueue` and `BriefingState` (`MailIntelligenceStore.Briefing.cs`),
+  created the first time the mail flow uses them. Good to know items end on the device by time (3 days after their date,
+  or 14 days without news). Removing an account deletes its data; deleting every mail of an item closes it.
+- **Panel.** `BriefingOpenItemsPanel` shows one category at a time. A `SelectorBar` holds four items, To do, Waiting,
+  Good to know and Done, each an icon on a tinted circle (terracotta, ochre, slate, sage) with its label below, a dot
+  for new items and the selected one with a stronger tint and the accent underline. The sign-in code of the newest
+  `oneTimeCode` action sits in a fixed card above the categories until it expires (`expiresInMinutes`, else 15
+  minutes); its X hides the code. Items are grouped in time sections (Overdue, Today, This week, Later, No date; Good to
+  know and Done untitled) with a closed Older section. Each section header outside Done has **Mark all as done**, and
+  one Undo opens the whole section again.
+- **Cards.** Each item is a `BriefingOpenItemRow` card of one row: the sender picture, the title, "sender · date", the
+  button of the mapping above when it has one, and the Done button at the right end. A click on the card opens the mail.
+  The card's menu has Open mail, the action, Mark as done and the values to copy.
 
 ## Account setup
 
@@ -164,19 +199,19 @@ by `IntelligenceSetupService` in `Wino.Services`); the other heads still use the
   oldest to newest; new mail goes before older mail. A folder added with "Change folders" is read from new mail on.
 - Setup is offered only after the account's first synchronization (`IMailSynchronizationRangeService`).
 - The estimate counts the distinct messages on the device in the ticked folders since the start date (a message in
-  two folders once) and compares count × cost per mail with the monthly quota left. The cost per mail is
-  `IntelligenceSetupService.ApproximateCostPerMail` (1) and the quota comes from `GetAiUsageAsync` until a server
-  estimate replaces both.
-- Until the new processing route reads the setup: saving it turns indexing on with New mail = Automatic, new mail in a
-  ticked folder goes through `AutomaticIndexingSelection`, and the older mail from the start date is sent once through
-  `StartProcessingAsync`, oldest first. A run already going for the account makes new mail wait for it.
-  `IsDailyBriefingEnabled` follows whether any folder is ticked for the briefing. Disconnect turns indexing and the
-  briefing off and clears the setup; the folder flags are not yet applied per artifact.
+  two folders once) and compares count × the server's average cost of one mail with the AI pool left, in micro-USD
+  (`GET api/v3/ai/flow/estimate`: `approximateMicroUsdPerMail`, `poolLimitMicroUsd`, `poolRemainingMicroUsd`; read at
+  most once a minute).
+- Saving the setup, changing its folders and disconnecting tell the mail flow (`IMailFlowProcessor.SetupChangedAsync`),
+  which queues the older mail from the start date or drops the account's queue. `IsDailyBriefingEnabled` follows
+  whether any folder is ticked for the briefing. On the heads without the mail flow, saving still sends the older mail
+  once through `StartProcessingAsync`.
 
 ## Wiring
 
 Every DTO crossing the API boundary must be registered in `WinoAccountApiJsonContext`, or for the
-streamed route in `MailIntelligenceStreamJsonContext` (web defaults, like the server).
+streamed route in `MailIntelligenceStreamJsonContext`, or for the mail flow in `MailFlowJsonContext` (web defaults, like
+the server).
 `Wino.Services` is trimmable with the analyzer on, and the Windows Release gate publishes it with
 Native AOT, so an unregistered type fails the build rather than failing at runtime.
 

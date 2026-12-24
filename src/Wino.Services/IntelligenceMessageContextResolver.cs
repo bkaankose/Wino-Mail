@@ -82,14 +82,14 @@ public sealed class IntelligenceMessageContextResolver(
         Guid localAccountId,
         DateTimeOffset? cutoffUtc = null,
         CancellationToken cancellationToken = default)
-        => await GetCandidatesCoreAsync(localAccountId, null, cutoffUtc, null, cancellationToken).ConfigureAwait(false);
+        => await GetCandidatesCoreAsync(localAccountId, null, cutoffUtc, null, null, cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<IntelligenceMessageCandidate>> GetCandidatesAsync(
         Guid localAccountId,
         DateTimeOffset? cutoffUtc,
         DateTimeOffset? throughUtcExclusive,
         CancellationToken cancellationToken = default)
-        => await GetCandidatesCoreAsync(localAccountId, null, cutoffUtc, throughUtcExclusive, cancellationToken).ConfigureAwait(false);
+        => await GetCandidatesCoreAsync(localAccountId, null, cutoffUtc, throughUtcExclusive, null, cancellationToken).ConfigureAwait(false);
 
     public Task<IReadOnlyList<IntelligenceMessageCandidate>> GetBackfillCandidatesAsync(
         Guid localAccountId,
@@ -97,13 +97,30 @@ public sealed class IntelligenceMessageContextResolver(
         CancellationToken cancellationToken = default)
         => selectedRemoteFolderIds.Count == 0
             ? Task.FromResult<IReadOnlyList<IntelligenceMessageCandidate>>([])
-            : GetCandidatesCoreAsync(localAccountId, selectedRemoteFolderIds, null, null, cancellationToken);
+            : GetCandidatesCoreAsync(localAccountId, selectedRemoteFolderIds, null, null, null, cancellationToken);
+
+    public async Task<IntelligenceMessageCandidate?> FindCandidateByFileAsync(
+        Guid localAccountId,
+        Guid fileId,
+        CancellationToken cancellationToken = default)
+    {
+        // The thread is read with the mail so a later sent mail of it counts, the same way as in a whole-account read.
+        var threadId = await databaseService.Connection.ExecuteScalarAsync<string?>(
+            """
+            SELECT m.ThreadId FROM MailCopy m INNER JOIN MailItemFolder f ON f.Id = m.FolderId
+            WHERE f.MailAccountId = ? AND m.FileId = ? LIMIT 1;
+            """, localAccountId, fileId).ConfigureAwait(false);
+        var candidates = await GetCandidatesCoreAsync(
+            localAccountId, null, null, null, (fileId, threadId ?? string.Empty), cancellationToken).ConfigureAwait(false);
+        return candidates.FirstOrDefault(candidate => candidate.FileIds.Contains(fileId));
+    }
 
     private async Task<IReadOnlyList<IntelligenceMessageCandidate>> GetCandidatesCoreAsync(
         Guid localAccountId,
         IReadOnlySet<string>? selectedRemoteFolderIds,
         DateTimeOffset? cutoffUtc,
         DateTimeOffset? throughUtcExclusive,
+        (Guid FileId, string ThreadId)? mailFile,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -111,6 +128,7 @@ public sealed class IntelligenceMessageContextResolver(
             ?? throw new InvalidOperationException("The mail account no longer exists.");
         var cutoffClause = cutoffUtc is null ? string.Empty : " AND m.CreationDate >= ?";
         var throughClause = throughUtcExclusive is null ? string.Empty : " AND m.CreationDate < ?";
+        var fileClause = mailFile is null ? string.Empty : " AND (m.FileId = ? OR (? <> '' AND m.ThreadId = ?))";
         var folderClause = selectedRemoteFolderIds is null
             ? string.Empty
             : $" AND f.RemoteFolderId IN ({string.Join(", ", selectedRemoteFolderIds.Select(_ => "?"))})";
@@ -123,7 +141,7 @@ public sealed class IntelligenceMessageContextResolver(
             INNER JOIN MailItemFolder f ON f.Id = m.FolderId
             WHERE f.MailAccountId = ? AND m.IsDraft = 0 AND f.RemoteFolderId IS NOT NULL AND f.RemoteFolderId <> ''
               AND {{IntelligenceFolderFilter.SqlNotInClause("f")}}
-              {{folderClause}}{{cutoffClause}}{{throughClause}}
+              {{folderClause}}{{cutoffClause}}{{throughClause}}{{fileClause}}
             ORDER BY m.CreationDate DESC, m.Id;
             """;
         var arguments = new List<object> { account.Id };
@@ -131,6 +149,12 @@ public sealed class IntelligenceMessageContextResolver(
         if (selectedRemoteFolderIds is not null) arguments.AddRange(selectedRemoteFolderIds);
         if (cutoffUtc is not null) arguments.Add(cutoffUtc.Value.UtcDateTime);
         if (throughUtcExclusive is not null) arguments.Add(throughUtcExclusive.Value.UtcDateTime);
+        if (mailFile is { } file)
+        {
+            arguments.Add(file.FileId);
+            arguments.Add(file.ThreadId);
+            arguments.Add(file.ThreadId);
+        }
         var rows = await databaseService.Connection.QueryAsync<CandidateRow>(sql, arguments.ToArray()).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 

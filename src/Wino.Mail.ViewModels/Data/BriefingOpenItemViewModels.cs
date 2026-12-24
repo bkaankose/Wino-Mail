@@ -152,9 +152,7 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
     public BriefingOpenItemViewModel(BriefingOpenLine line, bool isInTodaySection)
     {
         Line = line;
-        Values = [.. line.Values
-            .Where(value => line.Action != BriefingLineActionKind.CopyCode || !string.Equals(value.Value, line.Code, StringComparison.Ordinal))
-            .Select(static value => new BriefingOpenItemValueViewModel(value))];
+        Values = [.. line.Values.Select(static value => new BriefingOpenItemValueViewModel(value))];
 
         _actionSite = line.ActionSite.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? line.ActionSite[4..] : line.ActionSite;
         DateText = isInTodaySection ? string.Empty : FormatDate(LineDate());
@@ -199,7 +197,7 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
 
     public bool HasSenderAndDate => HasSender && HasDate;
 
-    /// <summary>The values to copy from the row's menu: booking codes, invoice numbers and the like.</summary>
+    /// <summary>The values to copy from the row's menu: the tracking, order or booking number of the item's action.</summary>
     public BriefingOpenItemValueViewModel[] Values { get; }
 
     /// <summary>The Done button's name: Mark as done, or Open again in the Done category.</summary>
@@ -208,17 +206,15 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
     public string ActionLabel => Line.Action switch
     {
         BriefingLineActionKind.Reply => Translator.DailyBriefing_ActionReply,
-        BriefingLineActionKind.Pay => Translator.DailyBriefing_ActionPay,
+        BriefingLineActionKind.Pay => Translator.BriefingOpenItems_ActionPay,
         BriefingLineActionKind.Track => Translator.DailyBriefing_ActionTrackShipment,
         BriefingLineActionKind.CheckIn => Translator.DailyBriefing_ActionCheckIn,
         BriefingLineActionKind.CopyCode => Translator.BriefingOpenItems_CopyCode,
         BriefingLineActionKind.AddToCalendar => Translator.DailyBriefing_ActionAddToCalendar,
-        BriefingLineActionKind.OpenLink => Translator.BriefingOpenItems_OpenLink,
         _ => string.Empty,
     };
 
-    /// <summary>The word on the card's action button; a plain web link says Visit.</summary>
-    public string ActionButtonLabel => Line.Action == BriefingLineActionKind.OpenLink ? Translator.BriefingOpenItems_Visit : ActionLabel;
+    public string ActionButtonLabel => ActionLabel;
 
     /// <summary>The action's name, and for a web action the site it opens.</summary>
     public string ActionToolTip => _actionSite.Length > 0
@@ -233,7 +229,6 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
         BriefingLineActionKind.CheckIn => WinoIconGlyphs.GetGlyph(WinoIconGlyph.Airplane),
         BriefingLineActionKind.CopyCode => WinoIconGlyphs.GetGlyph(WinoIconGlyph.Copy),
         BriefingLineActionKind.AddToCalendar => WinoIconGlyphs.GetGlyph(WinoIconGlyph.CalendarAdd),
-        BriefingLineActionKind.OpenLink => WinoIconGlyphs.GetGlyph(WinoIconGlyph.Link),
         _ => string.Empty,
     };
 
@@ -284,7 +279,8 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
     }
 
     internal bool LooksLike(BriefingOpenItemViewModel other)
-        => other.Line.Group == Line.Group
+        => other.Line.Type == Line.Type
+           && other.Line.Group == Line.Group
            && other.Line.Title == Line.Title
            && other.Line.SenderName == Line.SenderName
            && other.Line.SenderAddress == Line.SenderAddress
@@ -293,7 +289,7 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
            && other.Line.IsNew == Line.IsNew
            && other.Line.Action == Line.Action
            && other.Line.ActionSite == Line.ActionSite
-           && other.Line.Code == Line.Code
+           && Equals(other.Line.Source, Line.Source)
            && other.Line.Mails.Count == Line.Mails.Count
            && other.Line.Values.Count == Line.Values.Count
            && other.DateText == DateText;
@@ -319,14 +315,11 @@ public sealed partial class BriefingOpenItemViewModel : ObservableObject
 /// <summary>A value to copy from the row's menu.</summary>
 public sealed class BriefingOpenItemValueViewModel(BriefingCopyValue value)
 {
-    public string MenuText { get; } = value.Label switch
+    public string MenuText { get; } = value.Kind switch
     {
-        "code" or "signin" => Translator.BriefingOpenItems_CopyCode,
-        "tracking" => Translator.BriefingOpenItems_CopyTracking,
-        "order" => Translator.BriefingOpenItems_CopyOrder,
-        "invoice" => Translator.BriefingOpenItems_CopyInvoice,
-        "booking" => Translator.BriefingOpenItems_CopyBooking,
-        _ => string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_CopyValue, value.Label),
+        BriefingCopyValueKind.TrackingNumber => Translator.BriefingOpenItems_CopyTracking,
+        BriefingCopyValueKind.OrderNumber => Translator.BriefingOpenItems_CopyOrder,
+        _ => Translator.BriefingOpenItems_CopyBooking,
     };
 
     public string Value { get; } = value.Value;
