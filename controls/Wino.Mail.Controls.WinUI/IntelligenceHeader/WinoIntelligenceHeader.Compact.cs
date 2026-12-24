@@ -182,6 +182,7 @@ public sealed partial class WinoIntelligenceHeader
         _isLineCut = false;
         _isLineStacked = false;
         _isCompactChromeApplied = false;
+        RememberToolsPlace();
     }
 
     private void AttachCompactHandlers()
@@ -196,7 +197,11 @@ public sealed partial class WinoIntelligenceHeader
         if (_compactSummaryTextBlock is not null) _compactSummaryTextBlock.IsTextTrimmedChanged += OnCompactLineTrimmedChanged;
         if (_compactValueTextBlock is not null) _compactValueTextBlock.IsTextTrimmedChanged += OnCompactLineTrimmedChanged;
         if (_compactLeadHost is not null) _compactLeadHost.SizeChanged += OnCompactRowPartSizeChanged;
-        if (_compactToolsPanel is not null) _compactToolsPanel.SizeChanged += OnCompactRowPartSizeChanged;
+        if (_compactToolsPanel is not null)
+        {
+            _compactToolsPanel.SizeChanged += OnCompactRowPartSizeChanged;
+            _compactToolsPanel.KeyDown += OnCompactToolsKeyDown;
+        }
         if (_compactTileBar is not null) _compactTileBar.SizeChanged += OnCompactRowPartSizeChanged;
         if (_compactChevronIcon is not null) _compactChevronIcon.SizeChanged += OnChevronSizeChanged;
         SizeChanged += OnCompactSizeChanged;
@@ -214,7 +219,11 @@ public sealed partial class WinoIntelligenceHeader
         if (_compactSummaryTextBlock is not null) _compactSummaryTextBlock.IsTextTrimmedChanged -= OnCompactLineTrimmedChanged;
         if (_compactValueTextBlock is not null) _compactValueTextBlock.IsTextTrimmedChanged -= OnCompactLineTrimmedChanged;
         if (_compactLeadHost is not null) _compactLeadHost.SizeChanged -= OnCompactRowPartSizeChanged;
-        if (_compactToolsPanel is not null) _compactToolsPanel.SizeChanged -= OnCompactRowPartSizeChanged;
+        if (_compactToolsPanel is not null)
+        {
+            _compactToolsPanel.SizeChanged -= OnCompactRowPartSizeChanged;
+            _compactToolsPanel.KeyDown -= OnCompactToolsKeyDown;
+        }
         if (_compactTileBar is not null) _compactTileBar.SizeChanged -= OnCompactRowPartSizeChanged;
         if (_compactChevronIcon is not null) _compactChevronIcon.SizeChanged -= OnChevronSizeChanged;
         SizeChanged -= OnCompactSizeChanged;
@@ -269,6 +278,7 @@ public sealed partial class WinoIntelligenceHeader
         if (!compact)
         {
             if (_compactStatusRing is not null) _compactStatusRing.IsActive = false;
+            PlaceCompactTools(false);
             return;
         }
 
@@ -280,6 +290,12 @@ public sealed partial class WinoIntelligenceHeader
         var showSuggestion = !showSummary && HasLineSuggestion;
         var status = !showSummary && !showSuggestion && IsIntelligenceVisible ? ResolveSubtitleText() : string.Empty;
         var showStatus = !string.IsNullOrWhiteSpace(status);
+
+        var rowEmpty = ResolveRowEmpty(showSummary, showSuggestion, showStatus);
+        if (_compactRow is not null) _compactRow.Visibility = ToVisibility(!rowEmpty);
+        PlaceCompactTools(rowEmpty);
+        // The row brings its own gap to the mail header; without it the card takes no room.
+        if (_layoutRoot is not null) _layoutRoot.Padding = new Thickness(0, rowEmpty ? 0 : 6, 0, 0);
 
         // A cut line, or a narrow reader, puts the line on its own: under the first line when the row starts with a button,
         // otherwise wrapping on the first line itself. The labels then go under the line.
@@ -331,7 +347,7 @@ public sealed partial class WinoIntelligenceHeader
         SyncCompactInline();
 
         // With a chevron the buttons end where it starts; without one the last button's glyph sits on the text edge.
-        if (_compactToolsPanel is not null) _compactToolsPanel.Margin = new Thickness(0, 2, CanExpand ? CompactChevronWidth : 0, 0);
+        if (_compactToolsPanel is not null && !rowEmpty) _compactToolsPanel.Margin = new Thickness(0, 2, CanExpand ? CompactChevronWidth : 0, 0);
         if (_compactChevronHost is not null) _compactChevronHost.Visibility = ToVisibility(CanExpand);
         if (_compactToggleButton is not null)
         {

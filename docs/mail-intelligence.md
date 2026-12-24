@@ -180,6 +180,14 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   panel switch off and without on-device AI; Junk and drafts get none. Mail processed before `ActionLinksJson` existed
   (the column reads null) takes the link of the briefing line its action opened, with the line's own check, or gets no
   link button; nothing is processed again.
+- **Reader row.** The card is one borderless row (`WinoIntelligenceHeader` with `IsCompact`): lead button, summary,
+  labels, Translate and Summarize, chevron; the opened part lists one row per fact (`MailSuggestionPresenter` with
+  `IsEmbedded`). `ReaderSuggestionMerger` keeps one control per fact by typed action (copy value, reply, event start,
+  due day), so "Reply" and "Reply expected" never show together, and the reader drops the "Action required" and copy
+  labels while a lead button carries them (`MailIntelligenceTileFactory.IsActionTile`); the mail list keeps them.
+  Translate, Summarize and their errors work inside the row (`WinoIntelligenceHeaderPresenter.ReportsErrorsInline`,
+  set by the Windows reader only); with nothing to show the row is not drawn and both buttons move to the To line
+  (`CornerHost`).
 - **Mapping.** One table, `MailFlowActionMap` (`Wino.Core.Domain`):
 
   | Action | Category | Button |

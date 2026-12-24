@@ -570,7 +570,7 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <Grid ColumnSpacing="6">
+                        <Grid x:Name="ReaderToRow" ColumnSpacing="6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -646,6 +646,21 @@
                         </Grid>
                     </Grid>
                 </ScrollViewer>
+
+                <!--
+                    With nothing for the Wino Intelligence row to show, its Translate and Summarize buttons sit at the right
+                    end of the To line; the card moves them here. The last glyph ends on the text edge.
+                -->
+                <ContentControl
+                    x:Name="IntelligenceCornerHost"
+                    Grid.Row="2"
+                    Margin="0,0,-3,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    HorizontalContentAlignment="Right"
+                    IsTabStop="False"
+                    SizeChanged="IntelligenceCornerHost_SizeChanged"
+                    Visibility="Collapsed" />
 
 
                 <!--  Attachments  -->
@@ -1165,7 +1180,8 @@
         <intelligenceControls:WinoIntelligenceHeader
             x:Name="IntelligenceHeader"
             Grid.Row="2"
-            Margin="5,6,5,0"
+            Margin="5,0,5,0"
+            CornerHost="{x:Bind IntelligenceCornerHost}"
             HasHostActions="{x:Bind ViewModel.HasSuggestions, Mode=OneWay}"
             HasPrimaryAction="{x:Bind ViewModel.HasSuggestions, Mode=OneWay}"
             HostActionsTitle="{x:Bind domain:Translator.MailSuggestion_Header, Mode=OneTime}"

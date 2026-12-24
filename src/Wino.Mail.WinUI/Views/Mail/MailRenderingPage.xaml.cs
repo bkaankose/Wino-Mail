@@ -1137,6 +1137,14 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             : tiles;
     }
 
+    /// <summary>The To line leaves room for the Intelligence buttons in its corner and is as tall as they are.</summary>
+    private void IntelligenceCornerHost_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var shown = IntelligenceCornerHost.Visibility == Visibility.Visible && e.NewSize.Width > 0;
+        ReaderToRow.Margin = new Thickness(0, 0, shown ? System.Math.Max(0, e.NewSize.Width - 8 + 6) : 0, 0);
+        ReaderToRow.MinHeight = shown ? 28 : 0;
+    }
+
     private void SyncLeadBesideSummary()
         => ViewModel.IsLeadBesideSummary = _intelligence.IsVisible && !string.IsNullOrWhiteSpace(_intelligence.BriefingFactText);
 
