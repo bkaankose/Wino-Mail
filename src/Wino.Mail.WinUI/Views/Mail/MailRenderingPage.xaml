@@ -1182,7 +1182,7 @@
             Grid.Row="2"
             Margin="0"
             CornerHost="{x:Bind IntelligenceCornerHost}"
-            HasHostActions="{x:Bind ViewModel.HasSuggestions, Mode=OneWay}"
+            HasHostActions="{x:Bind ViewModel.HasExpandedSuggestions, Mode=OneWay}"
             HasPrimaryAction="{x:Bind ViewModel.HasSuggestions, Mode=OneWay}"
             HostActionsTitle="{x:Bind domain:Translator.MailSuggestion_Header, Mode=OneTime}"
             IsCompact="True"
@@ -1320,8 +1320,6 @@
             <intelligenceControls:WinoIntelligenceHeader.ExpandedActions>
                 <coreControls:MailSuggestionPresenter
                     ActionInvoked="Suggestions_ActionInvoked"
-                    DismissAllRequested="Suggestions_DismissAllRequested"
-                    DismissRequested="Suggestions_DismissRequested"
                     IsEmbedded="True"
                     ItemsSource="{x:Bind ViewModel.Suggestions, Mode=OneTime}" />
             </intelligenceControls:WinoIntelligenceHeader.ExpandedActions>

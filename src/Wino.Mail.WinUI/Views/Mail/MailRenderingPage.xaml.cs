@@ -123,6 +123,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
         ViewModel.PrintPresenter = CreatePrintPresenter();
         ViewModel.MessageReader = this;
+        ViewModel.IgnoresSuggestionDismissals = true;
         ViewModel.MessageFinder = _messageReader;
         ViewModel.FocusFindRequested += ViewModel_FocusFindRequested;
         ViewModel.ReadReceipt.Answered += ReadReceipt_Answered;

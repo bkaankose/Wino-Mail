@@ -15,7 +15,7 @@
 
     <!--
         One row above the body of a draft. The whole chip is the click target; the icon at its end says what a click does.
-        Embedded in the reader's card, each fact is a row with its actions and its dismiss button.
+        Embedded in the reader's card, each fact is a row with its actions; the card offers no dismiss.
     -->
     <Grid>
         <Grid
@@ -120,31 +120,16 @@
 
         <!--
             Embedded in the reader's card: one quiet 30 px row per fact, built in code so the kind column is shared.
-            The first fact is the card's lead button, so its row has only its kind, its other choices and its dismiss.
+            The first fact is the card's lead button, so it has a row only when it offers more than that action.
         -->
-        <StackPanel x:Name="EmbeddedRoot" Visibility="Collapsed">
-            <Grid x:Name="EmbeddedRows" ColumnSpacing="14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-            </Grid>
-            <Button
-                x:Name="EmbeddedDismissAllButton"
-                Height="28"
-                Margin="0,0,-7,0"
-                Padding="8,0"
-                HorizontalAlignment="Right"
-                AutomationProperties.AutomationId="MailSuggestionsDismissAll"
-                Background="Transparent"
-                BorderThickness="0"
-                Click="DismissAll_Click"
-                Content="{x:Bind domain:Translator.MailSuggestion_DismissAll}"
-                CornerRadius="4"
-                FontSize="12"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Visibility="Collapsed" />
-        </StackPanel>
+        <Grid
+            x:Name="EmbeddedRoot"
+            ColumnSpacing="14"
+            Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+        </Grid>
     </Grid>
 </UserControl>

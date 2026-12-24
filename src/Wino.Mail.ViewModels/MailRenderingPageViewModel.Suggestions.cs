@@ -40,6 +40,19 @@ public partial class MailRenderingPageViewModel
     [NotifyPropertyChangedFor(nameof(IsPrimaryActionButton))]
     public partial bool HasSuggestions { get; private set; }
 
+    /// <summary>
+    /// The opened reader card lists a suggestion: any after the first, or the first when it offers more than the lead
+    /// button's action.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasExpandedSuggestions { get; private set; }
+
+    /// <summary>
+    /// Set by a reader that offers no dismiss: suggestions dismissed earlier are shown again, since nothing there could
+    /// bring them back. Readers that offer dismiss keep hiding them.
+    /// </summary>
+    public bool IgnoresSuggestionDismissals { get; set; }
+
     /// <summary>The suggestion whose first action is the reader card's one button.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PrimaryLineKind), nameof(PrimaryLineValue), nameof(PrimaryLineDetail), nameof(PrimaryActionLabel), nameof(PrimaryActionTooltip), nameof(PrimaryActionGlyph),
@@ -235,7 +248,7 @@ public partial class MailRenderingPageViewModel
             merged = ReaderSuggestionMerger.Merge(intelligence, verified, device);
         }
 
-        if (mail is not null)
+        if (mail is not null && !IgnoresSuggestionDismissals)
             merged.RemoveAll(suggestion => _suggestionDismissals?.IsDismissed(mail.UniqueId, suggestion) == true);
 
         if (merged.SequenceEqual(Suggestions))
@@ -283,6 +296,7 @@ public partial class MailRenderingPageViewModel
     private void UpdateSuggestionState()
     {
         HasSuggestions = Suggestions.Count > 0;
+        HasExpandedSuggestions = Suggestions.Count > 1 || (Suggestions.Count == 1 && Suggestions[0].Actions.Count > 1);
         PrimarySuggestion = Suggestions.Count > 0 ? Suggestions[0] : null;
     }
 

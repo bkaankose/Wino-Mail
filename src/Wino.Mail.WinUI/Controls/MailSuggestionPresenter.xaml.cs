@@ -34,7 +34,7 @@ public sealed partial class MailSuggestionPresenter : UserControl
     [GeneratedDependencyProperty]
     public partial ObservableCollection<MailSuggestionViewModel>? ItemsSource { get; set; }
 
-    /// <summary>Shown inside the reader's card: no card of its own, wrapping chips, a dismiss button on each.</summary>
+    /// <summary>Shown inside the reader's card: no card of its own and one row per fact, with no dismiss.</summary>
     [GeneratedDependencyProperty(DefaultValue = false)]
     public partial bool IsEmbedded { get; set; }
 
@@ -99,13 +99,6 @@ public sealed partial class MailSuggestionPresenter : UserControl
         => Visibility = ItemsSource is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
 
     private void DismissAll_Click(object sender, RoutedEventArgs e) => DismissAllRequested?.Invoke(this, EventArgs.Empty);
-
-    [DynamicWindowsRuntimeCast(typeof(Button))]
-    private void ChipDismiss_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: MailSuggestionViewModel suggestion })
-            DismissRequested?.Invoke(this, suggestion);
-    }
 
     [DynamicWindowsRuntimeCast(typeof(Button))]
     private void Chip_Click(object sender, RoutedEventArgs e)
@@ -185,7 +178,10 @@ public sealed partial class MailSuggestionPresenter : UserControl
             DispatcherQueue.TryEnqueue(RebuildRows);
     }
 
-    /// <summary>Builds the reader card's fact rows: what was found, its actions, and its dismiss under the card's chevron.</summary>
+    /// <summary>
+    /// Builds the reader card's fact rows: what was found and its actions. The first fact is the card's lead button, so
+    /// its row is shown only when it offers other actions too.
+    /// </summary>
     private void RebuildRows()
     {
         if (!IsEmbedded || !IsLoaded)
@@ -198,18 +194,20 @@ public sealed partial class MailSuggestionPresenter : UserControl
         Watch(items);
 
         var focusedKey = FocusedRowKey();
-        EmbeddedRows.Children.Clear();
+        EmbeddedRoot.Children.Clear();
         _rowControls.Clear();
-        EmbeddedRows.RowDefinitions.Clear();
+        EmbeddedRoot.RowDefinitions.Clear();
 
         for (var index = 0; index < items.Length; index++)
         {
-            EmbeddedRows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            AddFactRow(items[index], index, isLead: index == 0);
-        }
+            var isLead = index == 0;
+            if (isLead && items[index].Actions.Count < 2)
+                continue;
 
-        EmbeddedDismissAllButton.Visibility = items.Length >= 2 ? Visibility.Visible : Visibility.Collapsed;
-        AutomationProperties.SetName(EmbeddedDismissAllButton, Translator.MailSuggestion_DismissAll);
+            var row = EmbeddedRoot.RowDefinitions.Count;
+            EmbeddedRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            AddFactRow(items[index], row, isLead);
+        }
 
         if (focusedKey is not null)
             RestoreFocus(focusedKey);
@@ -219,6 +217,7 @@ public sealed partial class MailSuggestionPresenter : UserControl
     {
         var what = new StackPanel
         {
+            ChildrenTransitions = null,
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             MinHeight = FactRowHeight,
@@ -237,56 +236,32 @@ public sealed partial class MailSuggestionPresenter : UserControl
         AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         what.Children.Add(icon);
         what.Children.Add(FactText(suggestion.KindLabel, "TextFillColorSecondaryBrush"));
-        if (!isLead)
+        var value = FactText(suggestion.Title, "TextFillColorPrimaryBrush");
+        value.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        value.TextTrimming = TextTrimming.CharacterEllipsis;
+        value.MaxWidth = 260;
+        what.Children.Add(value);
+        if (!string.IsNullOrWhiteSpace(suggestion.Location))
         {
-            var value = FactText(suggestion.Title, "TextFillColorPrimaryBrush");
-            value.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
-            value.TextTrimming = TextTrimming.CharacterEllipsis;
-            value.MaxWidth = 260;
-            what.Children.Add(value);
-            if (!string.IsNullOrWhiteSpace(suggestion.Location))
-            {
-                var location = FactText(suggestion.Location, "TextFillColorTertiaryBrush");
-                location.TextTrimming = TextTrimming.CharacterEllipsis;
-                location.MaxWidth = 200;
-                what.Children.Add(location);
-            }
+            var location = FactText(suggestion.Location, "TextFillColorTertiaryBrush");
+            location.TextTrimming = TextTrimming.CharacterEllipsis;
+            location.MaxWidth = 200;
+            what.Children.Add(location);
         }
         Place(what, row, 0);
 
+        // The lead's own action is the card's button, whose status shows once it ran; its row keeps the other actions.
         var actions = new WinoWrapPanel { HorizontalSpacing = 2, VerticalSpacing = 0, VerticalAlignment = VerticalAlignment.Center };
         if (suggestion.IsChecked && !isLead)
         {
             actions.Children.Add(FactState(suggestion.DoneText ?? Translator.MailSuggestion_Copied));
         }
-        else if (!(suggestion.IsChecked && isLead))
+        else
         {
             for (var index = isLead ? 1 : 0; index < suggestion.Actions.Count; index++)
                 actions.Children.Add(ActionButton(suggestion, suggestion.Actions[index], row, index));
         }
         Place(actions, row, 1);
-
-        var dismiss = new Button
-        {
-            Width = 28,
-            Height = 28,
-            Padding = new Thickness(0),
-            Margin = new Thickness(0, 0, -7, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            CornerRadius = new CornerRadius(4),
-            Foreground = ThemeBrush("TextFillColorTertiaryBrush"),
-            Tag = suggestion,
-            Content = new WinoFontIcon { Icon = WinoIconGlyph.Dismiss, FontSize = 10 }
-        };
-        AutomationProperties.SetAutomationId(dismiss, "MailSuggestionDismiss");
-        AutomationProperties.SetName(dismiss, suggestion.DismissName);
-        ToolTipService.SetToolTip(dismiss, Translator.MailSuggestion_Dismiss);
-        dismiss.Click += ChipDismiss_Click;
-        dismiss.Name = $"FactDismiss{row}";
-        _rowControls.Add(dismiss);
-        Place(dismiss, row, 2);
     }
 
     private Button ActionButton(MailSuggestionViewModel suggestion, MailSuggestionAction action, int row, int index)
@@ -333,6 +308,7 @@ public sealed partial class MailSuggestionPresenter : UserControl
     {
         var state = new StackPanel
         {
+            ChildrenTransitions = null,
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             MinHeight = 28,
@@ -355,7 +331,7 @@ public sealed partial class MailSuggestionPresenter : UserControl
     {
         Grid.SetRow(element, row);
         Grid.SetColumn(element, column);
-        EmbeddedRows.Children.Add(element);
+        EmbeddedRoot.Children.Add(element);
     }
 
     [DynamicWindowsRuntimeCast(typeof(Button))]
@@ -380,10 +356,6 @@ public sealed partial class MailSuggestionPresenter : UserControl
             item.Click += (_, _) => ActionInvoked?.Invoke(this, action);
             flyout.Items.Add(item);
         }
-        flyout.Items.Add(new MenuFlyoutSeparator());
-        var dismiss = new MenuFlyoutItem { Text = Translator.MailSuggestion_Dismiss, Icon = CreateIcon(WinoIconGlyph.Dismiss) };
-        dismiss.Click += (_, _) => DismissRequested?.Invoke(this, suggestion);
-        flyout.Items.Add(dismiss);
         flyout.Closed += (_, _) =>
         {
             if (ReferenceEquals(_openFlyout, flyout))
@@ -397,12 +369,11 @@ public sealed partial class MailSuggestionPresenter : UserControl
     private string? FocusedRowKey()
         => XamlRoot is not null && FocusManager.GetFocusedElement(XamlRoot) is Control focused && _rowControls.Contains(focused) ? focused.Name : null;
 
-    /// <summary>A rebuilt row keeps keyboard focus on the same control, or on the dismiss button of the row that moved up.</summary>
+    /// <summary>A rebuilt row keeps keyboard focus on the same control, or on the first action left in the card.</summary>
     [DynamicWindowsRuntimeCast(typeof(Control))]
     private void RestoreFocus(string key)
     {
-        var target = _rowControls.FirstOrDefault(x => x.Name == key)
-            ?? _rowControls.FirstOrDefault(x => x.Name.StartsWith("FactDismiss", StringComparison.Ordinal));
+        var target = _rowControls.FirstOrDefault(x => x.Name == key) ?? _rowControls.FirstOrDefault();
         target?.Focus(FocusState.Programmatic);
     }
 }
