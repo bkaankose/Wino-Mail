@@ -69,6 +69,7 @@ public sealed partial class MailRenderingPageViewController
             QueueIntelligenceSync();
         };
         card.SummaryCancelRequested += (_, _) => presenter.CancelSummary();
+        card.CopyRequested += (_, text) => Observe(ViewModel.CopyClipboardCommand.ExecuteAsync(text));
         card.TranslateRequested += (_, _) => Observe(presenter.ShowSelectedTranslationAsync());
         card.TranslationToggleRequested += (_, _) => Observe(presenter.TranslateCommand.ExecuteAsync(null));
         card.TranslationRemoveRequested += (_, _) => Observe(presenter.RemoveTranslationAsync());

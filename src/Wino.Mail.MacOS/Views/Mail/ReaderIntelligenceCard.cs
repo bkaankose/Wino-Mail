@@ -268,6 +268,7 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
     public event EventHandler? LeadInvoked;
     public event EventHandler<MailSuggestionAction>? ActionInvoked;
     public event EventHandler? SummaryRequested;
+    public event EventHandler<string>? CopyRequested;
     public event EventHandler? SummaryCancelRequested;
     public event EventHandler? TranslateRequested;
     public event EventHandler? TranslationToggleRequested;
@@ -631,10 +632,7 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
 
     private void CopySummary()
     {
-        if (string.IsNullOrWhiteSpace(_state.Header.SummaryText)) return;
-        var pasteboard = NSPasteboard.GeneralPasteboard;
-        pasteboard.ClearContents();
-        pasteboard.SetStringForType(_state.Header.SummaryText, NSPasteboard.NSPasteboardTypeString);
+        if (!string.IsNullOrWhiteSpace(_state.Header.SummaryText)) CopyRequested?.Invoke(this, _state.Header.SummaryText);
     }
 
     public override void Layout()

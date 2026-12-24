@@ -266,7 +266,9 @@ public sealed class BriefingOpenItemsPanelViewController : NSViewController, IBr
         else _viewModel.OnClosed();
     }
 
-    private async Task Observe(Task task)
+    private void Observe(Task task) => _ = ObserveAsync(task);
+
+    private async Task ObserveAsync(Task task)
     {
         try { await task; }
         catch (Exception exception) { _logger.CaptureException(exception, nameof(BriefingOpenItemsPanelViewController)); }
