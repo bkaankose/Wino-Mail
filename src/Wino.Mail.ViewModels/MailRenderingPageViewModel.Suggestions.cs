@@ -154,6 +154,7 @@ public partial class MailRenderingPageViewModel
             return;
         }
 
+        Log.Debug("Reader suggestions: no on-device analysis for this message ({InsightsType})", insights.GetType().Name);
         RebuildSuggestions();
     }
 
@@ -284,6 +285,9 @@ public partial class MailRenderingPageViewModel
 
                 _deviceSuggestions.Clear();
                 _deviceSuggestions.AddRange(MailSuggestionBuilder.BuildForReader(analyzed.Analysis, context));
+                Log.Debug("Reader suggestions: {DeviceCount} on device from {EntityCount} entities, {IntelligenceCount} from Wino Intelligence, bulk {IsBulk}, task {CanCreateTask}, calendar {CanAddToCalendar}",
+                    _deviceSuggestions.Count, analyzed.Analysis.Entities.Count, _intelligenceSuggestions.Count,
+                    context.IsBulk, context.CanCreateTask, context.CanAddToCalendar);
                 RebuildSuggestions();
             });
         }
