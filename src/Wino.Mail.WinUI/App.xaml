@@ -97,6 +97,7 @@
                     </Style>
 
                     <Style TargetType="coreControls:WinoNavigationViewItem">
+                        <Setter Property="CornerRadius" Value="{ThemeResource WinoNavigationViewItemCornerRadius}" />
                         <Setter Property="ContentTransitions">
                             <Setter.Value>
                                 <TransitionCollection>

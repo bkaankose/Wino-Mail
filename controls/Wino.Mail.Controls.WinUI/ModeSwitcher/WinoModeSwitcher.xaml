@@ -258,6 +258,15 @@
                         <Setter Target="Card.CornerRadius" Value="8" />
                     </VisualState.Setters>
                 </VisualState>
+                <VisualState x:Name="FlushLayout">
+                    <VisualState.Setters>
+                        <Setter Target="Card.Margin" Value="0" />
+                        <Setter Target="Card.CornerRadius" Value="0" />
+                        <Setter Target="Card.Background" Value="Transparent" />
+                        <Setter Target="Card.BorderThickness" Value="0,1,0,0" />
+                        <Setter Target="Card.BorderBrush" Value="{ThemeResource NavigationViewContentGridBorderBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
                 <VisualState x:Name="VerticalLayout">
                     <VisualState.Setters>
                         <Setter Target="Card.Margin" Value="0,0,0,8" />

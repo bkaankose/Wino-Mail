@@ -25,6 +25,7 @@
             <SolidColorBrush x:Key="WinoMailItemContainerBorderBrush" Color="#33000000" />
             <SolidColorBrush x:Key="MailListCardBorderBrush" Color="#33000000" />
             <SolidColorBrush x:Key="ShellContentTopSeparatorBrush" Color="#33000000" />
+            <SolidColorBrush x:Key="NavigationViewItemSeparatorForeground" Color="#33000000" />
             <x:Double x:Key="ShellContentTopSeparatorHeight">1</x:Double>
 
             <!--  Mail list: no card margin, padding or corners; 1px line to the reading pane  -->
@@ -56,6 +57,9 @@
 
             <!--  Pop-out windows: content starts below the title bar  -->
             <Thickness x:Key="PopoutContentPadding">0,32,0,0</Thickness>
+
+            <!--  Square folder rows  -->
+            <CornerRadius x:Key="WinoNavigationViewItemCornerRadius">0</CornerRadius>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -64,6 +68,7 @@
             <SolidColorBrush x:Key="WinoMailItemContainerBorderBrush" Color="#FF000000" />
             <SolidColorBrush x:Key="MailListCardBorderBrush" Color="#FF000000" />
             <SolidColorBrush x:Key="ShellContentTopSeparatorBrush" Color="#FF000000" />
+            <SolidColorBrush x:Key="NavigationViewItemSeparatorForeground" Color="#FF000000" />
             <x:Double x:Key="ShellContentTopSeparatorHeight">1</x:Double>
 
             <!--  Mail list: no card margin, padding or corners; 1px line to the reading pane  -->
@@ -95,6 +100,9 @@
 
             <!--  Pop-out windows: content starts below the title bar  -->
             <Thickness x:Key="PopoutContentPadding">0,32,0,0</Thickness>
+
+            <!--  Square folder rows  -->
+            <CornerRadius x:Key="WinoNavigationViewItemCornerRadius">0</CornerRadius>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>
