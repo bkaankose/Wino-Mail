@@ -4984,7 +4984,18 @@ IAuthenticator authenticator,
                 if (fullEvent == null)
                     continue;
 
-                NormalizeSharedCalendarResponse(fullEvent, calendar.IsSharedWithMe);
+                bool isSharedWithMe = false;
+                if (fullEvent.ResponseStatus?.Response == ResponseType.None)
+                {
+                    var remoteCalendar = await _graphClient.Me.Calendars[calendar.RemoteCalendarId]
+                        .GetAsync(requestConfiguration =>
+                        {
+                            requestConfiguration.QueryParameters.Select = ["isSharedWithMe"];
+                        }, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    isSharedWithMe = remoteCalendar?.IsSharedWithMe == true;
+                }
+
+                NormalizeSharedCalendarResponse(fullEvent, isSharedWithMe);
                 await _outlookChangeProcessor.ManageCalendarEventAsync(fullEvent, calendar, Account).ConfigureAwait(false);
 
                 var localCalendarItem = await _outlookChangeProcessor.GetCalendarItemAsync(calendar.Id, fullEvent.Id).ConfigureAwait(false);
