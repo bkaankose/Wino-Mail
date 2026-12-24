@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using CommunityToolkit.WinUI;
@@ -25,6 +25,10 @@ public sealed partial class MailSuggestionPresenter : UserControl
     [GeneratedDependencyProperty]
     public partial ObservableCollection<MailSuggestionViewModel>? ItemsSource { get; set; }
 
+    /// <summary>Shown inside the reader's card: no card of its own, wrapping chips, a dismiss button on each.</summary>
+    [GeneratedDependencyProperty(DefaultValue = false)]
+    public partial bool IsEmbedded { get; set; }
+
     public event EventHandler<MailSuggestionAction>? ActionInvoked;
     public event EventHandler<MailSuggestionViewModel>? DismissRequested;
     public event EventHandler? DismissAllRequested;
@@ -44,6 +48,12 @@ public sealed partial class MailSuggestionPresenter : UserControl
     {
         Observe(newValue);
         UpdateVisibility();
+    }
+
+    partial void OnIsEmbeddedChanged(bool newValue)
+    {
+        StripRoot.Visibility = newValue ? Visibility.Collapsed : Visibility.Visible;
+        EmbeddedRoot.Visibility = newValue ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Observe(ObservableCollection<MailSuggestionViewModel>? items)
@@ -72,6 +82,13 @@ public sealed partial class MailSuggestionPresenter : UserControl
         => Visibility = ItemsSource is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
 
     private void DismissAll_Click(object sender, RoutedEventArgs e) => DismissAllRequested?.Invoke(this, EventArgs.Empty);
+
+    [DynamicWindowsRuntimeCast(typeof(Button))]
+    private void ChipDismiss_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: MailSuggestionViewModel suggestion })
+            DismissRequested?.Invoke(this, suggestion);
+    }
 
     [DynamicWindowsRuntimeCast(typeof(Button))]
     private void Chip_Click(object sender, RoutedEventArgs e)

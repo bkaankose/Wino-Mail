@@ -36,7 +36,33 @@ public partial class MailRenderingPageViewModel
 
     /// <summary>The suggestion whose first action is the reader card's one button.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PrimaryLineKind), nameof(PrimaryLineValue), nameof(PrimaryActionLabel), nameof(PrimaryActionTooltip))]
     public partial MailSuggestionViewModel? PrimarySuggestion { get; private set; }
+
+    public string PrimaryLineKind => PrimarySuggestion?.KindLabel ?? string.Empty;
+
+    public string PrimaryLineValue => PrimarySuggestion?.Title ?? string.Empty;
+
+    public string PrimaryActionLabel => PrimarySuggestion?.PrimaryActionLabel ?? string.Empty;
+
+    public string PrimaryActionTooltip => PrimarySuggestion?.SourceText ?? string.Empty;
+
+    /// <summary>The primary suggestion's action just ran (copied, task created), so its button shows a check.</summary>
+    [ObservableProperty]
+    public partial bool IsPrimaryActionDone { get; private set; }
+
+    partial void OnPrimarySuggestionChanged(MailSuggestionViewModel? oldValue, MailSuggestionViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.PropertyChanged -= PrimarySuggestion_PropertyChanged;
+        if (newValue is not null) newValue.PropertyChanged += PrimarySuggestion_PropertyChanged;
+        IsPrimaryActionDone = newValue?.IsChecked == true;
+    }
+
+    private void PrimarySuggestion_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MailSuggestionViewModel.IsChecked))
+            IsPrimaryActionDone = PrimarySuggestion?.IsChecked == true;
+    }
 
     private void ShowSuggestions(MailReaderInsights insights)
     {

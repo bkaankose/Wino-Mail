@@ -125,7 +125,7 @@ public sealed partial class MailSuggestionViewModel : ObservableObject
     /// <summary>Days to wait for a reply, for <see cref="MailSuggestionActionKind.RemindIfNoReply"/>.</summary>
     public int FollowUpDays { get; set; }
 
-    public MailSuggestionSource Source { get; init; } = MailSuggestionSource.OnDevice;
+    public MailSuggestionSource Source { get; set; } = MailSuggestionSource.OnDevice;
 
     public string SourceText => Source == MailSuggestionSource.WinoIntelligence
         ? Translator.MailSuggestion_SourceWinoIntelligence
@@ -139,6 +139,8 @@ public sealed partial class MailSuggestionViewModel : ObservableObject
         : PrimaryAction.Label;
 
     public string AccessibleName => $"{KindLabel}: {Title}";
+
+    public string DismissName => string.Format(CultureInfo.CurrentCulture, Translator.MailSuggestion_DismissSuggestion, AccessibleName);
 
     /// <summary>The chip shows a check at its end: just copied, a task was created, a reminder is on, or an action waits for the send.</summary>
     [ObservableProperty]

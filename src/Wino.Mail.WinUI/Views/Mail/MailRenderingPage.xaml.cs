@@ -723,6 +723,12 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(ViewModel.HasSuggestions))
+        {
+            UpdateIntelligenceCardVisibility();
+            return;
+        }
+
         if (e.PropertyName is not (nameof(ViewModel.IsDarkWebviewRenderer) or nameof(ViewModel.ReaderDarkModeMethod)))
             return;
 
@@ -1018,7 +1024,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     {
         _intelligence = ActivatorUtilities.CreateInstance<WinoIntelligenceHeaderPresenter>(
             App.Current.Services, new PageQueueDispatcher(this));
-        _intelligence.OffersLocalCode = false;
+        // The device's verified code joins the suggestions, where it replaces a chip that read the same digits differently.
+        _intelligence.OffersLocalCode = true;
 
         IntelligenceHeader.TranslationLanguages = _intelligence.TranslationLanguages;
         IntelligenceHeader.SelectedSourceLanguage = _intelligence.SelectedSourceLanguage;
@@ -1045,7 +1052,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         switch (e.PropertyName)
         {
             case nameof(WinoIntelligenceHeaderPresenter.IsVisible):
-                IntelligenceHeader.Visibility = _intelligence.IsVisible ? Visibility.Visible : Visibility.Collapsed;
+                UpdateIntelligenceCardVisibility();
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.ContentKey):
                 IntelligenceHeader.ContentKey = _intelligence.ContentKey;
@@ -1072,7 +1079,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 IntelligenceHeader.DeadlineDetailText = _intelligence.DeadlineDetailText;
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.VerificationCode):
-                IntelligenceHeader.VerificationCode = _intelligence.VerificationCode;
+                ViewModel.SetVerifiedCode(_intelligence.VerificationCode);
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.SummaryText):
                 IntelligenceHeader.SummaryText = _intelligence.SummaryText;
@@ -1103,6 +1110,19 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     private async void IntelligenceHeader_CopyCodeRequested(object? sender, EventArgs e)
         => await _intelligence.CopyVerificationCodeAsync();
+
+    /// <summary>The card shows while Wino Intelligence is on for the message or the device found something in it.</summary>
+    private void UpdateIntelligenceCardVisibility()
+    {
+        IntelligenceHeader.IsIntelligenceVisible = _intelligence.IsVisible;
+        IntelligenceHeader.Visibility = _intelligence.IsVisible || ViewModel.HasSuggestions ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void PrimarySuggestion_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.PrimarySuggestion is { } suggestion)
+            ViewModel.InvokeSuggestionActionCommand.Execute(suggestion.PrimaryAction);
+    }
 
     private async void IntelligenceHeader_FeatureRequested(object? sender, WinoIntelligenceRequestEventArgs e)
     {
