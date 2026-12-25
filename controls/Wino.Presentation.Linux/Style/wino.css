@@ -566,7 +566,6 @@ popover.wino-menu > contents { padding: 6px; min-width: 180px; }
 .wino-task-insert-line { min-height: 2px; border-radius: 1px; background-color: @accent_bg_color; }
 
 /* Wino Intelligence settings (AC-15) */
-.wino-intelligence-pill { border-radius: 999px; min-height: 22px; padding: 0; }
 .wino-intelligence-tile { border-radius: 10px; background-color: alpha(currentColor, 0.06); }
 .wino-intelligence-chip { padding: 1px 8px; border-radius: 999px; background-color: alpha(currentColor, 0.07); }
 .wino-intelligence-dot { min-width: 8px; min-height: 8px; border-radius: 999px; }
@@ -574,6 +573,7 @@ popover.wino-menu > contents { padding: 6px; min-width: 180px; }
 .wino-dot-warning { background-color: @warning_color; }
 .wino-dot-error { background-color: @error_color; }
 .wino-dot-accent { background-color: @accent_bg_color; }
+levelbar.wino-bar-warning block.filled { background-color: @warning_color; }
 levelbar.wino-bar-error block.filled { background-color: @error_color; }
 .wino-coverage-dot { min-width: 7px; min-height: 7px; border-radius: 999px; }
 .wino-coverage-indexed { background-color: @success_color; }
