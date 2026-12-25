@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using UIKit;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Mail.UIKit.Infrastructure;
@@ -32,6 +33,7 @@ public sealed partial class ComposePageViewController
             var current = field;
             current.TextChanged += (_, _) => RecipientTextChanged(current);
             current.CommitRequested += (_, text) => Observe(CommitTypedTextAsync(current, text, true));
+            current.ListPasted += (_, text) => Observe(AddPastedRecipientsAsync(current, text));
             current.ReturnPressed += (_, _) => Observe(ReturnInFieldAsync(current));
             current.EditingEnded += (_, _) =>
             {
@@ -107,6 +109,52 @@ public sealed partial class ComposePageViewController
             CloseSuggestions();
         });
         await AddAddressesAsync(field, [address]);
+    }
+
+    /// <summary>
+    /// A pasted list (#1330): one recipient per address through the shared rules, added in chunks so a long list does not
+    /// hold the main thread. Addresses already in the field are skipped; entries that are not addresses stay typed, with
+    /// one notice, and VoiceOver hears how many were added (Mac AddPastedRecipientsAsync).
+    /// </summary>
+    private async Task AddPastedRecipientsAsync(ComposeRecipientField field, string text)
+    {
+        const int chunkSize = 25;
+        CloseSuggestions();
+        var collection = CollectionFor(field);
+        var entries = ComposeRecipientRules.ParseList(text);
+        var recipients = await ViewModel.ResolveTypedRecipientsAsync(entries, collection.ToList());
+        var added = 0;
+        AccountContact? lastAdded = null;
+        for (var start = 0; start < recipients.Count; start += chunkSize)
+        {
+            if (start > 0) await Task.Delay(1);
+            var chunk = recipients.Skip(start).Take(chunkSize).ToList();
+            await Dispatcher.ExecuteOnUIThread(() =>
+            {
+                if (Bindings.IsDisposed) return;
+                foreach (var recipient in chunk)
+                {
+                    if (!ViewModel.TryAddRecipient(collection, recipient)) continue;
+                    if (!string.IsNullOrWhiteSpace(recipient.Name)) _recipientNames[recipient.Address.Trim()] = recipient.Name;
+                    lastAdded = recipient;
+                    added++;
+                }
+            });
+            if (Bindings.IsDisposed) return;
+        }
+
+        await Dispatcher.ExecuteOnUIThread(() =>
+        {
+            if (Bindings.IsDisposed) return;
+            var invalid = entries.Where(entry => !entry.IsValid).Select(entry => entry.Text).ToList();
+            if (invalid.Count == 1) ViewModel.NotifyInvalidEmail(invalid[0]);
+            else if (invalid.Count > 1) ViewModel.NotifyInvalidPastedEmails(invalid.Count);
+            else if (added < entries.Count) ViewModel.NotifyAddressExists();
+            if (added == 1 && lastAdded is not null) Announce(string.Format(Translator.Composer_RecipientAddedAnnouncement, lastAdded.Address.Trim()));
+            else if (added > 1) Announce(string.Format(Translator.Composer_RecipientsAddedAnnouncement, added));
+            field.AppendTypedText(string.Join(", ", invalid));
+            if (added > 0) ScheduleAutosave();
+        });
     }
 
     /// <summary>Resolves each address (a known contact supplies the name) and adds it unless it is already there.</summary>

@@ -167,8 +167,14 @@ public sealed partial class CalendarPageViewController : CalendarPageViewControl
         => NavigationController?.LogicalViewControllers().OfType<EventDetailsPageViewController>().LastOrDefault();
 
     /// <summary>A tap on empty time does nothing on the phone; a long press (a range, even one slot) opens the quick event sheet.</summary>
+    /// <summary>
+    /// A dragged range opens the quick event sheet; so does a tap on an empty spot of the all-day strip in Day, Week and
+    /// Work week (an all-day event). A plain tap on the timed grid or a month day does not.
+    /// </summary>
     protected override (UIView? View, CGRect Rect)? QuickEventAnchor(CalendarSlotClickedEventArgs args)
-        => args.End is null ? null : (null, CGRect.Empty);
+        => args.End is not null || (args.IsAllDay && _displayType is CalendarDisplayType.Day or CalendarDisplayType.Week or CalendarDisplayType.WorkWeek)
+            ? (null, CGRect.Empty)
+            : null;
 
     protected override Task DetailsClearedAsync()
     {

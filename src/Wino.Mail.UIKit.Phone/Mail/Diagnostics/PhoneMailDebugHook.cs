@@ -45,7 +45,28 @@ internal sealed class PhoneMailDebugHook(IServiceProvider services) : IApplicati
             : "no stack"));
         UIKitDebugBridge.Register("pairing", args => Task.FromResult(Shell?.DebugPairing(args.FirstOrDefault()) ?? "no shell"));
         UIKitDebugBridge.Register("pop", _ => Task.FromResult(Shell?.CurrentNavigationController?.PopViewController(true) is { } popped ? "ok " + popped.GetType().Name : "nothing to pop"));
+        // producthunt [reset]: runs the shared launch announcement as on 19 January (the date is the only override); reset forgets it was shown.
+        UIKitDebugBridge.Register("producthunt", async args =>
+        {
+            var configuration = services.GetRequiredService<Wino.Core.Domain.Interfaces.IConfigurationService>();
+            if (args.FirstOrDefault() == "reset")
+            {
+                configuration.Set("ProductHuntLaunch_Shown", false);
+                return "reset";
+            }
+            var day = new LaunchDayTime(args.FirstOrDefault() == "before" ? new DateTimeOffset(2027, 1, 19, 7, 0, 0, TimeSpan.Zero) : new DateTimeOffset(2027, 1, 19, 12, 0, 0, TimeSpan.Zero));
+            var announcement = new Wino.Mail.ViewModels.Common.ProductHuntLaunchAnnouncement(configuration,
+                services.GetRequiredService<Wino.Core.Domain.Interfaces.IMailDialogService>(), services.GetRequiredService<Wino.Core.Domain.Interfaces.IExternalLauncher>(), day);
+            _ = announcement.ShowIfDueAsync();
+            await Task.Yield();
+            return "shown=" + configuration.Get("ProductHuntLaunch_Shown", false);
+        });
         return Task.CompletedTask;
+    }
+
+    private sealed class LaunchDayTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     public Task StoppingAsync(bool runtimeStarted) => Task.CompletedTask;

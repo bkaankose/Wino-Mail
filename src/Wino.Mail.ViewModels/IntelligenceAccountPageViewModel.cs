@@ -55,16 +55,16 @@ public partial class IntelligenceAccountPageViewModel : MailBaseViewModel,
     public partial string AccountAddress { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ChangeFoldersCommand), nameof(DeleteDataCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeFoldersCommand), nameof(DeleteDataCommand), nameof(DisconnectCommand))]
     public partial bool IsPageReady { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ChangeFoldersCommand), nameof(DeleteDataCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeFoldersCommand), nameof(DeleteDataCommand), nameof(DisconnectCommand))]
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
-    [NotifyCanExecuteChangedFor(nameof(ChangeFoldersCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeFoldersCommand), nameof(DisconnectCommand))]
     public partial bool IsSetUp { get; set; }
 
     [ObservableProperty]
@@ -199,6 +199,35 @@ public partial class IntelligenceAccountPageViewModel : MailBaseViewModel,
         catch (Exception exception)
         {
             _logger?.CaptureException(exception, nameof(DeleteDataAsync));
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, exception.Message, InfoBarMessageType.Error);
+        }
+        finally
+        {
+            await ExecuteUIThread(() => IsBusy = false);
+        }
+    }
+
+    private bool CanDisconnect() => IsPageReady && IsSetUp && !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanDisconnect))]
+    private async Task DisconnectAsync()
+    {
+        if (Account is not { } account)
+            return;
+
+        var choice = await _dialogService.ShowIntelligenceDisconnectDialogAsync(account.Address).ConfigureAwait(false);
+        if (!choice.IsConfirmed)
+            return;
+
+        try
+        {
+            await ExecuteUIThread(() => IsBusy = true);
+            await _setupService.DisconnectAsync(account.Id, choice.DeleteData).ConfigureAwait(false);
+            await RefreshStateAsync(account.Id).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logger?.CaptureException(exception, nameof(DisconnectAsync));
             _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, exception.Message, InfoBarMessageType.Error);
         }
         finally

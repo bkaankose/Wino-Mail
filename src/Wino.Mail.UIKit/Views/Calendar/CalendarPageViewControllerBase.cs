@@ -114,6 +114,7 @@ public abstract partial class CalendarPageViewControllerBase : WinoViewControlle
         Navigation?.AttachRenderingHost(this);
         ViewModel.OnNavigatedTo(mode, parameter ?? NoParameter.Instance);
         BindSurface();
+        RegisterCalendarListChanges();
 
         // Windows CalendarPage.OnNavigatedTo: resolve the anchor date from the navigation args and load (shared rule).
         WeakReferenceMessenger.Default.Send(CalendarPageActivation.CreateLoadMessage(parameter,
@@ -385,13 +386,13 @@ public abstract partial class CalendarPageViewControllerBase : WinoViewControlle
         }
         if (!ViewModel.Readiness.IsReady) return;
         if (QuickEventAnchor(args) is not { } anchor) return;
-        OpenQuickEvent(args.Start, args.End, anchor.View, anchor.Rect);
+        OpenQuickEvent(args.Start, args.End, anchor.View, anchor.Rect, args.IsAllDay);
     }
 
     /// <summary>Selects the quick event range and opens the quick event (popover or sheet).</summary>
-    protected void OpenQuickEvent(DateTime start, DateTime? draggedEnd, UIView? anchorView, CGRect anchorRect)
+    protected void OpenQuickEvent(DateTime start, DateTime? draggedEnd, UIView? anchorView, CGRect anchorRect, bool allDaySlot = false)
     {
-        bool isAllDay = ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Month;
+        bool isAllDay = allDaySlot || ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Month;
         ViewModel.BeginQuickEvent(start, draggedEnd, isAllDay);
         CloseQuickEvent();
         var quick = new QuickEventViewController(ViewModel, Dispatcher, ReportError);
@@ -414,6 +415,7 @@ public abstract partial class CalendarPageViewControllerBase : WinoViewControlle
     protected override async Task DeactivateAsync()
     {
         Released = true;
+        UnregisterCalendarListChanges();
         Navigation?.DetachRenderingHost(this);
         await Dispatcher.ExecuteOnUIThread(() =>
         {

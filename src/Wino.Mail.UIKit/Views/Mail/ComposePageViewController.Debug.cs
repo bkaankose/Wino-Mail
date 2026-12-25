@@ -89,6 +89,14 @@ public sealed partial class ComposePageViewController
         });
         UIKitDebugBridge.Register("compose-focus-body", _ => OnUIAsync(() => { FocusBody(); return "ok"; }));
         UIKitDebugBridge.Register("compose-focus-to", _ => OnUIAsync(() => { ToField.Focus(); return "ok"; }));
+        // compose-paste-to [TEXT]: the field's own paste into To; TEXT (\n and \t escapes) goes on the pasteboard first.
+        UIKitDebugBridge.Register("compose-paste-to", args => OnUIAsync(() =>
+        {
+            if (args.Length > 0) UIPasteboard.General.String = string.Join(' ', args).Replace("\\n", "\n").Replace("\\t", "\t");
+            ToField.Focus();
+            ToField.TextField.Paste(this);
+            return "typed='" + ToField.TypedText + "'";
+        }));
         UIKitDebugBridge.Register("compose-hide-keyboard", _ => OnUIAsync(() => { View?.EndEditing(true); return "ok"; }));
         UIKitDebugBridge.Register("compose-toolbar", args => OnUIAsync(() =>
         {

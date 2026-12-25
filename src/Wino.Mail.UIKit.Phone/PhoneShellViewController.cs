@@ -18,6 +18,7 @@ using Wino.Mail.UIKit.Phone.ToDo;
 using Wino.Mail.UIKit.Views.Extras;
 using Wino.Mail.UIKit.Views.Mail;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Controls;
 using Wino.Presentation.UIKit;
@@ -61,6 +62,8 @@ public sealed class PhoneShellViewController : UIKitShellViewController
     private readonly ShellFloatingButton _floatingButton = new() { Hidden = true, Alpha = 0 };
     private bool _floatingButtonVisible;
     private readonly IPictureStorageService? _pictures;
+    private readonly ProductHuntLaunchAnnouncement? _productHunt;
+    private Foundation.NSObject? _activeObserver;
     private List<MailAccount> _accounts = [];
     private IReadOnlyList<MailAccount> _currentAccounts = [];
 
@@ -68,6 +71,7 @@ public sealed class PhoneShellViewController : UIKitShellViewController
         IServiceProvider services, IDispatcher dispatcher, IWinoLogger logger) : base(viewModel, navigation, state, services, dispatcher, logger)
     {
         _pictures = services.GetService<IPictureStorageService>();
+        _productHunt = services.GetService<ProductHuntLaunchAnnouncement>();
         _mailboxes = new MailboxesViewController(this, services);
         _drawer = new ShellDrawer(this, _mailboxes, CanOpenDrawer);
         _calendarDrawer = new CalendarDrawerViewController(services.GetRequiredService<IAccountCalendarStateService>(), OpenSettingsFromDrawer);
@@ -341,6 +345,16 @@ public sealed class PhoneShellViewController : UIKitShellViewController
     {
         base.ViewDidAppear(animated);
         UpdateFloatingButton();
+        // Every return to the app asks too, because it can stay open from before the launch day.
+        _activeObserver ??= UIApplication.Notifications.ObserveDidBecomeActive((_, _) => AnnounceProductHuntLaunch());
+        AnnounceProductHuntLaunch();
+    }
+
+    private async void AnnounceProductHuntLaunch()
+    {
+        if (_productHunt is null || PresentedViewController is not null) return;
+        try { await _productHunt.ShowIfDueAsync(); }
+        catch (Exception exception) { Serilog.Log.Warning(exception, "The Product Hunt launch dialog could not be shown."); }
     }
 
     protected override void ModeChanged(WinoApplicationMode mode)
@@ -437,6 +451,7 @@ public sealed class PhoneShellViewController : UIKitShellViewController
         var stack = _stacks[IndexOf(mode)];
         bool visible = (stack.ViewControllers?.Length ?? 0) == 1
             && stack.TopViewController is not MailListPageViewController { IsInSelectionMode: true }
+            && stack.TopViewController is not Contacts.PhoneContactsPageViewController { IsInSelectionMode: true }
             && stack.TopViewController is not ModePlaceholderViewController;
         var (glyph, label) = mode switch
         {

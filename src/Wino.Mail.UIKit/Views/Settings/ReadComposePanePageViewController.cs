@@ -61,6 +61,7 @@ public sealed partial class ReadComposePanePageViewController(ReadComposePanePag
         Bind.Bind(p, nameof(p.IsDraftImageDescriptionCheckEnabled), s => s.IsDraftImageDescriptionCheckEnabled, _ => checks.Value = ChecksValue());
         Bind.Bind(p, nameof(p.IsDraftReadableTextCheckEnabled), s => s.IsDraftReadableTextCheckEnabled, _ => checks.Value = ChecksValue());
         Bind.Bind(p, nameof(p.IsDraftMessageSizeCheckEnabled), s => s.IsDraftMessageSizeCheckEnabled, _ => checks.Value = ChecksValue());
+        Bind.Bind(p, nameof(p.IsDraftReplyAllCheckEnabled), s => s.IsDraftReplyAllCheckEnabled, _ => checks.Value = ChecksValue());
         checks.Value = ChecksValue();
         AddSection(Translator.Mobile_Rendering_Writing, null,
             composeFont,
@@ -187,7 +188,9 @@ public sealed partial class ReadComposePanePageViewController(ReadComposePanePag
             Bind.SwitchRow(p, Translator.Mobile_Rendering_HardToRead, nameof(p.IsDraftReadableTextCheckEnabled),
                 s => s.IsDraftReadableTextCheckEnabled, (s, v) => s.IsDraftReadableTextCheckEnabled = v),
             Bind.SwitchRow(p, Translator.Mobile_Rendering_TooLarge, nameof(p.IsDraftMessageSizeCheckEnabled),
-                s => s.IsDraftMessageSizeCheckEnabled, (s, v) => s.IsDraftMessageSizeCheckEnabled = v));
+                s => s.IsDraftMessageSizeCheckEnabled, (s, v) => s.IsDraftMessageSizeCheckEnabled = v),
+            Bind.SwitchRow(p, Translator.SettingsRendering_DraftCheckReplyAll, nameof(p.IsDraftReplyAllCheckEnabled),
+                s => s.IsDraftReplyAllCheckEnabled, (s, v) => s.IsDraftReplyAllCheckEnabled = v));
         Bind.Visible(checks, p, nameof(p.IsDraftCheckEnabled), s => s.IsDraftCheckEnabled);
     }
 
@@ -196,7 +199,7 @@ public sealed partial class ReadComposePanePageViewController(ReadComposePanePag
     {
         var p = ViewModel.PreferencesService;
         if (!p.IsDraftCheckEnabled) return Translator.Mobile_Settings_Value_Off;
-        var count = new[] { p.IsDraftImageDescriptionCheckEnabled, p.IsDraftReadableTextCheckEnabled, p.IsDraftMessageSizeCheckEnabled }.Count(on => on);
+        var count = new[] { p.IsDraftImageDescriptionCheckEnabled, p.IsDraftReadableTextCheckEnabled, p.IsDraftMessageSizeCheckEnabled, p.IsDraftReplyAllCheckEnabled }.Count(on => on);
         return string.Format(Translator.Mobile_Rendering_ChecksCount, count);
     }
 

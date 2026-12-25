@@ -497,7 +497,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         await editor.RenderHtmlAsync(html ?? string.Empty);
     }
 
-    /// <summary>The From row: the alias menu (checked alias) when the account has several, otherwise the account address.</summary>
+    /// <summary>The From row: the alias menu (checked alias) ending in Other address…, otherwise the account address.</summary>
     private void UpdateFrom()
     {
         var account = ViewModel.ComposingAccount;
@@ -509,7 +509,9 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             title = AliasTitle(selected, account?.SenderName);
             var actions = aliases.Select(alias => (UIMenuElement)EditorFormatToolbar.Action(AliasTitle(alias, account?.SenderName),
                 () => ViewModel.SelectedAlias = alias, ReferenceEquals(alias, selected))).ToArray();
-            _fromButton.Menu = UIMenu.Create(FieldCaption(Translator.ComposerFrom), actions);
+            var other = UIAction.Create(Translator.Composer_FromOtherAddress, null, null, _ => Observe(ViewModel.PromptFromAddressAsync()));
+            var otherSection = UIMenu.Create(string.Empty, null, UIMenuIdentifier.None, UIMenuOptions.DisplayInline, [other]);
+            _fromButton.Menu = UIMenu.Create(FieldCaption(Translator.ComposerFrom), [.. actions, otherSection]);
         }
         else
         {
@@ -518,7 +520,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             _fromButton.Menu = null;
         }
         _fromButton.Configuration = FromConfiguration(title);
-        _fromButton.Enabled = aliases is { Count: > 1 };
+        _fromButton.Enabled = aliases is { Count: > 0 };
         _fromButton.AccessibilityValue = title;
     }
 
