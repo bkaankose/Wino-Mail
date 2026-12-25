@@ -33,6 +33,11 @@ public interface IMailDialogService : IDialogServiceBase
     /// </summary>
     Task<bool?> ShowAccessibilityModeOfferAsync() => Task.FromResult<bool?>(null);
 
+    /// <summary>
+    /// Announces the Product Hunt launch. True for Open Product Hunt, false for a dismissal, null when the dialog was not shown.
+    /// </summary>
+    Task<bool?> ShowProductHuntLaunchAsync() => Task.FromResult<bool?>(null);
+
     void ShowReadOnlyCalendarMessage();
 
     /// <summary>

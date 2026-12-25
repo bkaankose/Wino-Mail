@@ -330,6 +330,25 @@ public sealed partial class WinoAppShell
             AccessibilityPanes.RunWhenLoaded(page, () => FocusListOf(host, announceEmpty: true));
     }
 
+    /// <summary>Runs when the shell loads and each time its window is activated, so an app left open since before the launch shows it too.</summary>
+    internal void AnnounceProductHuntLaunch()
+    {
+        if (!IsLoaded)
+            return;
+
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, async () =>
+        {
+            try
+            {
+                await WinoApplication.Current.Services.GetRequiredService<ProductHuntLaunchAnnouncement>().ShowIfDueAsync();
+            }
+            catch (Exception exception)
+            {
+                Serilog.Log.Warning(exception, "The Product Hunt launch dialog could not be shown.");
+            }
+        });
+    }
+
     /// <summary>The one-time offer for a user who already has the app, once the shell is on screen and unlocked.</summary>
     private void OfferAccessibilityModeOnce()
     {

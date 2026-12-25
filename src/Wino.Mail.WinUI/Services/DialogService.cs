@@ -708,6 +708,16 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
     }
 
+    public async Task<bool?> ShowProductHuntLaunchAsync()
+    {
+        var dialog = new ProductHuntLaunchDialog
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
+    }
+
     public async Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName)
     {
         var dialog = new OpenLinkConfirmationDialog(linkText, originalUri, cleanedUri, removedParameterCount, browserName)

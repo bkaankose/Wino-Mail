@@ -138,6 +138,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<AccessibilityPageViewModel>();
         services.AddSingleton<AccessibilityAnnouncements>();
         services.AddSingleton<AccessibilityModeOffer>();
+        services.AddSingleton<ProductHuntLaunchAnnouncement>();
         services.AddTransient<BackupRestorePageViewModel>();
         services.AddTransient<CompanionSettingsPageViewModel>();
         services.AddTransient<StoragePageViewModel>();

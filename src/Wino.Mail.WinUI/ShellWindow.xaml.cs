@@ -576,6 +576,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             _ = RunWhenUnlockedAsync(FocusMainListAfterRestore);
         }
 
+        if (!_isAppLocked && MainShellFrame.Content is WinoAppShell shell)
+            shell.AnnounceProductHuntLaunch();
+
         WinoApplication.Current.Services.GetService<ISyncCoordinator>()?.RequestRelayRetry(Wino.Core.Domain.Enums.RelayRetryTrigger.Foreground);
     }
 
