@@ -430,7 +430,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Search
 - **What:** Search mail. Options:
   - Scope: "Current folder", "Subfolders", "All folders".
-  - "Filters": "From", "Subject", "File name" (Windows, macOS and Linux), "Keywords", "Date", "Read status", "Has attachments", "Flagged".
+  - "Filters": "From", "Subject", "File name" (on Android a chip that takes the typed text), "Keywords", "Date", "Read status", "Has attachments", "Flagged".
   - "File name" matches part of an attachment's name in mail whose content is on the device (`MailAttachment`). Online search sends it to Gmail (`filename:`) and Outlook (`attachment:`); other servers return mail with any attachment.
   - Local search first, then online search on the server on request ("Try online search.").
 - **Where:**
@@ -458,7 +458,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Reading pane and reader
 - **What:** Shows the open message. It includes:
   - Sender and recipients ("You" for mail sent to any of your aliases). Clicking a name opens the person hub (see "Person hub").
-  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder". Windows, macOS and Linux: "Copy" in the attachment menu puts the attachment on the clipboard as a file, to paste into a folder or another app.
+  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder". "Copy" in the attachment menu (long-press on iPhone, iPad and Android) puts the attachment on the clipboard as a file, to paste into a folder or another app.
   - "Unsubscribe".
   - A Junk banner ("This message is in Junk.").
   - Light or dark message view ("Dark" / "Light").
@@ -503,9 +503,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - Windows and macOS: the open message's More menu > "Read aloud"; the same entry is "Stop reading" while it speaks.
   - Linux: the same entry in the open message's More menu. It uses Speech Dispatcher; without the `speech-dispatcher` package the entry does not appear.
-  - iPhone, iPad, Android: not available.
+  - iPhone, iPad, Android: the same entry in the open message's More menu. On iPhone and iPad it also speaks when the ring switch is on silent, and it lowers other audio. Android uses the system's text-to-speech engine.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ReadAloud.cs`, `src/Wino.Platform.Windows/Services/WindowsReadAloudService.cs`, `src/Wino.Platform.MacOS/Services/MacReadAloudService.cs`
+- **Code:** `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ReadAloud.cs`, `src/Wino.Platform.iOS/Services/IOSReadAloudService.cs`, `src/Wino.Platform.Android/Services/AndroidReadAloudService.cs`, `src/Wino.Platform.Windows/Services/WindowsReadAloudService.cs`, `src/Wino.Platform.MacOS/Services/MacReadAloudService.cs`
 
 ### Print and save a message
 - **What:** "Print" a message. "Save As" saves it as a PDF ("Export to PDF") or an .eml file. "View message source" shows the raw message.
@@ -655,7 +655,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Reply-all check
 - **What:** When you select Send on a reply with more than 10 recipients (To, Cc and Bcc together), the "Before you send" dialog lists "You are replying to many people". "Send anyway" sends. Off by default.
-- **Where:** Windows, macOS and Linux: Settings > Mail > Rendering > "Check before sending" > "Reply all to many people".
+- **Where:** Windows, macOS and Linux: Settings > Mail > Rendering > "Check before sending" > "Reply all to many people". iPhone, iPad and Android: Settings > Rendering > "Check before sending" > the same switch.
 - **Needs:** "Check before sending" on.
 - **Code:** `src/Wino.Mail.ViewModels/ComposePageViewModel.DraftChecks.cs`, `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`
 
@@ -696,7 +696,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Type any address into the composer's "From" box and press Enter to send this message from it, for example a catch-all address of your own domain. The address is not added as an alias; a draft keeps it when opened again. An invalid address shows "Invalid Address" and the previous sender stays selected.
 - **Where:**
   - Windows: the composer's "From" box.
-  - macOS and Linux: "Other address…" at the end of the composer's "From" menu opens "Send from another address", where you type the address and choose "OK". The "From" menu is shown for every account, also one without aliases.
+  - macOS, Linux, iPhone, iPad and Android: "Other address…" at the end of the composer's "From" menu opens "Send from another address", where you type the address and choose "OK". The "From" menu is shown for every account, also one without aliases.
 - **Needs:** A server that accepts the sender. IMAP servers usually do for addresses of your own domain; Gmail replaces senders it has not verified with your main address, and Outlook refuses them ("Send As" denied).
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.MacOS/Views/Mail/ComposePageViewController.cs`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Fields.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.cs` (`TrySelectFromAddress`, `PromptFromAddressAsync`)
 
@@ -829,6 +829,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - All platforms: Calendar > New event, or click an empty slot.
   - New event starts at the next half hour on the day shown: Day view uses its day; Week and Work week use today when the week shows it, otherwise the week's first day; Month and Year use today. The shared view model decides, so every platform's New event follows it.
   - Windows: clicking an empty spot of the all-day strip in Day, Week and Work week opens the quick event popup as an all-day event (the strip shows only while the days have all-day events), like a month day. Double-clicking a day header or all-day strip day in Week and Work week opens that day in Day view, like a month day. The event editor's date pickers start the week on Calendar settings > "First day of week", like the mini month.
+  - iPhone, iPad: a tap on an empty spot of the all-day strip in Day, Week and Work week opens the quick event as an all-day event.
   - Edit an existing event: event details > "Edit" ("Edit occurrence" for one occurrence of a series) or "Edit Series" on all platforms, for events you organize on a calendar you can write to. On iPhone and iPad they are in the action row at the top of the details; on Android in the details' top app bar (Edit Series moves to the overflow menu when the bar is full). The editor's title says "Edit event", "Edit occurrence" or "Edit series".
   - Drag to move or resize: Windows, macOS, Linux.
   - Android has no drag and no custom recurrence editor.
@@ -843,7 +844,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Location and notes are filled only while empty (or still holding an earlier pick); people you added stay.
   - Matches rank by how the title matches (whole title, start, start of a word, anywhere), then events from the selected calendar, then its account, then how often and how recently the title was used. Case, accents and width are ignored in the app's language.
   - The "Location" box suggests past event locations the same way.
-- **Where:** Windows: Calendar > New event (or a time slot > "More details"), type at least two letters of the title or location. Not on editing an existing event.
+- **Where:** Windows: Calendar > New event (or a time slot > "More details"), type at least two letters of the title or location. Not on editing an existing event. iPhone, iPad and Android: the same in the event editor; the suggestions open under the title and the location field.
 - **Needs:** Events already synchronized on the device; nothing is sent anywhere.
 - **Code:** `src/Wino.Core.Domain/Models/Calendar/CalendarEventSuggestionIndex.cs`, `src/Wino.Services/CalendarService.Suggestions.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarEventComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarEventComposePage.xaml`
 
@@ -855,6 +856,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Shared with you" in the side pane lists the calendars of other people that are already in your calendar list. A check box shows one in the timeline, for this event only. Titles show only for these calendars; everything else shows "Busy" or "Tentative".
   - Suggestions stay in the working hours and days of Calendar settings.
 - **Where:** Windows, macOS and Linux: Calendar > New event (or "More details", or "Edit") > "Find a time". On macOS the button is under the time fields.
+  - iPhone, iPad: the event editor > the "Find a time" row in the time card, with the busy line under it. It opens a page with the days, the suggestions, the timeline (tap to move the event, swipe sideways for other hours) and "Shared with you" with a switch per calendar.
+  - Android: the event editor > "Find a time" opens the same section in the editor.
 - **Needs:** Availability of other people, asked from the server each time and never stored:
   - Outlook: a work or school account. Personal Microsoft accounts have none.
   - Gmail: people whose free/busy the account may see.
@@ -901,7 +904,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Import a calendar file": copies every event of an ICS file once. A dialog asks for the "Calendar name" and has the switch "Allow changes" (off by default, which makes the calendar read-only). With it on, events can be created, edited, moved and deleted.
   - "Public holidays": a list of countries with "Search for a country" and an "Add" or "Remove" button for each. The calendars come from Google Calendar in the app's language when Google has it, otherwise in English. The events are all-day, show as Free and have no reminder. Wino updates them about once a day.
   - An added calendar is in the account's calendar list with its color and "Remove calendar". It has no sync switch and cannot be the primary calendar. It stays when the calendar source of the account changes, and goes when Calendar is turned off or the account is removed.
-- **Where:** Windows: (account) > Calendar > "Add additional calendar".
+- **Where:** Windows: (account) > Calendar > "Add additional calendar". iPhone, iPad, Android: Settings > the account > Calendar > "Add additional calendar"; "Remove calendar" is on the page of the added calendar.
+  - On iPhone, iPad and Android an added or removed calendar shows in the open calendar at once.
+  - Events of an added calendar have no Accept, Tentative or Decline on any platform, because there is nobody to answer.
 - **Needs:** Calendar on for the account. An internet connection for public holidays.
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `distribution/holidayCalendars/`
 
@@ -973,7 +978,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - Windows and macOS: People mode, right-click a contact > "vCard".
   - Linux: People mode, the context menu of a contact > "vCard".
-  - Other platforms: not available.
+  - iPhone, iPad, Android: People, long-press a contact > "vCard" > "Share" (the system share sheet, which also saves and copies the file) or "Send". For several contacts, "Select Multiple" (iPhone, iPad: in the long-press menu; Android: in the overflow menu), then the selection bar.
 - **Needs:** "Send" needs a mail account.
 - **Code:** `src/Wino.Mail.WinUI/Controls/ContactCardMenuFlyout.cs`, `src/Wino.Mail.ViewModels/ContactsPageViewModel.VCard.cs`, `src/Wino.Services/CardDav/ContactVCardExporter.cs`
 
@@ -1095,7 +1100,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Windows, macOS, a set-up account (select its row): the status, "Change folders" (the folder step only; a folder added there is processed from new mail on, not its older mail), "Shown in Wino" > "Labels in the mail list", and "Data on this device" > "Intelligence data" ("Delete", confirmed by "Delete Intelligence data?").
   - Windows, macOS: each mail of a set-up account is processed once, new mail first, then the older mail from the start date, oldest to newest. The mails go to the server in batches of up to 100; related mails (one conversation, or the same people) form a chain that the server processes in order, and chains run at the same time. Each mail's labels, note and briefing items show as soon as its result arrives, and the status counts up ("Processing 40 of 169"). Its labels show only for a folder ticked for "Smart labels", sent mail included; "Action required" is shown when the server returns it. Accounts that are not set up are not processed automatically on any platform.
   - Linux: the same setup as Windows. Each account row of "Smart Labels and Daily Briefing" shows its status as the subtitle and a "Setup" or "Disconnect" button; a set-up account's row opens its details page (status, "Change folders", "Shown in Wino" > "Labels in the mail list" with a switch per label, "Data on this device" > "Intelligence data" > "Delete"). "Setup" opens a dialog with the same two steps, labels, defaults, estimate and limits as Windows ("Custom date" opens a date picker); "Disconnect" asks "Disconnect this account?" with "Also delete its Intelligence data from this device" (Cancel is the default). Mail is processed through the same mail flow as on Windows.
-  - iPhone, iPad: the same setup and mail flow. Each account row shows its status under the address and "Setup" at the trailing edge; a set-up account opens its page ("Wino Intelligence" status, "Change folders", "Labels in the mail list", "Delete Intelligence data"). "Setup" is a two-step sheet ("Choose folders", "Next", then "Choose where to start" with the estimate and "Start"); "Disconnect" is on a long press of the row and asks in a sheet.
+  - iPhone, iPad: the same setup and mail flow. Each account row shows its status under the address and "Setup" at the trailing edge; a set-up account opens its page ("Wino Intelligence" status, "Change folders", "Labels in the mail list", "Delete Intelligence data"). "Setup" is a two-step sheet ("Choose folders", "Next", then "Choose where to start" with the estimate and "Start"); "Disconnect" is at the end of the account's page and on a long press of the row, and asks in a sheet.
   - Android: the same setup and mail flow. Each account row has its status and a "Setup" or "Disconnect" button. "Setup" is a bottom sheet with the same two steps; a set-up account's row opens its page ("Status", "Change folders", "Labels in the mail list", "Data on this device" > "Delete").
   - A single message can be indexed from the reader ("Index message").
 - **Needs:** Wino Intelligence and AI provider access. The website says up to 10 mailboxes; the app's limit is unverified. With AI Features (Pro), mail the on-device model reads that Intelligence will classify automatically keeps no local labels (see [Smart labels on this device](#smart-labels-on-this-device)); the two work together, Intelligence adding better labels and priority on top.
@@ -1478,7 +1483,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ## Troubleshooting
 
 ### Logs and diagnostics
-- **What:** "Enable Logs", then "Share" or "Upload Logs" to send them to support with your "Diagnostic ID". The About page also has "Email support" (opens a new mail to support@winomail.app) and links to Website, GitHub, Discord Channel, "Rate in Store", "Donate via PayPal" and Privacy Policy.
+- **What:** "Enable Logs", then "Share" or "Upload Logs" to send them to support with your "Diagnostic ID". The About page also has "Email support" (opens a new mail to support@winomail.app) and links to Website, GitHub, Discord Channel, "Rate in Store", "Donate via PayPal" (not in the App Store apps) and Privacy Policy.
 - **Where:** All platforms: Settings > General > About > "Diagnostics".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AboutPage.xaml`
