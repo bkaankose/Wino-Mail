@@ -81,3 +81,10 @@ The Settings window is not an application window: it keeps its own Ctrl+W and Es
 - **Portal-owned keys.** The system-wide shortcuts go through `org.freedesktop.portal.GlobalShortcuts`: Wino proposes Ctrl+Alt+P (voice) and Ctrl+Alt+A (typing) once, and the desktop owns the keys from then on. There is no shortcut recorder; Settings shows the desktop's description of the keys, a switch per shortcut (an activation of a switched-off shortcut is dropped) and "Change in system settings" when the portal can open them. The keys differ from Windows and macOS (Ctrl+Alt+T opens a terminal on GNOME and Ubuntu).
 - **In-app fallback.** The same two keys are fixed application keys (`LinuxKeymap`), so they work while a Wino window has the focus on a desktop without the portal; Settings then says so. They act in every Wino window, the bubble included, and only while Wino Assistant runs and voice control is on.
 - **Tiling look.** Under the Tiling style the bubble drops its soft shadow for a 1 px outline, like popovers.
+
+## Find a time in the event editor (25 December 2026)
+
+- **One card in the form.** The scheduling assistant opens as a card without a title under the time fields: the week row, the suggested times, then the timeline. The card is a direct child of the form's column and not of the glyph row beside it, because a horizontal GTK box takes the card's height at its smallest width as its own minimum.
+- **Four or two in a row.** The suggested times stand four in a row when each gets 140 px, otherwise two by two. Below 440 px the week arrows shrink from 52 to 44 px and the gaps from 8 to 4 px. The date rows wrap in a narrow window.
+- **The timeline is one widget.** `WinoSchedulingTimeline` draws all rows and the chosen time on one focusable surface with the slider role; its value is the chosen time in words. A click moves the event when the button is released, so a touch drag scrolls the form. Left and Right move it in steps.
+- **The chosen time uses the fill colour.** The band takes `@accent_bg_color`, not `@accent_color`: the text shade of an orange or red accent looks like the red of a conflict.
