@@ -18,7 +18,7 @@ namespace Wino.Mail.Android.Views.Settings;
 /// <c>dialog X</c> (<see cref="SettingsDebugDialogs"/>; opened without awaiting, cancel it on screen) and <c>intel signedout|notsub|sub</c>
 /// (sample Wino Intelligence state on the open Wino Intelligence or Smart Labels page, the Mac debug bridge twin),
 /// <c>intelsetup [folders]</c> (the setup sheet for the first account), <c>inteldisconnect</c> (the disconnect prompt) and
-/// <c>intelmanage</c> (the first account's Wino Intelligence details page); <c>intelaccess on|off</c> opens the Intelligence sub-pages without a subscription. Results go to the log.
+/// <c>intelmanage</c> (the first account's Wino Intelligence details page); <c>intelaccess on|off</c> opens the Intelligence sub-pages without a subscription; <c>intelquota 38|92|full|none</c> shows the monthly allowance at that state (none: no pool data). Results go to the log.
 /// </summary>
 [Activity(Name = "com.winomail.android.SettingsDebug", Exported = true, NoHistory = true, Theme = "@android:style/Theme.Translucent.NoTitleBar")]
 public sealed class SettingsDebugActivity : Activity
@@ -104,6 +104,10 @@ public sealed class SettingsDebugActivity : Activity
                     await navigation.SelectSettingsRootPageAsync(WinoPage.WinoIntelligencePage);
                     await host.ShowSettingsAsync(WinoPage.WinoIntelligenceManagementPage, manageAccount.Id);
                     break;
+                case "intelquota":
+                    if (navigation.SettingsEntries.LastOrDefault()?.ViewModel is not Wino.Mail.ViewModels.Common.WinoAccountManagementPageViewModel quota) break;
+                    await services.GetRequiredService<IDispatcher>().ExecuteOnUIThread(() => ApplyAllowance(quota, argument));
+                    break;
                 default:
                     Serilog.Log.Warning("Unknown settings debug command {Command}.", command);
                     break;
@@ -111,6 +115,31 @@ public sealed class SettingsDebugActivity : Activity
             Serilog.Log.Information("Settings debug command {Command} {Argument} done.", command, argument);
         }
         catch (Exception exception) { Serilog.Log.Error(exception, "Settings debug command {Command} failed.", command); }
+    }
+
+    /// <summary>Sets the allowance members the way the ViewModel does after a usage response, from invented values (Mac intelquota).</summary>
+    private static void ApplyAllowance(Wino.Mail.ViewModels.Common.WinoAccountManagementPageViewModel vm, string state)
+    {
+        var resetsAt = DateTimeOffset.Now.AddDays(10);
+        Wino.Core.Domain.Models.Intelligence.IntelligenceAllowance? allowance = state switch
+        {
+            "none" => null,
+            "full" => new(100, Wino.Core.Domain.Models.Intelligence.IntelligenceAllowanceState.UsedUp, resetsAt),
+            _ => int.TryParse(state, out var percent)
+                ? new(Math.Clamp(percent, 0, 99),
+                    percent >= Wino.Core.Domain.Models.Intelligence.IntelligenceAllowance.AlmostUsedPercent
+                        ? Wino.Core.Domain.Models.Intelligence.IntelligenceAllowanceState.AlmostUsed
+                        : Wino.Core.Domain.Models.Intelligence.IntelligenceAllowanceState.Normal, resetsAt)
+                : null
+        };
+        vm.HasAllowance = allowance is not null;
+        vm.IsIntelligenceUsageAvailable = vm.HasAllowance;
+        vm.AllowanceUsedPercent = allowance?.UsedPercent ?? 0;
+        vm.IntelligenceUsagePercentage = vm.AllowanceUsedPercent;
+        vm.AllowanceState = allowance?.State ?? Wino.Core.Domain.Models.Intelligence.IntelligenceAllowanceState.Normal;
+        vm.AllowanceRightText = allowance?.UsedText ?? string.Empty;
+        vm.AllowanceDetailText = allowance?.DescribeDetail(null) ?? string.Empty;
+        vm.IsLimitReached = allowance?.IsUsedUp == true;
     }
 
     /// <summary>Sample rows; the second row is the device's first account, so Setup, Disconnect and its page work for real.</summary>
@@ -127,14 +156,10 @@ public sealed class SettingsDebugActivity : Activity
         vm.IsIntelligenceRefreshing = false;
         if (!subscribed) return;
 
-        vm.SubscriptionRenewalLine = "Renews and usage resets on 1 December 2026";
-        vm.ExhaustedBucketsText = string.Format(Wino.Core.Domain.Translator.WinoIntelligence_Allowance_Paused, DateTime.Now.AddDays(10));
-        vm.HasExhaustedBuckets = true;
-        vm.IsLimitReached = true;
-        vm.IsIntelligenceUsageAvailable = true;
+        vm.SubscriptionRenewalLine = string.Format(Wino.Core.Domain.Translator.WinoAccount_Management_AiPackActiveSubtitle, DateTime.Now.AddDays(10));
+        vm.CanManageSubscription = true;
         vm.ConsentAcceptedText = string.Format(Wino.Core.Domain.Translator.WinoIntelligence_Policy_Accepted, DateTime.Now.AddDays(-20));
-        vm.IntelligenceUsageItems.Clear();
-        vm.IntelligenceUsageItems.Add(new Wino.Core.Domain.Models.Intelligence.IntelligenceUsageItem("allowance", Wino.Core.Domain.Translator.WinoIntelligence_Allowance_Title, 100, 100) { Value = Wino.Core.Domain.Translator.WinoIntelligence_Allowance_UsedUp });
+        ApplyAllowance(vm, "38");
         vm.IntelligenceMailboxes.Clear();
         var setUp = new Wino.Mail.ViewModels.Common.Data.WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = "8,412 indexed messages", ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, CanToggle = true, IsEnabled = true, IsInDailyBriefing = true, HasSetupAccess = true };
         setUp.ApplySetupState(new Wino.Core.Domain.Models.Intelligence.IntelligenceSetupState(setUp.MailboxId, true, true, true, 120, 640, DateTime.UtcNow.AddDays(-7)));

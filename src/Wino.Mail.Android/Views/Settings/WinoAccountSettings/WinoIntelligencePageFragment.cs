@@ -20,8 +20,8 @@ namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 /// <summary>
 /// Wino Intelligence home (Windows WinoIntelligencePage, Mac WinoIntelligencePageViewController; shared
 /// WinoAccountManagementPageViewModel). The page is always listed, so it also explains the subscription. Without access:
-/// the hero with the one call to action, "What's included" and the locked features. With access: the status (plan and
-/// this month's usage), Wino Assistant where the platform has voice control, Smart Labels and Daily Briefing, the
+/// the hero with the one call to action, "What's included" and the locked features. With access: the monthly allowance
+/// with Manage subscription and Refresh, Wino Assistant where the platform has voice control, Smart Labels and Daily Briefing, the
 /// languages, and the Privacy section with AI provider access. Android v1 sells nothing in the app
 /// (IPlatformCapabilities.Purchases is false), so the hero offers Sign in and Learn more instead of checkout.
 /// </summary>
@@ -327,7 +327,7 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
     #region Subscribed
 
     /// <summary>
-    /// The active state (design Wino Intelligence page): the plan and this month's usage with Manage subscription, the
+    /// The active state (design Wino Intelligence page): the monthly allowance with Manage subscription, the
     /// Smart Labels and Daily Briefing row (with Wino Assistant where the platform has voice control), the languages and
     /// Privacy.
     /// </summary>
@@ -352,41 +352,38 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
     }
 
     /// <summary>
-    /// The plan (Active, or the limit reached) and the renewal sentence as the footer; this month's usage meters with the
-    /// exhausted-allowance notice; Manage subscription and Refresh.
+    /// The one monthly allowance (Windows and Mac header card): its title and percent used over one bar, in the warning
+    /// colour from 90% and the error colour when used up, then when it resets or the paused line; Manage subscription and
+    /// Refresh; the subscription line is the footer. Money, tokens and per-feature counts are never shown.
     /// </summary>
     private WinoSettingsGroup StatusGroup()
     {
         var vm = VM;
         var group = new WinoSettingsGroup(Ctx);
 
-        var plan = Text(string.Empty, WinoTextStyle.Description, maxLines: 1);
-        void UpdatePlan() => plan.Text = vm.IsLimitReached ? Translator.WinoIntelligence_Status_LimitReached : Translator.WinoAccount_Management_ActiveShort;
-        Bind.Bind(vm, nameof(vm.IsLimitReached), s => s.IsLimitReached, _ => UpdatePlan());
-        UpdatePlan();
-        group.Add(Card(Translator.Mobile_Intelligence_Plan, null, WinoIconGlyph.None, plan));
-
-        var usage = Stack(Resource.Dimension.wino_space_l);
-        void RebuildUsage()
+        var title = Text(Translator.WinoIntelligence_Allowance_Title, WinoTextStyle.Body, maxLines: 1);
+        var used = Bind.Label(vm, nameof(vm.AllowanceRightText), s => s.AllowanceRightText, WinoTextStyle.Description);
+        var top = IntelligenceViews.HStack(Ctx, Resource.Dimension.wino_space_s, title, title, used);
+        var meter = IntelligenceViews.Meter(Ctx);
+        meter.ContentDescription = Translator.WinoIntelligence_Allowance_Title;
+        void ApplyMeter()
         {
-            usage.RemoveAllViews();
-            foreach (var item in vm.IntelligenceUsageItems.ToList())
+            meter.SetProgressCompat(Math.Clamp(vm.AllowanceUsedPercent, 0, 100), false);
+            var color = vm.AllowanceState switch
             {
-                var name = Text(item.DisplayName, WinoTextStyle.Body, maxLines: 1);
-                var value = Text(item.Value, WinoTextStyle.Description);
-                var top = IntelligenceViews.HStack(Ctx, Resource.Dimension.wino_space_s, name, name, value);
-                var meter = IntelligenceViews.Meter(Ctx);
-                meter.ContentDescription = item.DisplayName;
-                IntelligenceViews.SetMeter(meter, item.Percentage, item.IsExhausted);
-                AddTo(usage, Stack(Resource.Dimension.wino_space_xs, top, meter), Resource.Dimension.wino_space_l);
-            }
+                Wino.Core.Domain.Models.Intelligence.IntelligenceAllowanceState.UsedUp => WinoColors.Critical(Ctx),
+                Wino.Core.Domain.Models.Intelligence.IntelligenceAllowanceState.AlmostUsed => WinoColors.Caution(Ctx),
+                _ => WinoColors.Accent(Ctx),
+            };
+            meter.SetIndicatorColor(color.ToArgb());
+            AndroidX.Core.View.ViewCompat.SetStateDescription(meter, vm.AllowanceRightText);
         }
-        Bind.Collection(vm.IntelligenceUsageItems, RebuildUsage);
-        RebuildUsage();
-        var exhausted = Bar(WinoInfoBarSeverity.Informational, nameof(vm.ExhaustedBucketsText), s => s.HasExhaustedBuckets ? s.ExhaustedBucketsText : null);
-        var unavailable = Text(Translator.WinoAccount_Management_IntelligenceUsageUnavailable, WinoTextStyle.Description);
-        Bind.Visible(unavailable, vm, nameof(vm.IsIntelligenceUsageAvailable), s => !s.IsIntelligenceUsageAvailable);
-        group.Add(Stack(Resource.Dimension.wino_space_m, exhausted, usage, unavailable));
+        Bind.Views.BindAny(vm, s => (s.AllowanceUsedPercent, s.AllowanceState, s.AllowanceRightText), _ => ApplyMeter());
+        var detail = Bind.Label(vm, nameof(vm.AllowanceDetailText), s => s.AllowanceDetailText, WinoTextStyle.Description, maximumLines: 0);
+        Bind.Bind(vm, nameof(vm.AllowanceDetailText), s => s.AllowanceDetailText, text => detail.Visibility = string.IsNullOrWhiteSpace(text) ? ViewStates.Gone : ViewStates.Visible);
+        Bind.Bind(vm, nameof(vm.IsAllowanceUsedUp), s => s.IsAllowanceUsedUp, usedUp => detail.SetTextColor(usedUp ? WinoColors.Critical(Ctx) : WinoColors.SecondaryText(Ctx)));
+        var allowance = Stack(Resource.Dimension.wino_space_xs, top, meter, detail);
+        group.Add(Bind.Visible(allowance, vm, nameof(vm.HasAllowance), s => s.HasAllowance));
 
         group.Add(Bind.Visible(ActionCard(Translator.WinoIntelligence_ManageSubscription, vm.ManageSubscriptionCommand), vm, nameof(vm.CanManageSubscription), s => s.CanManageSubscription));
         group.Add(ActionCard(Translator.Buttons_Refresh, vm.RefreshPurchasesCommand));
