@@ -55,7 +55,8 @@ public sealed partial class ContactsFragment
         _searchBar?.EndContextual();
         if (_toolbar?.Menu is { } menu)
         {
-            menu.RemoveGroup(SelectionGroup);
+            menu.RemoveItem(MenuSelectionSendMail);
+            menu.RemoveItem(MenuSelectionVCard);
             menu.SetGroupVisible(NormalGroup, true);
             if (ViewModel is { } viewModel)
             {
