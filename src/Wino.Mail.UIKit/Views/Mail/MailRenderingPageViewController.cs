@@ -34,7 +34,7 @@ namespace Wino.Mail.UIKit.Views.Mail;
 /// and the attachment strip with Save all; the loading skeleton covers the content while the message downloads. Print
 /// and PDF go through <see cref="UIKitEngineMailPrintPresenter"/>. The controller is reused across selections
 /// (<see cref="RenavigateAsync"/>). Recipients and the contact card live in the .Recipients partial, the intelligence
-/// header in .Intelligence, the calendar invitation card in .Invitation, the read-receipt card in .ReadReceipt, the privacy button and bars in .Privacy, debug commands in .Debug.
+/// card in .Intelligence, the calendar invitation card in .Invitation, the read-receipt card in .ReadReceipt, the privacy button and bars in .Privacy, debug commands in .Debug.
 /// </summary>
 public sealed partial class MailRenderingPageViewController(MailRenderingPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IServiceProvider services)
     : WinoViewController<MailRenderingPageViewModel>(viewModel, dispatcher, logger), IMailReaderCommands
@@ -134,7 +134,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         MailReaderGlyphTarget.RaiseEarlierTargets(glyphs);
         glyphs.SetContentCompressionResistancePriority(1000, UILayoutConstraintAxis.Horizontal);
         glyphs.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
-        var summaryLine = WinoLayout.HStack(4, BuildRecipientSummary(), glyphs);
+        var summaryLine = WinoLayout.HStack(4, BuildRecipientSummary(), IntelligenceCornerButtons, glyphs);
         summaryLine.Alignment = UIStackViewAlignment.Center;
         summaryLine.Distribution = UIStackViewDistribution.Fill;
         summaryLine.HeightAnchor.ConstraintGreaterThanOrEqualTo((nfloat)MailReaderGlyphTarget.Size).Active = true;
@@ -311,6 +311,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         IntelligenceBeginItem(_currentItem);
         InitializeEngineReader();
         InitializeActionCards();
+        InitializeSuggestions();
         InitializeFind();
         _dark = IsDarkAppearance();
         ViewModel.IsDarkWebviewRenderer = _dark;
