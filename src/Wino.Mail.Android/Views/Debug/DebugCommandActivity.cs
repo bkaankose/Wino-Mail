@@ -140,9 +140,8 @@ public sealed class DebugCommandActivity : Activity
                     Serilog.Log.Information("Debug command seedreminder: {Result}", await DebugNotifications.SeedReminderAsync(services, minutes > 0 ? minutes : 5));
                     break;
                 case "briefing":
-                    // Layout check of the Daily briefing sheet without the entitlement (the demo account has none);
-                    // --es kind fake fills it with the iOS/Mac sample cards. The app bar action itself stays entitlement-gated.
-                    Serilog.Log.Information("Debug command briefing: {Result}", await DebugBriefing.ShowAsync(services, kind));
+                    // The daily briefing without the entitlement: open the sheet, seed or clear invented items (DebugBriefing).
+                    Serilog.Log.Information("Debug command briefing {Kind}: {Result}", kind, await DebugBriefing.RunAsync(services, kind));
                     break;
                 case "briefingstate":
                     var presenter = services.GetRequiredService<Views.Extras.AndroidDailyBriefingPresenter>();

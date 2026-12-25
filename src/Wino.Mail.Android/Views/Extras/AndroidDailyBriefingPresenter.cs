@@ -12,16 +12,16 @@ using Wino.Core.Domain.Messaging.UI;
 namespace Wino.Mail.Android.Views.Extras;
 
 /// <summary>
-/// The Daily briefing on Android (Windows ShellWindow title-bar button and DailyBriefingPanel; iOS DailyBriefingPresenter):
-/// tracks whether the shell offers the briefing through the shared <see cref="DailyBriefingAvailability"/> rule (the
-/// signed-in Wino account can use Intelligence surfaces) and whether it has unseen content, and shows the one
-/// <see cref="DailyBriefingPanelView"/> over the shared <see cref="DailyBriefingPanelViewModel"/> in a modal bottom sheet
-/// on compact widths and a modal side sheet on medium and expanded widths (canvas Material pass board Briefing).
+/// The Daily briefing on Android (Windows ShellWindow title-bar button and BriefingOpenItemsPanel; Mac DailyBriefingPresenter):
+/// the app bar action shows while the signed-in Wino account can use Intelligence surfaces, and its badge means a category
+/// shows new items (<see cref="IBriefingOpenItemsService.HasUnseenAsync"/>) for an eligible account. It shows the one
+/// <see cref="BriefingOpenItemsPanelView"/> over the shared <see cref="BriefingOpenItemsPanelViewModel"/> in a modal bottom
+/// sheet on compact widths and a modal side sheet on medium and expanded widths.
 /// </summary>
 public sealed class AndroidDailyBriefingPresenter : IDisposable,
     IRecipient<DailyBriefingOpenRequested>,
     IRecipient<DailyBriefingStateChanged>,
-    IRecipient<IntelligenceMetadataChanged>,
+    IRecipient<BriefingOpenItemsChanged>,
     IRecipient<WinoIntelligenceAccessChanged>,
     IRecipient<WinoIntelligenceEntitlementChanged>,
     IRecipient<WinoAccountProfileUpdatedMessage>,
@@ -31,22 +31,24 @@ public sealed class AndroidDailyBriefingPresenter : IDisposable,
     private readonly IDispatcher _dispatcher;
     private readonly ILocalIntelligenceService _localIntelligence;
     private readonly IWinoAccountIntelligenceSnapshotService _entitlements;
-    private DailyBriefingPanelViewModel? _viewModel;
+    private readonly IBriefingOpenItemsService _openItems;
+    private BriefingOpenItemsPanelViewModel? _viewModel;
     private global::Android.App.Dialog? _sheet;
     private DailyBriefingShellState _state = DailyBriefingShellState.Unavailable;
 
     public AndroidDailyBriefingPresenter(IServiceProvider services, IDispatcher dispatcher,
-        ILocalIntelligenceService localIntelligence, IWinoAccountIntelligenceSnapshotService entitlements)
+        ILocalIntelligenceService localIntelligence, IWinoAccountIntelligenceSnapshotService entitlements, IBriefingOpenItemsService openItems)
     {
         _services = services;
         _dispatcher = dispatcher;
         _localIntelligence = localIntelligence;
         _entitlements = entitlements;
+        _openItems = openItems;
         // One registration per message (trim-safe).
         var messenger = WeakReferenceMessenger.Default;
         messenger.Register<DailyBriefingOpenRequested>(this);
         messenger.Register<DailyBriefingStateChanged>(this);
-        messenger.Register<IntelligenceMetadataChanged>(this);
+        messenger.Register<BriefingOpenItemsChanged>(this);
         messenger.Register<WinoIntelligenceAccessChanged>(this);
         messenger.Register<WinoIntelligenceEntitlementChanged>(this);
         messenger.Register<WinoAccountProfileUpdatedMessage>(this);
@@ -78,21 +80,29 @@ public sealed class AndroidDailyBriefingPresenter : IDisposable,
 
 #if DEBUG
     /// <summary>Debug only: opens the sheet without the entitlement so its layout can be checked on the emulator.</summary>
-    internal DailyBriefingPanelViewModel ShowForLayoutCheck(Context context, bool compact)
+    internal BriefingOpenItemsPanelViewModel ShowForLayoutCheck(Context context, bool compact)
     {
         Present(context, compact, requireAccess: false);
         return ViewModel();
     }
+
+    /// <summary>The panel's ViewModel while the sheet is open (debug commands act on it).</summary>
+    internal BriefingOpenItemsPanelViewModel? OpenViewModel => IsOpen ? _viewModel : null;
+
+    /// <summary>Debug command <c>briefing access</c>: shows the app bar action with the demo items' badge, without a subscription.</summary>
+    internal static bool DebugAccess { get; set; }
+
+    internal Task DebugRefreshAsync() => RefreshStateAsync();
 #endif
 
-    private DailyBriefingPanelViewModel ViewModel() => _viewModel ??= _services.GetRequiredService<DailyBriefingPanelViewModel>();
+    private BriefingOpenItemsPanelViewModel ViewModel() => _viewModel ??= _services.GetRequiredService<BriefingOpenItemsPanelViewModel>();
 
     private void Present(Context context, bool compact, bool requireAccess)
     {
         if (requireAccess && !IsAvailable) return;
         Close();
         var viewModel = ViewModel();
-        var panel = new DailyBriefingPanelView(context, viewModel, _dispatcher, showHandle: compact);
+        var panel = new BriefingOpenItemsPanelView(context, viewModel, _dispatcher, showHandle: compact);
         global::Android.App.Dialog sheet;
         if (compact)
         {
@@ -165,11 +175,7 @@ public sealed class AndroidDailyBriefingPresenter : IDisposable,
     public void Dispose() => WeakReferenceMessenger.Default.UnregisterAll(this);
 
     public void Receive(DailyBriefingStateChanged message) => _ = RefreshStateAsync();
-    public void Receive(IntelligenceMetadataChanged message)
-    {
-        if (!message.IsLocalOnly)
-            _ = RefreshStateAsync();
-    }
+    public void Receive(BriefingOpenItemsChanged message) => _ = RefreshStateAsync();
     public void Receive(WinoIntelligenceAccessChanged message) => _ = RefreshStateAsync();
     public void Receive(WinoAccountProfileUpdatedMessage message) => _ = RefreshStateAsync();
     public void Receive(WinoAccountProfileDeletedMessage message) => _ = RefreshStateAsync();
@@ -189,7 +195,19 @@ public sealed class AndroidDailyBriefingPresenter : IDisposable,
                 try { await _entitlements.RefreshEntitlementAsync().ConfigureAwait(false); }
                 catch (Exception exception) { Serilog.Log.Warning(exception, "The Wino account entitlement could not be refreshed for the Daily briefing."); }
             }
-            await Publish(await DailyBriefingAvailability.ReadAsync(_entitlements, _localIntelligence).ConfigureAwait(false)).ConfigureAwait(false);
+#if DEBUG
+            if (DebugAccess)
+            {
+                await Publish(new DailyBriefingShellState(true, await _openItems.HasUnseenAsync().ConfigureAwait(false))).ConfigureAwait(false);
+                return;
+            }
+#endif
+            var entitlement = await _entitlements.GetEntitlementAsync().ConfigureAwait(false);
+            var hasAccess = entitlement.CanAccessSurfaces;
+            var unseen = hasAccess
+                && (await _localIntelligence.GetEligibleAccountsAsync().ConfigureAwait(false)).Count > 0
+                && await _openItems.HasUnseenAsync().ConfigureAwait(false);
+            await Publish(new DailyBriefingShellState(hasAccess, unseen)).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
