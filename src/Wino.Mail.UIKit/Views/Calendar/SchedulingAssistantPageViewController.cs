@@ -23,7 +23,7 @@ internal sealed class SchedulingAssistantPageViewController : UIViewController
 {
     private const double MaximumWidth = 640;
     private const double DayHeight = 56;
-    private const double SuggestionWidth = 140;
+    private const double SuggestionWidth = 180;
 
     private readonly SchedulingAssistantViewModel _assistant;
     private readonly IDispatcher _dispatcher;
@@ -206,6 +206,8 @@ internal sealed class SchedulingAssistantPageViewController : UIViewController
         {
             var label = WinoStyle.Label(suggestion.Label, WinoStyle.CaptionStrong);
             var time = WinoStyle.Label(suggestion.TimeText, WinoStyle.Scaled(15, UIFontWeight.Semibold));
+            time.AdjustsFontSizeToFitWidth = true;
+            time.MinimumScaleFactor = 0.8f;
             var date = WinoStyle.Label(suggestion.DateText, WinoStyle.Description);
             var labels = new List<UILabel> { label, time, date };
             if (suggestion.HasDetailText) labels.Add(WinoStyle.Label(suggestion.DetailText, WinoStyle.Caption, WinoStyle.SecondaryText, 2));
@@ -362,6 +364,7 @@ internal sealed class SchedulingAssistantPageViewController : UIViewController
             foreach (var label in labels) { label.IsAccessibilityElement = false; label.UserInteractionEnabled = false; }
             Apply();
             WinoStyle.AccentWatchers.Add(this, static view => view.Apply());
+            RegisterForTraitChanges(WinoTraits.Appearance, (IUITraitEnvironment environment, UITraitCollection _) => ((ChoiceView)environment).Apply());
         }
 
         public bool IsSelected
@@ -399,6 +402,9 @@ internal sealed class SchedulingAssistantPageViewController : UIViewController
         private void Apply()
         {
             BackgroundColor = _selected ? WinoStyle.Accent : Highlighted ? WinoStyle.SelectedFill : WinoSettingsStyle.GroupFill;
+            // A sheet's raised dark background matches the fill, so the outline keeps the shape visible.
+            Layer.BorderWidth = _selected ? 0 : 1 / (nfloat)Math.Max(1, (double)TraitCollection.DisplayScale);
+            Layer.BorderColor = WinoStyle.ZoneStroke.GetResolvedColor(TraitCollection).CGColor;
             for (int index = 0; index < _labels.Count; index++)
                 _labels[index].TextColor = _selected
                     ? WinoStyle.ReadableText(WinoStyle.Accent, TraitCollection)
