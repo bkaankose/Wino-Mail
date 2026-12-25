@@ -437,6 +437,7 @@ public sealed class PhoneShellViewController : UIKitShellViewController
         var stack = _stacks[IndexOf(mode)];
         bool visible = (stack.ViewControllers?.Length ?? 0) == 1
             && stack.TopViewController is not MailListPageViewController { IsInSelectionMode: true }
+            && stack.TopViewController is not Contacts.PhoneContactsPageViewController { IsInSelectionMode: true }
             && stack.TopViewController is not ModePlaceholderViewController;
         var (glyph, label) = mode switch
         {
