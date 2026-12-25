@@ -9,6 +9,12 @@
     <EnableBindingDiagnostics>true</EnableBindingDiagnostics>
   </PropertyGroup>
 
+  <!-- Task Manager and File Explorer read the icon inside the .exe, not the package logos. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Wino.Mail.WinUI' or '$(MSBuildProjectName)' == 'Wino.NotificationHost' or '$(MSBuildProjectName)' == 'Wino.WidgetHost'">
+    <ApplicationIcon>$(MSBuildThisFileDirectory)..\src\Wino.Mail.WinUI\Assets\Wino_Icon.ico</ApplicationIcon>
+    <ApplicationIcon Condition="'$(Configuration)' == 'Debug' and '$(WinoDebugIdentity)' != 'false'">$(MSBuildThisFileDirectory)..\scripts\development\windows\DebugAssets\Assets\Wino_Icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Wino.Mail.WinUI'">
     <!-- WinAppSDK experimental-channel generated code references experimental WinUI APIs. -->
     <NoWarn>$(NoWarn);CS8305</NoWarn>
