@@ -114,6 +114,7 @@ public abstract partial class CalendarPageViewControllerBase : WinoViewControlle
         Navigation?.AttachRenderingHost(this);
         ViewModel.OnNavigatedTo(mode, parameter ?? NoParameter.Instance);
         BindSurface();
+        RegisterCalendarListChanges();
 
         // Windows CalendarPage.OnNavigatedTo: resolve the anchor date from the navigation args and load (shared rule).
         WeakReferenceMessenger.Default.Send(CalendarPageActivation.CreateLoadMessage(parameter,
@@ -414,6 +415,7 @@ public abstract partial class CalendarPageViewControllerBase : WinoViewControlle
     protected override async Task DeactivateAsync()
     {
         Released = true;
+        UnregisterCalendarListChanges();
         Navigation?.DetachRenderingHost(this);
         await Dispatcher.ExecuteOnUIThread(() =>
         {
