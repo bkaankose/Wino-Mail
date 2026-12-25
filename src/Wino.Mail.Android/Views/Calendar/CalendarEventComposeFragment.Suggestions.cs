@@ -35,6 +35,8 @@ public sealed partial class CalendarEventComposeFragment
 
     private void AttachTitleSuggestions(Context context, CalendarEventComposePageViewModel viewModel, EditText title)
     {
+        // The full-screen landscape keyboard would hide the list.
+        title.ImeOptions |= (global::Android.Views.InputMethods.ImeAction)global::Android.Views.InputMethods.ImeFlags.NoExtractUi;
         title.AfterTextChanged += async (_, _) =>
         {
             if (_settingText || !title.HasFocus) return;
@@ -59,6 +61,8 @@ public sealed partial class CalendarEventComposeFragment
 
     private void AttachLocationSuggestions(Context context, CalendarEventComposePageViewModel viewModel, EditText location)
     {
+        // The full-screen landscape keyboard would hide the list.
+        location.ImeOptions |= (global::Android.Views.InputMethods.ImeAction)global::Android.Views.InputMethods.ImeFlags.NoExtractUi;
         location.AfterTextChanged += async (_, _) =>
         {
             if (_settingText || !location.HasFocus) return;
