@@ -255,6 +255,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
             ShellModeActivator.StartMode(ViewModel.StatePersistenceService, _navigation.IsModeAvailable, ViewModel.PreferencesService.HiddenApplicationModes),
             new ShellModeActivationContext { IsInitialActivation = true });
         Observe(OfferAccessibilityModeAsync());
+        Observe(AnnounceProductHuntLaunchAsync());
     }
 
     protected override async Task DeactivateAsync()

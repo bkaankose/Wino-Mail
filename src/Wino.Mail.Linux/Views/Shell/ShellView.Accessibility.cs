@@ -90,6 +90,8 @@ internal sealed partial class ShellView
         {
             if (!IsReleased && Window?.GetVisible() == true && Accessibility.StartInMainList) MainLoop.Post(FocusMainList);
         }));
+        // On every activation, because the app can stay open from before the launch.
+        Bindings.Own(GtkSignals.OnNotify(window, "is-active", () => Observe(AnnounceProductHuntLaunchAsync())));
         var appLock = _services.GetService<AppLockCoordinator>();
         if (appLock is null) return;
         Action unlocked = () =>
@@ -177,5 +179,12 @@ internal sealed partial class ShellView
         var wasOn = Accessibility.StartInMainList;
         if (await _services.GetRequiredService<AccessibilityModeOffer>().OfferIfNeededAsync() && !wasOn && Accessibility.StartInMainList && !IsReleased)
             MainLoop.Post(FocusMainList);
+    }
+
+    private async Task AnnounceProductHuntLaunchAsync()
+    {
+        if (_services.GetService<AppLockCoordinator>() is { } appLock) await appLock.WaitForUnlockAsync();
+        if (IsReleased || Window?.IsActive != true) return;
+        await _services.GetRequiredService<ProductHuntLaunchAnnouncement>().ShowIfDueAsync();
     }
 }

@@ -112,6 +112,29 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
             configure: alert => alert.Buttons[1].KeyEquivalent = "\u001b") == 0;
     }
 
+    public async Task<bool?> ShowProductHuntLaunchAsync()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "ProductHunt", "Postcard.png");
+        NSImageView? picture = null;
+        await dispatcher.ExecuteOnUIThread(() =>
+        {
+            var size = new CGSize(440, 191);
+            picture = new NSImageView(new CGRect(CGPoint.Empty, size))
+            {
+                Image = new NSImage(path) { Size = size },
+                ImageScaling = NSImageScale.ProportionallyUpOrDown,
+                AccessibilityElement = false
+            };
+        });
+        try
+        {
+            var text = string.Join("\n\n", Translator.ProductHuntLaunch_Message, Translator.ProductHuntLaunch_Story, Translator.ProductHuntLaunch_Signature);
+            return await AlertAsync(Translator.ProductHuntLaunch_Title, text, [Translator.ProductHuntLaunch_Open, Translator.Buttons_Close], picture,
+                configure: alert => alert.Buttons[1].KeyEquivalent = "\u001b") == 0;
+        }
+        finally { await dispatcher.ExecuteOnUIThread(() => picture?.Dispose()); }
+    }
+
     public async Task ShowMessageAsync(string message, string title, WinoCustomMessageDialogIcon icon) =>
         await AlertAsync(title, message, [Translator.Buttons_OK], style: StyleFor(icon));
 

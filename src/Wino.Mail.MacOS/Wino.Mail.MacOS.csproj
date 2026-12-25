@@ -98,6 +98,7 @@
   <ItemGroup>
     <None Include="../Wino.Mail.WinUI/Assets/WhatsNew/*.json;../Wino.Mail.WinUI/Assets/WhatsNew/*.png" Link="Assets/WhatsNew/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Wino.Mail.WinUI/Assets/WhatsNew/macos/*.png" Link="Assets/WhatsNew/macos/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Wino.Mail.WinUI/Assets/ProductHunt/Postcard.png" Link="Assets/ProductHunt/Postcard.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- scripts/release/macos/build-macos-release.sh passes a generated plist with the release version, which
        overrides the development values in Info.plist. Other builds do not set WinoVersionPlist. -->
