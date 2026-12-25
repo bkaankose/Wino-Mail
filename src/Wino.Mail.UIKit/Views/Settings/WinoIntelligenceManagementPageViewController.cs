@@ -51,6 +51,16 @@ public sealed class WinoIntelligenceManagementPageViewController(IntelligenceAcc
         var delete = CommandRow(Translator.IntelligenceSetup_DeleteDataButton, vm.DeleteDataCommand, destructive: true);
         AddSection(Translator.IntelligenceSetup_DataGroupTitle, Translator.IntelligenceSetup_DataDescription, delete);
 
+        var disconnect = CommandRow(Translator.IntelligenceSetup_DisconnectButton, vm.DisconnectCommand, destructive: true);
+        AddSection(null, null, disconnect);
+
+        var wasSetUp = false;
+        Bind.Bind(vm, nameof(vm.IsSetUp), s => s.IsSetUp, setUp =>
+        {
+            if (wasSetUp && !setUp && vm.IsPageReady) NavigationController?.PopViewController(true);
+            wasSetUp = setUp;
+        });
+
         Bind.Collection(vm.IntelligenceIndicatorSettings, RefreshLabelsValue);
     }
 
