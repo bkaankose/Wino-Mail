@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
@@ -128,8 +127,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         _ = RefreshDailyBriefingStateAsync();
         _ = RefreshWhatsNewButtonAsync();
-        if (!_isAppLocked)
-            _ = ShowRelayIntroductionTipIfPendingAsync();
         AttachRelayFallbackIndicator();
         _ = EntitlementService.RefreshEntitlementAsync();
 
@@ -295,10 +292,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         // The side pane manages its own visibility; it stays closed because nothing can open it while locked.
         if (_isAppLocked)
-        {
             SidePaneHost.Close();
-            RelayIntroductionTip.IsOpen = false;
-        }
 
         UpdateShellTitles();
         RefreshBackButtonVisibility();
@@ -353,8 +347,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         if (!ShellInfoBar.IsOpen && _pendingInfoBarMessages.TryDequeue(out var infoBarMessage))
             ShowInfoBarMessage(infoBarMessage);
-
-        _ = ShowRelayIntroductionTipIfPendingAsync();
 
         if (_isWhatsNewPending)
         {
@@ -554,75 +546,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     public void Receive(WhatsNewOpened message)
         => DispatcherQueue.TryEnqueue(() => WhatsNewButton.Visibility = Visibility.Collapsed);
 
-    /// <summary>
-    /// An install that already had accounts when instant push arrived gets one teaching tip, anchored to the Wino Account
-    /// button. The service keeps such installs on timer-based sync until the user turns instant push on; fresh installs
-    /// start on it and never see the tip.
-    /// </summary>
-    private async Task ShowRelayIntroductionTipIfPendingAsync()
-    {
-        try
-        {
-            var introduction = WinoApplication.Current.Services.GetRequiredService<IRelayIntroductionService>();
-            if (!await introduction.IsIntroductionPendingAsync().ConfigureAwait(false))
-                return;
-
-            DispatcherQueue.TryEnqueue(OpenRelayIntroductionTip);
-        }
-        catch (Exception exception)
-        {
-            Serilog.Log.Error(exception, "The instant push introduction check failed.");
-        }
-    }
-
-    private void OpenRelayIntroductionTip()
-    {
-        if (_isAppLocked)
-            return;
-
-        // Anchored to the account button when it is shown; otherwise the tip opens in the top right corner of the window.
-        if (WinoAccountButton.Visibility == Visibility.Visible)
-        {
-            RelayIntroductionTip.Target = WinoAccountButton;
-        }
-        else
-        {
-            RelayIntroductionTip.Target = null;
-            RelayIntroductionTip.PreferredPlacement = TeachingTipPlacementMode.TopRight;
-        }
-
-        // The colorful style's Flash glyph (amber accent), whatever icon style the user picked.
-        var isDark = ShellRoot.ActualTheme == ElementTheme.Dark;
-        RelayIntroductionTip.IconSource = new FontIconSource
-        {
-            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily(isDark
-                ? "ms-appx:///Assets/WinoIconsColor-Dark.ttf#WinoIconsColorDark"
-                : "ms-appx:///Assets/WinoIconsColor-Light.ttf#WinoIconsColorLight"),
-            Glyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.Flash)
-        };
-
-        RelayIntroductionTip.IsOpen = true;
-
-        // The tip does not take focus, so screen readers would not notice it without a notification.
-        var peer = FrameworkElementAutomationPeer.FromElement(RelayIntroductionTip)
-            ?? FrameworkElementAutomationPeer.CreatePeerForElement(RelayIntroductionTip);
-        peer?.RaiseNotificationEvent(
-            AutomationNotificationKind.Other,
-            AutomationNotificationProcessing.ImportantMostRecent,
-            $"{Translator.RelayIntroduction_TipTitle}. {Translator.RelayIntroduction_TipSubtitle}",
-            "ShellRelayIntroductionTip");
-    }
-
-    private void RelayIntroductionTipEscapeInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        if (!RelayIntroductionTip.IsOpen)
-            return;
-
-        RelayIntroductionTip.IsOpen = false;
-        WinoApplication.Current.Services.GetRequiredService<IRelayIntroductionService>().DismissIntroduction();
-        args.Handled = true;
-    }
-
     // A restored window puts focus back on the element that had it after Activated is raised, so the list waits for that.
     private async void FocusMainListAfterRestore()
     {
@@ -670,21 +593,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     private void UpdateRelayFallbackIndicator()
         => RelayFallbackIndicator.Visibility = RelayHealth?.IsFallbackActive == true ? Visibility.Visible : Visibility.Collapsed;
-
-    /// <summary>Closing the tip ends the introduction; the Notifications page keeps the setting reachable.</summary>
-    private void RelayIntroductionTipCloseClicked(TeachingTip sender, object args)
-        => WinoApplication.Current.Services.GetRequiredService<IRelayIntroductionService>().DismissIntroduction();
-
-    private void RelayIntroductionTipActionClicked(TeachingTip sender, object args)
-    {
-        sender.IsOpen = false;
-        WinoApplication.Current.Services.GetRequiredService<IRelayIntroductionService>().DismissIntroduction();
-
-        // Settings > Notifications, which turns instant push on and shows the privacy policy when it is not accepted.
-        WinoApplication.Current.Services.GetRequiredService<INavigationService>().Navigate(
-            WinoPage.SettingsPage,
-            new SettingsPageActivationContext(WinoPage.NotificationSettingsPage, new NotificationSettingsNavigationContext(OfferInstantPush: true)));
-    }
 
     /// <summary>The button stays until the window has been opened once for the running version.</summary>
     private async Task RefreshWhatsNewButtonAsync()

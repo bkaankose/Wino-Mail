@@ -186,7 +186,6 @@ public static class ServicesContainerSetup
             provider.GetRequiredService<IConfigurationService>(),
             provider.GetRequiredService<IAccountService>(),
             provider.GetRequiredService<IPlatformCapabilities>(),
-            () => provider.GetRequiredService<IPushRelayRegistrationService>(),
             () => provider.GetRequiredService<IAppPolicyAcceptanceSyncService>()));
         services.AddSingleton<IAppPolicyAcceptanceSyncService>(provider => new PushRelay.AppPolicyAcceptanceSyncService(
             provider.GetRequiredService<IConfigurationService>(),
