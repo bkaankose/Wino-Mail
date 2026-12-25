@@ -1483,7 +1483,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ## Troubleshooting
 
 ### Logs and diagnostics
-- **What:** "Enable Logs", then "Share" or "Upload Logs" to send them to support with your "Diagnostic ID". The About page also has "Email support" (opens a new mail to support@winomail.app) and links to Website, GitHub, Discord Channel, "Rate in Store", "Donate via PayPal" (not in the App Store apps) and Privacy Policy.
+- **What:** "Enable Logs", then "Share" or "Upload Logs" to send them to support with your "Diagnostic ID". The About page also has "Email support" (opens a new mail to support@winomail.app) and links to Website, GitHub, Discord Channel, "Rate in Store", "Donate via PayPal" (not on Android or in the App Store apps) and Privacy Policy.
 - **Where:** All platforms: Settings > General > About > "Diagnostics".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AboutPage.xaml`

@@ -32,7 +32,6 @@ public sealed class AboutPageFragment : SettingsPageFragment<AboutPageViewModel>
             Link(Translator.Mobile_About_Discord, null, WinoIconGlyph.Discord, () => vm.DiscordChannelUrl));
         if (vm.IsMicrosoftStoreAvailable)
             links.Add(Link(Translator.SettingsStore_Title, Translator.SettingsStore_Description, WinoIconGlyph.MicrosoftStore, () => "Store"));
-        links.Add(Link(Translator.Mobile_About_Donate, null, WinoIconGlyph.PayPal, () => vm.PaypalUrl));
         links.Add(Link(Translator.SettingsPrivacyPolicy_Title, null, WinoIconGlyph.Eye, () => vm.PrivacyPolicyUrl));
         Add(links);
 
