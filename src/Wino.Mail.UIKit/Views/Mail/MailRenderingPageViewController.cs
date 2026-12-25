@@ -654,6 +654,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         tile.AddInteraction(new UIContextMenuInteraction(new MenuInteraction(() => UIMenu.Create(
         [
             UIAction.Create(Translator.Buttons_Open, WinoIcons.Image(WinoIconGlyph.Open, 18), null, _ => Observe(ViewModel.OpenAttachmentCommand.ExecuteAsync(attachment))),
+            UIAction.Create(Translator.Buttons_Copy, WinoIcons.Image(WinoIconGlyph.Copy, 18), null, _ => Observe(ViewModel.CopyAttachmentCommand.ExecuteAsync(attachment))),
             UIAction.Create(Translator.Buttons_Save, WinoIcons.Image(WinoIconGlyph.Save, 18), null, _ => Observe(ViewModel.SaveAttachmentCommand.ExecuteAsync(attachment)))
         ]))));
         return tile;
