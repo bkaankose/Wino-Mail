@@ -26,7 +26,7 @@ Run every change against the mail lab from a script: [Wino.Hosting](../Wino.Host
 | Limit | Value | Where |
 | --- | --- | --- |
 | Connection pool | 5 by default, 1 to 10 | `Integration/ImapClientPool.cs` |
-| New-message fetch | 200 per batch | `Synchronizers/ImapSync/UnifiedImapSynchronizer.cs` |
+| New-message fetch | 200 per batch, smaller when the server answers fewer | `Synchronizers/ImapSync/UnifiedImapSynchronizer.cs` |
 | Parallel folder sync | 3 clients | `Synchronizers/ImapSynchronizer.cs` |
 | Full UID reconcile | every 12 hours | `Synchronizers/ImapSync/UnifiedImapSynchronizer.cs` |
 
