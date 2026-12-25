@@ -192,6 +192,9 @@ public partial class EventDetailsPageViewModel : CalendarBaseViewModel,
 
     private void NotifyCapabilityPropertiesChanged()
     {
+        if (!CanRespondToInvitation)
+            IsRsvpPanelVisible = false;
+
         OnPropertyChanged(nameof(IsCalendarReadOnly));
         OnPropertyChanged(nameof(CanEditEvent));
         OnPropertyChanged(nameof(CanEditEventSeries));

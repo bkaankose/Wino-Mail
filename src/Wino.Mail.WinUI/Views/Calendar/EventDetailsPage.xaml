@@ -162,7 +162,8 @@
                         AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.FormatAutomationName(domain:Translator.Accessibility_EventResponse, ViewModel.CurrentRsvpText), Mode=OneWay}"
                         Background="{ThemeResource CardBackgroundFillColorDefault}"
                         Command="{x:Bind ViewModel.ToggleRsvpPanelCommand}"
-                        Style="{StaticResource TransparentActionButtonStyle}">
+                        Style="{StaticResource TransparentActionButtonStyle}"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.CanRespondToInvitation), Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <ContentControl Content="{x:Bind ViewModel.CurrentRsvpStatus, Mode=OneWay}" ContentTemplateSelector="{StaticResource RsvpStatusIconSelector}" />
                             <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.CurrentRsvpText, Mode=OneWay}" />
@@ -174,7 +175,8 @@
                         Height="24"
                         Margin="4,0"
                         VerticalAlignment="Center"
-                        Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                        Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(ViewModel.CanRespondToInvitation), Mode=OneWay}" />
 
                     <!--  Show as  -->
                     <StackPanel
