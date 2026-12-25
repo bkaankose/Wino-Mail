@@ -179,7 +179,7 @@ Mac F5 prepares the debugger, then runs a plain `dotnet build`. The iOS workspac
 | Android views, navigation, activation, or controls | Android Debug build and manual checks on the phone and tablet emulators |
 | GTK views, navigation, activation, or the reader and composer on the native renderer | Linux Debug build and manual checks in a GNOME Wayland session |
 | Apple shared layer (`Wino.Platform.Apple`, `Wino.Core.Apple.Bindings`, `Wino.Mail.Rendering.Apple`) | Mac native Debug arm64 and x64 builds and the iOS Debug Simulator build |
-| Localization | English source only, generated output build, other locales untouched |
+| Localization | English source only, generated output build, other locales changed only by `scripts/localization/translate_resources.py` |
 | macOS signing, entitlements, or release inputs | Native Release arm64 and x64 builds and bundle identity, signature, and entitlement checks |
 | iOS signing, entitlements, or `Info.plist` | Signed device build and bundle identity, signature, and entitlement checks |
 | Android release inputs (manifest, signing, trimming, ReadyToRun) | Release `android-arm64` build and the 16 KB page-size check |
@@ -198,7 +198,7 @@ Binding for every agent. Backend counterpart: `AGENTS.md` and `docs/social-sign-
   file, so it stays dependency-free. OAuth registrations for IMAP providers are in
   `src/Wino.Services/Configuration/known-imap-providers.json`. Android's Firebase setup reads `google-services.json`.
   Do not add client ids anywhere else. `.claude/settings.json` denies agent edits to `WinoAuthenticationClientIds.cs`,
-  `ExchangeOAuthDefaults.cs`, `google-services.json` and every non-English translation folder; a change there is made by a person.
+  `ExchangeOAuthDefaults.cs`, `google-services.json` and every non-English translation folder; a change to the first three is made by a person. For the translation folders the rule forbids manual edits of the `resources.json` files only: the other locales are written by `python scripts/localization/translate_resources.py --apply`, which agents run. Every release includes that run, and the translated files are committed and pushed to `main` before the build.
   `known-imap-providers.json` and the iOS `Info.plist` hold client ids next to other settings, so agents may edit them. Any
   change to either file is reported to the user in the session and listed in the pull request description, saying
   whether a client id or URL scheme changed.
