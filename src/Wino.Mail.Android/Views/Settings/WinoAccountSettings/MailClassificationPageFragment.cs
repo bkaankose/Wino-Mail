@@ -1,4 +1,5 @@
 using Android.Views;
+using Android.Widget;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
@@ -16,8 +17,8 @@ namespace Wino.Mail.Android.Views.Settings.WinoAccountSettings;
 
 /// <summary>
 /// Smart Labels and Daily Briefing (Windows MailClassificationPage, Mac MailClassificationPageViewController): the
-/// provider access notice, Open daily briefing, then one navigation row per mail account whose summary line is On or Off;
-/// the row opens that account's Smart Labels page.
+/// provider access notice, Open daily briefing, then one row per mail account with its Wino Intelligence state as the
+/// summary line and Setup or Disconnect; a set-up account's row opens its details page.
 /// </summary>
 public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAccountManagementPageViewModel>, ISettingsPageTitleSource
 {
@@ -65,7 +66,6 @@ public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAc
         AddGroup(null, ActionCard(Translator.WinoIntelligence_Briefing_OpenTitle, vm.OpenDailyBriefingCommand));
 
         _mailboxes = AddGroup(Translator.WinoIntelligence_MailAccountsHeader);
-        _mailboxes.Footer = Translator.Mobile_SmartLabels_Footer;
         Bind.Collection(vm.IntelligenceMailboxes, QueueRebuild);
         QueueRebuild();
     }
@@ -95,7 +95,7 @@ public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAc
         group.Visibility = group.Sources.Count > 0 ? ViewStates.Visible : ViewStates.Gone;
     }
 
-    /// <summary>Account picture and name, the Smart Labels state as the summary line; a tap opens the account's page.</summary>
+    /// <summary>Account picture and address, the setup state as the summary line, Setup or Disconnect; a set-up account's row opens its page.</summary>
     private WinoSettingsCard MailboxRow(WinoIntelligenceMailboxItemViewModel item, SettingsBinder rows)
     {
         var context = Ctx;
@@ -107,20 +107,39 @@ public sealed class MailClassificationPageFragment : SettingsPageFragment<WinoAc
                 ? MailAccountIconInfoFactory.Create(item.Account, _pictures)
                 : MailAccountIconInfoFactory.CreateProviderFallback(item.ProviderType, item.SpecialProvider)
         };
-        var card = new WinoSettingsCard(context, icon.DisplayName, null, WinoIconGlyph.None) { LeadingView = icon };
-        rows.Bind(item, nameof(item.IsEnabled), i => i.IsEnabled, on => card.Value = on ? Translator.Mobile_Settings_Value_On : Translator.Mobile_Settings_Value_Off);
-        if (item.CanManage && item.OpenCommand is { } open)
+        var setup = rows.Views.Click(SettingsBinder.CreateButton(context, Translator.IntelligenceSetup_SetupButton, outlined: false), () => Execute(item.SetupCommand, item));
+        setup.ContentDescription = item.SetupButtonName;
+        var disconnect = rows.Views.Click(SettingsBinder.CreateButton(context, Translator.IntelligenceSetup_DisconnectButton), () => Execute(item.DisconnectCommand, item));
+        disconnect.ContentDescription = item.DisconnectButtonName;
+        var buttons = new FrameLayout(context);
+        buttons.AddView(setup);
+        buttons.AddView(disconnect);
+
+        // The card enables its content when it is set, so the state bindings come after it.
+        var card = new WinoSettingsCard(context, item.Address, null, WinoIconGlyph.None, buttons) { LeadingView = icon };
+        rows.Bind(item, nameof(item.SetupStatusText), i => i.SetupStatusText, text => card.Description = text);
+        rows.Bind(item, nameof(item.IsSetupButtonVisible), i => i.IsSetupButtonVisible, on => setup.Visibility = on ? ViewStates.Visible : ViewStates.Gone);
+        rows.Bind(item, nameof(item.CanSetUp), i => i.CanSetUp, on => setup.Enabled = on);
+        rows.Bind(item, nameof(item.IsSetUp), i => i.IsSetUp, on => disconnect.Visibility = on ? ViewStates.Visible : ViewStates.Gone);
+        rows.Bind(item, nameof(item.CanDisconnect), i => i.CanDisconnect, on => disconnect.Enabled = on);
+        // A set-up account's row opens its page; the others keep Setup on the row instead of opening a detail page.
+        rows.Bind(item, nameof(item.CanOpenDetails), i => i.CanOpenDetails, open =>
         {
-            card.IsClickable = true;
-            card.ShowsChevron = true;
-            EventHandler handler = (_, _) =>
-            {
-                try { if (open.CanExecute(item)) open.Execute(item); }
-                catch (Exception exception) { ReportError(exception); }
-            };
+            card.IsClickable = open;
+            card.RowKind = open ? WinoSettingsRowKind.Navigate : WinoSettingsRowKind.Plain;
+        });
+        if (item.OpenCommand is { } open)
+        {
+            EventHandler handler = (_, _) => { if (item.CanOpenDetails) Execute(open, item); };
             card.Activated += handler;
             _rowScope?.Own(new ActionDisposable(() => card.Activated -= handler));
         }
         return card;
+    }
+
+    private void Execute(System.Windows.Input.ICommand? command, object? parameter)
+    {
+        try { if (command?.CanExecute(parameter) == true) command.Execute(parameter); }
+        catch (Exception exception) { ReportError(exception); }
     }
 }

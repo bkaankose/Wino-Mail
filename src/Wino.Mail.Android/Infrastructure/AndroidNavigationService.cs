@@ -668,7 +668,17 @@ public sealed class AndroidNavigationService : INavigationService, INavigationHo
         => page is WinoPage.WinoIntelligenceManagementPage or WinoPage.IntelligenceCoveragePage or WinoPage.MailClassificationPage;
 
     private bool CanAccessIntelligence()
-        => _services.GetService<IWinoAccountIntelligenceSnapshotService>()?.CurrentEntitlement.CanAccessSurfaces == true;
+    {
+#if DEBUG
+        if (DebugIntelligenceAccess) return true;
+#endif
+        return _services.GetService<IWinoAccountIntelligenceSnapshotService>()?.CurrentEntitlement.CanAccessSurfaces == true;
+    }
+
+#if DEBUG
+    /// <summary>Debug command <c>intelaccess on</c>: opens the Intelligence sub-pages without a subscription, for checks with demo data.</summary>
+    internal static bool DebugIntelligenceAccess { get; set; }
+#endif
 
     /// <summary>A page asked for a root list row (Windows SettingsPage receives it): the row's page replaces the stack above the list.</summary>
     public void Receive(SettingsRootNavigationRequested message)
