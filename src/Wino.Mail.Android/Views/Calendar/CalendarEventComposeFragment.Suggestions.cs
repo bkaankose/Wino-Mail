@@ -35,6 +35,8 @@ public sealed partial class CalendarEventComposeFragment
 
     private void AttachTitleSuggestions(Context context, CalendarEventComposePageViewModel viewModel, EditText title)
     {
+        // The full-screen landscape keyboard would hide the list.
+        title.ImeOptions |= (global::Android.Views.InputMethods.ImeAction)global::Android.Views.InputMethods.ImeFlags.NoExtractUi;
         title.AfterTextChanged += async (_, _) =>
         {
             if (_settingText || !title.HasFocus) return;
@@ -52,13 +54,15 @@ public sealed partial class CalendarEventComposeFragment
             _titleSuggestions = suggestions;
             var popup = _titlePopup ??= CreatePopup(context, title, position => ChooseTitle(viewModel, title, position));
             popup.SetAdapter(new SuggestionAdapter(context, suggestions.ConvertAll(item => (item.Title, item.HasDetailText ? item.DetailText : null))));
-            popup.Show();
+            ShowSuggestions(popup, title);
         };
         title.FocusChange += (_, args) => { if (!args.HasFocus) Dismiss(_titlePopup); };
     }
 
     private void AttachLocationSuggestions(Context context, CalendarEventComposePageViewModel viewModel, EditText location)
     {
+        // The full-screen landscape keyboard would hide the list.
+        location.ImeOptions |= (global::Android.Views.InputMethods.ImeAction)global::Android.Views.InputMethods.ImeFlags.NoExtractUi;
         location.AfterTextChanged += async (_, _) =>
         {
             if (_settingText || !location.HasFocus) return;
@@ -75,7 +79,7 @@ public sealed partial class CalendarEventComposeFragment
             _locationSuggestions = suggestions;
             var popup = _locationPopup ??= CreatePopup(context, location, position => ChooseLocation(viewModel, location, position));
             popup.SetAdapter(new SuggestionAdapter(context, suggestions.ConvertAll(item => (item, (string?)null))));
-            popup.Show();
+            ShowSuggestions(popup, location);
         };
         location.FocusChange += (_, args) => { if (!args.HasFocus) Dismiss(_locationPopup); };
     }

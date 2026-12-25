@@ -64,6 +64,15 @@ public sealed partial class EmailTemplatesPageFragment : SettingsPageFragment<Em
             _empty = null;
         }));
         Bind.Collection(vm.EmailTemplates, Rebuild);
+
+        // The entry outlives its view: a view built again after the editor shows the template saved or deleted there.
+        if (IsLoaded && Entry is { } entry) ReloadAfterReturn(entry);
+    }
+
+    private async void ReloadAfterReturn(PageEntry entry)
+    {
+        try { await LoadAsync(entry); }
+        catch (Exception exception) { ReportError(exception); }
     }
 
     private void Rebuild()

@@ -31,7 +31,8 @@ public sealed partial class AndroidDialogService
             }, WinoTextStyle.Body);
             text.SetTextColor(WinoColors.SecondaryText(activity));
             body.AddView(text);
-            var scroll = new ScrollView(activity);
+            // Large text: the message scrolls inside half the screen, so the stacked buttons stay on screen.
+            var scroll = new CappedScrollView(activity, (activity.Resources?.DisplayMetrics?.HeightPixels ?? 0) / 2);
             scroll.AddView(body);
 
             var dialog = new MaterialAlertDialogBuilder(activity)
@@ -43,6 +44,20 @@ public sealed partial class AndroidDialogService
             dialog.DismissEvent += (_, _) => completion.TrySetResult(false);
             return dialog;
         }, null);
+
+    private sealed class CappedScrollView(Context context, int maxHeight) : ScrollView(context)
+    {
+        protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec)
+        {
+            if (maxHeight > 0)
+            {
+                int size = MeasureSpec.GetSize(heightMeasureSpec);
+                int limit = MeasureSpec.GetMode(heightMeasureSpec) == MeasureSpecMode.Unspecified ? maxHeight : Math.Min(size, maxHeight);
+                heightMeasureSpec = MeasureSpec.MakeMeasureSpec(limit, MeasureSpecMode.AtMost);
+            }
+            base.OnMeasure(widthMeasureSpec, heightMeasureSpec);
+        }
+    }
 
     private static Bitmap? Postcard(Context context)
     {

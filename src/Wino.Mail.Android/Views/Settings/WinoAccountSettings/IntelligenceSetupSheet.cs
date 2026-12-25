@@ -130,7 +130,11 @@ internal sealed class IntelligenceSetupSheet
             return label;
         }
         var folderHeader = IntelligenceViews.Label(context, Translator.IntelligenceSetup_FolderColumn, WinoTextStyle.CaptionStrong);
-        table.AddView(TableRow(context, folderHeader, Header(Translator.IntelligenceSetup_SmartLabelsColumn), Header(Translator.IntelligenceSetup_BriefingColumn), column));
+        var smartHeader = Header(Translator.IntelligenceSetup_SmartLabelsColumn);
+        var briefingHeader = Header(Translator.IntelligenceSetup_BriefingColumn);
+        // Large text: a header wraps between words, never inside one.
+        column = Math.Max(column, Math.Max(WidestWord(smartHeader), WidestWord(briefingHeader)) + WinoUnits.Dp(context, 8));
+        table.AddView(TableRow(context, folderHeader, smartHeader, briefingHeader, column));
         foreach (var item in _wizard.Folders)
         {
             var name = IntelligenceViews.Label(context, item.DisplayName, WinoTextStyle.Body, 1);
@@ -149,6 +153,14 @@ internal sealed class IntelligenceSetupSheet
         note.Visibility = _wizard.IsFoldersOnly ? ViewStates.Visible : ViewStates.Gone;
 
         return IntelligenceViews.VStack(context, Resource.Dimension.wino_space_s, title, description, table, empty, _missingInboxSent, note);
+    }
+
+    private static int WidestWord(TextView label)
+    {
+        var paint = label.Paint;
+        if (paint is null) return 0;
+        var words = (label.Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 0 ? 0 : (int)Math.Ceiling(words.Max(word => paint.MeasureText(word)));
     }
 
     private static LinearLayout TableRow(Context context, View name, View first, View second, int column)

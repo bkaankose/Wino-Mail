@@ -52,7 +52,7 @@ public sealed partial class CalendarEventComposeFragment : WinoFragment<Calendar
     protected override void OnBind(View view, CalendarEventComposePageViewModel viewModel, IDispatcher dispatcher)
     {
         var context = view.RequireContext();
-        WinoInsets.Apply(view.FindViewById(Resource.Id.calendar_form_root) ?? view, top: true, bottom: true);
+        AttachKeyboard(view);
         _column = view.FindViewById<LinearLayout>(Resource.Id.calendar_form_column);
         if (view.FindViewById<WinoMaxWidthLayout>(Resource.Id.calendar_form_width) is { } width) width.MaxWidthDp = WinoTokens.Dp(context, Resource.Dimension.wino_calendar_editor_max_width);
         if (_column is null) return;
@@ -81,7 +81,9 @@ public sealed partial class CalendarEventComposeFragment : WinoFragment<Calendar
         Bind(viewModel, dispatcher, nameof(viewModel.EditPageTitle), vm => vm.EditPageTitle, title => toolbar.Title = title);
         _save = new MaterialButton(context, null, Resource.Attribute.materialButtonStyle);
         WinoMaterialAccent.Tint(_save, filled: true);
-        var parameters = new MaterialToolbar.LayoutParams(ViewGroup.LayoutParams.WrapContent, WinoTokens.Px(context, Resource.Dimension.wino_size_control), (int)GravityFlags.End)
+        _save.SetMinHeight(WinoTokens.Px(context, Resource.Dimension.wino_size_control));
+        _save.SetMinimumHeight(WinoTokens.Px(context, Resource.Dimension.wino_size_control));
+        var parameters = new MaterialToolbar.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, (int)GravityFlags.End)
         {
             MarginEnd = WinoTokens.Px(context, Resource.Dimension.wino_space_m)
         };

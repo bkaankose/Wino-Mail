@@ -57,7 +57,8 @@ internal sealed class SchedulingAssistantSection : LinearLayout
         var next = Arrow(context, WinoIconGlyph.ChevronRight, Translator.SchedulingAssistant_NextWeek, () => _assistant.ShowNextWeekCommand.Execute(null));
         _days = new LinearLayout(context) { Orientation = Orientation.Horizontal };
         dayRow.AddView(_previous);
-        dayRow.AddView(_days, new LayoutParams(0, WinoTokens.Px(context, Resource.Dimension.wino_scheduling_day_height), 1));
+        _days.SetMinimumHeight(WinoTokens.Px(context, Resource.Dimension.wino_scheduling_day_height));
+        dayRow.AddView(_days, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         dayRow.AddView(next);
         AddView(dayRow, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
@@ -114,11 +115,15 @@ internal sealed class SchedulingAssistantSection : LinearLayout
         {
             var name = WinoTokens.Style(new TextView(context) { Text = day.DayName, Gravity = GravityFlags.Center }, WinoTextStyle.Caption);
             var number = WinoTokens.Style(new TextView(context) { Text = day.DayNumber, Gravity = GravityFlags.Center }, WinoTextStyle.BodyLargeStrong);
-            name.SetSingleLine(true);
+            name.SetMaxLines(1);
             number.SetSingleLine(true);
+            // Seven days share the row: with large text the day name shrinks to fit instead of losing letters.
+            int smallest = (int)global::Android.Util.TypedValue.ApplyDimension(global::Android.Util.ComplexUnitType.Sp, 9, context.Resources!.DisplayMetrics);
+            if (name.TextSize > smallest)
+                AndroidX.Core.Widget.TextViewCompat.SetAutoSizeTextTypeUniformWithConfiguration(name, smallest, (int)name.TextSize, 1, (int)global::Android.Util.ComplexUnitType.Px);
             var tile = new ChoiceTile(context, [name, number], null) { ContentDescription = day.FullDateText, Enabled = day.IsEnabled };
             tile.SetGravity(GravityFlags.Center);
-            tile.AddView(name);
+            tile.AddView(name, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
             tile.AddView(number);
             if (!day.IsEnabled) tile.Alpha = 0.38f;
             tile.Click += (_, _) => _assistant.PickDayCommand.Execute(day);
