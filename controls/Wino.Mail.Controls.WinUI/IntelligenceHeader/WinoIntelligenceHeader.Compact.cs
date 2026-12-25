@@ -416,6 +416,7 @@ public sealed partial class WinoIntelligenceHeader
     /// The compact card keeps the header's surface (fill, border and corners) around the row, the opened part and the inline
     /// results. With nothing to show there is no surface; the card then takes no room and its buttons sit on the To line.
     /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(Border))]
     private void SyncCompactChrome(bool boxed)
     {
         if (_layoutRoot is null) return;

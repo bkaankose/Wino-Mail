@@ -41,6 +41,7 @@ public sealed partial class WinoIntelligenceHeader
     }
 
     [DynamicWindowsRuntimeCast(typeof(Panel))]
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     private void RememberToolsPlace()
     {
         // A host still holding the previous template's buttons lets them go.

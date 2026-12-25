@@ -85,6 +85,7 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
     private SelectorBarItem? _hoveredCategory;
     private SelectorBarItem? _pressedCategory;
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(SelectorBarItem))]
     private void CategoryItem_PointerEntered(object sender, PointerRoutedEventArgs e)
     {
         if (sender is not SelectorBarItem item)
@@ -94,6 +95,7 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
         UpdateCategoryPointerState(item);
     }
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(SelectorBarItem))]
     private void CategoryItem_PointerExited(object sender, PointerRoutedEventArgs e)
     {
         if (sender is not SelectorBarItem item)
@@ -104,6 +106,7 @@ public sealed partial class BriefingOpenItemsPanel : UserControl, IShellSidePane
         UpdateCategoryPointerState(item);
     }
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(DependencyObject))]
     private void CategoryBar_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
         var previous = _pressedCategory;
