@@ -1080,9 +1080,9 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
                     IsCalendarSynchronizationConfigurable && !calendar.IsAdded,
                     CalendarDefaultReminderOption.CreateOptions(_preferencesService.DefaultReminderDurationInSeconds, calendar.DefaultReminderInSeconds)));
             }
-        });
 
-        SelectedPrimaryCalendar = AccountCalendars.FirstOrDefault(calendar => calendar.IsPrimary) ?? AccountCalendars.FirstOrDefault();
+            SelectedPrimaryCalendar = AccountCalendars.FirstOrDefault(calendar => calendar.IsPrimary) ?? AccountCalendars.FirstOrDefault();
+        });
     }
 
     public AccountCalendarShowAsOption GetShowAsOption(CalendarItemShowAs showAs)
@@ -1202,6 +1202,7 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
         base.OnPropertyChanged(e);
 
         if (!isLoaded || Account is null) return;
+        if (_isReloadingCalendars && e.PropertyName == nameof(SelectedPrimaryCalendar)) return;
         if (e.PropertyName is not (nameof(IsFocusedInboxEnabled) or nameof(IsAppendMessageSettinEnabled) or
             nameof(IsSignatureEnabled) or nameof(IsJumpListEnabled) or nameof(IsNotificationContentHidden) or
             nameof(SelectedPrimaryCalendar))) return;

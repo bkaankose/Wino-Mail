@@ -17,6 +17,7 @@ namespace Wino.Mail.ViewModels;
 public partial class AccountDetailsPageViewModel : IRecipient<CalendarListAdded>, IRecipient<CalendarListDeleted>
 {
     private readonly IAdditionalCalendarService? _additionalCalendars;
+    private bool _isReloadingCalendars;
 
     public bool CanAddCalendars => _additionalCalendars != null;
 
@@ -46,6 +47,8 @@ public partial class AccountDetailsPageViewModel : IRecipient<CalendarListAdded>
 
     private async Task ReloadCalendarsAsync()
     {
+        // Rebuilding the list selects the primary calendar again, which must not be written back as a user's choice.
+        _isReloadingCalendars = true;
         try
         {
             await LoadAccountCalendarsAsync();
@@ -53,6 +56,10 @@ public partial class AccountDetailsPageViewModel : IRecipient<CalendarListAdded>
         catch (System.Exception ex)
         {
             Serilog.Log.Warning(ex, "Could not reload the calendars of the account page");
+        }
+        finally
+        {
+            _isReloadingCalendars = false;
         }
     }
 }
