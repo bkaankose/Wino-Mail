@@ -161,7 +161,7 @@
 
                     <ItemsRepeater Grid.Column="1" ItemsSource="{x:Bind Assistant.Hours, Mode=OneWay}">
                         <ItemsRepeater.Layout>
-                            <controls:FractionLayout />
+                            <controls:FractionLayout SkipsCrowdedItems="True" />
                         </ItemsRepeater.Layout>
                         <ItemsRepeater.ItemTemplate>
                             <DataTemplate x:DataType="data:SchedulingHour">
