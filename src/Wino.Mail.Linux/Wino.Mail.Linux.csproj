@@ -79,6 +79,7 @@
   <ItemGroup>
     <None Include="..\Wino.Mail.WinUI\Assets\WhatsNew\*.json;..\Wino.Mail.WinUI\Assets\WhatsNew\*.png" Link="Assets\WhatsNew\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\Wino.Mail.WinUI\Assets\WhatsNew\linux\*.png" Link="Assets\WhatsNew\linux\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\Wino.Mail.WinUI\Assets\ProductHunt\Postcard.png" Link="Assets\ProductHunt\Postcard.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Predefined theme wallpapers and gallery previews, shared with Windows (BackgroundImages). -->
   <ItemGroup>

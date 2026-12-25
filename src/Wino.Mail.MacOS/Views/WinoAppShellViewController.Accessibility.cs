@@ -160,8 +160,8 @@ public sealed partial class WinoAppShellViewController
     {
         DetachAccessibility();
         _deminiaturizeObserver = NSNotificationCenter.DefaultCenter.AddObserver(NSWindow.DidDeminiaturizeNotification, _ => FocusMainListAfterRestore(), window);
-        _becomeKeyObserver = NSNotificationCenter.DefaultCenter.AddObserver(NSWindow.DidBecomeKeyNotification, _ => OfferAccessibilityModeOnce(), window);
-        if (window.IsKeyWindow) OfferAccessibilityModeOnce();
+        _becomeKeyObserver = NSNotificationCenter.DefaultCenter.AddObserver(NSWindow.DidBecomeKeyNotification, _ => ShowOneTimeDialogs(), window);
+        if (window.IsKeyWindow) ShowOneTimeDialogs();
 #if DEBUG
         // "a11y-state": the pane that holds the first responder and, in Mail, what the reader shows.
         MacDebugBridge.Register("a11y-state", _ =>
@@ -189,6 +189,25 @@ public sealed partial class WinoAppShellViewController
         _deminiaturizeObserver = null;
         _becomeKeyObserver = null;
     }
+
+    private void ShowOneTimeDialogs()
+    {
+        OfferAccessibilityModeOnce();
+        AnnounceProductHuntLaunch();
+    }
+
+    /// <summary>Runs on every activation, because the app can stay open from before the launch.</summary>
+    private void AnnounceProductHuntLaunch() => NSApplication.SharedApplication.BeginInvokeOnMainThread(async () =>
+    {
+        try
+        {
+            await _services.GetRequiredService<ProductHuntLaunchAnnouncement>().ShowIfDueAsync();
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Warning(exception, "The Product Hunt launch dialog could not be shown.");
+        }
+    });
 
     /// <summary>The one-time offer for a user who already has the app, once the main window is on screen and key.</summary>
     private void OfferAccessibilityModeOnce()
