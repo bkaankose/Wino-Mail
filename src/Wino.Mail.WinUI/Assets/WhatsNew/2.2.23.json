@@ -16,7 +16,7 @@
     },
     {
       "image": "holidays-and-calendar-files.png",
-      "platforms": ["windows"],
+      "platforms": ["windows", "macos", "linux"],
       "title": "Public holidays and calendar files",
       "description": "Add a country's public holidays or import an .ics file as an extra calendar. Open an account's Calendar settings and select Add additional calendar. These calendars stay in Wino."
     },
