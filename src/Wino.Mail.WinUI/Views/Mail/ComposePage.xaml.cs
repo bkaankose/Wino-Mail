@@ -59,6 +59,10 @@ public sealed partial class ComposePage : ComposePageAbstract,
     private const int InitialFocusRetryCount = 3;
     private EngineMailEditorSession EditorSession => ComposeEditor.Session;
 
+    // Used only on the UI thread.
+    private static readonly HashSet<ComposePage> OpenComposers = [];
+    private Task? _closeTask;
+
     private bool _isPoppedOut;
     private bool _isInitialFocusHandled;
     private bool _shouldApplyInitialFocus;
@@ -475,6 +479,8 @@ public sealed partial class ComposePage : ComposePageAbstract,
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         _isNavigatingFrom = false;
+        _closeTask = null;
+        OpenComposers.Add(this);
         _editorLifecycleCancellationSource = new CancellationTokenSource();
         _shouldApplyInitialFocus = ConsumeInitialFocusRequest(e.Parameter as MailItemViewModel);
         _isInitialFocusHandled = false;
@@ -1248,13 +1254,50 @@ public sealed partial class ComposePage : ComposePageAbstract,
     protected override async void OnNavigatingFrom(NavigatingCancelEventArgs e)
     {
         base.OnNavigatingFrom(e);
+        await CloseComposerAsync();
+    }
+
+    /// <summary>
+    /// Closing a pop-out window or switching the app mode removes the page without a navigation, so the draft is
+    /// saved here too.
+    /// </summary>
+    public override async void PrepareForClose()
+    {
+        base.PrepareForClose();
+        await CloseComposerAsync();
+    }
+
+    /// <summary>
+    /// Closes every open composer, docked or in its own window, and saves its draft. The app exits without closing
+    /// its pages, and an editor that is still open when its window goes away can end the process with an error.
+    /// </summary>
+    internal static async Task CloseOpenComposersAsync()
+    {
+        foreach (var composer in OpenComposers.ToArray())
+        {
+            try
+            {
+                await composer.CloseComposerAsync();
+            }
+            catch (Exception exception)
+            {
+                // One draft that cannot be saved must not keep the others from being saved.
+                Serilog.Log.Warning(exception, "Draft changes were not saved while the app was exiting.");
+            }
+        }
+    }
+
+    private Task CloseComposerAsync() => _closeTask ??= CloseComposerCoreAsync();
+
+    private async Task CloseComposerCoreAsync()
+    {
+        _isNavigatingFrom = true;
 
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
 
         PersonHubFlyout.Hide();
         PersonHubFlyout.Panel.ViewModel.Detach();
 
-        _isNavigatingFrom = true;
         _editorLifecycleCancellationSource?.Cancel();
 
         // The editor is going away, so a rewrite in flight has nowhere to land.
@@ -1279,11 +1322,12 @@ public sealed partial class ComposePage : ComposePageAbstract,
             // or moved it and synchronization removed the local copy. The save then reports
             // "Draft no longer exists." The editor reports the same way when the page leaves
             // before the draft was loaded into it. There is nothing to save in either case, and
-            // this async void override must not take the process down while the page is leaving.
+            // the async void callers must not take the process down while the page is leaving.
             Serilog.Log.Warning(exception, "Draft changes were not saved while leaving the composer.");
         }
         finally
         {
+            OpenComposers.Remove(this);
             EditorSession.ApplicationShortcutRequested -= ComposeEditor_ApplicationShortcutRequested;
             UnsubscribeMentions();
             _keyboardShortcutService.KeyboardShortcutsChanged -= KeyboardShortcutService_KeyboardShortcutsChanged;

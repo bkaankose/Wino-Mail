@@ -55,11 +55,33 @@ public sealed partial class HostedContentPopoutWindow : WindowEx
         ContentHost.Children.Add(content);
     }
 
+    [WinRT.DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     private void OnClosed(object sender, WindowEventArgs args)
     {
         Closed -= OnClosed;
         _shortcutController.Dispose();
+
+        // Windows can ask a focused mail editor where its text is while the window goes away, and that call ends the
+        // process when the window is already gone. The content leaves first, which releases its text input.
+        if ((Application.Current as App)?.IsExiting != true &&
+            ContentHost.Children.Count == 1 &&
+            ContentHost.Children[0] is FrameworkElement { IsLoaded: true } content)
+        {
+            args.Handled = true;
+            AppWindow.Hide();
+            content.Unloaded += OnContentUnloaded;
+            ContentHost.ChildrenTransitions = null;
+            ContentHost.Children.Clear();
+        }
+
         _closedCallback();
+    }
+
+    [WinRT.DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    private void OnContentUnloaded(object sender, RoutedEventArgs args)
+    {
+        ((FrameworkElement)sender).Unloaded -= OnContentUnloaded;
+        DispatcherQueue.TryEnqueue(Close);
     }
 
     private readonly Wino.Core.Domain.Models.Accessibility.AccessibilityBehavior _accessibility =

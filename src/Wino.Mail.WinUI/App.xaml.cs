@@ -667,6 +667,15 @@ public partial class App : WinoApplication,
 
         try
         {
+            await Views.Mail.ComposePage.CloseOpenComposersAsync().WaitAsync(TimeSpan.FromSeconds(3));
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Open drafts were not saved before application exit.");
+        }
+
+        try
+        {
             var updates = Services.GetService<IDraftUpdateCoordinator>();
             // Stop accepts no further work before draft shutdown begins. Both operations
             // share the existing five-second bound; local drafts are already durable.
