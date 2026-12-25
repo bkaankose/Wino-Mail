@@ -42,6 +42,10 @@ public partial class ContactsPageViewModel
                 _activationStateService.ClearPendingShareRequest();
         });
 
+    /// <summary>Hands the card to the head's own share sheet; a failure shows the same message as the other vCard actions.</summary>
+    public Task ShareVCardAsync(IEnumerable<AccountContactViewModel> contacts, Func<ContactVCardFile, Task> share)
+        => WithVCardAsync(contacts, share);
+
     private async Task WithVCardAsync(IEnumerable<AccountContactViewModel> contacts, Func<ContactVCardFile, Task> action)
     {
         try
