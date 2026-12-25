@@ -294,6 +294,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         _timeZoneRow = _whenCard.AddRow(ValueRow(Translator.CalendarEventCompose_TimeZone, _timeZoneButton));
         _localTimeHintRow = _whenCard.AddRow(_localTimeHint, rule: false, minimumHeight: 0);
         _localTimeHintRow.Hidden = true;
+        BuildSchedulingRow();
 
         _repeatButton.Menu = DeferredMenu(() => OptionMenu(ViewModel.RepeatOptions, ViewModel.SelectedRepeatOption, option => option.DisplayText, option => ViewModel.SelectedRepeatOption = option));
         _whenCard.AddRow(ValueRow(Translator.CalendarEventCompose_Repeat, _repeatButton));
@@ -545,6 +546,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
             Bindings.Own(new ActionDisposable(() => ViewModel.PropertyChanged -= changed));
             // Quick-event input carried over is unsaved work from the start.
             if (args is { HasPendingInput: true }) MarkEdited();
+            BindScheduling();
             if (string.IsNullOrEmpty(ViewModel.Title)) _title.BecomeFirstResponder();
         });
         Observe(LoadNotesAsync());
@@ -556,6 +558,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         await Dispatcher.ExecuteOnUIThread(() =>
         {
             ReleaseInvite();
+            ReleaseScheduling();
             _formatToolbar?.Detach();
             _notesWebView.InputAccessory = null;
         });
