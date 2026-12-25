@@ -868,7 +868,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - All platforms: open an event.
   - It opens in a separate window on Windows, macOS, Linux and iPad (iPad unverified).
-- **Needs:** Nothing.
+- **Needs:** Nothing. A response needs a calendar that you can change; on Windows the response button is hidden on a read-only calendar.
 - **Code:** `src/Wino.Mail.WinUI/Views/Calendar/EventDetailsPage.xaml`
 
 ### Print the calendar
