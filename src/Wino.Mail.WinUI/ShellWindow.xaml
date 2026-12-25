@@ -517,27 +517,5 @@
             Closed="ShellInfoBar_Closed"
             IsClosable="False"
             IsOpen="False" />
-
-        <!--
-            Instant push introduction for installs that had accounts before it existed. It points at the Wino Account
-            button in the title bar; the icon is set from code with the colorful font for the current theme.
-        -->
-        <TeachingTip
-            x:Name="RelayIntroductionTip"
-            Title="{x:Bind domain:Translator.RelayIntroduction_TipTitle, Mode=OneTime}"
-            Grid.RowSpan="2"
-            ActionButtonClick="RelayIntroductionTipActionClicked"
-            ActionButtonContent="{x:Bind domain:Translator.RelayIntroduction_TipAction, Mode=OneTime}"
-            AutomationProperties.AutomationId="ShellRelayIntroductionTip"
-            CloseButtonClick="RelayIntroductionTipCloseClicked"
-            IsLightDismissEnabled="False"
-            IsOpen="False"
-            KeyboardAcceleratorPlacementMode="Hidden"
-            PreferredPlacement="BottomLeft"
-            Subtitle="{x:Bind domain:Translator.RelayIntroduction_TipSubtitle, Mode=OneTime}">
-            <TeachingTip.KeyboardAccelerators>
-                <KeyboardAccelerator Key="Escape" Invoked="RelayIntroductionTipEscapeInvoked" />
-            </TeachingTip.KeyboardAccelerators>
-        </TeachingTip>
     </Grid>
 </winuiex:WindowEx>

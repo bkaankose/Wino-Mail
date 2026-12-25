@@ -563,25 +563,6 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
 
     #endregion
 
-    /// <summary>
-    /// Opened from the upgrade introduction: switch instant push on through the toggle, so the privacy policy shows when
-    /// it has not been accepted. Declining the policy turns the toggle back off. Nothing happens when push is already on,
-    /// when the toggle is unavailable (for example, before Wino Account sign-in), or when the policy is already accepted.
-    /// </summary>
-    private void OfferInstantPushIfRequested(object? parameters)
-    {
-        if (parameters is not NotificationSettingsNavigationContext { OfferInstantPush: true })
-            return;
-
-        if (!IsPushRelayToggleVisible || !IsPushRelayToggleEnabled || IsPushRelayEnabled)
-            return;
-
-        if (_introduction is not { IsPolicyAcceptanceRequired: true })
-            return;
-
-        IsPushRelayEnabled = true;
-    }
-
     public override async void OnNavigatedTo(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
@@ -592,7 +573,6 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         SubscribeToPushRelay();
         PushRelayTestResultText = string.Empty;
         ApplyPushRelaySnapshot(_pushRelay.Snapshot);
-        OfferInstantPushIfRequested(parameters);
 
         // Opening the page is a moment the user looks at live notifications; a stalled relay tries again now.
         _syncCoordinator?.RequestRelayRetry(RelayRetryTrigger.SettingsOpened);
