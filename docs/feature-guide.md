@@ -904,11 +904,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Import a calendar file": copies every event of an ICS file once. A dialog asks for the "Calendar name" and has the switch "Allow changes" (off by default, which makes the calendar read-only). With it on, events can be created, edited, moved and deleted.
   - "Public holidays": a list of countries with "Search for a country" and an "Add" or "Remove" button for each. The calendars come from Google Calendar in the app's language when Google has it, otherwise in English. The events are all-day, show as Free and have no reminder. Wino updates them about once a day.
   - An added calendar is in the account's calendar list with its color and "Remove calendar". It has no sync switch and cannot be the primary calendar. It stays when the calendar source of the account changes, and goes when Calendar is turned off or the account is removed.
-- **Where:** Windows: (account) > Calendar > "Add additional calendar". iPhone, iPad, Android: Settings > the account > Calendar > "Add additional calendar"; "Remove calendar" is on the page of the added calendar.
-  - On iPhone, iPad and Android an added or removed calendar shows in the open calendar at once.
+- **Where:** Windows: (account) > Calendar > "Add additional calendar". macOS, Linux: Settings > the account > Calendar > "Add additional calendar"; "Remove calendar" is with the added calendar in the calendar list. iPhone, iPad, Android: Settings > the account > Calendar > "Add additional calendar"; "Remove calendar" is on the page of the added calendar.
+  - On macOS, Linux, iPhone, iPad and Android an added or removed calendar shows in the open calendar at once.
   - Events of an added calendar have no Accept, Tentative or Decline on any platform, because there is nobody to answer.
 - **Needs:** Calendar on for the account. An internet connection for public holidays.
-- **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `distribution/holidayCalendars/`
+- **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AccountPages/AddCalendarPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/Accounts/AddCalendarPage.cs`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `distribution/holidayCalendars/`
 
 ### Calendar sources
 - **What:** Calendars come from:

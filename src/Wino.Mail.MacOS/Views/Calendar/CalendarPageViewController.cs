@@ -176,6 +176,7 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
         _navigation.AttachRenderingHost(this);
         ViewModel.OnNavigatedTo(mode, parameter!);
         BindAll();
+        RegisterCalendarListChanges();
 
         // Windows CalendarPage.OnNavigatedTo: resolve the anchor date from the navigation args and load (shared rule).
         WeakReferenceMessenger.Default.Send(CalendarPageActivation.CreateLoadMessage(parameter,

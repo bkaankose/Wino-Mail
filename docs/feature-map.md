@@ -118,7 +118,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Scheduling assistant](feature-guide.md#scheduling-assistant) | Free times for you, the attendees and calendars shared with you, in the event editor. | yes | yes | yes | yes | yes | yes |
 | [Print the calendar](feature-guide.md#print-the-calendar) | Print or save the calendar as a list or month grid. | yes | yes | yes | yes | yes | yes |
 | [Calendar settings](feature-guide.md#calendar-settings) | Calendar preferences, rendering and per-calendar settings. | yes | yes | yes | yes | yes | yes |
-| [Additional calendars](feature-guide.md#additional-calendars) | Import a calendar file or add public holidays to an account; the calendars exist only in Wino. | yes | no | yes | yes | yes | no |
+| [Additional calendars](feature-guide.md#additional-calendars) | Import a calendar file or add public holidays to an account; the calendars exist only in Wino. | yes | yes | yes | yes | yes | yes |
 | [Calendar sources](feature-guide.md#calendar-sources) | Outlook, Google, Exchange, CalDAV, local and webcal calendars. | yes | yes | ? | ? | ? | ? |
 
 ## Contacts (People)

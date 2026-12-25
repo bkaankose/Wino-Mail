@@ -25,6 +25,7 @@ public static partial class MacViewModelRegistration
         services.AddTransient<AccountHubPageViewController>();
         services.AddTransient<AccountMailPageViewController>();
         services.AddTransient<AccountCalendarPageViewController>();
+        services.AddTransient<AddCalendarPageViewController>();
         services.AddTransient<AccountPeoplePageViewController>();
         services.AddTransient<AccountToDoPageViewController>();
         services.AddTransient<AccountSignInPageViewController>();
