@@ -96,6 +96,7 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
         Bind(viewModel, dispatcher, nameof(viewModel.CurrentEvent), vm => vm.CurrentEvent, _ => ObserveEvent(context, viewModel, dispatcher));
         Bind(viewModel, dispatcher, nameof(viewModel.SelectedShowAsOption), vm => vm.SelectedShowAsOption, _ => Rebuild(context, viewModel, dispatcher));
         Bind(viewModel, dispatcher, nameof(viewModel.CurrentRsvpText), vm => vm.CurrentRsvpText, _ => Rebuild(context, viewModel, dispatcher));
+        Bind(viewModel, dispatcher, nameof(viewModel.CanRespondToInvitation), vm => vm.CanRespondToInvitation, _ => Rebuild(context, viewModel, dispatcher));
         Bind(viewModel, dispatcher, nameof(viewModel.CanEditEvent), vm => vm.CanEditEvent, _ => ApplyMenu(context, viewModel));
         Bind(viewModel, dispatcher, nameof(viewModel.CanEditEventSeries), vm => vm.CanEditEventSeries, _ => ApplyMenu(context, viewModel));
         Bind(viewModel, dispatcher, nameof(viewModel.EditEventText), vm => vm.EditEventText, _ => ApplyMenu(context, viewModel));
@@ -184,7 +185,7 @@ public sealed class EventDetailsFragment : WinoFragment<EventDetailsPageViewMode
         }
 
         // RSVP (Windows response buttons): accept, tentative, decline; the current answer is checked.
-        if (!readOnly)
+        if (!readOnly && viewModel.CanRespondToInvitation)
         {
             var rsvp = new MaterialButtonToggleGroup(context) { SingleSelection = true };
             foreach (var (status, label, response) in new[]
