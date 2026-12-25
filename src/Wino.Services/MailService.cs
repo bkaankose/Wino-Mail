@@ -332,6 +332,14 @@ public partial class MailService : BaseDatabaseService, IMailService
         "AND ((COALESCE(MailSnooze.ThreadId, '') <> '' AND MailSnooze.ThreadId = MailCopy.ThreadId) " +
         "OR (COALESCE(MailSnooze.ThreadId, '') = '' AND MailSnooze.MailCopyId = MailCopy.Id))";
 
+    private static readonly string NotInJunkDeletedDraftsClause =
+        "(TRIM(COALESCE(MailCopy.Id, '')) = '' OR NOT EXISTS (" +
+        "SELECT 1 FROM MailCopy AS ExcludedCopy " +
+        "INNER JOIN MailItemFolder AS ExcludedFolder ON ExcludedFolder.Id = ExcludedCopy.FolderId " +
+        "WHERE ExcludedCopy.Id = MailCopy.Id " +
+        $"AND ExcludedFolder.SpecialFolderType IN ({(int)SpecialFolderType.Junk},{(int)SpecialFolderType.Deleted},{(int)SpecialFolderType.Draft}) " +
+        "AND ExcludedFolder.MailAccountId = (SELECT OwnFolder.MailAccountId FROM MailItemFolder AS OwnFolder WHERE OwnFolder.Id = MailCopy.FolderId)))";
+
     /// <summary>
     /// The snooze state a list query needs. Users who never snoozed pay nothing: the clauses are only added while a
     /// snooze row exists. Search lists snoozed mail like any other.
@@ -348,13 +356,14 @@ public partial class MailService : BaseDatabaseService, IMailService
     }
 
     /// <summary>
-    /// Mails found elsewhere (the Advanced Search index, a server search) keep only those a category or the Snoozed
-    /// view lists: the folder-level options cannot tell either, the list query decides them in SQL.
+    /// Mails found elsewhere (the Advanced Search index, a server search) keep only those a category, the Snoozed
+    /// view or a virtual folder lists: the folder-level options cannot tell them, the list query decides them in SQL.
     /// </summary>
     private async Task<MailListInitializationOptions> ScopePreFetchedToViewAsync(MailListInitializationOptions options, CancellationToken cancellationToken)
     {
         var hasFileName = !string.IsNullOrWhiteSpace(options.AttachmentFileName);
-        if (!options.IsCategoryView && !options.IsSnoozedView && !hasFileName)
+        var excludesJunkDeletedDrafts = options.VirtualFolder is { ExcludesMailInJunkDeletedDrafts: true };
+        if (!options.IsCategoryView && !options.IsSnoozedView && !hasFileName && !excludesJunkDeletedDrafts)
             return options;
 
         var candidates = options.PreFetchMailCopies.Where(mail => mail != null).ToList();
@@ -380,6 +389,9 @@ public partial class MailService : BaseDatabaseService, IMailService
                     sql.Append($" AND EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.SnoozedUntilUtc > ? AND {SnoozeMatchClause})");
                     parameters.Add(options.SnoozeNowUtc ?? DateTime.UtcNow);
                 }
+
+                if (excludesJunkDeletedDrafts)
+                    sql.Append($" AND {NotInJunkDeletedDraftsClause}");
 
                 // Online results usually have no MIME on the device yet, so their attachments are not indexed.
                 // Those are kept when they have attachments; Gmail and Outlook already matched the name on the server.
@@ -461,7 +473,12 @@ public partial class MailService : BaseDatabaseService, IMailService
         parameters.AddRange(folderParameters);
 
         if (options.VirtualFolder is { } virtualFolder)
+        {
             AddVirtualFolderConditions(virtualFolder, whereClauses, parameters);
+
+            if (virtualFolder.ExcludesMailInJunkDeletedDrafts)
+                whereClauses.Add(NotInJunkDeletedDraftsClause);
+        }
 
         if (options.IsCategoryView)
         {

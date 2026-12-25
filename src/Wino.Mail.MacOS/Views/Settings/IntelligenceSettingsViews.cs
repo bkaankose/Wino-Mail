@@ -15,7 +15,7 @@ internal static class IntelligenceSettingsViews
 {
     public const string LearnMoreUrl = "https://www.winomail.app/intelligence";
 
-    /// <summary>A rounded status pill (Active, Limit reached, New).</summary>
+    /// <summary>A rounded status pill (Active, Unlocked).</summary>
     public static NSView Pill(string text, NSColor textColor, NSColor fill, NSColor? stroke = null)
     {
         var label = WinoStyle.Label(text, WinoStyle.Caption, textColor);
@@ -31,12 +31,6 @@ internal static class IntelligenceSettingsViews
 
     public static NSView SuccessPill(string text)
         => Pill(text, WinoStyle.Success, WinoStyle.Dynamic(WinoStyle.Hex(0xDFF6DD), WinoStyle.Hex(0x393D1B)));
-
-    public static NSView CriticalPill(string text)
-        => Pill(text, WinoStyle.Critical, WinoStyle.Dynamic(WinoStyle.Hex(0xFDE7E9), WinoStyle.Hex(0x442726)));
-
-    public static NSView AccentPill(string text)
-        => Pill(text, NSColor.White, WinoStyle.Accent);
 
     /// <summary>The app icon at <paramref name="size"/> points (Windows StoreLogo).</summary>
     public static NSImageView AppLogo(double size)
@@ -67,14 +61,6 @@ internal static class IntelligenceSettingsViews
         var button = Link(new NSButton { TranslatesAutoresizingMaskIntoConstraints = false }, title);
         button.Activated += (_, _) => NSWorkspace.SharedWorkspace.OpenUrl(new NSUrl(url));
         return button;
-    }
-
-    /// <summary>A locked feature row on the offer page: disabled card with a lock glyph.</summary>
-    public static WinoSettingsCard LockedCard(string header, string description, WinoIconGlyph icon)
-    {
-        var card = new WinoSettingsCard(header, description, icon, new WinoIconView(WinoIconGlyph.LockClosed, 14, WinoStyle.TertiaryText));
-        card.IsEnabled = false;
-        return card;
     }
 
     /// <summary>The account picture for a mailbox row, or the provider logo when the account is not on this device.</summary>

@@ -340,6 +340,14 @@
                         </Button>
                     </StackPanel>
                 </controls:SettingsCard>
+
+                <coreControls:WinoSettingsCard
+                    AutomationInvoked="CustomNotificationsCard_Click"
+                    AutomationProperties.AutomationId="NotificationSettingsCustomSoundsCard"
+                    Click="CustomNotificationsCard_Click"
+                    Description="{x:Bind domain:Translator.NotificationSettings_Mail_Custom_Description, Mode=OneTime}"
+                    Header="{x:Bind domain:Translator.NotificationSettings_Mail_Custom_Title, Mode=OneTime}"
+                    IsClickEnabled="True" />
             </controls:SettingsExpander.Items>
         </controls:SettingsExpander>
 

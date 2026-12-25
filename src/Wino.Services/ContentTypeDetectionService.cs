@@ -49,7 +49,18 @@ public sealed class ContentTypeDetectionService(
                 return ContentTypeDetectionResult.Unavailable;
             }
 
-            var classification = await classifier.ClassifyAsync(content, cancellationToken).ConfigureAwait(false);
+            ContentTypeClassification classification;
+            try
+            {
+                classification = await classifier.ClassifyAsync(content, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                // Turned off while the file was read: the model it loaded must not wait for the idle unload.
+                if (!localAiAvailability.IsAvailable)
+                    await runtime.TrimAsync().ConfigureAwait(false);
+            }
+
             if (classification.Status == ContentTypeClassificationStatus.Unavailable)
             {
                 ReportUnavailabilityOnce();

@@ -119,10 +119,13 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         _messageReader.InsightsChanged += MessageReader_InsightsChanged;
         _messageReader.TrackersChanged += MessageReader_TrackersChanged;
 
+        ApplyReadingPaneCardStyle();
+
         InitializeWinoIntelligenceHeader();
 
         ViewModel.PrintPresenter = CreatePrintPresenter();
         ViewModel.MessageReader = this;
+        ViewModel.IgnoresSuggestionDismissals = true;
         ViewModel.MessageFinder = _messageReader;
         ViewModel.FocusFindRequested += ViewModel_FocusFindRequested;
         ViewModel.ReadReceipt.Answered += ReadReceipt_Answered;
@@ -193,7 +196,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     private void RestoreRetainedResources()
     {
         Bindings.Update();
-        ReaderHeaderCard.Shadow ??= new ThemeShadow();
+        ApplyReadingPaneCardStyle();
         _areRetainedResourcesReleased = false;
     }
 
@@ -299,6 +302,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     }
 
     Task IMailMessageReader.ClearAsync() => ClearRenderedContentAsync();
+
+    string IMailMessageReader.GetCurrentMessageText() => _messageReader.GetCurrentMessageText();
 
     private static async Task ObserveIntelligenceLoadAsync(Task intelligenceLoadingTask)
     {
@@ -721,6 +726,13 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(ViewModel.HasSuggestions))
+        {
+            UpdateIntelligenceCardVisibility();
+            SyncReaderIntelligenceTiles();
+            return;
+        }
+
         if (e.PropertyName is not (nameof(ViewModel.IsDarkWebviewRenderer) or nameof(ViewModel.ReaderDarkModeMethod)))
             return;
 
@@ -734,8 +746,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     private void MailRendererHost_Loaded(object sender, RoutedEventArgs e)
     {
-        _readerPresentation.HighContrastChanged -= ReaderPresentation_HighContrastChanged;
-        _readerPresentation.HighContrastChanged += ReaderPresentation_HighContrastChanged;
+        _readerPresentation.AppearanceChanged -= ReaderPresentation_AppearanceChanged;
+        _readerPresentation.AppearanceChanged += ReaderPresentation_AppearanceChanged;
         _readerPresentation.StartWatching(MailRendererHost.XamlRoot);
         ApplyReaderPresentation();
     }
@@ -743,14 +755,36 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     private void MailRendererHost_Unloaded(object sender, RoutedEventArgs e)
     {
         _readerPresentation.StopWatching();
-        _readerPresentation.HighContrastChanged -= ReaderPresentation_HighContrastChanged;
+        _readerPresentation.AppearanceChanged -= ReaderPresentation_AppearanceChanged;
     }
 
-    private void ReaderPresentation_HighContrastChanged(object? sender, EventArgs e) => ApplyReaderPresentation();
+    private void ReaderPresentation_AppearanceChanged(object? sender, EventArgs e) => ApplyReaderPresentation();
 
     void IRecipient<ApplicationThemeChanged>.Receive(ApplicationThemeChanged message)
     {
-        DispatcherQueue.TryEnqueue(() => ViewModel.ApplyApplicationTheme(message.IsUnderlyingThemeDark));
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            ViewModel.ApplyApplicationTheme(message.IsUnderlyingThemeDark);
+            ApplyReadingPaneCardStyle();
+        });
+    }
+
+    /// <summary>
+    /// The card elevation (Translation + ThemeShadow) cannot be a ThemeResource, so the flat layout removes it here.
+    /// The other layout values come from WinoLayoutResources.
+    /// </summary>
+    private void ApplyReadingPaneCardStyle()
+    {
+        if (_preferencesService.IsFlatLayoutEnabled)
+        {
+            ReaderHeaderCard.Translation = System.Numerics.Vector3.Zero;
+            ReaderHeaderCard.Shadow = null;
+        }
+        else
+        {
+            ReaderHeaderCard.Translation = new System.Numerics.Vector3(0f, 0f, 20f);
+            ReaderHeaderCard.Shadow ??= new Microsoft.UI.Xaml.Media.ThemeShadow();
+        }
     }
 
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
@@ -838,6 +872,14 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 Command = ViewModel.OpenAttachmentCommand,
                 CommandParameter = attachment,
                 AutomationId = "MailRenderingAttachmentOpen"
+            },
+            new ContextFlyoutCommandEntry
+            {
+                Text = Translator.Buttons_Copy,
+                Icon = new ContextFlyoutIcon(WinoIconGlyphs.GetGlyph(WinoIconGlyph.Copy)),
+                Command = ViewModel.CopyAttachmentCommand,
+                CommandParameter = attachment,
+                AutomationId = "MailRenderingAttachmentCopy"
             },
             new ContextFlyoutCommandEntry
             {
@@ -1008,7 +1050,10 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     {
         _intelligence = ActivatorUtilities.CreateInstance<WinoIntelligenceHeaderPresenter>(
             App.Current.Services, new PageQueueDispatcher(this));
-        _intelligence.OffersLocalCode = false;
+        // The device's verified code joins the suggestions, where it replaces a chip that read the same digits differently.
+        _intelligence.OffersLocalCode = true;
+        // The compact row shows failures in place with Try again.
+        _intelligence.ReportsErrorsInline = true;
 
         IntelligenceHeader.TranslationLanguages = _intelligence.TranslationLanguages;
         IntelligenceHeader.SelectedSourceLanguage = _intelligence.SelectedSourceLanguage;
@@ -1024,7 +1069,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         _intelligence.PropertyChanged += Intelligence_PropertyChanged;
         _intelligence.RerenderRequested += RenderActiveContentAsync;
         _intelligence.SummaryCompleted += (requestId, summary) => IntelligenceHeader.CompleteSummary(requestId, summary);
-        _intelligence.SummaryFailed += requestId => IntelligenceHeader.FailRequest(requestId);
+        _intelligence.SummaryFailed += requestId => IntelligenceHeader.FailRequest(requestId, _intelligence.LastSummaryError);
     }
 
     private Task LoadIntelligenceContextAsync()
@@ -1035,13 +1080,17 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         switch (e.PropertyName)
         {
             case nameof(WinoIntelligenceHeaderPresenter.IsVisible):
-                IntelligenceHeader.Visibility = _intelligence.IsVisible ? Visibility.Visible : Visibility.Collapsed;
+                ViewModel.SetIntelligenceVisible(_intelligence.IsVisible);
+                UpdateIntelligenceCardVisibility();
+                SyncLeadBesideSummary();
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.ContentKey):
                 IntelligenceHeader.ContentKey = _intelligence.ContentKey;
+                ViewModel.SetIntelligenceVisible(_intelligence.IsVisible);
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.ProcessingState):
                 IntelligenceHeader.ProcessingState = _intelligence.ProcessingState;
+                ViewModel.SetIntelligenceVisible(_intelligence.IsVisible);
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.IsSummaryAvailable):
                 IntelligenceHeader.IsSummaryAvailable = _intelligence.IsSummaryAvailable;
@@ -1054,6 +1103,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.BriefingFactText):
                 IntelligenceHeader.BriefingFactText = _intelligence.BriefingFactText;
+                SyncLeadBesideSummary();
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.DeadlineText):
                 IntelligenceHeader.DeadlineText = _intelligence.DeadlineText;
@@ -1062,13 +1112,13 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 IntelligenceHeader.DeadlineDetailText = _intelligence.DeadlineDetailText;
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.VerificationCode):
-                IntelligenceHeader.VerificationCode = _intelligence.VerificationCode;
+                ViewModel.SetVerifiedCode(_intelligence.VerificationCode);
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.SummaryText):
                 IntelligenceHeader.SummaryText = _intelligence.SummaryText;
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.IntelligenceTiles):
-                IntelligenceHeader.IntelligenceTiles = _intelligence.IntelligenceTiles;
+                SyncReaderIntelligenceTiles();
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.SelectedSourceLanguage):
                 IntelligenceHeader.SelectedSourceLanguage = _intelligence.SelectedSourceLanguage;
@@ -1088,11 +1138,53 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             case nameof(WinoIntelligenceHeaderPresenter.TranslationStatusText):
                 IntelligenceHeader.TranslationStatusText = _intelligence.TranslationStatusText;
                 break;
+            case nameof(WinoIntelligenceHeaderPresenter.TranslatedFromLanguage):
+                IntelligenceHeader.TranslatedFromLanguage = _intelligence.TranslatedFromLanguage;
+                break;
+            case nameof(WinoIntelligenceHeaderPresenter.TranslationErrorText):
+                IntelligenceHeader.TranslationErrorText = _intelligence.TranslationErrorText;
+                break;
         }
     }
 
     private async void IntelligenceHeader_CopyCodeRequested(object? sender, EventArgs e)
         => await _intelligence.CopyVerificationCodeAsync();
+
+    /// <summary>
+    /// The card's lead button already offers the mail's action, so the "Action required" and "Copy code" labels are left out
+    /// there: one fact, one control. The mail list keeps them.
+    /// </summary>
+    private void SyncReaderIntelligenceTiles()
+    {
+        var tiles = _intelligence.IntelligenceTiles;
+        IntelligenceHeader.IntelligenceTiles = tiles is not null && ViewModel.HasSuggestions
+            ? tiles.Where(static tile => !MailIntelligenceTileFactory.IsActionTile(tile)).ToArray()
+            : tiles;
+    }
+
+    /// <summary>The To line leaves room for the Intelligence buttons in its corner and is as tall as they are.</summary>
+    private void IntelligenceCornerHost_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var shown = IntelligenceCornerHost.Visibility == Visibility.Visible && e.NewSize.Width > 0;
+        ReaderToRow.Margin = new Thickness(0, 0, shown ? System.Math.Max(0, e.NewSize.Width - 8 + 6) : 0, 0);
+        ReaderToRow.MinHeight = shown ? 28 : 0;
+    }
+
+    private void SyncLeadBesideSummary()
+        => ViewModel.IsLeadBesideSummary = _intelligence.IsVisible && !string.IsNullOrWhiteSpace(_intelligence.BriefingFactText);
+
+    /// <summary>The card shows while Wino Intelligence is on for the message or the device found something in it.</summary>
+    private void UpdateIntelligenceCardVisibility()
+    {
+        IntelligenceHeader.IsIntelligenceVisible = _intelligence.IsVisible;
+        IntelligenceHeader.Visibility = _intelligence.IsVisible || ViewModel.HasSuggestions ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void PrimarySuggestion_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.PrimarySuggestion is { } suggestion)
+            ViewModel.InvokeSuggestionActionCommand.Execute(suggestion.PrimaryAction);
+    }
 
     private async void IntelligenceHeader_FeatureRequested(object? sender, WinoIntelligenceRequestEventArgs e)
     {
@@ -1122,6 +1214,14 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 _intelligence.SelectedSourceLanguage = IntelligenceHeader.SelectedSourceLanguage;
                 _intelligence.SelectedTargetLanguage = IntelligenceHeader.SelectedTargetLanguage;
                 await _intelligence.TranslateAsync();
+                break;
+            case WinoIntelligenceAction.TranslateSelected:
+                _intelligence.SelectedSourceLanguage = IntelligenceHeader.SelectedSourceLanguage;
+                _intelligence.SelectedTargetLanguage = IntelligenceHeader.SelectedTargetLanguage;
+                await _intelligence.ShowSelectedTranslationAsync();
+                break;
+            case WinoIntelligenceAction.RemoveTranslation:
+                await _intelligence.RemoveTranslationAsync();
                 break;
             case WinoIntelligenceAction.CancelTranslation:
                 _intelligence.CancelTranslation();

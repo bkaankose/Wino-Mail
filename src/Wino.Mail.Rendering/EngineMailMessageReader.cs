@@ -125,6 +125,9 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
         return body.Kind == MailBodyKind.Html ? text : new TextToHtml().Convert(text);
     }
 
+    public string GetCurrentMessageText()
+        => _content is { } content ? _engineHost.Engine.Text.GetCurrentMessageText(content) : string.Empty;
+
     private static string DecodeBody(MailBody body)
     {
         var bytes = body.Bytes.Span;

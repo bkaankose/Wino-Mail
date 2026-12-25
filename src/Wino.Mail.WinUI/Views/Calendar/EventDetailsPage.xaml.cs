@@ -165,8 +165,8 @@ public sealed partial class EventDetailsPage : EventDetailsPageAbstract,
 
     private void EventDescriptionHost_Loaded(object sender, RoutedEventArgs e)
     {
-        _descriptionPresentation.HighContrastChanged -= DescriptionPresentation_HighContrastChanged;
-        _descriptionPresentation.HighContrastChanged += DescriptionPresentation_HighContrastChanged;
+        _descriptionPresentation.AppearanceChanged -= DescriptionPresentation_AppearanceChanged;
+        _descriptionPresentation.AppearanceChanged += DescriptionPresentation_AppearanceChanged;
         _descriptionPresentation.StartWatching(EventDescriptionHost.XamlRoot);
         ApplyDescriptionPresentation();
     }
@@ -174,10 +174,10 @@ public sealed partial class EventDetailsPage : EventDetailsPageAbstract,
     private void EventDescriptionHost_Unloaded(object sender, RoutedEventArgs e)
     {
         _descriptionPresentation.StopWatching();
-        _descriptionPresentation.HighContrastChanged -= DescriptionPresentation_HighContrastChanged;
+        _descriptionPresentation.AppearanceChanged -= DescriptionPresentation_AppearanceChanged;
     }
 
-    private void DescriptionPresentation_HighContrastChanged(object? sender, EventArgs e) => ApplyDescriptionPresentation();
+    private void DescriptionPresentation_AppearanceChanged(object? sender, EventArgs e) => ApplyDescriptionPresentation();
 
     void IRecipient<ApplicationThemeChanged>.Receive(ApplicationThemeChanged message)
     {

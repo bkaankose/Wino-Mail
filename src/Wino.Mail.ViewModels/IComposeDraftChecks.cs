@@ -12,7 +12,8 @@ public enum ComposeDraftCheckKind
     ImageDescription,
     ReadableText,
     MessageSize,
-    MissingAttachment
+    MissingAttachment,
+    ReplyAllRecipients
 }
 
 /// <summary>
@@ -20,6 +21,7 @@ public enum ComposeDraftCheckKind
 /// <see cref="ComposeDraftCheckKind.ReadableText"/> and the size in bytes for <see cref="ComposeDraftCheckKind.MessageSize"/>.
 /// <paramref name="Token"/> belongs to the composer that reported the problem; for
 /// <see cref="ComposeDraftCheckKind.MissingAttachment"/>, which the page finds from the local model's reading, it is that reading.
+/// The page also finds <see cref="ComposeDraftCheckKind.ReplyAllRecipients"/>, whose token is empty.
 /// </summary>
 public sealed record ComposeDraftIssue(ComposeDraftCheckKind Kind, double Measured, bool CanFix, object Token);
 

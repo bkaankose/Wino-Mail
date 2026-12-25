@@ -580,7 +580,7 @@ public sealed partial class VCardCodec : IVCardCodec
         return -1;
     }
 
-    private static string EscapeText(string value) => value?.Replace("\\", "\\\\").Replace("\n", "\\n").Replace(";", "\\;").Replace(",", "\\,");
+    internal static string EscapeText(string value) => value?.Replace("\\", "\\\\").Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", "\\n").Replace(";", "\\;").Replace(",", "\\,");
     private static string UnescapeText(string value)
     {
         if (string.IsNullOrEmpty(value) || !value.Contains('\\')) return value;

@@ -48,6 +48,7 @@ public sealed partial class MacPageRegistry
         Register<ReadComposePanePageViewController>(WinoPage.ReadComposePanePage, MacPageHost.SettingsWindow);
         Register<ReaderActionsPageViewController>(WinoPage.ReaderActionsPage, MacPageHost.SettingsWindow);
         Register<NotificationSettingsPageViewController>(WinoPage.NotificationSettingsPage, MacPageHost.SettingsWindow);
+        Register<CustomNotificationSoundsPageViewController>(WinoPage.CustomNotificationSoundsPage, MacPageHost.SettingsWindow);
         Register<UnreadBadgeSettingsPageViewController>(WinoPage.UnreadBadgeSettingsPage, MacPageHost.SettingsWindow);
         Register<ContactsPreferenceSettingsPageViewController>(WinoPage.ContactsPreferenceSettingsPage, MacPageHost.SettingsWindow);
         Register<ToDoPreferenceSettingsPageViewController>(WinoPage.ToDoPreferenceSettingsPage, MacPageHost.SettingsWindow);
@@ -62,7 +63,6 @@ public sealed partial class MacPageRegistry
         Register<SharedMailboxesPageViewController>(WinoPage.SharedMailboxesPage, MacPageHost.SettingsWindow);
         Register<WinoIntelligencePageViewController>(WinoPage.WinoIntelligencePage, MacPageHost.SettingsWindow);
         Register<WinoIntelligenceManagementPageViewController>(WinoPage.WinoIntelligenceManagementPage, MacPageHost.SettingsWindow);
-        Register<IntelligenceCoveragePageViewController>(WinoPage.IntelligenceCoveragePage, MacPageHost.SettingsWindow);
 
         RegisterCalendarSettingsPages();
         RegisterCategorySettingsPages();

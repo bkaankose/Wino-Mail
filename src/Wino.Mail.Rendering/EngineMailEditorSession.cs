@@ -544,7 +544,7 @@ public sealed partial class EngineMailEditorSession : IHtmlMailEditorSession, IC
 
     private void View_EditStateChanged(object? sender, EventArgs e)
     {
-        WarmUpTextAnalysis();
+        StartTextAnalysisOnTouch();
         RaiseStateChanged();
     }
 

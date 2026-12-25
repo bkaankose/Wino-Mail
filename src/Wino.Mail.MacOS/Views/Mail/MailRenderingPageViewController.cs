@@ -35,9 +35,8 @@ namespace Wino.Mail.MacOS.Views.Mail;
 /// <see cref="MacEngineMailPrintPresenter"/> while the reader is active.
 /// The controller is reused across selections; <see cref="RenavigateAsync"/> loads the next message.
 /// Pop out moves it into its own window (MailRenderingPageViewController.PopOut.cs).
-/// The Wino Intelligence header lives in MailRenderingPageViewController.Intelligence.cs, the calendar invitation
-/// card in MailRenderingPageViewController.Invitation.cs, the read-receipt card in MailRenderingPageViewController.ReadReceipt.cs,
-/// the suggestion strip in MailRenderingPageViewController.Suggestions.cs.
+/// The Wino Intelligence card with the suggestions lives in MailRenderingPageViewController.Intelligence.cs, the calendar
+/// invitation card in MailRenderingPageViewController.Invitation.cs and the read-receipt card in MailRenderingPageViewController.ReadReceipt.cs.
 /// </summary>
 public sealed partial class MailRenderingPageViewController(MailRenderingPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, IServiceProvider services)
     : WinoViewController<MailRenderingPageViewModel>(viewModel, dispatcher, logger)
@@ -137,7 +136,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         var nameLine = WinoLayout.HStack(6, _senderName, _senderAddress);
         nameLine.Alignment = NSLayoutAttribute.FirstBaseline;
         AttachSenderLink(nameLine);
-        var recipientRows = BuildRecipientRows();
+        var recipientRows = WithIntelligenceCorner(BuildRecipientRows());
         var senderText = WinoLayout.VStack(3, nameLine, recipientRows);
         // NSStackView sizes itself by its own hugging priority: the column takes the row's free width.
         senderText.SetHuggingPriority(1, NSLayoutConstraintOrientation.Horizontal);
@@ -178,10 +177,9 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         BuildIntelligenceHeader(_intelligenceHost);
 
         var linkedRow = BuildLinkedItemsRow();
-        var suggestionStrip = BuildSuggestionStrip();
-        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, suggestionStrip, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard);
+        var header = _header = WinoLayout.VStack(12, senderRow, _chips, linkedRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard);
         header.EdgeInsets = new NSEdgeInsets(14, 24, 10, 24);
-        foreach (var view in new NSView[] { senderRow, _actionCardsHost, suggestionStrip, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard })
+        foreach (var view in new NSView[] { senderRow, _actionCardsHost, _intelligenceHost, serverScheduledBar, privacyBars, readReceiptCard, invitationCard })
             _headerWidths.Add(view.WidthAnchor.ConstraintEqualTo(header.WidthAnchor, 1, -48));
         // The tile row hugs its chips from the leading edge; it is only capped (and clips) at the header width.
         _headerWidths.Add(_chips.WidthAnchor.ConstraintLessThanOrEqualTo(header.WidthAnchor, 1, -48));
@@ -568,6 +566,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         tile.Opened += (_, _) => Observe(ViewModel.OpenAttachmentCommand.ExecuteAsync(attachment));
         tile.Menu = new NSMenu();
         tile.Menu.AddItem(new NSMenuItem(Translator.Buttons_Open, (_, _) => Observe(ViewModel.OpenAttachmentCommand.ExecuteAsync(attachment))) { Image = OpenIcon });
+        tile.Menu.AddItem(new NSMenuItem(Translator.Buttons_Copy, (_, _) => Observe(ViewModel.CopyAttachmentCommand.ExecuteAsync(attachment))) { Image = CopyIcon });
         tile.Menu.AddItem(new NSMenuItem(Translator.Buttons_Save, (_, _) => Observe(ViewModel.SaveAttachmentCommand.ExecuteAsync(attachment))) { Image = SaveIcon });
         if (ViewModel.CanSaveAttachmentAs)
             tile.Menu.AddItem(new NSMenuItem(Translator.Attachment_SaveAs, (_, _) => Observe(ViewModel.SaveAttachmentAsCommand.ExecuteAsync(attachment))));
@@ -575,6 +574,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     }
 
     private static readonly NSImage OpenIcon = WinoIcons.Image(WinoIconGlyph.Open, 16);
+    private static readonly NSImage CopyIcon = WinoIcons.Image(WinoIconGlyph.Copy, 16);
     private static readonly NSImage SaveIcon = WinoIcons.Image(WinoIconGlyph.Save, 16);
 
     // ---- Rendering ----
@@ -703,6 +703,14 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             _mailView.LinkHoverChanged -= OnHover;
             return $"hover={hovered ?? "unchanged"} targetBar={(_linkTarget.Hidden ? "hidden" : "shown")}";
         }));
+        // "reader-more" lists the bar's More menu; "reader-more TITLE" runs the entry with that title.
+        MacDebugBridge.Register("reader-more", args => ReaderDebugAsync(() => RunMenu(
+            BuildMoreMenu(MailReaderCommandLayout.Build(ViewModel.MenuItems, _currentItem is not null, offerMove: false).Overflow), args)));
+        // "reader-attachment N" lists the menu of the Nth attachment tile; "reader-attachment N TITLE" runs the entry with that title.
+        MacDebugBridge.Register("reader-attachment", args => ReaderDebugAsync(() =>
+            args.Length > 0 && int.TryParse(args[0], out var tile) && _attachmentTiles.ArrangedSubviews.ElementAtOrDefault(tile)?.Menu is { } menu
+                ? RunMenu(menu, args[1..])
+                : "no such attachment"));
         MacDebugBridge.Register("reader-source", _ => ReaderDebugAsync(() =>
         {
             var item = ViewModel.MenuItems.OfType<MailOperationMenuItem>().FirstOrDefault(candidate => candidate.Operation == MailOperation.ViewMessageSource);
@@ -710,6 +718,16 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             Observe(ViewModel.OperationClickedCommand.ExecuteAsync(item));
             return "message source requested";
         }));
+    }
+
+    private static string RunMenu(NSMenu menu, string[] title)
+    {
+        if (title.Length == 0) return string.Join(" | ", menu.Items.Select(item => item.IsSeparatorItem ? "-" : item.Title));
+        var name = string.Join(' ', title);
+        var index = Array.FindIndex(menu.Items, item => item.Title == name);
+        if (index < 0) return "no item " + name;
+        menu.PerformActionForItem(index);
+        return "ran " + name;
     }
 
     private async Task<string> ReaderDebugAsync(Func<string> read)
@@ -829,7 +847,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         }
     }
 
-    /// <summary>Attachment tile: click opens, right-click shows Open and Save.</summary>
+    /// <summary>Attachment tile: click opens, right-click shows Open, Copy and Save.</summary>
     private sealed class AttachmentTile : WinoSurfaceView
     {
         public event EventHandler? Opened;

@@ -84,6 +84,40 @@
                         </intelligence:WinoIntelligenceHeader.BodyContent>
                     </intelligence:WinoIntelligenceHeader>
 
+                    <!--  The reader's one-line card with suggestions only: Wino Intelligence off, the line names the first one.  -->
+                    <intelligence:WinoIntelligenceHeader
+                        x:Name="CompactSuggestionsHeader"
+                        AutomationProperties.AutomationId="IntelligenceHeaderPlaygroundCompact"
+                        HasHostActions="True"
+                        HasPrimaryAction="True"
+                        IsCompact="True"
+                        IsIntelligenceVisible="False"
+                        IsProcessingAvailable="False"
+                        LineKindText="Meeting"
+                        LineValueText="Thu, January 7, 3:00 PM">
+                        <intelligence:WinoIntelligenceHeader.HeaderActions>
+                            <Button
+                                Padding="8,2"
+                                Content="Add to calendar"
+                                CornerRadius="4"
+                                FontSize="12" />
+                        </intelligence:WinoIntelligenceHeader.HeaderActions>
+                        <intelligence:WinoIntelligenceHeader.ExpandedActions>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button
+                                    Padding="8,2"
+                                    Content="Create task"
+                                    CornerRadius="13"
+                                    FontSize="12" />
+                                <Button
+                                    Padding="8,2"
+                                    Content="Dismiss all"
+                                    CornerRadius="13"
+                                    FontSize="12" />
+                            </StackPanel>
+                        </intelligence:WinoIntelligenceHeader.ExpandedActions>
+                    </intelligence:WinoIntelligenceHeader>
+
                     <StackPanel Spacing="8">
                         <TextBlock FontWeight="SemiBold" Text="Page response" />
                         <TextBlock

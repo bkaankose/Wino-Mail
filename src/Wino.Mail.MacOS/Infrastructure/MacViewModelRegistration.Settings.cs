@@ -37,6 +37,7 @@ public static partial class MacViewModelRegistration
         services.AddTransient<RemoteContentRulesPageViewController>();
         services.AddTransient<ReaderActionsPageViewController>();
         services.AddTransient<NotificationSettingsPageViewController>();
+        services.AddTransient<CustomNotificationSoundsPageViewController>();
         services.AddTransient<UnreadBadgeSettingsPageViewController>();
         services.AddTransient<ContactsPreferenceSettingsPageViewController>();
         services.AddTransient<ToDoPreferenceSettingsPageViewController>();
@@ -50,7 +51,6 @@ public static partial class MacViewModelRegistration
         services.AddTransient<SharedMailboxesPageViewController>();
         services.AddTransient<WinoIntelligencePageViewController>();
         services.AddTransient<WinoIntelligenceManagementPageViewController>();
-        services.AddTransient<IntelligenceCoveragePageViewController>();
         services.AddTransient<MailClassificationPageViewController>();
 #if DEBUG
         WinoIntelligenceDebug.Register();

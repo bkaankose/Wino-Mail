@@ -2,7 +2,9 @@ using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Mail.Controls.Core.IntelligenceHeader;
+using Wino.Mail.Controls.Core.IntelligenceTileBar;
 using Wino.Mail.Controls.Linux.Intelligence;
+using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Intelligence;
 using Wino.Presentation.Linux;
 
@@ -24,14 +26,19 @@ internal sealed partial class MailReaderView
     partial void BuildIntelligence()
     {
         var presenter = _intelligence = _provider.GetRequiredService<WinoIntelligenceHeaderPresenter>();
-        // The suggestion strip offers the on-device code, as on Windows.
-        presenter.OffersLocalCode = false;
+        // The device's verified code joins the suggestions, where the card's lead offers it, as on Windows.
+        presenter.OffersLocalCode = true;
+        // The card's row shows failures in place with Try again.
+        presenter.ReportsErrorsInline = true;
+        ViewModel.IgnoresSuggestionDismissals = true;
         var header = _intelligenceHeader = new WinoIntelligenceHeader();
         _intelligenceSlot.SetChild(header.Root);
+        _header.AttachIntelligenceCorner(header.CornerRoot);
         Bindings.Own(header);
+        header.LayoutChanged += SyncIntelligenceHost;
+        BuildIntelligenceActions(header);
 
         header.ProcessRequested += () => Observe(presenter.RequestProcessingCommand.ExecuteAsync(null));
-        header.CopyCodeRequested += () => Observe(presenter.CopyVerificationCodeCommand.ExecuteAsync(null));
         header.SummaryRequested += () => Observe(presenter.RequestSummaryCommand.ExecuteAsync(null));
         header.SummaryCancelRequested += presenter.CancelSummary;
         header.TranslateRequested += () => Observe(presenter.TranslateCommand.ExecuteAsync(null));
@@ -39,7 +46,7 @@ internal sealed partial class MailReaderView
         header.SourceLanguageChanged += code => presenter.SelectedSourceLanguage = code;
         header.TargetLanguageChanged += code => presenter.SelectedTargetLanguage = code;
 
-        PropertyChangedEventHandler changed = (_, _) => RunOnUI(SyncIntelligenceHeader);
+        PropertyChangedEventHandler changed = (_, e) => RunOnUI(() => IntelligenceChanged(e.PropertyName));
         Func<Task> rerender = IntelligenceRerenderAsync;
         presenter.PropertyChanged += changed;
         presenter.RerenderRequested += rerender;
@@ -101,10 +108,30 @@ internal sealed partial class MailReaderView
         await render;
     }
 
+    private void IntelligenceChanged(string? property)
+    {
+        if (_intelligenceDisposed || _intelligence is not { } presenter) return;
+        switch (property)
+        {
+            case nameof(WinoIntelligenceHeaderPresenter.IsVisible):
+            case nameof(WinoIntelligenceHeaderPresenter.ContentKey):
+            case nameof(WinoIntelligenceHeaderPresenter.ProcessingState):
+                ViewModel.SetIntelligenceVisible(presenter.IsVisible);
+                break;
+            case nameof(WinoIntelligenceHeaderPresenter.VerificationCode):
+                ViewModel.SetVerifiedCode(presenter.VerificationCode);
+                break;
+        }
+        SyncIntelligenceHeader();
+    }
+
     private void SyncIntelligenceHeader()
     {
         if (_intelligenceDisposed || _intelligence is not { } presenter || _intelligenceHeader is not { } header) return;
-        _intelligenceSlot.SetVisible(presenter.IsVisible);
+        ViewModel.IsLeadBesideSummary = presenter.IsVisible && !string.IsNullOrWhiteSpace(presenter.BriefingFactText);
+        IReadOnlyList<WinoIntelligenceTile> tiles = presenter.IntelligenceTiles ?? Array.Empty<WinoIntelligenceTile>();
+        // The card's lead already offers the mail's action, so "Action required" and "Copy code" are left out there.
+        if (ViewModel.HasSuggestions) tiles = tiles.Where(static tile => !MailIntelligenceTileFactory.IsActionTile(tile)).ToArray();
         header.Apply(new WinoIntelligenceHeaderState(
             presenter.ContentKey ?? string.Empty,
             presenter.ProcessingState,
@@ -115,7 +142,7 @@ internal sealed partial class MailReaderView
             presenter.DeadlineText ?? string.Empty,
             presenter.DeadlineDetailText ?? string.Empty,
             presenter.VerificationCode ?? string.Empty,
-            presenter.IntelligenceTiles ?? [],
+            tiles,
             presenter.SummaryText ?? string.Empty,
             presenter.SummaryState,
             presenter.TranslationLanguages,
@@ -125,6 +152,7 @@ internal sealed partial class MailReaderView
             presenter.HasTranslationResult,
             presenter.IsTranslationApplied,
             presenter.TranslationStatusText ?? string.Empty));
+        SyncIntelligenceHost();
     }
 
 #if DEBUG

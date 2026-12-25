@@ -13,7 +13,9 @@ using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Notifications;
 using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.Tasks;
@@ -294,4 +296,30 @@ public interface IMailDialogService : IDialogServiceBase
     /// <summary>Edits the icon and colors of a virtual folder, previewed with <paramref name="previewName"/>. Null when the user cancels or the head has no dialog.</summary>
     Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
         => Task.FromResult<VirtualFolderAppearance?>(null);
+
+    /// <summary>
+    /// Adds or edits a custom notification sound rule; null <paramref name="current"/> adds one. Null when the user
+    /// cancels or the head has no dialog.
+    /// </summary>
+    Task<CustomNotificationSoundDraft?> ShowCustomNotificationSoundDialogAsync(CustomNotificationSoundDraft? current)
+        => Task.FromResult<CustomNotificationSoundDraft?>(null);
+
+    /// <summary>
+    /// Asks for the name of an imported calendar and whether its events can be changed. Null when the user cancels or
+    /// the head has no dialog.
+    /// </summary>
+    Task<CalendarFileImportChoice?> ShowImportCalendarDialogAsync(string suggestedName)
+        => Task.FromResult<CalendarFileImportChoice?>(null);
+
+    /// <summary>
+    /// Sets up Wino Intelligence for a mail account: the folders it reads, then where it starts. With
+    /// <see cref="IntelligenceSetupDialogRequest.IsFoldersOnly"/> only the folders are chosen. Null when the user
+    /// cancels or the head has no dialog.
+    /// </summary>
+    Task<IntelligenceSetupDialogResult?> ShowIntelligenceSetupDialogAsync(IntelligenceSetupDialogRequest request)
+        => Task.FromResult<IntelligenceSetupDialogResult?>(null);
+
+    /// <summary>Confirms disconnecting a mail account from Wino Intelligence, and whether its data is deleted too.</summary>
+    Task<IntelligenceDisconnectChoice> ShowIntelligenceDisconnectDialogAsync(string accountAddress)
+        => Task.FromResult(new IntelligenceDisconnectChoice(false, false));
 }

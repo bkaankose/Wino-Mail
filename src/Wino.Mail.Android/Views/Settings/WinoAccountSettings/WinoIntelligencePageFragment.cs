@@ -263,7 +263,7 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
         }
     }
 
-    /// <summary>"What's included": Wino Assistant first where the platform has voice control, then one row per perk with its allowance.</summary>
+    /// <summary>"What's included": Wino Assistant first where the platform has voice control, then one row per perk.</summary>
     private View IncludedSurface()
     {
         var vm = VM;
@@ -281,9 +281,9 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
             {
                 var badge = IntelligenceViews.Pill(Ctx, Translator.WinoIntelligence_NewBadge, WinoColors.OnAccent(Ctx), WinoColors.Accent(Ctx));
                 views.Add(FeatureRow(WinoIconGlyph.Microphone, Translator.WinoIntelligence_Perk_Voice_Title, Translator.WinoIntelligence_Perk_Voice_Description,
-                    Translator.WinoIntelligence_Perk_Voice_Allowance, badge));
+                    null, badge));
             }
-            views.AddRange(vm.OfferPerks.Select(perk => (View)FeatureRow(perk.Icon, perk.Title, perk.Description, perk.TrailingText)));
+            views.AddRange(vm.OfferPerks.Select(perk => (View)FeatureRow(perk.Icon, perk.Title, perk.Description, null)));
             AddRows(rows, views);
         }
         Bind.Collection(vm.OfferPerks, Rebuild);

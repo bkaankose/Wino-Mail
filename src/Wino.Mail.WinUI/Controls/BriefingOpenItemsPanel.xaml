@@ -1,0 +1,769 @@
+﻿<UserControl
+    x:Class="Wino.Mail.WinUI.Controls.BriefingOpenItemsPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:data="using:Wino.Mail.ViewModels.Data"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:presentation="using:Wino.Mail.WinUI.Controls"
+    xmlns:vm="using:Wino.Mail.ViewModels"
+    AutomationProperties.AutomationId="BriefingOpenItemsPanel"
+    AutomationProperties.Name="{x:Bind domain:Translator.DailyBriefing_Title, Mode=OneTime}"
+    Loaded="OnLoaded"
+    Unloaded="OnUnloaded"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="BriefingToDoBrush" Color="#A14A32" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoTintBrush"
+                        Opacity="0.15"
+                        Color="#A14A32" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoSelectedTintBrush"
+                        Opacity="0.11"
+                        Color="#A14A32" />
+                    <SolidColorBrush x:Key="BriefingWaitingBrush" Color="#8A6A14" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingTintBrush"
+                        Opacity="0.15"
+                        Color="#8A6A14" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingSelectedTintBrush"
+                        Opacity="0.11"
+                        Color="#8A6A14" />
+                    <SolidColorBrush x:Key="BriefingGoodToKnowBrush" Color="#4B6584" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowTintBrush"
+                        Opacity="0.15"
+                        Color="#4B6584" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowSelectedTintBrush"
+                        Opacity="0.11"
+                        Color="#4B6584" />
+                    <SolidColorBrush x:Key="BriefingDoneBrush" Color="#4C7A54" />
+                    <SolidColorBrush
+                        x:Key="BriefingDoneTintBrush"
+                        Opacity="0.15"
+                        Color="#4C7A54" />
+                    <SolidColorBrush
+                        x:Key="BriefingDoneSelectedTintBrush"
+                        Opacity="0.11"
+                        Color="#4C7A54" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#A14A32" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#A14A32" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#8A6A14" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#8A6A14" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#4B6584" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#4B6584" />
+                    <SolidColorBrush
+                        x:Key="BriefingDoneHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#4C7A54" />
+                    <SolidColorBrush
+                        x:Key="BriefingDonePressedTintBrush"
+                        Opacity="0.22"
+                        Color="#4C7A54" />
+                    <SolidColorBrush x:Key="BriefingCategoryHoverStrokeBrush" Color="Transparent" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="BriefingToDoBrush" Color="#E8A08A" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoTintBrush"
+                        Opacity="0.15"
+                        Color="#E8A08A" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoSelectedTintBrush"
+                        Opacity="0.11"
+                        Color="#E8A08A" />
+                    <SolidColorBrush x:Key="BriefingWaitingBrush" Color="#DDBF73" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingTintBrush"
+                        Opacity="0.15"
+                        Color="#DDBF73" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingSelectedTintBrush"
+                        Opacity="0.11"
+                        Color="#DDBF73" />
+                    <SolidColorBrush x:Key="BriefingGoodToKnowBrush" Color="#A9BEDA" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowTintBrush"
+                        Opacity="0.15"
+                        Color="#A9BEDA" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowSelectedTintBrush"
+                        Opacity="0.11"
+                        Color="#A9BEDA" />
+                    <SolidColorBrush x:Key="BriefingDoneBrush" Color="#A3CDA9" />
+                    <SolidColorBrush
+                        x:Key="BriefingDoneTintBrush"
+                        Opacity="0.15"
+                        Color="#A3CDA9" />
+                    <SolidColorBrush
+                        x:Key="BriefingDoneSelectedTintBrush"
+                        Opacity="0.11"
+                        Color="#A3CDA9" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#E8A08A" />
+                    <SolidColorBrush
+                        x:Key="BriefingToDoPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#E8A08A" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#DDBF73" />
+                    <SolidColorBrush
+                        x:Key="BriefingWaitingPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#DDBF73" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#A9BEDA" />
+                    <SolidColorBrush
+                        x:Key="BriefingGoodToKnowPressedTintBrush"
+                        Opacity="0.22"
+                        Color="#A9BEDA" />
+                    <SolidColorBrush
+                        x:Key="BriefingDoneHoverTintBrush"
+                        Opacity="0.10"
+                        Color="#A3CDA9" />
+                    <SolidColorBrush
+                        x:Key="BriefingDonePressedTintBrush"
+                        Opacity="0.22"
+                        Color="#A3CDA9" />
+                    <SolidColorBrush x:Key="BriefingCategoryHoverStrokeBrush" Color="Transparent" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="BriefingToDoBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="BriefingToDoTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingToDoSelectedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingWaitingBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="BriefingWaitingTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingWaitingSelectedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingGoodToKnowBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="BriefingGoodToKnowTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingGoodToKnowSelectedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingDoneBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="BriefingDoneTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingDoneSelectedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingToDoHoverTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingToDoPressedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingWaitingHoverTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingWaitingPressedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingGoodToKnowHoverTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingGoodToKnowPressedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingDoneHoverTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingDonePressedTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="BriefingCategoryHoverStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <CollectionViewSource x:Key="SectionsSource" IsSourceGrouped="True" />
+
+            <DataTemplate x:Key="SectionHeaderTemplate" x:DataType="data:BriefingOpenItemSectionViewModel">
+                <Grid
+                    MinHeight="36"
+                    Padding="12,6,12,4"
+                    ColumnSpacing="8"
+                    Visibility="{x:Bind HasTitle}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Padding="4,0,0,0" Visibility="{x:Bind IsPlain}">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            AutomationProperties.HeadingLevel="Level2"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Title}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind IsNotOverdue}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            AutomationProperties.HeadingLevel="Level2"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Title}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind IsOverdue}" />
+                    </Grid>
+                    <Button
+                        MinHeight="28"
+                        Padding="4,0"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        AutomationProperties.HeadingLevel="Level2"
+                        AutomationProperties.Name="{x:Bind Title}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="SectionClicked"
+                        Tag="{x:Bind}"
+                        Visibility="{x:Bind IsCollapsible}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <presentation:WinoFontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="10"
+                                Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Title}" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        Grid.Column="1"
+                        MinHeight="28"
+                        Padding="8,2"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Bind domain:Translator.BriefingOpenItems_MarkAllDone}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="MarkSectionDoneClicked"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Tag="{x:Bind}"
+                        Visibility="{x:Bind CanMarkAllDone}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <presentation:WinoFontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="12"
+                                Icon="CheckmarkCircle" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.BriefingOpenItems_MarkAllDone}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+
+        <Grid
+            Height="48"
+            Padding="16,0,8,0"
+            ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                VerticalAlignment="Center"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="{x:Bind domain:Translator.DailyBriefing_Title, Mode=OneTime}" />
+            <Button
+                Grid.Column="1"
+                Width="34"
+                Height="32"
+                Padding="0"
+                AutomationProperties.AutomationId="BriefingOpenItemsCloseButton"
+                AutomationProperties.Name="{x:Bind domain:Translator.DailyBriefing_ClosePane, Mode=OneTime}"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="CloseClicked"
+                ToolTipService.ToolTip="{x:Bind domain:Translator.DailyBriefing_ClosePane, Mode=OneTime}">
+                <presentation:WinoFontIcon FontSize="13" Glyph="{x:Bind vm:DailyBriefingIcons.CloseGlyph, Mode=OneTime}" />
+            </Button>
+        </Grid>
+
+        <Grid
+            Grid.Row="1"
+            Margin="12,0,12,4"
+            Padding="12,8,8,8"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            ColumnSpacing="4"
+            CornerRadius="{ThemeResource ControlCornerRadius}"
+            Visibility="{x:Bind ViewModel.HasCode, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.CodeDetails, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    AutomationProperties.AutomationId="BriefingOpenItemsCode"
+                    CharacterSpacing="80"
+                    FlowDirection="LeftToRight"
+                    IsTextSelectionEnabled="True"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                    Text="{x:Bind ViewModel.Code, Mode=OneWay}" />
+            </StackPanel>
+            <Button
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="BriefingOpenItemsCopyCodeButton"
+                Command="{x:Bind ViewModel.CopyCodeCommand}"
+                Content="{x:Bind domain:Translator.BriefingOpenItems_Copy, Mode=OneTime}" />
+            <Button
+                Grid.Column="2"
+                Width="28"
+                Height="28"
+                Padding="0"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="BriefingOpenItemsHideCodeButton"
+                AutomationProperties.Name="{x:Bind domain:Translator.BriefingOpenItems_HideCode, Mode=OneTime}"
+                Background="Transparent"
+                BorderThickness="0"
+                Command="{x:Bind ViewModel.DismissCodeCommand}"
+                ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_HideCode, Mode=OneTime}">
+                <presentation:WinoFontIcon FontSize="12" Icon="Dismiss" />
+            </Button>
+        </Grid>
+
+        <!--  SelectorBar has no overflow of its own (200% text, long translations), so the categories scroll sideways.  -->
+        <ScrollViewer
+            Grid.Row="2"
+            Margin="8,0,8,4"
+            HorizontalScrollBarVisibility="Hidden"
+            HorizontalScrollMode="Auto"
+            VerticalScrollBarVisibility="Disabled"
+            VerticalScrollMode="Disabled">
+            <SelectorBar
+                x:Name="CategoryBar"
+                HorizontalAlignment="Center"
+                AutomationProperties.AutomationId="BriefingOpenItemsCategories"
+                AutomationProperties.Name="{x:Bind domain:Translator.BriefingOpenItems_Categories, Mode=OneTime}"
+                SelectionChanged="CategoryBar_SelectionChanged">
+                <SelectorBarItem
+                    x:Name="ToDoItem"
+                    AutomationProperties.Name="{x:Bind ViewModel.ToDoName, Mode=OneWay}"
+                    PointerEntered="CategoryItem_PointerEntered"
+                    PointerExited="CategoryItem_PointerExited"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupToDo, Mode=OneTime}">
+                    <SelectorBarItem.Child>
+                        <StackPanel
+                            Width="80"
+                            Padding="0,4,0,2"
+                            VerticalAlignment="Top"
+                            Spacing="4">
+                            <Grid
+                                Width="34"
+                                Height="34"
+                                HorizontalAlignment="Center">
+                                <Ellipse Fill="{ThemeResource BriefingToDoTintBrush}" />
+                                <Ellipse
+                                    Fill="{ThemeResource BriefingToDoSelectedTintBrush}"
+                                    Stroke="{ThemeResource BriefingToDoBrush}"
+                                    StrokeThickness="1.5"
+                                    Visibility="{x:Bind ViewModel.IsToDoSelected, Mode=OneWay}" />
+                                <Ellipse
+                                    x:Name="ToDoHoverRing"
+                                    Fill="{ThemeResource BriefingToDoHoverTintBrush}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0"
+                                    Stroke="{ThemeResource BriefingCategoryHoverStrokeBrush}"
+                                    StrokeThickness="1.5" />
+                                <presentation:WinoFontIcon
+                                    FontSize="17"
+                                    Foreground="{ThemeResource BriefingToDoBrush}"
+                                    Icon="TaskList" />
+                                <Ellipse
+                                    Width="9"
+                                    Height="9"
+                                    Margin="0,-1,-2,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                    Visibility="{x:Bind ViewModel.HasNewToDo, Mode=OneWay}" />
+                            </Grid>
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                MaxLines="2"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.BriefingOpenItems_GroupToDo, Mode=OneTime}"
+                                TextAlignment="Center"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </SelectorBarItem.Child>
+                </SelectorBarItem>
+                <SelectorBarItem
+                    x:Name="WaitingItem"
+                    AutomationProperties.Name="{x:Bind ViewModel.WaitingName, Mode=OneWay}"
+                    PointerEntered="CategoryItem_PointerEntered"
+                    PointerExited="CategoryItem_PointerExited"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupWaiting, Mode=OneTime}">
+                    <SelectorBarItem.Child>
+                        <StackPanel
+                            Width="80"
+                            Padding="0,4,0,2"
+                            VerticalAlignment="Top"
+                            Spacing="4">
+                            <Grid
+                                Width="34"
+                                Height="34"
+                                HorizontalAlignment="Center">
+                                <Ellipse Fill="{ThemeResource BriefingWaitingTintBrush}" />
+                                <Ellipse
+                                    Fill="{ThemeResource BriefingWaitingSelectedTintBrush}"
+                                    Stroke="{ThemeResource BriefingWaitingBrush}"
+                                    StrokeThickness="1.5"
+                                    Visibility="{x:Bind ViewModel.IsWaitingSelected, Mode=OneWay}" />
+                                <Ellipse
+                                    x:Name="WaitingHoverRing"
+                                    Fill="{ThemeResource BriefingWaitingHoverTintBrush}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0"
+                                    Stroke="{ThemeResource BriefingCategoryHoverStrokeBrush}"
+                                    StrokeThickness="1.5" />
+                                <presentation:WinoFontIcon
+                                    FontSize="17"
+                                    Foreground="{ThemeResource BriefingWaitingBrush}"
+                                    Icon="Clock" />
+                                <Border
+                                    Height="16"
+                                    MinWidth="16"
+                                    Margin="0,-4,-8,0"
+                                    Padding="4,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Background="{ThemeResource ControlSolidFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Visibility="{x:Bind ViewModel.IsWaitingCountPlain, Mode=OneWay}">
+                                    <TextBlock
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                        Text="{x:Bind ViewModel.WaitingCountText, Mode=OneWay}" />
+                                </Border>
+                                <Border
+                                    Height="16"
+                                    MinWidth="16"
+                                    Margin="0,-4,-8,0"
+                                    Padding="4,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Visibility="{x:Bind ViewModel.IsWaitingCountNew, Mode=OneWay}">
+                                    <TextBlock
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                        Text="{x:Bind ViewModel.WaitingCountText, Mode=OneWay}" />
+                                </Border>
+                            </Grid>
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                MaxLines="2"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.BriefingOpenItems_GroupWaiting, Mode=OneTime}"
+                                TextAlignment="Center"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </SelectorBarItem.Child>
+                </SelectorBarItem>
+                <SelectorBarItem
+                    x:Name="GoodToKnowItem"
+                    AutomationProperties.Name="{x:Bind ViewModel.GoodToKnowName, Mode=OneWay}"
+                    PointerEntered="CategoryItem_PointerEntered"
+                    PointerExited="CategoryItem_PointerExited"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupGoodToKnow, Mode=OneTime}">
+                    <SelectorBarItem.Child>
+                        <StackPanel
+                            Width="80"
+                            Padding="0,4,0,2"
+                            VerticalAlignment="Top"
+                            Spacing="4">
+                            <Grid
+                                Width="34"
+                                Height="34"
+                                HorizontalAlignment="Center">
+                                <Ellipse Fill="{ThemeResource BriefingGoodToKnowTintBrush}" />
+                                <Ellipse
+                                    Fill="{ThemeResource BriefingGoodToKnowSelectedTintBrush}"
+                                    Stroke="{ThemeResource BriefingGoodToKnowBrush}"
+                                    StrokeThickness="1.5"
+                                    Visibility="{x:Bind ViewModel.IsGoodToKnowSelected, Mode=OneWay}" />
+                                <Ellipse
+                                    x:Name="GoodToKnowHoverRing"
+                                    Fill="{ThemeResource BriefingGoodToKnowHoverTintBrush}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0"
+                                    Stroke="{ThemeResource BriefingCategoryHoverStrokeBrush}"
+                                    StrokeThickness="1.5" />
+                                <presentation:WinoFontIcon
+                                    FontSize="17"
+                                    Foreground="{ThemeResource BriefingGoodToKnowBrush}"
+                                    Icon="Lightbulb" />
+                                <Ellipse
+                                    Width="9"
+                                    Height="9"
+                                    Margin="0,-1,-2,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                    Visibility="{x:Bind ViewModel.HasNewGoodToKnow, Mode=OneWay}" />
+                            </Grid>
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                MaxLines="2"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.BriefingOpenItems_GroupGoodToKnow, Mode=OneTime}"
+                                TextAlignment="Center"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </SelectorBarItem.Child>
+                </SelectorBarItem>
+                <SelectorBarItem
+                    x:Name="DoneItem"
+                    AutomationProperties.Name="{x:Bind domain:Translator.BriefingOpenItems_GroupDone, Mode=OneTime}"
+                    PointerEntered="CategoryItem_PointerEntered"
+                    PointerExited="CategoryItem_PointerExited"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.BriefingOpenItems_GroupDone, Mode=OneTime}">
+                    <SelectorBarItem.Child>
+                        <StackPanel
+                            Width="80"
+                            Padding="0,4,0,2"
+                            VerticalAlignment="Top"
+                            Spacing="4">
+                            <Grid
+                                Width="34"
+                                Height="34"
+                                HorizontalAlignment="Center">
+                                <Ellipse Fill="{ThemeResource BriefingDoneTintBrush}" />
+                                <Ellipse
+                                    Fill="{ThemeResource BriefingDoneSelectedTintBrush}"
+                                    Stroke="{ThemeResource BriefingDoneBrush}"
+                                    StrokeThickness="1.5"
+                                    Visibility="{x:Bind ViewModel.IsDoneSelected, Mode=OneWay}" />
+                                <Ellipse
+                                    x:Name="DoneHoverRing"
+                                    Fill="{ThemeResource BriefingDoneHoverTintBrush}"
+                                    IsHitTestVisible="False"
+                                    Opacity="0"
+                                    Stroke="{ThemeResource BriefingCategoryHoverStrokeBrush}"
+                                    StrokeThickness="1.5" />
+                                <presentation:WinoFontIcon
+                                    FontSize="17"
+                                    Foreground="{ThemeResource BriefingDoneBrush}"
+                                    Icon="Checkmark" />
+                            </Grid>
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                MaxLines="2"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.BriefingOpenItems_GroupDone, Mode=OneTime}"
+                                TextAlignment="Center"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </SelectorBarItem.Child>
+                </SelectorBarItem>
+            </SelectorBar>
+        </ScrollViewer>
+
+        <TextBlock
+            Grid.Row="3"
+            Margin="16,20,16,0"
+            VerticalAlignment="Top"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+
+        <ListView
+            x:Name="LinesList"
+            Grid.Row="3"
+            Padding="0,0,0,12"
+            AutomationProperties.AutomationId="BriefingOpenItemsList"
+            AutomationProperties.Name="{x:Bind domain:Translator.DailyBriefing_Title, Mode=OneTime}"
+            IsItemClickEnabled="True"
+            ItemClick="LinesList_ItemClick"
+            PreviewKeyDown="LinesList_PreviewKeyDown"
+            SelectionMode="None">
+            <ListView.Resources>
+                <SolidColorBrush x:Key="ListViewHeaderItemDividerStroke" Color="Transparent" />
+                <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
+            </ListView.Resources>
+            <ListView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsStackPanel AreStickyGroupHeadersEnabled="False" />
+                </ItemsPanelTemplate>
+            </ListView.ItemsPanel>
+            <ListView.ItemContainerStyle>
+                <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="Margin" Value="12,0,12,4" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="VerticalContentAlignment" Value="Top" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.GroupStyle>
+                <GroupStyle HeaderTemplate="{StaticResource SectionHeaderTemplate}" HidesIfEmpty="False">
+                    <GroupStyle.HeaderContainerStyle>
+                        <Style TargetType="ListViewHeaderItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="MinHeight" Value="0" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </GroupStyle.HeaderContainerStyle>
+                </GroupStyle>
+            </ListView.GroupStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="data:BriefingOpenItemViewModel">
+                    <presentation:BriefingOpenItemRow
+                        ActionRequested="Row_ActionRequested"
+                        CopyValueRequested="Row_CopyValueRequested"
+                        DoneRequested="Row_DoneRequested"
+                        Item="{x:Bind}"
+                        OpenMailRequested="Row_OpenMailRequested" />
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <Grid
+            Grid.Row="4"
+            Margin="8"
+            Padding="12,6"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            ColumnSpacing="8"
+            CornerRadius="{ThemeResource ControlCornerRadius}"
+            PointerEntered="UndoBar_PointerEntered"
+            PointerExited="UndoBar_PointerExited"
+            Visibility="{x:Bind ViewModel.IsUndoVisible, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.UndoMessage, Mode=OneWay}" />
+            <Button
+                Grid.Column="1"
+                AutomationProperties.AutomationId="BriefingOpenItemsUndoButton"
+                Command="{x:Bind ViewModel.UndoCommand}"
+                Content="{x:Bind domain:Translator.BriefingOpenItems_Undo, Mode=OneTime}" />
+        </Grid>
+        <!--  SelectorBarItem keeps its background transparent on pointer over, so the round icon gives the feedback.  -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="ToDoPointerStates">
+                <VisualState x:Name="ToDoNormal" />
+                <VisualState x:Name="ToDoPointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="ToDoHoverRing.Opacity" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="ToDoPressed">
+                    <VisualState.Setters>
+                        <Setter Target="ToDoHoverRing.Opacity" Value="1" />
+                        <Setter Target="ToDoHoverRing.Fill" Value="{ThemeResource BriefingToDoPressedTintBrush}" />
+                        <Setter Target="ToDoHoverRing.StrokeThickness" Value="2.5" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="WaitingPointerStates">
+                <VisualState x:Name="WaitingNormal" />
+                <VisualState x:Name="WaitingPointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="WaitingHoverRing.Opacity" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="WaitingPressed">
+                    <VisualState.Setters>
+                        <Setter Target="WaitingHoverRing.Opacity" Value="1" />
+                        <Setter Target="WaitingHoverRing.Fill" Value="{ThemeResource BriefingWaitingPressedTintBrush}" />
+                        <Setter Target="WaitingHoverRing.StrokeThickness" Value="2.5" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="GoodToKnowPointerStates">
+                <VisualState x:Name="GoodToKnowNormal" />
+                <VisualState x:Name="GoodToKnowPointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="GoodToKnowHoverRing.Opacity" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="GoodToKnowPressed">
+                    <VisualState.Setters>
+                        <Setter Target="GoodToKnowHoverRing.Opacity" Value="1" />
+                        <Setter Target="GoodToKnowHoverRing.Fill" Value="{ThemeResource BriefingGoodToKnowPressedTintBrush}" />
+                        <Setter Target="GoodToKnowHoverRing.StrokeThickness" Value="2.5" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="DonePointerStates">
+                <VisualState x:Name="DoneNormal" />
+                <VisualState x:Name="DonePointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="DoneHoverRing.Opacity" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="DonePressed">
+                    <VisualState.Setters>
+                        <Setter Target="DoneHoverRing.Opacity" Value="1" />
+                        <Setter Target="DoneHoverRing.Fill" Value="{ThemeResource BriefingDonePressedTintBrush}" />
+                        <Setter Target="DoneHoverRing.StrokeThickness" Value="2.5" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Grid>
+</UserControl>

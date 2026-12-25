@@ -135,4 +135,10 @@ public interface IPlatformCapabilities
     /// the preferences say.
     /// </summary>
     bool AccessibilityMode => false;
+
+    /// <summary>
+    /// The head sets mail accounts up for Wino Intelligence (<see cref="IIntelligenceSetupService"/>). Its mail is then
+    /// processed only through the mail flow, for set-up accounts only; the automatic intelligence stream does not run.
+    /// </summary>
+    bool IntelligenceAccountSetup => false;
 }

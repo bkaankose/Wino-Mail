@@ -108,6 +108,43 @@
                     </StackPanel>
                 </Border>
             </DataTemplate>
+            <!--  Plain labels for the reader's compact card: a small icon and the text, no chip.  -->
+            <DataTemplate x:Key="PlainTileTemplate" x:DataType="core:WinoIntelligenceTile">
+                <StackPanel
+                    x:Name="PlainTileRoot"
+                    AutomationProperties.AccessibilityView="Content"
+                    AutomationProperties.Name="{x:Bind AccessibleText, Mode=OneTime}"
+                    Orientation="Horizontal"
+                    Spacing="5"
+                    ToolTipService.ToolTip="{x:Bind AccessibleText, Mode=OneTime}">
+                    <accountIcon:WinoFontIcon
+                        VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Glyph="{x:Bind Glyph, Mode=OneTime}"
+                        Visibility="{x:Bind local:IntelligenceTileVisuals.PlainGlyphVisibility(Glyph, IsWarning, x:False), Mode=OneTime}" />
+                    <accountIcon:WinoFontIcon
+                        VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
+                        FontSize="12"
+                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                        Glyph="{x:Bind Glyph, Mode=OneTime}"
+                        Visibility="{x:Bind local:IntelligenceTileVisuals.PlainGlyphVisibility(Glyph, IsWarning, x:True), Mode=OneTime}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Text="{x:Bind Text, Mode=OneTime}"
+                        Visibility="{x:Bind local:IntelligenceTileVisuals.WarningVisibility(IsWarning, x:False), Mode=OneTime}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind Text, Mode=OneTime}"
+                        Visibility="{x:Bind local:IntelligenceTileVisuals.WarningVisibility(IsWarning, x:True), Mode=OneTime}" />
+                </StackPanel>
+            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -130,6 +167,18 @@
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <primitives:WinoWrapPanel HorizontalSpacing="4" VerticalSpacing="4" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+
+        <ItemsControl
+            x:Name="PlainItemsPanel"
+            HorizontalAlignment="Left"
+            ItemTemplate="{StaticResource PlainTileTemplate}"
+            Visibility="Collapsed">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <primitives:WinoWrapPanel HorizontalSpacing="12" VerticalSpacing="4" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
         </ItemsControl>

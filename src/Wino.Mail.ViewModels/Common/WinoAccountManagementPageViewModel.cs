@@ -31,7 +31,9 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     IRecipient<WinoAccountProfileDeletedMessage>,
     IRecipient<WinoIntelligenceAccessChanged>,
     IRecipient<WinoIntelligenceEntitlementChanged>,
-    IRecipient<ProEntitlementChanged>
+    IRecipient<ProEntitlementChanged>,
+    IRecipient<MailIntelligenceJobChanged>,
+    IRecipient<AccountSynchronizationCompleted>
 {
     private readonly IWinoAccountProfileService _profileService;
     private readonly IMailDialogService _dialogService;
@@ -57,11 +59,12 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     private readonly IMicrosoftStoreService? _storeService;
     private readonly IWinoStorePurchaseRedeemService? _storeRedeemService;
     private readonly IWinoAppStorePurchaseService? _appStorePurchases;
+    private readonly IIntelligenceSetupService? _setupService;
     private WinoStoreRedeemCandidate? _storeRedeemCandidate;
     private string _intelligencePolicyVersion = string.Empty;
     private WinoIntelligenceEntitlementState _entitlementState = WinoIntelligenceEntitlementState.SignedOut;
     private AiPackBillingStatusDto? _aiPackBilling;
-    private DateTimeOffset? _usageResetsAtUtc;
+    private IntelligenceAllowance? _allowance;
     public string IntelligencePolicyVersion => _intelligencePolicyVersion;
     public string IntelligencePolicyVersionText => string.Format(Translator.MacOSMail_ConsentPolicyVersion, _intelligencePolicyVersion);
 
@@ -69,8 +72,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     public ObservableCollection<WinoIntelligenceMailboxItemViewModel> IntelligenceMailboxes { get; } = [];
 
     /// <summary>
-    /// Every quota bucket the server reports, in a fixed order. Counts, because a
-    /// percentage of a budget the user was never shown is not something they can act on.
+    /// The monthly allowance as one usage row ("Monthly allowance", "38% used"), for the heads that list usage as rows.
+    /// Empty when the API sent no allowance. New pages bind <see cref="HasAllowance"/> and the Allowance members instead.
     /// </summary>
     public ObservableCollection<IntelligenceUsageItem> IntelligenceUsageItems { get; } = [];
 
@@ -79,8 +82,41 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     /// </summary>
     public ObservableCollection<WinoAccountBenefitItemViewModel> Benefits { get; } = [];
 
-    /// <summary>The features of the subscription, with live usage in place of the allowance once the API reports it.</summary>
+    /// <summary>
+    /// The features one allowance covers, in page order: Wino Assistant (where the platform has voice control), Smart
+    /// labels and daily briefing, then summaries, translations and rewrites. Fixed content, without numbers.
+    /// </summary>
+    public ObservableCollection<IntelligencePerk> IncludedFeatures { get; } = [];
+
+    /// <summary><see cref="IncludedFeatures"/> without Wino Assistant, for heads that show the Assistant row themselves.</summary>
     public ObservableCollection<IntelligencePerk> OfferPerks { get; } = [];
+
+    /// <summary>The API sent the monthly allowance, so the page shows its bar and its line.</summary>
+    [ObservableProperty]
+    public partial bool HasAllowance { get; set; }
+
+    /// <summary>Percent of the monthly allowance used, rounded up; 99 at most until the allowance is really used up.</summary>
+    [ObservableProperty]
+    public partial int AllowanceUsedPercent { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAllowanceAlmostUsed))]
+    [NotifyPropertyChangedFor(nameof(IsAllowanceUsedUp))]
+    public partial IntelligenceAllowanceState AllowanceState { get; set; }
+
+    /// <summary>90% or more used: the bar takes the warning colour.</summary>
+    public bool IsAllowanceAlmostUsed => AllowanceState == IntelligenceAllowanceState.AlmostUsed;
+
+    /// <summary>The allowance is used up: the bar takes the error colour and Wino Intelligence is paused until it resets.</summary>
+    public bool IsAllowanceUsedUp => AllowanceState == IntelligenceAllowanceState.UsedUp;
+
+    /// <summary>"38% used", or "Used up".</summary>
+    [ObservableProperty]
+    public partial string AllowanceRightText { get; set; } = string.Empty;
+
+    /// <summary>"Resets on {date}", or the paused sentence once the allowance is used up.</summary>
+    [ObservableProperty]
+    public partial string AllowanceDetailText { get; set; } = string.Empty;
 
     /// <summary>The Wino Intelligence row on the Wino Account page: active or not and the renewal date, never usage.</summary>
     [ObservableProperty]
@@ -95,15 +131,18 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     [ObservableProperty]
     public partial string SubscriptionEndedText { get; set; } = string.Empty;
 
+    /// <summary>The subscription line under the title: "Monthly subscription · Renews {date}" (or Cancels, or Active).</summary>
     [ObservableProperty]
     public partial string SubscriptionRenewalLine { get; set; } = string.Empty;
 
+    /// <summary>Subscribed and the allowance is used up.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWithinLimits))]
     public partial bool IsLimitReached { get; set; }
 
     public bool IsWithinLimits => !IsLimitReached;
 
+    /// <summary>Kept for the heads that show a notice row: true with the paused sentence once the allowance is used up.</summary>
     [ObservableProperty]
     public partial bool HasExhaustedBuckets { get; set; }
 
@@ -114,10 +153,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     public partial string MailClassificationSummary { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string VoiceUsageText { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string AssistantHomeDescription { get; set; } = Translator.WinoIntelligence_Home_AssistantDescription;
+    public partial string AssistantHomeDescription { get; set; } = Translator.WinoIntelligence_Feature_Assistant_Description;
 
     [ObservableProperty]
     public partial string ConsentAcceptedText { get; set; } = string.Empty;
@@ -167,16 +203,19 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     [NotifyPropertyChangedFor(nameof(IntelligenceStatusShortText))]
     [NotifyPropertyChangedFor(nameof(HasNoIntelligenceAccess))]
     [NotifyPropertyChangedFor(nameof(ShowVoiceCommandsCard))]
+    [NotifyPropertyChangedFor(nameof(IsSubscribed))]
     public partial bool HasIntelligenceAccess { get; set; }
 
+    /// <summary>The subscribed page (header with the allowance, Features, Privacy) instead of the offer.</summary>
+    public bool IsSubscribed => HasIntelligenceAccess;
+
+    /// <summary>Same as <see cref="HasAllowance"/>; kept for the heads that bind it.</summary>
     [ObservableProperty]
     public partial bool IsIntelligenceUsageAvailable { get; set; }
 
+    /// <summary>Same as <see cref="AllowanceUsedPercent"/>, for a bar.</summary>
     [ObservableProperty]
     public partial double IntelligenceUsagePercentage { get; set; }
-
-    [ObservableProperty]
-    public partial string IntelligenceUsageSummary { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string IntelligenceResetText { get; set; } = string.Empty;
@@ -188,12 +227,6 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     [ObservableProperty]
     public partial string IntelligenceMailboxesSummary { get; set; } = string.Empty;
 
-    /// <summary>
-    /// The monthly allowance of the headline bucket, as "1,500 messages". Empty without usage data.
-    /// </summary>
-    [ObservableProperty]
-    public partial string IntelligenceIncludedText { get; set; } = string.Empty;
-
     [ObservableProperty]
     public partial string IntelligenceConsentStatusText { get; set; } = string.Empty;
 
@@ -201,7 +234,11 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     public partial bool IsConsentBusy { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsConsentReviewNeeded))]
     public partial bool IsConsentGranted { get; set; }
+
+    /// <summary>Consent is missing or for an older policy: the privacy row offers the review link.</summary>
+    public bool IsConsentReviewNeeded => !IsConsentGranted;
 
     [ObservableProperty]
     public partial Uri? ConsentPolicyUri { get; set; }
@@ -403,7 +440,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
                                                IWinoLogger? logger = null,
                                                IMicrosoftStoreService? storeService = null,
                                                IWinoStorePurchaseRedeemService? storeRedeemService = null,
-                                               IWinoAppStorePurchaseService? appStorePurchases = null) : base(messenger)
+                                               IWinoAppStorePurchaseService? appStorePurchases = null,
+                                               IIntelligenceSetupService? setupService = null) : base(messenger)
     {
         _profileService = profileService;
         _dialogService = dialogService;
@@ -421,6 +459,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         _storeService = storeService;
         _storeRedeemService = storeRedeemService;
         _appStorePurchases = appStorePurchases;
+        _setupService = setupService;
 
         _aiPackAddOn = CreateAddOnItem(WinoAddOnProductType.AI_PACK);
         _plusAddOn = CreateAddOnItem(WinoAddOnProductType.PLUS);
@@ -431,6 +470,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         AddOns.Add(_proAddOn);
 
         SeedBenefits();
+        SeedIncludedFeatures();
 
         ApplySubtitleTexts();
         ApplyAccountUsage(mailAccountCount: 0, hasUnlimitedAccounts: false);
@@ -946,6 +986,74 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     }
 
     [RelayCommand]
+    private async Task SetupIntelligenceMailboxAsync(WinoIntelligenceMailboxItemViewModel? mailbox)
+    {
+        if (_setupService is null || mailbox?.LocalAccountId is not Guid localAccountId || !mailbox.CanSetUp)
+            return;
+
+        await ExecuteUIThread(() => mailbox.IsChangingSetup = true);
+        try
+        {
+            var folders = await _setupService.GetFolderChoicesAsync(localAccountId);
+            var result = await _dialogService.ShowIntelligenceSetupDialogAsync(
+                new IntelligenceSetupDialogRequest(localAccountId, mailbox.Address, folders, IsFoldersOnly: false)).ConfigureAwait(false);
+            if (result is null)
+                return;
+
+            await _setupService.SaveSetupAsync(localAccountId, result.Folders, result.StartDateUtc).ConfigureAwait(false);
+            await RefreshSetupStateAsync(mailbox, localAccountId).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logger?.CaptureException(exception, nameof(SetupIntelligenceMailboxAsync));
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, Translator.IntelligenceSetup_SaveFailed, InfoBarMessageType.Error);
+        }
+        finally
+        {
+            await ExecuteUIThread(() => mailbox.IsChangingSetup = false);
+        }
+    }
+
+    [RelayCommand]
+    private async Task DisconnectIntelligenceMailboxAsync(WinoIntelligenceMailboxItemViewModel? mailbox)
+    {
+        if (_setupService is null || mailbox?.LocalAccountId is not Guid localAccountId || !mailbox.CanDisconnect)
+            return;
+
+        var choice = await _dialogService.ShowIntelligenceDisconnectDialogAsync(mailbox.Address).ConfigureAwait(false);
+        if (!choice.IsConfirmed)
+            return;
+
+        await ExecuteUIThread(() => mailbox.IsChangingSetup = true);
+        try
+        {
+            await _setupService.DisconnectAsync(localAccountId, choice.DeleteData).ConfigureAwait(false);
+            await RefreshSetupStateAsync(mailbox, localAccountId).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logger?.CaptureException(exception, nameof(DisconnectIntelligenceMailboxAsync));
+            _dialogService.InfoBarMessage(
+                Translator.GeneralTitle_Error,
+                WinoAccountApiErrorTranslator.Translate(exception.Message),
+                InfoBarMessageType.Error);
+        }
+        finally
+        {
+            await ExecuteUIThread(() => mailbox.IsChangingSetup = false);
+        }
+    }
+
+    private async Task RefreshSetupStateAsync(WinoIntelligenceMailboxItemViewModel mailbox, Guid localAccountId)
+    {
+        if (_setupService is null)
+            return;
+
+        var state = await _setupService.GetSetupStateAsync(localAccountId).ConfigureAwait(false);
+        await ExecuteUIThread(() => mailbox.ApplySetupState(state));
+    }
+
+    [RelayCommand]
     private void OpenDailyBriefing() => Messenger.Send(new DailyBriefingOpenRequested());
 
     [RelayCommand]
@@ -1228,6 +1336,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         Messenger.Register<WinoIntelligenceAccessChanged>(this);
         Messenger.Register<WinoIntelligenceEntitlementChanged>(this);
         Messenger.Register<ProEntitlementChanged>(this);
+        Messenger.Register<MailIntelligenceJobChanged>(this);
+        Messenger.Register<AccountSynchronizationCompleted>(this);
     }
 
     public void Receive(ProEntitlementChanged message)
@@ -1243,6 +1353,25 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         Messenger.Unregister<WinoIntelligenceAccessChanged>(this);
         Messenger.Unregister<WinoIntelligenceEntitlementChanged>(this);
         Messenger.Unregister<ProEntitlementChanged>(this);
+        Messenger.Unregister<MailIntelligenceJobChanged>(this);
+        Messenger.Unregister<AccountSynchronizationCompleted>(this);
+    }
+
+    public void Receive(MailIntelligenceJobChanged message)
+        => TrackAcceptedWork(() => ExecuteUIThread(() =>
+        {
+            var mailbox = IntelligenceMailboxes.FirstOrDefault(item => item.LocalAccountId == message.AccountId);
+            mailbox?.ApplyReading(
+                message.Snapshot.IsActive,
+                message.Snapshot.ProcessedMessageCount,
+                message.Snapshot.SelectedMessageCount);
+        }));
+
+    public void Receive(AccountSynchronizationCompleted message)
+    {
+        var mailbox = IntelligenceMailboxes.FirstOrDefault(item => item.LocalAccountId == message.AccountId);
+        if (mailbox is { IsInitialSyncDone: false })
+            TrackAcceptedWork(() => RefreshSetupStateAsync(mailbox, message.AccountId));
     }
 
     public void Receive(WinoAccountProfileUpdatedMessage message)
@@ -1619,6 +1748,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         var usage = snapshot.Usage;
         var plan = WithBilling(await LoadPlanAsync().ConfigureAwait(false), snapshot.Billing);
         var processedCounts = await LoadProcessedMessageCountsAsync(localAccounts).ConfigureAwait(false);
+        var setupStates = await LoadSetupStatesAsync(localAccounts).ConfigureAwait(false);
         await ApplySessionUIAsync(session, () =>
         {
             ApplyPlan(plan, localAccounts.Count);
@@ -1632,10 +1762,9 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             HasIntelligenceAccess = entitlement.CanAccessSurfaces;
             ApplyAiPackBillingTexts(aiPack);
             if (snapshot.Consent is not null) ApplyIntelligenceConsent(snapshot.Consent);
-            var mailboxItems = localAccounts.Select(account => CreateLocalIntelligenceMailboxItem(account, processedCounts)).ToArray();
+            var mailboxItems = localAccounts.Select(account => CreateLocalIntelligenceMailboxItem(account, processedCounts, setupStates)).ToArray();
             ApplyIntelligenceMailboxes(mailboxItems);
             ApplyIntelligenceUsage(usage);
-            IntelligenceResetText = usage?.ResetsAtUtc is DateTimeOffset reset ? string.Format(Translator.WinoAccount_Management_IntelligenceResets, reset.LocalDateTime) : string.Empty;
             IntelligenceMailboxesSummary = DescribeBriefingMailboxes(mailboxItems);
             MailClassificationSummary = DescribeMailClassification(mailboxItems);
             IntelligenceLastUpdatedText = snapshot.LastSuccessfulRefreshUtc is DateTimeOffset updated ? updated.LocalDateTime.ToString("g") : string.Empty;
@@ -1871,43 +2000,54 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             ? string.Format(Translator.WinoIntelligence_SubscriptionEndedInfo, endedOn.LocalDateTime)
             : string.Empty;
 
-        SubscriptionRenewalLine = isActive ? DescribeRenewalLine(aiPack) : string.Empty;
-
-        var exhaustedNames = IntelligenceUsageItems.Where(item => item.IsExhausted).Select(item => item.DisplayName).ToArray();
-        var resetsAt = _usageResetsAtUtc ?? aiPack?.CurrentPeriodEndUtc;
-        ExhaustedBucketsText = isActive && exhaustedNames.Length > 0 && resetsAt is DateTimeOffset resets
-            ? string.Format(Translator.WinoIntelligence_QuotaExhaustedInfo, string.Join(", ", exhaustedNames), resets.LocalDateTime)
-            : string.Empty;
-        HasExhaustedBuckets = !string.IsNullOrEmpty(ExhaustedBucketsText);
+        SubscriptionRenewalLine = isActive ? DescribeActiveSubscription(aiPack) : string.Empty;
 
         IsLimitReached = isActive &&
-            (exhaustedNames.Length > 0 || _entitlementState == WinoIntelligenceEntitlementState.QuotaExhausted);
+            (_allowance?.IsUsedUp == true || _entitlementState == WinoIntelligenceEntitlementState.QuotaExhausted);
 
         CanManageSubscription = isActive &&
             _platformCapabilities.Purchases &&
             !_platformCapabilities.AppleAppStore &&
             !string.Equals(aiPack?.Source, AiPackBillingSources.AppStore, StringComparison.OrdinalIgnoreCase);
 
-        var assistantUsage = IntelligenceUsageItems.FirstOrDefault(item => item.Bucket == IntelligenceUsage.AssistantBucket);
-        var voiceUsage = IntelligenceUsageItems.FirstOrDefault(item => item.Bucket == IntelligenceUsage.VoiceBucket);
-        var assistantUsageLine = DescribeAssistantUsage(assistantUsage, voiceUsage);
-        VoiceUsageText = assistantUsageLine ?? Translator.WinoIntelligence_Voice_Description;
-        AssistantHomeDescription = assistantUsageLine is null
-            ? Translator.WinoIntelligence_Home_AssistantDescription
-            : $"{Translator.WinoIntelligence_Home_AssistantDescription} {assistantUsageLine}.";
-
-        ApplyOfferPerks();
+        ApplyAllowanceTexts();
         ApplyCtaTexts();
     }
 
-    public static string? DescribeAssistantUsage(IntelligenceUsageItem? assistantUsage, IntelligenceUsageItem? voiceUsage)
-        => (assistantUsage, voiceUsage) switch
+    /// <summary>The allowance bar and its two texts, from the last usage response and the subscription period.</summary>
+    private void ApplyAllowanceTexts()
+    {
+        var allowance = _allowance;
+        var isActive = _aiPackAddOn.IsPurchased;
+
+        HasAllowance = allowance is not null;
+        IsIntelligenceUsageAvailable = HasAllowance;
+        AllowanceUsedPercent = allowance?.UsedPercent ?? 0;
+        IntelligenceUsagePercentage = AllowanceUsedPercent;
+        AllowanceState = allowance?.State ?? IntelligenceAllowanceState.Normal;
+        AllowanceRightText = allowance?.UsedText ?? string.Empty;
+        AllowanceDetailText = allowance?.DescribeDetail(_aiPackBilling?.CurrentPeriodEndUtc) ?? string.Empty;
+        IntelligenceResetText = allowance is null || allowance.IsUsedUp ? string.Empty : AllowanceDetailText;
+
+        ExhaustedBucketsText = isActive && allowance?.IsUsedUp == true ? AllowanceDetailText : string.Empty;
+        HasExhaustedBuckets = !string.IsNullOrEmpty(ExhaustedBucketsText);
+
+        var row = allowance is null
+            ? null
+            : new IntelligenceUsageItem(IntelligenceUsage.AllowanceBucket, Translator.WinoIntelligence_Allowance_Title, allowance.UsedPercent, 100)
+            {
+                Value = allowance.UsedText
+            };
+        if (row is null)
         {
-            ({ } requests, { } spoken) => string.Format(Translator.WinoIntelligence_Voice_UsageDescription, requests.Used, requests.Limit, spoken.Used, spoken.Limit),
-            ({ } requests, null) => string.Format(Translator.WinoIntelligence_Voice_RequestsDescription, requests.Used, requests.Limit),
-            (null, { } spoken) => string.Format(Translator.WinoIntelligence_Voice_SpokenDescription, spoken.Used, spoken.Limit),
-            _ => null
-        };
+            IntelligenceUsageItems.Clear();
+        }
+        else if (IntelligenceUsageItems.Count != 1 || IntelligenceUsageItems[0] != row)
+        {
+            IntelligenceUsageItems.Clear();
+            IntelligenceUsageItems.Add(row);
+        }
+    }
 
     private static string DescribeActiveSubscription(AiPackBillingStatusDto? aiPack)
     {
@@ -1919,49 +2059,16 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             : Translator.WinoAccount_Management_AiPackActiveNoDateSubtitle;
     }
 
-    private string DescribeRenewalLine(AiPackBillingStatusDto? aiPack)
+    private void SeedIncludedFeatures()
     {
-        if (aiPack?.CancelAtPeriodEnd == true && aiPack.CurrentPeriodEndUtc is DateTimeOffset cancelsAt)
-            return string.Format(Translator.WinoIntelligence_CancelsAndUsageUntilThen, cancelsAt.LocalDateTime);
-
-        if (aiPack?.RenewsAtUtc is not DateTimeOffset renewsAt)
-            return IntelligenceResetText;
-
-        if (_usageResetsAtUtc is not DateTimeOffset resetsAt || resetsAt.LocalDateTime.Date == renewsAt.LocalDateTime.Date)
-            return string.Format(Translator.WinoIntelligence_RenewalAndResetSameDay, renewsAt.LocalDateTime);
-
-        return string.Format(Translator.WinoIntelligence_RenewalAndResetDifferentDays, renewsAt.LocalDateTime, resetsAt.LocalDateTime);
-    }
-
-    private void ApplyOfferPerks()
-    {
-        var perks = IntelligenceOfferCatalog.CreatePerks()
-            .Where(perk => perk.Bucket != IntelligenceUsage.AssistantBucket)
-            .ToArray();
-        for (var index = 0; index < perks.Length; index++)
+        foreach (var perk in IntelligenceOfferCatalog.CreatePerks())
         {
-            var perk = perks[index];
-            var usage = string.IsNullOrEmpty(perk.Bucket)
-                ? null
-                : IntelligenceUsageItems.FirstOrDefault(item => item.Bucket == perk.Bucket);
+            var isAssistant = perk.Feature == IntelligenceFeature.Assistant;
+            if (!isAssistant || IsVoiceControlAvailable)
+                IncludedFeatures.Add(perk);
 
-            if (usage is not null)
-                perks[index] = perk with { TrailingText = usage.Value };
-        }
-
-        if (OfferPerks.Count != perks.Length)
-        {
-            OfferPerks.Clear();
-            foreach (var perk in perks)
+            if (!isAssistant)
                 OfferPerks.Add(perk);
-
-            return;
-        }
-
-        for (var index = 0; index < perks.Length; index++)
-        {
-            if (OfferPerks[index] != perks[index])
-                OfferPerks[index] = perks[index];
         }
     }
 
@@ -2116,16 +2223,14 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         // rather than from a server mailbox registry.
         var mailboxError = string.Empty;
         var processedCounts = await LoadProcessedMessageCountsAsync(localAccounts).ConfigureAwait(false);
-        var mailboxItems = localAccounts.Select(account => CreateLocalIntelligenceMailboxItem(account, processedCounts)).ToArray();
+        var setupStates = await LoadSetupStatesAsync(localAccounts).ConfigureAwait(false);
+        var mailboxItems = localAccounts.Select(account => CreateLocalIntelligenceMailboxItem(account, processedCounts, setupStates)).ToArray();
 
         var usage = usageResponse?.IsSuccess == true ? usageResponse.Result : null;
         await ExecuteUIThread(() =>
         {
             ApplyIntelligenceMailboxes(mailboxItems);
             ApplyIntelligenceUsage(usage);
-            IntelligenceResetText = usage?.ResetsAtUtc is DateTimeOffset resetsAtUtc
-                ? string.Format(Translator.WinoAccount_Management_IntelligenceResets, resetsAtUtc.LocalDateTime)
-                : string.Empty;
             IntelligenceMailboxesSummary = DescribeBriefingMailboxes(mailboxItems);
             MailClassificationSummary = DescribeMailClassification(mailboxItems);
             IntelligenceDataError = mailboxError;
@@ -2172,10 +2277,34 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             ? string.Format(Translator.SemanticIndex_IndexedCount, processedMessageCount)
             : Translator.WinoIntelligence_Classification_NoneYet;
 
+    private async Task<IReadOnlyDictionary<Guid, IntelligenceSetupState>> LoadSetupStatesAsync(
+        IReadOnlyCollection<Wino.Core.Domain.Entities.Shared.MailAccount> accounts)
+    {
+        var states = new Dictionary<Guid, IntelligenceSetupState>();
+        if (_setupService is null)
+            return states;
+
+        foreach (var account in accounts)
+        {
+            try
+            {
+                states[account.Id] = await _setupService.GetSetupStateAsync(account.Id).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _logger?.CaptureException(exception, nameof(LoadSetupStatesAsync));
+            }
+        }
+
+        return states;
+    }
+
     private IntelligenceMailboxData CreateLocalIntelligenceMailboxItem(
         Wino.Core.Domain.Entities.Shared.MailAccount account,
-        IReadOnlyDictionary<Guid, int> processedCounts)
-        => new()
+        IReadOnlyDictionary<Guid, int> processedCounts,
+        IReadOnlyDictionary<Guid, IntelligenceSetupState> setupStates)
+    {
+        var item = new IntelligenceMailboxData
         {
             MailboxId = account.Id,
             Address = account.Address,
@@ -2193,42 +2322,27 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             DeleteCommand = DeleteIntelligenceCommand,
             ToggleEnabledCommand = ToggleIntelligenceMailboxCommand,
             OpenCommand = OpenMailClassificationAccountCommand,
+            SetupCommand = SetupIntelligenceMailboxCommand,
+            DisconnectCommand = DisconnectIntelligenceMailboxCommand,
+            HasSetupAccess = HasIntelligenceAccess && IsConsentGranted,
             IsInDailyBriefing = account.Preferences?.IsDailyBriefingEnabled ?? true,
         };
+        item.ApplySetupState(setupStates.GetValueOrDefault(account.Id)
+            ?? IntelligenceSetupState.NotSetUp(account.Id, isInitialSyncDone: _setupService is null));
+        return item;
+    }
 
-    /// <summary>
-    /// Renders one usage response: every monthly bucket, with the intelligence bucket as the headline.
-    /// </summary>
+    /// <summary>Renders one usage response as the one monthly allowance.</summary>
     private void ApplyIntelligenceUsage(AiUsageStatusDto? usage)
     {
-        var items = IntelligenceUsage.Describe(usage);
-
-        IntelligenceUsageItems.Clear();
-        foreach (var item in items)
-        {
-            IntelligenceUsageItems.Add(item);
-        }
-
-        IsIntelligenceUsageAvailable = items.Count > 0;
-        _usageResetsAtUtc = usage?.ResetsAtUtc;
-
-        var headline = IntelligenceUsage.Headline(usage);
-        IntelligenceUsagePercentage = headline?.Percentage ?? 0;
-        IntelligenceIncludedText = headline is null
-            ? string.Empty
-            : string.Format(Translator.WinoAccount_Management_IncludedMessagesValue, headline.Limit);
-        IntelligenceUsageSummary = headline is null
-            ? Translator.WinoAccount_Management_IntelligenceUsageUnavailable
-            : string.Format(
-                Translator.WinoAccount_Management_IntelligenceUsageSummary, headline.Used, headline.Remaining);
+        _allowance = IntelligenceAllowance.From(usage);
+        ApplyAllowanceTexts();
     }
 
     private Task ResetIntelligenceDataAsync() => ExecuteUIThread(() =>
     {
         HasIntelligenceAccess = false;
         ApplyIntelligenceUsage(null);
-        IntelligenceUsageSummary = string.Empty;
-        IntelligenceResetText = string.Empty;
         IntelligenceMailboxesSummary = string.Empty;
         MailClassificationSummary = string.Empty;
         IntelligenceConsentStatusText = string.Empty;
@@ -2277,9 +2391,11 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         IntelligenceConsentStatusText = IsConsentGranted
             ? Translator.WinoAccount_IntelligenceConsentGranted
             : Translator.WinoAccount_IntelligenceConsentNotGranted;
-        ConsentAcceptedText = IsConsentGranted && consent.AcceptedAtUtc is { } acceptedAt
-            ? string.Format(Translator.WinoIntelligence_Policy_Accepted, acceptedAt.ToLocalTime())
-            : Translator.WinoIntelligence_Policy_NotAccepted;
+        ConsentAcceptedText = !IsConsentGranted
+            ? Translator.WinoIntelligence_Policy_NotAccepted
+            : consent.AcceptedAtUtc is { } acceptedAt
+                ? string.Format(Translator.WinoIntelligence_Policy_Accepted, acceptedAt.ToLocalTime())
+                : Translator.WinoIntelligence_Policy_AcceptedNoDate;
     }
 
     private static bool IsCurrentIntelligenceConsent(IntelligenceConsentDto consent)

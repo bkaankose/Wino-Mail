@@ -21,6 +21,8 @@ internal sealed class MailReaderHeader : IDisposable
     private readonly Gtk.Label _senderAddress = Gtk.Label.New(string.Empty);
     private readonly Gtk.Label _date = Gtk.Label.New(string.Empty);
     private readonly Gtk.Box _status = Gtk.Box.New(Gtk.Orientation.Horizontal, 10);
+    private readonly Gtk.Box _intelligenceCorner = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
+    private bool _intelligenceCornerShown;
     private readonly Gtk.Button _unsubscribe = Gtk.Button.New();
     private readonly Gtk.Overlay _signature = Gtk.Overlay.New();
     private readonly Adw.Bin _signatureDot = Adw.Bin.New();
@@ -91,6 +93,8 @@ internal sealed class MailReaderHeader : IDisposable
         _status.Append(_unsubscribe);
         _status.Append(_signature);
         _status.Append(_encrypted);
+        _intelligenceCorner.SetVisible(false);
+        _status.Append(_intelligenceCorner);
         SetStatus(false, false, false, false);
 
         var details = Gtk.Box.New(Gtk.Orientation.Vertical, 4);
@@ -150,7 +154,22 @@ internal sealed class MailReaderHeader : IDisposable
         _signatureDot.RemoveCssClass(signaturesValid ? "warning" : "success");
         _signatureDot.AddCssClass(signaturesValid ? "success" : "warning");
         _encrypted.SetVisible(isEncrypted);
-        _status.SetVisible(canUnsubscribe || isSigned || isEncrypted);
+        _status.SetVisible(canUnsubscribe || isSigned || isEncrypted || _intelligenceCornerShown);
+    }
+
+    /// <summary>Wino Intelligence's Translate and Summarize buttons while its card has nothing to show: at the end of the To line.</summary>
+    public void AttachIntelligenceCorner(Gtk.Widget corner)
+    {
+        while (_intelligenceCorner.GetFirstChild() is { } child) _intelligenceCorner.Remove(child);
+        _intelligenceCorner.Append(corner);
+    }
+
+    public void SetIntelligenceCorner(bool shown)
+    {
+        if (shown == _intelligenceCornerShown) return;
+        _intelligenceCornerShown = shown;
+        _intelligenceCorner.SetVisible(shown);
+        SetStatus(_canUnsubscribe, _signed, _valid, _isEncrypted);
     }
 
     public void SetCategories(ReaderCategoryChip[] chips)
@@ -174,7 +193,7 @@ internal sealed class MailReaderHeader : IDisposable
     }
 
     public string Describe()
-        => $"sender=\"{_senderText}\" address=\"{_addressText}\" picture={_picture.Picture is not null} date=\"{_date.GetText()}\" unsubscribe={_canUnsubscribe} signed={_signed} valid={_valid} encrypted={_isEncrypted} chips={_chipValues.Length} compact={_compact}";
+        => $"sender=\"{_senderText}\" address=\"{_addressText}\" picture={_picture.Picture is not null} date=\"{_date.GetText()}\" unsubscribe={_canUnsubscribe} signed={_signed} valid={_valid} encrypted={_isEncrypted} chips={_chipValues.Length} compact={_compact} intelligenceCorner={_intelligenceCornerShown}";
 
     public void Dispose()
     {

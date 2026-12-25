@@ -87,6 +87,9 @@ public static class LinuxPlatformRegistration
         services.AddSingleton<IShortcutPlatformService>(provider => provider.GetRequiredService<LinuxShortcutPlatformService>());
         services.AddSingleton<IUserPresenceStateProvider, LinuxUserPresenceStateProvider>();
         services.AddSingleton<ITaskCompletionSound, LinuxTaskCompletionSound>();
+        // The reader offers Read aloud only when the service is registered.
+        if (LinuxReadAloudService.FindDispatcher() is { } speechDispatcher)
+            services.AddSingleton<IReadAloudService>(_ => new LinuxReadAloudService(speechDispatcher));
         services.AddSingleton<IMicrosoftStoreService, LinuxStoreService>();
         services.AddSingleton<IUnderlyingThemeService, LinuxUnderlyingThemeService>();
         services.AddSingleton<LinuxAppLockPlatform>();
@@ -136,6 +139,7 @@ public static class LinuxPlatformRegistration
             FileBackup: true,
             FlaggedMailTaskView: true,
             GeneralActivation: true,
+            IntelligenceAccountSetup: true,
             KeyboardShortcuts: true,
             LocalAi: true,
             LocalSearch: true,

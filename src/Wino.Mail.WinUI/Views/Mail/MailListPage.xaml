@@ -729,7 +729,7 @@
                     AllowFocusOnInteraction="False"
                     AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetMailGroupDateString(Key)}"
                     Background="{ThemeResource MailListHeaderBackgroundColor}"
-                    CornerRadius="6">
+                    CornerRadius="{ThemeResource MailListHeaderCornerRadius}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -801,7 +801,7 @@
             Modifiers="Control" />
     </Page.KeyboardAccelerators>
 
-    <Grid x:Name="RootGrid" Padding="0,2,0,0">
+    <Grid x:Name="RootGrid" Padding="{ThemeResource MailListRootPadding}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="MailListColumn" Width="{x:Bind winuiHelpers:XamlHelpers.DoubleToGridLength(ViewModel.MailListLength), Mode=OneWay}" />
             <ColumnDefinition x:Name="RendererColumn" Width="*" />
@@ -811,13 +811,13 @@
         <Border
             x:Name="MailListContainer"
             Grid.Column="0"
-            Margin="6,2"
-            Padding="5,5,5,0"
+            Margin="{ThemeResource MailListCardMargin}"
+            Padding="{ThemeResource MailListCardPadding}"
             HorizontalAlignment="Stretch"
             Background="{ThemeResource WinoContentZoneBackgroud}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8"
+            BorderBrush="{ThemeResource MailListCardBorderBrush}"
+            BorderThickness="{ThemeResource MailListCardBorderThickness}"
+            CornerRadius="{ThemeResource MailListCardCornerRadius}"
             Translation="0,0,20">
             <Border.Shadow>
                 <ThemeShadow />
@@ -1301,7 +1301,7 @@
                                 SelectionSnapshotChanged="MailListViewSelectionSnapshotChanged">
                                 <listview:ThreadedMailListView.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <ItemsStackPanel AreStickyGroupHeadersEnabled="True" GroupPadding="4,0,4,4" />
+                                        <ItemsStackPanel AreStickyGroupHeadersEnabled="True" GroupPadding="{ThemeResource MailListGroupPadding}" />
                                     </ItemsPanelTemplate>
                                 </listview:ThreadedMailListView.ItemsPanel>
                                 <listview:ThreadedMailListView.ItemContainerTransitions>
@@ -1469,7 +1469,7 @@
         <Grid
             x:Name="RenderingGrid"
             Grid.Column="1"
-            Margin="0,3,8,4">
+            Margin="{ThemeResource MailRenderingGridMargin}">
             <!--  Mail Rendering Frame  -->
             <Frame x:Name="RenderingFrame" IsNavigationStackEnabled="False" />
 

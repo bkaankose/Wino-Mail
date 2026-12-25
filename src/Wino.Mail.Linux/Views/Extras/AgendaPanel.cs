@@ -62,7 +62,7 @@ internal sealed class AgendaPanel : IDisposable
         _close = close;
         _error = error;
         _root.AddCssClass("wino-agenda-panel");
-        _root.SetSizeRequest(DailyBriefingPanel.PanelWidth, -1);
+        _root.SetSizeRequest(BriefingOpenItemsPanel.PanelWidth, -1);
         WinoA11y.Label(_root, Translator.AgendaPane_Title);
 
         var title = Gtk.Label.New(Translator.AgendaPane_Title);

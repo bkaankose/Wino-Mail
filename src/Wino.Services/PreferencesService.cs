@@ -143,6 +143,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(IconStyle), value);
     }
 
+    public bool IsFlatLayoutEnabled
+    {
+        get => _configurationService.Get(nameof(IsFlatLayoutEnabled), false);
+        set => SetPropertyAndSave(nameof(IsFlatLayoutEnabled), value);
+    }
+
     public ModeSwitcherStyle ModeSwitcherStyle
     {
         get => GetDefinedEnum(nameof(ModeSwitcherStyle), ModeSwitcherStyle.Underline);
@@ -522,6 +528,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(MailNotificationSoundEvent), value);
     }
 
+    public string CustomNotificationSoundRules
+    {
+        get => _configurationService.Get(nameof(CustomNotificationSoundRules), string.Empty);
+        set => SetPropertyAndSave(nameof(CustomNotificationSoundRules), value);
+    }
+
     public AppLanguage CurrentLanguage
     {
         get => _configurationService.Get(nameof(CurrentLanguage), TranslationService.DefaultAppLanguage);
@@ -604,6 +616,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
     {
         get => _configurationService.Get(nameof(IsDraftMessageSizeCheckEnabled), true);
         set => SetPropertyAndSave(nameof(IsDraftMessageSizeCheckEnabled), value);
+    }
+
+    public bool IsDraftReplyAllCheckEnabled
+    {
+        get => _configurationService.Get(nameof(IsDraftReplyAllCheckEnabled), false);
+        set => SetPropertyAndSave(nameof(IsDraftReplyAllCheckEnabled), value);
     }
 
     public bool IsComposerMentionSuggestionEnabled

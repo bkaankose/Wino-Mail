@@ -21,6 +21,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Synchronization;
 using Wino.Core.Requests;
 using Wino.Core.Requests.Contact;
+using Wino.Mail.ViewModels.Activation;
 using Wino.Mail.ViewModels.Data;
 using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.Client.Shell;
@@ -73,6 +74,9 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     private readonly IPreferencesService _preferencesService;
     private readonly IMailCategoryService _mailCategoryService;
     private readonly CategoryEditor _categoryEditor;
+    private readonly IContactVCardExporter _vCardExporter;
+    private readonly IClipboardService _clipboardService;
+    private readonly IApplicationShellHost _shellHost;
     private readonly SemaphoreSlim _loadSemaphore = new(1, 1);
     private readonly ContactFilterGroup _primaryFilterGroup;
     private readonly ContactFilterGroup _accountFilterGroup;
@@ -174,8 +178,14 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         IAppLockService appLockService = null,
         IMailProviderRegistry providers = null,
         IFolderService folderService = null,
-        AccessibilityAnnouncements accessibilityAnnouncements = null) : base(messenger)
+        AccessibilityAnnouncements accessibilityAnnouncements = null,
+        IContactVCardExporter vCardExporter = null,
+        IClipboardService clipboardService = null,
+        IApplicationShellHost shellHost = null) : base(messenger)
     {
+        _vCardExporter = vCardExporter;
+        _clipboardService = clipboardService;
+        _shellHost = shellHost;
         _accessibilityAnnouncements = accessibilityAnnouncements;
         Readiness = new ModeReadinessViewModel(
             WinoApplicationMode.Contacts,

@@ -250,7 +250,7 @@ public sealed class DailyBriefingPanelViewController : UIViewController
         }
     }
 
-    /// <summary>Mirrors the Windows DailyBriefingPanelPresentation helpers (Mac Describe).</summary>
+    /// <summary>The card of one briefing item, as the Mac builds it.</summary>
     private static WinoBriefingCardData Describe(DailyBriefingItem item)
     {
         var card = DailyBriefingCardContent.From(item);

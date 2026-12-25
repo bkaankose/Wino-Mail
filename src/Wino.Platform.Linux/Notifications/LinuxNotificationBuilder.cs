@@ -51,10 +51,11 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
     private readonly INotificationPolicyService _policy;
     private readonly IAppLockService _appLock;
     private readonly LinuxNotificationSounds _sounds;
+    private readonly ICustomNotificationSoundService _customSounds;
 
     public LinuxNotificationBuilder(IDispatcher dispatcher, IPreferencesService preferences, IAccountService accountService, IMailService mailService,
         IThumbnailService thumbnailService, IPictureStorageService pictureStorageService, INotificationPolicyService policy, IAppLockService appLock,
-        LinuxNotificationSounds sounds)
+        LinuxNotificationSounds sounds, ICustomNotificationSoundService customSounds)
     {
         _dispatcher = dispatcher;
         _preferences = preferences;
@@ -65,6 +66,7 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
         _policy = policy;
         _appLock = appLock;
         _sounds = sounds;
+        _customSounds = customSounds;
         WeakReferenceMessenger.Default.Register<LinuxNotificationBuilder, MailReadStatusChanged>(this, (r, msg) => r.RemoveNotifications([msg.UniqueId]));
         WeakReferenceMessenger.Default.Register<LinuxNotificationBuilder, BulkMailReadStatusChanged>(this, (r, msg) => r.RemoveNotifications(msg.UniqueIds));
     }
@@ -81,14 +83,19 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
     #region Delivery
 
     /// <summary>The single gate every notification passes (Windows ShowNotificationAsync): snooze, quiet hours, switches, account overrides.</summary>
-    private Task ShowAsync(LinuxNotificationRequest request, NotificationKind kind, MailAccountPreferences? accountPreferences = null)
+    private Task ShowAsync(LinuxNotificationRequest request, NotificationKind kind, MailAccountPreferences? accountPreferences = null, CustomNotificationSoundRule? soundRule = null)
     {
         if (!_policy.Evaluate(kind, accountPreferences, DateTimeOffset.Now).ShouldDeliver)
         {
             Serilog.Log.Debug("Notification {Id} suppressed by the notification policy.", request.Id);
             return Task.CompletedTask;
         }
-        _sounds.PlayForNotification(Sound(kind, accountPreferences), SoundKind(kind));
+        if (soundRule?.Sound is { } ruleSound)
+            _sounds.PlayRuleForNotification(LinuxNotificationSounds.Map(ruleSound), null);
+        else if (_customSounds.GetSoundFilePath(soundRule?.SoundFileName) is { } soundFile)
+            _sounds.PlayRuleForNotification(Sound(kind, accountPreferences), soundFile);
+        else
+            _sounds.PlayForNotification(Sound(kind, accountPreferences), SoundKind(kind));
         return _dispatcher.ExecuteOnUIThread(() => Send(request));
     }
 
@@ -286,6 +293,11 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
             .Select(operation => new LinuxNotificationButton(NotificationContentRules.MailActionTitle(operation), NotificationActionIdentifiers.MailAction(operation)))
             .Append(Dismiss()).ToArray();
 
+        // A rule's sound would tell who wrote or what about on a notification that shows neither.
+        var soundRule = hidesContent || settings.Content == MailNotificationContent.Nothing
+            ? null
+            : CustomNotificationSoundMatcher.Match(_customSounds.GetRules(), mailItem.FromAddress, mailItem.Subject);
+
         await ShowAsync(new LinuxNotificationRequest(MailId(mailItem.UniqueId), text.Title, Join(attribution, Join(text.Subtitle, text.Body)), imagePath, Gio.NotificationPriority.Normal,
             hidesContent ? MailHiddenCategory : MailCategory, buttons,
             new Dictionary<string, string>
@@ -293,7 +305,7 @@ public sealed class LinuxNotificationBuilder : INotificationBuilder
                 [Constants.ToastMailUniqueIdKey] = mailItem.UniqueId.ToString(),
                 [Constants.ToastActionKey] = MailOperation.Navigate.ToString(),
                 [Constants.ToastModeKey] = Constants.ToastModeMail,
-            }), NotificationKind.Mail, accountPreferences).ConfigureAwait(false);
+            }), NotificationKind.Mail, accountPreferences, soundRule).ConfigureAwait(false);
     }
 
     public static string MailId(Guid uniqueId) => "mail-" + uniqueId.ToString("N");

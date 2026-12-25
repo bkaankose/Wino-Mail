@@ -13,9 +13,13 @@
     Visibility="Collapsed"
     mc:Ignorable="d">
 
-    <!--  One row above the body of a message or a draft. The whole chip is the click target; the icon at its end says what a click does.  -->
+    <!--
+        One row above the body of a draft. The whole chip is the click target; the icon at its end says what a click does.
+        Embedded in the reader's card, each fact is a row with its actions; the card offers no dismiss.
+    -->
     <Grid>
         <Grid
+            x:Name="StripRoot"
             Padding="10,5,4,5"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -112,6 +116,20 @@
                     FontSize="10"
                     Icon="Dismiss" />
             </Button>
+        </Grid>
+
+        <!--
+            Embedded in the reader's card: one quiet 30 px row per fact, built in code so the kind column is shared.
+            The first fact is the card's lead button, so it has a row only when it offers more than that action.
+        -->
+        <Grid
+            x:Name="EmbeddedRoot"
+            ColumnSpacing="14"
+            Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
         </Grid>
     </Grid>
 </UserControl>

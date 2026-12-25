@@ -46,9 +46,16 @@ public sealed class MailIntelligenceCoordinator(
     IIntelligenceMessageContextResolver messageResolver,
     IMessenger messenger,
     IWinoAccountIntelligenceSnapshotService? entitlementService = null,
-    IApplicationConfiguration? applicationConfiguration = null)
+    IApplicationConfiguration? applicationConfiguration = null,
+    IPlatformCapabilities? platformCapabilities = null)
     : IMailIntelligenceCoordinator, IAsyncDisposable
 {
+    /// <summary>
+    /// Where the platform runs the mail flow, new mail of a set-up account goes through it and nothing is submitted here
+    /// automatically; manual runs and the other platforms are unchanged.
+    /// </summary>
+    private bool IsMailFlowPlatform => platformCapabilities?.IntelligenceAccountSetup == true;
+
     private readonly MailIntelligenceDatasetWriter _datasetWriter = new(applicationConfiguration);
 
     /// <summary>
@@ -640,7 +647,7 @@ public sealed class MailIntelligenceCoordinator(
     private void StopForQuota(RunState run)
     {
         Interlocked.Exchange(ref _quotaExhaustedUntilTicks, (DateTime.UtcNow + QuotaBackoff).Ticks);
-        if (run.Stop(MailIntelligenceJobStatus.PausedForQuota, Translator.Intelligence_QuotaExceeded))
+        if (run.Stop(MailIntelligenceJobStatus.PausedForQuota, Translator.WinoIntelligence_AllowanceUsedUpMessage))
         {
             // The fresh usage moves the entitlement to QuotaExhausted, which every surface reads.
             _ = entitlementService?.RefreshEntitlementAsync();
@@ -989,7 +996,7 @@ public sealed class MailIntelligenceCoordinator(
 
     public async Task DeleteLocalIntelligenceAsync(Guid localMailAccountId, CancellationToken cancellationToken = default)
     {
-        await store.DeleteAccountAsync(localMailAccountId, cancellationToken).ConfigureAwait(false);
+        await store.DeleteServerResultsAsync(localMailAccountId, cancellationToken).ConfigureAwait(false);
         messenger.Send(new IntelligenceMetadataChanged(
             localMailAccountId, new HashSet<string>(StringComparer.Ordinal), IntelligenceMetadataChangeScope.MailboxReset));
     }
@@ -1025,7 +1032,7 @@ public sealed class MailIntelligenceCoordinator(
 
     private void CaptureSynchronizedMails(IEnumerable<Core.Domain.Entities.Mail.MailCopy> mails, Core.Domain.Enums.EntityUpdateSource source)
     {
-        if (source != Core.Domain.Enums.EntityUpdateSource.Server)
+        if (source != Core.Domain.Enums.EntityUpdateSource.Server || IsMailFlowPlatform)
         {
             return;
         }
@@ -1168,6 +1175,7 @@ public sealed class MailIntelligenceCoordinator(
         try
         {
             if (captures.Count == 0 ||
+                IsMailFlowPlatform ||
                 !await CanSubmitAutomaticallyAsync(cancellationToken).ConfigureAwait(false) ||
                 !await localIntelligenceService.ShouldAutomaticallyProcessAsync(localMailAccountId, cancellationToken).ConfigureAwait(false))
             {

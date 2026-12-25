@@ -88,6 +88,9 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
         return model;
     }
 
+    string IMailMessageReader.GetCurrentMessageText()
+        => _reader is null || _disposedReader ? string.Empty : _reader.GetCurrentMessageText();
+
     Task IMailMessageReader.ClearAsync()
     {
         _currentRenderedHtml = string.Empty;

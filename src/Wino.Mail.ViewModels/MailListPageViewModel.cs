@@ -3989,6 +3989,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             if (requestVersion != Volatile.Read(ref mailNavigationRequestVersion))
                 return;
 
+            _logger.Debug("Mail navigation {MailUniqueId}: folder {FolderId} active {IsActive}, focused {IsFocused}, listed {IsListed}",
+                message.UniqueMailId, mailCopy.FolderId, isTargetFolderActive, mailCopy.IsFocused, MailCollection.ContainsMailUniqueId(message.UniqueMailId));
+
             if (isTargetFolderActive)
             {
                 // A search that does not list the target would leave the selection pointing at nothing.
@@ -4003,6 +4006,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 {
                     return;
                 }
+
+                // An older mail of this folder that the list has not paged in yet (a briefing line, a notification) is
+                // added to the list, so it can be selected and read like any other row.
+                if (!MailCollection.ContainsMailUniqueId(message.UniqueMailId))
+                    await MailCollection.AddLiveAsync(mailCopy, EntityUpdateSource.Server, MatchesActiveListSeed).ConfigureAwait(false);
 
                 Messenger.Send(new SelectMailItemContainerEvent(message.UniqueMailId, message.ScrollToItem));
                 return;

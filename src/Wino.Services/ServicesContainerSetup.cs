@@ -134,6 +134,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<ISemanticIndexJobRegistry, SemanticIndexJobRegistry>();
         services.AddSingleton<IIntelligenceMessageContextResolver, IntelligenceMessageContextResolver>();
         services.AddSingleton<IMailIntelligenceCoordinator, MailIntelligenceCoordinator>();
+        services.AddSingleton<IIntelligenceSetupService, IntelligenceSetupService>();
         services.AddSingleton<MailIntelligenceEnvelopeBuilder>();
         services.AddSingleton<IWinoIntelligenceCoordinator, WinoIntelligenceCoordinator>();
         services.AddSingleton<IIntelligenceCoverageHandoff, IntelligenceCoverageHandoff>();
@@ -144,12 +145,18 @@ public static class ServicesContainerSetup
         services.AddSingleton<IIntelligenceResultKeyStore, IntelligenceResultKeyStore>();
         services.AddSingleton<IntelligenceResultKeyLifecycle>();
         services.AddSingleton<IntelligenceTransportKeyProvider>();
+        services.AddSingleton<Briefing.MailFlowClient>();
+        services.AddSingleton<Briefing.BriefingOpenItemsService>();
+        services.AddSingleton<IBriefingOpenItemsService>(provider => provider.GetRequiredService<Briefing.BriefingOpenItemsService>());
+        services.AddSingleton<IMailFlowProcessor>(provider => provider.GetRequiredService<Briefing.BriefingOpenItemsService>());
+        services.AddSingleton<IStartupInitializer>(provider => provider.GetRequiredService<Briefing.BriefingOpenItemsService>());
         services.AddSingleton<ILocalIntelligenceService, LocalIntelligenceService>();
         services.AddSingleton<IContentEnvelopeEncryptor>(_ =>
             new PemContentEnvelopeEncryptor(EmbeddedIntelligencePublicKeyProvider.Load()));
         services.AddSingleton<ISyncSnapshotKeyService, SyncSnapshotKeyService>();
         services.AddTransient<IWinoAccountDataSyncService, WinoAccountDataSyncService>();
         services.AddSingleton<IPictureStorageService, PictureStorageService>();
+        services.AddSingleton<ICustomNotificationSoundService, CustomNotificationSoundService>();
         services.AddSingleton<IThumbnailService, ThumbnailService>();
         services.AddSingleton<IBrandIndicatorService, BrandIndicators.BrandIndicatorService>();
         services.AddSingleton<AccountProfilePictureMaintenance>();
@@ -165,6 +172,7 @@ public static class ServicesContainerSetup
                 provider.GetRequiredService<ISecretProtector>())));
         services.AddTransient<IDavOAuthAuthenticationProvider, DavOAuthAuthenticationProvider>();
         services.AddSingleton<IVCardCodec, VCardCodec>();
+        services.AddTransient<IContactVCardExporter, ContactVCardExporter>();
         services.AddTransient<ICardDavSynchronizationStore, CardDavSynchronizationStore>();
         services.AddTransient<ICardDavClient, CardDavClient>();
         services.AddTransient<ICalDavClient>(provider => new CalDavClient(

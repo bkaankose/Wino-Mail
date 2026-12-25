@@ -357,6 +357,7 @@ public sealed partial class ContactsPageViewController
 
         var targets = ViewModel.ResolveContactContextTargets(contact);
         menu.AddItem(MenuItem(Translator.ContactAction_SendMail, WinoIconGlyph.Mail, () => ViewModel.ComposeToContacts(targets), targets.Any(item => item.CanSendMail)));
+        menu.AddItem(CreateVCardItem(targets));
         if (targets.Count == 1)
             menu.AddItem(MenuItem(Translator.ContactAction_Edit + "…", WinoIconGlyph.Edit, () => ViewModel.EditContactCommand.Execute(contact), contact.CanEdit));
         var anyNotFavorite = targets.Any(item => !item.IsFavorite);
@@ -378,6 +379,15 @@ public sealed partial class ContactsPageViewController
         menu.AddItem(MenuItem(Translator.Buttons_TestNotification, WinoIconGlyph.Reminder,
             () => Observe(_notifications.CreateTestPeopleNotificationAsync(contact.SourceContact)), true));
 #endif
+    }
+
+    private NSMenuItem CreateVCardItem(IReadOnlyList<AccountContactViewModel> targets)
+    {
+        var submenu = new NSMenu { AutoEnablesItems = false };
+        submenu.AddItem(MenuItem(Translator.Buttons_Export, WinoIconGlyph.Save, () => Observe(ViewModel.ExportVCardAsync(targets)), true));
+        submenu.AddItem(MenuItem(Translator.Buttons_Copy, WinoIconGlyph.Copy, () => Observe(ViewModel.CopyVCardAsync(targets)), true));
+        submenu.AddItem(MenuItem(Translator.Buttons_Send, WinoIconGlyph.Send, () => Observe(ViewModel.SendVCardAsync(targets)), true));
+        return new NSMenuItem(Translator.ContactAction_VCard) { Submenu = submenu, Image = WinoIcons.Image(WinoIconGlyph.ContactCard, 14) };
     }
 
     /// <summary>
@@ -571,6 +581,17 @@ public sealed partial class ContactsPageViewController
                    $"favorite='{(targets.Any(item => !item.IsFavorite) ? Translator.ContactAction_Favorite : Translator.ContactAction_Unfavorite)}' " +
                    $"lists=[{string.Join(", ", lists.Select(list => list.Name))}] categories=[{string.Join(", ", categories)}] " +
                    $"removeFromList={ViewModel.SelectedFilter?.IsList == true} delete={targets.Any(item => item.CanDelete)}";
+        });
+        // "contacts-vcard" lists the vCard submenu of the selection; "contacts-vcard TITLE" runs the entry with that title.
+        MacDebugBridge.Register("contacts-vcard", args =>
+        {
+            if (ViewModel.SelectedContacts.FirstOrDefault() is not { } contact) return Task.FromResult("no selection");
+            var submenu = CreateVCardItem(ViewModel.ResolveContactContextTargets(contact)).Submenu!;
+            if (args.Length == 0) return Task.FromResult(string.Join(" | ", submenu.Items.Select(item => item.Title)));
+            var index = Array.FindIndex(submenu.Items, item => item.Title == args[0]);
+            if (index < 0) return Task.FromResult("no item " + args[0]);
+            submenu.PerformActionForItem(index);
+            return Task.FromResult("ran " + args[0]);
         });
         // "contacts-select-many 0 2 5": multi-selects contact rows by contact index.
         MacDebugBridge.Register("contacts-select-many", args =>

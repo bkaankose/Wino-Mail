@@ -292,7 +292,8 @@ public partial class MailAppShellViewModel
                     SortingOptionType.ReceiveDate,
                     CreateThreads: false,
                     IsFocusedOnly: null,
-                    SearchQuery: string.Empty)
+                    SearchQuery: string.Empty,
+                    DeduplicateByServerId: true)
                 {
                     VirtualFolder = menuItem.Query
                 };

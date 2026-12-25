@@ -160,7 +160,7 @@ public partial class EventDetailsPageViewModel : CalendarBaseViewModel,
             return;
         }
 
-        CalendarCapabilities = CalendarCapabilityPresenter.GetFallback(value.AssignedCalendar?.MailAccount, null);
+        CalendarCapabilities = CalendarCapabilityPresenter.GetFallback(value.AssignedCalendar?.MailAccount, value.AssignedCalendar is { IsAdded: true } added ? added : null);
         CapabilityLoadTask = _calendarCapabilityService == null
             ? Task.CompletedTask
             : LoadCapabilitiesAsync(calendarId, requestVersion);

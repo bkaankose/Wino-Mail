@@ -30,7 +30,4 @@ public interface ILocalAiService : ITextAnalyzer
         IReadOnlyList<MailAnalysisInput> messages,
         bool unloadWhenDone,
         CancellationToken cancellationToken = default);
-
-    /// <summary>Loads the model ahead of a typing feature; does nothing when the AI Features are not available.</summary>
-    ValueTask WarmUpAsync(CancellationToken cancellationToken = default);
 }

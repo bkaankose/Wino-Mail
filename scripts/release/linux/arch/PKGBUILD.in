@@ -34,6 +34,7 @@ optdepends=(
   'ttf-liberation: metric-compatible Arial, Times New Roman and Courier New for messages that name them'
   'webp-pixbuf-loader: WebP pictures in messages'
   'enchant: spell checking in the composer'
+  'speech-dispatcher: Read aloud in the reader (with a speech synthesizer such as espeak-ng)'
   'hunspell-en_us: English dictionary for spell checking'
   'krb5: Kerberos (GSSAPI) sign-in'
 )

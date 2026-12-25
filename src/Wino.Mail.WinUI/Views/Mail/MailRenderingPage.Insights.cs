@@ -36,12 +36,6 @@ public sealed partial class MailRenderingPage
     private void Suggestions_ActionInvoked(object? sender, MailSuggestionAction action)
         => ViewModel.InvokeSuggestionActionCommand.Execute(action);
 
-    private void Suggestions_DismissRequested(object? sender, MailSuggestionViewModel suggestion)
-        => ViewModel.DismissSuggestionCommand.Execute(suggestion);
-
-    private void Suggestions_DismissAllRequested(object? sender, EventArgs e)
-        => ViewModel.DismissAllSuggestionsCommand.Execute(null);
-
     private void ActionCard_ExpansionChanged(object? sender, bool isExpanded)
         => ViewModel.AreActionCardsExpanded = isExpanded;
 

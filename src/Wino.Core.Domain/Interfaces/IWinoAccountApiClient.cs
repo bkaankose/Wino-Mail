@@ -13,6 +13,7 @@ using Wino.Mail.Api.Contracts.Common;
 using Wino.Mail.Api.Contracts.Store;
 using Wino.Mail.Api.Contracts.Users;
 using Wino.Mail.Api.Contracts.Assistant;
+using Wino.Mail.Contracts.Flow;
 using Wino.Mail.Contracts.Intelligence;
 using Wino.Mail.Contracts.Content;
 
@@ -147,6 +148,16 @@ public interface IWinoAccountApiClient
 
     Task<AnalyzeMailResponseDto> AnalyzeMailAsync(
         Guid mailboxId, byte[] encryptedEnvelope, string language, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Sends a batch of mails through the mail flow and yields the NDJSON frames of the response as they arrive. A refusal
+    /// before the stream starts throws <see cref="Exceptions.WinoAccountApiException"/> with the API error code as it is
+    /// (quota included) and <c>RetryAfter</c> on a 429. Cancelling the token closes the request, which stops the batch.
+    /// </summary>
+    IAsyncEnumerable<MailFlowBatchFrameDto> StreamMailFlowBatchAsync(
+        Guid mailboxId, MailFlowBatchRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The approximate cost of one mail through the mail flow and the AI pool of the current period.</summary>
+    Task<ApiEnvelope<MailFlowEstimateDto>> GetMailFlowEstimateAsync(CancellationToken cancellationToken = default);
     Task<IntelligenceConsentDto> GetIntelligenceConsentAsync(CancellationToken cancellationToken = default);
     Task<IntelligenceConsentDto> AcceptIntelligenceConsentAsync(string policyVersion, string source, CancellationToken cancellationToken = default);
     Task<IntelligenceConsentDto> RevokeIntelligenceConsentAsync(string source, CancellationToken cancellationToken = default);

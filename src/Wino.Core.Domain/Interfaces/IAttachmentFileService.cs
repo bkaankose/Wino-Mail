@@ -18,6 +18,12 @@ public interface IAttachmentFileService
         bool mismatchApproved,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Writes the attachment to a file under the working folder and returns its path, without opening it.</summary>
+    Task<AttachmentFileOperationResult> MaterializeAsync(
+        AttachmentFileSource source,
+        string workingFolderPath,
+        CancellationToken cancellationToken = default);
+
     Task<AttachmentFileOperationResult> SaveAsync(
         AttachmentFileSource source,
         string destinationFolderPath,

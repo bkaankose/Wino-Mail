@@ -55,6 +55,7 @@ public static class CoreContainerSetup
             provider.GetRequiredService<MimeDownloadCoordinator>(),
             provider.GetRequiredService<IMimeFileService>(),
             provider.GetRequiredService<IMailProviderRegistry>(),
+            provider.GetRequiredService<ICalendarService>(),
             provider.GetService<IPlatformCapabilities>()));
         services.AddSingleton<ISynchronizationManager>(provider => provider.GetRequiredService<SynchronizationManager>());
         services.AddSingleton<IDraftUpdateCoordinator>(provider => provider.GetRequiredService<SynchronizationManager>().DraftUpdates);
@@ -89,7 +90,8 @@ public static class CoreContainerSetup
             provider.GetRequiredService<ApplicationRuntimeInitialization>().RunBackgroundStartupAsync,
             provider.GetRequiredService<ISyncCoordinator>(),
             provider.GetRequiredService<IAutomaticReplyService>(),
-            provider.GetRequiredService<IMimeBackfillService>()));
+            provider.GetRequiredService<IMimeBackfillService>(),
+            provider.GetRequiredService<IAdditionalCalendarService>()));
 
         services.AddTransient<IWinoRequestProcessor, WinoRequestProcessor>();
         services.AddTransient<IWinoRequestDelegator, WinoRequestDelegator>();
@@ -120,6 +122,7 @@ public static class CoreContainerSetup
         services.AddTransient<IMailClientAccountImportService, Services.MailClientImport.MailClientAccountImportService>();
         services.AddTransient<IUnsubscriptionService, UnsubscriptionService>();
         services.AddTransient<IMailInvitationService, MailInvitationService>();
+        services.AddSingleton<IAdditionalCalendarService, AdditionalCalendarService>();
         services.AddWinoOAuth();
 
         services.AddTransient<EntityNotFoundHandler>();

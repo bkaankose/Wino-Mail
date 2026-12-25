@@ -328,12 +328,15 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
                 return Translator.SettingsSignature_Description;
             case WinoPage.ImapCalDavSettingsPage:
                 return Translator.ImapCalDavSettingsPage_Subtitle;
+            case WinoPage.AddCalendarPage:
+                return Translator.AdditionalCalendars_Description;
             case WinoPage.AccountTroubleshootingPage:
                 return string.Format(Translator.AccountTroubleshooting_PageDescription, await GetAccountNameAsync(parameter).ConfigureAwait(false) ?? pageTitle);
             case WinoPage.AccountSignInPage:
                 return string.Format(Translator.AccountSignIn_PageDescription, await GetAccountNameAsync(parameter).ConfigureAwait(false) ?? pageTitle);
             case WinoPage.WinoIntelligenceManagementPage:
-                return Translator.SemanticIndex_PageDescription;
+                // The page leads with the account's live status instead.
+                return string.Empty;
             case WinoPage.IntelligenceCoveragePage:
                 return Translator.SemanticIndex_CoverageEditorPageDescription;
             case WinoPage.WinoIntelligencePage:
@@ -343,7 +346,7 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
             case WinoPage.VoiceBrainPage:
                 return Translator.VoiceBrain_Description;
             case WinoPage.MailClassificationPage:
-                return Translator.WinoIntelligence_MailClassification_PageDescription;
+                return Translator.IntelligenceSetup_PageDescription;
             case WinoPage.ProviderSelectionPage:
             case WinoPage.AccountSetupPage:
             case WinoPage.ExchangeSettingsPage:
@@ -352,6 +355,8 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
                 return Translator.SettingsHome_ManageAccounts_Description;
             case WinoPage.CreateEmailTemplatePage:
                 return Translator.SettingsEmailTemplates_NewTemplateDescription;
+            case WinoPage.CustomNotificationSoundsPage:
+                return Translator.NotificationSettings_Mail_Custom_Description;
             case WinoPage.ReaderActionsPage:
                 return Translator.ReaderActions_Description;
             case WinoPage.CalendarAccountSettingsPage:

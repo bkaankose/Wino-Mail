@@ -102,15 +102,13 @@ public sealed class SettingsDebugActivity : Activity
         if (!subscribed) return;
 
         vm.SubscriptionRenewalLine = "Renews and usage resets on 1 December 2026";
-        vm.ExhaustedBucketsText = string.Format(Wino.Core.Domain.Translator.WinoIntelligence_QuotaExhaustedInfo, Wino.Core.Domain.Translator.WinoIntelligence_UsageBucketTranslate, DateTime.Now.AddDays(10));
+        vm.ExhaustedBucketsText = string.Format(Wino.Core.Domain.Translator.WinoIntelligence_Allowance_Paused, DateTime.Now.AddDays(10));
         vm.HasExhaustedBuckets = true;
         vm.IsLimitReached = true;
         vm.IsIntelligenceUsageAvailable = true;
         vm.ConsentAcceptedText = string.Format(Wino.Core.Domain.Translator.WinoIntelligence_Policy_Accepted, DateTime.Now.AddDays(-20));
         vm.IntelligenceUsageItems.Clear();
-        vm.IntelligenceUsageItems.Add(new Wino.Core.Domain.Models.Intelligence.IntelligenceUsageItem("intelligence", Wino.Core.Domain.Translator.WinoIntelligence_UsageBucketIntelligence, 1284, 2500));
-        vm.IntelligenceUsageItems.Add(new Wino.Core.Domain.Models.Intelligence.IntelligenceUsageItem("summarize", Wino.Core.Domain.Translator.WinoIntelligence_UsageBucketSummarize, 36, 200));
-        vm.IntelligenceUsageItems.Add(new Wino.Core.Domain.Models.Intelligence.IntelligenceUsageItem("translate", Wino.Core.Domain.Translator.WinoIntelligence_UsageBucketTranslate, 300, 300));
+        vm.IntelligenceUsageItems.Add(new Wino.Core.Domain.Models.Intelligence.IntelligenceUsageItem("allowance", Wino.Core.Domain.Translator.WinoIntelligence_Allowance_Title, 100, 100) { Value = Wino.Core.Domain.Translator.WinoIntelligence_Allowance_UsedUp });
         vm.IntelligenceMailboxes.Clear();
         vm.IntelligenceMailboxes.Add(new Wino.Mail.ViewModels.Common.Data.WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = "8,412 indexed messages", ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, CanToggle = true, IsEnabled = true, IsInDailyBriefing = true });
         vm.IntelligenceMailboxes.Add(new Wino.Mail.ViewModels.Common.Data.WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "team@example.com", IntelligenceSummary = string.Empty, ProviderType = MailProviderType.Gmail, LocalAccountId = Guid.NewGuid(), CanToggle = true });

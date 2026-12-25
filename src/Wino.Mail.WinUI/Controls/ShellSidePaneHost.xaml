@@ -30,8 +30,8 @@
                 <ThemeShadow />
             </Grid.Shadow>
 
-            <local:DailyBriefingPanel
-                x:Name="DailyBriefingPane"
+            <local:BriefingOpenItemsPanel
+                x:Name="OpenItemsPane"
                 CloseRequested="PaneCloseRequested"
                 Visibility="Collapsed" />
             <local:AgendaPanel

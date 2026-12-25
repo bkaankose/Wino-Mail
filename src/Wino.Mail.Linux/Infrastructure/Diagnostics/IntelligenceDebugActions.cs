@@ -1,12 +1,10 @@
 #if DEBUG
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
-using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Navigation;
-using Wino.Core.Domain.Models.SemanticIndexing;
 using Wino.Mail.Linux.Views.Settings;
 using Wino.Mail.Linux.Views.Settings.Intelligence;
 using Wino.Mail.ViewModels.Activation;
@@ -17,13 +15,14 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 
 /// <summary>
 /// <c>debug-intelligence</c> (<c>as</c>), the Linux twin of the macOS intel bridge commands:
-/// <c>['open', 'home'|'classification'|'manage'|'coverage-fake']</c> opens a page in Settings (manage: first account;
-/// coverage-fake: the editor over sample folders and a two-year inventory); <c>['access', 'on'|'off']</c> lets the
-/// sub-pages open without an entitlement; <c>['fake', 'signedout'|'notsub'|'sub']</c> forces a hub state with sample rows
-/// on the open page's ViewModel (the real views render it; nothing reaches the backend); <c>['consent', 'ok'|'fail']</c>
-/// opens the consent dialog over Settings with an accept that answers the parameter; <c>['consent-ack', 'on'|'off']</c>,
-/// <c>['consent-accept']</c>, <c>['consent-close']</c>; <c>['expand']</c> opens the home page's expanders; <c>['coverage-select'|'coverage-preset', i]</c>,
-/// <c>['coverage-range', start, end]</c>, <c>['coverage-mode', i]</c>, <c>['coverage-shot', png]</c> (the editor card), <c>['coverage-editor-only', 'on'|'off']</c>; <c>['state', path]</c> writes the open page's state.
+/// <c>['open', 'home'|'classification'|'manage']</c> opens a page in Settings (manage: the first account's details page);
+/// <c>['access', 'on'|'off']</c> lets the sub-pages open without an entitlement; <c>['fake', 'signedout'|'notsub'|'sub'|'almost'|'usedup'|'nopool']</c>
+/// forces a hub state with sample rows on the open page's ViewModel (the real views render it; nothing reaches the
+/// backend); <c>['consent', 'ok'|'fail']</c> opens the consent dialog over Settings with an accept that answers the
+/// parameter; <c>['consent-ack', 'on'|'off']</c>, <c>['consent-accept']</c>, <c>['consent-close']</c>; <c>['expand']</c>
+/// opens the expanders of the home page and the details page; <c>['setup', 'new'|'folders']</c> opens the setup wizard over sample folders (folders:
+/// Change folders), <c>['setup-primary']</c>, <c>['setup-back']</c>, <c>['setup-start', i]</c>, <c>['setup-close']</c>;
+/// <c>['disconnect']</c> opens the Disconnect alert for a sample address; <c>['state', path]</c> writes the open page's state.
 /// </summary>
 internal static class IntelligenceDebugActions
 {
@@ -61,7 +60,6 @@ internal static class IntelligenceDebugActions
                         await shell.ShowSettingsAsync(WinoPage.WinoIntelligenceManagementPage, accounts.Count == 0 ? Guid.NewGuid() : accounts[0].Id);
                         break;
                     }
-                    case "coverage-fake": await shell.ShowSettingsAsync(WinoPage.IntelligenceCoveragePage, FakeCoverage()); break;
                     default: throw new ArgumentException($"Unknown page '{value}'.");
                 }
                 break;
@@ -81,7 +79,11 @@ internal static class IntelligenceDebugActions
                 });
                 break;
             case "expand":
-                await dispatcher.ExecuteOnUIThread(() => WinoIntelligencePage.Current?.DebugExpandAll());
+                await dispatcher.ExecuteOnUIThread(() =>
+                {
+                    WinoIntelligencePage.Current?.DebugExpandAll();
+                    IntelligenceAccountPage.Current?.DebugExpandAll();
+                });
                 break;
             case "consent-ack":
                 await dispatcher.ExecuteOnUIThread(() => IntelligenceConsentDialog.Acknowledgement?.SetActive(value == "on"));
@@ -97,26 +99,34 @@ internal static class IntelligenceDebugActions
             case "consent-close":
                 await dispatcher.ExecuteOnUIThread(() => IntelligenceConsentDialog.Current?.Close());
                 break;
-            case "coverage-select" when int.TryParse(value, out var index):
-                await dispatcher.ExecuteOnUIThread(() => IntelligenceCoveragePage.Current?.DebugSelect(index));
-                break;
-            case "coverage-preset" when int.TryParse(value, out var index):
-                await dispatcher.ExecuteOnUIThread(() => IntelligenceCoveragePage.Current?.DebugPreset(index));
-                break;
-            case "coverage-shot" when value.Length > 0:
-                await dispatcher.ExecuteOnUIThread(() => IntelligenceCoveragePage.Current?.DebugCapture(value));
-                break;
-            case "coverage-editor-only":
-                await dispatcher.ExecuteOnUIThread(() => IntelligenceCoveragePage.Current?.DebugEditorOnly(value == "on"));
-                break;
-            case "coverage-mode" when int.TryParse(value, out var index):
+            case "setup":
                 await dispatcher.ExecuteOnUIThread(() =>
                 {
-                    if (IntelligenceCoveragePage.Current is { } page) page.ViewModel.CoverageModeIndex = index;
+                    if (presenter.Window?.Window is not { } window) { result = "no window"; return; }
+                    Observe(LogAsync(Views.Dialogs.IntelligenceSetupDialog.PresentAsync(window, provider.GetRequiredService<IIntelligenceSetupService>(), SampleSetup(value == "folders"))));
                 });
                 break;
-            case "coverage-range" when parts.Length > 2 && int.TryParse(value, out var start) && int.TryParse(parts[2], out var end):
-                await dispatcher.ExecuteOnUIThread(() => IntelligenceCoveragePage.Current?.DebugSetRange(start, end));
+            case "setup-primary":
+                await dispatcher.ExecuteOnUIThread(() => Views.Dialogs.IntelligenceSetupDialog.Current?.DebugPrimary());
+                break;
+            case "setup-back":
+                await dispatcher.ExecuteOnUIThread(() => Views.Dialogs.IntelligenceSetupDialog.Current?.DebugSecondary());
+                break;
+            case "setup-start" when int.TryParse(value, out var index):
+                await dispatcher.ExecuteOnUIThread(() =>
+                {
+                    if (Views.Dialogs.IntelligenceSetupDialog.Current is { } dialog) dialog.Wizard.SelectedStartIndex = index;
+                });
+                break;
+            case "setup-close":
+                await dispatcher.ExecuteOnUIThread(() => Views.Dialogs.IntelligenceSetupDialog.Current?.DebugClose());
+                break;
+            case "disconnect":
+                await dispatcher.ExecuteOnUIThread(() =>
+                {
+                    if (presenter.Window?.Window is not { } window) { result = "no window"; return; }
+                    Observe(LogAsync(Views.Dialogs.IntelligenceDisconnectDialog.PresentAsync(window, "name@example.com")));
+                });
                 break;
             case "state" when value.Length > 0:
             {
@@ -125,10 +135,10 @@ internal static class IntelligenceDebugActions
                 {
                     WinoIntelligencePage page => "home " + page.Describe(),
                     MailClassificationPage page => "classification " + page.Describe(),
-                    WinoIntelligenceManagementPage page => "manage " + page.Describe(),
-                    IntelligenceCoveragePage page => "coverage " + page.Describe(),
+                    IntelligenceAccountPage page => "manage " + page.Describe(),
                     _ => $"page={presenter.CurrentPage?.ToString() ?? "-"}"
-                } + $"\naccess={presenter.DebugIntelligenceAccess} consentDialog={IntelligenceConsentDialog.Current is not null}");
+                } + $"\naccess={presenter.DebugIntelligenceAccess} consentDialog={IntelligenceConsentDialog.Current is not null}"
+                    + $"\nsetup={Views.Dialogs.IntelligenceSetupDialog.Current?.Describe() ?? "-"}");
                 await File.WriteAllTextAsync(value, text + Environment.NewLine);
                 break;
             }
@@ -138,69 +148,62 @@ internal static class IntelligenceDebugActions
         Serilog.Log.Information("Debug action: intelligence {Operation} {Value}: {Result}.", op, value, result);
     }
 
-    private static async Task LogAsync(Task<bool> dialog)
-        => Serilog.Log.Information("Debug action: intelligence consent dialog result={Result}.", await dialog);
+    private static async Task LogAsync<T>(Task<T> dialog)
+        => Serilog.Log.Information("Debug action: intelligence dialog result={Result}.", await dialog);
 
-    /// <summary>Port of the macOS sample state: ViewModel properties only, so every row is drawn by the real page.</summary>
+    /// <summary>
+    /// Port of the macOS sample state: ViewModel properties only, so every row is drawn by the real page. The subscribed
+    /// states differ in the allowance: <c>sub</c> 38%, <c>almost</c> 92%, <c>usedup</c>, <c>nopool</c> (no allowance from the server).
+    /// </summary>
     private static string Apply(WinoAccountManagementPageViewModel vm, string state)
     {
+        var subscribed = state is "sub" or "almost" or "usedup" or "nopool";
+        if (!subscribed && state is not ("signedout" or "notsub")) return $"unknown state '{state}'";
         vm.IsSignedIn = state != "signedout";
-        vm.AiPackAddOn.IsPurchased = state == "sub";
-        vm.HasIntelligenceAccess = state == "sub";
-        vm.IsConsentGranted = state == "sub";
-        vm.IntelligenceConsentStatusText = state == "sub" ? Translator.WinoAccount_IntelligenceConsentGranted : Translator.WinoAccount_IntelligenceConsentNotGranted;
+        vm.AiPackAddOn.IsPurchased = subscribed;
+        vm.HasIntelligenceAccess = subscribed;
+        vm.IsConsentGranted = subscribed;
+        vm.IntelligenceConsentStatusText = subscribed ? Translator.WinoAccount_IntelligenceConsentGranted : Translator.WinoAccount_IntelligenceConsentNotGranted;
         vm.PurchaseStatusMessage = string.Empty;
         vm.IntelligenceRefreshError = string.Empty;
         vm.IsIntelligenceRefreshing = false;
-        if (state != "sub") return "ok";
+        if (!subscribed) return "ok";
 
-        vm.AiPackRenewalOrCancellationText = "Renews 1 December 2026";
-        vm.SubscriptionRenewalLine = "Renews and usage resets on 1 December 2026";
+        var resets = new DateTimeOffset(DateTime.Today.AddDays(10));
+        IntelligenceAllowance? allowance = state switch
+        {
+            "sub" => new IntelligenceAllowance(38, IntelligenceAllowanceState.Normal, resets),
+            "almost" => new IntelligenceAllowance(92, IntelligenceAllowanceState.AlmostUsed, resets),
+            "usedup" => new IntelligenceAllowance(100, IntelligenceAllowanceState.UsedUp, resets),
+            _ => null
+        };
+        vm.SubscriptionRenewalLine = string.Format(Translator.WinoAccount_Management_AiPackActiveSubtitle, resets.LocalDateTime);
+        vm.CanManageSubscription = true;
         vm.MailClassificationSummary = string.Format(Translator.WinoIntelligence_MailClassification_Summary, 1, 3);
-        vm.ExhaustedBucketsText = string.Format(Translator.WinoIntelligence_QuotaExhaustedInfo, Translator.WinoIntelligence_UsageBucketTranslate, DateTime.Now.AddDays(10));
-        vm.HasExhaustedBuckets = true;
-        vm.IsLimitReached = true;
-        vm.IsIntelligenceUsageAvailable = true;
-        vm.IntelligenceResetText = "Resets 1 December";
-        vm.IntelligenceUsageItems.Clear();
-        vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("intelligence", Translator.WinoIntelligence_UsageBucketIntelligence, 1284, 5000));
-        vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("summarize", Translator.WinoIntelligence_UsageBucketSummarize, 36, 200));
-        vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("rewrite", Translator.WinoIntelligence_UsageBucketRewrite, 12, 200));
-        vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("translate", Translator.WinoIntelligence_UsageBucketTranslate, 300, 300));
+        vm.HasAllowance = allowance is not null;
+        vm.AllowanceUsedPercent = allowance?.UsedPercent ?? 0;
+        vm.IntelligenceUsagePercentage = vm.AllowanceUsedPercent;
+        vm.AllowanceState = allowance?.State ?? IntelligenceAllowanceState.Normal;
+        vm.AllowanceRightText = allowance?.UsedText ?? string.Empty;
+        vm.AllowanceDetailText = allowance?.DescribeDetail(null) ?? string.Empty;
+        vm.IsLimitReached = allowance?.IsUsedUp == true;
         vm.IntelligenceMailboxes.Clear();
-        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = "8,412 indexed messages • Updated 09:12", ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, CanToggle = true, IsEnabled = true });
-        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "team@example.com", IntelligenceSummary = Translator.WinoAccount_Management_NoIntelligenceData, ProviderType = MailProviderType.Gmail, LocalAccountId = Guid.NewGuid(), CanToggle = true });
-        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@icloud.com", IntelligenceSummary = Translator.WinoAccount_Management_IntelligenceManageUnavailable, ProviderType = MailProviderType.IMAP4, SpecialProvider = SpecialImapProvider.iCloud });
+        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = string.Empty, ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, HasSetupAccess = true, IsSetUp = true, IsInitialSyncDone = true });
+        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "team@example.com", IntelligenceSummary = string.Empty, ProviderType = MailProviderType.Gmail, LocalAccountId = Guid.NewGuid(), HasSetupAccess = true, IsInitialSyncDone = true });
+        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@icloud.com", IntelligenceSummary = string.Empty, ProviderType = MailProviderType.IMAP4, SpecialProvider = SpecialImapProvider.iCloud, LocalAccountId = Guid.NewGuid(), HasSetupAccess = true });
         return "ok";
     }
 
-    /// <summary>Sample folders and a two-year inventory for the coverage editor (macOS FakeCoverage).</summary>
-    private static IntelligenceCoverageEditorArgs FakeCoverage()
-    {
-        var account = Guid.NewGuid();
-        MailItemFolder Folder(string id, string name, SpecialFolderType type = SpecialFolderType.Other, string? parent = null)
-            => new() { Id = Guid.NewGuid(), RemoteFolderId = id, FolderName = name, SpecialFolderType = type, ParentRemoteFolderId = parent ?? string.Empty, IsSynchronizationEnabled = true, MailAccountId = account };
-        var folders = new List<MailItemFolder>
-        {
-            Folder("inbox", "Inbox", SpecialFolderType.Inbox), Folder("archive", "Archive", SpecialFolderType.Archive), Folder("sent", "Sent Items", SpecialFolderType.Sent),
-            Folder("projects", "Projects"), Folder("linux", "Linux release", parent: "projects"), Folder("team", "Wino Team", parent: "projects")
-        };
-        var counts = new Dictionary<string, int> { ["inbox"] = 6210, ["archive"] = 3944, ["sent"] = 1102, ["projects"] = 0, ["linux"] = 212, ["team"] = 328 };
-        var rows = new List<IntelligenceCoverageInventoryRow>();
-        var now = DateTimeOffset.UtcNow;
-        foreach (var (folder, count) in counts)
-            for (var i = 0; i < count; i++)
-                rows.Add(new IntelligenceCoverageInventoryRow($"{folder}-{i}", now.AddHours(-i * (17520.0 / Math.Max(1, count)) * (1 + 0.6 * Math.Sin(i * 0.01))), folder));
-        var inventory = IntelligenceCoverageInventory.Create(account, rows);
-        var indexed = Enumerable.Range(0, 1180).Select(i => $"inbox-{i}").ToHashSet(StringComparer.Ordinal);
-        var rules = new[]
-        {
-            SemanticIndexFolderCoverageRule.Latest("inbox", 2500),
-            SemanticIndexFolderCoverageRule.DateRange("archive", SemanticIndexRangePreset.SixMonths, null, null),
-            SemanticIndexFolderCoverageRule.Latest("linux", 212)
-        };
-        return new IntelligenceCoverageEditorArgs(account, folders, inventory, indexed, new HashSet<string>(["inbox", "archive", "linux"], StringComparer.Ordinal), rules, SemanticIndexFolderCoverageRule.Latest(string.Empty, 1000));
-    }
+    /// <summary>Invented folders for the setup wizard; the estimate counts nothing on an unknown account.</summary>
+    private static IntelligenceSetupDialogRequest SampleSetup(bool foldersOnly)
+        => new(Guid.NewGuid(), "name@example.com",
+        [
+            new IntelligenceFolderChoice("inbox", "Inbox", SpecialFolderType.Inbox, true, true),
+            new IntelligenceFolderChoice("sent", "Sent Items", SpecialFolderType.Sent, true, true),
+            new IntelligenceFolderChoice("archive", "Archive", SpecialFolderType.Archive, true, false),
+            new IntelligenceFolderChoice("projects", "Projects", SpecialFolderType.Other, false, false),
+            new IntelligenceFolderChoice("receipts", "Receipts", SpecialFolderType.Other, true, true),
+        ], foldersOnly);
 
     private static async void Observe(Task task)
     {

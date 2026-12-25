@@ -108,6 +108,9 @@ public static class XamlHelpers
     public static Brush GetSelectionBorderBrush(bool isSelected)
         => GetThemeBrush(isSelected ? "AccentFillColorDefaultBrush" : "CardStrokeColorDefaultBrush");
 
+    public static Brush GetCriticalOrSecondaryTextBrush(bool isCritical)
+        => GetThemeBrush(isCritical ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush", "TextFillColorSecondaryBrush");
+
     public static Brush GetRemoteContentPolicyBrush(RemoteContentSenderPolicy? policy) => GetThemeBrush(policy switch
     {
         RemoteContentSenderPolicy.LoadEverything => "SystemFillColorSuccessBrush",
@@ -135,7 +138,12 @@ public static class XamlHelpers
             _ => new Thickness(12),
         };
     public static Thickness GetMailGroupHeaderMargin()
-        => PreferencesService?.MailItemDisplayMode is MailListDisplayMode.Compact or MailListDisplayMode.SingleLine ? new Thickness(0, 0, 0, 4) : new Thickness(0, 0, 0, 6);
+    {
+        if (PreferencesService?.IsFlatLayoutEnabled == true)
+            return new Thickness(0);
+
+        return PreferencesService?.MailItemDisplayMode is MailListDisplayMode.Compact or MailListDisplayMode.SingleLine ? new Thickness(0, 0, 0, 4) : new Thickness(0, 0, 0, 6);
+    }
     public static bool IsThreadMessageHead(global::Wino.Mail.Controls.Core.MailListRowKind kind)
         => kind == global::Wino.Mail.Controls.Core.MailListRowKind.ThreadHead;
     public static WinoIconGlyph GetThreadChevronGlyph(bool isExpanded) => isExpanded ? WinoIconGlyph.ChevronDown : WinoIconGlyph.ChevronRight;
@@ -322,6 +330,9 @@ public static class XamlHelpers
 
         return new ContactPictureIdentity(resolvedName, resolvedAddress, localImagePath, message);
     }
+
+    public static object GetSenderContactPicture(string? displayName, string? address)
+        => GetContactPicture(null, displayName, address, null);
 
     public static object GetContactPicture(IMailItemDisplayInformation? item)
         => item is null
@@ -939,7 +950,8 @@ public static class XamlHelpers
             MailOperation.CreateEvent => WinoIconGlyph.Calendar,
             MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
                 or MailOperation.BlockSender or MailOperation.UnblockSender
-                or MailOperation.FollowUp or MailOperation.CancelFollowUp => MailOperationDisplay.GetGlyph(operation),
+                or MailOperation.FollowUp or MailOperation.CancelFollowUp
+                or MailOperation.ReadAloud or MailOperation.StopReadAloud => MailOperationDisplay.GetGlyph(operation),
             _ => WinoIconGlyph.None,
         };
     }
@@ -1045,7 +1057,8 @@ public static class XamlHelpers
             MailOperation.CreateEvent => Translator.MailOperation_CreateEvent,
             MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
                 or MailOperation.BlockSender or MailOperation.UnblockSender
-                or MailOperation.FollowUp or MailOperation.CancelFollowUp => MailOperationDisplay.GetTitle(operation),
+                or MailOperation.FollowUp or MailOperation.CancelFollowUp
+                or MailOperation.ReadAloud or MailOperation.StopReadAloud => MailOperationDisplay.GetTitle(operation),
             _ => "unknown",
         };
     }

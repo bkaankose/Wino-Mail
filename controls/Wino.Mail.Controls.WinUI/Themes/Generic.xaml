@@ -32,6 +32,9 @@
             <StaticResource x:Key="WinoIntelligenceHeaderDeadlinePillForegroundBrush" ResourceKey="SystemFillColorCautionBrush" />
             <StaticResource x:Key="WinoIntelligenceHeaderNeedsReplyPillBackgroundBrush" ResourceKey="SystemFillColorAttentionBackgroundBrush" />
             <StaticResource x:Key="WinoIntelligenceHeaderNeedsReplyPillForegroundBrush" ResourceKey="SystemFillColorAttentionBrush" />
+            <StaticResource x:Key="WinoIntelligenceRowBackgroundPointerOverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
+            <StaticResource x:Key="WinoIntelligenceRowBackgroundPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
+            <SolidColorBrush x:Key="WinoIntelligenceRowBorderBrushPointerOver" Color="Transparent" />
             <!--  The skeleton is a resting surface, so the sweep only has to read a shade brighter than the block it crosses.  -->
             <SolidColorBrush x:Key="WinoShimmerBaseBrush" Color="#14000000" />
             <SolidColorBrush x:Key="WinoShimmerHighlightBrush" Color="#59FFFFFF" />
@@ -50,6 +53,7 @@
             -->
             <Thickness x:Key="WinoSearchBarFieldBorderThickness">1</Thickness>
             <Thickness x:Key="WinoSearchBarFieldFocusedBorderThickness">1,1,1,2</Thickness>
+            <CornerRadius x:Key="WinoSearchBarFieldCornerRadius">16</CornerRadius>
             <StaticResource x:Key="WinoSearchBarFieldBorderBrush" ResourceKey="TextControlBorderBrush" />
             <StaticResource x:Key="WinoSearchBarFieldBackgroundBrush" ResourceKey="TextControlBackground" />
             <StaticResource x:Key="WinoSearchBarFieldFocusedBackgroundBrush" ResourceKey="TextControlBackgroundFocused" />
@@ -82,6 +86,9 @@
             <StaticResource x:Key="WinoIntelligenceHeaderDeadlinePillForegroundBrush" ResourceKey="SystemFillColorCautionBrush" />
             <StaticResource x:Key="WinoIntelligenceHeaderNeedsReplyPillBackgroundBrush" ResourceKey="SystemFillColorAttentionBackgroundBrush" />
             <StaticResource x:Key="WinoIntelligenceHeaderNeedsReplyPillForegroundBrush" ResourceKey="SystemFillColorAttentionBrush" />
+            <StaticResource x:Key="WinoIntelligenceRowBackgroundPointerOverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
+            <StaticResource x:Key="WinoIntelligenceRowBackgroundPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
+            <SolidColorBrush x:Key="WinoIntelligenceRowBorderBrushPointerOver" Color="Transparent" />
             <SolidColorBrush x:Key="WinoShimmerBaseBrush" Color="#16FFFFFF" />
             <SolidColorBrush x:Key="WinoShimmerHighlightBrush" Color="#1FFFFFFF" />
             <StaticResource x:Key="WinoMailIntelligenceTileBackgroundBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
@@ -95,6 +102,7 @@
             <!--  Dark keeps the field borderless at rest: the fill alone separates it from the surface.  -->
             <Thickness x:Key="WinoSearchBarFieldBorderThickness">0</Thickness>
             <Thickness x:Key="WinoSearchBarFieldFocusedBorderThickness">0,0,0,2</Thickness>
+            <CornerRadius x:Key="WinoSearchBarFieldCornerRadius">16</CornerRadius>
             <StaticResource x:Key="WinoSearchBarFieldBorderBrush" ResourceKey="TextControlBorderBrush" />
             <StaticResource x:Key="WinoSearchBarFieldBackgroundBrush" ResourceKey="TextControlBackground" />
             <StaticResource x:Key="WinoSearchBarFieldFocusedBackgroundBrush" ResourceKey="TextControlBackgroundFocused" />
@@ -120,6 +128,9 @@
             <StaticResource x:Key="WinoIntelligenceHeaderDeadlinePillForegroundBrush" ResourceKey="SystemColorButtonTextColorBrush" />
             <StaticResource x:Key="WinoIntelligenceHeaderNeedsReplyPillBackgroundBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
             <StaticResource x:Key="WinoIntelligenceHeaderNeedsReplyPillForegroundBrush" ResourceKey="SystemColorButtonTextColorBrush" />
+            <StaticResource x:Key="WinoIntelligenceRowBackgroundPointerOverBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="WinoIntelligenceRowBackgroundPressedBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="WinoIntelligenceRowBorderBrushPointerOver" ResourceKey="SystemColorHighlightColorBrush" />
             <StaticResource x:Key="WinoShimmerBaseBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
             <SolidColorBrush x:Key="WinoShimmerHighlightBrush" Color="Transparent" />
             <StaticResource x:Key="WinoMailIntelligenceTileBackgroundBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
@@ -128,6 +139,7 @@
             <StaticResource x:Key="WinoSynchronizationButtonActiveForegroundBrush" ResourceKey="SystemColorHighlightTextColorBrush" />
             <Thickness x:Key="WinoSearchBarFieldBorderThickness">1</Thickness>
             <Thickness x:Key="WinoSearchBarFieldFocusedBorderThickness">1,1,1,2</Thickness>
+            <CornerRadius x:Key="WinoSearchBarFieldCornerRadius">16</CornerRadius>
             <StaticResource x:Key="WinoSearchBarFieldBorderBrush" ResourceKey="SystemColorWindowTextColorBrush" />
             <StaticResource x:Key="WinoSearchBarFieldBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="WinoSearchBarFieldFocusedBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
@@ -166,9 +178,10 @@
         x:Key="WinoIntelligenceChipButtonStyle"
         BasedOn="{StaticResource DefaultButtonStyle}"
         TargetType="Button">
-        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="MinHeight" Value="26" />
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Padding" Value="11,5,13,5" />
+        <Setter Property="Padding" Value="8,2,10,2" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -205,6 +218,123 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <!--  The compact row's Translate and Summarize buttons: 32 by 28 px, subtle.  -->
+    <Style
+        x:Key="WinoIntelligenceRowIconButtonStyle"
+        BasedOn="{StaticResource WinoIntelligencePanelIconButtonStyle}"
+        TargetType="Button">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
+    <!--  Every text action in the compact card is a link like its lead action: no fill or border at rest, 12 px text.  -->
+    <Style
+        x:Key="WinoIntelligenceLinkButtonStyle"
+        BasedOn="{StaticResource DefaultHyperlinkButtonStyle}"
+        TargetType="HyperlinkButton">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!--  Buttons inside the compact row's inline forms: subtle, 28 px high, 12 px text.  -->
+    <Style
+        x:Key="WinoIntelligenceStripButtonStyle"
+        BasedOn="{StaticResource DefaultButtonStyle}"
+        TargetType="Button">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style
+        x:Key="WinoIntelligenceStripCloseButtonStyle"
+        BasedOn="{StaticResource WinoIntelligenceStripButtonStyle}"
+        TargetType="Button">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+    </Style>
+    <Style
+        x:Key="WinoIntelligenceStripComboBoxStyle"
+        BasedOn="{StaticResource DefaultComboBoxStyle}"
+        TargetType="ComboBox">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MaxWidth" Value="138" />
+        <Setter Property="Padding" Value="8,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!--
+        The reader card's row button. Pointer and press change only its fill: no content transition, no scale and no
+        foreground change, so the line, the labels and the buttons laid over the row never move.
+    -->
+    <Style x:Key="WinoIntelligenceRowToggleButtonStyle" TargetType="intelligence:WinoIntelligenceRowToggleButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="FocusVisualMargin" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="intelligence:WinoIntelligenceRowToggleButton">
+                    <Grid
+                        x:Name="RootGrid"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter
+                            Padding="{TemplateBinding Padding}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}" />
+                        <!--  High contrast marks the row with an outline; it takes no room, so nothing in the row moves.  -->
+                        <Border
+                            x:Name="StateOutline"
+                            BorderBrush="Transparent"
+                            BorderThickness="1"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            IsHitTestVisible="False" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource WinoIntelligenceRowBackgroundPointerOverBrush}" />
+                                        <Setter Target="StateOutline.BorderBrush" Value="{ThemeResource WinoIntelligenceRowBorderBrushPointerOver}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource WinoIntelligenceRowBackgroundPressedBrush}" />
+                                        <Setter Target="StateOutline.BorderBrush" Value="{ThemeResource WinoIntelligenceRowBorderBrushPointerOver}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
 
@@ -401,12 +531,12 @@
                             Background="{ThemeResource WinoSearchBarFieldBackgroundBrush}"
                             BorderBrush="{ThemeResource WinoSearchBarFieldBorderBrush}"
                             BorderThickness="{ThemeResource WinoSearchBarFieldBorderThickness}"
-                            CornerRadius="16">
+                            CornerRadius="{ThemeResource WinoSearchBarFieldCornerRadius}">
                             <Grid>
                                 <Border
                                     x:Name="PART_OnlineTint"
                                     Background="{ThemeResource WinoSearchBarOnlineBackgroundBrush}"
-                                    CornerRadius="16"
+                                    CornerRadius="{ThemeResource WinoSearchBarFieldCornerRadius}"
                                     IsHitTestVisible="False"
                                     Visibility="Collapsed" />
                                 <!--
@@ -624,6 +754,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <!--
@@ -633,6 +764,10 @@
                             two backgrounds below are the only feedback.
                         -->
                         <Grid x:Name="PART_HeaderRow" Background="Transparent">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -640,12 +775,14 @@
                             </Grid.ColumnDefinitions>
                             <Border
                                 x:Name="PART_HeaderHoverBackground"
+                                Grid.RowSpan="2"
                                 Grid.ColumnSpan="3"
                                 Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                                 IsHitTestVisible="False"
                                 Opacity="0" />
                             <Border
                                 x:Name="PART_HeaderPressedBackground"
+                                Grid.RowSpan="2"
                                 Grid.ColumnSpan="3"
                                 Background="{ThemeResource SubtleFillColorTertiaryBrush}"
                                 IsHitTestVisible="False"
@@ -685,6 +822,17 @@
                                         FontSize="16"
                                         Foreground="{ThemeResource WinoIntelligenceBrandIconBrush}"
                                         Glyph="&#xE076;" />
+                                    <!--  A filled sparkle: the outline glyph's thin strokes read as grey at this size, not as the accent.  -->
+                                    <Path
+                                        x:Name="PART_CompactIcon"
+                                        Width="16"
+                                        Height="16"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        Data="M8.5,1.5 L10.2,6.8 15.5,8.5 10.2,10.2 8.5,15.5 6.8,10.2 1.5,8.5 6.8,6.8 Z M15.5,10.5 L16.6,13.9 20,15 16.6,16.1 15.5,19.5 14.4,16.1 11,15 14.4,13.9 Z"
+                                        Fill="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                        Stretch="Uniform"
+                                        Visibility="Collapsed" />
                                     <TextBlock
                                         x:Name="PART_TitleTextBlock"
                                         Grid.Column="1"
@@ -693,13 +841,38 @@
                                     <TextBlock
                                         x:Name="PART_BriefingFactTextBlock"
                                         Grid.Column="2"
-                                        MaxWidth="360"
                                         HorizontalAlignment="Left"
                                         VerticalAlignment="Center"
                                         FontSize="11"
                                         Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
                                         TextTrimming="CharacterEllipsis"
                                         Visibility="Collapsed" />
+                                    <!--  The compact card's line when there is no summary: what was found and its value.  -->
+                                    <Grid
+                                        x:Name="PART_LinePanel"
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        ColumnSpacing="6"
+                                        Visibility="Collapsed">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            x:Name="PART_LineKindTextBlock"
+                                            VerticalAlignment="Center"
+                                            Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
+                                            Style="{StaticResource CaptionTextBlockStyle}" />
+                                        <TextBlock
+                                            x:Name="PART_LineValueTextBlock"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            TextTrimming="CharacterEllipsis"
+                                            TextWrapping="NoWrap" />
+                                    </Grid>
                                     <!--  Subtitle and processing status are mutually exclusive, so they share this cell.  -->
                                     <Grid Grid.Column="3" VerticalAlignment="Center">
                                         <TextBlock
@@ -732,15 +905,16 @@
                                 </Grid>
                             </Button>
                             <StackPanel
+                                x:Name="PART_HeaderActionsPanel"
                                 Grid.Column="1"
                                 Margin="6,4,0,4"
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal"
                                 Spacing="10">
+                                <!--  The compact row shows HeaderActions on its left, so the code hands the element to one presenter at a time.  -->
                                 <ContentPresenter
                                     x:Name="PART_HeaderActionsPresenter"
                                     VerticalAlignment="Center"
-                                    Content="{TemplateBinding HeaderActions}"
                                     Visibility="Collapsed" />
                                 <Button
                                     x:Name="PART_ProcessButton"
@@ -791,6 +965,432 @@
                             </Button>
                         </Grid>
 
+                        <!--
+                            The reader's compact row: one subtle button the width of the row, with the lead action, the
+                            Translate and Summarize buttons and the chevron laid over it. Clicks between them reach the
+                            row button, so the whole row opens and closes the card; the inner buttons never do.
+                        -->
+                        <Grid x:Name="PART_CompactRow" Visibility="Collapsed">
+                            <intelligence:WinoIntelligenceRowToggleButton
+                                x:Name="PART_CompactToggleButton"
+                                MinHeight="32"
+                                Padding="12,7"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Top"
+                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowButton"
+                                CornerRadius="7"
+                                FontSize="13"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource WinoIntelligenceRowToggleButtonStyle}">
+                                <!--  The line and the labels; the code moves the labels under the line when the line wraps.  -->
+                                <Grid x:Name="PART_CompactLineGrid">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid x:Name="PART_CompactLineHost" VerticalAlignment="Top">
+                                        <TextBlock
+                                            x:Name="PART_CompactSummaryTextBlock"
+                                            LineHeight="18"
+                                            TextTrimming="CharacterEllipsis"
+                                            TextWrapping="NoWrap"
+                                            Visibility="Collapsed" />
+                                        <StackPanel
+                                            x:Name="PART_CompactSuggestionLine"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            Visibility="Collapsed">
+                                            <TextBlock x:Name="PART_CompactKindTextBlock" LineHeight="18" />
+                                            <TextBlock
+                                                x:Name="PART_CompactValueTextBlock"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                LineHeight="18"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="NoWrap" />
+                                            <TextBlock
+                                                x:Name="PART_CompactDetailTextBlock"
+                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                LineHeight="18"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="NoWrap"
+                                                Visibility="Collapsed" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            x:Name="PART_CompactStatusPanel"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            Visibility="Collapsed">
+                                            <intelligenceProgress:WinoIntelligenceProgressRing
+                                                x:Name="PART_CompactStatusRing"
+                                                Width="12"
+                                                Height="12"
+                                                VerticalAlignment="Center"
+                                                Animation="Dots"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                IsActive="False" />
+                                            <TextBlock
+                                                x:Name="PART_CompactStatusTextBlock"
+                                                LineHeight="18"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <intelligenceTiles:WinoMailIntelligenceTileBar
+                                        x:Name="PART_CompactTileBar"
+                                        Grid.Column="1"
+                                        MinHeight="18"
+                                        VerticalAlignment="Top"
+                                        IsPlain="True"
+                                        IsSingleRow="True" />
+                                </Grid>
+                            </intelligence:WinoIntelligenceRowToggleButton>
+                            <!--  The row always starts with a quiet sparkle, centred on the first line, its ink on the inset.  -->
+                            <Path
+                                x:Name="PART_CompactSparkle"
+                                Width="16"
+                                Height="16"
+                                Margin="12,8,0,0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Data="M8.5,1.5 L10.2,6.8 15.5,8.5 10.2,10.2 8.5,15.5 6.8,10.2 1.5,8.5 6.8,6.8 Z M15.5,10.5 L16.6,13.9 20,15 16.6,16.1 15.5,19.5 14.4,16.1 11,15 14.4,13.9 Z"
+                                Fill="{ThemeResource TextFillColorSecondaryBrush}"
+                                IsHitTestVisible="False"
+                                Stretch="Uniform" />
+                            <!--  Laid over the row button: their clicks never reach it.  -->
+                            <StackPanel
+                                x:Name="PART_CompactLeadHost"
+                                Height="28"
+                                Margin="36,2,0,0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                Orientation="Horizontal"
+                                Spacing="4"
+                                Visibility="Collapsed">
+                                <ContentPresenter x:Name="PART_CompactLeadPresenter" VerticalAlignment="Center" />
+                                <HyperlinkButton
+                                    x:Name="PART_CompactProcessButton"
+                                    AutomationProperties.AutomationId="WinoIntelligenceHeaderRowProcessButton"
+                                    Style="{StaticResource WinoIntelligenceLinkButtonStyle}"
+                                    Visibility="Collapsed" />
+                            </StackPanel>
+                            <StackPanel
+                                x:Name="PART_CompactToolsPanel"
+                                Height="28"
+                                Margin="0,2,32,0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Orientation="Horizontal"
+                                Spacing="2">
+                                <!--  The buttons in the row are subtle: a quiet fill on hover, never a control fill.  -->
+                                <StackPanel.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="Light">
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="HighContrast">
+                                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                        <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                                    </ResourceDictionary>
+                                </StackPanel.Resources>
+                                <!--  Translate works in place: languages, progress and result replace its button.  -->
+                                <Border
+                                    x:Name="PART_CompactTranslateStrip"
+                                    MinHeight="28"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    Background="Transparent"
+                                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="0"
+                                    CornerRadius="4"
+                                    Visibility="Collapsed">
+                                    <Grid>
+                                        <StackPanel
+                                            x:Name="PART_CompactTranslatePick"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <Path
+                                                Width="16"
+                                                Height="16"
+                                                Margin="0,0,4,0"
+                                                VerticalAlignment="Center"
+                                                Data="M1.8,4.3 H8.8 M5.3,2.6 V4.3 M7.5,4.3 C6.9,7 5.2,9 2.4,10.2 M3.5,6.5 C4.3,8 5.6,9.2 7.3,10 M8.7,14 L11.4,7.4 L14.1,14 M9.6,11.9 H13.2"
+                                                Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                                                StrokeEndLineCap="Round"
+                                                StrokeLineJoin="Round"
+                                                StrokeStartLineCap="Round"
+                                                StrokeThickness="1.15" />
+                                            <ComboBox
+                                                x:Name="PART_CompactSourceComboBox"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslationSource"
+                                                ItemTemplate="{StaticResource WinoIntelligenceLanguageOptionTemplate}"
+                                                Style="{StaticResource WinoIntelligenceStripComboBoxStyle}" />
+                                            <accountIcon:WinoFontIcon
+                                                Margin="2,0"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                Glyph="&#xE00E;" />
+                                            <ComboBox
+                                                x:Name="PART_CompactTargetComboBox"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslationTarget"
+                                                ItemTemplate="{StaticResource WinoIntelligenceLanguageOptionTemplate}"
+                                                Style="{StaticResource WinoIntelligenceStripComboBoxStyle}" />
+                                            <HyperlinkButton
+                                                x:Name="PART_CompactTranslateRunButton"
+                                                Margin="6,0"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateRunButton"
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
+                                            <Button
+                                                x:Name="PART_CompactTranslateCloseButton"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateCloseButton"
+                                                Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                                <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                            </Button>
+                                        </StackPanel>
+                                        <StackPanel
+                                            x:Name="PART_CompactTranslateBusy"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <intelligenceProgress:WinoIntelligenceProgressRing
+                                                x:Name="PART_CompactTranslateRing"
+                                                Width="12"
+                                                Height="12"
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                Animation="Translate"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                IsActive="False" />
+                                            <TextBlock
+                                                x:Name="PART_CompactTranslateBusyText"
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <HyperlinkButton
+                                                x:Name="PART_CompactTranslateCancelButton"
+                                                Margin="6,0"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateCancelButton"
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            x:Name="PART_CompactTranslateResult"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <Button
+                                                x:Name="PART_CompactTranslateChangeButton"
+                                                Width="28"
+                                                Margin="-8,0,0,0"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateChangeButton"
+                                                Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                                <Path
+                                                    Width="16"
+                                                    Height="16"
+                                                    Data="M1.8,4.3 H8.8 M5.3,2.6 V4.3 M7.5,4.3 C6.9,7 5.2,9 2.4,10.2 M3.5,6.5 C4.3,8 5.6,9.2 7.3,10 M8.7,14 L11.4,7.4 L14.1,14 M9.6,11.9 H13.2"
+                                                    Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                    StrokeEndLineCap="Round"
+                                                    StrokeLineJoin="Round"
+                                                    StrokeStartLineCap="Round"
+                                                    StrokeThickness="1.15" />
+                                            </Button>
+                                            <TextBlock
+                                                x:Name="PART_CompactTranslateResultText"
+                                                Margin="0,0,6,0"
+                                                Padding="2,0,0,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <HyperlinkButton
+                                                x:Name="PART_CompactTranslateToggleButton"
+                                                Margin="6,0"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateToggleButton"
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
+                                            <Button
+                                                x:Name="PART_CompactTranslateRemoveButton"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateRemoveButton"
+                                                Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                                <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                            </Button>
+                                        </StackPanel>
+                                        <StackPanel
+                                            x:Name="PART_CompactTranslateError"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <accountIcon:WinoFontIcon
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                FontSize="14"
+                                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                                Glyph="&#xE063;" />
+                                            <TextBlock
+                                                x:Name="PART_CompactTranslateErrorText"
+                                                MaxWidth="280"
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <HyperlinkButton
+                                                x:Name="PART_CompactTranslateRetryButton"
+                                                Margin="6,0"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateRetryButton"
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
+                                            <Button
+                                                x:Name="PART_CompactTranslateErrorCloseButton"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateErrorCloseButton"
+                                                Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                                <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <Button
+                                    x:Name="PART_CompactTranslateButton"
+                                    AutomationProperties.AutomationId="WinoIntelligenceHeaderRowTranslateButton"
+                                    Style="{StaticResource WinoIntelligenceRowIconButtonStyle}"
+                                    Visibility="Collapsed">
+                                    <Path
+                                        Width="16"
+                                        Height="16"
+                                        Data="M1.8,4.3 H8.8 M5.3,2.6 V4.3 M7.5,4.3 C6.9,7 5.2,9 2.4,10.2 M3.5,6.5 C4.3,8 5.6,9.2 7.3,10 M8.7,14 L11.4,7.4 L14.1,14 M9.6,11.9 H13.2"
+                                        Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                                        StrokeEndLineCap="Round"
+                                        StrokeLineJoin="Round"
+                                        StrokeStartLineCap="Round"
+                                        StrokeThickness="1.15" />
+                                </Button>
+                                <!--  Summarize runs in place; only the finished summary opens below the row.  -->
+                                <Border
+                                    x:Name="PART_CompactSummaryStrip"
+                                    MinHeight="28"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    Background="Transparent"
+                                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="0"
+                                    CornerRadius="4"
+                                    Visibility="Collapsed">
+                                    <Grid>
+                                        <StackPanel
+                                            x:Name="PART_CompactSummaryBusy"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <intelligenceProgress:WinoIntelligenceProgressRing
+                                                x:Name="PART_CompactSummaryRing"
+                                                Width="12"
+                                                Height="12"
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                Animation="Summarize"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                IsActive="False" />
+                                            <TextBlock
+                                                x:Name="PART_CompactSummaryBusyText"
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <HyperlinkButton
+                                                x:Name="PART_CompactSummaryCancelButton"
+                                                Margin="6,0"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryCancelButton"
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            x:Name="PART_CompactSummaryError"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <accountIcon:WinoFontIcon
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                FontSize="14"
+                                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                                Glyph="&#xE063;" />
+                                            <TextBlock
+                                                x:Name="PART_CompactSummaryErrorText"
+                                                MaxWidth="280"
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <HyperlinkButton
+                                                x:Name="PART_CompactSummaryRetryButton"
+                                                Margin="6,0"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryRetryButton"
+                                                Style="{StaticResource WinoIntelligenceLinkButtonStyle}" />
+                                            <Button
+                                                x:Name="PART_CompactSummaryErrorCloseButton"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryErrorCloseButton"
+                                                Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                                <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <Button
+                                    x:Name="PART_CompactSummarizeButton"
+                                    AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummarizeButton"
+                                    Style="{StaticResource WinoIntelligenceRowIconButtonStyle}"
+                                    Visibility="Collapsed">
+                                    <Grid>
+                                        <Path
+                                            Width="16"
+                                            Height="16"
+                                            Data="M2,3.5 H14 M2,7.5 H9 M2,11.5 H6.5"
+                                            Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                                            StrokeEndLineCap="Round"
+                                            StrokeLineJoin="Round"
+                                            StrokeStartLineCap="Round"
+                                            StrokeThickness="1.15" />
+                                        <Path
+                                            Width="16"
+                                            Height="16"
+                                            Data="M12.3,8 C12.65,10.25 13.45,11.05 15.7,11.4 C13.45,11.75 12.65,12.55 12.3,14.8 C11.95,12.55 11.15,11.75 8.9,11.4 C11.15,11.05 11.95,10.25 12.3,8 Z"
+                                            Fill="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+                            <Grid
+                                x:Name="PART_CompactChevronHost"
+                                Width="28"
+                                Height="28"
+                                Margin="0,2,4,0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                IsHitTestVisible="False"
+                                Visibility="Collapsed">
+                                <accountIcon:WinoFontIcon
+                                    x:Name="PART_CompactChevronIcon"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Glyph="&#xE02A;" />
+                            </Grid>
+                        </Grid>
+
                         <Border
                             x:Name="PART_BodyRoot"
                             Grid.Row="1"
@@ -800,6 +1400,16 @@
                             Visibility="Collapsed">
                             <Grid>
                                 <StackPanel x:Name="PART_IntelligenceBody" Spacing="10">
+                                    <!--  The compact card's whole line when the row cuts it; the row itself never changes when the card opens.  -->
+                                    <TextBlock
+                                        x:Name="PART_CompactFullLineTextBlock"
+                                        Margin="0,4,0,0"
+                                        FontSize="13"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        IsTextSelectionEnabled="True"
+                                        LineHeight="18"
+                                        TextWrapping="WrapWholeWords"
+                                        Visibility="Collapsed" />
                                     <intelligenceTiles:WinoMailIntelligenceTileBar x:Name="PART_IntelligenceTileBar" AutomationProperties.AutomationId="WinoIntelligenceHeaderTileBar" />
                                     <StackPanel x:Name="PART_FactsPanel" Spacing="6">
                                         <Border
@@ -865,12 +1475,25 @@
                                         BorderThickness="1"
                                         CornerRadius="4"
                                         Visibility="Collapsed">
-                                        <TextBlock
-                                            x:Name="PART_InsightsLockedTextBlock"
-                                            FontSize="12"
-                                            Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
-                                            TextWrapping="WrapWholeWords" />
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                x:Name="PART_InsightsLockedTextBlock"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
+                                                TextWrapping="WrapWholeWords" />
+                                        </Grid>
                                     </Border>
+
+                                    <ContentPresenter
+                                        x:Name="PART_ExpandedActionsPresenter"
+                                        HorizontalContentAlignment="Stretch"
+                                        Content="{TemplateBinding ExpandedActions}"
+                                        Visibility="Collapsed" />
 
                                     <!--
                                         The action rail. Every chip has the same internal shape:
@@ -882,187 +1505,192 @@
                                         single tidy run of buttons however many features are available, and only
                                         spills onto a second line when the reading pane is too narrow for them.
                                     -->
-                                    <winoPrimitives:WinoWrapPanel HorizontalSpacing="6" VerticalSpacing="6">
-                                        <Button
-                                            x:Name="PART_TranslateChipButton"
-                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderTranslateChipButton"
-                                            Style="{StaticResource WinoIntelligenceChipButtonStyle}">
-                                            <Grid ColumnSpacing="8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <Grid
-                                                    Width="16"
-                                                    Height="16"
-                                                    VerticalAlignment="Center">
-                                                    <accountIcon:WinoFontIcon
-                                                        x:Name="TranslateChipGlyph"
+                                    <Border x:Name="PART_BodyFeatureHost">
+                                        <winoPrimitives:WinoWrapPanel
+                                            x:Name="PART_FeatureRail"
+                                            HorizontalSpacing="6"
+                                            VerticalSpacing="6">
+                                            <Button
+                                                x:Name="PART_TranslateChipButton"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderTranslateChipButton"
+                                                Style="{StaticResource WinoIntelligenceChipButtonStyle}">
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid
+                                                        Width="16"
+                                                        Height="16"
+                                                        VerticalAlignment="Center">
+                                                        <accountIcon:WinoFontIcon
+                                                            x:Name="TranslateChipGlyph"
+                                                            AutomationProperties.AccessibilityView="Raw"
+                                                            FontSize="14"
+                                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                            Glyph="&#xF2B7;" />
+                                                    </Grid>
+                                                    <TextBlock
+                                                        x:Name="PART_TranslateChipLabel"
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center" />
+                                                    <Ellipse
+                                                        x:Name="PART_TranslateResultDot"
+                                                        Grid.Column="2"
+                                                        Width="6"
+                                                        Height="6"
+                                                        VerticalAlignment="Center"
                                                         AutomationProperties.AccessibilityView="Raw"
-                                                        FontSize="14"
-                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                        Glyph="&#xF2B7;" />
+                                                        Fill="{ThemeResource SystemFillColorSuccessBrush}"
+                                                        Visibility="Collapsed" />
+                                                    <TextBlock
+                                                        x:Name="PART_TranslateChipHint"
+                                                        Grid.Column="3"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
+                                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Visibility="Collapsed" />
                                                 </Grid>
-                                                <TextBlock
-                                                    x:Name="PART_TranslateChipLabel"
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center" />
-                                                <Ellipse
-                                                    x:Name="PART_TranslateResultDot"
-                                                    Grid.Column="2"
-                                                    Width="6"
-                                                    Height="6"
-                                                    VerticalAlignment="Center"
-                                                    AutomationProperties.AccessibilityView="Raw"
-                                                    Fill="{ThemeResource SystemFillColorSuccessBrush}"
-                                                    Visibility="Collapsed" />
-                                                <TextBlock
-                                                    x:Name="PART_TranslateChipHint"
-                                                    Grid.Column="3"
-                                                    VerticalAlignment="Center"
-                                                    Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
-                                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                                    Visibility="Collapsed" />
-                                            </Grid>
-                                        </Button>
+                                            </Button>
 
-                                        <Button
-                                            x:Name="PART_SummaryChipButton"
-                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderSummarizeButton"
-                                            Style="{StaticResource WinoIntelligenceChipButtonStyle}">
-                                            <Grid ColumnSpacing="8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <Grid
-                                                    Width="16"
-                                                    Height="16"
-                                                    VerticalAlignment="Center">
-                                                    <accountIcon:WinoFontIcon
-                                                        x:Name="SummaryChipGlyph"
+                                            <Button
+                                                x:Name="PART_SummaryChipButton"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderSummarizeButton"
+                                                Style="{StaticResource WinoIntelligenceChipButtonStyle}">
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid
+                                                        Width="16"
+                                                        Height="16"
+                                                        VerticalAlignment="Center">
+                                                        <accountIcon:WinoFontIcon
+                                                            x:Name="SummaryChipGlyph"
+                                                            AutomationProperties.AccessibilityView="Raw"
+                                                            FontSize="14"
+                                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                            Glyph="&#xE07C;" />
+                                                    </Grid>
+                                                    <TextBlock
+                                                        x:Name="PART_SummaryChipLabel"
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center" />
+                                                    <Ellipse
+                                                        x:Name="PART_SummaryResultDot"
+                                                        Grid.Column="2"
+                                                        Width="6"
+                                                        Height="6"
+                                                        VerticalAlignment="Center"
                                                         AutomationProperties.AccessibilityView="Raw"
-                                                        FontSize="14"
-                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                        Glyph="&#xE07C;" />
+                                                        Fill="{ThemeResource SystemFillColorSuccessBrush}"
+                                                        Visibility="Collapsed" />
+                                                    <TextBlock
+                                                        x:Name="PART_SummaryChipHint"
+                                                        Grid.Column="3"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
+                                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Visibility="Collapsed" />
                                                 </Grid>
-                                                <TextBlock
-                                                    x:Name="PART_SummaryChipLabel"
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center" />
-                                                <Ellipse
-                                                    x:Name="PART_SummaryResultDot"
-                                                    Grid.Column="2"
-                                                    Width="6"
-                                                    Height="6"
-                                                    VerticalAlignment="Center"
-                                                    AutomationProperties.AccessibilityView="Raw"
-                                                    Fill="{ThemeResource SystemFillColorSuccessBrush}"
-                                                    Visibility="Collapsed" />
-                                                <TextBlock
-                                                    x:Name="PART_SummaryChipHint"
-                                                    Grid.Column="3"
-                                                    VerticalAlignment="Center"
-                                                    Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
-                                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                                    Visibility="Collapsed" />
-                                            </Grid>
-                                        </Button>
+                                            </Button>
 
-                                        <Button
-                                            x:Name="PART_RepliesChipButton"
-                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderDraftRepliesButton"
-                                            Style="{StaticResource WinoIntelligenceChipButtonStyle}">
-                                            <Grid ColumnSpacing="8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <Grid
-                                                    Width="16"
-                                                    Height="16"
-                                                    VerticalAlignment="Center">
-                                                    <accountIcon:WinoFontIcon
-                                                        x:Name="RepliesChipGlyph"
+                                            <Button
+                                                x:Name="PART_RepliesChipButton"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderDraftRepliesButton"
+                                                Style="{StaticResource WinoIntelligenceChipButtonStyle}">
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid
+                                                        Width="16"
+                                                        Height="16"
+                                                        VerticalAlignment="Center">
+                                                        <accountIcon:WinoFontIcon
+                                                            x:Name="RepliesChipGlyph"
+                                                            AutomationProperties.AccessibilityView="Raw"
+                                                            FontSize="14"
+                                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                            Glyph="&#xF176;" />
+                                                    </Grid>
+                                                    <TextBlock
+                                                        x:Name="PART_RepliesChipLabel"
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center" />
+                                                    <Ellipse
+                                                        x:Name="PART_RepliesResultDot"
+                                                        Grid.Column="2"
+                                                        Width="6"
+                                                        Height="6"
+                                                        VerticalAlignment="Center"
                                                         AutomationProperties.AccessibilityView="Raw"
-                                                        FontSize="14"
-                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                        Glyph="&#xF176;" />
+                                                        Fill="{ThemeResource SystemFillColorSuccessBrush}"
+                                                        Visibility="Collapsed" />
+                                                    <TextBlock
+                                                        x:Name="PART_RepliesChipHint"
+                                                        Grid.Column="3"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
+                                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Visibility="Collapsed" />
                                                 </Grid>
-                                                <TextBlock
-                                                    x:Name="PART_RepliesChipLabel"
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center" />
-                                                <Ellipse
-                                                    x:Name="PART_RepliesResultDot"
-                                                    Grid.Column="2"
-                                                    Width="6"
-                                                    Height="6"
-                                                    VerticalAlignment="Center"
-                                                    AutomationProperties.AccessibilityView="Raw"
-                                                    Fill="{ThemeResource SystemFillColorSuccessBrush}"
-                                                    Visibility="Collapsed" />
-                                                <TextBlock
-                                                    x:Name="PART_RepliesChipHint"
-                                                    Grid.Column="3"
-                                                    VerticalAlignment="Center"
-                                                    Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
-                                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                                    Visibility="Collapsed" />
-                                            </Grid>
-                                        </Button>
+                                            </Button>
 
-                                        <Button
-                                            x:Name="PART_SimilarChipButton"
-                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderFindSimilarButton"
-                                            Style="{StaticResource WinoIntelligenceChipButtonStyle}">
-                                            <Grid ColumnSpacing="8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <Grid
-                                                    Width="16"
-                                                    Height="16"
-                                                    VerticalAlignment="Center">
-                                                    <accountIcon:WinoFontIcon
-                                                        x:Name="SimilarChipGlyph"
+                                            <Button
+                                                x:Name="PART_SimilarChipButton"
+                                                AutomationProperties.AutomationId="WinoIntelligenceHeaderFindSimilarButton"
+                                                Style="{StaticResource WinoIntelligenceChipButtonStyle}">
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid
+                                                        Width="16"
+                                                        Height="16"
+                                                        VerticalAlignment="Center">
+                                                        <accountIcon:WinoFontIcon
+                                                            x:Name="SimilarChipGlyph"
+                                                            AutomationProperties.AccessibilityView="Raw"
+                                                            FontSize="14"
+                                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                            Glyph="&#xEA7D;" />
+                                                    </Grid>
+                                                    <TextBlock
+                                                        x:Name="PART_SimilarChipLabel"
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center" />
+                                                    <Ellipse
+                                                        x:Name="PART_SimilarResultDot"
+                                                        Grid.Column="2"
+                                                        Width="6"
+                                                        Height="6"
+                                                        VerticalAlignment="Center"
                                                         AutomationProperties.AccessibilityView="Raw"
-                                                        FontSize="14"
-                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                        Glyph="&#xEA7D;" />
+                                                        Fill="{ThemeResource SystemFillColorSuccessBrush}"
+                                                        Visibility="Collapsed" />
+                                                    <TextBlock
+                                                        x:Name="PART_SimilarChipHint"
+                                                        Grid.Column="3"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
+                                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Visibility="Collapsed" />
                                                 </Grid>
-                                                <TextBlock
-                                                    x:Name="PART_SimilarChipLabel"
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center" />
-                                                <Ellipse
-                                                    x:Name="PART_SimilarResultDot"
-                                                    Grid.Column="2"
-                                                    Width="6"
-                                                    Height="6"
-                                                    VerticalAlignment="Center"
-                                                    AutomationProperties.AccessibilityView="Raw"
-                                                    Fill="{ThemeResource SystemFillColorSuccessBrush}"
-                                                    Visibility="Collapsed" />
-                                                <TextBlock
-                                                    x:Name="PART_SimilarChipHint"
-                                                    Grid.Column="3"
-                                                    VerticalAlignment="Center"
-                                                    Foreground="{ThemeResource WinoIntelligenceHeaderSecondaryTextBrush}"
-                                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                                    Visibility="Collapsed" />
-                                            </Grid>
-                                        </Button>
-                                    </winoPrimitives:WinoWrapPanel>
+                                            </Button>
+                                        </winoPrimitives:WinoWrapPanel>
+                                    </Border>
 
                                     <Grid
                                         x:Name="PART_PanelHost"
@@ -1407,6 +2035,100 @@
                                     Content="{TemplateBinding BodyContent}"
                                     Visibility="Collapsed" />
                             </Grid>
+                        </Border>
+                        <!--  The compact card's finished summary: the one result that opens below the row.  -->
+                        <Border
+                            x:Name="PART_CompactSummaryPanel"
+                            Grid.Row="2"
+                            Margin="0,2,0,0"
+                            Padding="36,8,4,10"
+                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryPanel"
+                            AutomationProperties.LiveSetting="Polite"
+                            Background="Transparent"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0"
+                            CornerRadius="0"
+                            Visibility="Collapsed">
+                            <Border.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.ThemeDictionaries>
+                                        <ResourceDictionary x:Key="Default">
+                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
+                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
+                                        </ResourceDictionary>
+                                        <ResourceDictionary x:Key="Light">
+                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
+                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
+                                        </ResourceDictionary>
+                                        <ResourceDictionary x:Key="HighContrast">
+                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                        </ResourceDictionary>
+                                    </ResourceDictionary.ThemeDictionaries>
+                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                                </ResourceDictionary>
+                            </Border.Resources>
+                            <StackPanel>
+                                <Grid MinHeight="28" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                        Text="{TemplateBinding SummaryHeadingText}" />
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="0">
+                                        <HyperlinkButton
+                                            x:Name="PART_CompactSummaryCopyButton"
+                                            Margin="0,0,16,0"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryCopyButton"
+                                            Style="{StaticResource WinoIntelligenceLinkButtonStyle}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <accountIcon:WinoFontIcon
+                                                    x:Name="PART_CompactSummaryCopyIcon"
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontSize="14"
+                                                    Glyph="&#xE01F;" />
+                                                <TextBlock x:Name="PART_CompactSummaryCopyText" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </HyperlinkButton>
+                                        <HyperlinkButton
+                                            x:Name="PART_CompactSummaryRegenerateButton"
+                                            Margin="0,0,6,0"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryRegenerateButton"
+                                            Style="{StaticResource WinoIntelligenceLinkButtonStyle}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <accountIcon:WinoFontIcon
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontSize="14"
+                                                    Glyph="&#xE060;" />
+                                                <TextBlock VerticalAlignment="Center" Text="{TemplateBinding RegenerateText}" />
+                                            </StackPanel>
+                                        </HyperlinkButton>
+                                        <Button
+                                            x:Name="PART_CompactSummaryCloseButton"
+                                            AutomationProperties.AutomationId="WinoIntelligenceHeaderRowSummaryCloseButton"
+                                            Style="{StaticResource WinoIntelligenceStripCloseButtonStyle}">
+                                            <accountIcon:WinoFontIcon FontSize="12" Glyph="&#xF008;" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock
+                                    x:Name="PART_CompactSummaryResultText"
+                                    MaxWidth="640"
+                                    Padding="0,0,8,0"
+                                    HorizontalAlignment="Left"
+                                    FontSize="13"
+                                    IsTextSelectionEnabled="True"
+                                    LineHeight="19"
+                                    TextWrapping="WrapWholeWords" />
+                            </StackPanel>
                         </Border>
                     </Grid>
                 </ControlTemplate>

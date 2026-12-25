@@ -1,0 +1,317 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Wino.Core.Domain;
+using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Intelligence;
+
+namespace Wino.Mail.ViewModels.Data;
+
+/// <summary>The time sections of a category in the open items panel.</summary>
+public enum BriefingOpenItemSectionKind
+{
+    Overdue,
+    Today,
+    ThisWeek,
+    Later,
+    NoDate,
+    Recent,
+    Older,
+}
+
+/// <summary>
+/// One time section of the selected category. A closed <see cref="BriefingOpenItemSectionKind.Older"/> section keeps its
+/// lines aside and shows only its header.
+/// </summary>
+public sealed partial class BriefingOpenItemSectionViewModel : ObservableCollection<BriefingOpenItemViewModel>
+{
+    private List<BriefingOpenItemViewModel> _hidden = [];
+    private bool _isExpanded;
+
+    public BriefingOpenItemSectionViewModel(BriefingOpenItemSectionKind kind, BriefingLineGroup group, bool isExpanded)
+    {
+        Kind = kind;
+        CanMarkAllDone = group != BriefingLineGroup.Done;
+        _isExpanded = isExpanded || kind != BriefingOpenItemSectionKind.Older;
+        Title = kind switch
+        {
+            BriefingOpenItemSectionKind.Overdue => Translator.BriefingOpenItems_Overdue,
+            BriefingOpenItemSectionKind.Today => Translator.DailyBriefing_Today,
+            BriefingOpenItemSectionKind.ThisWeek => Translator.BriefingOpenItems_SectionThisWeek,
+            BriefingOpenItemSectionKind.Later => Translator.BriefingOpenItems_SectionLater,
+            BriefingOpenItemSectionKind.NoDate => Translator.BriefingOpenItems_SectionNoDate,
+            BriefingOpenItemSectionKind.Older => Translator.BriefingOpenItems_SectionOlder,
+            _ => string.Empty,
+        };
+    }
+
+    public BriefingOpenItemSectionKind Kind { get; }
+
+    public string Title { get; }
+
+    public bool HasTitle => Title.Length > 0;
+
+    public bool IsOverdue => Kind == BriefingOpenItemSectionKind.Overdue;
+
+    public bool IsNotOverdue => !IsOverdue;
+
+    public bool IsCollapsible => Kind == BriefingOpenItemSectionKind.Older;
+
+    public bool IsPlain => !IsCollapsible;
+
+    /// <summary>The header offers Mark all as done; not in the Done category.</summary>
+    public bool CanMarkAllDone { get; }
+
+    /// <summary>Every line of the section, also those a closed Older section keeps aside.</summary>
+    internal List<BriefingOpenItemViewModel> AllItems => IsExpanded ? [.. this] : [.. _hidden];
+
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (!IsCollapsible || _isExpanded == value)
+                return;
+
+            _isExpanded = value;
+            if (value)
+            {
+                foreach (var item in _hidden)
+                    Add(item);
+                _hidden = [];
+            }
+            else
+            {
+                _hidden = [.. this];
+                Clear();
+            }
+
+            OnPropertyChanged(new PropertyChangedEventArgs(nameof(IsExpanded)));
+            OnPropertyChanged(new PropertyChangedEventArgs(nameof(ExpandGlyph)));
+        }
+    }
+
+    public string ExpandGlyph => WinoIconGlyphs.GetGlyph(IsExpanded ? WinoIconGlyph.ChevronDown : WinoIconGlyph.ChevronRight);
+
+    /// <summary>Brings the section's lines to <paramref name="target"/>, moving rows in place so the list animates only what changed.</summary>
+    internal void Update(IReadOnlyList<BriefingOpenItemViewModel> target)
+    {
+        if (!IsExpanded)
+        {
+            _hidden = [.. target];
+            Clear();
+            return;
+        }
+
+        var ids = target.Select(static item => item.Id).ToHashSet(StringComparer.Ordinal);
+        for (var index = Count - 1; index >= 0; index--)
+        {
+            if (!ids.Contains(this[index].Id))
+                RemoveAt(index);
+        }
+
+        for (var index = 0; index < target.Count; index++)
+        {
+            var wanted = target[index];
+            var existing = -1;
+            for (var search = index; search < Count; search++)
+            {
+                if (string.Equals(this[search].Id, wanted.Id, StringComparison.Ordinal))
+                {
+                    existing = search;
+                    break;
+                }
+            }
+
+            if (existing < 0)
+            {
+                Insert(index, wanted);
+                continue;
+            }
+
+            if (existing != index)
+                Move(existing, index);
+
+            if (!this[index].LooksLike(wanted))
+                this[index] = wanted;
+        }
+    }
+
+    // A grouped list names each header item by ToString.
+    public override string ToString() => Title;
+}
+
+/// <summary>One line of the open items panel.</summary>
+public sealed partial class BriefingOpenItemViewModel : ObservableObject
+{
+    public BriefingOpenItemViewModel(BriefingOpenLine line, bool isInTodaySection)
+    {
+        Line = line;
+        Values = [.. line.Values.Select(static value => new BriefingOpenItemValueViewModel(value))];
+
+        _actionSite = line.ActionSite.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? line.ActionSite[4..] : line.ActionSite;
+        DateText = isInTodaySection ? string.Empty : FormatDate(LineDate());
+    }
+
+    private readonly string _actionSite;
+
+    public BriefingOpenLine Line { get; }
+
+    public string Id => Line.Id;
+
+    public string Title => Line.Title;
+
+    public string SenderName => Line.SenderName;
+
+    public bool HasSender => Line.SenderName.Length > 0;
+
+    public string SenderAddress => Line.SenderAddress;
+
+    public bool IsDone => Line.Group == BriefingLineGroup.Done;
+
+    public bool IsOpen => !IsDone;
+
+    public bool IsOverdue => Line.IsOverdue;
+
+    /// <summary>Every action of a line works without opening the mail, so each one gets its button on the card.</summary>
+    public bool HasAction => Line.Action != BriefingLineActionKind.None;
+
+    /// <summary>The due date when there is one, else the date of the last mail; in Done the closing date. Empty in the Today section.</summary>
+    public string DateText { get; }
+
+    public bool HasDate => DateText.Length > 0;
+
+    public bool IsDateOverdue => HasDate && IsOverdue;
+
+    public bool IsDateNormal => HasDate && !IsOverdue;
+
+    public bool HasSenderAndDate => HasSender && HasDate;
+
+    /// <summary>The values to copy from the row's menu: the tracking, order or booking number of the item's action.</summary>
+    public BriefingOpenItemValueViewModel[] Values { get; }
+
+    /// <summary>The Done button's name: Mark as done, or Open again in the Done category.</summary>
+    public string ToggleLabel => IsDone ? Translator.BriefingOpenItems_Reopen : Translator.BriefingOpenItems_MarkDone;
+
+    public string ActionLabel => Line.Action switch
+    {
+        BriefingLineActionKind.Reply => Translator.DailyBriefing_ActionReply,
+        BriefingLineActionKind.Pay => Translator.BriefingOpenItems_ActionPay,
+        BriefingLineActionKind.Track => Translator.DailyBriefing_ActionTrackShipment,
+        BriefingLineActionKind.CheckIn => Translator.DailyBriefing_ActionCheckIn,
+        BriefingLineActionKind.CopyCode => Translator.BriefingOpenItems_CopyCode,
+        BriefingLineActionKind.AddToCalendar => Translator.DailyBriefing_ActionAddToCalendar,
+        _ => string.Empty,
+    };
+
+    public string ActionButtonLabel => ActionLabel;
+
+    /// <summary>The action's name, and for a web action the site it opens.</summary>
+    public string ActionToolTip => _actionSite.Length > 0
+        ? string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_ActionOnSite, ActionLabel, _actionSite)
+        : ActionLabel;
+
+    public string ActionGlyph => Line.Action switch
+    {
+        BriefingLineActionKind.Reply => WinoIconGlyphs.GetGlyph(WinoIconGlyph.Reply),
+        BriefingLineActionKind.Pay => WinoIconGlyphs.GetGlyph(WinoIconGlyph.Payment),
+        BriefingLineActionKind.Track => WinoIconGlyphs.GetGlyph(WinoIconGlyph.Package),
+        BriefingLineActionKind.CheckIn => WinoIconGlyphs.GetGlyph(WinoIconGlyph.Airplane),
+        BriefingLineActionKind.CopyCode => WinoIconGlyphs.GetGlyph(WinoIconGlyph.Copy),
+        BriefingLineActionKind.AddToCalendar => WinoIconGlyphs.GetGlyph(WinoIconGlyph.CalendarAdd),
+        _ => string.Empty,
+    };
+
+    /// <summary>The ListView item container reads its automation name from this text.</summary>
+    public override string ToString() => AutomationName;
+
+    /// <summary>"title, sender, state", joined with the culture's list separator.</summary>
+    public string AutomationName
+    {
+        get
+        {
+            var parts = new List<string>(3);
+            parts.Add(Title);
+            if (HasSender)
+                parts.Add(SenderName);
+            var state = StateText();
+            if (state.Length > 0)
+                parts.Add(state);
+
+            return string.Join(ListSeparator(), parts);
+        }
+    }
+
+    private DateTime LineDate()
+    {
+        if (!IsDone && Line.Due is { } due)
+            return due.ToDateTime(TimeOnly.MinValue);
+
+        return Line.ShownTimeUtc.ToLocalTime();
+    }
+
+    private string StateText()
+    {
+        if (IsDone)
+            return Translator.BriefingOpenItems_GroupDone;
+
+        if (Line.Due is { } due)
+        {
+            var dueText = string.Format(CultureInfo.CurrentCulture, Translator.BriefingOpenItems_Due, FormatDate(due.ToDateTime(TimeOnly.MinValue)));
+            return Line.IsOverdue ? string.Join(ListSeparator(), Translator.BriefingOpenItems_Overdue, dueText) : dueText;
+        }
+
+        return Line.IsOverdue ? Translator.BriefingOpenItems_Overdue : FormatDate(LineDate());
+    }
+
+    internal bool LooksLike(BriefingOpenItemViewModel other)
+        => other.Line.Type == Line.Type
+           && other.Line.Group == Line.Group
+           && other.Line.Title == Line.Title
+           && other.Line.SenderName == Line.SenderName
+           && other.Line.SenderAddress == Line.SenderAddress
+           && other.Line.Due == Line.Due
+           && other.Line.IsOverdue == Line.IsOverdue
+           && other.Line.IsNew == Line.IsNew
+           && other.Line.Action == Line.Action
+           && other.Line.ActionSite == Line.ActionSite
+           && Equals(other.Line.Source, Line.Source)
+           && other.Line.Mails.Count == Line.Mails.Count
+           && other.Line.Values.Count == Line.Values.Count
+           && other.DateText == DateText;
+
+    internal static string ListSeparator() => $"{CultureInfo.CurrentCulture.TextInfo.ListSeparator} ";
+
+    internal static string FormatDate(DateTime local)
+    {
+        var today = DateTime.Today;
+        if (local.Date == today)
+            return Translator.DailyBriefing_Today;
+        if (local.Date == today.AddDays(1))
+            return Translator.BriefingOpenItems_Tomorrow;
+        if (local.Date == today.AddDays(-1))
+            return Translator.DailyBriefing_Yesterday;
+
+        return local.Year == today.Year
+            ? local.ToString("M", CultureInfo.CurrentCulture)
+            : local.ToString("d", CultureInfo.CurrentCulture);
+    }
+}
+
+/// <summary>A value to copy from the row's menu.</summary>
+public sealed class BriefingOpenItemValueViewModel(BriefingCopyValue value)
+{
+    public string MenuText { get; } = value.Kind switch
+    {
+        BriefingCopyValueKind.TrackingNumber => Translator.BriefingOpenItems_CopyTracking,
+        BriefingCopyValueKind.OrderNumber => Translator.BriefingOpenItems_CopyOrder,
+        _ => Translator.BriefingOpenItems_CopyBooking,
+    };
+
+    public string Value { get; } = value.Value;
+}

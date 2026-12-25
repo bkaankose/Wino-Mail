@@ -136,7 +136,7 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
             _localAiAvailability.StateChanged += LocalAiStateChanged;
         }
 
-        // Opening the page starts the runtime once, so a device that cannot run it shows the InfoBar.
+        // Checks the device without loading the runtime, so one that cannot run it shows the InfoBar.
         var localAiState = IsLocalAiSettingAvailable
             ? await _localAiAvailability.ProbeAsync()
             : LocalAiState.Unsupported;

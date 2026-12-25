@@ -1,7 +1,9 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 
 namespace Wino.Mail.ViewModels.Suggestions;
@@ -12,14 +14,23 @@ public enum MailSuggestionKind
     Meeting,
     Deadline,
     FollowUp,
-    Payment,
     Flight,
     VerificationCode,
     TrackingNumber,
     OrderNumber,
     Commitment,
     WaitingForReply,
-    MissingAttachment
+    MissingAttachment,
+    Payment,
+    Booking,
+    ReplyExpected
+}
+
+/// <summary>Who found a suggestion. The reader card lists Wino Intelligence first and names the source only in the tooltip.</summary>
+public enum MailSuggestionSource
+{
+    OnDevice,
+    WinoIntelligence
 }
 
 public enum MailSuggestionActionKind
@@ -28,7 +39,9 @@ public enum MailSuggestionActionKind
     CreateTask,
     Copy,
     RemindIfNoReply,
-    AttachFiles
+    AttachFiles,
+    OpenLink,
+    Reply
 }
 
 /// <summary>What a click on the chip does, which also decides the icon at its end.</summary>
@@ -114,15 +127,45 @@ public sealed partial class MailSuggestionViewModel : ObservableObject
 
     public string? CopyText { get; set; }
 
+    /// <summary>The verified https address <see cref="MailSuggestionActionKind.OpenLink"/> opens.</summary>
+    public Uri? LinkAddress { get; set; }
+
+    /// <summary>The single button's text when it is not the first action's label, such as "Pay 84.20 EUR".</summary>
+    public string? PrimaryActionText { get; set; }
+
     /// <summary>Days to wait for a reply, for <see cref="MailSuggestionActionKind.RemindIfNoReply"/>.</summary>
     public int FollowUpDays { get; set; }
 
+    public MailSuggestionSource Source { get; set; } = MailSuggestionSource.OnDevice;
+
+    public string SourceText => Source == MailSuggestionSource.WinoIntelligence
+        ? Translator.MailSuggestion_SourceWinoIntelligence
+        : Translator.MailSuggestion_HeaderTooltip;
+
+    public MailSuggestionAction PrimaryAction => Actions[0];
+
+    /// <summary>Verb and value of the first action, for a single button: "Copy 482913", "Add to calendar".</summary>
+    public string PrimaryActionLabel => !string.IsNullOrWhiteSpace(PrimaryActionText)
+        ? PrimaryActionText
+        : PrimaryAction.Kind == MailSuggestionActionKind.Copy && !string.IsNullOrWhiteSpace(CopyText)
+            ? string.Format(CultureInfo.CurrentCulture, Translator.MailSuggestion_CopyValueFormat, CopyText)
+            : PrimaryAction.Label;
+
     public string AccessibleName => $"{KindLabel}: {Title}";
+
+    public string DismissName => string.Format(CultureInfo.CurrentCulture, Translator.MailSuggestion_DismissSuggestion, AccessibleName);
 
     /// <summary>The chip shows a check at its end: just copied, a task was created, a reminder is on, or an action waits for the send.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EndGlyph))]
     public partial bool IsChecked { get; set; }
+
+    /// <summary>What a lasting action left, such as "Task created"; the reader's lead button then becomes this plain status.</summary>
+    [ObservableProperty]
+    public partial string? DoneText { get; set; }
+
+    /// <summary>Wino Intelligence says the sender waits for this reply; the reader's Reply button carries it in accent text.</summary>
+    public bool IsRequired => Kind == MailSuggestionKind.ReplyExpected && Source == MailSuggestionSource.WinoIntelligence;
 
     public WinoIconGlyph EndGlyph => IsChecked
         ? WinoIconGlyph.Checkmark

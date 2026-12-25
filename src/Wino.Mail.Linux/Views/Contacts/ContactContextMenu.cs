@@ -16,13 +16,16 @@ internal sealed record ContactMenuEntry(string Title, Action? Run, bool IsEnable
 
 /// <summary>
 /// The contact row menu (Windows ContactCardMenuFlyout, macOS PopulateContextMenu) as data, built for the contacts it
-/// acts on: Send mail, Edit, Favourite, Add to list, Category, Remove from list, Delete. The category check has two
+/// acts on: Send mail, vCard, Edit, Favourite, Add to list, Category, Remove from list, Delete. The category check has two
 /// states; a category that only some targets carry shows unchecked.
 /// </summary>
 internal static class ContactContextMenu
 {
     public sealed record Actions(
         Action<AccountContactViewModel[]> SendMail,
+        Action<AccountContactViewModel[]> ExportVCard,
+        Action<AccountContactViewModel[]> CopyVCard,
+        Action<AccountContactViewModel[]> SendVCard,
         Action<AccountContactViewModel> Edit,
         Action<AccountContactViewModel[]> ToggleFavorite,
         Action<ContactList, AccountContactViewModel[]> AddToList,
@@ -36,6 +39,12 @@ internal static class ContactContextMenu
         var entries = new List<ContactMenuEntry>
         {
             new(Translator.ContactAction_SendMail, () => actions.SendMail(targets), targets.Any(static t => t.CanSendMail), Glyph: WinoIconGlyph.Send),
+            new(Translator.ContactAction_VCard, null, Glyph: WinoIconGlyph.ContactCard, Children:
+            [
+                new(Translator.Buttons_Export, () => actions.ExportVCard(targets), Glyph: WinoIconGlyph.Save),
+                new(Translator.Buttons_Copy, () => actions.CopyVCard(targets), Glyph: WinoIconGlyph.Copy),
+                new(Translator.Buttons_Send, () => actions.SendVCard(targets), Glyph: WinoIconGlyph.Send),
+            ]),
         };
         if (targets.Length == 1)
             entries.Add(new(Translator.ContactAction_Edit + "…", () => actions.Edit(clicked), clicked.CanEdit, Glyph: WinoIconGlyph.Rename));

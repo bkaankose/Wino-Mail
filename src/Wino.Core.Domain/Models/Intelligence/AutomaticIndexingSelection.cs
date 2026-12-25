@@ -15,10 +15,9 @@ namespace Wino.Core.Domain.Models.Intelligence;
 public sealed record SynchronizedMailCapture(string RemoteMessageId, string? RemoteFolderId, SpecialFolderType SpecialFolderType);
 
 /// <summary>
-/// Decides which newly synchronized mails the "New mail: Automatic" coverage setting submits.
-/// The setting lives in the coverage editor next to the included folders, so a new message
-/// counts only when it arrives in one of those folders. Without a configured selection the
-/// editor shows Inbox, and automatic indexing follows the same default.
+/// Decides which newly synchronized mails are submitted automatically. An account set up for Wino Intelligence
+/// submits mail that arrives in a folder it reads for smart labels or the briefing. An account configured with the
+/// earlier settings follows its included folders, and without a selection, Inbox.
 /// </summary>
 public static class AutomaticIndexingSelection
 {
@@ -53,9 +52,12 @@ public static class AutomaticIndexingSelection
     /// </summary>
     public static IReadOnlyList<string> Select(MailAccountPreferences? preferences, IEnumerable<SynchronizedMailCapture> captured)
     {
-        var configured = preferences?.IsIntelligenceFolderSelectionInitialized == true
-            ? preferences.SelectedIntelligenceFolderIds
-            : null;
+        IReadOnlySet<string>? configured = preferences switch
+        {
+            { IsIntelligenceSetUp: true } => preferences.IntelligenceFolderChoices.Keys.ToHashSet(StringComparer.Ordinal),
+            { IsIntelligenceFolderSelectionInitialized: true } => preferences.SelectedIntelligenceFolderIds,
+            _ => null,
+        };
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var selected = new List<string>();

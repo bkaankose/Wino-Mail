@@ -1,0 +1,315 @@
+<UserControl
+    x:Class="Wino.Mail.WinUI.Controls.BriefingOpenItemRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:contactPicture="using:Wino.Mail.Controls.ContactPicture"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:helpers="using:Wino.Mail.WinUI.Helpers"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:presentation="using:Wino.Mail.WinUI.Controls"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="BriefingCardBackgroundBrush" Color="#FBFBFB" />
+                    <SolidColorBrush x:Key="BriefingCardBackgroundPointerOverBrush" Color="#F1F1F1" />
+                    <SolidColorBrush x:Key="BriefingCardBackgroundPressedBrush" Color="#E9E9E9" />
+                    <SolidColorBrush x:Key="BriefingDoneAccentBrush" Color="#4C7A54" />
+                    <SolidColorBrush x:Key="BriefingDoneFillBrush" Color="#4C7A54" />
+                    <SolidColorBrush x:Key="BriefingDoneCheckBrush" Color="#FFFFFF" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="BriefingCardBackgroundBrush" Color="#2B2B2B" />
+                    <SolidColorBrush x:Key="BriefingCardBackgroundPointerOverBrush" Color="#333333" />
+                    <SolidColorBrush x:Key="BriefingCardBackgroundPressedBrush" Color="#272727" />
+                    <SolidColorBrush x:Key="BriefingDoneAccentBrush" Color="#A3CDA9" />
+                    <SolidColorBrush x:Key="BriefingDoneFillBrush" Color="#3F6E48" />
+                    <SolidColorBrush x:Key="BriefingDoneCheckBrush" Color="#FFFFFF" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="BriefingCardBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="BriefingCardBackgroundPointerOverBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="BriefingCardBackgroundPressedBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="BriefingDoneAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="BriefingDoneFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="BriefingDoneCheckBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!--  The ring fills with a check before the line closes.  -->
+            <Storyboard x:Name="DoneStoryboard" Completed="DoneStoryboard_Completed">
+                <DoubleAnimation
+                    Storyboard.TargetName="DoneFill"
+                    Storyboard.TargetProperty="Opacity"
+                    From="0"
+                    To="1"
+                    Duration="0:0:0.1" />
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="DoneFillScale" Storyboard.TargetProperty="ScaleX">
+                    <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0.8" />
+                    <SplineDoubleKeyFrame
+                        KeySpline="0.2,0,0,1"
+                        KeyTime="0:0:0.16"
+                        Value="1.2" />
+                    <SplineDoubleKeyFrame
+                        KeySpline="0.2,0,0,1"
+                        KeyTime="0:0:0.26"
+                        Value="1" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="DoneFillScale" Storyboard.TargetProperty="ScaleY">
+                    <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0.8" />
+                    <SplineDoubleKeyFrame
+                        KeySpline="0.2,0,0,1"
+                        KeyTime="0:0:0.16"
+                        Value="1.2" />
+                    <SplineDoubleKeyFrame
+                        KeySpline="0.2,0,0,1"
+                        KeyTime="0:0:0.26"
+                        Value="1" />
+                </DoubleAnimationUsingKeyFrames>
+            </Storyboard>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid
+        x:Name="Card"
+        MinHeight="54"
+        Padding="10,6,4,6"
+        AutomationProperties.Name="{x:Bind Item.AutomationName, Mode=OneWay}"
+        Background="{ThemeResource BriefingCardBackgroundBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        ColumnSpacing="9"
+        CornerRadius="{ThemeResource OverlayCornerRadius}"
+        PointerCanceled="Card_PointerExited"
+        PointerCaptureLost="Card_PointerExited"
+        PointerEntered="Card_PointerEntered"
+        PointerExited="Card_PointerExited"
+        PointerPressed="Card_PointerPressed"
+        PointerReleased="Card_PointerEntered">
+        <Grid.ContextFlyout>
+            <MenuFlyout x:Name="RowMenu" Opening="RowMenu_Opening">
+                <MenuFlyoutItem Click="OpenMailClicked" Text="{x:Bind domain:Translator.DailyBriefing_ActionOpen}" />
+                <MenuFlyoutItem
+                    Click="ActionClicked"
+                    Text="{x:Bind Item.ActionToolTip, Mode=OneWay}"
+                    Visibility="{x:Bind Item.HasAction, Mode=OneWay}" />
+                <MenuFlyoutItem
+                    x:Name="DoneMenuItem"
+                    Click="DoneMenuClicked"
+                    Text="{x:Bind Item.ToggleLabel, Mode=OneWay}" />
+            </MenuFlyout>
+        </Grid.ContextFlyout>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="28" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="40" />
+        </Grid.ColumnDefinitions>
+
+        <contactPicture:WinoContactPicture
+            Width="28"
+            Height="28"
+            VerticalAlignment="Center"
+            AutomationProperties.AccessibilityView="Raw"
+            ContactPicture="{x:Bind helpers:XamlHelpers.GetSenderContactPicture(Item.SenderName, Item.SenderAddress), Mode=OneWay}"
+            FontSize="11"
+            IsFaviconEnabled="{x:Bind helpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
+            IsGravatarEnabled="{x:Bind helpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
+
+        <StackPanel
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            Spacing="1">
+            <TextBlock
+                FontSize="13"
+                FontWeight="Medium"
+                IsTextTrimmedChanged="TitleText_IsTextTrimmedChanged"
+                MaxLines="2"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind Item.IsOpen, Mode=OneWay}">
+                <Run Text="{x:Bind Item.Title, Mode=OneWay}" />
+            </TextBlock>
+            <TextBlock
+                FontSize="13"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                IsTextTrimmedChanged="TitleText_IsTextTrimmedChanged"
+                MaxLines="2"
+                Text="{x:Bind Item.Title, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind Item.IsDone, Mode=OneWay}" />
+
+            <!--  A left-aligned grid sizes its star column to the sender, so the date follows the name and the name trims first.  -->
+            <Grid HorizontalAlignment="Left">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    MaxLines="1"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Item.SenderName, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
+                <TextBlock
+                    Grid.Column="1"
+                    Margin="5,0"
+                    AutomationProperties.AccessibilityView="Raw"
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="·"
+                    Visibility="{x:Bind Item.HasSenderAndDate, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Column="2"
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Item.DateText, Mode=OneWay}"
+                    TextWrapping="NoWrap"
+                    Visibility="{x:Bind Item.IsDateNormal, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Column="2"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Item.DateText, Mode=OneWay}"
+                    TextWrapping="NoWrap"
+                    Visibility="{x:Bind Item.IsDateOverdue, Mode=OneWay}" />
+            </Grid>
+        </StackPanel>
+
+        <Button
+            Grid.Column="2"
+            MinHeight="26"
+            MaxWidth="150"
+            Padding="9,2"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="{x:Bind Item.ActionToolTip, Mode=OneWay}"
+            Click="ActionClicked"
+            FontSize="12"
+            ToolTipService.ToolTip="{x:Bind Item.ActionToolTip, Mode=OneWay}"
+            Visibility="{x:Bind Item.HasAction, Mode=OneWay}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <presentation:WinoFontIcon
+                    VerticalAlignment="Center"
+                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                    FontSize="13"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Glyph="{x:Bind Item.ActionGlyph, Mode=OneWay}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Text="{x:Bind Item.ActionButtonLabel, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Button>
+
+        <!--  A 40 px target for touch; the visible ring is 20 px and the hover fill 32 px.  -->
+        <Button
+            x:Name="DoneButton"
+            Grid.Column="3"
+            Width="40"
+            Height="40"
+            Padding="0"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="{x:Bind Item.ToggleLabel, Mode=OneWay}"
+            Click="DoneClicked"
+            CornerRadius="20"
+            PointerCanceled="DoneButton_PointerExited"
+            PointerCaptureLost="DoneButton_PointerExited"
+            PointerEntered="DoneButton_PointerEntered"
+            PointerExited="DoneButton_PointerExited"
+            ToolTipService.ToolTip="{x:Bind Item.ToggleLabel, Mode=OneWay}">
+            <Button.Resources>
+                <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+            </Button.Resources>
+            <Grid Width="32" Height="32">
+                <Ellipse x:Name="DoneHover" Fill="Transparent" />
+                <Grid
+                    Width="20"
+                    Height="20"
+                    Visibility="{x:Bind Item.IsOpen, Mode=OneWay}">
+                    <Ellipse
+                        x:Name="DoneRing"
+                        Stroke="{ThemeResource TextFillColorTertiaryBrush}"
+                        StrokeThickness="1.5" />
+                    <presentation:WinoFontIcon
+                        x:Name="DoneRingCheck"
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="10"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Icon="Checkmark" />
+                </Grid>
+                <Grid
+                    x:Name="DoneFill"
+                    Width="20"
+                    Height="20"
+                    Opacity="0"
+                    RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <ScaleTransform x:Name="DoneFillScale" />
+                    </Grid.RenderTransform>
+                    <Ellipse Fill="{ThemeResource BriefingDoneFillBrush}" />
+                    <presentation:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="10"
+                        Foreground="{ThemeResource BriefingDoneCheckBrush}"
+                        Icon="Checkmark" />
+                </Grid>
+                <Grid
+                    Width="20"
+                    Height="20"
+                    Visibility="{x:Bind Item.IsDone, Mode=OneWay}">
+                    <Ellipse Fill="{ThemeResource BriefingDoneFillBrush}" />
+                    <presentation:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="10"
+                        Foreground="{ThemeResource BriefingDoneCheckBrush}"
+                        Icon="Checkmark" />
+                </Grid>
+            </Grid>
+        </Button>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="CardStates">
+                <VisualState x:Name="CardNormal" />
+                <VisualState x:Name="CardPointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="Card.Background" Value="{ThemeResource BriefingCardBackgroundPointerOverBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CardPressed">
+                    <VisualState.Setters>
+                        <Setter Target="Card.Background" Value="{ThemeResource BriefingCardBackgroundPressedBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="DoneButtonStates">
+                <VisualState x:Name="DoneButtonNormal" />
+                <VisualState x:Name="DoneButtonPointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="DoneHover.Fill" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                        <Setter Target="DoneRing.Stroke" Value="{ThemeResource BriefingDoneAccentBrush}" />
+                        <Setter Target="DoneRingCheck.Foreground" Value="{ThemeResource BriefingDoneAccentBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="DoneButtonPressed">
+                    <VisualState.Setters>
+                        <Setter Target="DoneHover.Fill" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                        <Setter Target="DoneRing.Stroke" Value="{ThemeResource BriefingDoneAccentBrush}" />
+                        <Setter Target="DoneRingCheck.Foreground" Value="{ThemeResource BriefingDoneAccentBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Grid>
+</UserControl>

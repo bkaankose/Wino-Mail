@@ -48,6 +48,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailNotificationScopeOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailNotificationContentOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(NotificationSoundOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(CustomNotificationSoundRuleViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<CustomNotificationSoundRuleViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountQuietHoursStanceOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(TaskReminderTimingOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ReminderOption))]
@@ -85,6 +87,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AccountCollectionItem>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarSettingsItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AccountCalendarSettingsItemViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(HolidayCountryItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<HolidayCountryItemViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarShowAsOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AccountCalendarShowAsOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ExchangeTransportOption))]
@@ -181,6 +185,9 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(VoiceBrainFactItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(WelcomeWizardContext))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(WinoIntelligenceHeaderPresenter))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(IntelligenceSetupFolderItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<IntelligenceSetupFolderItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(IntelligenceSetupWizard))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailAppShellViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailBaseViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(UnreadBadgeFolderViewModel))]
@@ -229,6 +236,14 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(KnownImapProviderRegion[]))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(SettingsSearchEntry[]))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(BriefingLabelChip[]))]
+
+// The open items briefing panel (hidden briefing switch).
+
+[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemsPanelViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemSectionViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemSectionViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemViewModel>))]
 
 // The command palette window and its settings page.
 

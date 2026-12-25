@@ -114,7 +114,7 @@ The data stays beside the executable because the app reads it from `AppContext.B
 resolves through the `/usr/bin` link. `dpkg-shlibdeps` finds only libc, libgcc and libstdc++ (GTK, libadwaita,
 WebKitGTK, Pango, Cairo, gdk-pixbuf, fontconfig, libsecret, libcanberra, libpulse, ICU and OpenSSL are loaded by name at
 run time), so the rest of `Depends` is in `scripts/release/linux/deb/control.in`. Its `Recommends` adds
-`libenchant-2-2` (spell checking in the composer), `fonts-liberation` and `webp-pixbuf-loader`. There are no maintainer scripts: the triggers of `desktop-file-utils`,
+`libenchant-2-2` (spell checking in the composer), `speech-dispatcher` (Read aloud), `fonts-liberation` and `webp-pixbuf-loader`. There are no maintainer scripts: the triggers of `desktop-file-utils`,
 `hicolor-icon-theme` and AppStream refresh the caches. Removing the package keeps the user's data in
 `~/.local/share/wino-mail` and the keyring item.
 
@@ -130,7 +130,7 @@ pacman's hooks refresh the icon and desktop caches. Instead of `/usr/share/doc` 
 `/usr/share/licenses/wino-mail/` (`LICENSE`, the copyright file, plus `MIT` and `BSD-3-Clause`, which namcap requires).
 `depends` lists the libraries loaded by name (gtk4, libadwaita, webkitgtk-6.0, pango, cairo, gdk-pixbuf2, fontconfig,
 libsecret, libcanberra, libpulse, icu, openssl, glibc, gcc-libs, ca-certificates, hicolor-icon-theme); gnome-keyring,
-sounds, the portal, fonts (with ttf-liberation), webp-pixbuf-loader, Enchant, the English dictionary and krb5 are
+sounds, the portal, fonts (with ttf-liberation), webp-pixbuf-loader, Enchant, the English dictionary, speech-dispatcher and krb5 are
 `optdepends`. A Secret Service with an unlocked default collection is still required at run
 time; Omarchy has gnome-keyring.
 

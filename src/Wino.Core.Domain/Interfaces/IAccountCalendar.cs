@@ -11,6 +11,9 @@ public interface IAccountCalendar
     string BackgroundColorHex { get; set; }
     bool IsPrimary { get; set; }
     bool IsReadOnly { get; set; }
+
+    /// <summary>Added from a file or the holiday list; exists only in Wino.</summary>
+    bool IsAdded { get; }
     bool IsSynchronizationEnabled { get; set; }
     Guid AccountId { get; set; }
     string RemoteCalendarId { get; set; }
