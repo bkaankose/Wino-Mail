@@ -132,8 +132,11 @@ public partial class EventDetailsPageViewModel : CalendarBaseViewModel,
 
     public bool IsCalendarReadOnly => CalendarCapabilities.IsReadOnly || CurrentEvent?.AssignedCalendar?.IsReadOnly == true;
 
-    /// <summary>Accept, Tentative and Decline are offered; a read-only calendar refuses them.</summary>
-    public bool CanRespondToInvitation => CurrentEvent != null && !IsCalendarReadOnly;
+    /// <summary>
+    /// Accept, Tentative and Decline are offered; a read-only calendar refuses them, and a calendar added from a file or
+    /// the holiday list has nobody to send a response to.
+    /// </summary>
+    public bool CanRespondToInvitation => CurrentEvent != null && !IsCalendarReadOnly && CurrentEvent.AssignedCalendar?.IsAdded != true;
 
     public bool SendsInvitations => CalendarCapabilities.SendsInvitations;
 
