@@ -159,7 +159,9 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
             notes.AddArrangedSubview(Bind.Label(vm, nameof(vm.AppStoreAiPackPriceText), s => s.AppStoreAiPackPriceText, WinoStyle.Caption, WinoStyle.SecondaryText, 0));
             notes.AddArrangedSubview(AppStoreSubscriptionTerms.Create());
         }
-        notes.AddArrangedSubview(Bind.Label(vm, nameof(vm.IntelligenceHeroTermsText), s => s.IntelligenceHeroTermsText, WinoStyle.Caption, WinoStyle.SecondaryText, 0));
+        // The shared terms describe Stripe checkout ("Price is shown at checkout"); App Store builds show the StoreKit price instead.
+        if (!vm.UsesAppStorePurchases)
+            notes.AddArrangedSubview(Bind.Label(vm, nameof(vm.IntelligenceHeroTermsText), s => s.IntelligenceHeroTermsText, WinoStyle.Caption, WinoStyle.SecondaryText, 0));
 
         return Panel(intro, included, notes);
     }
