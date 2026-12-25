@@ -9,7 +9,8 @@ namespace Wino.Mail.ViewModels.Common;
 public sealed class ProductHuntLaunchAnnouncement(
     IConfigurationService configuration,
     IMailDialogService dialogs,
-    IExternalLauncher launcher)
+    IExternalLauncher launcher,
+    TimeProvider time = null)
 {
     // A Product Hunt launch day runs for 24 hours from 00:01 Pacific time, which is 09:01 in Warsaw.
     private static readonly DateTimeOffset LaunchStart = new(2027, 1, 19, 8, 1, 0, TimeSpan.Zero);
@@ -23,7 +24,7 @@ public sealed class ProductHuntLaunchAnnouncement(
     /// <summary>Call on the UI thread.</summary>
     public async Task ShowIfDueAsync()
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = (time ?? TimeProvider.System).GetUtcNow();
         if (_isShowing || now < LaunchStart || now >= LaunchEnd || configuration.Get(ShownKey, false))
             return;
 
