@@ -31,7 +31,7 @@ namespace Wino.Mail.Android.Views.Calendar;
 /// reminder, calendar, notes, show as, private and attachments. Choices open the Wino choice sheet. Validation, ranges and
 /// creation are the ViewModel's. A pushed page: full screen on every width, the column capped and centred on wide ones.
 /// </summary>
-public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventComposePageViewModel>
+public sealed partial class CalendarEventComposeFragment : WinoFragment<CalendarEventComposePageViewModel>
 {
     private const string NotesStateKey = "calendar-compose-notes";
 
@@ -142,6 +142,8 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
         _column.AddView(repeat);
         Bind(viewModel, dispatcher, nameof(viewModel.SelectedRepeatOption), vm => vm.SelectedRepeatOption?.DisplayText, text => repeat.Text = text ?? Translator.CalendarEventCompose_RepeatNone);
         Bind(viewModel, dispatcher, nameof(viewModel.RecurrenceSummary), vm => vm.RecurrenceSummary, summary => repeat.Supporting = viewModel.IsRecurring ? summary : null);
+
+        BuildScheduling(context, viewModel, dispatcher);
     }
 
     private static void StyleEditorTitle(Context context, EditText title)

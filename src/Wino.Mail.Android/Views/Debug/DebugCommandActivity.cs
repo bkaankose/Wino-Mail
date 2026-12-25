@@ -151,6 +151,26 @@ public sealed class DebugCommandActivity : Activity
                         await services.GetRequiredService<Wino.Core.Domain.Interfaces.IDispatcher>().ExecuteOnUIThread(() => cardResult = kind == "state" ? reader.DumpCard() : reader.SetDemoCard(kind));
                     Serilog.Log.Information("Debug command intelcard {Kind}: {Result}", kind, cardResult);
                     break;
+                case "eventcompose":
+                    // The event editor for a new event tomorrow 10:00; --es kind people adds two invitees for Find a time.
+                    await navigation.EnsureShellAsync(WinoApplicationMode.Calendar);
+                    navigation.ChangeApplicationMode(WinoApplicationMode.Calendar);
+                    await Task.Delay(600);
+                    navigation.Navigate(WinoPage.CalendarEventComposePage, Views.Calendar.CalendarEventComposeFragment.DebugArgs(kind == "people"));
+                    break;
+                case "sched":
+                    // The open event editor: --es kind "toggle|pick N|day N|next|prev|move F|step N|share N|scroll N|state".
+                    var editor = Views.Calendar.CalendarEventComposeFragment.DebugCurrent;
+                    string schedResult = "no editor";
+                    if (editor is not null)
+                    {
+                        var uiDispatcher = services.GetRequiredService<Wino.Core.Domain.Interfaces.IDispatcher>();
+                        await uiDispatcher.ExecuteOnUIThread(() => schedResult = editor.RunSchedulingCommand(kind));
+                        await Task.Delay(500);
+                        await uiDispatcher.ExecuteOnUIThread(() => schedResult = editor.RunSchedulingCommand("state"));
+                    }
+                    Serilog.Log.Information("Debug command sched {Kind}: {Result}", kind, schedResult);
+                    break;
                 case "briefingstate":
                     var presenter = services.GetRequiredService<Views.Extras.AndroidDailyBriefingPresenter>();
                     Serilog.Log.Information("Debug command briefingstate: available={Available} unseen={Unseen}", presenter.IsAvailable, presenter.HasUnseenItems);

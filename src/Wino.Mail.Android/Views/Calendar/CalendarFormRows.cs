@@ -58,6 +58,10 @@ internal sealed class CalendarFormRow : LinearLayout
         }
     }
 
+    public void SetTextColor(global::Android.Graphics.Color color) => _text.SetTextColor(color);
+
+    public void SetSupportingColor(global::Android.Graphics.Color color) => _supporting.SetTextColor(color);
+
     /// <summary>Placeholder look (secondary text) for rows that invite input ("Add description").</summary>
     public bool IsPlaceholder
     {
