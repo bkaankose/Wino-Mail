@@ -264,7 +264,6 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     private void QuickEventPopupOpened(object sender, object e)
     {
         DetachQuickEventDismissWatch();
-        ViewModel.QuickEventPills.InputFocused();
 
         _quickEventDismissRoot = XamlRoot?.Content;
         _quickEventDismissRoot?.AddHandler(PointerPressedEvent, _quickEventDismissHandler ??= new PointerEventHandler(QuickEventDismissPointerPressed), true);
@@ -342,7 +341,6 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     private void QuickEventPopupClosed(object sender, object e)
     {
         DetachQuickEventDismissWatch();
-        ViewModel.QuickEventPills.InputLostFocus();
 
         if (!_suppressSelectionResetOnPopupClose)
         {

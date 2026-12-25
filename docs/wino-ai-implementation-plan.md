@@ -551,7 +551,7 @@ Every stored MIME is analysed once; see "Local mail analysis" in [decisions](dec
   body chunk); insight offsets point into `MailAnalysisInput.Body`. `TextAnalysisJson` stores a `TextAnalysis`;
   `IAiRuntime.WarmUpAsync` loads the model for a typing feature. The pool drops a session 30 s after its last use and
   everything (tokenizer, lexicons) when none is left.
-- **App:** `ILocalAiService.AnalyzeMailAsync` and `WarmUpAsync` (behind the availability check) replace
+- **App:** `ILocalAiService.AnalyzeMailAsync` (behind the availability check) replaces
   `ClassifyMailLabelsAsync`. `LocalMailAnalysisService` (`Wino.Services/LocalAi`, registered for every head) is told
   about every non-draft MIME save by `MimeFileService`, drains its queue 10 s after the last save (at most 60 s after
   the first) in calls of 16 mails with the model unloaded after the last call, and runs a catch-up sweep 3 minutes
@@ -563,8 +563,8 @@ Every stored MIME is analysed once; see "Local mail analysis" in [decisions](dec
 - **Reader:** `MailMessageRenderRequest` carries the account and file id of stored mail; the engine's analyser asks
   `GetInsightsAsync` (stored, or analysed now and stored) and places the stored entities into the shown text by text
   search (`StoredInsightPlacement`). A message opened from a file keeps the live analysis.
-- **Typing features:** `SuggestionPillSet.InputFocused`/`InputLostFocus` (To Do quick add, quick event popup) and the
-  composer's first caret or edit change call `WarmUpAsync`.
+- **Typing features:** no warm-up since 25 Dec 2026. The To Do quick add, the quick event popup and the composer load the
+  model when typed text is read; the app no longer calls `WarmUpAsync`.
 
 ## 8. Order of work and milestones
 

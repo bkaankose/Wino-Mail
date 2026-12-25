@@ -39,7 +39,15 @@ public sealed partial class EngineMailEditorSession
             if (!_isTextAnalysisEnabled || await WhenIdleAsync(cancellationToken) is not { TextAnalyzer: not null } composer)
                 return TextAnalysis.Empty;
 
-            return DateTimeEntityMerge.Split(await composer.AnalyzeOwnTextAsync(cancellationToken));
+            _untouchedAnalyzer?.IsOpen = true;
+            try
+            {
+                return DateTimeEntityMerge.Split(await composer.AnalyzeOwnTextAsync(cancellationToken));
+            }
+            finally
+            {
+                _untouchedAnalyzer?.IsOpen = false;
+            }
         });
 
     public Task<string> GetOwnTextAsync(CancellationToken cancellationToken = default)
@@ -100,37 +108,48 @@ public sealed partial class EngineMailEditorSession
     }
 
     private DateTimeMergingTextAnalyzer? _mergingAnalyzer;
-    private bool _isWarmUpRequested;
+    private UntouchedDraftAnalyzer? _untouchedAnalyzer;
+    private bool _isOwnTextTouched;
 
     public event EventHandler? OwnTextEdited;
 
     /// <summary>
-    /// Only after the body was focused or edited, which is when <see cref="WarmUpTextAnalysis"/> loaded the model: the
-    /// draft opening and the signature written before that read nothing.
+    /// Only after the first caret or edit change in an analysed composer, which stands for the body getting focus because
+    /// the engine reports none: the draft opening and the signature written before that read nothing.
     /// </summary>
     private void RaiseOwnTextEdited()
     {
-        if (_disposed || !_isTextAnalysisEnabled || !_isWarmUpRequested)
+        if (_disposed || !_isTextAnalysisEnabled || !_isOwnTextTouched)
             return;
 
         OwnTextEdited?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
-    /// The engine reports no focus of its own, so the first caret or edit change in an analysed composer stands for the
-    /// body getting focus: the model loads then, not when the composer opens.
+    /// The engine reads the whole own text as soon as it has an analyser, and a signature written into a new draft counts
+    /// as own text. It gets the working analyser with the first caret or edit change, so opening a composer does not load
+    /// the model.
     /// </summary>
-    private void WarmUpTextAnalysis()
+    private void StartTextAnalysisOnTouch()
     {
-        if (_isWarmUpRequested || !_isTextAnalysisEnabled || _disposed || _engineHost.LocalAi is not { } localAi)
+        if (_disposed || !_isTextAnalysisEnabled || _isOwnTextTouched || _loadTask is { IsCompleted: false })
             return;
 
-        _isWarmUpRequested = true;
-        _ = localAi.WarmUpAsync(_attachCancellation.Token).AsTask();
+        _isOwnTextTouched = true;
+        ApplyTextAnalysis();
     }
 
     private ITextAnalyzer? ComposerTextAnalyzer
-        => _isTextAnalysisEnabled && _engineHost.LocalAi is { } localAi ? _mergingAnalyzer ??= new DateTimeMergingTextAnalyzer(localAi) : null;
+    {
+        get
+        {
+            if (!_isTextAnalysisEnabled || _engineHost.LocalAi is not { } localAi)
+                return null;
+
+            _mergingAnalyzer ??= new DateTimeMergingTextAnalyzer(localAi);
+            return _isOwnTextTouched ? _mergingAnalyzer : _untouchedAnalyzer ??= new UntouchedDraftAnalyzer(_mergingAnalyzer);
+        }
+    }
 
     private Func<AnalysisContext>? ComposerAnalysisContextProvider
     {
@@ -153,5 +172,16 @@ public sealed partial class EngineMailEditorSession
 
         if (!ReferenceEquals(composer.TextAnalyzer, ComposerTextAnalyzer))
             composer.TextAnalyzer = ComposerTextAnalyzer;
+    }
+
+    /// <summary>Answers the engine's own passes with nothing; only the reading before Send opens it.</summary>
+    private sealed class UntouchedDraftAnalyzer(ITextAnalyzer analyzer) : ITextAnalyzer
+    {
+        private volatile bool _isOpen;
+
+        public bool IsOpen { set => _isOpen = value; }
+
+        public ValueTask<TextAnalysis> AnalyzeAsync(TextAnalysisRequest request, CancellationToken cancellationToken = default)
+            => _isOpen ? analyzer.AnalyzeAsync(request, cancellationToken) : ValueTask.FromResult(TextAnalysis.Empty);
     }
 }

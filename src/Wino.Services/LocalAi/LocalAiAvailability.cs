@@ -212,10 +212,11 @@ public sealed class LocalAiAvailability : ILocalAiAvailability, IDisposable
         if (e.PropertyName != nameof(IPreferencesService.IsLocalAiEnabled))
             return;
 
+        // First the state, which stops running analyses, then the unload.
+        NotifyIfChanged();
+
         if (!_preferences.IsLocalAiEnabled)
             _ = TrimAsync();
-
-        NotifyIfChanged();
     }
 
     private void RuntimeStatusChanged(object? sender, EventArgs e) => NotifyIfChanged();
@@ -224,7 +225,8 @@ public sealed class LocalAiAvailability : ILocalAiAvailability, IDisposable
     {
         try
         {
-            await _runtime.TrimAsync().ConfigureAwait(false);
+            // The unload compacts the heap; the switch raises this on the UI thread.
+            await Task.Run(async () => await _runtime.TrimAsync().ConfigureAwait(false)).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

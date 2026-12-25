@@ -360,6 +360,11 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                     insights[fileId] = analysis;
                 }
             }
+            else if (inputs.Count > 0 && AnalysesStoredMail && _availability.State != LocalAiState.Available)
+            {
+                // Turned off during the call: the next sweep offers these mails again.
+                MarkMissed(accountId);
+            }
 
             if (writes.Count == 0)
                 return insights;
@@ -552,6 +557,9 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
             if (page < pages.Count - 1)
                 await Task.Delay(pageClock.Elapsed, _lifetime.Token).ConfigureAwait(false);
         }
+
+        if (_availability.State != LocalAiState.Available)
+            return false;
 
         _logger.Information("Local mail analysis: sweep finished for account {AccountId}, {Count} mails in {Seconds:0} s.",
             accountId, pending.Count, clock.Elapsed.TotalSeconds);
