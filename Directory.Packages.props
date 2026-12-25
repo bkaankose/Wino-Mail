@@ -15,7 +15,7 @@
     <WinoTuvalmacOSVersion>1.0.0</WinoTuvalmacOSVersion>
     <WinoTuvalLinuxVersion>1.0.0</WinoTuvalLinuxVersion>
     <!-- Wino's local models (repository bkaankose/Wino-AI): Wino.AI and Wino.AI.Abstractions share one version. -->
-    <WinoAiVersion>1.0.2</WinoAiVersion>
+    <WinoAiVersion>1.0.3</WinoAiVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Wino.AI" Version="$(WinoAiVersion)" />
