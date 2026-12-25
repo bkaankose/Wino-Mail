@@ -1881,8 +1881,8 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
     private void ApplySubtitleTexts()
     {
-        // Price is deliberately absent everywhere in the app. Stripe Checkout is the only
-        // place that can state it correctly for the customer's currency and locale.
+        // The subscription shows no price here: Stripe Checkout is the only
+        // place that can state it for the customer's currency. Plus and Pro show theirs in the purchase window.
         AiPackSubtitleText = _aiPackAddOn.IsPurchased
             ? Translator.WinoAccount_Management_AiPackOwnedSubtitle
             : Translator.WinoAccount_Management_AiPackUnownedSubtitle;

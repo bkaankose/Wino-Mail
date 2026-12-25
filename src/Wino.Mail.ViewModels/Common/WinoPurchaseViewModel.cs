@@ -214,6 +214,10 @@ public sealed partial class WinoPurchaseViewModel : ObservableObject, IDisposabl
 
     private void Select(WinoPurchaseProductViewModel item)
     {
+        // A head's radio button reports the selection back while it is applied; selecting again would never end.
+        if (item == SelectedItem)
+            return;
+
         SelectedItem.IsSelected = false;
         item.IsSelected = true;
         SelectedItem = item;

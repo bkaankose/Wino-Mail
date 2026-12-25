@@ -290,3 +290,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Suggestions.MailSuggestionViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Suggestions.MailSuggestionAction))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Suggestions.MailSuggestionViewModel>))]
+
+// The purchase window.
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.WinoPurchaseViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.WinoPurchaseProductViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Core.Domain.Entities.Shared.MailAccount[]))]

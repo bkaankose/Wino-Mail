@@ -33,6 +33,7 @@ using Wino.Mail.WinUI;
 using Wino.Mail.WinUI.Extensions;
 using Wino.Mail.WinUI.Interfaces;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Intelligence;
 using Wino.Mail.WinUI.Services;
@@ -647,54 +648,26 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.Result;
     }
 
-    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
-        => ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS);
-
-    public async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
+    public async Task<WinoPurchaseChoice?> ShowPurchaseWindowAsync(WinoPurchaseOffer offer)
     {
-        var dialog = new AccountLimitDialog
+        using var viewModel = new WinoPurchaseViewModel(offer);
+        var dialog = new PurchaseDialog(viewModel)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
 
-        return await HandleDialogPresentationAsync(dialog) switch
-        {
-            ContentDialogResult.Primary => WinoAddOnProductType.PLUS,
-            ContentDialogResult.Secondary => WinoAddOnProductType.PRO,
-            _ => null
-        };
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary ? viewModel.Choice : null;
     }
 
-    public async Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
+    public async Task<bool> ShowPurchaseCompletedAsync(WinoPurchaseCompletion completion)
     {
-        var dialog = new UpgradeDialog(plans, learnMore)
+        var viewModel = new WinoPurchaseCompletedViewModel(completion);
+        var dialog = new PurchaseCompletedDialog(viewModel)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
 
-        await HandleDialogPresentationAsync(dialog);
-
-        return dialog.Result;
-    }
-
-    public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
-    {
-        var isWinoAccountAvailable = await _winoAccountProfileService.HasSignedInAccountAsync();
-        var productName = productType switch
-        {
-            WinoAddOnProductType.PRO => Translator.WinoAddOn_PRO_Name,
-            WinoAddOnProductType.PLUS_UPGRADE => Translator.WinoAddOn_PLUS_UPGRADE_Name,
-            _ => Translator.WinoAddOn_PLUS_Name
-        };
-
-        var dialog = new UnlimitedAccountsPurchaseChannelDialog(isWinoAccountAvailable, productName)
-        {
-            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
-        };
-
-        await HandleDialogPresentationAsync(dialog);
-
-        return dialog.Result;
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary && viewModel.CanAddAccount;
     }
 
     public async Task<bool?> ShowAccessibilityModeOfferAsync()

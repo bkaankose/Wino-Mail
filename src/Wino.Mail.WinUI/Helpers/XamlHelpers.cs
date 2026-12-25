@@ -973,8 +973,11 @@ public static class XamlHelpers
     public static WinoIconGlyph GetProviderIcon(MailProviderType providerType, SpecialImapProvider specialImapProvider)
         => MailProviderGlyphs.GetGlyph(providerType, specialImapProvider);
 
+    public static WinoIconGlyph GetProviderIcon(MailProviderType providerType, SpecialImapProvider specialImapProvider, bool isLocalOnly)
+        => isLocalOnly ? WinoIconGlyph.Laptop : GetProviderIcon(providerType, specialImapProvider);
+
     public static WinoIconGlyph GetProviderIcon(MailAccount account)
-        => account.IsLocalOnly ? WinoIconGlyph.Laptop : GetProviderIcon(account.ProviderType, account.SpecialImapProvider);
+        => GetProviderIcon(account.ProviderType, account.SpecialImapProvider, account.IsLocalOnly);
 
     /// <summary>
     /// Builds a Geometry from path markup held as a string. Named apart from the
