@@ -50,6 +50,10 @@ $script:NotesFolder = Join-Path $script:Root 'release-notes'
 $script:ManifestPath = Join-Path $script:Root 'src/Wino.Mail.WinUI/Package.appxmanifest'
 $script:WhatsNewFolder = Join-Path $script:Root 'src/Wino.Mail.WinUI/Assets/WhatsNew'
 $script:StoreUri = 'https://apps.microsoft.com/detail/9NCRCVJC50WL?referrer=appbadge&mode=direct'
+$script:MacAppStoreUri = 'https://apps.apple.com/us/app/wino-mail/id6820215639?mt=12'
+$script:DownloadPageUri = 'https://winomail.app/download'
+$script:MacDownloadUri = 'https://winomail.app/download/mac'
+$script:LinuxUri = 'https://winomail.app/download/linux'
 $script:StoreTextLimit = 1500
 $script:SocialTextLimit = 280
 # Changes under these paths never reach the Windows app, so they never reach its release notes.
@@ -337,9 +341,9 @@ function Format-Highlights {
     return $text.ToString().TrimEnd()
 }
 
-# The pictures of one feature. A feature that lists its platforms shows the Windows, macOS and Linux pictures side by
-# side, each under its platform name; one without the list (notes written before per-platform pictures) shows its
-# one picture. $ImageRef is the commit or tag the picture links point at.
+# The picture of one feature: the Windows one (the animation when the feature has one). The macOS and Linux pictures
+# show the same feature in that app's window, so the release page does not repeat them; the apps still use their own.
+# $ImageRef is the commit or tag the picture links point at.
 function Format-FeaturePictures {
     param([object]$Feature, [string]$ImageRef)
 
@@ -347,33 +351,25 @@ function Format-FeaturePictures {
     $title = [Net.WebUtility]::HtmlEncode([string]$Feature.title)
     $animationProperty = $Feature.PSObject.Properties['animation']
     $windowsFile = if ($animationProperty -and $animationProperty.Value) { [string]$animationProperty.Value } else { [string]$Feature.image }
-    $platformsProperty = $Feature.PSObject.Properties['platforms']
-    $listed = if ($platformsProperty -and $platformsProperty.Value) { @($platformsProperty.Value | ForEach-Object { [string]$_ }) } else { @() }
-    if (-not $listed.Count) { return "<img src=""$root/$windowsFile"" width=""560"" alt=""$title"">" }
-
-    $names = [ordered]@{ windows = 'Windows'; macos = 'macOS'; linux = 'Linux' }
-    $shown = @($names.Keys | Where-Object { $_ -in $listed })
-    $headers = ($shown | ForEach-Object { "<th>$($names[$_])</th>" }) -join ''
-    $cells = ($shown | ForEach-Object {
-        $src = if ($_ -eq 'windows') { "$root/$windowsFile" } else { "$root/$_/$($Feature.image)" }
-        "<td><a href=""$src""><img src=""$src"" alt=""$title on $($names[$_])""></a></td>"
-    }) -join ''
-    return "<table><tr>$headers</tr><tr>$cells</tr></table>"
+    return "<img src=""$root/$windowsFile"" width=""560"" alt=""$title"">"
 }
-
 function Get-ReleaseBody {
     param([object]$Notes, [string]$Version, [string]$Tag, [string]$ImageRef = $Tag)
 
     $body = [Text.StringBuilder]::new()
     [void]$body.AppendLine("# Wino Mail $Version").AppendLine()
     if ($Notes.Intro) { [void]$body.AppendLine($Notes.Intro).AppendLine() }
-    [void]$body.AppendLine("<a href=""$($script:StoreUri)"">").
-        AppendLine('  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Download Wino Mail from Microsoft Store">').
-        AppendLine('</a>').AppendLine().
-        AppendLine("**Can't use Microsoft Store?** Install the stable sideload build with App Installer: [WinoMail.appinstaller](https://download.winomail.app/WinoMail.appinstaller)").AppendLine().
-        AppendLine('> [!NOTE]').
-        AppendLine('> The sideload build gets its updates from the Wino download feed, not from Microsoft Store. Install it from the `.appinstaller` link above. It has its own package identity, so it can be installed next to the Store version if you want to.').AppendLine()
-
+    $badges = "https://raw.githubusercontent.com/$($script:Repository)/$ImageRef/release-notes/badges"
+    [void]$body.AppendLine('<p>').
+        AppendLine("  <a href=""$($script:StoreUri)""><img src=""https://get.microsoft.com/images/en-us%20dark.svg"" height=""48"" alt=""Download Wino Mail from Microsoft Store""></a>").
+        AppendLine("  <a href=""$($script:MacDownloadUri)""><img src=""$badges/mac.svg"" height=""48"" alt=""Download Wino Mail for Mac""></a>").
+        AppendLine("  <a href=""$($script:LinuxUri)""><img src=""$badges/linux.svg"" height=""48"" alt=""Download Wino Mail for Linux""></a>").
+        AppendLine('</p>').AppendLine().
+        AppendLine('| | Other ways to install |').
+        AppendLine('| --- | --- |').
+        AppendLine('| **Windows** | Without Microsoft Store: [WinoMail.appinstaller](https://download.winomail.app/WinoMail.appinstaller). It updates from the Wino download feed and can be installed next to the Store version. |').
+        AppendLine("| **macOS** | [Mac App Store]($($script:MacAppStoreUri)), or the DMG from [winomail.app/download/mac]($($script:MacDownloadUri)). |").
+        AppendLine('| **Linux (beta, amd64)** | [.deb](https://download.winomail.app/linux/beta/wino-mail_amd64.deb) for Ubuntu and Debian, [.rpm](https://download.winomail.app/linux/beta/wino-mail.x86_64.rpm) for Fedora, [.pkg.tar.zst](https://download.winomail.app/linux/beta/wino-mail-x86_64.pkg.tar.zst) for Arch Linux and Omarchy. |').AppendLine()
     foreach ($name in 'Highlights', 'New and improved', 'Fixes') {
         $content = Get-NotesSection $Notes $name
         if (-not $content) { continue }
