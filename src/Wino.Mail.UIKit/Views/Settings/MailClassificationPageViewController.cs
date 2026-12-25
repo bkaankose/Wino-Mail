@@ -15,20 +15,16 @@ using Wino.Mail.ViewModels.Common.Data;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// Windows MailClassificationPage (Smart Labels and Daily Briefing) on the shared WinoAccountManagementPageViewModel:
-/// the AI provider access reminder, Open daily briefing, then one indexing switch per mail account; a row whose account
-/// is on this device opens that account's Wino Intelligence page.
-/// </summary>
-/// <summary>
-/// Smart Labels (Windows MailClassificationPage) on the shared WinoAccountManagementPageViewModel: the AI provider
-/// access reminder, Open daily briefing, then one row per mail account with On or Off at the trailing edge. A row opens
-/// that account's Wino Intelligence page; an account that cannot be opened on this device keeps its indexing switch.
+/// Smart Labels and Daily Briefing (Windows MailClassificationPage, Mac MailClassificationPageViewController) on the shared
+/// WinoAccountManagementPageViewModel: Open daily briefing, then one row per mail account with its Wino Intelligence state
+/// under the address. An account that is not set up has Set up at the trailing edge; a set-up account opens its details
+/// page, and a long press offers Disconnect.
 /// </summary>
 public sealed class MailClassificationPageViewController(WinoAccountManagementPageViewModel viewModel, IPictureStorageService pictures,
     IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<WinoAccountManagementPageViewModel>(viewModel, dispatcher, logger), ISettingsPageTitleSource
 {
-    private readonly WinoSettingsGroup _accounts = new(Translator.WinoIntelligence_MailAccountsHeader, Translator.Mobile_SmartLabels_Footer);
+    private readonly WinoSettingsGroup _accounts = new(Translator.WinoIntelligence_MailAccountsHeader);
     private BindingScope? _rowScope;
     private bool _rebuildQueued;
 
@@ -86,7 +82,6 @@ public sealed class MailClassificationPageViewController(WinoAccountManagementPa
         _accounts.Hidden = _accounts.RowCount == 0;
     }
 
-    /// <summary>The account's address with its icon; On or Off follows the indexing state, and a tap opens the account's page.</summary>
     private WinoSettingsRow MailboxRow(WinoIntelligenceMailboxItemViewModel item, SettingsBinder rows, BindingScope scope)
     {
         var icon = new WinoAccountIconView(28)
@@ -96,43 +91,54 @@ public sealed class MailClassificationPageViewController(WinoAccountManagementPa
                 : MailAccountIconInfoFactory.CreateProviderFallback(item.ProviderType, item.SpecialProvider)
         };
 
-        if (item.CanManage && item.OpenCommand is { } open)
-        {
-            var row = new WinoSettingsRow(item.Address, icon) { Accessory = WinoSettingsAccessory.Chevron, Activates = true };
-            row.AccessibilityIdentifier = item.ManageAutomationId;
-            row.Activated += (_, _) => { if (open.CanExecute(item)) open.Execute(item); };
-            rows.Bind(item, nameof(item.IsEnabled), i => i.IsEnabled, on => row.Value = on ? Translator.Mobile_Settings_Value_On : Translator.Mobile_Settings_Value_Off);
-            return row;
-        }
+        var setup = new SettingsPillButton(Translator.IntelligenceSetup_SetupButton) { AccessibilityIdentifier = item.SetupAutomationId };
+        WinoAccessibility.Label(setup, item.SetupButtonName);
+        rows.OnActivated(setup, () => Execute(item.SetupCommand, item));
 
-        var toggle = new UISwitch { TranslatesAutoresizingMaskIntoConstraints = false, AccessibilityIdentifier = item.ToggleAutomationId };
-        WinoAccessibility.Label(toggle, Translator.WinoIntelligence_MailClassification_ToggleName);
-        WinoAccessibility.Help(toggle, item.ToggleUnavailableTooltip);
-        rows.Bind(item, nameof(item.IsEnabled), i => i.IsEnabled, on => toggle.On = on);
-        rows.Enabled(toggle, item, nameof(item.CanChangeEnabled), i => i.CanChangeEnabled);
-        rows.OnActivated(toggle, () => _ = ToggleAsync(item, toggle), UIControlEvent.ValueChanged);
-        var toggleRow = new WinoSettingsRow(item.Address, icon) { Trailing = toggle, Activates = true };
-        toggleRow.Activated += (_, _) =>
+        var row = new WinoSettingsRow(item.Address, icon) { Trailing = setup };
+        row.AccessibilityIdentifier = item.ManageAutomationId;
+        rows.Bind(item, nameof(item.SetupStatusText), i => i.SetupStatusText, text => row.Subtitle = text);
+        rows.Bind(item, nameof(item.CanSetUp), i => i.CanSetUp, on => setup.Enabled = on);
+        // Until the first sync the status line says so; the button would only cut that line short.
+        rows.Bind(item, nameof(item.SetupStatusText), i => (i.IsSetUp, i.IsInitialSyncDone, i.CanOpenDetails), state =>
         {
-            toggle.SetState(!toggle.On, true);
-            toggle.SendActionForControlEvents(UIControlEvent.ValueChanged);
-        };
-        return toggleRow;
+            row.Trailing = state.IsSetUp || !state.IsInitialSyncDone ? null : setup;
+            row.Accessory = state.CanOpenDetails ? WinoSettingsAccessory.Chevron : WinoSettingsAccessory.None;
+            row.Activates = state.CanOpenDetails;
+        });
+        row.Activated += (_, _) => { if (item.CanOpenDetails) Execute(item.OpenCommand, item); };
+
+        var menu = new DisconnectMenuDelegate(item, () => Execute(item.DisconnectCommand, item));
+        row.AddInteraction(new UIContextMenuInteraction(menu));
+        scope.Own(new ActionDisposable(() => menu.Detach()));
+        return row;
     }
 
-    private async Task ToggleAsync(WinoIntelligenceMailboxItemViewModel item, UISwitch toggle)
+    private void Execute(System.Windows.Input.ICommand? command, object? parameter)
     {
-        if (toggle.On == item.IsEnabled) return;
-        var command = ViewModel.ToggleIntelligenceMailboxCommand;
         try
         {
-            if (command.CanExecute(item)) await command.ExecuteAsync(item);
+            if (command?.CanExecute(parameter) == true) command.Execute(parameter);
         }
         catch (Exception exception) { ReportError(exception); }
-        finally
+    }
+
+    /// <summary>A long press on a set-up account: Disconnect.</summary>
+    private sealed class DisconnectMenuDelegate(WinoIntelligenceMailboxItemViewModel item, Action disconnect) : UIContextMenuInteractionDelegate
+    {
+        private WinoIntelligenceMailboxItemViewModel? _item = item;
+
+        public void Detach() => _item = null;
+
+        public override UIContextMenuConfiguration? GetConfigurationForMenu(UIContextMenuInteraction interaction, CoreGraphics.CGPoint location)
         {
-            // The command leaves the state unchanged when it refuses (no access, a change in flight); show the real state.
-            if (!Bindings.IsDisposed && toggle.Handle != IntPtr.Zero) toggle.On = item.IsEnabled;
+            if (_item is not { IsSetUp: true } current) return null;
+            return UIContextMenuConfiguration.Create(null, null, _ =>
+            {
+                var action = UIAction.Create(Translator.IntelligenceSetup_DisconnectButton, WinoIcons.Image(WinoIconGlyph.LinkDismiss, 17, WinoStyle.Critical), null, _ => disconnect());
+                action.Attributes = current.CanDisconnect ? UIMenuElementAttributes.Destructive : UIMenuElementAttributes.Destructive | UIMenuElementAttributes.Disabled;
+                return UIMenu.Create([action]);
+            });
         }
     }
 }

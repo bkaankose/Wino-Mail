@@ -7385,6 +7385,7 @@
   "IntelligenceSetup_DataGroupTitle": "Data on this device",
   "IntelligenceSetup_DataTitle": "Intelligence data",
   "IntelligenceSetup_DataDescription": "Labels, priority and briefing items, kept only on this device.",
+  "IntelligenceSetup_DeleteDataButton": "Delete Intelligence data",
   "IntelligenceSetup_DeleteDataTitle": "Delete Intelligence data?",
   "IntelligenceSetup_DeleteDataMessage": "Labels, priority and briefing items of {0} are deleted from this device.",
   "IntelligenceSetup_DisconnectTitle": "Disconnect this account?",

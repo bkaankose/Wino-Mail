@@ -156,7 +156,9 @@ public static class IOSPlatformRegistration
             // web authentication sheet completes only the custom scheme.
             OAuthLoopbackRedirect: false, MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
             // ONNX Runtime runs Magika here; the Pro entitlement decides, and iOS has no AI Features card.
-            LocalAi: true));
+            LocalAi: true,
+            // Accounts are set up for Wino Intelligence (the setup sheet) and their mail goes through the mail flow.
+            IntelligenceAccountSetup: true));
         return services;
     }
 

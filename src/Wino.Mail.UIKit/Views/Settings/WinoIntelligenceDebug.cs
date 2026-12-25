@@ -14,7 +14,10 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// Debug bridge commands for the Wino Intelligence pages (the Mac WinoIntelligenceDebug): <c>intel signedout|notsub|sub</c>
 /// forces the visible Intelligence or Smart Labels page into a state with sample rows, and <c>intelcmd NAME</c> runs that
 /// page's NAMECommand (OpenMailClassification, OpenDailyBriefing, OpenIntelligencePage, OpenConsentPolicy, RefreshPurchases), and
-/// <c>intelsmartlabels</c> pushes the Smart Labels page without the access check. Sample data only lives in the page.
+/// <c>intelsmartlabels</c> pushes the Smart Labels page without the access check, <c>intelaccess on|off</c> lets the router open
+/// the Intelligence sub-pages, <c>intelmanage</c> opens the first account's details page, <c>intelsetup [folders]</c> opens the
+/// setup sheet for the first account and <c>inteldisconnect</c> the disconnect question. With <c>intel sub</c> the first two rows
+/// are the device's first accounts (set up and not set up) with the page's real commands. Sample data only lives in the page.
 /// </summary>
 internal static class WinoIntelligenceDebug
 {
@@ -24,13 +27,45 @@ internal static class WinoIntelligenceDebug
         UIKitDebugBridge.Register("intel", async args =>
         {
             var result = "no page";
+            var accounts = await services.GetRequiredService<IAccountService>().GetAccountsAsync();
             await dispatcher.ExecuteOnUIThread(() =>
             {
-                if (VisibleViewModel(services) is { } vm) result = Apply(vm, args.Length > 0 ? args[0] : "sub");
+                if (VisibleViewModel(services) is { } vm) result = Apply(vm, args.Length > 0 ? args[0] : "sub", accounts);
             });
             return result;
         });
         UIKitDebugBridge.Register("intelsmartlabels", _ => PushSmartLabelsAsync(services));
+        UIKitDebugBridge.Register("intelaccess", args =>
+        {
+            UIKitNavigationService.DebugIntelligenceAccess = args.Length == 0 || args[0] != "off";
+            return Task.FromResult("ok");
+        });
+        UIKitDebugBridge.Register("intelmanage", async _ =>
+        {
+            var accounts = await services.GetRequiredService<IAccountService>().GetAccountsAsync();
+            if (accounts.Count == 0) return "no account";
+            UIKitNavigationService.DebugIntelligenceAccess = true;
+            var navigated = false;
+            await dispatcher.ExecuteOnUIThread(() =>
+                navigated = services.GetRequiredService<INavigationService>().Navigate(WinoPage.WinoIntelligenceManagementPage, accounts[0].Id));
+            return navigated ? "ok" : "refused";
+        });
+        UIKitDebugBridge.Register("intelsetup", async args =>
+        {
+            var accounts = await services.GetRequiredService<IAccountService>().GetAccountsAsync();
+            if (accounts.Count == 0) return "no account";
+            var account = accounts[0];
+            var folders = await services.GetRequiredService<IIntelligenceSetupService>().GetFolderChoicesAsync(account.Id);
+            var request = new IntelligenceSetupDialogRequest(account.Id, account.Address, folders, IsFoldersOnly: args.Length > 0 && args[0] == "folders");
+            var shown = services.GetRequiredService<IMailDialogService>().ShowIntelligenceSetupDialogAsync(request);
+            await Task.WhenAny(shown, Task.Delay(1500));
+            return shown.IsCompleted ? "closed: " + (shown.IsFaulted ? shown.Exception?.GetBaseException().Message : shown.Result?.Folders.Count.ToString()) : "ok";
+        });
+        UIKitDebugBridge.Register("inteldisconnect", _ =>
+        {
+            var shown = services.GetRequiredService<IMailDialogService>().ShowIntelligenceDisconnectDialogAsync("demo@example.com");
+            return Task.FromResult("ok");
+        });
         UIKitDebugBridge.Register("intelcmd", async args =>
         {
             if (args.Length == 0) return "usage: intelcmd NAME";
@@ -79,7 +114,7 @@ internal static class WinoIntelligenceDebug
         return (page as IViewModelHost)?.AssociatedViewModel as WinoAccountManagementPageViewModel;
     }
 
-    private static string Apply(WinoAccountManagementPageViewModel vm, string state)
+    private static string Apply(WinoAccountManagementPageViewModel vm, string state, IReadOnlyList<Wino.Core.Domain.Entities.Shared.MailAccount> accounts)
     {
         vm.IsSignedIn = state != "signedout";
         vm.AiPackAddOn.IsPurchased = state == "sub";
@@ -101,9 +136,28 @@ internal static class WinoIntelligenceDebug
         vm.IntelligenceUsageItems.Clear();
         vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("allowance", Translator.WinoIntelligence_Allowance_Title, 100, 100) { Value = Translator.WinoIntelligence_Allowance_UsedUp });
         vm.IntelligenceMailboxes.Clear();
-        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = "8,412 indexed messages • Updated 09:12", ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, CanToggle = true, IsEnabled = true, IsInDailyBriefing = true });
-        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "team@example.com", IntelligenceSummary = Translator.WinoAccount_Management_NoIntelligenceData, ProviderType = MailProviderType.Gmail, LocalAccountId = Guid.NewGuid(), CanToggle = true });
-        vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@icloud.com", IntelligenceSummary = Translator.WinoAccount_Management_IntelligenceManageUnavailable, ProviderType = MailProviderType.IMAP4, SpecialProvider = SpecialImapProvider.iCloud });
+        WinoIntelligenceMailboxItemViewModel Mailbox(int index, string address, MailProviderType provider)
+        {
+            var account = index < accounts.Count ? accounts[index] : null;
+            return new WinoIntelligenceMailboxItemViewModel
+            {
+                MailboxId = Guid.NewGuid(), Address = account?.Address ?? address, IntelligenceSummary = string.Empty,
+                ProviderType = account?.ProviderType ?? provider, Account = account, LocalAccountId = account?.Id ?? Guid.NewGuid(),
+                CanToggle = true, HasSetupAccess = true,
+                OpenCommand = vm.OpenMailClassificationAccountCommand,
+                SetupCommand = vm.SetupIntelligenceMailboxCommand,
+                DisconnectCommand = vm.DisconnectIntelligenceMailboxCommand
+            };
+        }
+        var setUp = Mailbox(0, "name@outlook.com", MailProviderType.Outlook);
+        setUp.ApplySetupState(new IntelligenceSetupState(setUp.MailboxId, true, true, true, 120, 640, DateTime.UtcNow.AddDays(-7)));
+        vm.IntelligenceMailboxes.Add(setUp);
+        var notSetUp = Mailbox(1, "team@example.com", MailProviderType.Gmail);
+        notSetUp.ApplySetupState(IntelligenceSetupState.NotSetUp(notSetUp.MailboxId, isInitialSyncDone: true));
+        vm.IntelligenceMailboxes.Add(notSetUp);
+        var waiting = Mailbox(2, "name@icloud.com", MailProviderType.IMAP4);
+        waiting.ApplySetupState(IntelligenceSetupState.NotSetUp(waiting.MailboxId, isInitialSyncDone: false));
+        vm.IntelligenceMailboxes.Add(waiting);
         return "ok";
     }
 }

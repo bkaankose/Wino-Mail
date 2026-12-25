@@ -75,7 +75,6 @@ public static class SettingsPageRoutes
         Route<WinoIntelligencePageViewController>(registry, WinoPage.WinoIntelligencePage, host);
         Route<MailClassificationPageViewController>(registry, WinoPage.MailClassificationPage, host);
         Route<WinoIntelligenceManagementPageViewController>(registry, WinoPage.WinoIntelligenceManagementPage, host);
-        Route<IntelligenceCoveragePageViewController>(registry, WinoPage.IntelligenceCoveragePage, host);
     }
 
     private static void Route<TController>(UIKitPageRegistry registry, WinoPage page, UIKitPageHost host) where TController : UIViewController

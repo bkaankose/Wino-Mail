@@ -35,7 +35,6 @@ public static partial class UIKitViewRegistration
         services.AddTransient<CreateEmailTemplatePageViewController>();
         services.AddTransient<EmailTemplatesPageViewController>();
         services.AddTransient<FolderCustomizationPageViewController>();
-        services.AddTransient<IntelligenceCoveragePageViewController>();
         services.AddTransient<KeyboardShortcutsPageViewController>();
         services.AddTransient<MailCategoryManagementPageViewController>();
         services.AddTransient<MailClassificationPageViewController>();
