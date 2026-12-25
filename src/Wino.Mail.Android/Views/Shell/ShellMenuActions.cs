@@ -1,4 +1,6 @@
 using Android.Content;
+using Android.Text;
+using Android.Text.Style;
 using Android.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
@@ -10,6 +12,7 @@ using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.MenuItems;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
 using Wino.Mail.ViewModels.Shell.Contracts;
+using Wino.Presentation.Android;
 using PopupMenu = AndroidX.AppCompat.Widget.PopupMenu;
 using IMenuItem = Wino.Mail.ViewModels.MenuItems.Contracts.IMenuItem;
 
@@ -21,6 +24,7 @@ namespace Wino.Mail.Android.Views.Shell;
 /// folder, Mark all as read, Shared mailbox settings), Mark all as read for linked accounts, and for accounts Manage
 /// account settings, Fix account, Create folder and Mark all as read (no Synchronize: pull to refresh only); for
 /// address books, lists and categories New category, Rename or Edit, and Delete; for virtual folders their shared actions.
+/// Folder actions carry their shared glyphs, and the ones that remove mail are red.
 /// </summary>
 internal static class ShellMenuActions
 {
@@ -30,13 +34,31 @@ internal static class ShellMenuActions
         if (actions.Count == 0) return;
         var popup = new PopupMenu(context, anchor);
         int group = 0;
+        bool icons = false;
+        double glyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph);
         for (int index = 0; index < actions.Count; index++)
         {
             var action = actions[index];
             if (action is null) { group++; continue; }
-            var menuItem = popup.Menu.Add(group, index, index, action.Value.Title);
-            menuItem?.SetEnabled(action.Value.Enabled);
+            var (title, _, enabled, glyph, destructive) = action.Value;
+            var color = !enabled ? WinoColors.TertiaryText(context) : destructive ? WinoColors.Critical(context) : WinoColors.PrimaryText(context);
+            Java.Lang.ICharSequence text = new Java.Lang.String(title);
+            if (destructive && enabled)
+            {
+                var span = new SpannableString(title);
+                span.SetSpan(new ForegroundColorSpan(color), 0, title.Length, SpanTypes.ExclusiveExclusive);
+                text = span;
+            }
+            var menuItem = popup.Menu.Add(group, index, index, text);
+            menuItem?.SetEnabled(enabled);
+            if (glyph != WinoIconGlyph.None)
+            {
+                menuItem?.SetIcon(WinoIcons.Drawable(context, glyph, glyphSize, color));
+                icons = true;
+            }
         }
+        if (group > 0) AndroidX.Core.View.MenuCompat.SetGroupDividerEnabled(popup.Menu, true);
+        popup.SetForceShowIcon(icons);
         popup.MenuItemClick += (_, args) =>
         {
             if (args.Item?.ItemId is int id && id >= 0 && id < actions.Count && actions[id] is { } chosen) _ = RunAsync(chosen.Run, services);
@@ -44,14 +66,19 @@ internal static class ShellMenuActions
         popup.Show();
     }
 
-    private static List<(string Title, Func<Task> Run, bool Enabled)?> Build(IMenuItem item, IServiceProvider services)
+    private readonly record struct MenuAction(string Title, Func<Task> Run, bool Enabled, WinoIconGlyph Glyph = WinoIconGlyph.None, bool Destructive = false)
+    {
+        public static implicit operator MenuAction((string Title, Func<Task> Run, bool Enabled) value) => new(value.Title, value.Run, value.Enabled);
+    }
+
+    private static List<MenuAction?> Build(IMenuItem item, IServiceProvider services)
     {
         var mail = services.GetService<IMailShellClient>();
-        var actions = new List<(string Title, Func<Task> Run, bool Enabled)?>();
+        var actions = new List<MenuAction?>();
         switch (item)
         {
             // The view model offers actions for selectable folders and for the node of a shared mailbox, nothing else.
-            // A virtual folder: Edit, Change color, Move up and down, its place in the account's folder list, Delete.
+            // A virtual folder: Edit, Change color, Delete; Mark all as read, Archive all, Delete all; Move up and down.
             case VirtualFolderMenuItem virtualFolder when mail is not null:
                 foreach (var action in mail.GetFolderContextMenuActions(virtualFolder) ?? [])
                 {
@@ -59,7 +86,8 @@ internal static class ShellMenuActions
                     var operation = action.Operation;
                     var title = FolderOperationDisplay.GetTitle(operation);
                     if (string.IsNullOrEmpty(title)) continue;
-                    actions.Add((title, () => mail.PerformFolderOperationAsync(operation, virtualFolder), action.IsEnabled));
+                    actions.Add(new MenuAction(FolderOperationDisplay.AsksForInput(operation) ? $"{title}…" : title, () => mail.PerformFolderOperationAsync(operation, virtualFolder), action.IsEnabled,
+                        FolderOperationDisplay.GetGlyph(operation), FolderOperationDisplay.IsDestructive(operation)));
                 }
                 break;
             case IBaseFolderMenuItem folder when item is FolderMenuItem or MergedAccountFolderMenuItem && mail is not null:
@@ -76,7 +104,8 @@ internal static class ShellMenuActions
                     var run = sharedMailbox is not null && operation == FolderOperation.ManageSharedMailbox
                         ? () => OpenSharedMailboxSettings(services, sharedMailbox.MailAccountId)
                         : (Func<Task>)(() => mail.PerformFolderOperationAsync(operation, folder));
-                    actions.Add((FolderOperationDisplay.AsksForInput(operation) ? $"{title}…" : title, run, action.IsEnabled));
+                    actions.Add(new MenuAction(FolderOperationDisplay.AsksForInput(operation) ? $"{title}…" : title, run, action.IsEnabled,
+                        FolderOperationDisplay.GetGlyph(operation), FolderOperationDisplay.IsDestructive(operation)));
                 }
                 break;
             case MergedAccountMenuItem merged when mail is not null:
