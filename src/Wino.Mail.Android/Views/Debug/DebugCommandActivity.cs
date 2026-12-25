@@ -44,6 +44,9 @@ public sealed class DebugCommandActivity : Activity
                     Serilog.Log.Information("Debug command seedmail: {Result}", result);
                     await navigation.EnsureShellAsync(WinoApplicationMode.Mail);
                     break;
+                case "attachmentmail":
+                    Serilog.Log.Information("Debug command attachmentmail: {Result}", await DebugAttachmentMail.SeedAsync(services));
+                    break;
                 case "scheduledmail":
                     // Marks the newest demo inbox mail as held by the server until tomorrow (an Outlook Send later), so the
                     // row's [Scheduled] tag and the reader's Cancel sending bar show without an Outlook account.
