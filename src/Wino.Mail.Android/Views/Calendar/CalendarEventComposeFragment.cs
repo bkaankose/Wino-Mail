@@ -59,6 +59,9 @@ public sealed partial class CalendarEventComposeFragment : WinoFragment<Calendar
 
         _originalNotesHtml = (Entry?.Parameter as CalendarEventComposeNavigationArgs)?.NotesHtml ?? string.Empty;
         viewModel.GetHtmlNotesAsync = NotesHtmlAsync;
+        viewModel.ReplaceUntouchedNotesAsync = ReplaceUntouchedNotesAsync;
+        _notesFollowSuggestions = !viewModel.IsEditMode && string.IsNullOrWhiteSpace(_originalNotesHtml) && Entry?.State.ContainsKey(NotesStateKey) != true;
+        Bindings.Own(new ActionDisposable(ReleaseSuggestions));
 
         BuildBar(view, context, viewModel, dispatcher);
         BuildTitleAndTimes(context, viewModel, dispatcher);
@@ -97,10 +100,11 @@ public sealed partial class CalendarEventComposeFragment : WinoFragment<Calendar
     {
         var title = new EditText(context) { Hint = Translator.CalendarEventCompose_TitlePlaceholder };
         StyleEditorTitle(context, title);
-        Bind(viewModel, dispatcher, nameof(viewModel.Title), vm => vm.Title, value => { if (title.Text != value) title.Text = value; });
+        Bind(viewModel, dispatcher, nameof(viewModel.Title), vm => vm.Title, value => { if (title.Text != value) SetTextQuietly(title, value ?? string.Empty); });
         title.ContentDescription = Translator.CalendarEventCompose_Title;
         title.AfterTextChanged += (_, _) => { if (viewModel.Title != title.Text) viewModel.Title = title.Text ?? string.Empty; };
         _column!.AddView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        AttachTitleSuggestions(context, viewModel, title);
 
         var allDay = new CalendarFormRow(context, WinoIconGlyph.Clock) { Text = Translator.QuickEventDialog_IsAllDay };
         var allDaySwitch = new MaterialSwitch(context) { ContentDescription = Translator.QuickEventDialog_IsAllDay };
@@ -255,7 +259,8 @@ public sealed partial class CalendarEventComposeFragment : WinoFragment<Calendar
 
         _column.AddView(TextRow(context, WinoIconGlyph.Location, Translator.CalendarEventCompose_LocationPlaceholder, viewModel.Location,
             text => viewModel.Location = text, multiLine: false, out var location));
-        Bind(viewModel, dispatcher, nameof(viewModel.Location), vm => vm.Location, value => { if (location.Text != (value ?? string.Empty)) location.Text = value ?? string.Empty; });
+        Bind(viewModel, dispatcher, nameof(viewModel.Location), vm => vm.Location, value => { if (location.Text != (value ?? string.Empty)) SetTextQuietly(location, value ?? string.Empty); });
+        AttachLocationSuggestions(context, viewModel, location);
 
         var online = new CalendarFormRow(context, WinoIconGlyph.EventJoinOnline);
         var onlineSwitch = new MaterialSwitch(context);
@@ -354,9 +359,11 @@ public sealed partial class CalendarEventComposeFragment : WinoFragment<Calendar
             : AndroidX.Core.Text.HtmlCompat.FromHtml(_originalNotesHtml, AndroidX.Core.Text.HtmlCompat.FromHtmlModeCompact)?.ToString().Trim() ?? string.Empty;
         var notesRow = TextRow(context, WinoIconGlyph.TextDescription, Translator.CalendarEventCompose_Notes, notesText, value =>
         {
+            if (_settingText) return;
             _notesEdited = true;
             if (Entry is { } entry) entry.State[NotesStateKey] = new Java.Lang.String(value);
-        }, multiLine: true, out _);
+        }, multiLine: true, out var notes);
+        _notes = notes;
         _column.AddView(notesRow);
 
         var showAs = new CalendarFormRow(context, WinoIconGlyph.CalendarShowAs);
