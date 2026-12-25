@@ -53,6 +53,8 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
     private readonly List<ICommandBarElement> _injectedOptionsCommands = [];
     private List<string> _selectedSpellCheckLanguageCodes = [];
     private bool _areSpellCheckLanguagesConfigured;
+    private readonly List<object> _unloadedTabs = [];
+    private object? _unloadedSelectedTab;
     private bool _isEditorDialogOpen;
 
     public event EventHandler<SpellCheckEnabledChangedEventArgs>? SpellCheckEnabledChanged;
@@ -170,6 +172,7 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        RestoreTabs();
         AttachCommandTarget(CommandTarget);
         EnsureSpellCheckLanguages();
         RemoveContentHostTabStop();
@@ -211,6 +214,38 @@ public sealed partial class EditorTabbedCommandBarControl : UserControl, IEditor
         }
 
         DetachCommandTarget();
+        ReleaseTabs();
+    }
+
+    // The toolkit's TabbedCommandBar is never collected once it was loaded with tabs in it. The tabs' commands hold this
+    // control through their handlers, and with it the whole composer page, so the tabs leave the bar while it is unloaded.
+    private void ReleaseTabs()
+    {
+        if (TabbedBar.MenuItems.Count == 0)
+        {
+            return;
+        }
+
+        _unloadedSelectedTab = TabbedBar.SelectedItem;
+        _unloadedTabs.AddRange(TabbedBar.MenuItems);
+        TabbedBar.MenuItems.Clear();
+    }
+
+    private void RestoreTabs()
+    {
+        if (_unloadedTabs.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var tab in _unloadedTabs)
+        {
+            TabbedBar.MenuItems.Add(tab);
+        }
+
+        TabbedBar.SelectedItem = _unloadedSelectedTab ?? _unloadedTabs[0];
+        _unloadedTabs.Clear();
+        _unloadedSelectedTab = null;
     }
 
     private void CommandTarget_StateChanged(object? sender, EditorState e)
