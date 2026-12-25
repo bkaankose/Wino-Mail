@@ -164,6 +164,7 @@ internal static class Composition
             LocalSearch: true, CommandPalette: true, SingleLineMailList: true,
             // Wino's local models run on Apple silicon only.
             LocalAi: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
+            LocalAiMailInsights: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
             // Accessibility mode (#1306): the AppKit views act on every option; see WinoAppShellViewController.Accessibility.
             AccessibilityMode: true,
             // Accounts are set up for Wino Intelligence (the setup sheet) and their mail goes through the mail flow.

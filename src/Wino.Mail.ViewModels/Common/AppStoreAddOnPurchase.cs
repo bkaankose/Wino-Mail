@@ -8,17 +8,23 @@ using Wino.Core.Domain.Interfaces;
 namespace Wino.Mail.ViewModels.Common;
 
 /// <summary>
-/// The Mac App Store channel for Wino add-ons, the counterpart of <see cref="UnlimitedAccountsStorePurchase"/>.
-/// Every page that sells an add-on through the App Store uses it, so the outcome is reported the same way.
+/// The App Store channel for Wino add-ons on the Mac, iPhone and iPad. Every page that sells an add-on through the App Store uses it, so the outcome is reported the same way.
 /// </summary>
 public static class AppStoreAddOnPurchase
 {
-    /// <summary>Buys the add-on and reports the outcome. Returns true when the caller should refresh.</summary>
-    public static async Task<bool> PurchaseAsync(IWinoAppStorePurchaseService appStorePurchases, WinoAddOnProductType productType,
-        IDialogServiceBase dialogService, IWinoLogger? logger)
+    /// <summary>The Apple Account owns the add-on now, so the caller refreshes.</summary>
+    public static bool IsPurchased(WinoAppStorePurchaseOutcome outcome)
+        => outcome is WinoAppStorePurchaseOutcome.Purchased or WinoAppStorePurchaseOutcome.PurchasedLinkPending;
+
+    /// <summary>
+    /// Buys the add-on and reports the outcome. A caller that thanks the user itself passes false for
+    /// <paramref name="reportSuccess"/>; everything else is always reported here.
+    /// </summary>
+    public static async Task<WinoAppStorePurchaseOutcome> PurchaseAsync(IWinoAppStorePurchaseService appStorePurchases, WinoAddOnProductType productType,
+        IDialogServiceBase dialogService, IWinoLogger? logger, bool reportSuccess = true)
     {
         if (!appStorePurchases.IsAvailable)
-            return false;
+            return WinoAppStorePurchaseOutcome.Failed;
 
         WinoAppStorePurchaseOutcome outcome;
         try
@@ -33,23 +39,23 @@ public static class AppStoreAddOnPurchase
 
         switch (outcome)
         {
-            case WinoAppStorePurchaseOutcome.Purchased:
+            case WinoAppStorePurchaseOutcome.Purchased when reportSuccess:
                 dialogService.InfoBarMessage(Translator.Info_PurchaseThankYouTitle, Translator.Info_PurchaseThankYouMessage, InfoBarMessageType.Success);
-                return true;
-            case WinoAppStorePurchaseOutcome.PurchasedLinkPending:
+                break;
+            case WinoAppStorePurchaseOutcome.PurchasedLinkPending when reportSuccess:
                 dialogService.InfoBarMessage(Translator.Info_PurchaseThankYouTitle, Translator.AppStorePurchase_LinkPending, InfoBarMessageType.Success);
-                return true;
+                break;
             case WinoAppStorePurchaseOutcome.Pending:
                 dialogService.InfoBarMessage(Translator.GeneralTitle_Info, Translator.AppStorePurchase_Pending, InfoBarMessageType.Information);
-                return false;
+                break;
             case WinoAppStorePurchaseOutcome.SignInRequired:
                 dialogService.InfoBarMessage(Translator.GeneralTitle_Warning, Translator.WinoAccount_Management_CheckoutSignInRequired, InfoBarMessageType.Warning);
-                return false;
+                break;
             case WinoAppStorePurchaseOutcome.Failed:
                 dialogService.InfoBarMessage(Translator.GeneralTitle_Error, Translator.AppStorePurchase_Failed, InfoBarMessageType.Error);
-                return false;
-            default:
-                return false;
+                break;
         }
+
+        return outcome;
     }
 }

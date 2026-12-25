@@ -150,19 +150,18 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
                 return;
             }
 
-            var product = await MailDialogService.ShowAccountLimitDialogAsync();
-            if (product is not { } productType) return;
-
-            await PurchasePlanAsync(productType);
-
+            await OfferPlanAsync(WinoPurchaseView.AccountLimit, WinoAddOnProductType.PLUS);
             return;
         }
 
-        Messenger.Send(new BreadcrumbNavigationRequested(
+        OpenAddAccountPage();
+    }
+
+    private void OpenAddAccountPage()
+        => Messenger.Send(new BreadcrumbNavigationRequested(
             Translator.WelcomeWizard_Step2Title,
             AccountSetupNavigation.GetAddAccountPage(PlatformCapabilities),
             ProviderSelectionNavigationContext.CreateForSettingsAddAccount()));
-    }
 
     public Task StartAddNewAccountAsync() => AddNewAccountAsync();
 
@@ -191,32 +190,27 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
 
     /// <summary>The Manage accounts panel's upgrade button sells Wino Plus, the plan that lifts the account limit.</summary>
     [RelayCommand]
-    private Task PurchaseUnlimitedAccountAsync() => PurchasePlanAsync(WinoAddOnProductType.PLUS);
+    private Task PurchaseUnlimitedAccountAsync() => OfferPlanAsync(WinoPurchaseView.SingleOffer, WinoAddOnProductType.PLUS);
 
-    /// <summary>The Manage accounts panel's Upgrade button: the dialog with the Free, Wino Plus and Wino Pro tiers for the current plan.</summary>
+    /// <summary>The Manage accounts panel's Upgrade button: Plus and Pro for a free user, the Pro upgrade for a Plus owner.</summary>
     [RelayCommand]
     private async Task UpgradeAsync()
     {
         var plan = await GetPlanForUpgradeAsync();
-        var choice = await MailDialogService.ShowUpgradePlansDialogAsync(WinoUpgradePlans.FromPlan(plan), OpenProPageAsync);
-
-        if (choice.OpensIntelligence)
+        switch (plan.Plan)
         {
-            Messenger.Send(new SettingsRootNavigationRequested(WinoPage.WinoIntelligencePage));
-            return;
-        }
-
-        if (choice.Product is not { } productType)
-        {
-            if (plan.HasPro)
+            case WinoPlan.Pro:
+                DialogService.InfoBarMessage(Translator.GeneralTitle_Info, Translator.WinoUpgradeDialog_AlreadyPro, InfoBarMessageType.Information);
                 await ManageStorePurchasesAsync();
-            return;
+                break;
+            case WinoPlan.Plus:
+                await OfferPlanAsync(WinoPurchaseView.SingleOffer, WinoAddOnProductType.PLUS_UPGRADE);
+                break;
+            default:
+                await OfferPlanAsync(WinoPurchaseView.Plans, WinoAddOnProductType.PLUS);
+                break;
         }
-
-        await PurchasePlanAsync(productType);
     }
-
-    private Task OpenProPageAsync() => _linkBrowserService.OpenLinkAsync(WinoUpgradePlans.LearnMoreUri, null);
 
     private async Task<WinoPlanSnapshot> GetPlanForUpgradeAsync()
     {
@@ -231,15 +225,33 @@ public partial class AccountManagementViewModel : AccountManagementPageViewModel
         }
     }
 
-    private async Task PurchasePlanAsync(WinoAddOnProductType productType)
+    /// <summary>
+    /// Sells a plan in the purchase window. After a store purchase the window goes on: a Plus buyer can add the account
+    /// at once. Stripe finishes in the browser, so that message stays an info bar.
+    /// </summary>
+    private async Task OfferPlanAsync(WinoPurchaseView view, WinoAddOnProductType productType)
     {
-        var outcome = await WinoPlanPurchase.PurchaseAsync(productType, new WinoPlanPurchaseContext(
-            Messenger, PlatformCapabilities, MailDialogService, BillingService, WinoAccountProfileService, _storeService, _appStorePurchases, _winoLogger));
+        var accounts = await AccountService.GetAccountsAsync();
+        var result = await WinoPlanPurchase.OfferAsync(view, productType, accounts, new WinoPlanPurchaseContext(
+            Messenger, PlatformCapabilities, MailDialogService, BillingService, WinoAccountProfileService, _storeService, _appStorePurchases, _winoLogger), reportStoreSuccess: false);
 
-        if (outcome == WinoPlanPurchaseOutcome.StorePurchased)
-            await ManageStorePurchasesAsync().ConfigureAwait(false);
-        else if (outcome == WinoPlanPurchaseOutcome.SignInRequired)
+        if (result.Outcome == WinoPlanPurchaseOutcome.SignInRequired)
+        {
             await ExecuteUIThread(() => NavigationService.Navigate(WinoPage.WinoAccountManagementPage));
+            return;
+        }
+
+        if (!result.IsOwnedInStore)
+            return;
+
+        await ManageStorePurchasesAsync();
+        if (result.Outcome != WinoPlanPurchaseOutcome.StorePurchased)
+            return;
+
+        var addAccount = await ExecuteUIThreadAsync(() => MailDialogService.ShowPurchaseCompletedAsync(
+            new WinoPurchaseCompletion(result.Product, accounts, result.IsLinkPending)));
+        if (addAccount)
+            await ExecuteUIThread(OpenAddAccountPage);
     }
 
     private async Task ValidateSpecialImapConnectivityAsync(CustomServerInformation serverInformation)

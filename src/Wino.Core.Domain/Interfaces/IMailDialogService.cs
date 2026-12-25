@@ -224,39 +224,18 @@ public interface IMailDialogService : IDialogServiceBase
     /// </summary>
     Task<string?> ShowWinoAccountSyncSecretDialogAsync(SyncSnapshotSecretRequest request);
 
-    Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync();
-
-    /// <summary>Asks where to buy <paramref name="productType"/>: the Microsoft Store or Stripe with the Wino Account.</summary>
-    Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
-        => ShowUnlimitedAccountsPurchaseChannelDialogAsync();
+    /// <summary>
+    /// The one window that sells Wino Plus, Wino Pro and the Pro upgrade. Returns the product and where to pay, or null
+    /// when the user closed it. A head that sells nothing keeps this default.
+    /// </summary>
+    Task<WinoPurchaseChoice?> ShowPurchaseWindowAsync(WinoPurchaseOffer offer)
+        => Task.FromResult<WinoPurchaseChoice?>(null);
 
     /// <summary>
-    /// The free account limit is reached: offers Plus and Pro. Returns the product the user chose, or null when they
-    /// closed the dialog. Heads without their own dialog offer Plus only.
+    /// Thanks the user for a store purchase. Returns true when the user chose to add an account, which only Wino Plus offers.
     /// </summary>
-    async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
-        => await ShowConfirmationDialogAsync(Translator.DialogMessage_AccountLimitMessage, Translator.DialogMessage_AccountLimitTitle, Translator.WinoPlan_GetPlus).ConfigureAwait(false)
-            ? WinoAddOnProductType.PLUS
-            : null;
-
-    /// <summary>
-    /// The Upgrade dialog: Free, Wino Plus and Wino Pro with one selection, and Wino Intelligence below them.
-    /// <paramref name="learnMore"/> opens the Wino Pro page and leaves the dialog open. Heads without this dialog offer
-    /// Pro only, and nothing to a Pro owner.
-    /// </summary>
-    async Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
-    {
-        if (plans.IsProOwned)
-            return WinoUpgradeChoice.None;
-
-        var isPlusOwned = plans.CurrentPlan == WinoPlan.Plus;
-        var confirmed = await ShowConfirmationDialogAsync(
-            isPlusOwned ? Translator.WinoPlan_ProUpgradeSubtitle : Translator.WinoPlan_ProUnownedSubtitle,
-            Translator.WinoUpgradeDialog_Title,
-            isPlusOwned ? Translator.WinoPlan_UpgradeToPro : Translator.WinoPlan_GetPro).ConfigureAwait(false);
-
-        return confirmed ? WinoUpgradeChoice.Buy(plans.GetProduct(WinoPlan.Pro)) : WinoUpgradeChoice.None;
-    }
+    Task<bool> ShowPurchaseCompletedAsync(WinoPurchaseCompletion completion)
+        => Task.FromResult(false);
 
     /// <summary>
     /// Shows where a link from a message goes before it opens.

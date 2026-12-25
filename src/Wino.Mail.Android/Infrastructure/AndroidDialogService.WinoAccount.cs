@@ -286,16 +286,6 @@ public sealed partial class AndroidDialogService
         return form;
     }, null);
 
-    /// <summary>
-    /// Purchases are not part of Android v1 (no Play Billing; plan section 1). The shared ViewModels offer purchase entry
-    /// points only when a store capability is set, so this is not reached; it answers like Cancel without a message.
-    /// </summary>
-    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
-    {
-        Serilog.Log.Information("Purchases are not available on Android; the purchase channel dialog was not shown.");
-        return Task.FromResult<UnlimitedAccountsPurchaseChannel?>(null);
-    }
-
     private IWinoAccountProfileService? Profile()
     {
         var profile = services.GetService<IWinoAccountProfileService>();

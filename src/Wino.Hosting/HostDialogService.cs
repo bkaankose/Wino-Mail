@@ -161,8 +161,8 @@ internal sealed class HostDialogService(HostInteractionLog log, HostDialogAnswer
     public Task<string?> ShowWinoAccountSyncSecretDialogAsync(SyncSnapshotSecretRequest request)
         => DismissAsync<string?>(nameof(ShowWinoAccountSyncSecretDialogAsync), null, null);
 
-    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
-        => DismissAsync<UnlimitedAccountsPurchaseChannel?>(nameof(ShowUnlimitedAccountsPurchaseChannelDialogAsync), null, null);
+    public Task<WinoPurchaseChoice?> ShowPurchaseWindowAsync(WinoPurchaseOffer offer)
+        => DismissAsync<WinoPurchaseChoice?>(nameof(ShowPurchaseWindowAsync), null, null);
 
     public Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName)
         => DismissAsync(nameof(ShowOpenLinkConfirmationAsync), cleanedUri.ToString(), false);

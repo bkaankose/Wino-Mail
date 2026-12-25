@@ -726,7 +726,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             return;
         }
 
-        // Plus, Pro and the upgrade are also sold in the Microsoft Store and the App Store; the shared flow picks the channel.
+        // Plus, Pro and the upgrade are also sold in the Microsoft Store and the App Store; the purchase window asks for the channel.
         if (addOn.ProductType != WinoAddOnProductType.AI_PACK)
         {
             await PurchasePlanAsync(addOn).ConfigureAwait(false);
@@ -842,10 +842,10 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
             addOn.IsPurchaseInProgress = true;
         });
 
-        var outcome = WinoPlanPurchaseOutcome.None;
+        var result = WinoPlanPurchaseResult.None;
         try
         {
-            outcome = await WinoPlanPurchase.PurchaseAsync(addOn.ProductType, new WinoPlanPurchaseContext(
+            result = await WinoPlanPurchase.OfferAsync(WinoPurchaseView.SingleOffer, addOn.ProductType, Array.Empty<MailAccount>(), new WinoPlanPurchaseContext(
                 Messenger, _platformCapabilities, _dialogService, _billingService, _profileService, _storeService, _appStorePurchases, _logger)).ConfigureAwait(false);
         }
         finally
@@ -858,7 +858,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
         }
 
         // A forced refresh also offers the redeem card for a Store purchase while a Wino Account is signed in.
-        if (outcome == WinoPlanPurchaseOutcome.StorePurchased)
+        if (result.IsOwnedInStore)
             await LoadAsync(forceProfileRefresh: true).ConfigureAwait(false);
     }
 
@@ -895,7 +895,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
         try
         {
-            if (await AppStoreAddOnPurchase.PurchaseAsync(_appStorePurchases, addOn.ProductType, _dialogService, _logger).ConfigureAwait(false))
+            if (AppStoreAddOnPurchase.IsPurchased(await AppStoreAddOnPurchase.PurchaseAsync(_appStorePurchases, addOn.ProductType, _dialogService, _logger).ConfigureAwait(false)))
                 await LoadAsync(forceProfileRefresh: true).ConfigureAwait(false);
         }
         finally

@@ -142,6 +142,7 @@ public static class LinuxPlatformRegistration
             IntelligenceAccountSetup: true,
             KeyboardShortcuts: true,
             LocalAi: true,
+            LocalAiMailInsights: true,
             LocalSearch: true,
             MailFollowUp: true,
             MailListDensity: true,

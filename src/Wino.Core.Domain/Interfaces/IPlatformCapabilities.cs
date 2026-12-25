@@ -119,6 +119,12 @@ public interface IPlatformCapabilities
     bool LocalAi => false;
 
     /// <summary>
+    /// The local text model reads mail here, so dates, times and requests are found (Windows, macOS on Apple silicon and
+    /// Linux). iPhone and iPad run only the attachment check.
+    /// </summary>
+    bool LocalAiMailInsights => false;
+
+    /// <summary>
     /// The head hosts the command palette and its Settings > General page (Windows, macOS and Linux). A head turns it
     /// on once it has the palette window and the page.
     /// </summary>
