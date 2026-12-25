@@ -256,6 +256,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         var titleLine = WinoLayout.HStack(12, _calendarBar, _title);
         titleLine.Alignment = UIStackViewAlignment.Center;
         _titleCard.AddRow(titleLine, rule: false, minimumHeight: 56);
+        BuildTitleSuggestions();
 
         _calendarButton.Menu = DeferredMenu(BuildCalendarMenu);
         _titleCard.AddRow(_calendarButton, insets: 0);
@@ -269,6 +270,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         };
         _location.ShouldReturn = _ => { FocusNotes(); return false; };
         _titleCard.AddRow(GlyphLine(WinoIconGlyph.Location, _location));
+        BuildLocationSuggestions();
     }
 
     private void BuildWhenCard()
@@ -463,6 +465,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         var args = parameter as CalendarEventComposeNavigationArgs;
         _originalNotesHtml = args?.NotesHtml ?? string.Empty;
         ViewModel.GetHtmlNotesAsync = GetNotesHtmlAsync;
+        SetUpSuggestionNotes(args);
 
         var editor = new UIKitEngineEditor(_notesWebView, Dispatcher, services.GetRequiredService<MailEngineHost>(), services.GetRequiredService<IMailDialogService>());
         _notesEditor = editor;
