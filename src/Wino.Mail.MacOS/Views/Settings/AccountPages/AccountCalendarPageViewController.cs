@@ -52,15 +52,15 @@ public sealed class AccountCalendarPageViewController(AccountCalendarSettingsPag
             expander.HeaderCard.LeadingView = dot;
             if (item.IsSynchronizationConfigurable)
                 expander.Add(new WinoSettingsCard(Translator.CalendarAccountSettings_SyncEnabled, Translator.CalendarAccountSettings_SyncEnabledDescription, WinoIconGlyph.Sync,
-                    rows.Switch(item, nameof(item.IsSynchronizationEnabled), s => s.IsSynchronizationEnabled, (s, v) => s.IsSynchronizationEnabled = v, Translator.CalendarAccountSettings_SyncEnabled)));
+                    rows.Switch(item, nameof(item.IsSynchronizationEnabled), s => s.IsSynchronizationEnabled, (s, v) => _ = ViewModel.UpdateCalendarSynchronizationAsync(s, v), Translator.CalendarAccountSettings_SyncEnabled)));
             if (item.HasNewEventDefaults)
             {
                 expander.Add(new WinoSettingsCard(Translator.CalendarAccountSettings_DefaultShowAs, Translator.CalendarAccountSettings_DefaultShowAsDescription, WinoIconGlyph.Calendar,
                     rows.PopUp<AccountCalendarSettingsItemViewModel, AccountCalendarShowAsOption>(item, s => s.ShowAsOptions.ToList(), option => option.DisplayText,
-                        nameof(item.SelectedShowAsOption), s => s.SelectedShowAsOption, (s, v) => s.SelectedShowAsOption = v, width: 150)));
+                        nameof(item.SelectedShowAsOption), s => s.SelectedShowAsOption, (s, v) => _ = ViewModel.UpdateCalendarDefaultShowAsAsync(s, v), width: 150)));
                 expander.Add(new WinoSettingsCard(Translator.CalendarAccountSettings_DefaultReminder, Translator.CalendarAccountSettings_DefaultReminderDescription, WinoIconGlyph.Alert,
                     rows.PopUp<AccountCalendarSettingsItemViewModel, CalendarDefaultReminderOption>(item, s => s.DefaultReminderOptions, option => option.DisplayText,
-                        nameof(item.SelectedDefaultReminderOption), s => s.SelectedDefaultReminderOption, (s, v) => s.SelectedDefaultReminderOption = v, width: 150)));
+                        nameof(item.SelectedDefaultReminderOption), s => s.SelectedDefaultReminderOption, (s, v) => _ = ViewModel.UpdateCalendarDefaultReminderAsync(s, v), width: 150)));
             }
 
             var swatches = new WinoColorSwatchPicker { Colors = item.AvailableColors.Select(color => color.Hex).ToList() };
@@ -73,7 +73,7 @@ public sealed class AccountCalendarPageViewController(AccountCalendarSettingsPag
             System.EventHandler<string> picked = (_, hex) =>
             {
                 var match = item.AvailableColors.FirstOrDefault(color => string.Equals(color.Hex, hex, System.StringComparison.OrdinalIgnoreCase));
-                if (match is not null) item.SetBackgroundColor(match);
+                if (match is not null) _ = ViewModel.UpdateCalendarColorAsync(item, match);
             };
             swatches.SelectionChanged += picked;
             rows.Scope.Own(new SettingsDisposable(() => swatches.SelectionChanged -= picked));
