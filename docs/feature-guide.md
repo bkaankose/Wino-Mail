@@ -854,14 +854,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Busy required people and your own busy events block a time; optional people do not, and the suggestion names them. Free and working-elsewhere events do not block. A person without data shows "No availability information" and does not block.
   - "Shared with you" in the side pane lists the calendars of other people that are already in your calendar list. A check box shows one in the timeline, for this event only. Titles show only for these calendars; everything else shows "Busy" or "Tentative".
   - Suggestions stay in the working hours and days of Calendar settings.
-- **Where:** Windows: Calendar > New event (or "More details", or "Edit") > "Find a time".
+- **Where:** Windows, macOS and Linux: Calendar > New event (or "More details", or "Edit") > "Find a time". On macOS the button is under the time fields.
 - **Needs:** Availability of other people, asked from the server each time and never stored:
   - Outlook: a work or school account. Personal Microsoft accounts have none.
   - Gmail: people whose free/busy the account may see.
   - Exchange: EWS.
   - CalDAV: a server with a scheduling outbox (RFC 6638) that answers for the person.
   - POP3 and local calendars: only the calendars on the device.
-- **Code:** `src/Wino.Core.Domain/Models/Calendar/Scheduling/FreeSlotCalculator.cs`, `src/Wino.Core/Services/CalendarAvailabilityService.cs`, `src/Wino.Mail.ViewModels/Calendar/SchedulingAssistantViewModel.cs`, `src/Wino.Mail.WinUI/Controls/SchedulingAssistantView.xaml`
+- **Code:** `src/Wino.Core.Domain/Models/Calendar/Scheduling/FreeSlotCalculator.cs`, `src/Wino.Core/Services/CalendarAvailabilityService.cs`, `src/Wino.Mail.ViewModels/Calendar/SchedulingAssistantViewModel.cs`, `src/Wino.Mail.WinUI/Controls/SchedulingAssistantView.xaml`, `src/Wino.Mail.MacOS/Views/Calendar/SchedulingAssistantView.cs`
 
 ### Event details and responses
 - **What:** Event details show the title, date and time, location, repeat rule, description, people and attachments, with "Join Online", "Accept", "Tentative" and "Decline", "Show as", "Reminder" ("Customize reminders..."), "Edit", "Edit Series", "Add follow-up task", "Print" and "Delete".
