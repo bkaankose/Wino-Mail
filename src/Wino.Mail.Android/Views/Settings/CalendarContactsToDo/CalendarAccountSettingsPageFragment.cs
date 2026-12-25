@@ -105,6 +105,9 @@ public sealed class CalendarAccountSettingsPageFragment : SettingsPageFragment<C
             Bind.PopUp<CalendarAccountSettingsPageViewModel, ShowAsOption>(vm, s => s.ShowAsOptions.ToList(), option => option.DisplayText,
                 nameof(vm.SelectedDefaultShowAsOption), s => s.SelectedDefaultShowAsOption, (s, v) => s.SelectedDefaultShowAsOption = v, width: Resource.Dimension.wino_size_field_narrow));
 
+        // An added read-only calendar never gets new events (Windows HasNewEventDefaults).
+        Bind.Visible(showAs, vm, nameof(vm.AccountCalendar), s => s.AccountCalendar is not { IsAdded: true, IsReadOnly: true });
+
         var cards = AddGroup(null, color, sync, showAs);
         // Nothing to edit until the calendar has loaded (or when the parameter named no calendar).
         Bind.Bind(vm, nameof(vm.AccountCalendar), s => s.AccountCalendar is not null, loaded => SettingsBinder.SetEnabled(cards, loaded));

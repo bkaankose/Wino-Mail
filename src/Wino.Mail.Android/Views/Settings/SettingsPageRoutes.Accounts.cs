@@ -28,6 +28,7 @@ public static partial class SettingsPageRoutes
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
         registry.Register<AccountCalendarPageFragment, AccountCalendarSettingsPageViewModel>(WinoPage.AccountCalendarSettingsPage, host,
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
+        registry.Register<AddCalendarPageFragment, AddCalendarPageViewModel>(WinoPage.AddCalendarPage, host);
         registry.Register<AccountPeoplePageFragment, AccountPeopleSettingsPageViewModel>(WinoPage.AccountPeopleSettingsPage, host,
             static (vm, mode, parameter) => vm.InitializeAsync(mode, parameter));
         registry.Register<AccountToDoPageFragment, AccountToDoSettingsPageViewModel>(WinoPage.AccountToDoSettingsPage, host,
