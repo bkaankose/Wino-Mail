@@ -1,0 +1,30 @@
+{
+  "version": "2.2.23",
+  "isStarred": false,
+  "features": [
+    {
+      "image": "daily-briefing-list.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "A daily briefing you can work through",
+      "description": "With Wino Intelligence, your briefing now sorts your mail into To do, Waiting, Good to know and Done. Open the mail behind an item, reply or pay with its action button, and mark items as done one by one."
+    },
+    {
+      "image": "find-a-time-for-meetings.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Find a time for your meeting",
+      "description": "Planning with other people? Select Find a time in the event editor. Wino suggests up to four free times and shows a day timeline for you and your attendees, so you see who is busy before you send the invitation."
+    },
+    {
+      "image": "holidays-and-calendar-files.png",
+      "platforms": ["windows"],
+      "title": "Public holidays and calendar files",
+      "description": "Add a country's public holidays or import an .ics file as an extra calendar. Open an account's Calendar settings and select Add additional calendar. These calendars stay in Wino."
+    },
+    {
+      "image": "smart-email-templates.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Email templates that fill themselves in",
+      "description": "Templates can now hold recipients and a signature. Placeholders such as the recipients' names or today's date are filled in when you insert the template. Create them in Settings > Mail > Email Templates."
+    }
+  ]
+}
