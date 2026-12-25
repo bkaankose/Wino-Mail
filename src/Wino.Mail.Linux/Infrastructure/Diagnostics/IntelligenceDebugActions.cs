@@ -16,7 +16,7 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <summary>
 /// <c>debug-intelligence</c> (<c>as</c>), the Linux twin of the macOS intel bridge commands:
 /// <c>['open', 'home'|'classification'|'manage']</c> opens a page in Settings (manage: the first account's details page);
-/// <c>['access', 'on'|'off']</c> lets the sub-pages open without an entitlement; <c>['fake', 'signedout'|'notsub'|'sub']</c>
+/// <c>['access', 'on'|'off']</c> lets the sub-pages open without an entitlement; <c>['fake', 'signedout'|'notsub'|'sub'|'almost'|'usedup'|'nopool']</c>
 /// forces a hub state with sample rows on the open page's ViewModel (the real views render it; nothing reaches the
 /// backend); <c>['consent', 'ok'|'fail']</c> opens the consent dialog over Settings with an accept that answers the
 /// parameter; <c>['consent-ack', 'on'|'off']</c>, <c>['consent-accept']</c>, <c>['consent-close']</c>; <c>['expand']</c>
@@ -151,29 +151,42 @@ internal static class IntelligenceDebugActions
     private static async Task LogAsync<T>(Task<T> dialog)
         => Serilog.Log.Information("Debug action: intelligence dialog result={Result}.", await dialog);
 
-    /// <summary>Port of the macOS sample state: ViewModel properties only, so every row is drawn by the real page.</summary>
+    /// <summary>
+    /// Port of the macOS sample state: ViewModel properties only, so every row is drawn by the real page. The subscribed
+    /// states differ in the allowance: <c>sub</c> 38%, <c>almost</c> 92%, <c>usedup</c>, <c>nopool</c> (no allowance from the server).
+    /// </summary>
     private static string Apply(WinoAccountManagementPageViewModel vm, string state)
     {
+        var subscribed = state is "sub" or "almost" or "usedup" or "nopool";
+        if (!subscribed && state is not ("signedout" or "notsub")) return $"unknown state '{state}'";
         vm.IsSignedIn = state != "signedout";
-        vm.AiPackAddOn.IsPurchased = state == "sub";
-        vm.HasIntelligenceAccess = state == "sub";
-        vm.IsConsentGranted = state == "sub";
-        vm.IntelligenceConsentStatusText = state == "sub" ? Translator.WinoAccount_IntelligenceConsentGranted : Translator.WinoAccount_IntelligenceConsentNotGranted;
+        vm.AiPackAddOn.IsPurchased = subscribed;
+        vm.HasIntelligenceAccess = subscribed;
+        vm.IsConsentGranted = subscribed;
+        vm.IntelligenceConsentStatusText = subscribed ? Translator.WinoAccount_IntelligenceConsentGranted : Translator.WinoAccount_IntelligenceConsentNotGranted;
         vm.PurchaseStatusMessage = string.Empty;
         vm.IntelligenceRefreshError = string.Empty;
         vm.IsIntelligenceRefreshing = false;
-        if (state != "sub") return "ok";
+        if (!subscribed) return "ok";
 
-        vm.AiPackRenewalOrCancellationText = "Renews 1 December 2026";
-        vm.SubscriptionRenewalLine = "Renews and usage resets on 1 December 2026";
+        var resets = new DateTimeOffset(DateTime.Today.AddDays(10));
+        IntelligenceAllowance? allowance = state switch
+        {
+            "sub" => new IntelligenceAllowance(38, IntelligenceAllowanceState.Normal, resets),
+            "almost" => new IntelligenceAllowance(92, IntelligenceAllowanceState.AlmostUsed, resets),
+            "usedup" => new IntelligenceAllowance(100, IntelligenceAllowanceState.UsedUp, resets),
+            _ => null
+        };
+        vm.SubscriptionRenewalLine = string.Format(Translator.WinoAccount_Management_AiPackActiveSubtitle, resets.LocalDateTime);
+        vm.CanManageSubscription = true;
         vm.MailClassificationSummary = string.Format(Translator.WinoIntelligence_MailClassification_Summary, 1, 3);
-        vm.ExhaustedBucketsText = string.Format(Translator.WinoIntelligence_Allowance_Paused, DateTime.Now.AddDays(10));
-        vm.HasExhaustedBuckets = true;
-        vm.IsLimitReached = true;
-        vm.IsIntelligenceUsageAvailable = true;
-        vm.IntelligenceResetText = "Resets 1 December";
-        vm.IntelligenceUsageItems.Clear();
-        vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("allowance", Translator.WinoIntelligence_Allowance_Title, 100, 100) { Value = Translator.WinoIntelligence_Allowance_UsedUp });
+        vm.HasAllowance = allowance is not null;
+        vm.AllowanceUsedPercent = allowance?.UsedPercent ?? 0;
+        vm.IntelligenceUsagePercentage = vm.AllowanceUsedPercent;
+        vm.AllowanceState = allowance?.State ?? IntelligenceAllowanceState.Normal;
+        vm.AllowanceRightText = allowance?.UsedText ?? string.Empty;
+        vm.AllowanceDetailText = allowance?.DescribeDetail(null) ?? string.Empty;
+        vm.IsLimitReached = allowance?.IsUsedUp == true;
         vm.IntelligenceMailboxes.Clear();
         vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = string.Empty, ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, HasSetupAccess = true, IsSetUp = true, IsInitialSyncDone = true });
         vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "team@example.com", IntelligenceSummary = string.Empty, ProviderType = MailProviderType.Gmail, LocalAccountId = Guid.NewGuid(), HasSetupAccess = true, IsInitialSyncDone = true });

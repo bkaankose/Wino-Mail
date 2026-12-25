@@ -11,9 +11,9 @@ namespace Wino.Mail.Linux.Views.Settings.Intelligence;
 
 /// <summary>
 /// Wino Intelligence home (Windows WinoIntelligencePage, macOS WinoIntelligencePageViewController, shared
-/// WinoAccountManagementPageViewModel). Without access: the hero, "What's included" and the locked features. With
-/// access: the status expander (subscription and usage), mail classification, languages and the AI provider access
-/// switch. Both panels live for the page's lifetime and are switched by <c>HasIntelligenceAccess</c>.
+/// WinoAccountManagementPageViewModel). Not subscribed: the offer card and "Included". Subscribed: one card with the
+/// subscription and the monthly allowance, "Features" and "Privacy". Both panels live for the page's lifetime and are
+/// switched by <c>HasIntelligenceAccess</c>.
 /// </summary>
 internal sealed partial class WinoIntelligencePage(WinoAccountManagementPageViewModel viewModel, WinoViewServices services,
     IMailDialogService dialogs, IExternalLauncher launcher)
@@ -139,7 +139,6 @@ internal sealed partial class WinoIntelligencePage(WinoAccountManagementPageView
 
     internal void DebugExpandAll()
     {
-        _status?.SetExpanded(true);
         _languages?.SetExpanded(true);
     }
 
@@ -148,8 +147,9 @@ internal sealed partial class WinoIntelligencePage(WinoAccountManagementPageView
         var vm = ViewModel;
         var groups = string.Join(",", _content.Select(static g => g.Root.GetVisible() ? "1" : "0"));
         return $"signedIn={vm.IsSignedIn} access={vm.HasIntelligenceAccess} consent={vm.IsConsentGranted} consentBusy={vm.IsConsentBusy} revealed={_revealed} "
-            + $"perks={vm.OfferPerks.Count} usage={vm.IntelligenceUsageItems.Count} limit={vm.IsLimitReached} manage={vm.CanManageSubscription} "
-            + $"switch={_consent?.GetActive()} groups={groups}";
+            + $"included={vm.IncludedFeatures.Count} allowance={vm.HasAllowance}:{vm.AllowanceUsedPercent}:{vm.AllowanceState} right='{vm.AllowanceRightText}' "
+            + $"detail='{vm.AllowanceDetailText}' bar={_allowanceBar?.GetValue():0}:{string.Join('+', _allowanceBar?.GetCssClasses() ?? [])} "
+            + $"manage={vm.CanManageSubscription} review={vm.IsConsentReviewNeeded} switch={_consent?.GetActive()} groups={groups}";
     }
 #endif
 }
