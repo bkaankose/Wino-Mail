@@ -121,6 +121,7 @@ public static class IOSPlatformRegistration
             provider.GetRequiredService<IAppleNativeSignInProvider>(), provider.GetRequiredService<IGoogleNativeSignInProvider>(), provider.GetRequiredService<IWinoAccountBrowserAuthBroker>()));
         services.AddSingleton<IExternalLauncher, IOSExternalLauncher>();
         services.AddSingleton<IClipboardService, IOSClipboardService>();
+        services.AddSingleton<IReadAloudService, IOSReadAloudService>();
         services.AddSingleton<IShortcutPlatformService, IOSShortcutPlatformService>();
         services.AddSingleton<IAttachmentPlatformService, LauncherAttachmentPlatformService>();
         services.AddSingleton<IStartupIntegrationService, UnavailableStartupIntegrationService>();
