@@ -15,14 +15,13 @@ namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
 /// Debug bridge commands for the Intelligence pages: <c>intel signedout|notsub|sub</c> forces a hub state
-/// with sample rows, <c>intelquota</c> expands the status expander, <c>intelcmd NAME</c> runs the visible
+/// with sample rows, <c>intelquota 38|92|full|none</c> shows the monthly allowance at that state (none: no pool data), <c>intelcmd NAME</c> runs the visible
 /// Intelligence page's NAMECommand (OpenDailyBriefing, OpenMailClassification, ...), <c>intelmanage</c> opens the first mailbox's
 /// details page and <c>intelsetup [folders]</c> opens the setup sheet for the first account. Sample data only lives in the page.
 /// </summary>
 internal static class WinoIntelligenceDebug
 {
     public static WinoAccountManagementPageViewModel? Current { get; set; }
-    public static Action? OpenQuota { get; set; }
 
     private static IServiceProvider Services => typeof(MacDebugBridge).GetField("_services", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as IServiceProvider
         ?? throw new InvalidOperationException("no service provider");
@@ -54,7 +53,7 @@ internal static class WinoIntelligenceDebug
             command.Execute(null);
             return Task.FromResult("ok");
         });
-        MacDebugBridge.Register("intelquota", _ => { OpenQuota?.Invoke(); return Task.FromResult(OpenQuota is null ? "no page" : "ok"); });
+        MacDebugBridge.Register("intelquota", args => Task.FromResult(ApplyAllowance(args.Length > 0 ? args[0] : "38")));
         MacDebugBridge.Register("intelmanage", async _ =>
         {
             var accounts = await Services.GetRequiredService<IAccountService>().GetAccountsAsync();
@@ -100,15 +99,10 @@ internal static class WinoIntelligenceDebug
         if (state != "sub") return "ok";
 
         vm.AiPackRenewalOrCancellationText = "Renews 1 November 2026";
-        vm.SubscriptionRenewalLine = "Renews and usage resets on 1 November 2026";
+        vm.SubscriptionRenewalLine = string.Format(Translator.WinoAccount_Management_AiPackActiveSubtitle, DateTime.Now.AddDays(10));
         vm.MailClassificationSummary = string.Format(Translator.WinoIntelligence_MailClassification_Summary, 1, 3);
-        vm.ExhaustedBucketsText = string.Format(Translator.WinoIntelligence_Allowance_Paused, DateTime.Now.AddDays(10));
-        vm.HasExhaustedBuckets = true;
-        vm.IsLimitReached = true;
-        vm.IsIntelligenceUsageAvailable = true;
-        vm.IntelligenceResetText = "Resets 1 November";
-        vm.IntelligenceUsageItems.Clear();
-        vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("allowance", Translator.WinoIntelligence_Allowance_Title, 100, 100) { Value = Translator.WinoIntelligence_Allowance_UsedUp });
+        vm.CanManageSubscription = true;
+        ApplyAllowance("38");
         vm.IntelligenceMailboxes.Clear();
         var setUp = new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = "8,412 indexed messages • Updated 09:12", ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, CanToggle = true, IsEnabled = true, HasSetupAccess = true };
         setUp.ApplySetupState(new IntelligenceSetupState(setUp.MailboxId, true, true, true, 120, 640, DateTime.UtcNow.AddDays(-7)));
@@ -117,6 +111,33 @@ internal static class WinoIntelligenceDebug
         notSetUp.ApplySetupState(IntelligenceSetupState.NotSetUp(notSetUp.MailboxId, isInitialSyncDone: true));
         vm.IntelligenceMailboxes.Add(notSetUp);
         vm.IntelligenceMailboxes.Add(new WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@icloud.com", IntelligenceSummary = Translator.WinoAccount_Management_IntelligenceManageUnavailable, ProviderType = MailProviderType.IMAP4, SpecialProvider = SpecialImapProvider.iCloud });
+        return "ok";
+    }
+
+    /// <summary>Sets the allowance members the way the ViewModel does after a usage response, from invented values.</summary>
+    private static string ApplyAllowance(string state)
+    {
+        if (Current is not { } vm) return "no page";
+        var resetsAt = DateTimeOffset.Now.AddDays(10);
+        IntelligenceAllowance? allowance = state switch
+        {
+            "none" => null,
+            "full" => new IntelligenceAllowance(100, IntelligenceAllowanceState.UsedUp, resetsAt),
+            _ => int.TryParse(state, out var percent)
+                ? new IntelligenceAllowance(Math.Clamp(percent, 0, 99),
+                    percent >= IntelligenceAllowance.AlmostUsedPercent ? IntelligenceAllowanceState.AlmostUsed : IntelligenceAllowanceState.Normal, resetsAt)
+                : null
+        };
+        if (allowance is null && state != "none") return "bad state " + state;
+
+        vm.HasAllowance = allowance is not null;
+        vm.IsIntelligenceUsageAvailable = vm.HasAllowance;
+        vm.AllowanceUsedPercent = allowance?.UsedPercent ?? 0;
+        vm.IntelligenceUsagePercentage = vm.AllowanceUsedPercent;
+        vm.AllowanceState = allowance?.State ?? IntelligenceAllowanceState.Normal;
+        vm.AllowanceRightText = allowance?.UsedText ?? string.Empty;
+        vm.AllowanceDetailText = allowance?.DescribeDetail(null) ?? string.Empty;
+        vm.IsLimitReached = allowance?.IsUsedUp == true;
         return "ok";
     }
 }
