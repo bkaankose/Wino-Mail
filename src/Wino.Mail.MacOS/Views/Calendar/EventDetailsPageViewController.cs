@@ -375,7 +375,7 @@ public sealed class EventDetailsPageViewController(EventDetailsPageViewModel vie
         _isReadOnly = CalendarTileMapper.IsReadOnly(item);
         _readOnlyBar.Hidden = !_isReadOnly;
         _delete.Hidden = _isReadOnly;
-        _rsvp.Hidden = _isReadOnly;
+        _rsvp.Hidden = _isReadOnly || !ViewModel.CanRespondToInvitation;
         _showAs.Enabled = !_isReadOnly;
         _reminder.Enabled = !_isReadOnly;
         if (_isReadOnly) _rsvpPanel.Hidden = true;
