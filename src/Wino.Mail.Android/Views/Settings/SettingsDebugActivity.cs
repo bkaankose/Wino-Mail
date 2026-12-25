@@ -16,7 +16,9 @@ namespace Wino.Mail.Android.Views.Settings;
 /// Commands: <c>settings</c> (open the root list), <c>page X</c> (open the Settings page <see cref="WinoPage"/> X),
 /// <c>accountpage X</c> (an account sub-page for the first account), <c>close</c>, <c>theme Name</c> (select a predefined theme), <c>mode light|dark|system</c>, <c>accent #RRGGBB</c> and
 /// <c>dialog X</c> (<see cref="SettingsDebugDialogs"/>; opened without awaiting, cancel it on screen) and <c>intel signedout|notsub|sub</c>
-/// (sample Wino Intelligence state on the open Wino Intelligence or Smart Labels page, the Mac debug bridge twin). Results go to the log.
+/// (sample Wino Intelligence state on the open Wino Intelligence or Smart Labels page, the Mac debug bridge twin),
+/// <c>intelsetup [folders]</c> (the setup sheet for the first account), <c>inteldisconnect</c> (the disconnect prompt) and
+/// <c>intelmanage</c> (the first account's Wino Intelligence details page); <c>intelaccess on|off</c> opens the Intelligence sub-pages without a subscription. Results go to the log.
 /// </summary>
 [Activity(Name = "com.winomail.android.SettingsDebug", Exported = true, NoHistory = true, Theme = "@android:style/Theme.Translucent.NoTitleBar")]
 public sealed class SettingsDebugActivity : Activity
@@ -78,7 +80,29 @@ public sealed class SettingsDebugActivity : Activity
                     break;
                 case "intel":
                     if (navigation.SettingsEntries.LastOrDefault()?.ViewModel is not Wino.Mail.ViewModels.Common.WinoAccountManagementPageViewModel intelligence) break;
-                    await services.GetRequiredService<IDispatcher>().ExecuteOnUIThread(() => ApplyIntelligenceSample(intelligence, argument));
+                    var firstAccount = (await services.GetRequiredService<IAccountService>().GetAccountsAsync()).FirstOrDefault();
+                    var firstState = firstAccount is null ? null : await services.GetRequiredService<IIntelligenceSetupService>().GetSetupStateAsync(firstAccount.Id);
+                    await services.GetRequiredService<IDispatcher>().ExecuteOnUIThread(() => ApplyIntelligenceSample(intelligence, argument, firstAccount, firstState));
+                    break;
+                case "intelsetup":
+                    var setupAccount = (await services.GetRequiredService<IAccountService>().GetAccountsAsync()).FirstOrDefault();
+                    if (setupAccount is null) break;
+                    var folders = await services.GetRequiredService<IIntelligenceSetupService>().GetFolderChoicesAsync(setupAccount.Id);
+                    var request = new Wino.Core.Domain.Models.Intelligence.IntelligenceSetupDialogRequest(setupAccount.Id, setupAccount.Address, folders, IsFoldersOnly: argument == "folders");
+                    _ = services.GetRequiredService<IMailDialogService>().ShowIntelligenceSetupDialogAsync(request);
+                    break;
+                case "intelaccess":
+                    AndroidNavigationService.DebugIntelligenceAccess = argument != "off";
+                    break;
+                case "inteldisconnect":
+                    _ = services.GetRequiredService<IMailDialogService>().ShowIntelligenceDisconnectDialogAsync("demo@example.com");
+                    break;
+                case "intelmanage":
+                    var manageAccount = (await services.GetRequiredService<IAccountService>().GetAccountsAsync()).FirstOrDefault();
+                    if (manageAccount is null) break;
+                    await host.ShowSettingsAsync(null, null);
+                    await navigation.SelectSettingsRootPageAsync(WinoPage.WinoIntelligencePage);
+                    await host.ShowSettingsAsync(WinoPage.WinoIntelligenceManagementPage, manageAccount.Id);
                     break;
                 default:
                     Serilog.Log.Warning("Unknown settings debug command {Command}.", command);
@@ -89,7 +113,9 @@ public sealed class SettingsDebugActivity : Activity
         catch (Exception exception) { Serilog.Log.Error(exception, "Settings debug command {Command} failed.", command); }
     }
 
-    private static void ApplyIntelligenceSample(Wino.Mail.ViewModels.Common.WinoAccountManagementPageViewModel vm, string state)
+    /// <summary>Sample rows; the second row is the device's first account, so Setup, Disconnect and its page work for real.</summary>
+    private static void ApplyIntelligenceSample(Wino.Mail.ViewModels.Common.WinoAccountManagementPageViewModel vm, string state,
+        Wino.Core.Domain.Entities.Shared.MailAccount? account, Wino.Core.Domain.Models.Intelligence.IntelligenceSetupState? accountState)
     {
         bool subscribed = state is "sub" or "";
         vm.IsSignedIn = state != "signedout";
@@ -110,9 +136,20 @@ public sealed class SettingsDebugActivity : Activity
         vm.IntelligenceUsageItems.Clear();
         vm.IntelligenceUsageItems.Add(new Wino.Core.Domain.Models.Intelligence.IntelligenceUsageItem("allowance", Wino.Core.Domain.Translator.WinoIntelligence_Allowance_Title, 100, 100) { Value = Wino.Core.Domain.Translator.WinoIntelligence_Allowance_UsedUp });
         vm.IntelligenceMailboxes.Clear();
-        vm.IntelligenceMailboxes.Add(new Wino.Mail.ViewModels.Common.Data.WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = "8,412 indexed messages", ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, CanToggle = true, IsEnabled = true, IsInDailyBriefing = true });
-        vm.IntelligenceMailboxes.Add(new Wino.Mail.ViewModels.Common.Data.WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "team@example.com", IntelligenceSummary = string.Empty, ProviderType = MailProviderType.Gmail, LocalAccountId = Guid.NewGuid(), CanToggle = true });
-        vm.IntelligenceMailboxes.Add(new Wino.Mail.ViewModels.Common.Data.WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@icloud.com", IntelligenceSummary = string.Empty, ProviderType = MailProviderType.IMAP4, SpecialProvider = SpecialImapProvider.iCloud });
+        var setUp = new Wino.Mail.ViewModels.Common.Data.WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@outlook.com", IntelligenceSummary = "8,412 indexed messages", ProviderType = MailProviderType.Outlook, LocalAccountId = Guid.NewGuid(), HasServerIntelligence = true, CanToggle = true, IsEnabled = true, IsInDailyBriefing = true, HasSetupAccess = true };
+        setUp.ApplySetupState(new Wino.Core.Domain.Models.Intelligence.IntelligenceSetupState(setUp.MailboxId, true, true, true, 120, 640, DateTime.UtcNow.AddDays(-7)));
+        vm.IntelligenceMailboxes.Add(setUp);
+        var notSetUp = new Wino.Mail.ViewModels.Common.Data.WinoIntelligenceMailboxItemViewModel
+        {
+            MailboxId = Guid.NewGuid(), Address = account?.Address ?? "team@example.com", IntelligenceSummary = string.Empty, ProviderType = account?.ProviderType ?? MailProviderType.Gmail,
+            LocalAccountId = account?.Id ?? Guid.NewGuid(), Account = account, CanToggle = true, HasSetupAccess = true,
+            OpenCommand = vm.OpenMailClassificationAccountCommand, SetupCommand = vm.SetupIntelligenceMailboxCommand, DisconnectCommand = vm.DisconnectIntelligenceMailboxCommand
+        };
+        notSetUp.ApplySetupState(accountState ?? Wino.Core.Domain.Models.Intelligence.IntelligenceSetupState.NotSetUp(notSetUp.MailboxId, isInitialSyncDone: true));
+        vm.IntelligenceMailboxes.Add(notSetUp);
+        var waiting = new Wino.Mail.ViewModels.Common.Data.WinoIntelligenceMailboxItemViewModel { MailboxId = Guid.NewGuid(), Address = "name@icloud.com", IntelligenceSummary = string.Empty, ProviderType = MailProviderType.IMAP4, SpecialProvider = SpecialImapProvider.iCloud, LocalAccountId = Guid.NewGuid(), HasSetupAccess = true };
+        waiting.ApplySetupState(Wino.Core.Domain.Models.Intelligence.IntelligenceSetupState.NotSetUp(waiting.MailboxId, isInitialSyncDone: false));
+        vm.IntelligenceMailboxes.Add(waiting);
     }
 }
 #endif

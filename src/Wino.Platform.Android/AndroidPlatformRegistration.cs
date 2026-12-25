@@ -158,7 +158,9 @@ public static class AndroidPlatformRegistration
             // The Snooze until, Remind me if no reply and Block sender dialogs exist (AndroidDialogService.Triage).
             MailTriage: true, MailFollowUp: true, SharedMailboxSettings: true,
             // Settings › Mail › Virtual folders, the editor and the icon and colors dialog (AndroidDialogService.Forms).
-            VirtualFolders: true));
+            VirtualFolders: true,
+            // Accounts are set up for Wino Intelligence (the setup sheet) and their mail goes through the mail flow.
+            IntelligenceAccountSetup: true));
         return services;
     }
 
