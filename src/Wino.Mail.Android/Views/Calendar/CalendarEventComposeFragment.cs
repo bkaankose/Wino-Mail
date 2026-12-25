@@ -52,7 +52,7 @@ public sealed partial class CalendarEventComposeFragment : WinoFragment<Calendar
     protected override void OnBind(View view, CalendarEventComposePageViewModel viewModel, IDispatcher dispatcher)
     {
         var context = view.RequireContext();
-        WinoInsets.Apply(view.FindViewById(Resource.Id.calendar_form_root) ?? view, top: true, bottom: true);
+        AttachKeyboard(view);
         _column = view.FindViewById<LinearLayout>(Resource.Id.calendar_form_column);
         if (view.FindViewById<WinoMaxWidthLayout>(Resource.Id.calendar_form_width) is { } width) width.MaxWidthDp = WinoTokens.Dp(context, Resource.Dimension.wino_calendar_editor_max_width);
         if (_column is null) return;

@@ -52,7 +52,7 @@ public sealed partial class CalendarEventComposeFragment
             _titleSuggestions = suggestions;
             var popup = _titlePopup ??= CreatePopup(context, title, position => ChooseTitle(viewModel, title, position));
             popup.SetAdapter(new SuggestionAdapter(context, suggestions.ConvertAll(item => (item.Title, item.HasDetailText ? item.DetailText : null))));
-            popup.Show();
+            ShowSuggestions(popup, title);
         };
         title.FocusChange += (_, args) => { if (!args.HasFocus) Dismiss(_titlePopup); };
     }
@@ -75,7 +75,7 @@ public sealed partial class CalendarEventComposeFragment
             _locationSuggestions = suggestions;
             var popup = _locationPopup ??= CreatePopup(context, location, position => ChooseLocation(viewModel, location, position));
             popup.SetAdapter(new SuggestionAdapter(context, suggestions.ConvertAll(item => (item, (string?)null))));
-            popup.Show();
+            ShowSuggestions(popup, location);
         };
         location.FocusChange += (_, args) => { if (!args.HasFocus) Dismiss(_locationPopup); };
     }
