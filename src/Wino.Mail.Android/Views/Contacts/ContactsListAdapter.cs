@@ -23,6 +23,7 @@ internal sealed class ContactsListAdapter(Func<AccountContactViewModel, WinoCont
     private readonly List<Entry> _entries = [];
     private readonly List<(string Letter, int Position)> _sections = [];
     private Guid? _selectedId;
+    private HashSet<Guid>? _checkedIds;
 
     public event EventHandler<AccountContactViewModel>? ContactClicked;
     public event EventHandler<(AccountContactViewModel Contact, View Anchor)>? ContactLongClicked;
@@ -50,6 +51,13 @@ internal sealed class ContactsListAdapter(Func<AccountContactViewModel, WinoCont
     {
         if (_selectedId == id) return;
         _selectedId = id;
+        NotifyDataSetChanged();
+    }
+
+    /// <summary>The contacts chosen in selection mode draw the selection fill; null leaves selection mode.</summary>
+    public void SetChecked(IEnumerable<Guid>? ids)
+    {
+        _checkedIds = ids is null ? null : [.. ids];
         NotifyDataSetChanged();
     }
 
@@ -103,7 +111,7 @@ internal sealed class ContactsListAdapter(Func<AccountContactViewModel, WinoCont
         if (bound.ItemView is WinoContactRowView row)
         {
             row.Apply(map(entry.Contact));
-            row.IsRowSelected = _selectedId == entry.Contact.Id;
+            row.IsRowSelected = _checkedIds?.Contains(entry.Contact.Id) ?? _selectedId == entry.Contact.Id;
         }
     }
 

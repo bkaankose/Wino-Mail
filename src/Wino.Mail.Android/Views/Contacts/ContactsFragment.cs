@@ -37,7 +37,7 @@ namespace Wino.Mail.Android.Views.Contacts;
 /// card menu), the empty and readiness states and the New contact FAB. A tap opens the contact card
 /// (<see cref="ContactCardFragment"/>): full screen on compact widths, in the reader pane beside the list otherwise.
 /// </summary>
-public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
+public sealed partial class ContactsFragment : WinoFragment<ContactsPageViewModel>
 {
     internal const string CardKey = "contacts.card";
 
@@ -150,6 +150,7 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
     private void BuildToolbar(View view, Context context, ContactsPageViewModel viewModel, IDispatcher dispatcher)
     {
         _toolbar = view.FindViewById<MaterialToolbar>(Resource.Id.contacts_toolbar);
+        _selecting = false;
         if (_toolbar is null) return;
         _searchBar = Shell.DockedSearchBar.Attach(_toolbar, this, $"{Translator.SearchBar_SearchIn} {Translator.ContactsPage_Title}", () => Chrome?.ToggleNavigation());
         _searchBar.QueryChanged += text => Search(text, select: false);
@@ -159,6 +160,7 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
         menu.Add(0, MenuNewContact, 1, Translator.ContactsPane_NewContact);
         menu.Add(0, MenuNewList, 2, Translator.ContactsPane_NewAddressList);
         menu.Add(0, MenuNewAddressBook, 3, Translator.ContactsPane_NewAddressBook);
+        menu.Add(0, MenuSelect, 4, Translator.Buttons_Multiselect);
         Extras.DailyBriefingToolbarAction.Add(menu);
         Extras.DailyBriefingToolbarAction.Attach(_toolbar, Bindings, () => Chrome?.WidthClass is null or WindowWidthClass.Compact);
         _toolbar.MenuItemClick += (_, args) =>
@@ -173,6 +175,9 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
                     break;
                 case MenuNewAddressBook:
                     if (viewModel.CanCreateAddressBook) PeopleViews.Observe(viewModel.CreateAddressBookCommand.ExecuteAsync(null), ReportError);
+                    break;
+                default:
+                    if (args.Item is { } item) SelectionMenuClicked(item.ItemId);
                     break;
             }
         };
@@ -253,8 +258,16 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
         _list.SetLayoutManager(_layout);
         _list.ContentDescription = Translator.Accessibility_ContactList;
         _adapter = new ContactsListAdapter(Map);
-        _adapter.ContactClicked += (_, contact) => Open(contact);
-        _adapter.ContactLongClicked += (_, args) => ShowMenu(args.Contact, args.Anchor);
+        _adapter.ContactClicked += (_, contact) =>
+        {
+            if (_selecting) ToggleSelected(contact);
+            else Open(contact);
+        };
+        _adapter.ContactLongClicked += (_, args) =>
+        {
+            if (_selecting) ToggleSelected(args.Contact);
+            else ShowMenu(args.Contact, args.Anchor);
+        };
         _list.SetAdapter(_adapter);
         _list.AddOnScrollListener(new ScrollListener(this));
         if (_refresh is not null)
@@ -430,7 +443,7 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
         PeopleViews.Observe(navigation.ShowDetailAsync(CardKey, static () => new ContactCardFragment()), ReportError);
     }
 
-    /// <summary>The Windows contact card menu: Send mail, Edit, Favourite, Add to list, Remove from this list, Delete.</summary>
+    /// <summary>The Windows contact card menu: Send mail, vCard, Edit, Favourite, Add to list, Remove from this list, Delete.</summary>
     private void ShowMenu(AccountContactViewModel contact, View anchor)
     {
         if (ViewModel is not { } viewModel) return;
@@ -438,13 +451,19 @@ public sealed class ContactsFragment : WinoFragment<ContactsPageViewModel>
         var targets = viewModel.ResolveContactContextTargets(contact);
         var popup = new PopupMenu(context, anchor, GravityFlags.End);
         var actions = new Dictionary<int, Action>();
-        void Add(string title, bool enabled, Action run)
+        void AddTo(IMenu menu, string title, bool enabled, Action run)
         {
             int id = actions.Count + 1;
             actions[id] = run;
-            popup.Menu.Add(0, id, id, title)?.SetEnabled(enabled);
+            menu.Add(0, id, id, title)?.SetEnabled(enabled);
         }
+        void Add(string title, bool enabled, Action run) => AddTo(popup.Menu, title, enabled, run);
         Add(Translator.ContactAction_SendMail, targets.Any(item => item.CanSendMail), () => viewModel.ComposeToContacts(targets));
+        if (popup.Menu.AddSubMenu(0, VCardMenuId, 1, Translator.ContactAction_VCard) is { } vCard)
+        {
+            AddTo(vCard, Translator.Buttons_Share, true, () => ShareVCard(context, targets));
+            AddTo(vCard, Translator.Buttons_Send, true, () => SendVCard(targets));
+        }
         if (targets.Count == 1) Add(Translator.ContactAction_Edit, contact.CanEdit, () => viewModel.EditContactCommand.Execute(contact));
         var anyNotFavorite = targets.Any(item => !item.IsFavorite);
         Add(anyNotFavorite ? Translator.ContactAction_Favorite : Translator.ContactAction_Unfavorite, true,
