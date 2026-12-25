@@ -157,7 +157,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [AI provider access (consent)](feature-guide.md#ai-provider-access-consent) | Permission needed before any AI processing. | yes | yes | yes | yes | yes | yes |
 | [Smart Labels](feature-guide.md#smart-labels) | AI labels and priority on incoming mail. | yes | yes | yes | yes | yes | yes |
 | [Daily briefing](feature-guide.md#daily-briefing) | Daily summary of the messages that matter. | yes | yes | yes | yes | yes | yes |
-| [Summaries and translations](feature-guide.md#summaries-and-translations) | Summarize or translate the open message. | yes | yes | yes | yes | partial | yes |
+| [Summaries and translations](feature-guide.md#summaries-and-translations) | Summarize or translate the open message. | yes | yes | yes | yes | yes | yes |
 | [Rewrite](feature-guide.md#rewrite) | Rewrite a draft for tone and clarity. | yes | yes | yes | yes | ? | yes |
 | [Wino Assistant](feature-guide.md#wino-assistant) | Type or speak requests that Wino carries out. | yes | yes | no | no | no | partial |
 | [What Wino remembers](feature-guide.md#what-wino-remembers) | Review and forget what the assistant remembers. | yes | yes | no | no | no | yes |

@@ -106,7 +106,7 @@ and removed mail never raise it.
 
 ### Mail flow (Windows, macOS and Linux)
 
-On Windows, macOS and Linux (`IPlatformCapabilities.IntelligenceAccountSetup`, set by each head's capability registration) every mail of an account set up for Intelligence goes to
+On every platform (`IPlatformCapabilities.IntelligenceAccountSetup`, set by each head's capability registration) every mail of an account set up for Intelligence goes to
 the server once, through the mail flow, and nothing else processes it automatically. Accounts that are not set up are
 not processed automatically; the v3 stream still serves manual runs and the other heads.
 
@@ -214,10 +214,11 @@ not processed automatically; the v3 stream still serves manual runs and the othe
   passed DMARC (`IBrandIndicatorService.IsSenderAuthenticatedAsync`). The copy menu offers the tracking, order or
   booking number of the action.
 
-### Open items panel (Windows, macOS and Linux)
+### Open items panel
 
-The open items panel is the daily briefing of the Windows, macOS and Linux apps; it replaced the day pages there. iOS
-and Android still show the day pages (`DailyBriefingPanelViewModel`) from the older briefing route until they are ported.
+The open items panel is the daily briefing of every app; it replaced the day pages.
+- **iPhone and iPad.** `BriefingOpenItemsPanelViewController` (`src/Wino.Mail.UIKit/Views/Extras`) in a sheet.
+- **Android.** `BriefingOpenItemsPanelView` (`src/Wino.Mail.Android/Views/Extras`) in a bottom sheet, or a side sheet in wide windows.
 - **Linux.** On Linux the panel is `Views/Extras/BriefingOpenItemsPanel.cs` over the same `BriefingOpenItemsPanelViewModel`: the
 categories are four grouped toggle buttons, each section a `Gtk.ListBox` of one-row cards (Enter opens the mail,
 Ctrl+D marks it done), and the Undo bar stays while the pointer or focus is on it.
