@@ -167,7 +167,9 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         var timeZoneRow = WinoLayout.HStack(8, new WinoIconView(WinoIconGlyph.Globe, 14, WinoStyle.SecondaryText), _timeZone);
         _localTimeHint = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText, 2);
         _localTimeHint.Hidden = true;
-        var whenColumn = WinoLayout.VStack(8, startsRow, endsRow, _rangeError, timeZoneRow, _localTimeHint);
+        var schedulingRow = BuildSchedulingRow();
+        _schedulingView = new SchedulingAssistantView(ViewModel.Scheduling, Bindings, Dispatcher, ReportError) { Hidden = true };
+        var whenColumn = WinoLayout.VStack(8, startsRow, endsRow, _rangeError, timeZoneRow, _localTimeHint, schedulingRow, _schedulingView);
         whenColumn.DetachesHiddenViews = true;
         var whenRow = Row(WinoIconGlyph.Clock, whenColumn);
 
@@ -207,6 +209,8 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         _title.WidthAnchor.ConstraintEqualTo(titleBlock.WidthAnchor).Active = true;
         titleRule.WidthAnchor.ConstraintEqualTo(titleBlock.WidthAnchor).Active = true;
         _location.WidthAnchor.ConstraintEqualTo(locationRow.WidthAnchor, 1, -32).Active = true;
+        schedulingRow.WidthAnchor.ConstraintEqualTo(whenRow.WidthAnchor, 1, -32).Active = true;
+        _schedulingView.WidthAnchor.ConstraintEqualTo(whenRow.WidthAnchor, 1, -32).Active = true;
         notesCard.WidthAnchor.ConstraintEqualTo(notesRow.WidthAnchor, 1, -32).Active = true;
         var formDocument = new FlippedView();
         WinoLayout.Fill(form, formDocument);
@@ -226,9 +230,11 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         _addAttachment.Activated += (_, _) => addBinding.Execute();
         var attachmentsHeader = WinoLayout.HStack(8, new WinoIconView(WinoIconGlyph.Attachment, 16, WinoStyle.SecondaryText), _attachmentsTitle, WinoLayout.Spacer(), _addAttachment);
         _attachmentList = WinoLayout.VStack(2);
-        var side = WinoLayout.VStack(12, attendeesHeader, _invite, _attendeeList, Spacer(12), attachmentsHeader, _attachmentList);
+        var sharedCalendars = BuildSharedCalendars();
+        var side = WinoLayout.VStack(12, attendeesHeader, _invite, _attendeeList, sharedCalendars, Spacer(12), attachmentsHeader, _attachmentList);
+        side.DetachesHiddenViews = true;
         side.EdgeInsets = new NSEdgeInsets(20, 20, 20, 20);
-        foreach (var view in new NSView[] { attendeesHeader, _invite, _attendeeList, attachmentsHeader, _attachmentList })
+        foreach (var view in new NSView[] { attendeesHeader, _invite, _attendeeList, sharedCalendars, attachmentsHeader, _attachmentList })
             view.WidthAnchor.ConstraintEqualTo(side.WidthAnchor, 1, -40).Active = true;
         var sideDocument = new FlippedView();
         WinoLayout.Fill(side, sideDocument);
@@ -294,6 +300,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         Bind(nameof(ViewModel.CanAddOnlineMeeting), vm => vm.CanAddOnlineMeeting, _ => ApplyCalendar());
         Bind(nameof(ViewModel.LastCreatedResult), vm => vm.LastCreatedResult, result => { if (result is not null) { _closing = true; CloseRequested?.Invoke(this, EventArgs.Empty); } });
         BindRecurrence();
+        BindScheduling();
         FillPopups();
         View.Window?.MakeFirstResponder(_title);
         _ = Dispatcher.ExecuteOnUIThread(() => Observe(LoadNotesAsync()));

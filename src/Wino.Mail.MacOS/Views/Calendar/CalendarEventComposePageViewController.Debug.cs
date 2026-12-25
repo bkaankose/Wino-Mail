@@ -1,5 +1,6 @@
 #if DEBUG
 using System.Globalization;
+using AppKit;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels.Calendar;
@@ -70,6 +71,38 @@ public sealed partial class CalendarEventComposePageViewController
                 : result);
             return result;
         });
+        // "cal-sched toggle|pick N|day N|next|prev|move FRACTION|step N|share N|guest ADDRESS|state": the scheduling section.
+        // "click FRACTION" and "arrow left|right" send real window events to the timeline.
+        MacDebugBridge.Register("cal-sched", async args =>
+        {
+            var assistant = ViewModel.Scheduling;
+            string value = args.Length > 1 ? args[1] : "0";
+            int number = int.TryParse(value, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+            if (args.Length > 0 && args[0] == "guest") await TryAddAttendeeAsync(value, notifyErrors: false);
+            await Dispatcher.ExecuteOnUIThread(() =>
+            {
+                switch (args.FirstOrDefault())
+                {
+                    case "toggle": assistant.ToggleCommand.Execute(null); break;
+                    case "pick": assistant.PickSuggestionCommand.Execute(assistant.Suggestions[number]); break;
+                    case "day": assistant.PickDayCommand.Execute(assistant.Days[number]); break;
+                    case "next": assistant.ShowNextWeekCommand.Execute(null); break;
+                    case "prev": assistant.ShowPreviousWeekCommand.Execute(null); break;
+                    case "move": assistant.MoveTo(double.Parse(value, CultureInfo.InvariantCulture)); break;
+                    case "step": assistant.MoveBySteps(number); break;
+                    case "click": SendTimelineClick(double.Parse(value, CultureInfo.InvariantCulture)); break;
+                    case "arrow": SendTimelineKey(value == "left" ? (ushort)123 : (ushort)124); break;
+                    case "share": assistant.SharedCalendars[number].IsShown = !assistant.SharedCalendars[number].IsShown; break;
+                }
+            });
+            await Task.Delay(400);
+            await assistant.LoadTask;
+            string result = string.Empty;
+            await Dispatcher.ExecuteOnUIThread(() => result = $"open={assistant.IsOpen} status='{assistant.StatusText}' notice='{assistant.NoticeText}' conflict={assistant.HasConflict} " +
+                $"selection='{assistant.SelectionText}' suggestions=[{string.Join("; ", assistant.Suggestions.Select(item => item.AutomationName))}] " +
+                $"rows=[{string.Join(" | ", assistant.Rows.Select(item => item.AutomationName))}] shared=[{string.Join("; ", assistant.SharedCalendars.Select(item => $"{item.Name}={item.IsShown}"))}]");
+            return result;
+        });
         MacDebugBridge.Register("cal-invite", async args =>
         {
             await Dispatcher.ExecuteOnUIThread(() =>
@@ -94,5 +127,24 @@ public sealed partial class CalendarEventComposePageViewController
             return $"{result} attendees={string.Join(", ", ViewModel.Attendees.Select(attendee => attendee.Email))}";
         });
     }
+
+    private void SendTimelineClick(double fraction)
+    {
+        if (View.Window is not { } window || FindTimelineTrack(_schedulingView) is not { } track) return;
+        var location = track.ConvertPointToView(new CoreGraphics.CGPoint(track.Bounds.Width * fraction, track.Bounds.Height / 2), null);
+        foreach (var type in new[] { NSEventType.LeftMouseDown, NSEventType.LeftMouseUp })
+            if (NSEvent.MouseEvent(type, location, 0, Foundation.NSProcessInfo.ProcessInfo.SystemUptime, window.WindowNumber, null, 0, 1, 1) is { } mouse)
+                window.SendEvent(mouse);
+    }
+
+    private void SendTimelineKey(ushort keyCode)
+    {
+        if (View.Window is not { } window) return;
+        if (NSEvent.KeyEvent(NSEventType.KeyDown, CoreGraphics.CGPoint.Empty, 0, Foundation.NSProcessInfo.ProcessInfo.SystemUptime, window.WindowNumber, null, "", "", false, keyCode) is { } key)
+            window.SendEvent(key);
+    }
+
+    private static NSView? FindTimelineTrack(NSView view)
+        => view.AccessibilityRole == NSAccessibilityRoles.SliderRole ? view : view.Subviews.Select(FindTimelineTrack).FirstOrDefault(found => found is not null);
 }
 #endif
