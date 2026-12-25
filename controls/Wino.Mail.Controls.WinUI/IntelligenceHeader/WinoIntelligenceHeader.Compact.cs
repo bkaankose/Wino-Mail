@@ -165,7 +165,6 @@ public sealed partial class WinoIntelligenceHeader
     [DynamicWindowsRuntimeCast(typeof(ContentPresenter))]
     [DynamicWindowsRuntimeCast(typeof(Button))]
     [DynamicWindowsRuntimeCast(typeof(ButtonBase))]
-    [DynamicWindowsRuntimeCast(typeof(WinoIntelligenceRowToggleButton))]
     [DynamicWindowsRuntimeCast(typeof(WinoIntelligenceProgressRing))]
     [DynamicWindowsRuntimeCast(typeof(WinoMailIntelligenceTileBar))]
     private void GetCompactTemplateParts()
