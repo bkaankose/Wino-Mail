@@ -92,11 +92,11 @@ internal sealed partial class CalendarEventComposeView
         _endDate = new DateField(Translator.CalendarEventCompose_Ends);
         var startsLabel = FieldLabel(Translator.CalendarEventCompose_Starts);
         var endsLabel = FieldLabel(Translator.CalendarEventCompose_Ends);
-        var startsRow = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+        var startsRow = WrappingRow();
         foreach (var part in (Gtk.Widget[])[startsLabel, _startDate.Root, _startTime.Root, _allDay]) startsRow.Append(part);
         _duration.AddCssClass("caption");
         _duration.AddCssClass("dim-label");
-        var endsRow = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+        var endsRow = WrappingRow();
         foreach (var part in (Gtk.Widget[])[endsLabel, _endDate.Root, _endTime.Root, _duration]) endsRow.Append(part);
         _rangeError.AddCssClass("error");
         _rangeError.AddCssClass("caption");
@@ -116,7 +116,7 @@ internal sealed partial class CalendarEventComposeView
         _localTimeHint.SetVisible(false);
         var when = Gtk.Box.New(Gtk.Orientation.Vertical, 8);
         foreach (var part in (Gtk.Widget[])[startsRow, endsRow, _rangeError, _timeZoneRow, _localTimeHint]) when.Append(part);
-        form.Append(Row(WinoIconGlyph.Clock, when));
+        form.Append(BuildScheduling(when));
 
         form.Append(_repeatHost);
 
@@ -125,6 +125,15 @@ internal sealed partial class CalendarEventComposeView
         form.Append(Row(WinoIconGlyph.Location, _location));
 
         form.Append(Row(WinoIconGlyph.Note, BuildNotes()));
+    }
+
+    /// <summary>A date row wraps in a narrow window instead of widening the form.</summary>
+    private static Adw.WrapBox WrappingRow()
+    {
+        var row = Adw.WrapBox.New();
+        row.SetChildSpacing(8);
+        row.SetLineSpacing(8);
+        return row;
     }
 
     private static Gtk.Label FieldLabel(string text)

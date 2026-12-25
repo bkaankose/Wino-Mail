@@ -205,6 +205,15 @@ public static class WinoCssClass
     public const string StepCompleted = "wino-step-completed";
     public const string TaskInsertLine = "wino-task-insert-line";
 
+    public const string Scheduling = "wino-scheduling";
+    public const string SchedulingDay = "wino-scheduling-day";
+    public const string SchedulingDayNumber = "wino-scheduling-day-number";
+    public const string SchedulingSuggestion = "wino-scheduling-suggestion";
+    public const string SchedulingSuggestionLabel = "wino-scheduling-suggestion-label";
+    public const string SchedulingTimeline = "wino-scheduling-timeline";
+    public const string SchedulingChosen = "wino-scheduling-chosen";
+    public const string SchedulingName = "wino-scheduling-name";
+
     public const string SuggestionPillBar = "wino-suggestion-pill-bar";
     public const string SuggestionPill = "wino-suggestion-pill";
     public const string SuggestionPillCheck = "wino-suggestion-pill-check";
