@@ -92,7 +92,11 @@ public static class IOSPlatformRegistration
         services.AddSingleton<INotificationSoundProvider>(provider => provider.GetRequiredService<AppleNotificationSounds>());
         services.AddSingleton<INotificationBuilder, AppleNotificationBuilder>();
         services.AddSingleton<AppleMailSnoozeScheduler>();
+#if DEBUG
+        services.AddSingleton<IAppStoreClient>(new SimulatedAppStoreClient(new AppleAppStoreClient()));
+#else
         services.AddSingleton<IAppStoreClient, AppleAppStoreClient>();
+#endif
 
         // iOS implementations.
         services.AddSingleton<INotificationSoundCatalog, IOSNotificationSoundCatalog>();

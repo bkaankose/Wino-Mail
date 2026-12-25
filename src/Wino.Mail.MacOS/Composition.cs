@@ -1,4 +1,4 @@
-﻿using AppKit;
+using AppKit;
 using Foundation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -140,7 +140,11 @@ internal static class Composition
 #if WINO_APPSTORE
             isAppStoreBuild: true));
         // StoreKit purchases; WinoAppStorePurchaseService links them to the Wino Account.
+#if DEBUG
+        services.AddSingleton<IAppStoreClient>(new SimulatedAppStoreClient(new AppleAppStoreClient()));
+#else
         services.AddSingleton<IAppStoreClient, AppleAppStoreClient>();
+#endif
 #else
             isAppStoreBuild: false));
 #endif

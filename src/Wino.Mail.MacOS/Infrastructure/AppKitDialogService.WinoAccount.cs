@@ -1,15 +1,12 @@
 using AppKit;
-using Microsoft.Extensions.DependencyInjection;
-using Wino.Core.Domain;
-using Wino.Core.Domain.Enums;
-using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Connectivity;
 using Wino.Mail.MacOS.Views.Account;
+using Wino.Mail.ViewModels.Common;
 
 namespace Wino.Mail.MacOS.Infrastructure;
 
-/// <summary>Wino Account sheets: server certificate trust, sync secret, the account limit, the Upgrade plans and the purchase channel. Owned by the Wino Account work (WS7).</summary>
+/// <summary>Wino Account sheets: server certificate trust, sync secret, the purchase window and the thank-you after a purchase. Owned by the Wino Account work (WS7).</summary>
 public sealed partial class AppKitDialogService
 {
     /// <summary>
@@ -26,44 +23,9 @@ public sealed partial class AppKitDialogService
     public Task<string?> ShowWinoAccountSyncSecretDialogAsync(SyncSnapshotSecretRequest request)
         => PresentOnTopAsync(window => new SyncSecretSheet(request).PresentAsync(window));
 
-    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
-        => ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS);
+    public Task<WinoPurchaseChoice?> ShowPurchaseWindowAsync(WinoPurchaseOffer offer)
+        => PresentOnTopAsync(window => new PurchaseSheet(new WinoPurchaseViewModel(offer)).PresentAsync(window));
 
-    /// <summary>The free account limit is reached (Windows AccountLimitDialog): an alert sheet offering Plus or Pro.</summary>
-    public async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
-    {
-        var message = string.Join("\n\n",
-            Translator.DialogMessage_AccountLimitMessage,
-            $"{Translator.WinoAddOn_PLUS_Name}: {string.Format(Translator.WinoPlan_PlusUnownedSubtitle, Constants.FreeAccountLimit)}\n" +
-            $"{Translator.WinoAddOn_PRO_Name}: {Translator.WinoPlan_ProUnownedSubtitle}");
-        return await AlertAsync(Translator.DialogMessage_AccountLimitTitle, message,
-            [Translator.WinoPlan_GetPlus, Translator.WinoPlan_AccountLimit_ProButton, Translator.Buttons_Cancel]) switch
-        {
-            0 => WinoAddOnProductType.PLUS,
-            1 => WinoAddOnProductType.PRO,
-            _ => null
-        };
-    }
-
-    public async Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
-        => await PresentOnTopAsync(window => new UpgradeSheet(plans, learnMore).PresentAsync(window)) ?? WinoUpgradeChoice.None;
-
-    public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
-    {
-        var capabilities = services?.GetService<IPlatformCapabilities>();
-        var isWinoAccountAvailable = false;
-        try
-        {
-            if (services?.GetService<IWinoAccountProfileService>() is { } profile)
-                isWinoAccountAvailable = await profile.HasSignedInAccountAsync();
-        }
-        catch (Exception exception)
-        {
-            // An unreadable profile leaves the Wino Account option disabled with its sign-in hint.
-            error(exception);
-        }
-
-        return await PresentOnTopAsync(window => new PurchaseChannelSheet(isWinoAccountAvailable,
-            capabilities?.MicrosoftStore == true, capabilities?.AppleAppStore == true, PurchaseChannelSheet.ProductName(productType)).PresentAsync(window));
-    }
+    public Task<bool> ShowPurchaseCompletedAsync(WinoPurchaseCompletion completion)
+        => PresentOnTopAsync(window => new PurchaseCompletedSheet(new WinoPurchaseCompletedViewModel(completion)).PresentAsync(window));
 }

@@ -7,19 +7,22 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.UIKit.Infrastructure;
+using Wino.Mail.ViewModels.Common;
+using Wino.Platform.Apple.Services;
 
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
 /// Debug bridge commands for Settings (Debug builds only): <c>settingspage WinoPage</c> opens Settings and pushes a page,
 /// <c>dialog NAME</c> opens a dialog without waiting for it (alias, category, signature, newlist, reorder, login,
-/// register, secret, certificate, purchase, shortcut, text), and <c>dismiss</c> closes whatever is presented on top. <c>upgrade free|plus|pro</c>
-/// opens the Upgrade sheet for that plan; <c>upgrade select PLAN</c>, <c>next</c>, <c>previous</c>, <c>bottom</c>, <c>buy</c>, <c>intelligence</c>,
-/// <c>state</c> and <c>result</c> drive and read it.
+/// register, secret, certificate, shortcut, text), and <c>dismiss</c> closes whatever is presented on top.
+/// <c>purchase limit|plans|plus|pro|upgrade</c> opens the purchase sheet with sample accounts and the real channel rules; it buys
+/// nothing. <c>purchase done-plus|done-pro [pending]</c> is the sheet after a purchase; <c>purchase channel INDEX</c>, <c>select plus|pro</c>,
+/// <c>compare</c>, <c>state</c>, <c>texts</c> and <c>result</c> drive and read it. <c>appstore-sim USA|DEU|unknown|off</c> sets the storefront.
 /// </summary>
 internal static class SettingsDebug
 {
-    private static string _upgradeResult = "none";
+    private static string _purchaseResult = "none";
 
     public static void Register(IServiceProvider services)
     {
@@ -221,39 +224,11 @@ internal static class SettingsDebug
             return Task.FromResult("certificate answer " + (answer?.ToString() ?? "asks"));
         });
 
-        UIKitDebugBridge.Register("upgrade", args =>
+        UIKitDebugBridge.Register("purchase", args => Task.FromResult(Purchase(services, args)));
+        UIKitDebugBridge.Register("appstore-sim", args =>
         {
-            var verb = args.Length > 0 ? args[0].ToLowerInvariant() : "free";
-            var sheet = Account.UpgradeSheet.DebugCurrent;
-            switch (verb)
-            {
-                case "result": return Task.FromResult(_upgradeResult);
-                case "state": return Task.FromResult(sheet?.DebugState() ?? "no upgrade sheet");
-                case "buy": return Task.FromResult(sheet?.DebugUpgrade() ?? "no upgrade sheet");
-                case "bottom":
-                    if (sheet is null) return Task.FromResult("no upgrade sheet");
-                    sheet.DebugScrollToBottom();
-                    return Task.FromResult("ok");
-                case "intelligence":
-                    if (sheet is null) return Task.FromResult("no upgrade sheet");
-                    sheet.DebugIntelligence();
-                    return Task.FromResult("ok");
-                case "next" or "previous":
-                    if (sheet is null) return Task.FromResult("no upgrade sheet");
-                    sheet.DebugMove(verb == "next" ? 1 : -1);
-                    return Task.FromResult(sheet.DebugState());
-                case "select":
-                    if (args.Length < 2 || !Enum.TryParse<WinoPlan>(args[1], true, out var selected)) return Task.FromResult("usage: upgrade select free|plus|pro");
-                    return Task.FromResult(sheet?.DebugSelect(selected) ?? "no upgrade sheet");
-            }
-            if (!Enum.TryParse<WinoPlan>(verb, true, out var plan)) return Task.FromResult("usage: upgrade free|plus|pro|select PLAN|next|previous|bottom|buy|intelligence|state|result");
-            _upgradeResult = "open";
-            var dialogs = services.GetRequiredService<IMailDialogService>();
-            _ = dialogs.ShowUpgradePlansDialogAsync(new WinoUpgradePlans(plan), () => Task.CompletedTask).ContinueWith(task =>
-                _upgradeResult = task.IsCompletedSuccessfully
-                    ? task.Result.OpensIntelligence ? "intelligence" : task.Result.Product?.ToString() ?? "none"
-                    : "failed", TaskScheduler.Default);
-            return Task.FromResult("ok");
+            SimulatedAppStoreClient.Storefront = args.Length == 0 || args[0] == "off" ? null : args[0];
+            return Task.FromResult("storefront " + (SimulatedAppStoreClient.Storefront ?? "real"));
         });
 
         UIKitDebugBridge.Register("dialog", args =>
@@ -272,9 +247,6 @@ internal static class SettingsDebug
                 "secret" => dialogs.ShowWinoAccountSyncSecretDialogAsync(new SyncSnapshotSecretRequest(true, false, true)),
                 "certificate" => dialogs.ShowServerCertificateTrustDialogAsync(SampleCertificatePrompt(dangerous: false)),
                 "certificate-dangerous" => dialogs.ShowServerCertificateTrustDialogAsync(SampleCertificatePrompt(dangerous: true)),
-                "purchase" => dialogs.ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS),
-                "purchase-pro" => dialogs.ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PRO),
-                "limit" => dialogs.ShowAccountLimitDialogAsync(),
                 "shortcut" => dialogs.ShowKeyboardShortcutDialogAsync(),
                 "text" => dialogs.ShowTextInputDialogAsync(string.Empty, "Rename", "Debug text input", "Save"),
                 _ => null
@@ -332,6 +304,85 @@ internal static class SettingsDebug
     {
         var top = services.GetRequiredService<IUIKitShellHost>().TopViewController;
         return top is global::UIKit.UINavigationController navigation ? navigation.TopViewController : top;
+    }
+
+    private static string Purchase(IServiceProvider services, string[] args)
+    {
+        var verb = args.Length > 0 ? args[0].ToLowerInvariant() : "limit";
+        var argument = args.Length > 1 ? args[1].ToLowerInvariant() : string.Empty;
+        if (verb == "result") return _purchaseResult;
+        if (verb == "texts") return services.GetRequiredService<IUIKitShellHost>().TopViewController?.View is { } view
+            ? string.Join(Environment.NewLine, Texts(view)) : "no view";
+        if (verb is "channel" or "select" or "compare" or "state")
+        {
+            if (Account.PurchaseSheet.DebugCurrent?.DebugViewModel is not { } viewModel) return "no purchase sheet";
+            if (verb == "channel") viewModel.SelectedChannelIndex = int.Parse(argument, System.Globalization.CultureInfo.InvariantCulture);
+            if (verb == "select" && argument == "plus") viewModel.SelectPlus();
+            if (verb == "select" && argument == "pro") viewModel.SelectPro();
+            if (verb == "compare") viewModel.ComparePlansCommand.Execute(null);
+            return $"view={viewModel.View} selected={viewModel.SelectedItem.Product} channels={string.Join(',', viewModel.Channels)} channel={viewModel.SelectedChannel} button=\"{viewModel.PrimaryButtonText}\"";
+        }
+
+        var dialogs = services.GetRequiredService<IMailDialogService>();
+        Wino.Core.Domain.Entities.Shared.MailAccount[] accounts =
+        [
+            new() { Id = Guid.NewGuid(), Name = "Outlook", ProviderType = MailProviderType.Outlook },
+            new() { Id = Guid.NewGuid(), Name = "Gmail", ProviderType = MailProviderType.Gmail },
+            new() { Id = Guid.NewGuid(), Name = "iCloud", ProviderType = MailProviderType.IMAP4, SpecialImapProvider = SpecialImapProvider.iCloud }
+        ];
+        if (verb is "done-plus" or "done-pro")
+        {
+            var completion = new WinoPurchaseCompletion(verb == "done-plus" ? WinoAddOnProductType.PLUS : WinoAddOnProductType.PRO, accounts, argument == "pending");
+            return Report(dialogs.ShowPurchaseCompletedAsync(completion), added => added.ToString());
+        }
+
+        (WinoPurchaseView View, WinoAddOnProductType Product)? offer = verb switch
+        {
+            "limit" => (WinoPurchaseView.AccountLimit, WinoAddOnProductType.PLUS),
+            "plans" => (WinoPurchaseView.Plans, WinoAddOnProductType.PLUS),
+            "plus" => (WinoPurchaseView.SingleOffer, WinoAddOnProductType.PLUS),
+            "pro" => (WinoPurchaseView.SingleOffer, WinoAddOnProductType.PRO),
+            "upgrade" => (WinoPurchaseView.SingleOffer, WinoAddOnProductType.PLUS_UPGRADE),
+            _ => null
+        };
+        if (offer is not { } shown) return "usage: purchase limit|plans|plus|pro|upgrade|done-plus|done-pro|channel|select|compare|state|texts|result";
+        var context = new WinoPlanPurchaseContext(
+            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default,
+            services.GetRequiredService<IPlatformCapabilities>(),
+            dialogs,
+            services.GetRequiredService<IWinoBillingService>(),
+            services.GetRequiredService<IWinoAccountProfileService>(),
+            services.GetService<IMicrosoftStoreService>(),
+            services.GetService<IWinoAppStorePurchaseService>(),
+            services.GetService<IWinoLogger>());
+        return Report(dialogs.ShowPurchaseWindowAsync(WinoPlanPurchase.CreateOffer(shown.View, shown.Product, accounts, context)), choice => choice?.ToString() ?? "null");
+    }
+
+    private static string Report<T>(Task<T> shown, Func<T, string> describe)
+    {
+        _purchaseResult = "open";
+        _ = shown.ContinueWith(task => _purchaseResult = task.IsCompletedSuccessfully ? describe(task.Result) : "failed", TaskScheduler.Default);
+        return "ok";
+    }
+
+    private static IEnumerable<string> Texts(global::UIKit.UIView view)
+    {
+        if (view.Hidden) yield break;
+        switch (view)
+        {
+            case UIButton button:
+                var items = button.Menu is { } menu ? $" [{string.Join(" | ", menu.Children.Select(item => item.Title))}]" : string.Empty;
+                yield return $"[button] {button.Configuration?.Title}{items}";
+                yield break;
+            case UILabel { Text.Length: > 0 } label:
+                yield return label.Text;
+                yield break;
+            case Wino.Mail.Controls.UIKit.Extras.WinoPressableView card:
+                yield return $"[card] {card.AccessibilityLabel} ({card.AccessibilityTraits})";
+                break;
+        }
+        foreach (var child in view.Subviews)
+            foreach (var text in Texts(child)) yield return text;
     }
 
     private static T? FindFirst<T>(global::UIKit.UIView? view) where T : global::UIKit.UIView

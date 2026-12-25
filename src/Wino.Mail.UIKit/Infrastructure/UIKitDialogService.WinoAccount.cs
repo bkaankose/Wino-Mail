@@ -6,12 +6,13 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Connectivity;
 using Wino.Mail.UIKit.Views.Account;
+using Wino.Mail.ViewModels.Common;
 
 namespace Wino.Mail.UIKit.Infrastructure;
 
 /// <summary>
 /// Wino Account sheets: sign-in (with forgot password and the email confirmation follow-up), registration, the sync
-/// secret, server certificate trust, the account limit, the Upgrade plans and the purchase channel (the Mac AppKitDialogService.WinoAccount). Each sheet is
+/// secret, server certificate trust, the purchase window and the thank-you after a purchase (the Mac AppKitDialogService.WinoAccount). Each sheet is
 /// presented from the top-most controller, so a certificate prompt during IMAP setup stacks on the progress sheet.
 /// </summary>
 public sealed partial class UIKitDialogService
@@ -34,47 +35,11 @@ public sealed partial class UIKitDialogService
     public Task<string?> ShowWinoAccountSyncSecretDialogAsync(SyncSnapshotSecretRequest request)
         => PresentAsync(presenter => new SyncSecretSheet(request).PresentAsync(presenter), null);
 
-    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
-        => ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS);
+    public Task<WinoPurchaseChoice?> ShowPurchaseWindowAsync(WinoPurchaseOffer offer)
+        => PresentAsync(presenter => new PurchaseSheet(new WinoPurchaseViewModel(offer)).PresentAsync(presenter), null);
 
-    /// <summary>The free account limit is reached (Windows AccountLimitDialog): an alert offering Plus or Pro.</summary>
-    public async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
-    {
-        var message = string.Join("\n\n",
-            Translator.DialogMessage_AccountLimitMessage,
-            $"{Translator.WinoAddOn_PLUS_Name}: {string.Format(Translator.WinoPlan_PlusUnownedSubtitle, Constants.FreeAccountLimit)}\n" +
-            $"{Translator.WinoAddOn_PRO_Name}: {Translator.WinoPlan_ProUnownedSubtitle}");
-        return await AlertAsync(Translator.DialogMessage_AccountLimitTitle, message,
-            [Translator.WinoPlan_GetPlus, Translator.WinoPlan_AccountLimit_ProButton], Translator.Buttons_Cancel) switch
-        {
-            0 => WinoAddOnProductType.PLUS,
-            1 => WinoAddOnProductType.PRO,
-            _ => null
-        };
-    }
-
-    /// <summary>The Upgrade sheet. It has no Learn more button on iPhone and iPad, so <paramref name="learnMore"/> is not used.</summary>
-    public Task<WinoUpgradeChoice> ShowUpgradePlansDialogAsync(WinoUpgradePlans plans, Func<Task> learnMore)
-        => PresentAsync(presenter => new UpgradeSheet(plans).PresentAsync(presenter), WinoUpgradeChoice.None);
-
-    public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
-    {
-        var capabilities = services.GetService<IPlatformCapabilities>();
-        var isWinoAccountAvailable = false;
-        try
-        {
-            if (services.GetService<IWinoAccountProfileService>() is { } profile)
-                isWinoAccountAvailable = await profile.HasSignedInAccountAsync();
-        }
-        catch (Exception exception)
-        {
-            // An unreadable profile leaves the Wino Account option disabled with its sign-in hint.
-            Serilog.Log.Warning(exception, "Could not read the Wino Account profile for the purchase channel sheet.");
-        }
-
-        return await PresentAsync(presenter => new PurchaseChannelSheet(isWinoAccountAvailable,
-            capabilities?.MicrosoftStore == true, capabilities?.AppleAppStore == true, PurchaseChannelSheet.ProductName(productType)).PresentAsync(presenter), null);
-    }
+    public Task<bool> ShowPurchaseCompletedAsync(WinoPurchaseCompletion completion)
+        => PresentAsync(presenter => new PurchaseCompletedSheet(new WinoPurchaseCompletedViewModel(completion)).PresentAsync(presenter), false);
 
     /// <summary>
     /// Same flow as the Mac and Windows: the registration sheet, then "confirmation email sent" for the address. The
