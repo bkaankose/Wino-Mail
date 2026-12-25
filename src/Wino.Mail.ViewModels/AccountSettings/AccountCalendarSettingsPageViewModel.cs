@@ -77,29 +77,8 @@ public partial class AccountCalendarSettingsPageViewModel : AccountAppPageViewMo
     [RelayCommand]
     private async Task RemoveCalendarAsync(AccountCalendarSettingsItemViewModel? item)
     {
-        if (item is not { IsAdded: true })
+        if (item == null || !await AdditionalCalendarRemoval.RemoveAsync(_additionalCalendars, DialogService, item))
             return;
-
-        // Holidays can be added again; the events of an imported file may exist nowhere else.
-        if (item.Calendar.AddedKind == AddedCalendarKind.ImportedFile &&
-            !await DialogService.ShowConfirmationDialogAsync(
-                string.Format(Translator.AdditionalCalendars_RemoveConfirmation, item.Name),
-                Translator.AdditionalCalendars_RemoveTitle,
-                Translator.Buttons_Remove))
-        {
-            return;
-        }
-
-        try
-        {
-            await _additionalCalendars.RemoveCalendarAsync(item.Calendar.Id);
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.Error(ex, "Could not remove added calendar {CalendarId}", item.Calendar.Id);
-            DialogService.InfoBarMessage(Translator.GeneralTitle_Error, Translator.AdditionalCalendars_RemoveFailed, InfoBarMessageType.Error);
-            return;
-        }
 
         await ExecuteUIThread(() =>
         {

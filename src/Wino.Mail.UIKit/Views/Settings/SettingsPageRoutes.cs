@@ -46,6 +46,7 @@ public static class SettingsPageRoutes
         Route<MessageListPageViewController>(registry, WinoPage.MessageListPage, host);
         Route<UnreadBadgeSettingsPageViewController>(registry, WinoPage.UnreadBadgeSettingsPage, host);
         Route<AccountUnreadBadgePageViewController>(registry, WinoPage.AccountUnreadBadgePage, host);
+        Route<AddCalendarPageViewController>(registry, WinoPage.AddCalendarPage, host);
         Route<ReadComposePanePageViewController>(registry, WinoPage.ReadComposePanePage, host);
         Route<ReaderActionsPageViewController>(registry, WinoPage.ReaderActionsPage, host);
         Route<EmailTemplatesPageViewController>(registry, WinoPage.EmailTemplatesPage, host);
