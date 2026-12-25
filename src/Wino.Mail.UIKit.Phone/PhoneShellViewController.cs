@@ -553,8 +553,11 @@ public sealed class PhoneShellViewController : UIKitShellViewController
         if (MailClient is { } mail) SelectMenuItem(mail.CreatePrimaryMenuItem);
     }
 
-    /// <summary>Presents the daily briefing as a sheet (medium and large detents) through the shared briefing presenter.</summary>
-    internal void ShowBriefing() => Services.GetService<IUIKitDailyBriefingPresenter>()?.PresentSheet();
+    /// <summary>
+    /// Presents the daily briefing as a sheet (medium and large detents) through the shared briefing presenter, once the
+    /// drawer that holds its button has closed: a card opens its mail in the page under the drawer.
+    /// </summary>
+    internal void ShowBriefing() => _drawer.Close(true, () => Services.GetService<IUIKitDailyBriefingPresenter>()?.PresentSheet());
 
     /// <summary>Gives the reader page its bottom toolbar; it is released when the reader leaves the stack.</summary>
     internal void AttachReaderToolbar(UIViewController reader, IMailReaderCommands commands)

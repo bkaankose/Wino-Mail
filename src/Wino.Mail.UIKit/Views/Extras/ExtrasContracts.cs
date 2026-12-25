@@ -1,10 +1,10 @@
 namespace Wino.Mail.UIKit.Views.Extras;
 
 /// <summary>
-/// Supplies the Daily briefing panel to the shells (Mac IDailyBriefingPresenter) and tracks the unseen badge. One panel
-/// controller serves both idioms: the iPad shell hosts it as an overlay panel beside the reader
-/// (<see cref="CreatePanel"/>, <see cref="DailyBriefingPanelViewController.PanelWidth"/> wide), the iPhone shell presents
-/// it as a sheet (<see cref="PresentSheet"/>). Main-thread members.
+/// Supplies the daily briefing (the open items panel) to the shells (Mac IDailyBriefingPresenter) and tracks the badge.
+/// One panel controller serves both idioms: a shell can host it as a panel (<see cref="CreatePanel"/>,
+/// <see cref="BriefingOpenItemsPanelViewController.PanelWidth"/> wide) or present it as a sheet (<see cref="PresentSheet"/>).
+/// Main-thread members.
 /// </summary>
 public interface IUIKitDailyBriefingPresenter
 {
@@ -12,12 +12,12 @@ public interface IUIKitDailyBriefingPresenter
     /// Creates the panel controller once and returns it again later; the shell keeps and re-shows it. <paramref name="close"/>
     /// runs when the panel's close button or the ViewModel asks to close (the most recent caller's action wins).
     /// </summary>
-    DailyBriefingPanelViewController CreatePanel(Action close);
+    BriefingOpenItemsPanelViewController CreatePanel(Action close);
 
     /// <summary>Presents the panel as a sheet (medium and large detents) from the top-most controller; iPhone.</summary>
     void PresentSheet();
 
-    /// <summary>True when there are unseen briefing items (the toolbar or tab badge).</summary>
+    /// <summary>True when a category has new items for an eligible account (the toolbar badge).</summary>
     bool HasUnseenItems { get; }
 
     /// <summary>True when the briefing can be shown at all (Windows hides the title-bar button otherwise).</summary>

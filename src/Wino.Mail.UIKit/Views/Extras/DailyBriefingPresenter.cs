@@ -11,16 +11,16 @@ using Wino.Core.Domain.Messaging.UI;
 namespace Wino.Mail.UIKit.Views.Extras;
 
 /// <summary>
-/// Supplies the Daily briefing panel and tracks the badge state (Mac DailyBriefingPresenter, Windows ShellWindow): the
-/// briefing is unseen only while the signed-in Wino account can use Intelligence surfaces, at least one account is
-/// eligible and the local store has unseen content. The panel controller is created once and reused by the iPad
-/// overlay and the iPhone sheet. "Open briefing" in Settings (DailyBriefingOpenRequested) closes the Settings sheet and
+/// Supplies the daily briefing (the open items panel) and tracks the toolbar state (Mac DailyBriefingPresenter, Windows
+/// ShellWindow): the button shows while the signed-in Wino account can use Intelligence surfaces, and its badge means a
+/// category shows new items (<see cref="IBriefingOpenItemsService.HasUnseenAsync"/>) for an eligible account. The panel
+/// controller is created once and reused. "Open briefing" in Settings (DailyBriefingOpenRequested) closes the Settings sheet and
 /// presents the panel over the current mode, as Windows ShellWindow does.
 /// </summary>
 public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisposable,
     IRecipient<DailyBriefingOpenRequested>,
     IRecipient<DailyBriefingStateChanged>,
-    IRecipient<IntelligenceMetadataChanged>,
+    IRecipient<BriefingOpenItemsChanged>,
     IRecipient<WinoIntelligenceAccessChanged>,
     IRecipient<WinoIntelligenceEntitlementChanged>,
     IRecipient<WinoAccountProfileUpdatedMessage>,
@@ -32,13 +32,15 @@ public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisp
     private readonly ILocalIntelligenceService _localIntelligence;
     private readonly IWinoAccountIntelligenceSnapshotService _entitlements;
     private readonly IUIKitShellHost _host;
-    private DailyBriefingPanelViewController? _panel;
+    private readonly IBriefingOpenItemsService _openItems;
+    private BriefingOpenItemsPanelViewController? _panel;
     private Action? _close;
     private bool _hasUnseenItems;
     private bool _hasAccess;
 
     public DailyBriefingPresenter(IServiceProvider services, IDispatcher dispatcher, IWinoLogger logger,
-        ILocalIntelligenceService localIntelligence, IWinoAccountIntelligenceSnapshotService entitlements, IUIKitShellHost host)
+        ILocalIntelligenceService localIntelligence, IWinoAccountIntelligenceSnapshotService entitlements, IUIKitShellHost host,
+        IBriefingOpenItemsService openItems)
     {
         _services = services;
         _dispatcher = dispatcher;
@@ -46,11 +48,12 @@ public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisp
         _localIntelligence = localIntelligence;
         _entitlements = entitlements;
         _host = host;
+        _openItems = openItems;
         // One registration per message (trim-safe; RegisterAll needs reflection when trimmed).
         var messenger = WeakReferenceMessenger.Default;
         messenger.Register<DailyBriefingOpenRequested>(this);
         messenger.Register<DailyBriefingStateChanged>(this);
-        messenger.Register<IntelligenceMetadataChanged>(this);
+        messenger.Register<BriefingOpenItemsChanged>(this);
         messenger.Register<WinoIntelligenceAccessChanged>(this);
         messenger.Register<WinoIntelligenceEntitlementChanged>(this);
         messenger.Register<WinoAccountProfileUpdatedMessage>(this);
@@ -65,16 +68,16 @@ public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisp
     public event EventHandler? UnseenItemsChanged;
 
     /// <summary>The panel once created; null until a shell asked for it.</summary>
-    public DailyBriefingPanelViewController? Panel => _panel;
+    public BriefingOpenItemsPanelViewController? Panel => _panel;
 
-    public DailyBriefingPanelViewController CreatePanel(Action close)
+    public BriefingOpenItemsPanelViewController CreatePanel(Action close)
     {
         // The panel outlives a shell (the last account removed, then a new one added): route its close button to the
         // shell that asked for it most recently.
         _close = close;
         if (_panel is not null) return _panel;
-        var viewModel = _services.GetRequiredService<DailyBriefingPanelViewModel>();
-        _panel = new DailyBriefingPanelViewController(viewModel, _dispatcher, _logger, () => _close?.Invoke());
+        var viewModel = _services.GetRequiredService<BriefingOpenItemsPanelViewModel>();
+        _panel = new BriefingOpenItemsPanelViewController(viewModel, _dispatcher, _logger, () => _close?.Invoke());
         return _panel;
     }
 
@@ -115,7 +118,7 @@ public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisp
         var messenger = WeakReferenceMessenger.Default;
         messenger.Unregister<DailyBriefingOpenRequested>(this);
         messenger.Unregister<DailyBriefingStateChanged>(this);
-        messenger.Unregister<IntelligenceMetadataChanged>(this);
+        messenger.Unregister<BriefingOpenItemsChanged>(this);
         messenger.Unregister<WinoIntelligenceAccessChanged>(this);
         messenger.Unregister<WinoIntelligenceEntitlementChanged>(this);
         messenger.Unregister<WinoAccountProfileUpdatedMessage>(this);
@@ -124,11 +127,7 @@ public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisp
     }
 
     public void Receive(DailyBriefingStateChanged message) => _ = RefreshStateAsync();
-    public void Receive(IntelligenceMetadataChanged message)
-    {
-        if (!message.IsLocalOnly)
-            _ = RefreshStateAsync();
-    }
+    public void Receive(BriefingOpenItemsChanged message) => _ = RefreshStateAsync();
     public void Receive(WinoIntelligenceAccessChanged message) => _ = RefreshStateAsync();
     public void Receive(WinoAccountProfileUpdatedMessage message) => _ = RefreshStateAsync();
     public void Receive(WinoAccountProfileDeletedMessage message) => _ = RefreshStateAsync();
@@ -152,8 +151,19 @@ public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisp
                 try { await _entitlements.RefreshEntitlementAsync().ConfigureAwait(false); }
                 catch (Exception exception) { _logger.CaptureException(exception, nameof(DailyBriefingPresenter)); }
             }
-            var state = await DailyBriefingAvailability.ReadAsync(_entitlements, _localIntelligence).ConfigureAwait(false);
-            await Publish(state.IsAvailable, state.HasUnseenItems).ConfigureAwait(false);
+#if DEBUG
+            if (DebugAccess)
+            {
+                await Publish(true, await _openItems.HasUnseenAsync().ConfigureAwait(false)).ConfigureAwait(false);
+                return;
+            }
+#endif
+            var entitlement = await _entitlements.GetEntitlementAsync().ConfigureAwait(false);
+            var hasAccess = entitlement.CanAccessSurfaces;
+            var unseen = hasAccess
+                && (await _localIntelligence.GetEligibleAccountsAsync().ConfigureAwait(false)).Count > 0
+                && await _openItems.HasUnseenAsync().ConfigureAwait(false);
+            await Publish(hasAccess, unseen).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -161,6 +171,13 @@ public sealed class DailyBriefingPresenter : IUIKitDailyBriefingPresenter, IDisp
             await Publish(hasAccess: false, unseen: false).ConfigureAwait(false);
         }
     }
+
+#if DEBUG
+    /// <summary>Debug bridge <c>briefing access</c>: shows the bar button with the demo items' badge, without a subscription.</summary>
+    internal static bool DebugAccess { get; set; }
+
+    internal Task DebugRefreshAsync() => RefreshStateAsync();
+#endif
 
     private Task Publish(bool hasAccess, bool unseen) => _dispatcher.ExecuteOnUIThread(() =>
     {
