@@ -95,14 +95,28 @@ public sealed class MailClassificationPageViewController(WinoAccountManagementPa
         WinoAccessibility.Label(setup, item.SetupButtonName);
         rows.OnActivated(setup, () => Execute(item.SetupCommand, item));
 
-        var row = new WinoSettingsRow(item.Address, icon) { Trailing = setup };
+        // The row lets its trailing view grow on wide pages; the button keeps its own width at the trailing edge.
+        var setupSlot = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
+        setupSlot.AddSubview(setup);
+        NSLayoutConstraint.ActivateConstraints(
+        [
+            setup.TrailingAnchor.ConstraintEqualTo(setupSlot.TrailingAnchor),
+            setup.LeadingAnchor.ConstraintGreaterThanOrEqualTo(setupSlot.LeadingAnchor),
+            setup.TopAnchor.ConstraintEqualTo(setupSlot.TopAnchor),
+            setup.BottomAnchor.ConstraintEqualTo(setupSlot.BottomAnchor)
+        ]);
+        var compact = setupSlot.WidthAnchor.ConstraintEqualTo(setup.WidthAnchor);
+        compact.Priority = 500;
+        compact.Active = true;
+        setup.SetContentHuggingPriority(1000, UILayoutConstraintAxis.Horizontal);
+        var row = new WinoSettingsRow(item.Address, icon) { Trailing = setupSlot };
         row.AccessibilityIdentifier = item.ManageAutomationId;
         rows.Bind(item, nameof(item.SetupStatusText), i => i.SetupStatusText, text => row.Subtitle = text);
         rows.Bind(item, nameof(item.CanSetUp), i => i.CanSetUp, on => setup.Enabled = on);
         // Until the first sync the status line says so; the button would only cut that line short.
         rows.Bind(item, nameof(item.SetupStatusText), i => (i.IsSetUp, i.IsInitialSyncDone, i.CanOpenDetails), state =>
         {
-            row.Trailing = state.IsSetUp || !state.IsInitialSyncDone ? null : setup;
+            row.Trailing = state.IsSetUp || !state.IsInitialSyncDone ? null : setupSlot;
             row.Accessory = state.CanOpenDetails ? WinoSettingsAccessory.Chevron : WinoSettingsAccessory.None;
             row.Activates = state.CanOpenDetails;
         });
