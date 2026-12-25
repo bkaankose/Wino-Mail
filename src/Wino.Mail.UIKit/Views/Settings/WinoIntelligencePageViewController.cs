@@ -4,6 +4,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Ai;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.UIKit.Common;
 using Wino.Mail.Controls.UIKit.Settings;
@@ -17,7 +18,8 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// <summary>
 /// Wino Intelligence home (Windows WinoIntelligencePage, shared WinoAccountManagementPageViewModel), in the Windows
 /// section order. Without access: the hero with the one call to action, "What's included" and the locked features.
-/// With access: the status group (subscription and this month's usage), Wino Assistant where the platform has it, Smart
+/// With access: the status group (the one monthly allowance, Manage subscription and the renewal line), Wino Assistant
+/// where the platform has it, Smart
 /// Labels and Daily Briefing, the languages and the Privacy section with the AI provider access switch.
 /// </summary>
 public sealed class WinoIntelligencePageViewController(WinoAccountManagementPageViewModel viewModel,
@@ -25,7 +27,6 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
     : SettingsPageViewController<WinoAccountManagementPageViewModel>(viewModel, dispatcher, logger)
 {
     internal const string LearnMoreUrl = "https://www.winomail.app/intelligence";
-    private readonly UIStackView _usageRows = WinoLayout.VStack(14);
     private readonly UIStackView _content = WinoLayout.VStack(WinoSettingsStyle.GroupSpacing);
     private WinoTextSwitch? _consent;
     private UIView? _loading;
@@ -67,15 +68,12 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
         AddContent(Bar(WinoInfoBarSeverity.Warning, nameof(vm.ConsentDataDeletionStatus), s => s.IsConsentDeletionPending ? Translator.WinoAccount_IntelligenceConsentDeletionPending : null));
         AddContent(Bar(WinoInfoBarSeverity.Error, nameof(vm.ConsentDataDeletionStatus), s => s.IsConsentDeletionFailed ? Translator.WinoAccount_IntelligenceConsentDeletionFailed : null));
 
-        AddContent(Bind.Visible(OfferPanel(), vm, nameof(vm.HasIntelligenceAccess), s => s.HasNoIntelligenceAccess));
-        AddContent(Bind.Visible(SubscribedPanel(), vm, nameof(vm.HasIntelligenceAccess), s => s.HasIntelligenceAccess));
+        AddContent(Bind.Visible(OfferPanel(), vm, nameof(vm.IsSubscribed), s => !s.IsSubscribed));
+        AddContent(Bind.Visible(SubscribedPanel(), vm, nameof(vm.IsSubscribed), s => s.IsSubscribed));
 
         // Windows keeps Refresh in the subscription card; on iOS a page's Refresh is a bar button (18 Oct 2026).
         var refresh = BarButton(WinoIconGlyph.ArrowClockwise, Translator.Buttons_Refresh, vm.RefreshPurchasesCommand);
-        Bind.Bind(vm, nameof(vm.HasIntelligenceAccess), s => s.HasIntelligenceAccess, on => SetBarItemVisible(refresh, on));
-
-        // A snapshot apply clears and refills the collections.
-        Bind.Collection(vm.IntelligenceUsageItems, RebuildUsage);
+        Bind.Bind(vm, nameof(vm.IsSubscribed), s => s.IsSubscribed, on => SetBarItemVisible(refresh, on));
     }
 
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
@@ -195,47 +193,43 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
 
     private UIView SubscribedPanel() => Panel(StatusGroup(), FeaturesGroup(), LanguagesGroup(), PrivacyGroup());
 
-    /// <summary>Status: Active or Limit reached with the renewal line, the plan, then this month's usage per bucket.</summary>
+    /// <summary>
+    /// Status (the Windows header card): the monthly allowance as one bar in percent, in the warning colour from 90% and
+    /// the error colour once used up, with the reset or paused line under it; Manage subscription; the renewal line as the
+    /// footer. A pool limit of 0 means the server sent no allowance, so the row is hidden.
+    /// </summary>
     private UIView StatusGroup()
     {
         var vm = ViewModel;
-        var plan = InfoRow(Translator.Mobile_Intelligence_Plan, null);
-        Bind.Bind(vm, nameof(vm.IsLimitReached), s => s.IsLimitReached,
-            limited => plan.Value = limited ? Translator.WinoIntelligence_Status_LimitReached : Translator.WinoAccount_Management_ActiveShort);
-        var renews = InfoRow(Translator.Mobile_Intelligence_Renews, null);
-        Bind.Bind(vm, nameof(vm.SubscriptionRenewalLine), s => s.SubscriptionRenewalLine, text => renews.Value = string.IsNullOrWhiteSpace(text) ? null : text);
-        _usageRows.Alignment = UIStackViewAlignment.Fill;
-        var usage = new WinoSettingsRow(Translator.Mobile_Intelligence_ThisMonth) { Detail = _usageRows };
-        Bind.Visible(usage, vm, nameof(vm.IsIntelligenceUsageAvailable), s => s.IsIntelligenceUsageAvailable);
+        var bar = new WinoBarView(-1, 6);
+        WinoAccessibility.Label(bar, Translator.WinoIntelligence_Allowance_Title);
+        bar.AccessibilityIdentifier = "WinoIntelligenceAllowanceBar";
+        Bind.Bind(vm, nameof(vm.IntelligenceUsagePercentage), s => s.IntelligenceUsagePercentage, value => bar.Value = value);
+        Bind.Bind(vm, nameof(vm.AllowanceState), s => s.AllowanceState, state =>
+        {
+            bar.ShowError = state == IntelligenceAllowanceState.UsedUp;
+            bar.Tint = state == IntelligenceAllowanceState.AlmostUsed ? WinoStyle.Caution : null;
+        });
+        var detail = Bind.Label(vm, nameof(vm.AllowanceDetailText), s => s.AllowanceDetailText, WinoSettingsStyle.Footnote, WinoSettingsStyle.SecondaryLabel, 0);
+        Bind.Bind(vm, nameof(vm.AllowanceDetailText), s => s.AllowanceDetailText, text => detail.Hidden = string.IsNullOrWhiteSpace(text));
+        var meter = WinoLayout.VStack(8, bar, detail);
+        meter.Alignment = UIStackViewAlignment.Fill;
+        var allowance = new WinoSettingsRow(Translator.WinoIntelligence_Allowance_Title) { Detail = meter };
+        allowance.AccessibilityIdentifier = "WinoIntelligenceAllowance";
+        Bind.Bind(vm, nameof(vm.AllowanceRightText), s => s.AllowanceRightText, text =>
+        {
+            allowance.Value = string.IsNullOrWhiteSpace(text) ? null : text;
+            bar.AccessibilityValue = text;
+        });
+        Bind.Visible(allowance, vm, nameof(vm.HasAllowance), s => s.HasAllowance);
+
         var manage = CommandRow(Translator.WinoIntelligence_ManageSubscription, vm.ManageSubscriptionCommand);
         manage.AccessibilityIdentifier = "WinoIntelligenceManageSubscriptionButton";
         Bind.Visible(manage, vm, nameof(vm.CanManageSubscription), s => s.CanManageSubscription);
 
-        var group = new WinoSettingsGroup();
-        group.Add(Bar(WinoInfoBarSeverity.Informational, nameof(vm.ExhaustedBucketsText), s => s.HasExhaustedBuckets ? s.ExhaustedBucketsText : null, nameof(vm.HasExhaustedBuckets)));
-        group.AddRange(plan, renews, usage, manage);
+        var group = Group(null, allowance, manage);
+        Bind.Bind(vm, nameof(vm.SubscriptionRenewalLine), s => s.SubscriptionRenewalLine, text => group.Footer = string.IsNullOrWhiteSpace(text) ? null : text);
         return group;
-    }
-
-    /// <summary>Windows IntelligenceUsageBucketTemplate: name and value, then the bar (red once the bucket is used up).</summary>
-    private void RebuildUsage()
-    {
-        IntelligenceViews.Clear(_usageRows);
-        foreach (var item in ViewModel.IntelligenceUsageItems.ToList())
-        {
-            var name = WinoStyle.Label(item.DisplayName, WinoStyle.Body, WinoStyle.PrimaryText);
-            name.LineBreakMode = UILineBreakMode.TailTruncation;
-            WinoLayout.Priorities(name, UILayoutConstraintAxis.Horizontal, 1, 250);
-            var value = WinoStyle.Label(item.Value, WinoStyle.Description, WinoStyle.SecondaryText);
-            WinoLayout.Priorities(value, UILayoutConstraintAxis.Horizontal, 750, 750);
-            var top = WinoLayout.HStack(8, name, value);
-            var bar = new WinoBarView { Value = item.Percentage, ShowError = item.IsExhausted };
-            WinoAccessibility.Label(bar, item.DisplayName);
-            bar.AccessibilityIdentifier = item.Bucket;
-            var row = WinoLayout.VStack(6, top, bar);
-            row.Alignment = UIStackViewAlignment.Fill;
-            _usageRows.AddArrangedSubview(row);
-        }
     }
 
     /// <summary>Wino Assistant (only where the platform has Voice Control), then Smart Labels and Daily Briefing.</summary>

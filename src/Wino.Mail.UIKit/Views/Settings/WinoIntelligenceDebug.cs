@@ -13,7 +13,7 @@ namespace Wino.Mail.UIKit.Views.Settings;
 /// <summary>
 /// Debug bridge commands for the Wino Intelligence pages (the Mac WinoIntelligenceDebug): <c>intel signedout|notsub|sub</c>
 /// forces the visible Intelligence or Smart Labels page into a state with sample rows, and <c>intelcmd NAME</c> runs that
-/// page's NAMECommand (OpenMailClassification, OpenDailyBriefing, OpenIntelligencePage, OpenConsentPolicy, RefreshPurchases), and
+/// page's NAMECommand, <c>intelquota 38|92|full|none</c> sets an invented monthly allowance, (OpenMailClassification, OpenDailyBriefing, OpenIntelligencePage, OpenConsentPolicy, RefreshPurchases), and
 /// <c>intelsmartlabels</c> pushes the Smart Labels page without the access check, <c>intelaccess on|off</c> lets the router open
 /// the Intelligence sub-pages, <c>intelmanage</c> opens the first account's details page, <c>intelsetup [folders]</c> opens the
 /// setup sheet for the first account and <c>inteldisconnect</c> the disconnect question. With <c>intel sub</c> the first two rows
@@ -31,6 +31,15 @@ internal static class WinoIntelligenceDebug
             await dispatcher.ExecuteOnUIThread(() =>
             {
                 if (VisibleViewModel(services) is { } vm) result = Apply(vm, args.Length > 0 ? args[0] : "sub", accounts);
+            });
+            return result;
+        });
+        UIKitDebugBridge.Register("intelquota", async args =>
+        {
+            var result = "no page";
+            await dispatcher.ExecuteOnUIThread(() =>
+            {
+                if (VisibleViewModel(services) is { } vm) result = ApplyAllowance(vm, args.Length > 0 ? args[0] : "38");
             });
             return result;
         });
@@ -114,6 +123,32 @@ internal static class WinoIntelligenceDebug
         return (page as IViewModelHost)?.AssociatedViewModel as WinoAccountManagementPageViewModel;
     }
 
+    /// <summary>Sets the allowance members the way the ViewModel does after a usage response, from invented values.</summary>
+    private static string ApplyAllowance(WinoAccountManagementPageViewModel vm, string state)
+    {
+        var resetsAt = DateTimeOffset.Now.AddDays(10);
+        IntelligenceAllowance? allowance = state switch
+        {
+            "none" => null,
+            "full" => new IntelligenceAllowance(100, IntelligenceAllowanceState.UsedUp, resetsAt),
+            _ => int.TryParse(state, out var percent)
+                ? new IntelligenceAllowance(Math.Clamp(percent, 0, 99),
+                    percent >= IntelligenceAllowance.AlmostUsedPercent ? IntelligenceAllowanceState.AlmostUsed : IntelligenceAllowanceState.Normal, resetsAt)
+                : null
+        };
+        if (allowance is null && state != "none") return "bad state " + state;
+
+        vm.HasAllowance = allowance is not null;
+        vm.IsIntelligenceUsageAvailable = vm.HasAllowance;
+        vm.AllowanceUsedPercent = allowance?.UsedPercent ?? 0;
+        vm.IntelligenceUsagePercentage = vm.AllowanceUsedPercent;
+        vm.AllowanceState = allowance?.State ?? IntelligenceAllowanceState.Normal;
+        vm.AllowanceRightText = allowance?.UsedText ?? string.Empty;
+        vm.AllowanceDetailText = allowance?.DescribeDetail(null) ?? string.Empty;
+        vm.IsLimitReached = allowance?.IsUsedUp == true;
+        return "ok";
+    }
+
     private static string Apply(WinoAccountManagementPageViewModel vm, string state, IReadOnlyList<Wino.Core.Domain.Entities.Shared.MailAccount> accounts)
     {
         vm.IsSignedIn = state != "signedout";
@@ -129,12 +164,8 @@ internal static class WinoIntelligenceDebug
         vm.ConsentAcceptedText = "Accepted on 1 October 2026";
         vm.AiPackRenewalOrCancellationText = "Renews 1 December 2026";
         vm.SubscriptionRenewalLine = "Renews and usage resets on 1 December 2026";
-        vm.ExhaustedBucketsText = string.Format(Translator.WinoIntelligence_Allowance_Paused, DateTime.Now.AddDays(10));
-        vm.HasExhaustedBuckets = true;
-        vm.IsLimitReached = true;
-        vm.IsIntelligenceUsageAvailable = true;
-        vm.IntelligenceUsageItems.Clear();
-        vm.IntelligenceUsageItems.Add(new IntelligenceUsageItem("allowance", Translator.WinoIntelligence_Allowance_Title, 100, 100) { Value = Translator.WinoIntelligence_Allowance_UsedUp });
+        vm.CanManageSubscription = true;
+        ApplyAllowance(vm, "38");
         vm.IntelligenceMailboxes.Clear();
         WinoIntelligenceMailboxItemViewModel Mailbox(int index, string address, MailProviderType provider)
         {
