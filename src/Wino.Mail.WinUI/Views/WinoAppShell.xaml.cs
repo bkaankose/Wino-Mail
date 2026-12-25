@@ -176,6 +176,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         }
 
         OfferAccessibilityModeOnce();
+        AnnounceProductHuntLaunch();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)

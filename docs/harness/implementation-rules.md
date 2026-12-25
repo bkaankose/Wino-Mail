@@ -108,7 +108,7 @@ The editor extension is a convenience. The pinned command-line result is the for
 
 - Add English source strings only to `src/Wino.Core.Domain/Translations/en_US/resources.json`.
 - Use generated `Translator` properties. XAML translation bindings use `Mode=OneTime` because `Translator` does not implement `INotifyPropertyChanged`.
-- Treat non-English resource files as externally managed and do not edit them.
+- Do not edit non-English resource files by hand. `scripts/localization/translate_resources.py --apply` writes them; every release runs it and pushes the translated files to `main`.
 - The main SQLite database and EML files live under `IApplicationConfiguration.ApplicationDataFolderPath`: the package LocalState folder on Windows, the sandbox container's Application Support folder on macOS, and the app container's `Library/Application Support/com.winomail.macos` on iOS, and `NoBackupFilesDir/data` on Android. Resolve them through `MainDatabasePaths` and `MimeFileService.GetMimeMessagePath()`; never build platform paths in shared code. The Windows publisher cache is read only as a legacy migration source.
 - Every app reads, prints and composes mail with the native mail renderer through `src/Wino.Mail.Rendering`; no app has an HTML, CSS or JavaScript reader or editor bundle. Preserve on-demand MIME loading.
 
