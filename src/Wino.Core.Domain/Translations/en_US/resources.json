@@ -4410,6 +4410,7 @@
   "WinoIntelligence_PromotionTitle": "Do more with every message",
   "WinoIntelligence_PromotionDescription": "Summarize, translate, and rewrite messages. Index your mailboxes to get smart labels, priority, headlines, and a Daily Briefing.",
   "WinoIntelligence_AccountRequired": "A Wino Account and a monthly subscription are required. Pricing is shown before checkout.",
+  "WinoIntelligence_AccountRequired_NoPurchase": "A Wino Account with an active Wino Intelligence subscription is required.",
   "WinoIntelligence_SubscriptionTitle": "Subscription and AI credits",
   "WinoIntelligence_MailboxesTitle": "Mailboxes",
   "WinoIntelligence_MailboxesDescription": "Mailbox indexing is a local setting, not a separate consent. Select Manage to choose what a mailbox indexes, or to delete the Intelligence data it already stored on this device.",
