@@ -382,12 +382,12 @@ public sealed class BriefingOpenItemsPanelView : LinearLayout
             var action = new MaterialButton(context, null, Resource.Attribute.materialIconButtonOutlinedStyle)
             {
                 ContentDescription = item.ActionToolTip,
-                TooltipText = item.ActionToolTip,
                 Icon = new WinoGlyphDrawable(context, item.ActionGlyph, WinoTokens.Dp(context, Resource.Dimension.wino_glyph_m), WinoColors.Accent(context)),
                 IconGravity = MaterialButton.IconGravityTextStart,
                 IconPadding = 0,
                 IconTint = ColorStateList.ValueOf(WinoColors.Accent(context))
             };
+            AndroidX.AppCompat.Widget.TooltipCompat.SetTooltipText(action, item.ActionToolTip);
             action.Click += (_, _) => _ = Observe(_viewModel.ExecuteActionCommand.ExecuteAsync(item));
             int actionSize = WinoUnits.Dp(context, 48);
             card.AddView(action, new LayoutParams(actionSize, actionSize) { MarginStart = WinoTokens.Px(context, Resource.Dimension.wino_space_xs) });
@@ -469,7 +469,8 @@ public sealed class BriefingOpenItemsPanelView : LinearLayout
 
     private static ImageButton IconButton(Context context, WinoIconGlyph glyph, string description)
     {
-        var button = new ImageButton(context) { ContentDescription = description, TooltipText = description };
+        var button = new ImageButton(context) { ContentDescription = description };
+        AndroidX.AppCompat.Widget.TooltipCompat.SetTooltipText(button, description);
         button.SetImageDrawable(new WinoGlyphDrawable(context, WinoIcons.Glyph(glyph), WinoTokens.Dp(context, Resource.Dimension.wino_m3_glyph), WinoColors.SecondaryText(context)));
         var circle = new GradientDrawable();
         circle.SetShape(ShapeType.Oval);
@@ -630,7 +631,7 @@ public sealed class BriefingOpenItemsPanelView : LinearLayout
         public DoneButton(Context context, bool isDone, string label) : base(context)
         {
             ContentDescription = label;
-            TooltipText = label;
+            AndroidX.AppCompat.Widget.TooltipCompat.SetTooltipText(this, label);
             Clickable = true;
             Focusable = true;
             var circle = new GradientDrawable();
