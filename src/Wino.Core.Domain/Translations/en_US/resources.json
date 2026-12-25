@@ -495,7 +495,6 @@
   "CalendarEventCompose_RemoveOnlineMeeting": "Remove the online meeting",
   "SchedulingAssistant_FindTime": "Find a time",
   "SchedulingAssistant_Hide": "Hide free times",
-  "SchedulingAssistant_FreeTimes": "Free times",
   "SchedulingAssistant_Checking": "Checking calendars…",
   "SchedulingAssistant_NoCommonTime": "No time is free for everyone",
   "SchedulingAssistant_NoTime": "No free time from this date",

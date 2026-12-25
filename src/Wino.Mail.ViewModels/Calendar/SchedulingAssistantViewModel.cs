@@ -84,8 +84,10 @@ public sealed partial class SchedulingAssistantViewModel(
     [ObservableProperty]
     public partial bool HasConflict { get; set; }
 
+    /// <summary>Says that no time suits everyone, or that there is none at all. Empty otherwise.</summary>
     [ObservableProperty]
-    public partial string HeaderText { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    public partial string NoticeText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool IsLoading { get; set; }
@@ -123,6 +125,7 @@ public sealed partial class SchedulingAssistantViewModel(
     [ObservableProperty]
     public partial bool CanMoveOnTimeline { get; set; }
 
+    public bool HasNotice => NoticeText.Length > 0;
     public bool HasStatus => StatusText.Length > 0;
     public bool HasSharedCalendars => SharedCalendars.Count > 0;
     public string ToggleText => IsOpen ? Translator.SchedulingAssistant_Hide : Translator.SchedulingAssistant_FindTime;
@@ -631,7 +634,7 @@ public sealed partial class SchedulingAssistantViewModel(
         CancelLoad();
         StatusText = string.Empty;
         HasConflict = false;
-        HeaderText = Translator.SchedulingAssistant_FreeTimes;
+        NoticeText = string.Empty;
         Suggestions = [];
         Rows = [];
         SelectionLength = 0;
@@ -689,7 +692,7 @@ public sealed partial class SchedulingAssistantViewModel(
     {
         if (IsLoading)
         {
-            HeaderText = Translator.SchedulingAssistant_Checking;
+            NoticeText = string.Empty;
             Suggestions = [];
             return;
         }
@@ -709,11 +712,11 @@ public sealed partial class SchedulingAssistantViewModel(
 
         var suggestions = slots.Select((slot, index) => CreateSuggestion(slot, index, state, known, settings)).ToList();
 
-        HeaderText = slots switch
+        NoticeText = slots switch
         {
             [] => Translator.SchedulingAssistant_NoTime,
             [{ IsFreeForRequired: false }, ..] => Translator.SchedulingAssistant_NoCommonTime,
-            _ => Translator.SchedulingAssistant_FreeTimes
+            _ => string.Empty
         };
 
         // Keeping the same objects keeps the keyboard focus on the button that was pressed.
