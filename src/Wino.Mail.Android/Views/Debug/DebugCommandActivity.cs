@@ -44,6 +44,10 @@ public sealed class DebugCommandActivity : Activity
                     Serilog.Log.Information("Debug command seedmail: {Result}", result);
                     await navigation.EnsureShellAsync(WinoApplicationMode.Mail);
                     break;
+                case "producthunt":
+                    // The launch dialog itself, without its date window and without marking it shown.
+                    _ = services.GetRequiredService<Wino.Core.Domain.Interfaces.IMailDialogService>().ShowProductHuntLaunchAsync();
+                    break;
                 case "attachmentmail":
                     Serilog.Log.Information("Debug command attachmentmail: {Result}", await DebugAttachmentMail.SeedAsync(services));
                     break;

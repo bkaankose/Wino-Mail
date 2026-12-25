@@ -53,6 +53,8 @@ internal sealed class SchedulingTimelineView : LinearLayout
         int nameWidth = WinoTokens.Px(Context!, width >= WinoTokens.Px(Context!, Resource.Dimension.wino_calendar_editor_max_width) * 3 / 4
             ? Resource.Dimension.wino_scheduling_name_width_wide
             : Resource.Dimension.wino_scheduling_name_width);
+        // Large text widens the names, up to half again, so "Everyone" and first names stay readable.
+        nameWidth = (int)(nameWidth * Math.Clamp(Context!.Resources?.Configuration?.FontScale ?? 1f, 1f, 1.5f));
         if (_names.LayoutParameters is { } parameters && parameters.Width != nameWidth) parameters.Width = nameWidth;
         base.OnMeasure(widthMeasureSpec, heightMeasureSpec);
     }

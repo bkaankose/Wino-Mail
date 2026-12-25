@@ -123,12 +123,15 @@ public sealed class BriefingOpenItemsPanelView : LinearLayout
         _viewModel.OnClosed();
     }
 
+    /// <summary>One-line labels get a second line when the system text is large, so they keep more than a few letters.</summary>
+    private static int LineLimit(Context context) => (context.Resources?.Configuration?.FontScale ?? 1f) > 1.3f ? 2 : 1;
+
     // ---- chrome ---------------------------------------------------------------------------------------------------
 
     private View BuildCodeCard(Context context, out TextView details, out TextView code)
     {
         details = WinoTokens.Style(new TextView(context), WinoTextStyle.Caption);
-        details.SetMaxLines(1);
+        details.SetMaxLines(LineLimit(context));
         details.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
         code = WinoTokens.Style(new TextView(context), WinoTextStyle.Title);
         code.Typeface = Typeface.Monospace;
@@ -364,7 +367,7 @@ public sealed class BriefingOpenItemsPanelView : LinearLayout
 
         var title = WinoTokens.Style(new TextView(context) { Text = item.Title }, WinoTextStyle.Body);
         title.SetTextColor(item.IsDone ? WinoColors.SecondaryText(context) : WinoColors.PrimaryText(context));
-        title.SetMaxLines(1);
+        title.SetMaxLines(LineLimit(context));
         title.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
         var subtitle = WinoTokens.Style(new TextView(context), WinoTextStyle.Caption);
         subtitle.SetMaxLines(1);
@@ -554,13 +557,14 @@ public sealed class BriefingOpenItemsPanelView : LinearLayout
             _countFill.SetCornerRadius(WinoUnits.DpF(context, 9));
             _count = WinoTokens.Style(new TextView(context) { Gravity = GravityFlags.Center, Visibility = ViewStates.Gone, Background = _countFill }, WinoTextStyle.Tiny);
             _count.SetMinWidth(WinoUnits.Dp(context, 18));
+            _count.SetMinHeight(WinoUnits.Dp(context, 18));
             _count.SetPadding(WinoUnits.Dp(context, 5), 0, WinoUnits.Dp(context, 5), 0);
-            circleHost.AddView(_count, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, WinoUnits.Dp(context, 18), GravityFlags.Top | GravityFlags.End));
+            circleHost.AddView(_count, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Top | GravityFlags.End));
             int hostWidth = circleSize + WinoUnits.Dp(context, 20);
             AddView(circleHost, new LayoutParams(hostWidth, circleSize + WinoUnits.Dp(context, 4)));
 
             _label = WinoTokens.Style(new TextView(context) { Text = label, Gravity = GravityFlags.Center, ImportantForAccessibility = ImportantForAccessibility.No }, WinoTextStyle.Caption);
-            _label.SetMaxLines(1);
+            _label.SetMaxLines(LineLimit(context));
             _label.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
             AddView(_label, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = WinoUnits.Dp(context, 4) });
 
