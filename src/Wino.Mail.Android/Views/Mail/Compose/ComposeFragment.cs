@@ -368,7 +368,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
 
     internal static string FieldCaption(string text) => text.Trim().TrimEnd(':');
 
-    /// <summary>The From row: the selected alias (a menu when the account has several), otherwise the account address.</summary>
+    /// <summary>The From row: the selected alias, otherwise the account address; a menu of the aliases and "Other address…".</summary>
     private void UpdateFrom()
     {
         if (_from is null || ViewModel is not { } viewModel || _from.Context is not { } context) return;
@@ -388,7 +388,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
             title = account is null ? string.Empty
                 : string.IsNullOrWhiteSpace(account.SenderName) ? account.Address ?? string.Empty : $"{account.SenderName} <{account.Address}>";
         }
-        var choosable = aliases is { Count: > 1 };
+        var choosable = aliases is { Count: > 0 };
         _from.Text = title;
         _from.Clickable = choosable;
         _from.ContentDescription = $"{FieldCaption(Translator.ComposerFrom)}, {title}";
@@ -405,7 +405,7 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
 
     private void ShowAliasMenu()
     {
-        if (_from?.Context is not { } context || ViewModel is not { } viewModel || viewModel.AvailableAliases is not { Count: > 1 } aliases) return;
+        if (_from?.Context is not { } context || ViewModel is not { } viewModel || viewModel.AvailableAliases is not { Count: > 0 } aliases) return;
         var popup = new PopupMenu(context, _from);
         var selected = viewModel.SelectedAlias ?? aliases[0];
         for (int index = 0; index < aliases.Count; index++)
@@ -415,15 +415,27 @@ public sealed partial class ComposeFragment : WinoFragment<ComposePageViewModel>
             item?.SetChecked(ReferenceEquals(aliases[index], selected));
         }
         popup.Menu.SetGroupCheckable(0, true, true);
+        popup.Menu.Add(1, aliases.Count, aliases.Count, Translator.Composer_FromOtherAddress);
+        AndroidX.Core.View.MenuCompat.SetGroupDividerEnabled(popup.Menu, true);
         popup.MenuItemClick += (_, args) =>
         {
-            if (args.Item?.ItemId is int index && index >= 0 && index < aliases.Count)
+            if (args.Item?.ItemId is not int index || index < 0) return;
+            if (index < aliases.Count)
             {
                 viewModel.SelectedAlias = aliases[index];
                 ScheduleAutosave();
+                return;
             }
+            Observe(PromptFromAddressAsync(viewModel));
         };
         popup.Show();
+    }
+
+    private async Task PromptFromAddressAsync(ComposePageViewModel viewModel)
+    {
+        var before = viewModel.SelectedAlias;
+        await viewModel.PromptFromAddressAsync();
+        if (!ReferenceEquals(before, viewModel.SelectedAlias)) ScheduleAutosave();
     }
 
     // ---- Subject ----

@@ -18,6 +18,7 @@ using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Android;
 using Wino.Presentation.Controls;
 using Wino.Mail.ViewModels.MenuItems;
+using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
 using IMenuItem = Wino.Mail.ViewModels.MenuItems.Contracts.IMenuItem;
 
@@ -79,6 +80,20 @@ public sealed class ShellFragment : WinoFragment, IShellChrome
     private bool _readerPane;
 
     protected override int LayoutResource => Resource.Layout.fragment_shell;
+
+    /// <summary>Every return to the shell asks, because the app can stay open from before the launch day.</summary>
+    public override void OnResume()
+    {
+        base.OnResume();
+        if (MainApplication.Services?.GetService<ProductHuntLaunchAnnouncement>() is { } announcement)
+            _ = AnnounceProductHuntLaunchAsync(announcement);
+    }
+
+    private static async Task AnnounceProductHuntLaunchAsync(ProductHuntLaunchAnnouncement announcement)
+    {
+        try { await announcement.ShowIfDueAsync(); }
+        catch (Exception exception) { Serilog.Log.Warning(exception, "The Product Hunt launch dialog could not be shown."); }
+    }
 
     public WindowWidthClass WidthClass { get; private set; }
 

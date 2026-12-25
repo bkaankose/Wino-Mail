@@ -102,6 +102,7 @@ public static class AndroidPlatformRegistration
         services.AddSingleton<IExternalLauncher>(provider => new AndroidExternalLauncher(
             context, paths, provider.GetRequiredService<IDispatcher>(), currentActivity));
         services.AddSingleton<IClipboardService, AndroidClipboardService>();
+        services.AddSingleton<IReadAloudService>(new AndroidReadAloudService(context));
         services.AddSingleton<IReaderRuntimeService, AndroidReaderRuntimeService>();
         services.AddSingleton<IShortcutPlatformService, AndroidShortcutPlatformService>();
         services.AddSingleton<IUserPresenceStateProvider, AndroidUserPresenceStateProvider>();

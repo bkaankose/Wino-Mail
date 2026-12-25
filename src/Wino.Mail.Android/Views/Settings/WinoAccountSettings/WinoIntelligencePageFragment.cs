@@ -220,7 +220,7 @@ public sealed class WinoIntelligencePageFragment : SettingsPageFragment<WinoAcco
         else
         {
             // The checkout terms do not apply where the app sells nothing; the account requirement does.
-            AddTo(column, Text(Translator.WinoIntelligence_AccountRequired, WinoTextStyle.Caption), Resource.Dimension.wino_space_xs);
+            AddTo(column, Text(Translator.WinoIntelligence_AccountRequired_NoPurchase, WinoTextStyle.Caption), Resource.Dimension.wino_space_xs);
         }
 
         var wash = WinoTokens.Color(context, Resource.Color.wino_winoaccount_brand_wash);
