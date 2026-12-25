@@ -706,6 +706,16 @@ button.wino-account-tile .wino-account-tile-all { border-radius: 999px; backgrou
 button.wino-account-tile .wino-account-tile-check { color: @accent_color; opacity: 0; }
 button.wino-account-tile:checked .wino-account-tile-check { opacity: 1; }
 
+/* Purchase window: account tiles, the offer between hairlines and the plan cards (radio buttons) */
+.wino-purchase-tile { border-radius: 12px; background: alpha(currentColor, 0.05); box-shadow: inset 0 0 0 1px alpha(currentColor, 0.12); }
+.wino-purchase-tile.add { background: none; box-shadow: none; border: 1.5px dashed @accent_color; color: @accent_color; }
+.wino-purchase-tile.done { background: none; box-shadow: inset 0 0 0 2px @success_color; color: @success_color; }
+.wino-purchase-offer { padding: 14px 0; border-top: 1px solid alpha(currentColor, 0.15); border-bottom: 1px solid alpha(currentColor, 0.15); }
+button.text-button.wino-purchase-link { padding-left: 6px; padding-right: 6px; margin: 0 -6px; }
+checkbutton.wino-purchase-card { padding: 14px; border-spacing: 10px; border-radius: 12px; background: @card_bg_color; color: @card_fg_color; box-shadow: inset 0 0 0 1px alpha(currentColor, 0.15); }
+checkbutton.wino-purchase-card:hover { background: mix(@card_bg_color, @card_fg_color, 0.04); }
+checkbutton.wino-purchase-card.selected { background: mix(@card_bg_color, @accent_bg_color, 0.08); box-shadow: inset 0 0 0 2px @accent_bg_color; }
+
 /* Keyboard pane focus: while the window shows keyboard focus, the pane that holds it gets an inner accent line. */
 .wino-keyboard .wino-pane:focus-within { outline: 2px solid alpha(@accent_color, 0.55); outline-offset: -2px; }
 
