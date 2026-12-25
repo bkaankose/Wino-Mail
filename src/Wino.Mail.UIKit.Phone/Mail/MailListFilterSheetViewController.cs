@@ -7,7 +7,7 @@ namespace Wino.Mail.UIKit.Phone.Mail;
 
 /// <summary>
 /// The search filter editor as a phone sheet (Windows MailListPage SearchFilterFlyout, Mac MailListSearchFilterPopover):
-/// search scope, From, Subject, Keywords, Date with a custom range, Read status and the attachment and flag filters over
+/// search scope, From, Subject, File name, Keywords, Date with a custom range, Read status and the attachment and flag filters over
 /// the shared <see cref="MailSearchFilterEditor"/>. Controls write into the editor as they change; nothing applies until
 /// Search, so Cancel or a swipe down leaves the current search unchanged.
 /// </summary>
@@ -19,6 +19,7 @@ public sealed class MailListFilterSheetViewController : UIViewController
     private readonly UIButton _scope = PullDown();
     private readonly UITextField _sender = Field(Translator.SearchBar_SenderPlaceholder);
     private readonly UITextField _subject = Field(Translator.SearchBar_SubjectPlaceholder);
+    private readonly UITextField _fileName = Field(Translator.SearchBar_FileNamePlaceholder);
     private readonly UITextField _keywords = Field(Translator.SearchBar_KeywordsPlaceholder);
     private readonly UILabel _keywordsHint = WinoStyle.Label(Translator.SearchBar_KeywordsLocalHint, WinoStyle.Caption, WinoStyle.SecondaryText, 0);
     private readonly UIButton _dateRange = PullDown();
@@ -47,8 +48,9 @@ public sealed class MailListFilterSheetViewController : UIViewController
         var root = new UIView { BackgroundColor = UIColor.SystemGroupedBackground };
         _sender.EditingChanged += (_, _) => { if (!_updating) _editor.Sender = _sender.Text ?? string.Empty; };
         _subject.EditingChanged += (_, _) => { if (!_updating) _editor.Subject = _subject.Text ?? string.Empty; };
+        _fileName.EditingChanged += (_, _) => { if (!_updating) _editor.FileName = _fileName.Text ?? string.Empty; };
         _keywords.EditingChanged += (_, _) => { if (!_updating) _editor.Keywords = _keywords.Text ?? string.Empty; };
-        foreach (var field in new[] { _sender, _subject, _keywords })
+        foreach (var field in new[] { _sender, _subject, _fileName, _keywords })
             field.ShouldReturn = _ => { Search(); return false; };
         _startDate.ValueChanged += (_, _) => { if (!_updating) _editor.CustomStartDate = new DateTimeOffset(ToLocalDate(_startDate.Date)); };
         _endDate.ValueChanged += (_, _) => { if (!_updating) _editor.CustomEndDate = new DateTimeOffset(ToLocalDate(_endDate.Date)); };
@@ -68,7 +70,7 @@ public sealed class MailListFilterSheetViewController : UIViewController
         scopeGroup.Hidden = !_showsScope;
         var content = WinoLayout.VStack(16,
             scopeGroup,
-            Group(Row(Translator.SearchBar_From, _sender), Row(Translator.SearchBar_Subject, _subject), Stacked(Translator.SearchBar_Keywords, _keywords, _keywordsHint)),
+            Group(Row(Translator.SearchBar_From, _sender), Row(Translator.SearchBar_Subject, _subject), Row(Translator.SearchBar_FileName, _fileName), Stacked(Translator.SearchBar_Keywords, _keywords, _keywordsHint)),
             Group(Row(Translator.SearchBar_Date, _dateRange), _customRange, Row(Translator.SearchBar_ReadStatus, _readStatus)),
             Group(Row(Translator.SearchBar_HasAttachments, _attachments), Row(Translator.SearchBar_Flagged, _flagged)),
             reset);
@@ -116,6 +118,7 @@ public sealed class MailListFilterSheetViewController : UIViewController
             SetMenu(_scope, _editor.ScopeOptions, _editor.SelectedScope, option => _editor.SelectedScope = option);
             _sender.Text = _editor.Sender ?? string.Empty;
             _subject.Text = _editor.Subject ?? string.Empty;
+            _fileName.Text = _editor.FileName ?? string.Empty;
             _keywords.Text = _editor.Keywords ?? string.Empty;
             _keywordsHint.Hidden = !_editor.IsLocalSearch;
             SetMenu(_dateRange, _editor.DateRangeOptions, _editor.SelectedDateRange, option =>
