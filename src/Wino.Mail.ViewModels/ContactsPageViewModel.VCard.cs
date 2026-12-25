@@ -42,6 +42,18 @@ public partial class ContactsPageViewModel
                 _activationStateService.ClearPendingShareRequest();
         });
 
+    /// <summary>The card as a file for a platform share sheet, or null when it could not be made (the error is shown).</summary>
+    public async Task<SharedFile> CreateVCardFileAsync(IEnumerable<AccountContactViewModel> contacts)
+    {
+        SharedFile file = null;
+        await WithVCardAsync(contacts, card =>
+        {
+            file = new SharedFile(card.FileName, VCardEncoding.GetBytes(card.Content));
+            return Task.CompletedTask;
+        });
+        return file;
+    }
+
     private async Task WithVCardAsync(IEnumerable<AccountContactViewModel> contacts, Func<ContactVCardFile, Task> action)
     {
         try
