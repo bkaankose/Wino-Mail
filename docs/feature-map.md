@@ -15,6 +15,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Add an account](feature-guide.md#add-an-account) | Type your address; Wino finds the provider and signs in. | yes | yes | yes | yes | yes | yes |
 | [Supported providers](feature-guide.md#supported-providers) | Outlook, Gmail, IMAP, POP3, Exchange, local and known IMAP providers. | yes | yes | partial | partial | yes | yes |
 | [Import from other mail apps](feature-guide.md#import-from-other-mail-apps) | Set up accounts found in another mail app. | yes | partial | no | no | no | yes |
+| [Import mail from an Outlook data file](feature-guide.md#import-mail-from-an-outlook-data-file) | Copy the mail and folders of a .pst or .ost file to an account. | yes | yes | no | no | no | yes |
 | [Restore a backup](feature-guide.md#restore-a-backup) | Restore accounts and settings from a file or Wino Account. | yes | yes | partial | partial | partial | yes |
 
 ## Wino Account

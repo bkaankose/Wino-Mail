@@ -16,6 +16,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.MailFileImport;
 using Wino.Core.Domain.Models.Authentication;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Connectivity;
@@ -512,6 +513,19 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         var result = await HandleDialogPresentationAsync(dialog);
 
         return result == ContentDialogResult.Primary ? model.GetSelectedCandidates() : null;
+    }
+
+    public async Task<MailFileImportRequest?> ShowMailFileImportDialogAsync(string filePath)
+    {
+        var model = new MailFileImportDialogModel(WinoApplication.Current.Services.GetRequiredService<IMailFileImportService>(), filePath);
+        var dialog = new MailFileImportDialog(model)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        var result = await HandleDialogPresentationAsync(dialog);
+
+        return result == ContentDialogResult.Primary ? model.CreateRequest() : null;
     }
 
     /// <remarks>

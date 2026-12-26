@@ -78,7 +78,7 @@ public sealed class WinoRequestCoordinator(
         if (result.Error is MailOperationDecisionRequiredException { Decision: MailOperationDecision.AuthorizeMailImport }
             && answered.MoveTargetFolder is { } target)
         {
-            if (!await AuthorizeMailImportAsync(target.MailAccountId)) return Cancelled;
+            if (!await AuthorizeMailImportAsync(target.MailAccountId, Translator.DialogMessage_AuthorizeMailImportTitle, Translator.DialogMessage_AuthorizeMailImportMessage)) return Cancelled;
 
             result = await requestDelegator.ExecuteWithResultAsync(answered);
         }
@@ -144,17 +144,18 @@ public sealed class WinoRequestCoordinator(
     }
 
     /// <summary>
-    /// Asks for the opt-in permission an account needs before it can receive mail moved from another account, and
-    /// records it once the provider granted it. False when the user declined or the sign-in failed; nothing moves then.
+    /// Asks for the opt-in permission an account needs before it can receive mail moved from another account or
+    /// imported from a file, and records it once the provider granted it. The texts take the account's name. False when
+    /// the user declined or the sign-in failed; nothing moves then.
     /// </summary>
-    private async Task<bool> AuthorizeMailImportAsync(Guid accountId)
+    public async Task<bool> AuthorizeMailImportAsync(Guid accountId, string titleFormat, string messageFormat)
     {
         var account = await accountService.GetAccountAsync(accountId);
         if (account == null) return false;
 
         if (!await dialogService.ShowConfirmationDialogAsync(
-                string.Format(Translator.DialogMessage_AuthorizeMailImportMessage, account.Name),
-                string.Format(Translator.DialogMessage_AuthorizeMailImportTitle, account.Name),
+                string.Format(messageFormat, account.Name),
+                string.Format(titleFormat, account.Name),
                 Translator.Buttons_Continue))
         {
             return false;

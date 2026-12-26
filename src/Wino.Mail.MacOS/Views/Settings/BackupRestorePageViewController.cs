@@ -12,7 +12,7 @@ namespace Wino.Mail.MacOS.Views.Settings;
 /// <summary>
 /// Backup and restore (Windows BackupRestorePage): a Back up and a Restore expander, each with a
 /// file row and a Wino Account row (disabled until a Wino Account is signed in), and a polite
-/// progress row while a transfer runs. Passwords are asked for by the sync secret sheet.
+/// progress row while a transfer runs. A third expander imports the mail of an Outlook data file. Passwords are asked for by the sync secret sheet.
 /// </summary>
 public sealed class BackupRestorePageViewController(BackupRestorePageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<BackupRestorePageViewModel>(viewModel, dispatcher, logger)
@@ -50,6 +50,43 @@ public sealed class BackupRestorePageViewController(BackupRestorePageViewModel v
                     Foundation.NSDictionary.FromObjectAndKey(new Foundation.NSString(Translator.SettingsBackupRestore_InProgress), NSAccessibilityNotificationUserInfoKeys.AnnouncementKey));
         });
         Add(progress);
+
+        var import = Expander(Translator.SettingsBackupRestore_ImportHeader, Translator.SettingsBackupRestore_ImportDescription, WinoIconGlyph.Mail, null,
+            Card(Translator.MailFileImport_FileTarget, Translator.MailFileImport_FileDescription, WinoIconGlyph.None,
+                Bind.Button(Translator.MailFileImport_ChooseFile, vm.ImportMailFileCommand)),
+            MailFileImportRow());
+        import.IsExpanded = true;
+        Add(import);
+    }
+
+    /// <summary>The running import with its bar and Cancel, then the result of the last one. Hidden while there was none.</summary>
+    private WinoSettingsCard MailFileImportRow()
+    {
+        var vm = ViewModel;
+
+        var bar = new NSProgressIndicator
+        {
+            Style = NSProgressIndicatorStyle.Bar, ControlSize = NSControlSize.Small, MinValue = 0, MaxValue = 100,
+            TranslatesAutoresizingMaskIntoConstraints = false
+        };
+        WinoAccessibility.Label(bar, Translator.SettingsBackupRestore_ImportHeader);
+        Bind.Bind(vm, nameof(vm.IsMailFileImportProgressKnown), s => s.IsMailFileImportProgressKnown, known =>
+        {
+            bar.Indeterminate = !known;
+            if (known) bar.StopAnimation(null);
+            else bar.StartAnimation(null);
+        });
+        Bind.Bind(vm, nameof(vm.MailFileImportPercentage), s => s.MailFileImportPercentage, value => bar.DoubleValue = value);
+        Bind.Visible(bar, vm, nameof(vm.IsMailFileImportRunning), s => s.IsMailFileImportRunning);
+
+        var cancel = Bind.Button(Translator.Buttons_Cancel, vm.CancelMailFileImportCommand);
+        Bind.Visible(cancel, vm, nameof(vm.IsMailFileImportRunning), s => s.IsMailFileImportRunning);
+
+        // The card lays out its content only when it is set, so the button hides inside a row that stays visible.
+        var card = Card(Translator.SettingsBackupRestore_ImportHeader, null, WinoIconGlyph.None, Row(cancel));
+        card.BottomContent = bar;
+        Bind.Bind(vm, nameof(vm.MailFileImportStatus), s => s.MailFileImportStatus, status => card.Header = status);
+        return Bind.Visible(card, vm, nameof(vm.HasMailFileImportStatus), s => s.HasMailFileImportStatus);
     }
 
     /// <summary>

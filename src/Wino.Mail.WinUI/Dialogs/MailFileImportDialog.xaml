@@ -1,0 +1,150 @@
+﻿<ContentDialog
+    x:Class="Wino.Mail.WinUI.Dialogs.MailFileImportDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:data="using:Wino.Mail.ViewModels.Data"
+    xmlns:dialogs="using:Wino.Mail.WinUI.Dialogs"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="{x:Bind domain:Translator.MailFileImport_Title}"
+    AutomationProperties.AutomationId="MailFileImportDialog"
+    Closing="DialogClosing"
+    DefaultButton="Primary"
+    IsPrimaryButtonEnabled="{x:Bind Model.CanImport, Mode=OneWay}"
+    Opened="DialogOpened"
+    PrimaryButtonText="{x:Bind domain:Translator.Buttons_Import}"
+    SecondaryButtonText="{x:Bind domain:Translator.Buttons_Cancel}"
+    Style="{StaticResource WinoDialogStyle}"
+    mc:Ignorable="d">
+
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMinWidth">480</x:Double>
+
+        <Style x:Key="MailFileImportFolderContainerStyle" TargetType="ListViewItem">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="IsTabStop" Value="False" />
+        </Style>
+
+        <DataTemplate x:Key="MailFileImportFolderTemplate" x:DataType="data:MailFileImportFolderItem">
+            <Grid Padding="8,0,12,0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <CheckBox
+                    MinWidth="0"
+                    Margin="{x:Bind dialogs:MailFileImportDialog.GetIndent(Depth)}"
+                    AutomationProperties.Name="{x:Bind Name}"
+                    IsChecked="{x:Bind IsSelected, Mode=TwoWay}">
+                    <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                </CheckBox>
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind MailCountText}" />
+            </Grid>
+        </DataTemplate>
+    </ContentDialog.Resources>
+
+    <Grid>
+        <StackPanel
+            Orientation="Horizontal"
+            Spacing="12"
+            Visibility="{x:Bind Model.IsReading, Mode=OneWay}">
+            <ProgressRing
+                Width="20"
+                Height="20"
+                IsActive="{x:Bind Model.IsReading, Mode=OneWay}" />
+            <TextBlock VerticalAlignment="Center" Text="{x:Bind domain:Translator.MailFileImport_Reading}" />
+        </StackPanel>
+
+        <InfoBar
+            AutomationProperties.AutomationId="MailFileImportError"
+            IsClosable="False"
+            IsOpen="{x:Bind Model.HasError, Mode=OneWay}"
+            Message="{x:Bind Model.ErrorMessage, Mode=OneWay}"
+            Severity="Warning" />
+
+        <ScrollViewer
+            Margin="0,0,-16,0"
+            Padding="0,0,16,0"
+            Visibility="{x:Bind Model.IsReady, Mode=OneWay}">
+            <StackPanel Spacing="12">
+                <ComboBox
+                    x:Name="AccountPicker"
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="MailFileImportAccount"
+                    Header="{x:Bind domain:Translator.MailFileImport_Account}"
+                    ItemsSource="{x:Bind Model.Accounts}"
+                    SelectedItem="{x:Bind Model.SelectedAccount, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="data:MailFileImportAccountItem">
+                            <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBox
+                    AutomationProperties.AutomationId="MailFileImportFolderName"
+                    Header="{x:Bind domain:Translator.MailFileImport_FolderName}"
+                    MaxLength="100"
+                    Text="{x:Bind Model.RootFolderName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                <StackPanel Spacing="4">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind domain:Translator.MailFileImport_Folders}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Bottom"
+                            AutomationProperties.AutomationId="MailFileImportSelectedCount"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Model.SelectedCountText, Mode=OneWay}" />
+                    </Grid>
+                    <Border
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{ThemeResource ControlCornerRadius}">
+                        <ListView
+                            MaxHeight="240"
+                            Padding="0,4"
+                            AutomationProperties.AutomationId="MailFileImportFolders"
+                            AutomationProperties.Name="{x:Bind domain:Translator.MailFileImport_Folders}"
+                            ItemContainerStyle="{StaticResource MailFileImportFolderContainerStyle}"
+                            ItemTemplate="{StaticResource MailFileImportFolderTemplate}"
+                            ItemsSource="{x:Bind Model.Folders}"
+                            SelectionMode="None" />
+                    </Border>
+                </StackPanel>
+
+                <InfoBar
+                    AutomationProperties.AutomationId="MailFileImportRangeNotice"
+                    IsClosable="False"
+                    IsOpen="{x:Bind Model.HasRangeNotice, Mode=OneWay}"
+                    Message="{x:Bind Model.RangeNotice, Mode=OneWay}"
+                    Severity="Warning" />
+
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind domain:Translator.MailFileImport_UploadNotice}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind domain:Translator.MailFileImport_OtherItemsNotice}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind Model.HasOtherItems, Mode=OneWay}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</ContentDialog>

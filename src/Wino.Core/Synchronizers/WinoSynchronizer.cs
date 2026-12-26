@@ -1142,6 +1142,8 @@ public abstract class WinoSynchronizer<TBaseRequest, TMessageType, TCalendarEven
 
     public virtual Task<MailImportResult> ImportMailAsync(MailImportPackage package, CancellationToken cancellationToken = default) => throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, this.GetType()));
 
+    public virtual IMailImportSession OpenMailImportSession() => new MailImportSession(this);
+
     /// <summary>
     /// Downloads a calendar attachment from the provider.
     /// </summary>

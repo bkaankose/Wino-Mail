@@ -9,12 +9,16 @@ using CommunityToolkit.Mvvm.Messaging;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.MailFileImport;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.ViewModels.Settings;
 using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Mail.ViewModels.Common;
+using Wino.Mail.ViewModels.Requests;
+using Serilog;
 
 namespace Wino.Mail.ViewModels;
 
@@ -24,7 +28,8 @@ namespace Wino.Mail.ViewModels;
 /// </summary>
 public partial class BackupRestorePageViewModel : CoreBaseViewModel,
     IRecipient<WinoAccountProfileUpdatedMessage>,
-    IRecipient<WinoAccountProfileDeletedMessage>
+    IRecipient<WinoAccountProfileDeletedMessage>,
+    IRecipient<MailFileImportProgressChanged>
 {
 
     private readonly IMailDialogService _dialogService;
@@ -32,18 +37,24 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
     private readonly AppearanceSnapshotService _appearance;
     private readonly IWinoAccountProfileService _profileService;
     private readonly IAppLockService _appLockService;
+    private readonly IMailFileImportService _mailFileImportService;
+    private readonly WinoRequestCoordinator _requestCoordinator;
 
     public BackupRestorePageViewModel(IMessenger messenger, IMailDialogService dialogService,
                                       IWinoAccountDataSyncService syncService,
                                       AppearanceSnapshotService appearance,
                                       IWinoAccountProfileService profileService,
-                                      IAppLockService appLockService) : base(messenger)
+                                      IAppLockService appLockService,
+                                      IMailFileImportService mailFileImportService,
+                                      WinoRequestCoordinator requestCoordinator) : base(messenger)
     {
         _dialogService = dialogService;
         _syncService = syncService;
         _appearance = appearance;
         _profileService = profileService;
         _appLockService = appLockService;
+        _mailFileImportService = mailFileImportService;
+        _requestCoordinator = requestCoordinator;
     }
 
     /// <summary>
@@ -64,11 +75,31 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
     [NotifyCanExecuteChangedFor(nameof(ImportFromWinoAccountCommand))]
     public partial bool IsWinoAccountSignedIn { get; set; }
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ImportMailFileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelMailFileImportCommand))]
+    public partial bool IsMailFileImportRunning { get; set; }
+
+    /// <summary>False while the folders are created, when the amount of work is not known.</summary>
+    [ObservableProperty]
+    public partial bool IsMailFileImportProgressKnown { get; set; }
+
+    [ObservableProperty]
+    public partial double MailFileImportPercentage { get; set; }
+
+    /// <summary>The running import or the result of the last one; empty when there was none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMailFileImportStatus))]
+    public partial string MailFileImportStatus { get; set; } = string.Empty;
+
+    public bool HasMailFileImportStatus => MailFileImportStatus.Length > 0;
+
     public override void OnNavigatedTo(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
 
         _ = LoadWinoAccountStateAsync();
+        ShowMailFileImportProgress();
     }
 
     protected override void RegisterRecipients()
@@ -77,6 +108,7 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
 
         Messenger.Register<WinoAccountProfileUpdatedMessage>(this);
         Messenger.Register<WinoAccountProfileDeletedMessage>(this);
+        Messenger.Register<MailFileImportProgressChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -85,6 +117,7 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
 
         Messenger.Unregister<WinoAccountProfileUpdatedMessage>(this);
         Messenger.Unregister<WinoAccountProfileDeletedMessage>(this);
+        Messenger.Unregister<MailFileImportProgressChanged>(this);
     }
 
     public void Receive(WinoAccountProfileUpdatedMessage message)
@@ -92,6 +125,53 @@ public partial class BackupRestorePageViewModel : CoreBaseViewModel,
 
     public void Receive(WinoAccountProfileDeletedMessage message)
         => _ = LoadWinoAccountStateAsync();
+
+    public void Receive(MailFileImportProgressChanged message)
+        => _ = ExecuteUIThread(ShowMailFileImportProgress);
+
+    private void ShowMailFileImportProgress()
+    {
+        if (_mailFileImportService.Progress is not { } progress)
+            return;
+
+        IsMailFileImportRunning = progress.IsRunning;
+        IsMailFileImportProgressKnown = progress.State != MailFileImportState.PreparingFolders;
+        MailFileImportPercentage = progress.TotalCount == 0 ? 0 : 100d * progress.ProcessedCount / progress.TotalCount;
+        MailFileImportStatus = MailFileImportText.Describe(progress);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanImportMailFile))]
+    private async Task ImportMailFileAsync()
+    {
+        try
+        {
+            var files = await _dialogService.PickFilesMetadataAsync(".pst", ".ost");
+            if (files.Count == 0) return;
+
+            var request = await _dialogService.ShowMailFileImportDialogAsync(files[0].FullFilePath);
+            if (request is null) return;
+
+            try
+            {
+                await _mailFileImportService.StartAsync(request);
+            }
+            catch (MailOperationDecisionRequiredException ex) when (ex.Decision == MailOperationDecision.AuthorizeMailImport)
+            {
+                if (await _requestCoordinator.AuthorizeMailImportAsync(request.AccountId, Translator.MailFileImport_AuthorizeTitle, Translator.MailFileImport_AuthorizeMessage))
+                    await _mailFileImportService.StartAsync(request);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Starting the mail file import failed.");
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, ex.Message, InfoBarMessageType.Error);
+        }
+    }
+
+    private bool CanImportMailFile() => !IsMailFileImportRunning;
+
+    [RelayCommand(CanExecute = nameof(IsMailFileImportRunning))]
+    private void CancelMailFileImport() => _mailFileImportService.Cancel();
 
     private async Task LoadWinoAccountStateAsync()
     {

@@ -120,6 +120,7 @@ public static class CoreContainerSetup
         services.AddTransient<IAccountRouteResolver, AccountRouteResolver>();
         services.AddTransient<IAccountSetupRunner, AccountSetupRunner>();
         services.AddTransient<IMailClientAccountImportService, Services.MailClientImport.MailClientAccountImportService>();
+        services.AddSingleton<IMailFileImportService, Services.MailFileImport.MailFileImportService>();
         services.AddTransient<IUnsubscriptionService, UnsubscriptionService>();
         services.AddTransient<IMailInvitationService, MailInvitationService>();
         services.AddSingleton<IAdditionalCalendarService, AdditionalCalendarService>();
