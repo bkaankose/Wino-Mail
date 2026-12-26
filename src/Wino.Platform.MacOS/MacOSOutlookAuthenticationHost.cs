@@ -32,12 +32,15 @@ public sealed class MacOSOutlookAuthenticationHost : IOutlookAuthenticationHost,
     private Task? _disposeTask;
     private readonly ICustomWebUi _webUi;
     private MsalCacheHelper? _cache;
+    private readonly ISecureItemStore? _labStore;
+    private bool _labCacheAttached;
 
     public MacOSOutlookAuthenticationHost(IApplicationConfiguration configuration,
         IAuthenticatorConfig authenticatorConfig, AppleApplicationIdentity identity, Func<bool> canPresent,
-        IWinoAccountBrowserAuthBroker browser)
+        IWinoAccountBrowserAuthBroker browser, ISecureItemStore? labStore = null)
     {
         _configuration = configuration;
+        _labStore = labStore;
         _identity = identity ?? throw new ArgumentNullException(nameof(identity));
         _canPresent = canPresent ?? throw new ArgumentNullException(nameof(canPresent));
         _webUi = new WebSessionUi(browser ?? throw new ArgumentNullException(nameof(browser)));
@@ -66,7 +69,20 @@ public sealed class MacOSOutlookAuthenticationHost : IOutlookAuthenticationHost,
         try
         {
             ThrowIfDisposed();
-            if (_cache is not null) return;
+            if (_cache is not null || _labCacheAttached) return;
+            // The ad hoc signed lab copies of a Debug build carry the installed app's identity: with Keychain, macOS would ask
+            // the user to open that app's token cache to them.
+            if (_labStore is { } store)
+            {
+                const string scope = "msal-cache", item = "outlook-user-cache";
+                Client.UserTokenCache.SetBeforeAccess(args => args.TokenCache.DeserializeMsalV3(store.Read(scope, item), shouldClearExistingCache: true));
+                Client.UserTokenCache.SetAfterAccess(args =>
+                {
+                    if (args.HasStateChanged) store.Write(scope, item, args.TokenCache.SerializeMsalV3());
+                });
+                _labCacheAttached = true;
+                return;
+            }
             // MSAL Extensions stores cache contents in Keychain on macOS. The filename/directory
             // parameters remain required by its API; no WithUnprotectedFile fallback is enabled.
             var properties = new StorageCreationPropertiesBuilder("msal.cache", _configuration.ApplicationDataFolderPath)

@@ -48,9 +48,10 @@ internal static class Composition
         var newInstallation = paths.IsVerifiedNewInstallation;
         var keychain = new AppleKeychainStore(identity);
         ISecureItemStore secureStore = keychain;
+        ISecureItemStore? labStore = null;
 #if DEBUG
         // The local lab app (ad hoc signed, its own container) cannot use the data protection keychain.
-        if (LabSecureItemStore.IsLabBundle) secureStore = new LabSecureItemStore();
+        if (LabSecureItemStore.IsLabBundle) secureStore = labStore = new LabSecureItemStore();
 #endif
         var protector = new AesGcmEnvelopeSecretProtector(new SecureItemSecretProtectionKeyProvider(secureStore, identity.Value));
         if (newInstallation) protector.ProvisionNewInstallationKey(true);
@@ -93,7 +94,7 @@ internal static class Composition
             provider.GetService<IApplicationConfiguration>(), WinoAuthenticationClientIds.Google.Apple));
         services.AddSingleton<IOutlookAuthenticationHost>(provider => new MacOSOutlookAuthenticationHost(
             provider.GetRequiredService<IApplicationConfiguration>(), provider.GetRequiredService<IAuthenticatorConfig>(),
-            identity, () => owner() != null, provider.GetRequiredService<IWinoAccountBrowserAuthBroker>()));
+            identity, () => owner() != null, provider.GetRequiredService<IWinoAccountBrowserAuthBroker>(), labStore));
         services.AddSingleton<IExternalLauncher, MacExternalLauncher>();
         // Apple Intelligence & Siri in System Settings.
         services.AddSingleton(provider => new AppleDeviceTextModel(provider.GetRequiredService<IExternalLauncher>(),
