@@ -150,26 +150,6 @@ public sealed partial class WinoAccountManagementPageViewController(WinoAccountM
     private static WinoSurfaceView Surface(NSView content, double padding, double radius)
         => IntelligenceViews.Surface(content, padding, radius);
 
-    /// <summary>A rounded status pill (Active, Not active, Unlocked, Free, Add-on).</summary>
-    private static NSView Pill(string text, NSColor textColor, NSColor fill, NSColor? stroke = null)
-    {
-        var label = WinoStyle.Label(text, WinoStyle.Caption, textColor);
-        var pill = new WinoSurfaceView { Fill = fill, Stroke = stroke, CornerRadius = 10, TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(label, pill, 2, 10, 2, 10);
-        pill.SetContentHuggingPriorityForOrientation(751, NSLayoutConstraintOrientation.Horizontal);
-        pill.AccessibilityElement = true;
-        pill.AccessibilityRole = NSAccessibilityRoles.StaticTextRole;
-        pill.AccessibilityLabel = text;
-        label.AccessibilityElement = false;
-        return pill;
-    }
-
-    private static NSView SuccessPill(string text)
-        => Pill(text, WinoStyle.Success, WinoStyle.Dynamic(WinoStyle.Hex(0xDFF6DD), WinoStyle.Hex(0x393D1B)));
-
-    private static NSView NeutralPill(string text)
-        => Pill(text, WinoStyle.SecondaryText, WinoSettingsStyle.SubtleFill, WinoSettingsStyle.CardStroke);
-
     /// <summary>An accent text button (Windows HyperlinkButton) bound to a command.</summary>
     private NSButton LinkButton(string title, ICommand command)
     {
