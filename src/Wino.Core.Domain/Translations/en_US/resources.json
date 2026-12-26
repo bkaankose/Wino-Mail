@@ -2848,7 +2848,7 @@
   "Buttons_Refresh": "Refresh",
   "Buttons_Retry": "Retry",
   "SettingsSignatureAndEncryption_Title": "Signature and Encryption",
-  "SettingsSignatureAndEncryption_Description": "Manage S/MIME certificates for signing and encrypting emails.",
+  "SettingsSignatureAndEncryption_Description": "Manage S/MIME certificates and OpenPGP keys for signing and encrypting emails.",
   "SettingsSignatureAndEncryption_MyCertificatesHeader": "My certificates",
   "SettingsSignatureAndEncryption_MyCertificatesDescription": "Personal certificates for signing and encryption",
   "SettingsSignatureAndEncryption_RecipientCertificatesHeader": "Recipient certificates",

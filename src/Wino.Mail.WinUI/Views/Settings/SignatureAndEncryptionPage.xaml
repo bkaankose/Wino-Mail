@@ -248,17 +248,20 @@
                                             Spacing="8">
                                             <Button
                                                 AutomationProperties.AutomationId="OpenPgpExportPublicButton"
+                                                AutomationProperties.HelpText="{x:Bind DisplayName}"
                                                 Click="ExportOpenPgpPublicKey_Click"
                                                 Content="{x:Bind domain:Translator.OpenPgp_Settings_ExportPublic, Mode=OneTime}"
                                                 Tag="{x:Bind}" />
                                             <Button
                                                 AutomationProperties.AutomationId="OpenPgpExportPrivateButton"
+                                                AutomationProperties.HelpText="{x:Bind DisplayName}"
                                                 Click="ExportOpenPgpPrivateKey_Click"
                                                 Content="{x:Bind domain:Translator.OpenPgp_Settings_ExportPrivate, Mode=OneTime}"
                                                 Tag="{x:Bind}"
                                                 Visibility="{x:Bind HasPrivateKey}" />
                                             <Button
                                                 AutomationProperties.AutomationId="OpenPgpRemoveButton"
+                                                AutomationProperties.HelpText="{x:Bind DisplayName}"
                                                 Click="RemoveOpenPgpKey_Click"
                                                 Content="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}"
                                                 Tag="{x:Bind}" />
