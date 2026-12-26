@@ -392,6 +392,7 @@ public abstract partial class CalendarPageViewControllerBase : WinoViewControlle
     /// <summary>Selects the quick event range and opens the quick event (popover or sheet).</summary>
     protected void OpenQuickEvent(DateTime start, DateTime? draggedEnd, UIView? anchorView, CGRect anchorRect, bool allDaySlot = false)
     {
+        if (!ViewModel.CanBeginQuickEvent) return;
         bool isAllDay = allDaySlot || ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Month;
         ViewModel.BeginQuickEvent(start, draggedEnd, isAllDay);
         CloseQuickEvent();

@@ -155,6 +155,8 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
             : isAllDay ? start.Date.AddDays(1)
             : start.Add(QuickEventDefaultDuration);
 
+    public bool CanBeginQuickEvent => Readiness.IsReady && AccountCalendarStateService.ActiveCalendars.Any(calendar => !calendar.IsReadOnly);
+
     public void BeginQuickEvent(DateTime start, DateTime? draggedEnd, bool isAllDay)
         => SelectQuickEventRange(start, GetQuickEventDefaultEnd(start, draggedEnd, isAllDay), isAllDay);
 
@@ -163,6 +165,7 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         if (end <= start)
             throw new ArgumentOutOfRangeException(nameof(end));
 
+        EnsureSelectedQuickEventAccountCalendar();
         SelectedQuickEventDate = start;
 
         if (isAllDay)
@@ -1306,13 +1309,23 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
 
     private void EnsureSelectedQuickEventAccountCalendar()
     {
-        if (SelectedQuickEventAccountCalendar != null && IsCalendarActive(SelectedQuickEventAccountCalendar.Id))
+        var writableActiveCalendars = AccountCalendarStateService.ActiveCalendars.Where(calendar => !calendar.IsReadOnly).ToList();
+        if (writableActiveCalendars.Count == 0)
+        {
+            SelectedQuickEventAccountCalendar = null;
+            SelectedQuickEventDate = null;
+            CancelPendingQuickEvent();
+            return;
+        }
+
+        if (SelectedQuickEventAccountCalendar is { IsReadOnly: false } selected &&
+            writableActiveCalendars.Any(calendar => calendar.Id == selected.Id))
         {
             return;
         }
 
-        SelectedQuickEventAccountCalendar = AccountCalendarStateService.ActiveCalendars.FirstOrDefault(a => a.IsPrimary)
-                                            ?? AccountCalendarStateService.ActiveCalendars.FirstOrDefault();
+        SelectedQuickEventAccountCalendar = writableActiveCalendars.FirstOrDefault(a => a.IsPrimary)
+                                            ?? writableActiveCalendars.FirstOrDefault();
     }
 
     public async void Receive(LoadCalendarMessage message)
