@@ -19,12 +19,20 @@ internal sealed class DeviceAiTipViewController : NSViewController
 
     public bool IsDontAskAgain => _dontAsk.State == NSCellStateValue.On;
 
+    private NSButton? _open;
+    private NSButton? _close;
+
+#if DEBUG
+    internal void Press(string name)
+        => (name switch { "open" => _open, "close" => _close, _ => _dontAsk })?.PerformClick(this);
+#endif
+
     public override void LoadView()
     {
         var icon = WinoStyle.SymbolView("apple.intelligence", null, 18, WinoStyle.PrimaryText);
         icon.AccessibilityElement = false;
         var title = WinoStyle.Label(Translator.OnDeviceAi_Tip_Title, WinoStyle.BodyStrong, WinoStyle.PrimaryText, 0);
-        var close = new NSButton
+        var close = _close = new NSButton
         {
             Title = string.Empty,
             Bordered = false,
@@ -42,7 +50,7 @@ internal sealed class DeviceAiTipViewController : NSViewController
 
         var message = WinoStyle.Label(Translator.OnDeviceAi_Tip_Message, WinoStyle.Body, WinoStyle.SecondaryText, 0);
         _dontAsk.TranslatesAutoresizingMaskIntoConstraints = false;
-        var open = new NSButton { Title = Translator.OnDeviceAi_Tip_Open, BezelStyle = NSBezelStyle.Rounded, TranslatesAutoresizingMaskIntoConstraints = false };
+        var open = _open = new NSButton { Title = Translator.OnDeviceAi_Tip_Open, BezelStyle = NSBezelStyle.Rounded, TranslatesAutoresizingMaskIntoConstraints = false };
         open.Activated += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
 
         var stack = WinoLayout.VStack(10, header, message, _dontAsk, open);

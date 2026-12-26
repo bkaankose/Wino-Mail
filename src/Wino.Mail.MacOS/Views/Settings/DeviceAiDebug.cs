@@ -11,7 +11,7 @@ namespace Wino.Mail.MacOS.Views.Settings;
 /// <summary>
 /// Debug-only layer over the real Apple Intelligence model. <c>deviceai state STATE|real</c> answers with a
 /// <see cref="DeviceTextModelState"/> this Mac is not in; summaries still come from the real model. <c>deviceai tip</c> runs
-/// the shell's tip check, <c>deviceai cover all|NAME|none</c> shows a coverage message on the open page, and
+/// the shell's tip check, <c>deviceai tip open|close|never</c> presses a part of the shown tip, <c>deviceai cover all|NAME|none</c> shows a coverage message on the open page, and
 /// <c>deviceai</c> prints the state.
 /// </summary>
 internal sealed class DeviceAiDebug(IDeviceTextModel inner) : IDeviceTextModel
@@ -20,7 +20,7 @@ internal sealed class DeviceAiDebug(IDeviceTextModel inner) : IDeviceTextModel
 
     public static OnDeviceAiPageViewModel? Page { get; set; }
 
-    public static void Register(Func<IDeviceAiService> service, Action showTip, Func<string> describeTip)
+    public static void Register(Func<IDeviceAiService> service, Action showTip, Action<string> pressTip, Func<string> describeTip)
     {
         MacDebugBridge.Register("deviceai", async args =>
         {
@@ -41,6 +41,9 @@ internal sealed class DeviceAiDebug(IDeviceTextModel inner) : IDeviceTextModel
                     break;
                 case ["tip"]:
                     showTip();
+                    break;
+                case ["tip", var button]:
+                    pressTip(button);
                     break;
             }
             await Task.Delay(600);

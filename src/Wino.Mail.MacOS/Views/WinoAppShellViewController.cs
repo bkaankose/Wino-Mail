@@ -296,7 +296,7 @@ public sealed partial class WinoAppShellViewController : WinoViewController<Wino
             ViewModel.PreferencesService.HiddenApplicationModes);
         await ActivateModeAsync(start, new ShellModeActivationContext { IsInitialActivation = true });
 #if DEBUG
-        Settings.DeviceAiDebug.Register(() => _services.GetRequiredService<IDeviceAiService>(), ShowDeviceAiTipIfNeeded, DescribeDeviceAiTip);
+        Settings.DeviceAiDebug.Register(() => _services.GetRequiredService<IDeviceAiService>(), ShowDeviceAiTipIfNeeded, PressDeviceAiTip, DescribeDeviceAiTip);
 #endif
         ShowDeviceAiTipIfNeeded();
     }

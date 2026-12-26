@@ -59,6 +59,8 @@ public sealed partial class WinoAppShellViewController
     }
 
 #if DEBUG
+    internal void PressDeviceAiTip(string name) => (_deviceAiTip?.ContentViewController as DeviceAiTipViewController)?.Press(name);
+
     internal string DescribeDeviceAiTip() => _deviceAiTip is { Shown: true } tip ? $"shown {tip.ContentSize.Width}x{tip.ContentSize.Height}" : "hidden";
 #endif
 
