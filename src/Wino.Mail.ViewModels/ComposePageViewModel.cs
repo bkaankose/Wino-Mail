@@ -377,7 +377,6 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
         if (value != null)
         {
-            IsSmimeSignatureEnabled = value.SelectedSigningCertificateThumbprint != null;
             IsSmimeEncryptionEnabled = value.IsSmimeEncryptionEnabled;
 
             AvailableCertificates.Clear();
@@ -388,6 +387,16 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             }
             SelectedSigningCertificate = AvailableCertificates
                 .Where(c => c.Thumbprint == SelectedAlias.SelectedSigningCertificateThumbprint).FirstOrDefault() ?? AvailableCertificates.FirstOrDefault();
+
+            // Selecting a certificate turns signing on, so the alias's own setting is applied last.
+            var signs = !string.IsNullOrEmpty(value.SelectedSigningCertificateThumbprint);
+            IsSmimeSignatureEnabled = signs && SelectedSigningCertificate != null;
+
+            if (signs && SelectedSigningCertificate == null)
+            {
+                _dialogService.InfoBarMessage(Translator.Composer_SmimeSignature,
+                    string.Format(Translator.Composer_SmimeNoCertificateTooltip, value.AliasAddress), InfoBarMessageType.Warning);
+            }
         }
         OnPropertyChanged(nameof(AreCertificatesAvailable));
     }
@@ -551,6 +560,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     {
         bool shouldSign = IsSmimeSignatureEnabled;
         bool shouldEncrypt = IsSmimeEncryptionEnabled;
+        var signingThumbprint = SelectedSigningCertificate?.Thumbprint;
         var openPgpOptions = new OpenPgpDraftOptions(IsOpenPgpSignatureEnabled, IsOpenPgpEncryptionEnabled);
 
         // Save mime changes before sending.
@@ -590,9 +600,8 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
                     if (shouldSign)
                     {
-                        var signingCertificate = !string.IsNullOrEmpty(SelectedAlias.SelectedSigningCertificateThumbprint)
-                            ? certs.FirstOrDefault(c => c?.Thumbprint == SelectedAlias.SelectedSigningCertificateThumbprint)
-                            : null;
+                        var signingCertificate = certs.FirstOrDefault(c => c?.Thumbprint == signingThumbprint)
+                            ?? throw new InvalidOperationException(string.Format(Translator.Composer_SmimeNoCertificateTooltip, SelectedAlias.AliasAddress));
 
                         var signer = new CmsSigner(signingCertificate) { DigestAlgorithm = DigestAlgorithm.Sha1 };
 
