@@ -1,7 +1,9 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.Linux.Settings;
+using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels.Common.Data;
+using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Settings.WinoAccount;
@@ -28,8 +30,8 @@ internal sealed partial class WinoAccountPage
         Settings.Subtitle(row, vm, nameof(vm.AiPackStatusText), static s => s.AiPackStatusText);
 
         var loading = Settings.Visible(Adw.Spinner.New(), addOn, nameof(addOn.IsLoading), static a => a.IsLoading);
-        var active = Settings.Visible(Pill(Translator.WinoAccount_Management_ActiveShort, success: true), addOn, nameof(addOn.IsPurchased), static a => a.IsPurchased);
-        var ended = Settings.Visible(Pill(Translator.WinoIntelligence_Status_Ended, success: false), vm, nameof(vm.IsAiPackEnded), static s => s.IsAiPackEnded);
+        var active = Settings.Visible(new StatusLabel(Translator.WinoAccount_Management_ActiveShort, StatusTone.Success).Root, addOn, nameof(addOn.IsPurchased), static a => a.IsPurchased);
+        var ended = Settings.Visible(new StatusLabel(Translator.WinoIntelligence_Status_Ended, StatusTone.Neutral).Root, vm, nameof(vm.IsAiPackEnded), static s => s.IsAiPackEnded);
         var included = Settings.Button(Translator.WinoAccount_Management_SeeWhatsIncluded, vm.OpenIntelligencePageCommand);
         included.AddCssClass("flat");
         WinoA11y.Rename(included, Translator.WinoAccount_Management_SeeWhatsIncluded);
@@ -80,7 +82,7 @@ internal sealed partial class WinoAccountPage
         var get = Settings.Button(Translator.WinoPlan_GetPlus, vm.PurchaseAddOnCommand, () => vm.PlusAddOn);
         WinoA11y.Rename(get, Translator.WinoPlan_GetPlus);
         Settings.Visible(get, vm, nameof(vm.ShowPlusPurchase), static s => s.ShowPlusPurchase);
-        var unlocked = Settings.Visible(Pill(Translator.WinoAccount_Management_Unlocked, success: true), vm, nameof(vm.ShowPlusOwned), static s => s.ShowPlusOwned);
+        var unlocked = Settings.Visible(new StatusLabel(Translator.WinoAccount_Management_Unlocked, StatusTone.Success).Root, vm, nameof(vm.ShowPlusOwned), static s => s.ShowPlusOwned);
         var checkout = CheckoutSpinner(addOn);
         foreach (var widget in (Gtk.Widget[])[usage, loading, checkout, get, unlocked])
         {
@@ -106,7 +108,7 @@ internal sealed partial class WinoAccountPage
         var upgradeButton = Settings.Button(Translator.WinoPlan_UpgradeToPro, vm.PurchaseAddOnCommand, () => vm.ProUpgradeAddOn, suggested: true);
         WinoA11y.Rename(upgradeButton, Translator.WinoPlan_UpgradeToPro);
         Settings.Visible(upgradeButton, vm, nameof(vm.ShowProUpgrade), static s => s.ShowProUpgrade);
-        var unlocked = Settings.Visible(Pill(Translator.WinoAccount_Management_Unlocked, success: true), vm, nameof(vm.ShowProOwned), static s => s.ShowProOwned);
+        var unlocked = Settings.Visible(new StatusLabel(Translator.WinoAccount_Management_Unlocked, StatusTone.Success).Root, vm, nameof(vm.ShowProOwned), static s => s.ShowProOwned);
         foreach (var widget in (Gtk.Widget[])[loading, CheckoutSpinner(addOn), CheckoutSpinner(upgrade), get, upgradeButton, unlocked])
         {
             widget.SetValign(Gtk.Align.Center);

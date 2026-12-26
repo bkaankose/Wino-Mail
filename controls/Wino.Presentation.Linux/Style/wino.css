@@ -341,9 +341,6 @@ row.wino-drop-after { box-shadow: inset 0 -2px 0 0 @accent_bg_color; }
 .wino-reader-sender { padding: 0; min-height: 0; }
 .wino-recipient { padding: 0 2px; min-height: 0; font-size: 0.9em; color: @accent_color; font-weight: normal; }
 .wino-recipient.heading { font-weight: 600; }
-.wino-status-dot { min-width: 8px; min-height: 8px; border-radius: 999px; background-color: currentColor; }
-.wino-status-dot.success { color: @success_color; }
-.wino-status-dot.warning { color: @warning_color; }
 .wino-reader-body { border-top: 1px solid alpha(currentColor, 0.12); }
 .wino-has-backdrop .wino-reader-body { margin: 6px 20px 20px 20px; border: 1px solid alpha(currentColor, 0.12); border-radius: var(--wino-zone-radius); }
 .wino-reader-loading { background-color: @view_bg_color; }
@@ -741,3 +738,8 @@ entry.wino-voice-bubble-compose { min-height: 34px; padding: 0 4px; background: 
 .wino-voice-bubble-choices { border-radius: var(--wino-control-radius); background-color: alpha(currentColor, 0.03); }
 button.wino-voice-bubble-choice { padding: 4px 6px; min-height: 28px; font-weight: normal; border-radius: var(--wino-control-radius); }
 button.wino-voice-bubble-choice.wino-voice-bubble-choice-selected { background-color: alpha(@accent_bg_color, 0.14); }
+
+/* libadwaita styles the arrow of every row below an open expander as open, also of a closed expander inside it. */
+row.expander:checked row.expander:not(:checked) image.expander-row-arrow:not(:disabled) { color: inherit; opacity: var(--dim-opacity); }
+row.expander:checked row.expander:not(:checked) image.expander-row-arrow:dir(ltr) { -gtk-icon-transform: rotate(0.5turn); }
+row.expander:checked row.expander:not(:checked) image.expander-row-arrow:dir(rtl) { -gtk-icon-transform: rotate(-0.5turn); }
