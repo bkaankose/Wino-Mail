@@ -6,7 +6,10 @@
     xmlns:crypt="using:System.Security.Cryptography.X509Certificates"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
+    xmlns:helpers="using:Wino.Mail.WinUI.Helpers"
+    xmlns:local="using:Wino.Mail.WinUI.Views.Settings"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:security="using:Wino.Core.Domain.Models.Security"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
     mc:Ignorable="d">
 
@@ -198,6 +201,96 @@
                             Command="{x:Bind ViewModel.ImportRecipientCertificatesCommand}"
                             Content="{x:Bind domain:Translator.Buttons_Import}" />
                     </StackPanel>
+                </controls:SettingsCard>
+            </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="OpenPgpKeysExpander"
+            Description="{x:Bind domain:Translator.OpenPgp_Settings_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.OpenPgp_Settings_Header, Mode=OneTime}"
+            IsExpanded="True">
+            <controls:SettingsExpander.Items>
+                <controls:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                    <StackPanel>
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind domain:Translator.OpenPgp_Settings_Empty, Mode=OneTime}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind helpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.HasOpenPgpKeys), Mode=OneWay}" />
+                        <ItemsControl
+                            AutomationProperties.AutomationId="OpenPgpKeyList"
+                            IsTabStop="False"
+                            ItemsSource="{x:Bind ViewModel.OpenPgpKeys, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="security:OpenPgpKeyInfo">
+                                    <Grid Padding="0,8" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                IsTextSelectionEnabled="True"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Text="{x:Bind DisplayFingerprint}"
+                                                TextWrapping="Wrap" />
+                                            <TextBlock
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Text="{x:Bind local:SignatureAndEncryptionPage.GetKeyStatus(HasPrivateKey, IsRevoked, ExpiresText)}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Orientation="Horizontal"
+                                            Spacing="8">
+                                            <Button
+                                                AutomationProperties.AutomationId="OpenPgpExportPublicButton"
+                                                Click="ExportOpenPgpPublicKey_Click"
+                                                Content="{x:Bind domain:Translator.OpenPgp_Settings_ExportPublic, Mode=OneTime}"
+                                                Tag="{x:Bind}" />
+                                            <Button
+                                                AutomationProperties.AutomationId="OpenPgpExportPrivateButton"
+                                                Click="ExportOpenPgpPrivateKey_Click"
+                                                Content="{x:Bind domain:Translator.OpenPgp_Settings_ExportPrivate, Mode=OneTime}"
+                                                Tag="{x:Bind}"
+                                                Visibility="{x:Bind HasPrivateKey}" />
+                                            <Button
+                                                AutomationProperties.AutomationId="OpenPgpRemoveButton"
+                                                Click="RemoveOpenPgpKey_Click"
+                                                Content="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}"
+                                                Tag="{x:Bind}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </controls:SettingsCard>
+                <controls:SettingsCard
+                    Description="{x:Bind domain:Translator.OpenPgp_Settings_Create_Description, Mode=OneTime}"
+                    Header="{x:Bind domain:Translator.OpenPgp_Settings_Create_Header, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.CanCreateOpenPgpKey, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ComboBox
+                            MinWidth="220"
+                            AutomationProperties.AutomationId="OpenPgpAddressComboBox"
+                            AutomationProperties.Name="{x:Bind domain:Translator.OpenPgp_Settings_Create_Header, Mode=OneTime}"
+                            ItemsSource="{x:Bind ViewModel.AddressesWithoutOpenPgpKey, Mode=OneWay}"
+                            SelectedItem="{x:Bind ViewModel.SelectedOpenPgpAddress, Mode=TwoWay}" />
+                        <Button
+                            AutomationProperties.AutomationId="OpenPgpCreateButton"
+                            Command="{x:Bind ViewModel.CreateOpenPgpKeyCommand}"
+                            Content="{x:Bind domain:Translator.OpenPgp_Settings_Create_Button, Mode=OneTime}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+                <controls:SettingsCard Description="{x:Bind domain:Translator.OpenPgp_Settings_Import_Description, Mode=OneTime}" Header="{x:Bind domain:Translator.OpenPgp_Settings_Import_Header, Mode=OneTime}">
+                    <Button
+                        AutomationProperties.AutomationId="OpenPgpImportButton"
+                        Command="{x:Bind ViewModel.ImportOpenPgpKeysCommand}"
+                        Content="{x:Bind domain:Translator.Buttons_Import, Mode=OneTime}" />
                 </controls:SettingsCard>
             </controls:SettingsExpander.Items>
         </controls:SettingsExpander>

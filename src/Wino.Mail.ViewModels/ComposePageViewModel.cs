@@ -281,8 +281,10 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                                 IMailFollowUpService followUpService = null,
                                 ILocalAiService localAi = null,
                                 Links.ConnectedItemsCoordinator connectedItems = null,
-                                Suggestions.AfterSendSuggestionActions afterSendSuggestions = null) : base(messenger)
+                                Suggestions.AfterSendSuggestionActions afterSendSuggestions = null,
+                                IOpenPgpService openPgp = null) : base(messenger)
     {
+        _openPgp = openPgp;
         _afterSendSuggestions = afterSendSuggestions;
         _localAi = localAi;
         _connectedItems = connectedItems;
@@ -353,6 +355,17 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     }
 
     partial void OnSelectedAliasChanged(MailAccountAlias value)
+    {
+        var openPgp = (Sign: IsOpenPgpSignatureEnabled, Encrypt: IsOpenPgpEncryptionEnabled);
+        ApplyAliasSmimeDefaults(value);
+
+        // The alias's S/MIME defaults turned OpenPGP off, but the choice made for this message wins.
+        IsOpenPgpSignatureEnabled = openPgp.Sign;
+        IsOpenPgpEncryptionEnabled = openPgp.Encrypt;
+        RefreshOpenPgpAvailability();
+    }
+
+    private void ApplyAliasSmimeDefaults(MailAccountAlias value)
     {
         ReleaseSigningCertificates();
         if (!IsSmimeAvailable)
@@ -530,7 +543,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             return false;
         }
 
-        return await ConfirmDraftChecksAsync();
+        return await ValidateOpenPgpAsync() && await ConfirmDraftChecksAsync();
     }
 
     /// <summary>Sends the draft now, or with a deferred send time the account's server honours. True when the send was queued.</summary>
@@ -538,6 +551,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     {
         bool shouldSign = IsSmimeSignatureEnabled;
         bool shouldEncrypt = IsSmimeEncryptionEnabled;
+        var openPgpOptions = new OpenPgpDraftOptions(IsOpenPgpSignatureEnabled, IsOpenPgpEncryptionEnabled);
 
         // Save mime changes before sending.
         if (!await UpdateMimeChangesAsync().ConfigureAwait(false)) return false;
@@ -628,6 +642,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                 }
             }
 
+            if (openPgpOptions.Sign || openPgpOptions.Encrypt)
+                _openPgp.Protect(CurrentMimeMessage, openPgpOptions.Sign, openPgpOptions.Encrypt);
+
             using MemoryStream memoryStream = new();
             CurrentMimeMessage.WriteTo(FormatOptions.Default, memoryStream);
             var base64EncodedMessage = Convert.ToBase64String(memoryStream.ToArray());
@@ -658,7 +675,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             if (ComposingAccount is { } failedAccount)
                 await CancelOutgoingFollowUpAsync(failedAccount.Id);
 
-            // Stopping the draft updates dropped the pending server update, and S/MIME replaced the body in place.
+            // Stopping the draft updates dropped the pending server update, and S/MIME or OpenPGP replaced the body in place.
             await UpdateMimeChangesAsync().ConfigureAwait(false);
 
             if (ex is not AppLockedException)
@@ -754,7 +771,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                     Importance = mail.Importance, IsDraft = true
                 };
                 using var stream = new MemoryStream();
-                CurrentMimeMessage.WriteTo(stream);
+                GetDraftToStore(CurrentMimeMessage).WriteTo(stream);
                 bytes = stream.ToArray();
             }).ConfigureAwait(false);
             if (metadata == null) return false;
@@ -768,7 +785,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     private void UpdateMailCopyProperties()
     {
         CurrentMailDraftItem.Subject = CurrentMimeMessage.Subject;
-        CurrentMailDraftItem.PreviewText = CurrentMimeMessage.TextBody;
+        CurrentMailDraftItem.PreviewText = IsOpenPgpEncryptionEnabled ? string.Empty : CurrentMimeMessage.TextBody;
         CurrentMailDraftItem.FromAddress = SelectedAlias.AliasAddress;
 
         // The local copy takes its sender from the MIME that was just written, so the list and
@@ -1237,7 +1254,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         if (mimeMessageInformation == null)
             return;
 
-        var replyingMime = mimeMessageInformation.MimeMessage;
+        if (await OpenDraftAsync(mimeMessageInformation.MimeMessage).ConfigureAwait(false) is not { } replyingMime)
+            return;
+
         var mimeFilePath = mimeMessageInformation.Path;
 
         var renderDraftAsync = RenderDraftAsyncFunc;

@@ -34,9 +34,13 @@ public partial class SignatureAndEncryptionPageViewModel : MailBaseViewModel
         IDialogServiceBase dialogService,
         ISmimeCertificateService smimeCertificateService,
         IFileService fileService,
-        IPlatformCapabilities platformCapabilities
+        IPlatformCapabilities platformCapabilities,
+        IOpenPgpService openPgp = null,
+        IAccountService accountService = null
     ) : base(messenger)
     {
+        _openPgp = openPgp;
+        _accountService = accountService;
         IsSmimeAvailable = platformCapabilities.Smime;
         _dialogService = dialogService;
         _fileService = fileService;
@@ -235,6 +239,7 @@ public partial class SignatureAndEncryptionPageViewModel : MailBaseViewModel
     {
         base.OnNavigatedTo(mode, parameters);
         if (IsSmimeAvailable && PersonalCertificates.Count == 0 && RecipientCertificates.Count == 0) LoadAllCertificates();
+        _ = LoadOpenPgpKeysAsync();
     }
 
     public override void OnNavigatedFrom(NavigationMode mode, object? parameters)

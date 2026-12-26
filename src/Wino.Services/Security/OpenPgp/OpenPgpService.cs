@@ -71,6 +71,18 @@ public sealed class OpenPgpService(IApplicationConfiguration configuration, ISec
         return new OpenPgpImportResult(keys.Count > 0 ? OpenPgpImportStatus.Imported : OpenPgpImportStatus.NoUsableKey, [.. keys.Values]);
     }
 
+    public IReadOnlyList<OpenPgpKeyInfo> ReadPublicKeys(byte[] data)
+        => ReadPublicCertificates(data).Select(static certificate => certificate.ToInfo(null)).ToArray();
+
+    public bool ImportPublicKey(byte[] data, string fingerprint)
+    {
+        if (ReadPublicCertificates(data).FirstOrDefault(item => item.Fingerprint == fingerprint) is not { } certificate)
+            return false;
+
+        _store.Save(certificate, null);
+        return true;
+    }
+
     public OpenPgpKeyInfo CreateKey(string? name, string address)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(address);
@@ -238,6 +250,8 @@ public sealed class OpenPgpService(IApplicationConfiguration configuration, ISec
                 : MultipartEncrypted.Encrypt(context, EncryptionAlgorithm.Aes256, keys, body, cancellationToken);
         }
 
+        message.Headers.Remove(Constants.OpenPgpDraftHeader);
+
         var ring = own.Ring.GetEncoded();
         message.Headers.Remove(AutocryptHeader);
 
@@ -248,14 +262,14 @@ public sealed class OpenPgpService(IApplicationConfiguration configuration, ISec
         }
     }
 
-    public bool TryEncryptDraft(MimeMessage draft, CancellationToken cancellationToken = default)
+    public MimeMessage? EncryptDraft(MimeMessage draft, CancellationToken cancellationToken = default)
     {
         if (FindOwn(draft.From.Mailboxes.FirstOrDefault()?.Address)?.GetEncryptionKey() is not { } key)
-            return false;
+            return null;
 
         using var context = new OpenPgpSigningContext();
-        draft.Body = MultipartEncrypted.Encrypt(context, EncryptionAlgorithm.Aes256, [key], draft.Body ?? new TextPart("plain"), cancellationToken);
-        return true;
+        var body = MultipartEncrypted.Encrypt(context, EncryptionAlgorithm.Aes256, [key], draft.Body ?? new TextPart("plain"), cancellationToken);
+        return OpenPgpMessageParts.WithBody(draft, body, null);
     }
 
     private static PgpPublicKey GetOwnEncryptionKey(OpenPgpCertificate own)
@@ -418,6 +432,16 @@ public sealed class OpenPgpService(IApplicationConfiguration configuration, ISec
         OpenPgpOpenFailure.NotSupported => Translator.OpenPgp_OpenFailed_NotSupported,
         _ => Translator.OpenPgp_OpenFailed_Damaged
     };
+
+    private static IEnumerable<OpenPgpCertificate> ReadPublicCertificates(byte[] data)
+    {
+        var rings = new List<PgpPublicKeyRing>();
+
+        foreach (var block in ReadBlocks(data))
+            ReadRings(block, rings, []);
+
+        return rings.Select(OpenPgpCertificate.Create).OfType<OpenPgpCertificate>();
+    }
 
     private static IEnumerable<byte[]> ReadBlocks(byte[] data)
     {

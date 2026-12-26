@@ -20,6 +20,12 @@ public class DraftCreationOptions
     public ReferencedMessage ReferencedMessage { get; set; }
 
     /// <summary>
+    /// The draft opens in the composer, so a reply to an OpenPGP encrypted message may quote its text: the draft is then
+    /// stored encrypted. Leave it off for a draft that is sent without the composer.
+    /// </summary>
+    public bool OpensInComposer { get; set; }
+
+    /// <summary>
     /// Used to create mails from Mailto links
     /// </summary>
     public MailToUri MailToUri { get; set; }

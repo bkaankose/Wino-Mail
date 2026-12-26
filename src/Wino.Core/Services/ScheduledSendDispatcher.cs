@@ -175,6 +175,12 @@ public sealed class ScheduledSendDispatcher
             return false;
         }
 
+        if (mime.Headers.Contains(Constants.OpenPgpDraftHeader))
+        {
+            await FailAsync(row.Id, Translator.SendLater_SmimeNotSupported).ConfigureAwait(false);
+            return false;
+        }
+
         var alias = await ResolveSendingAliasAsync(account.Id, mime).ConfigureAwait(false);
         var sentFolder = await _folderService.GetSpecialFolderInMailboxAsync(draftFolder, SpecialFolderType.Sent).ConfigureAwait(false);
         if (alias == null || sentFolder == null)

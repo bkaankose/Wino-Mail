@@ -694,6 +694,32 @@
                             </AppBarToggleButton>
 
                             <AppBarToggleButton
+                                x:Name="OpenPgpSignatureToggleButton"
+                                AutomationProperties.AutomationId="OpenPgpSignatureToggleButton"
+                                AutomationProperties.Name="{x:Bind domain:Translator.OpenPgp_Composer_SignTooltip, Mode=OneTime}"
+                                IsChecked="{x:Bind ViewModel.IsOpenPgpSignatureEnabled, Mode=TwoWay}"
+                                Label="{x:Bind domain:Translator.OpenPgp_Composer_Sign, Mode=OneTime}"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.OpenPgp_Composer_SignTooltip, Mode=OneTime}"
+                                Visibility="{x:Bind ViewModel.CanSignWithOpenPgp, Mode=OneWay}">
+                                <AppBarToggleButton.Icon>
+                                    <coreControls:WinoFontIcon Icon="Certificate" />
+                                </AppBarToggleButton.Icon>
+                            </AppBarToggleButton>
+
+                            <AppBarToggleButton
+                                x:Name="OpenPgpEncryptionToggleButton"
+                                AutomationProperties.AutomationId="OpenPgpEncryptionToggleButton"
+                                AutomationProperties.Name="{x:Bind domain:Translator.OpenPgp_Composer_EncryptTooltip, Mode=OneTime}"
+                                IsChecked="{x:Bind ViewModel.IsOpenPgpEncryptionEnabled, Mode=TwoWay}"
+                                Label="{x:Bind domain:Translator.OpenPgp_Composer_Encrypt, Mode=OneTime}"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.OpenPgp_Composer_EncryptTooltip, Mode=OneTime}"
+                                Visibility="{x:Bind ViewModel.IsOpenPgpAvailable, Mode=OneWay}">
+                                <AppBarToggleButton.Icon>
+                                    <coreControls:WinoFontIcon Icon="LockClosed" />
+                                </AppBarToggleButton.Icon>
+                            </AppBarToggleButton>
+
+                            <AppBarToggleButton
                                 x:Name="ReadReceiptToggleButton"
                                 AutomationProperties.AutomationId="XBindDomainTranslatorComposerRequestReadReceiptModeOneTime"
                                 AutomationProperties.Name="{x:Bind domain:Translator.Composer_RequestReadReceipt, Mode=OneTime}"

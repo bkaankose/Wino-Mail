@@ -755,6 +755,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** A certificate.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/SignatureAndEncryptionPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Smime.cs`
 
+### OpenPGP signing and encryption
+- **What:** Read, sign and encrypt messages with OpenPGP (PGP) keys. The open message shows a signature icon and a lock. Click the signature icon for the details, and to import a key that the message carries for its sender. In the composer: "OpenPGP signature" and "OpenPGP encryption". In settings, "OpenPGP keys": create, import, export, back up and remove keys.
+- **Where:**
+  - Windows: Settings > Mail > Signature and Encryption; the open message; the composer.
+  - macOS, Linux, iPhone, iPad, Android: not available yet.
+- **Needs:** To send, a key for the sending address and a Gmail, IMAP or POP3 account. To encrypt, a public key for every recipient. Bcc and Send later do not work with encryption. The subject is not encrypted.
+- **Details:** [openpgp.md](openpgp.md)
+- **Code:** `src/Wino.Services/Security/OpenPgp`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/SignatureAndEncryptionPageViewModel.OpenPgp.cs`
+
 ### Meeting invitations in mail
 - **What:** Invitations show a card with "Accept", "Tentative" and "Decline" (with an optional message), "Open in calendar" and remove from calendar.
 - **Where:** All platforms: the open message.

@@ -21,6 +21,12 @@ public interface IOpenPgpService
     /// <summary>Adds every key in the data, or nothing when a private key needs another passphrase.</summary>
     OpenPgpImportResult Import(byte[] data, string? passphrase = null);
 
+    /// <summary>The usable public keys in <paramref name="data"/>, without storing them.</summary>
+    IReadOnlyList<OpenPgpKeyInfo> ReadPublicKeys(byte[] data);
+
+    /// <summary>Stores one public key of <paramref name="data"/>. Any other key in it, and any private key, is ignored.</summary>
+    bool ImportPublicKey(byte[] data, string fingerprint);
+
     OpenPgpKeyInfo CreateKey(string? name, string address);
 
     /// <summary>Removes the key, with its private part.</summary>
@@ -48,5 +54,5 @@ public interface IOpenPgpService
     void Protect(MimeMessage message, bool sign, bool encrypt, CancellationToken cancellationToken = default);
 
     /// <summary>Encrypts the body of a draft to the sender's own key only, so the server never stores it readable.</summary>
-    bool TryEncryptDraft(MimeMessage draft, CancellationToken cancellationToken = default);
+    MimeMessage? EncryptDraft(MimeMessage draft, CancellationToken cancellationToken = default);
 }

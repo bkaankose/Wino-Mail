@@ -291,6 +291,11 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Suggestions.MailSuggestionAction))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Suggestions.MailSuggestionViewModel>))]
 
+// The OpenPGP keys of the signature and encryption page.
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Core.Domain.Models.Security.OpenPgpKeyInfo))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Core.Domain.Models.Security.OpenPgpKeyInfo>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<string>))]
+
 // The purchase window.
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.WinoPurchaseViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.WinoPurchaseProductViewModel))]

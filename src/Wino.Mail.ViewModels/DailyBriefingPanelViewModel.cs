@@ -385,6 +385,7 @@ public sealed partial class DailyBriefingPanelViewModel : ObservableObject,
             var options = new DraftCreationOptions
             {
                 Reason = DraftCreationReason.Reply,
+                OpensInComposer = true,
                 ReferencedMessage = new ReferencedMessage
                 {
                     MimeMessage = mimeInformation.MimeMessage,
