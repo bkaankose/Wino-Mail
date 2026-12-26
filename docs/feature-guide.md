@@ -758,11 +758,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### OpenPGP signing and encryption
 - **What:** Read, sign and encrypt messages with OpenPGP (PGP) keys. The open message shows a signature icon and a lock. Click the signature icon for the details, and to import a key that the message carries for its sender. In the composer: "OpenPGP signature" and "OpenPGP encryption". In settings: "Your keys" and "Public keys of other people". Create, import, export and remove keys, copy a fingerprint, and back up a private key with a passphrase.
 - **Where:**
-  - Windows: Settings > Mail > Signature and Encryption; the open message; the composer.
-  - macOS, Linux, iPhone, iPad, Android: not available yet.
+  - Windows, macOS, Linux: Settings > Mail > Signature and Encryption; the open message; the composer.
+  - iPhone, iPad, Android: not available.
 - **Needs:** To send, a key for the sending address and a Gmail, IMAP or POP3 account. To encrypt, a public key for every recipient. Bcc and Send later do not work with encryption. The subject is not encrypted.
 - **Details:** [openpgp.md](openpgp.md)
-- **Code:** `src/Wino.Services/Security/OpenPgp`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/SignatureAndEncryptionPageViewModel.OpenPgp.cs`
+- **Code:** `src/Wino.Services/Security/OpenPgp`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/SignatureAndEncryptionPageViewModel.OpenPgp.cs`, `src/Wino.Mail.MacOS/Views/Settings/SecurityItemGroupSection.cs`, `src/Wino.Mail.Linux/Views/Settings/SignatureAndEncryptionPage.cs`
 
 ### Meeting invitations in mail
 - **What:** Invitations show a card with "Accept", "Tentative" and "Decline" (with an optional message), "Open in calendar" and remove from calendar.

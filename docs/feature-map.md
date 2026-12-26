@@ -98,7 +98,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Mail filters (rules)](feature-guide.md#mail-filters-rules) | Rules that act on incoming mail. | yes | yes | yes | yes | yes | yes |
 | [Categories](feature-guide.md#categories) | Colored categories on messages, managed per account. | yes | yes | yes | yes | ? | yes |
 | [S/MIME signing and encryption](feature-guide.md#smime-signing-and-encryption) | Sign and encrypt messages with certificates. | yes | yes | no | no | no | yes |
-| [OpenPGP signing and encryption](feature-guide.md#openpgp-signing-and-encryption) | Read, sign and encrypt messages with OpenPGP (PGP) keys. | yes | no | no | no | no | no |
+| [OpenPGP signing and encryption](feature-guide.md#openpgp-signing-and-encryption) | Read, sign and encrypt messages with OpenPGP (PGP) keys. | yes | yes | no | no | no | yes |
 | [Meeting invitations in mail](feature-guide.md#meeting-invitations-in-mail) | Answer invitations from the message. | yes | yes | yes | yes | yes | partial |
 | [Create a task or event from a message](feature-guide.md#create-a-task-or-event-from-a-message) | Turn a message into a linked task or event. | yes | yes | yes | yes | yes | yes |
 | [Storage](feature-guide.md#storage) | Delete downloaded message content. | yes | yes | yes | yes | yes | yes |
