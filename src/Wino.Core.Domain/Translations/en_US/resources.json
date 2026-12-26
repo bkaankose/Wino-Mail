@@ -7422,5 +7422,14 @@
   "WinoPurchase_Done_ProTitle": "You have Wino Pro",
   "WinoPurchase_Done_ProMessage": "The AI features are now on. Thank you for your support!",
   "WinoPurchase_Done_LinkPending": "Wino adds the purchase to your Wino Account as soon as it can reach the server.",
-  "WinoPurchase_Done_Later": "Later"
+  "WinoPurchase_Done_Later": "Later",
+  "OpenPgp_NeverExpires": "Never",
+  "OpenPgp_NoOwnKey": "Wino has no OpenPGP private key for {0}. Create or import one in Settings > Signature and Encryption.",
+  "OpenPgp_OwnKeyCannotEncrypt": "Your OpenPGP key cannot encrypt. It has expired, or it has no encryption key.",
+  "OpenPgp_BccNotSupported": "An OpenPGP encrypted message shows the keys of all its recipients. Remove the Bcc recipients, or send the message without encryption.",
+  "OpenPgp_MissingKeys_Title": "Public key missing",
+  "OpenPgp_MissingKeys_Message": "Wino has no usable OpenPGP public key for {0}. Import the key in Settings > Signature and Encryption, or send the message without encryption.",
+  "OpenPgp_OpenFailed_NoPrivateKey": "This message is encrypted with OpenPGP, and Wino does not have the private key for it.\n\nImport your private key in Settings > Signature and Encryption. Then open this message again.",
+  "OpenPgp_OpenFailed_Damaged": "This message is encrypted with OpenPGP, and Wino could not decrypt it safely. It is damaged, it was changed on the way, or it has no protection against changes.\n\nAsk the sender to send it again.",
+  "OpenPgp_OpenFailed_NotSupported": "This message uses an OpenPGP format that Wino does not support yet."
 }

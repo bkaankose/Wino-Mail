@@ -47,6 +47,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<IMailUnsubscribeReader, MailUnsubscribeReader>();
         services.AddSingleton<IMailAttachmentIndexService, MailAttachmentIndexService>();
         services.AddSingleton<IMimeFileService, MimeFileService>();
+        services.AddSingleton<IOpenPgpService, Security.OpenPgp.OpenPgpService>();
         services.AddTransient<IPersonHubStore, PersonHubStore>();
         services.AddTransient<IMimeBackfillStore, MimeBackfillStore>();
         services.AddSingleton<MimeBackfillStateStore>();
