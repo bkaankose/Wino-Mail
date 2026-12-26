@@ -650,7 +650,7 @@
                 <controls:SettingsExpander.HeaderIcon>
                     <coreControls:WinoFontIcon Icon="ArrowDownload" />
                 </controls:SettingsExpander.HeaderIcon>
-                <coreControls:ConnectionStatusPill State="{x:Bind ViewModel.IncomingConnectionState, Mode=OneWay}" />
+                <coreControls:ConnectionStatusLabel State="{x:Bind ViewModel.IncomingConnectionState, Mode=OneWay}" />
                 <controls:SettingsExpander.Items>
                     <controls:SettingsCard
                         HorizontalContentAlignment="Stretch"
@@ -728,7 +728,7 @@
                 <controls:SettingsExpander.HeaderIcon>
                     <coreControls:WinoFontIcon Icon="ArrowUpload" />
                 </controls:SettingsExpander.HeaderIcon>
-                <coreControls:ConnectionStatusPill State="{x:Bind ViewModel.OutgoingConnectionState, Mode=OneWay}" />
+                <coreControls:ConnectionStatusLabel State="{x:Bind ViewModel.OutgoingConnectionState, Mode=OneWay}" />
                 <controls:SettingsExpander.Items>
                     <controls:SettingsCard
                         HorizontalContentAlignment="Stretch"
@@ -811,7 +811,7 @@
                 <controls:SettingsExpander.HeaderIcon>
                     <coreControls:WinoFontIcon Icon="Calendar" />
                 </controls:SettingsExpander.HeaderIcon>
-                <coreControls:ConnectionStatusPill State="{x:Bind ViewModel.CalDavConnectionState, Mode=OneWay}" />
+                <coreControls:ConnectionStatusLabel State="{x:Bind ViewModel.CalDavConnectionState, Mode=OneWay}" />
                 <controls:SettingsExpander.Items>
                     <controls:SettingsCard
                         HorizontalContentAlignment="Stretch"
@@ -871,7 +871,7 @@
                 <controls:SettingsExpander.HeaderIcon>
                     <coreControls:WinoFontIcon Icon="People" />
                 </controls:SettingsExpander.HeaderIcon>
-                <coreControls:ConnectionStatusPill State="{x:Bind ViewModel.CardDavConnectionState, Mode=OneWay}" />
+                <coreControls:ConnectionStatusLabel State="{x:Bind ViewModel.CardDavConnectionState, Mode=OneWay}" />
                 <controls:SettingsExpander.Items>
                     <controls:SettingsCard
                         HorizontalContentAlignment="Stretch"

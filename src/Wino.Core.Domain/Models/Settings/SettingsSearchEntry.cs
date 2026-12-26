@@ -211,7 +211,7 @@ public static class SettingsNavigationInfoProvider
                 searchKeywords: Translator.SettingsSearch_PrivacySecurity_Keywords),
             new(WinoPage.SignatureAndEncryptionPage,
                 Translator.SettingsSignatureAndEncryption_Title,
-                Translator.SettingsSignatureAndEncryption_Description,
+                Translator.SecurityItems_Intro,
                 WinoIconGlyph.Signature,
                 searchKeywords: Translator.SettingsSearch_SignatureAndEncryption_Keywords),
             new(WinoPage.EmailTemplatesPage,

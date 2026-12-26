@@ -1,15 +1,11 @@
-﻿<viewsAbstract:SignatureAndEncryptionPageAbstract
+<viewsAbstract:SignatureAndEncryptionPageAbstract
     x:Class="Wino.Mail.WinUI.Views.Settings.SignatureAndEncryptionPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
-    xmlns:crypt="using:System.Security.Cryptography.X509Certificates"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
-    xmlns:helpers="using:Wino.Mail.WinUI.Helpers"
-    xmlns:local="using:Wino.Mail.WinUI.Views.Settings"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:security="using:Wino.Core.Domain.Models.Security"
     xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
     mc:Ignorable="d">
 
@@ -19,283 +15,19 @@
                 <RepositionThemeTransition IsStaggeringEnabled="False" />
             </TransitionCollection>
         </StackPanel.ChildrenTransitions>
-        <controls:SettingsExpander
-            AutomationProperties.AutomationId="SignatureAndEncryptionPageSettingsExpander"
-            Description="{x:Bind domain:Translator.SettingsSignatureAndEncryption_MyCertificatesDescription, Mode=OneTime}"
-            Header="{x:Bind domain:Translator.SettingsSignatureAndEncryption_MyCertificatesHeader, Mode=OneTime}"
-            IsExpanded="True">
-            <controls:SettingsExpander.Items>
-                <controls:SettingsCard AutomationProperties.AutomationId="SignatureAndEncryptionPageSettingsCard">
-                    <!--TODO: Not working
-                        <TextBlock Visibility="{Binding ViewModel.PersonalCertificatesEmpty, Mode=OneWay}">
-                            <Run Text="There are no items." />
-                        </TextBlock>-->
 
-                    <ListView
-                        x:Name="PersonalCertList"
-                        MaxHeight="180"
-                        AutomationProperties.AutomationId="PersonalCertList"
-                        ItemsSource="{x:Bind ViewModel.PersonalCertificates, Mode=OneWay}"
-                        SelectionChanged="PersonalCertList_SelectionChanged"
-                        SelectionMode="Multiple">
-                        <ListView.Header>
-                            <Grid Padding="16,12" ColumnSpacing="16">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="26" />
-                                    <ColumnDefinition Width="300" />
-                                    <ColumnDefinition Width="120" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="{x:Bind domain:Translator.SettingsSignatureAndEncryption_NameColumn, Mode=OneTime}" />
-                                <TextBlock
-                                    Grid.Column="2"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="{x:Bind domain:Translator.SettingsSignatureAndEncryption_ExpiresColumn, Mode=OneTime}" />
-                                <TextBlock
-                                    Grid.Column="3"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="{x:Bind domain:Translator.SettingsSignatureAndEncryption_ThumbprintColumn, Mode=OneTime}" />
-                            </Grid>
-                        </ListView.Header>
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="crypt:X509Certificate2">
-                                <Grid ColumnSpacing="16">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="0" />
-                                        <ColumnDefinition Width="300" />
-                                        <ColumnDefinition Width="120" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="1" Text="{x:Bind Subject}" />
-                                    <TextBlock
-                                        Grid.Column="2"
-                                        Foreground="Gray"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind NotAfter}" />
-                                    <TextBlock
-                                        Grid.Column="3"
-                                        Foreground="Gray"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind Thumbprint}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
+        <StackPanel Spacing="{StaticResource SettingsCardSpacing}" Visibility="{x:Bind ViewModel.IsSmimeAvailable, Mode=OneTime}">
+            <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="S/MIME" />
+            <coreControls:SecurityItemGroupView Group="{x:Bind ViewModel.PersonalCertificates, Mode=OneTime}" Icon="Certificate" />
+            <coreControls:SecurityItemGroupView Group="{x:Bind ViewModel.RecipientCertificates, Mode=OneTime}" Icon="People" />
+        </StackPanel>
 
-                        <ListView.ItemContainerStyle>
-                            <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            </Style>
-                        </ListView.ItemContainerStyle>
-                    </ListView>
-                </controls:SettingsCard>
-                <controls:SettingsCard AutomationProperties.AutomationId="SignatureAndEncryptionPageSettingsCard2">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button
-                            AutomationProperties.AutomationId="SignatureAndEncryptionPageButton"
-                            Command="{x:Bind ViewModel.RemovePersonalCertificatesCommand}"
-                            Content="{x:Bind domain:Translator.Buttons_Remove}" />
-                        <Button
-                            AutomationProperties.AutomationId="SignatureAndEncryptionPageButton2"
-                            Command="{x:Bind ViewModel.ExportPersonalCertificatesCommand}"
-                            Content="{x:Bind domain:Translator.Buttons_Export}" />
-                        <Button
-                            AutomationProperties.AutomationId="SignatureAndEncryptionPageButton3"
-                            Command="{x:Bind ViewModel.ImportPersonalCertificatesCommand}"
-                            Content="{x:Bind domain:Translator.Buttons_Import}" />
-                    </StackPanel>
-                </controls:SettingsCard>
-            </controls:SettingsExpander.Items>
-        </controls:SettingsExpander>
-        <controls:SettingsExpander
-            AutomationProperties.AutomationId="SignatureAndEncryptionPageSettingsExpander2"
-            Description="{x:Bind domain:Translator.SettingsSignatureAndEncryption_RecipientCertificatesDescription, Mode=OneTime}"
-            Header="{x:Bind domain:Translator.SettingsSignatureAndEncryption_RecipientCertificatesHeader, Mode=OneTime}"
-            IsExpanded="False">
-            <controls:SettingsExpander.Items>
-                <!--<StackPanel Padding="12" Spacing="12">-->
-
-                <!--TODO: Not working
-                     <TextBlock Visibility="{Binding ViewModel.RecipientCertificatesEmpty, Mode=OneWay}">
-                         <Run Text="There are no items." />
-                     </TextBlock>-->
-
-                <controls:SettingsCard>
-                    <ListView
-                        x:Name="RecipientCertList"
-                        Height="180"
-                        AutomationProperties.AutomationId="RecipientCertList"
-                        ItemsSource="{x:Bind ViewModel.RecipientCertificates, Mode=OneWay}"
-                        SelectionChanged="RecipientCertList_SelectionChanged"
-                        SelectionMode="Multiple">
-                        <ListView.Header>
-                            <Grid Padding="16,12" ColumnSpacing="16">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="26" />
-                                    <ColumnDefinition Width="300" />
-                                    <ColumnDefinition Width="120" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="{x:Bind domain:Translator.SettingsSignatureAndEncryption_NameColumn, Mode=OneTime}" />
-                                <TextBlock
-                                    Grid.Column="2"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="{x:Bind domain:Translator.SettingsSignatureAndEncryption_ExpiresColumn, Mode=OneTime}" />
-                                <TextBlock
-                                    Grid.Column="3"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="{x:Bind domain:Translator.SettingsSignatureAndEncryption_ThumbprintColumn, Mode=OneTime}" />
-                            </Grid>
-                        </ListView.Header>
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="crypt:X509Certificate2">
-                                <Grid ColumnSpacing="16">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="0" />
-                                        <ColumnDefinition Width="300" />
-                                        <ColumnDefinition Width="120" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="1" Text="{x:Bind Subject}" />
-                                    <TextBlock
-                                        Grid.Column="2"
-                                        Foreground="Gray"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind NotAfter}" />
-                                    <TextBlock
-                                        Grid.Column="3"
-                                        Foreground="Gray"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind Thumbprint}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-
-                        <ListView.ItemContainerStyle>
-                            <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            </Style>
-                        </ListView.ItemContainerStyle>
-                    </ListView>
-                </controls:SettingsCard>
-                <controls:SettingsCard AutomationProperties.AutomationId="SignatureAndEncryptionPageSettingsCard3">
-                    <StackPanel
-                        HorizontalAlignment="Right"
-                        Orientation="Horizontal"
-                        Spacing="12">
-                        <Button
-                            AutomationProperties.AutomationId="SignatureAndEncryptionPageButton4"
-                            Command="{x:Bind ViewModel.RemoveRecipientCertificatesCommand}"
-                            Content="{x:Bind domain:Translator.Buttons_Remove}" />
-                        <Button
-                            AutomationProperties.AutomationId="SignatureAndEncryptionPageButton5"
-                            Command="{x:Bind ViewModel.ExportRecipientCertificatesCommand}"
-                            Content="{x:Bind domain:Translator.Buttons_Export}" />
-                        <Button
-                            AutomationProperties.AutomationId="SignatureAndEncryptionPageButton6"
-                            Command="{x:Bind ViewModel.ImportRecipientCertificatesCommand}"
-                            Content="{x:Bind domain:Translator.Buttons_Import}" />
-                    </StackPanel>
-                </controls:SettingsCard>
-            </controls:SettingsExpander.Items>
-        </controls:SettingsExpander>
-        <controls:SettingsExpander
-            AutomationProperties.AutomationId="OpenPgpKeysExpander"
-            Description="{x:Bind domain:Translator.OpenPgp_Settings_Description, Mode=OneTime}"
-            Header="{x:Bind domain:Translator.OpenPgp_Settings_Header, Mode=OneTime}"
-            IsExpanded="True">
-            <controls:SettingsExpander.Items>
-                <controls:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
-                    <StackPanel>
-                        <TextBlock
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="{x:Bind domain:Translator.OpenPgp_Settings_Empty, Mode=OneTime}"
-                            TextWrapping="Wrap"
-                            Visibility="{x:Bind helpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.HasOpenPgpKeys), Mode=OneWay}" />
-                        <ItemsControl
-                            AutomationProperties.AutomationId="OpenPgpKeyList"
-                            IsTabStop="False"
-                            ItemsSource="{x:Bind ViewModel.OpenPgpKeys, Mode=OneWay}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="security:OpenPgpKeyInfo">
-                                    <Grid Padding="0,8" ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                IsTextSelectionEnabled="True"
-                                                Style="{StaticResource CaptionTextBlockStyle}"
-                                                Text="{x:Bind DisplayFingerprint}"
-                                                TextWrapping="Wrap" />
-                                            <TextBlock
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                Style="{StaticResource CaptionTextBlockStyle}"
-                                                Text="{x:Bind local:SignatureAndEncryptionPage.GetKeyStatus(HasPrivateKey, IsRevoked, ExpiresText)}" />
-                                        </StackPanel>
-                                        <StackPanel
-                                            Grid.Column="1"
-                                            VerticalAlignment="Center"
-                                            Orientation="Horizontal"
-                                            Spacing="8">
-                                            <Button
-                                                AutomationProperties.AutomationId="OpenPgpExportPublicButton"
-                                                AutomationProperties.HelpText="{x:Bind DisplayName}"
-                                                Click="ExportOpenPgpPublicKey_Click"
-                                                Content="{x:Bind domain:Translator.OpenPgp_Settings_ExportPublic, Mode=OneTime}"
-                                                Tag="{x:Bind}" />
-                                            <Button
-                                                AutomationProperties.AutomationId="OpenPgpExportPrivateButton"
-                                                AutomationProperties.HelpText="{x:Bind DisplayName}"
-                                                Click="ExportOpenPgpPrivateKey_Click"
-                                                Content="{x:Bind domain:Translator.OpenPgp_Settings_ExportPrivate, Mode=OneTime}"
-                                                Tag="{x:Bind}"
-                                                Visibility="{x:Bind HasPrivateKey}" />
-                                            <Button
-                                                AutomationProperties.AutomationId="OpenPgpRemoveButton"
-                                                AutomationProperties.HelpText="{x:Bind DisplayName}"
-                                                Click="RemoveOpenPgpKey_Click"
-                                                Content="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}"
-                                                Tag="{x:Bind}" />
-                                        </StackPanel>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </controls:SettingsCard>
-                <controls:SettingsCard
-                    Description="{x:Bind domain:Translator.OpenPgp_Settings_Create_Description, Mode=OneTime}"
-                    Header="{x:Bind domain:Translator.OpenPgp_Settings_Create_Header, Mode=OneTime}"
-                    Visibility="{x:Bind ViewModel.CanCreateOpenPgpKey, Mode=OneWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ComboBox
-                            MinWidth="220"
-                            AutomationProperties.AutomationId="OpenPgpAddressComboBox"
-                            AutomationProperties.Name="{x:Bind domain:Translator.OpenPgp_Settings_Create_Header, Mode=OneTime}"
-                            ItemsSource="{x:Bind ViewModel.AddressesWithoutOpenPgpKey, Mode=OneWay}"
-                            SelectedItem="{x:Bind ViewModel.SelectedOpenPgpAddress, Mode=TwoWay}" />
-                        <Button
-                            AutomationProperties.AutomationId="OpenPgpCreateButton"
-                            Command="{x:Bind ViewModel.CreateOpenPgpKeyCommand}"
-                            Content="{x:Bind domain:Translator.OpenPgp_Settings_Create_Button, Mode=OneTime}" />
-                    </StackPanel>
-                </controls:SettingsCard>
-                <controls:SettingsCard Description="{x:Bind domain:Translator.OpenPgp_Settings_Import_Description, Mode=OneTime}" Header="{x:Bind domain:Translator.OpenPgp_Settings_Import_Header, Mode=OneTime}">
-                    <Button
-                        AutomationProperties.AutomationId="OpenPgpImportButton"
-                        Command="{x:Bind ViewModel.ImportOpenPgpKeysCommand}"
-                        Content="{x:Bind domain:Translator.Buttons_Import, Mode=OneTime}" />
-                </controls:SettingsCard>
-            </controls:SettingsExpander.Items>
-        </controls:SettingsExpander>
+        <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="OpenPGP" />
+        <coreControls:SecurityItemGroupView
+            CanCreate="{x:Bind ViewModel.CanCreateOpenPgpKey, Mode=OneWay}"
+            CreateCommand="{x:Bind ViewModel.CreateOpenPgpKeyCommand}"
+            Group="{x:Bind ViewModel.OwnKeys, Mode=OneTime}"
+            Icon="Key" />
+        <coreControls:SecurityItemGroupView Group="{x:Bind ViewModel.PublicKeys, Mode=OneTime}" Icon="PeopleLink" />
     </StackPanel>
 </viewsAbstract:SignatureAndEncryptionPageAbstract>

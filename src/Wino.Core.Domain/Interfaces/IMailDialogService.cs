@@ -38,6 +38,12 @@ public interface IMailDialogService : IDialogServiceBase
     /// </summary>
     Task<bool?> ShowProductHuntLaunchAsync() => Task.FromResult<bool?>(null);
 
+    /// <summary>
+    /// Lets the user choose which of their addresses gets a new OpenPGP key. Null when the user cancels, or when the head has
+    /// no such dialog.
+    /// </summary>
+    Task<string?> ShowCreateOpenPgpKeyDialogAsync(IReadOnlyList<string> addresses) => Task.FromResult<string?>(null);
+
     void ShowReadOnlyCalendarMessage();
 
     /// <summary>

@@ -16,14 +16,6 @@
     mc:Ignorable="d">
 
     <Page.Resources>
-        <!--  Status is never colour alone: every badge carries its own glyph and label.  -->
-        <Style x:Key="AliasBadgeStyle" TargetType="Border">
-            <Setter Property="Padding" Value="8,1,10,2" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
         <DataTemplate x:Key="AliasRowTemplate" x:DataType="data:AliasManagementItem">
             <controls:SettingsExpander
                 AutomationProperties.AutomationId="{x:Bind RowAutomationId}"
@@ -38,117 +30,25 @@
                     <StackPanel
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
-                        Spacing="8">
+                        Spacing="16">
                         <TextBlock
                             VerticalAlignment="Center"
                             Style="{ThemeResource BodyStrongTextBlockStyle}"
                             Text="{x:Bind AliasAddress}"
                             TextTrimming="CharacterEllipsis" />
 
-                        <Border
-                            Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}"
-                            BorderBrush="{ThemeResource SystemFillColorAttentionBrush}"
-                            Style="{StaticResource AliasBadgeStyle}"
-                            Visibility="{x:Bind IsPrimary}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <coreControls:WinoFontIcon
-                                    VerticalAlignment="Center"
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="11"
-                                    Foreground="{ThemeResource SystemFillColorAttentionBrush}"
-                                    Icon="Star" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    FontWeight="SemiBold"
-                                    Foreground="{ThemeResource SystemFillColorAttentionBrush}"
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind domain:Translator.AccountAlias_PrimaryBadge, Mode=OneTime}" />
-                            </StackPanel>
-                        </Border>
+                        <coreControls:StatusLabel
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="AliasManagementPrimaryStatus"
+                            Text="{x:Bind domain:Translator.AccountAlias_PrimaryBadge, Mode=OneTime}"
+                            Tone="Accent"
+                            Visibility="{x:Bind IsPrimary}" />
 
-                        <Border
-                            Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
-                            BorderBrush="{ThemeResource SystemFillColorSuccessBrush}"
-                            Style="{StaticResource AliasBadgeStyle}"
-                            Visibility="{x:Bind IsCapabilityConfirmed}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <coreControls:WinoFontIcon
-                                    VerticalAlignment="Center"
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="11"
-                                    Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                    Icon="Checkmark" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    FontWeight="SemiBold"
-                                    Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind StatusText}" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border
-                            Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
-                            BorderBrush="{ThemeResource SystemFillColorCautionBrush}"
-                            Style="{StaticResource AliasBadgeStyle}"
-                            Visibility="{x:Bind IsCapabilityUnknown}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <coreControls:WinoFontIcon
-                                    VerticalAlignment="Center"
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="11"
-                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                                    Icon="QuestionCircle" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    FontWeight="SemiBold"
-                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind StatusText}" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border
-                            Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
-                            BorderBrush="{ThemeResource SystemFillColorCautionBrush}"
-                            Style="{StaticResource AliasBadgeStyle}"
-                            Visibility="{x:Bind IsCapabilityRewritten}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <coreControls:WinoFontIcon
-                                    VerticalAlignment="Center"
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="11"
-                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                                    Icon="Warning" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    FontWeight="SemiBold"
-                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind StatusText}" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border
-                            Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
-                            BorderBrush="{ThemeResource SystemFillColorCriticalBrush}"
-                            Style="{StaticResource AliasBadgeStyle}"
-                            Visibility="{x:Bind IsCapabilityDenied}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <coreControls:WinoFontIcon
-                                    VerticalAlignment="Center"
-                                    FontFamily="{ThemeResource WinoIconFontFamily}"
-                                    FontSize="11"
-                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                    Icon="Dismiss" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    FontWeight="SemiBold"
-                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind StatusText}" />
-                            </StackPanel>
-                        </Border>
+                        <coreControls:StatusLabel
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="AliasManagementCapabilityStatus"
+                            Text="{x:Bind StatusText}"
+                            Tone="{x:Bind StatusTone}" />
                     </StackPanel>
                 </controls:SettingsExpander.Header>
 

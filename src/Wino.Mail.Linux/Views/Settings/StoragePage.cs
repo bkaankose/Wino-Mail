@@ -138,7 +138,7 @@ internal sealed class StoragePage(StoragePageViewModel viewModel, WinoViewServic
     // Accent text is left uncoloured: with an orange or red system accent it reads like an error.
     private static readonly string[] ToneClasses = ["dim-label", "", "warning", "error", "success"];
 
-    private static void ApplyPill(Gtk.Label pill, string text, StorageStatusTone tone)
+    private static void ApplyPill(Gtk.Label pill, string text, StatusTone tone)
     {
         pill.SetText(text);
         foreach (var cssClass in ToneClasses)

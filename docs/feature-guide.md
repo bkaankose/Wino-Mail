@@ -748,15 +748,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/MailCategoryManagementPage.xaml`, `src/Wino.Mail.ViewModels/MenuItems/MailCategoryMenuItem.cs`
 
 ### S/MIME signing and encryption
-- **What:** Sign and encrypt messages with certificates. In the composer: "S/MIME Signature" and "S/MIME Encryption". In settings: "My certificates" (Import, Export, Remove) and "Recipient certificates". Received messages show signed and encrypted badges.
+- **What:** Sign and encrypt messages with certificates. In the composer: "S/MIME Signature" and "S/MIME Encryption". In settings: "Your certificates" and "Recipient certificates", each with the state of every certificate (Valid, Expires soon, Expired, Not valid yet), its details, Import, Export, Copy thumbprint and Remove. "Select" exports or removes several at once. Received messages show signed and encrypted badges.
 - **Where:**
   - Windows, macOS, Linux: Settings > Mail > Signature and Encryption.
   - iPhone, iPad, Android: not available.
 - **Needs:** A certificate.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/SignatureAndEncryptionPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Smime.cs`
+- **Code:** `src/Wino.Mail.ViewModels/SignatureAndEncryptionPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/SignatureAndEncryptionPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Smime.cs`
 
 ### OpenPGP signing and encryption
-- **What:** Read, sign and encrypt messages with OpenPGP (PGP) keys. The open message shows a signature icon and a lock. Click the signature icon for the details, and to import a key that the message carries for its sender. In the composer: "OpenPGP signature" and "OpenPGP encryption". In settings, "OpenPGP keys": create, import, export, back up and remove keys.
+- **What:** Read, sign and encrypt messages with OpenPGP (PGP) keys. The open message shows a signature icon and a lock. Click the signature icon for the details, and to import a key that the message carries for its sender. In the composer: "OpenPGP signature" and "OpenPGP encryption". In settings: "Your keys" and "Public keys of other people". Create, import, export and remove keys, copy a fingerprint, and back up a private key with a passphrase.
 - **Where:**
   - Windows: Settings > Mail > Signature and Encryption; the open message; the composer.
   - macOS, Linux, iPhone, iPad, Android: not available yet.

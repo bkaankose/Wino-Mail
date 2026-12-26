@@ -167,14 +167,14 @@ public sealed class StoragePageViewController(StoragePageViewModel viewModel, IP
 
         public NSView View => _surface;
 
-        public void Apply(string text, StorageStatusTone tone)
+        public void Apply(string text, StatusTone tone)
         {
             var color = tone switch
             {
-                StorageStatusTone.Accent => NSColor.ControlAccent,
-                StorageStatusTone.Caution => NSColor.SystemOrange,
-                StorageStatusTone.Critical => NSColor.SystemRed,
-                StorageStatusTone.Success => NSColor.SystemGreen,
+                StatusTone.Accent => NSColor.ControlAccent,
+                StatusTone.Caution => NSColor.SystemOrange,
+                StatusTone.Critical => NSColor.SystemRed,
+                StatusTone.Success => NSColor.SystemGreen,
                 _ => NSColor.SecondaryLabel
             };
             _text.StringValue = text;

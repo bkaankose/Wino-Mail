@@ -63,6 +63,7 @@ Decisions the owner has made that the code alone does not show. They bind every 
 - **One purchase window (25 Dec 2026, Burak).** One window with prices sells Plus and Pro on every platform (account limit, Upgrade, single offer). The store of the build is first; App Store builds show "Stripe with Wino Account" only in the United States storefront and name no other payment elsewhere (Apple 3.1.1(a)). A missing price never blocks the purchase and never becomes the price of another channel.
 - **Policy acceptance (20 Oct 2026).** The app policy (which covers the relay) stays separate from the Wino Intelligence policy. Fresh installs accept through the Store listing (recorded as `storeInstall`); the dialog records `explicit`. A policy bump raises `PushRelayDefaults.PolicyVersion` and shows a non-blocking notice; relay users are never forced back to timer sync. The API's `AppPolicyAcceptances` table has no foreign key on purpose.
 - **OpenPGP (26 Dec 2026).** Burak asked for PGP support beside S/MIME. The first version was chosen by the agent and is open to his review: keys stay on the device, no key server is contacted, a key carried by a message is imported only after the user agrees, and accounts that do not send Wino's own MIME (Outlook, Exchange) cannot send OpenPGP mail. Details: [openpgp.md](openpgp.md).
+- **Status is an icon and text, not a pill (26 Dec 2026, Burak).** Settings pages show a state with the platform's own status icon and plain text (`StatusLabel` on Windows, on WinUI's `InfoBadge`), never with a coloured pill.
 
 ## Ways of working
 

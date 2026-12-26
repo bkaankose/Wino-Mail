@@ -118,7 +118,7 @@ public partial class StoragePageViewModel(IMessenger messenger,
         _ => Translator.SettingsStorage_Pill_UpToDate
     };
 
-    public StorageStatusTone IndexTone => IndexState == SearchIndexState.Idle ? StorageStatusTone.Success : StorageStatusTone.Accent;
+    public StatusTone IndexTone => IndexState == SearchIndexState.Idle ? StatusTone.Success : StatusTone.Accent;
 
     public bool IsIndexProgressVisible => IndexState != SearchIndexState.Idle;
 
