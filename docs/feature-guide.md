@@ -419,6 +419,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** On Outlook and Exchange the block "Runs on your mail server, also when Wino is closed". Elsewhere it "Runs while Wino syncs this account".
 - **Code:** `src/Wino.Mail.WinUI/Dialogs/BlockSenderDialog.xaml`, `src/Wino.Mail.Linux/Views/Dialogs/BlockSenderDialog.cs`
 
+### Mailing lists
+- **What:** One page with every sender you can unsubscribe from, with the mail count of the last 30 days. Select senders and choose "Unsubscribe": one-click lists get the request, lists that take an email get one from your account, and the others stay with "Open website". The "Unsubscribed" tab keeps the ones you left. A sender that still sends mail more than 3 days later shows "Still sending" with "Block sender" and "Unsubscribe again".
+- **Where:**
+  - Windows: Settings > Mail > "Mailing lists", or "See all mailing lists" after you unsubscribe from an open message.
+- **Needs:** The message must have an unsubscribe header. A sender appears when Wino downloads a message from it; messages that were already on the device are not scanned. Mail in Junk, Sent, Drafts and shared mailboxes is left out. Exchange accounts write the unsubscribe email in the composer instead of sending it.
+- **Code:** `src/Wino.Services/MailingListService.cs`, `src/Wino.Core/Services/MailingListUnsubscriber.cs`, `src/Wino.Mail.ViewModels/MailingListsPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/MailingListsPage.xaml`
+
 ### Focused Inbox
 - **What:** Splits the Inbox into Focused and Other. Messages can be moved between the two, and you can always move a sender's mail to one of them.
 - **Where:**

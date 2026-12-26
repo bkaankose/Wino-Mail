@@ -59,6 +59,7 @@ public partial class MailService : BaseDatabaseService, IMailService
     private readonly IMailAttachmentIndexService _attachmentIndex;
     private readonly ILocalAiAvailability _localAiAvailability;
     private readonly IMailRecipientReader _recipientReader;
+    private readonly IMailingListService _mailingLists;
 
     // Files whose To line was looked up in this session, so a row that has none is not read again on every page.
     private readonly ConcurrentDictionary<Guid, byte> _toDisplayLookups = new();
@@ -84,9 +85,11 @@ public partial class MailService : BaseDatabaseService, IMailService
                        IMailFollowUpService followUps = null,
                        IMailAttachmentIndexService attachmentIndex = null,
                        ILocalAiAvailability localAiAvailability = null,
-                       IMailRecipientReader recipientReader = null) : base(databaseService, messenger)
+                       IMailRecipientReader recipientReader = null,
+                       IMailingListService mailingLists = null) : base(databaseService, messenger)
     {
         _recipientReader = recipientReader;
+        _mailingLists = mailingLists;
         _localAiAvailability = localAiAvailability;
         _attachmentIndex = attachmentIndex;
         _followUps = followUps;
@@ -2509,6 +2512,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         await _sentMailReceiptService.TrackSentMailAsync(mailCopy, mimeMessage).ConfigureAwait(false);
         await ObserveFollowUpAsync(mailCopy).ConfigureAwait(false);
         await _sentMailReceiptService.ProcessIncomingReceiptAsync(mailCopy, mimeMessage).ConfigureAwait(false);
+        await ObserveMailingListAsync(mailCopy, mimeMessage).ConfigureAwait(false);
         await RecordRecipientHistoryAsync(account, mailCopy, package).ConfigureAwait(false);
     }
 
@@ -2640,6 +2644,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             await _sentMailReceiptService.TrackSentMailAsync(pendingInsert.MailCopy, pendingInsert.MimeMessage).ConfigureAwait(false);
             await ObserveFollowUpAsync(pendingInsert.MailCopy).ConfigureAwait(false);
             await _sentMailReceiptService.ProcessIncomingReceiptAsync(pendingInsert.MailCopy, pendingInsert.MimeMessage).ConfigureAwait(false);
+            await ObserveMailingListAsync(pendingInsert.MailCopy, pendingInsert.MimeMessage).ConfigureAwait(false);
         }
 
         foreach (var pendingUpdate in pendingUpdates)
@@ -2648,6 +2653,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             await _sentMailReceiptService.TrackSentMailAsync(pendingUpdate.MailCopy, pendingUpdate.MimeMessage).ConfigureAwait(false);
             await ObserveFollowUpAsync(pendingUpdate.MailCopy).ConfigureAwait(false);
             await _sentMailReceiptService.ProcessIncomingReceiptAsync(pendingUpdate.MailCopy, pendingUpdate.MimeMessage).ConfigureAwait(false);
+            await ObserveMailingListAsync(pendingUpdate.MailCopy, pendingUpdate.MimeMessage).ConfigureAwait(false);
         }
 
         if (historyInserts.Count > 0)
@@ -2740,6 +2746,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             await _sentMailReceiptService.TrackSentMailAsync(mailCopy, mimeMessage).ConfigureAwait(false);
             await ObserveFollowUpAsync(mailCopy).ConfigureAwait(false);
             await _sentMailReceiptService.ProcessIncomingReceiptAsync(mailCopy, mimeMessage).ConfigureAwait(false);
+            await ObserveMailingListAsync(mailCopy, mimeMessage).ConfigureAwait(false);
 
             return false;
         }
@@ -2756,6 +2763,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             await _sentMailReceiptService.TrackSentMailAsync(mailCopy, mimeMessage).ConfigureAwait(false);
             await ObserveFollowUpAsync(mailCopy).ConfigureAwait(false);
             await _sentMailReceiptService.ProcessIncomingReceiptAsync(mailCopy, mimeMessage).ConfigureAwait(false);
+            await ObserveMailingListAsync(mailCopy, mimeMessage).ConfigureAwait(false);
 
             if (isFirstCopyForHistory)
                 await RecordRecipientHistoryAsync(account, mailCopy, package).ConfigureAwait(false);
@@ -3674,6 +3682,12 @@ SELECT EXISTS(
 
         return new GmailArchiveComparisonResult(addedMails, removedMails);
     }
+
+    // The MIME store sees a new mail before its row exists, so it cannot tell the folder; here the row is stored.
+    private Task ObserveMailingListAsync(MailCopy mailCopy, MimeMessage mimeMessage)
+        => _mailingLists == null || mimeMessage == null || mailCopy?.AssignedAccount == null
+            ? Task.CompletedTask
+            : _mailingLists.ObserveAsync(mailCopy.AssignedAccount.Id, mailCopy.FileId, mimeMessage);
 
     /// <summary>Lets the follow-up reminders see a stored mail. A failure there never fails the synchronization that stored it.</summary>
     private async Task ObserveFollowUpAsync(MailCopy mailCopy)

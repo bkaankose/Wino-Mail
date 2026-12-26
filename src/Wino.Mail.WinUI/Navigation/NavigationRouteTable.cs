@@ -84,6 +84,7 @@ public static class NavigationRouteTable
         Settings(WinoPage.MailFiltersPage, typeof(MailFiltersPage)),
         Settings(WinoPage.MailFilterEditorPage, typeof(MailFilterEditorPage)),
         Settings(WinoPage.VirtualFoldersPage, typeof(VirtualFoldersPage)),
+        Settings(WinoPage.MailingListsPage, typeof(MailingListsPage)),
         Settings(WinoPage.VirtualFolderEditorPage, typeof(VirtualFolderEditorPage)),
         Settings(WinoPage.AutomaticRepliesPage, typeof(AutomaticRepliesPage)),
         Settings(WinoPage.ImapCalDavSettingsPage, typeof(ImapCalDavSettingsPage)),

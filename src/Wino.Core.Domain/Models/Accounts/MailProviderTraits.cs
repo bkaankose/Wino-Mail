@@ -114,6 +114,9 @@ public sealed record MailProviderTraits
     /// <summary>The synchronizer can send a read receipt (an RFC 8098 disposition notification) for a received message.</summary>
     public bool SendsReadReceipts { get; init; }
 
+    /// <summary>The synchronizer can send the mail that asks a mailing list to stop, without a draft.</summary>
+    public bool SendsUnsubscribeMail { get; init; }
+
     /// <summary>The server holds a message sent with a deferred send time and sends it then; otherwise Wino sends it at that time.</summary>
     public bool SupportsServerScheduledSend { get; init; }
 

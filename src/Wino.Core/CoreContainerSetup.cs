@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog.Core;
 using Wino.Authentication.OAuth;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Interfaces;
 using Wino.Core.Integration.Processors;
 using Wino.Core.Providers;
 using Wino.Core.Services;
@@ -121,6 +122,7 @@ public static class CoreContainerSetup
         services.AddTransient<IAccountSetupRunner, AccountSetupRunner>();
         services.AddTransient<IMailClientAccountImportService, Services.MailClientImport.MailClientAccountImportService>();
         services.AddTransient<IUnsubscriptionService, UnsubscriptionService>();
+        services.AddTransient<IMailingListUnsubscriber, MailingListUnsubscriber>();
         services.AddTransient<IMailInvitationService, MailInvitationService>();
         services.AddSingleton<IAdditionalCalendarService, AdditionalCalendarService>();
         services.AddWinoOAuth();

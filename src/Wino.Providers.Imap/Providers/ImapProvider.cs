@@ -52,6 +52,7 @@ public sealed class ImapProviderModule(
         AppliesMailSynchronizationRange = true,
         SupportsMailSynchronizationRangeChange = true,
         SendsReadReceipts = true,
+        SendsUnsubscribeMail = true,
         RunsLocalMailRules = true,
         LiveCoverage = LiveCoverageKind.ImapIdle,
         MimeBackfillPerMinute = 60,
@@ -96,7 +97,8 @@ public sealed class Pop3ProviderModule(
     ISmtpTransport smtpTransport,
     IMimeFileService mimeFileService,
     IMailFilterExecutor mailFilterExecutor,
-    IReadReceiptResponseService readReceiptResponseService) : IMailProviderModule
+    IReadReceiptResponseService readReceiptResponseService,
+    IMailingListService mailingLists) : IMailProviderModule
 {
     public MailProviderType ProviderType => MailProviderType.POP3;
 
@@ -107,6 +109,7 @@ public sealed class Pop3ProviderModule(
         ArchiveRequiresArchiveFolder = true,
         AppliesMailSynchronizationRange = true,
         SendsReadReceipts = true,
+        SendsUnsubscribeMail = true,
         RunsLocalMailRules = true,
         AuthenticationResultsTrust = AuthenticationResultsTrust.None
     };
@@ -126,7 +129,8 @@ public sealed class Pop3ProviderModule(
             smtpTransport ?? throw new InvalidOperationException("SMTP transport is not registered."),
             mimeFileService ?? throw new InvalidOperationException("MIME file service is not registered."),
             mailFilterExecutor,
-            readReceiptResponseService);
+            readReceiptResponseService,
+            mailingLists);
 
     public bool CanReuseSynchronizer(IWinoSynchronizerBase existing, MailAccount account) => true;
 
@@ -167,7 +171,8 @@ public static class ImapProviderRegistration
             provider.GetService<ISmtpTransport>(),
             provider.GetService<IMimeFileService>(),
             provider.GetRequiredService<IMailFilterExecutor>(),
-            provider.GetRequiredService<IReadReceiptResponseService>()));
+            provider.GetRequiredService<IReadReceiptResponseService>(),
+            provider.GetRequiredService<IMailingListService>()));
 
         services.AddTransient<IImapChangeProcessor, ImapChangeProcessor>();
         services.AddTransient<UnifiedImapSynchronizer>();

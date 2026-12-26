@@ -36,11 +36,13 @@ public class MimeFileService : IMimeFileService
     private readonly ThrottledLog _indexFailureLog = new(TimeSpan.FromMinutes(5));
     private readonly ConcurrentDictionary<(Guid, Guid), SemaphoreSlim> _writeLocks = new();
     private readonly IDatabaseService _database;
+    private readonly IMailingListService _mailingLists;
 
     public MimeFileService(IApplicationConfiguration applicationConfiguration, ISmimeCertificateService smimeCertificateService, DraftUpdateRegistry draftUpdates = null,
         IMailAttachmentIndexService attachmentIndex = null, IAdvancedSearchIndexNotifier advancedSearch = null,
-        Func<ILocalMailAnalysisService> localMailAnalysis = null, IDatabaseService database = null)
+        Func<ILocalMailAnalysisService> localMailAnalysis = null, IDatabaseService database = null, IMailingListService mailingLists = null)
     {
+        _mailingLists = mailingLists;
         _database = database;
         _localMailAnalysis = localMailAnalysis;
         _attachmentIndex = attachmentIndex;
@@ -104,7 +106,11 @@ public class MimeFileService : IMimeFileService
             await StoreToDisplayAsync(fileId, mimeMessage).ConfigureAwait(false);
             NotifyAdvancedSearch(n => n.MimeStored(accountId, fileId));
             if (!localSave)
+            {
                 NotifyLocalMailAnalysis(accountId, fileId);
+                if (_mailingLists != null)
+                    await _mailingLists.ObserveAsync(accountId, fileId, mimeMessage).ConfigureAwait(false);
+            }
             return true;
         }
         catch (Exception)

@@ -1,0 +1,227 @@
+﻿<viewsAbstract:MailingListsPageAbstract
+    x:Class="Wino.Mail.WinUI.Views.Settings.MailingListsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:contactControls="using:Wino.Mail.Controls.ContactPicture"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:data="using:Wino.Mail.ViewModels.Data"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
+    xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <DataTemplate x:Key="MailingListRowTemplate" x:DataType="data:MailingListRowViewModel">
+            <Grid
+                Padding="12,10"
+                AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                ColumnSpacing="12"
+                CornerRadius="{StaticResource ControlCornerRadius}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <CheckBox
+                    MinWidth="0"
+                    AutomationProperties.AutomationId="MailingListSelectCheckBox"
+                    AutomationProperties.Name="{x:Bind SelectAutomationName, Mode=OneWay}"
+                    IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                    IsEnabled="{x:Bind CanSelect, Mode=OneWay}"
+                    Visibility="{x:Bind IsReceiving, Mode=OneWay}" />
+
+                <contactControls:WinoContactPicture
+                    Grid.Column="1"
+                    Width="32"
+                    Height="32"
+                    VerticalAlignment="Center"
+                    ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(x:Null, Name, Address), Mode=OneWay}"
+                    IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
+                    IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
+
+                <StackPanel
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Spacing="2">
+                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Caption, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTipService.ToolTip="{x:Bind Caption, Mode=OneWay}" />
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="4"
+                        Visibility="{x:Bind HasStatus, Mode=OneWay}">
+                        <coreControls:WinoFontIcon
+                            VerticalAlignment="Center"
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="12"
+                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                            Icon="Warning"
+                            Visibility="{x:Bind IsWarning, Mode=OneWay}" />
+                        <TextBlock
+                            AutomationProperties.AutomationId="MailingListStatusText"
+                            AutomationProperties.LiveSetting="Polite"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind StatusText, Mode=OneWay}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel
+                    Grid.Column="3"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <ProgressRing
+                        Width="20"
+                        Height="20"
+                        IsActive="{x:Bind IsWorking, Mode=OneWay}"
+                        Visibility="{x:Bind IsWorking, Mode=OneWay}" />
+                    <Button
+                        AutomationProperties.AutomationId="MailingListSecondaryButton"
+                        AutomationProperties.Name="{x:Bind SecondaryAutomationName, Mode=OneWay}"
+                        Click="SecondaryClicked"
+                        Content="{x:Bind SecondaryText, Mode=OneWay}"
+                        Style="{ThemeResource SubtleButtonStyle}"
+                        Tag="{x:Bind}"
+                        Visibility="{x:Bind HasSecondary, Mode=OneWay}" />
+                    <Button
+                        AutomationProperties.AutomationId="MailingListPrimaryButton"
+                        AutomationProperties.Name="{x:Bind PrimaryAutomationName, Mode=OneWay}"
+                        Click="PrimaryClicked"
+                        Content="{x:Bind PrimaryText, Mode=OneWay}"
+                        Tag="{x:Bind}"
+                        Visibility="{x:Bind HasPrimary, Mode=OneWay}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <StackPanel MaxWidth="900" Spacing="{StaticResource SettingsCardSpacing}">
+        <TextBlock
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{x:Bind domain:Translator.MailingLists_PageDescription, Mode=OneTime}"
+            TextWrapping="Wrap" />
+
+        <SelectorBar
+            Margin="-12,0,0,0"
+            AutomationProperties.AutomationId="MailingListsTabs"
+            AutomationProperties.Name="{x:Bind domain:Translator.MailingLists_TabsName, Mode=OneTime}"
+            SelectionChanged="TabChanged">
+            <SelectorBarItem
+                x:Name="ReceivingTab"
+                AutomationProperties.AutomationId="MailingListsReceivingTab"
+                IsSelected="True"
+                Text="{x:Bind domain:Translator.MailingLists_TabReceiving, Mode=OneTime}" />
+            <SelectorBarItem
+                x:Name="UnsubscribedTab"
+                AutomationProperties.AutomationId="MailingListsUnsubscribedTab"
+                Text="{x:Bind domain:Translator.MailingLists_TabUnsubscribed, Mode=OneTime}" />
+        </SelectorBar>
+
+        <StackPanel Spacing="{StaticResource SettingsCardSpacing}" Visibility="{x:Bind ViewModel.IsReceivingVisible, Mode=OneWay}">
+            <Grid
+                Margin="0,0,0,4"
+                Padding="13,0"
+                ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <CheckBox
+                    x:Name="SelectAllCheckBox"
+                    MinWidth="0"
+                    AutomationProperties.AutomationId="MailingListsSelectAllCheckBox"
+                    AutomationProperties.Name="{x:Bind domain:Translator.MailingLists_SelectAll, Mode=OneTime}"
+                    Click="SelectAllClicked"
+                    IsChecked="{x:Bind ViewModel.AllSelected, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanChooseRows, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="MailingListsHeaderText"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.HeaderText, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+                <Button
+                    Grid.Column="2"
+                    AutomationProperties.AutomationId="MailingListsUnsubscribeButton"
+                    Command="{x:Bind ViewModel.UnsubscribeSelectedCommand}"
+                    Content="{x:Bind domain:Translator.Unsubscribe, Mode=OneTime}"
+                    Style="{StaticResource AccentButtonStyle}" />
+            </Grid>
+
+            <!--  A mailbox can have hundreds of senders; the repeater creates only the rows on screen.  -->
+            <ItemsRepeater
+                AutomationProperties.AutomationId="MailingListsReceivingList"
+                AutomationProperties.Name="{x:Bind domain:Translator.MailingLists_TabReceiving, Mode=OneTime}"
+                ItemTemplate="{StaticResource MailingListRowTemplate}"
+                ItemsSource="{x:Bind ViewModel.Receiving, Mode=OneTime}">
+                <ItemsRepeater.Layout>
+                    <StackLayout Spacing="4" />
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+        </StackPanel>
+
+        <ItemsRepeater
+            AutomationProperties.AutomationId="MailingListsUnsubscribedList"
+            AutomationProperties.Name="{x:Bind domain:Translator.MailingLists_TabUnsubscribed, Mode=OneTime}"
+            ItemTemplate="{StaticResource MailingListRowTemplate}"
+            ItemsSource="{x:Bind ViewModel.Unsubscribed, Mode=OneTime}"
+            Visibility="{x:Bind ViewModel.IsUnsubscribedVisible, Mode=OneWay}">
+            <ItemsRepeater.Layout>
+                <StackLayout Spacing="4" />
+            </ItemsRepeater.Layout>
+        </ItemsRepeater>
+
+        <StackPanel
+            Margin="24,48"
+            HorizontalAlignment="Center"
+            Spacing="8"
+            Visibility="{x:Bind ViewModel.IsReceivingEmpty, Mode=OneWay}">
+            <coreControls:WinoFontIcon
+                HorizontalAlignment="Center"
+                FontSize="36"
+                Icon="News" />
+            <TextBlock
+                HorizontalAlignment="Center"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                Text="{x:Bind domain:Translator.MailingLists_Empty, Mode=OneTime}" />
+            <TextBlock
+                HorizontalAlignment="Center"
+                Text="{x:Bind domain:Translator.MailingLists_EmptyDescription, Mode=OneTime}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel
+            Margin="24,48"
+            HorizontalAlignment="Center"
+            Spacing="8"
+            Visibility="{x:Bind ViewModel.IsUnsubscribedEmpty, Mode=OneWay}">
+            <coreControls:WinoFontIcon
+                HorizontalAlignment="Center"
+                FontSize="36"
+                Icon="CheckmarkCircle" />
+            <TextBlock
+                HorizontalAlignment="Center"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                Text="{x:Bind domain:Translator.MailingLists_UnsubscribedEmpty, Mode=OneTime}" />
+            <TextBlock
+                HorizontalAlignment="Center"
+                Text="{x:Bind domain:Translator.MailingLists_UnsubscribedEmptyDescription, Mode=OneTime}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+        </StackPanel>
+    </StackPanel>
+</viewsAbstract:MailingListsPageAbstract>

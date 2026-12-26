@@ -307,9 +307,17 @@ public sealed class MailTriageCoordinator(
     /// </summary>
     private async Task BlockSenderAsync(List<MailCopy> mails, Action<Exception> showError)
     {
-        if (ResolveSender(mails) is not { } sender) return;
+        if (ResolveSender(mails) is { } sender)
+            await BlockSenderAsync(sender.Account, sender.Address, showError);
+    }
 
-        var (account, address) = sender;
+    /// <summary>Asks and blocks a sender of the account that is not picked from the mail list.</summary>
+    public Task BlockSenderAsync(Wino.Core.Domain.Entities.Shared.MailAccount account, string address)
+        => BlockSenderAsync(account, address,
+            ex => dialogService.InfoBarMessage(Translator.GeneralTitle_Error, ex.Message, InfoBarMessageType.Error));
+
+    private async Task BlockSenderAsync(Wino.Core.Domain.Entities.Shared.MailAccount account, string address, Action<Exception> showError)
+    {
         // These awaits keep the caller's UI context: the confirmation dialog below must be created on the UI thread.
         var existing = await senderBlocks.GetBlockAsync(account.Id, address);
         if (existing is { IsEnabled: true })

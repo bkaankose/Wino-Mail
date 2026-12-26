@@ -81,6 +81,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<IMailFollowUpService, MailFollowUpService>();
         services.AddSingleton<IScheduledSendService, ScheduledSendService>();
         services.AddSingleton<IIgnoredThreadService, IgnoredThreadService>();
+        services.AddSingleton<IMailingListService, MailingListService>();
         services.AddTransient<IPop3PersistenceService, Pop3PersistenceService>();
         services.AddTransient<IMailCategoryService, MailCategoryService>();
         services.AddTransient<IMailFilterService, MailFilterService>();

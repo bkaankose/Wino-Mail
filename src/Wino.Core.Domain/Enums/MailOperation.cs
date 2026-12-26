@@ -16,6 +16,7 @@ public enum MailSynchronizerOperation
     UpdateCategories,
     SendReadReceipt,
     CancelScheduledSend,
+    SendUnsubscribeMail,
 }
 
 public enum FolderSynchronizerOperation
