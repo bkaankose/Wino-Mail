@@ -72,6 +72,9 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
     /// <summary>At this width and below the line and the labels move under the first line, as on Windows.</summary>
     private const double NarrowWidth = 540;
 
+    /// <summary>An attributed text ignores the label's own line break mode and would lose its last words without an ellipsis.</summary>
+    private static readonly NSParagraphStyle CutAtEnd = new NSMutableParagraphStyle { LineBreakMode = NSLineBreakMode.TruncatingTail };
+
     private readonly ToggleRow _row;
     private readonly NSStackView _rowStack;
     private readonly WinoIconView _sparkle;
@@ -139,6 +142,7 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
         _sparkle.ToolTip = Translator.WinoIntelligence_HeaderTitle;
         _deviceIcon = WinoStyle.SymbolView("apple.intelligence", null, 13, QuietText);
         _deviceIcon.AccessibilityElement = false;
+        WinoLayout.Size(_deviceIcon, 14, 16);
         _lead = LinkButton(string.Empty, WinoIconGlyph.None);
         _lead.Activated += (_, _) => LeadInvoked?.Invoke(this, EventArgs.Empty);
         _leadStatusIcon = new WinoIconView(WinoIconGlyph.Checkmark, 12, WinoStyle.Success);
@@ -169,6 +173,7 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
         rowStack.Alignment = NSLayoutAttribute.CenterY;
         rowStack.Distribution = NSStackViewDistribution.Fill;
         rowStack.DetachesHiddenViews = true;
+        rowStack.HeightAnchor.ConstraintGreaterThanOrEqualTo(24).Active = true;
         rowStack.SetCustomSpacing(10, _line);
         rowStack.SetCustomSpacing(2, _translate);
         rowStack.SetCustomSpacing(2, _summarize);
@@ -349,6 +354,9 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
 
     private bool IsRowEmpty => !HasLead && _fullLine.StringValue.Length == 0 && _tiles.ArrangedSubviews.Length == 0 && _tilesBelow.ArrangedSubviews.Length == 0 && _state.StatusText.Length == 0;
 
+    /// <summary>With only the icon before it the line keeps its place, or the icon would stand alone above it.</summary>
+    private bool IsLineBelow => _narrow && !(_state.HasDeviceLine && !HasLead);
+
     private bool HasLead => _state.HasSuggestions || _state.CanProcess;
 
     private void Sync()
@@ -435,7 +443,7 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
         if (state.HasSummary || state.HasDeviceLine)
         {
             plain = state.HasSummary ? state.Header.BriefingFactText : state.DeviceLineText;
-            text = new NSAttributedString(plain, new NSStringAttributes { Font = WinoStyle.Body, ForegroundColor = WinoStyle.PrimaryText });
+            text = new NSAttributedString(plain, new NSStringAttributes { Font = WinoStyle.Body, ForegroundColor = WinoStyle.PrimaryText, ParagraphStyle = IsLineBelow ? null : CutAtEnd });
         }
         else if (state.Primary is { } primary && !state.IsLeadFact)
         {
@@ -453,8 +461,8 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
             text = new NSAttributedString(plain, new NSStringAttributes { Font = WinoStyle.Body, ForegroundColor = QuietText });
         }
 
-        var shown = _narrow ? _lineBelow : _line;
-        var other = _narrow ? _line : _lineBelow;
+        var shown = IsLineBelow ? _lineBelow : _line;
+        var other = IsLineBelow ? _line : _lineBelow;
         if (shown.StringValue != plain || !(shown.AttributedStringValue?.IsEqual(text) ?? false)) shown.AttributedStringValue = text;
         shown.Hidden = plain.Length == 0;
         shown.ToolTip = plain.Length == 0 ? null : plain;
@@ -658,10 +666,12 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
     public override void Layout()
     {
         base.Layout();
+        // The line's own frame is one layout pass behind the card's.
+        _row.LayoutSubtreeIfNeeded();
         var narrow = Bounds.Width > 0 && Bounds.Width <= NarrowWidth;
         // The opened part repeats the line when the row cut it (two lines when narrow).
-        var cut = narrow
-            ? !_lineBelow.Hidden && _lineBelow.Frame.Width > 0 && _lineBelow.AttributedStringValue.Size.Width > 2 * _lineBelow.Frame.Width
+        var cut = !_lineBelow.Hidden
+            ? _lineBelow.Frame.Width > 0 && _lineBelow.AttributedStringValue.Size.Width > 2 * _lineBelow.Frame.Width
             : !_line.Hidden && _line.Frame.Width > 0 && _line.AttributedStringValue.Size.Width > _line.Frame.Width + 0.5;
         if (cut == _lineCut && narrow == _narrow) return;
         _lineCut = cut;
