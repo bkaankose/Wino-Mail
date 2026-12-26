@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MimeKit;
 using MimeKit.Cryptography;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Linux.Views.Dialogs;
 using Wino.Mail.Linux.Views.Settings;
 using Wino.Services.Interfaces;
 
@@ -11,9 +12,8 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <summary>
 /// <c>debug-smime</c> <c>as</c> (PL-05a): import personal|recipient path [password] (the service directly), list,
 /// remove personal|recipient thumbprint, context-test address (sign + verify and encrypt + decrypt a small part),
-/// page-state, page-select personal|recipient i,j, page-import personal|recipient (the page's flow: answer the picker
-/// with <c>debug-accounts ['pick', path]</c> first), page-export personal|recipient, password text|cancel (answers the
-/// open password dialog); PL-05b: compose-state, compose-sign|compose-encrypt on|off (the toolbar toggles), compose-cert i
+/// page-state (the certificates and keys the page shows), page-check name (toggles a check box), secret text [confirmation]|cancel (answers the open password
+/// or passphrase dialog), compose-openpgp; PL-05b: compose-state, compose-sign|compose-encrypt on|off (the toolbar toggles), compose-cert i
 /// (the certificate drop-down), alias-state, alias-encrypt address on|off, alias-cert address i (0 = None; the open
 /// alias page's ViewModel writes). One log line <c>Debug action debug-smime &lt;verb&gt;: &lt;result&gt;</c> (never the password);
 /// a last argument ending in .txt also receives it.
@@ -43,18 +43,17 @@ internal static class SmimeDebugActions
                 "list" => List(smime),
                 "remove" => Remove(smime, rest),
                 "context-test" => await Task.Run(() => ContextTest(smime, rest.Length > 0 ? rest[0] : string.Empty)),
-                "page-state" => Page().DebugSection(SmimeCertificatePurpose.Personal).Describe() + " || " + Page().DebugSection(SmimeCertificatePurpose.Recipient).Describe(),
-                "page-select" => PageSelect(rest),
-                "page-import" => Started(Page().DebugImportAsync(Purpose(rest))),
-                "page-export" => Started(Page().DebugExportAsync(Purpose(rest))),
-                "password" => Password(rest),
+                "page-state" => Page().DebugState(),
+                "page-check" => Page().DebugToggleCheck(Arg(rest, 0)) ? Page().DebugState() : "no check box",
+                "secret" => Secret(rest),
+                "compose-openpgp" => Composer().DebugOpenPgp(),
                 "compose-state" => Composer().DebugSmime(),
                 "compose-sign" or "compose-encrypt" => ComposeToggle(verb == "compose-encrypt", rest),
                 "compose-cert" => ComposeCertificate(rest),
                 "alias-state" => Aliases().DebugSmime(),
                 "alias-encrypt" => await AliasWrite(Aliases().DebugSetEncryptionAsync(Arg(rest, 0), Arg(rest, 1) == "on")),
                 "alias-cert" => await AliasWrite(Aliases().DebugSetCertificateAsync(Arg(rest, 0), int.Parse(Arg(rest, 1), System.Globalization.CultureInfo.InvariantCulture))),
-                _ => "verbs: import, list, remove, context-test, page-state, page-select, page-import, page-export, password, compose-state, compose-sign, compose-encrypt, compose-cert, alias-state, alias-encrypt, alias-cert",
+                _ => "verbs: import, list, remove, context-test, page-state, page-check, secret, compose-openpgp, compose-state, compose-sign, compose-encrypt, compose-cert, alias-state, alias-encrypt, alias-cert",
             };
         }
         catch (Exception exception)
@@ -97,12 +96,6 @@ internal static class SmimeDebugActions
     private static SmimeCertificatePurpose Purpose(string[] rest)
         => rest.Length > 0 && rest[0] == "recipient" ? SmimeCertificatePurpose.Recipient : SmimeCertificatePurpose.Personal;
 
-    private static string Started(Task task)
-    {
-        _ = task.ContinueWith(static t => Serilog.Log.Error(t.Exception, "A debug S/MIME page flow failed."), TaskContinuationOptions.OnlyOnFaulted);
-        return "started";
-    }
-
     private static string Import(ISmimeCertificateService smime, string[] rest)
     {
         if (rest.Length < 2) return "import personal|recipient path [password]";
@@ -142,35 +135,15 @@ internal static class SmimeDebugActions
         return $"signed valid={valid} decrypted={decrypted == body.Text}";
     }
 
-    private static string PageSelect(string[] rest)
+    private static string Secret(string[] rest)
     {
-        var positions = rest.Length > 1 ? rest[1].Split(',').Select(int.Parse).ToArray() : [];
-        var section = Page().DebugSection(Purpose(rest));
-        section.Select(positions);
-        return section.Describe();
-    }
-
-    private static string Password(string[] rest)
-    {
-        if (Infrastructure.GtkDialogService.DebugSmimePassword is not { } form) return "no password dialog";
-        if (rest.Length > 0 && rest[0] == "cancel")
+        var isCancelled = Arg(rest, 0) == "cancel";
+        return SyncSecretDialog.DebugAnswer(isCancelled ? null : Arg(rest, 0), rest.Length > 1 ? rest[1] : null) switch
         {
-            form.Close(false);
-            return "cancelled";
-        }
-        if (FindPassword(form.Content) is { } row) row.SetText(rest.Length > 0 ? rest[0] : string.Empty);
-        form.DebugConfirm();
-        return "confirmed";
-    }
-
-    private static Adw.PasswordEntryRow? FindPassword(Gtk.Widget widget)
-    {
-        if (widget is Adw.PasswordEntryRow row) return row;
-        for (var child = widget.GetFirstChild(); child is not null; child = child.GetNextSibling())
-        {
-            if (FindPassword(child) is { } found) return found;
-        }
-        return null;
+            null => "no dialog",
+            "" => isCancelled ? "cancelled" : "confirmed",
+            var error => "error shown: " + error,
+        };
     }
 }
 #endif

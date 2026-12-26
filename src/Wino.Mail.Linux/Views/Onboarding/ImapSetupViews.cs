@@ -1,55 +1,30 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Onboarding;
 
-/// <summary>Connection state next to a server section (Windows ConnectionStatusPill): a coloured dot, or a spinner while a test runs, and the state text.</summary>
+/// <summary>Connection state next to a server section (Windows ConnectionStatusPill).</summary>
 internal sealed class ConnectionStatusView
 {
-    private readonly Gtk.Box _root = Gtk.Box.New(Gtk.Orientation.Horizontal, 6);
-    private readonly Gtk.Label _dot = Gtk.Label.New("●");
-    private readonly Adw.Spinner _spinner = OnboardingUi.Spinner();
-    private readonly Gtk.Label _text = Gtk.Label.New(string.Empty);
-    private ConnectionTestState? _state;
+    private readonly StatusLabel _status = new();
 
-    public ConnectionStatusView()
-    {
-        _root.SetValign(Gtk.Align.Center);
-        _dot.AccessibleRole = Gtk.AccessibleRole.Presentation;
-        _text.AddCssClass("caption");
-        _text.AddCssClass("dim-label");
-        _root.Append(_dot);
-        _root.Append(_spinner);
-        _root.Append(_text);
-        Apply(ConnectionTestState.NotTested);
-    }
+    public ConnectionStatusView() => Apply(ConnectionTestState.NotTested);
 
-    public Gtk.Widget Root => _root;
+    public Gtk.Widget Root => _status.Root;
 
     public void Apply(ConnectionTestState state)
     {
-        if (_state == state) return;
-        _state = state;
-        _text.SetText(state switch
+        var (text, tone) = state switch
         {
-            ConnectionTestState.Testing => Translator.ImapSetup_StatusTesting,
-            ConnectionTestState.Succeeded => Translator.ImapSetup_StatusConnected,
-            ConnectionTestState.Failed => Translator.ImapSetup_StatusFailed,
-            _ => Translator.ImapSetup_StatusNotTested,
-        });
-        foreach (var name in new[] { "success", "error", "dim-label" }) _dot.RemoveCssClass(name);
-        _dot.AddCssClass(state switch
-        {
-            ConnectionTestState.Succeeded => "success",
-            ConnectionTestState.Failed => "error",
-            _ => "dim-label",
-        });
-        var testing = state == ConnectionTestState.Testing;
-        _dot.SetVisible(!testing);
-        _spinner.SetVisible(testing);
-        WinoA11y.Label(_root, _text.GetText());
+            ConnectionTestState.Testing => (Translator.ImapSetup_StatusTesting, StatusTone.Neutral),
+            ConnectionTestState.Succeeded => (Translator.ImapSetup_StatusConnected, StatusTone.Success),
+            ConnectionTestState.Failed => (Translator.ImapSetup_StatusFailed, StatusTone.Critical),
+            _ => (Translator.ImapSetup_StatusNotTested, StatusTone.Neutral),
+        };
+        _status.Apply(text, tone, state == ConnectionTestState.Testing);
     }
 }
 

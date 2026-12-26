@@ -217,9 +217,10 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         Bind.BindAny(static vm => (vm.IsIndetermineProgress, vm.CurrentDownloadPercentage), value => _loading.SetProgress(value.IsIndetermineProgress, value.CurrentDownloadPercentage));
         Bind.Bind(nameof(MailRenderingPageViewModel.CurrentRenderModel), static vm => vm.CurrentRenderModel, _ =>
         {
-            _header.SetStatus(ViewModel.CanUnsubscribe, ViewModel.IsSmimeSigned, ViewModel.SmimeSignaturesValid, ViewModel.IsSmimeEncrypted);
+            UpdateStatus();
             UpdateRecipients();
         });
+        Bind.Bind(nameof(MailRenderingPageViewModel.CurrentOpenPgpMessage), static vm => vm.CurrentOpenPgpMessage, _ => UpdateStatus());
         Bind.BindCollection(viewModel.ToItems, UpdateRecipients);
         Bind.BindCollection(viewModel.CcItems, UpdateRecipients);
         Bind.BindCollection(viewModel.BccItems, UpdateRecipients);
@@ -239,7 +240,7 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
         _header.Recipients.ContactInvoked += (contact, anchor) => _card.Show(anchor, contact.Name, contact.Address, contact.SourceContact, ViewModel.CurrentMailAccountId);
         _header.Recipients.CopyRequested += CopyAddress;
         _header.UnsubscribeInvoked += () => Observe(ViewModel.UnsubscribeCommand.ExecuteAsync(null));
-        _header.SignatureInvoked += () => Observe(ViewModel.ShowSmimeSigningCertificateInfoCommand.ExecuteAsync(null));
+        _header.SignatureInvoked += () => Observe((ViewModel.IsOpenPgpSigned ? ViewModel.ShowOpenPgpSignatureInfoCommand : ViewModel.ShowSmimeSigningCertificateInfoCommand).ExecuteAsync(null));
         UpdateChips();
 
         InitializeCommandBar();
@@ -304,6 +305,16 @@ internal sealed partial class MailReaderView : WinoView<MailRenderingPageViewMod
     {
         _header.SetSender(ViewModel.FromName, ViewModel.FromAddress);
         _header.SetSenderPicture(_pictures.Get(ViewModel.FromAddress, SenderPictureMessages.For(ViewModel.CurrentMailAccountId, ViewModel.CurrentMailFileId)));
+    }
+
+    private void UpdateStatus()
+    {
+        var vm = ViewModel;
+        var signature = vm.IsOpenPgpSigned
+            ? new ReaderSignature(vm.IsOpenPgpSignatureValid ? StatusTone.Success : vm.IsOpenPgpSignatureInvalid ? StatusTone.Critical : StatusTone.Caution, vm.OpenPgpSignatureText)
+            : vm.IsSmimeSigned ? new ReaderSignature(vm.SmimeSignaturesValid ? StatusTone.Success : StatusTone.Critical, Translator.SmimeSignedTooltip) : null;
+        var encryption = vm.IsOpenPgpEncrypted ? vm.OpenPgpEncryptionText : vm.IsSmimeEncrypted ? Translator.SmimeEncryptedTooltip : null;
+        _header.SetStatus(vm.CanUnsubscribe, signature, encryption);
     }
 
     private void UpdateRecipients()

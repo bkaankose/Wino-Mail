@@ -5,6 +5,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
 
@@ -51,10 +52,11 @@ internal sealed class StoragePage(StoragePageViewModel viewModel, WinoViewServic
 
         var index = WinoSettingsRows.Action(Translator.SettingsStorage_SearchIndex_Title, Translator.SettingsStorage_SearchIndex_Description, WinoIconGlyph.Find);
         index.SetSubtitleLines(0);
-        var indexSpinner = Settings.Visible(WinoSettingsRows.Suffix(index, Adw.Spinner.New()), vm, nameof(vm.IsIndexProgressVisible), static s => s.IsIndexProgressVisible);
-        indexSpinner.SetSizeRequest(16, 16);
-        var indexPill = WinoSettingsRows.Suffix(index, Pill());
-        Settings.Bind(vm, nameof(vm.IndexPillText), static s => s.IndexPillText, _ => ApplyPill(indexPill, vm.IndexPillText, vm.IndexTone));
+        var indexStatus = new StatusLabel();
+        WinoSettingsRows.Suffix(index, indexStatus.Root);
+        void ShowIndexStatus() => indexStatus.Apply(vm.IndexPillText, vm.IndexTone, vm.IsIndexProgressVisible);
+        Settings.Bind(vm, nameof(vm.IndexPillText), static s => s.IndexPillText, _ => ShowIndexStatus());
+        Settings.Bind(vm, nameof(vm.IsIndexProgressVisible), static s => s.IsIndexProgressVisible, _ => ShowIndexStatus());
         WinoSettingsRows.Suffix(index, Settings.Button(Translator.SettingsStorage_SearchIndex_Rebuild, vm.RebuildIndexCommand));
         AddGroup(Translator.SettingsStorage_SearchHeader, index);
     }
@@ -94,10 +96,8 @@ internal sealed class StoragePage(StoragePageViewModel viewModel, WinoViewServic
 
             if (ViewModel.IsSyncHealthAvailable)
             {
-                // GNOME shows ongoing work with a spinner; the pill carries the state in words and color.
-                var spinner = WinoSettingsRows.Suffix(expander, Adw.Spinner.New());
-                spinner.SetSizeRequest(16, 16);
-                var pill = WinoSettingsRows.Suffix(expander, Pill());
+                var status = new StatusLabel();
+                WinoSettingsRows.Suffix(expander, status.Root);
                 if (item.SignInCommand is { } signIn)
                     rows.Visible(WinoSettingsRows.Suffix(expander, rows.Button(Translator.SettingsStorage_SignIn, signIn, () => item, suggested: true)),
                         item, nameof(item.IsSignInVisible), static i => i.IsSignInVisible);
@@ -105,9 +105,8 @@ internal sealed class StoragePage(StoragePageViewModel viewModel, WinoViewServic
                 rows.Bind(item, nameof(item.DownloadStatus), static i => i.DownloadStatus, _ =>
                 {
                     expander.SetSubtitle(item.HasStatus ? $"{item.AccountAddress}\n{item.StatusText}" : item.AccountAddress);
-                    spinner.SetVisible(item.State == Core.Domain.Models.MimeBackfill.AccountDownloadState.Downloading);
-                    pill.SetVisible(item.HasStatus);
-                    ApplyPill(pill, item.PillText, item.Tone);
+                    status.Root.SetVisible(item.HasStatus);
+                    status.Apply(item.PillText, item.Tone, item.State == Core.Domain.Models.MimeBackfill.AccountDownloadState.Downloading);
                 });
             }
             else
@@ -125,27 +124,5 @@ internal sealed class StoragePage(StoragePageViewModel viewModel, WinoViewServic
         image.SetPixelSize(24);
         image.AddCssClass(cssClass);
         return image;
-    }
-
-    private static Gtk.Label Pill()
-    {
-        var label = Gtk.Label.New(string.Empty);
-        label.AddCssClass("caption-heading");
-        label.SetValign(Gtk.Align.Center);
-        return label;
-    }
-
-    // Accent text is left uncoloured: with an orange or red system accent it reads like an error.
-    private static readonly string[] ToneClasses = ["dim-label", "", "warning", "error", "success"];
-
-    private static void ApplyPill(Gtk.Label pill, string text, StatusTone tone)
-    {
-        pill.SetText(text);
-        foreach (var cssClass in ToneClasses)
-        {
-            if (cssClass.Length > 0) pill.RemoveCssClass(cssClass);
-        }
-
-        if (ToneClasses[(int)tone] is { Length: > 0 } toneClass) pill.AddCssClass(toneClass);
     }
 }
