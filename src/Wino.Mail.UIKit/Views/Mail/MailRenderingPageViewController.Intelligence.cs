@@ -61,6 +61,8 @@ public sealed partial class MailRenderingPageViewController
             QueueIntelligenceSync();
         };
         card.SummaryCancelRequested += (_, _) => presenter.CancelSummary();
+        card.DeviceLineRemakeRequested += (_, _) => Observe(presenter.RemakeDeviceSummaryCommand.ExecuteAsync(null));
+        card.DeviceLineReportRequested += (_, _) => Observe(presenter.ReportDeviceSummaryCommand.ExecuteAsync(null));
         card.CopyRequested += (_, text) => Observe(ViewModel.CopyClipboardCommand.ExecuteAsync(text));
         card.TranslateRequested += (_, _) => Observe(presenter.ShowSelectedTranslationAsync());
         card.TranslationToggleRequested += (_, _) => Observe(presenter.TranslateCommand.ExecuteAsync(null));
@@ -146,7 +148,7 @@ public sealed partial class MailRenderingPageViewController
     {
         try
         {
-            await presenter.OnHtmlRendered(html, ViewModel.Subject, ViewModel.FromAddress, ViewModel.CreationDate);
+            await presenter.OnHtmlRendered(html, ViewModel.Subject, ViewModel.FromAddress, ViewModel.CreationDate, ViewModel.IsSmimeEncrypted);
         }
         catch (Exception exception)
         {
@@ -200,7 +202,8 @@ public sealed partial class MailRenderingPageViewController
                     ViewModel.SetVerifiedCode(presenter.VerificationCode);
                     break;
             }
-            ViewModel.IsLeadBesideSummary = IsIntelligenceShown(presenter) && !string.IsNullOrWhiteSpace(BriefingText(presenter));
+            ViewModel.IsLeadBesideSummary = presenter.DeviceSummaryText.Length > 0
+                || (IsIntelligenceShown(presenter) && !string.IsNullOrWhiteSpace(BriefingText(presenter)));
             QueueIntelligenceSync();
         });
     }
@@ -265,7 +268,12 @@ public sealed partial class MailRenderingPageViewController
             vm.IsPrimaryLabelFact,
             presenter.TranslatedFromLanguage ?? string.Empty,
             presenter.TranslationErrorText ?? string.Empty,
-            _summaryError));
+            _summaryError)
+        {
+            DeviceLineText = presenter.DeviceSummaryText,
+            IsDeviceLineBusy = presenter.IsDeviceSummaryBusy,
+            DeviceLineSource = presenter.DeviceSummarySourceText
+        });
         _intelligenceHost.Hidden = !card.HasContent;
     }
 

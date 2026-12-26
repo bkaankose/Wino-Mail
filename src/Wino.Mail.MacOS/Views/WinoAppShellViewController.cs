@@ -295,6 +295,10 @@ public sealed partial class WinoAppShellViewController : WinoViewController<Wino
         var start = ShellModeActivator.StartMode(_state, candidate => _navigation is not AppKitNavigationService router || router.IsModeAvailable(candidate),
             ViewModel.PreferencesService.HiddenApplicationModes);
         await ActivateModeAsync(start, new ShellModeActivationContext { IsInitialActivation = true });
+#if DEBUG
+        Settings.DeviceAiDebug.Register(() => _services.GetRequiredService<IDeviceAiService>(), ShowDeviceAiTipIfNeeded, DescribeDeviceAiTip);
+#endif
+        ShowDeviceAiTipIfNeeded();
     }
 
     /// <summary>

@@ -208,14 +208,19 @@ public partial class OnDeviceAiPageViewModel : CoreBaseViewModel
         await ExecuteUIThread(() =>
         {
             ApplyDeviceStatus();
-            CanChangeDeviceAi = !coverage.CoversEveryAccount;
-            CoverageText = coverage switch
-            {
-                { CoversEveryAccount: true } => Translator.OnDeviceAi_CoveredAll,
-                { CoveredAccountNames.Count: > 0 } => string.Format(Translator.OnDeviceAi_CoveredFormat, string.Join(", ", coverage.CoveredAccountNames)),
-                _ => string.Empty
-            };
+            ShowCoverage(coverage);
         });
+    }
+
+    public void ShowCoverage(DeviceAiCoverage coverage)
+    {
+        CanChangeDeviceAi = !coverage.CoversEveryAccount;
+        CoverageText = coverage switch
+        {
+            { CoversEveryAccount: true } => Translator.OnDeviceAi_CoveredAll,
+            { CoveredAccountNames.Count: > 0 } => string.Format(Translator.OnDeviceAi_CoveredFormat, string.Join(", ", coverage.CoveredAccountNames)),
+            _ => string.Empty
+        };
     }
 
     [RelayCommand]

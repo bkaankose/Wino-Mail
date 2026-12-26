@@ -9,7 +9,7 @@ using Wino.Mail.ViewModels;
 namespace Wino.Mail.UIKit.Views.Settings;
 
 /// <summary>
-/// General: the display language (Windows AppPreferencesPage). iOS has no launch-at-sign-in or close behaviour (the
+/// General: the display language and the way to On-Device AI (Windows AppPreferencesPage). iOS has no launch-at-sign-in or close behaviour (the
 /// system owns app lifetime), and the App Store updates the app, so the startup, close and update settings are
 /// unavailable (SettingAvailability: LaunchAtSignIn, CloseBehavior, StoreUpdateNotifications).
 /// </summary>
@@ -22,6 +22,8 @@ public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel
         var language = NavigationRow(Translator.Mobile_General_Language, OpenLanguages);
         Bind.Bind(vm, nameof(vm.SelectedLanguage), s => s.SelectedLanguage, selected => language.Value = selected?.DisplayName);
         AddSection(null, null, language);
+        if (vm.IsOnDeviceAiAvailable)
+            AddSection(null, Translator.OnDeviceAi_Description, NavigationRow(Translator.OnDeviceAi_Title, () => vm.OpenOnDeviceAiCommand.Execute(null)));
     }
 
     /// <summary>The language list: one option per language, the checkmark on the current one; choosing applies at once.</summary>

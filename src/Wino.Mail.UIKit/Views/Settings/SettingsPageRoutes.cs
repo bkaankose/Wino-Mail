@@ -34,6 +34,7 @@ public static class SettingsPageRoutes
         // Windows pane order; account sub-pages follow Manage accounts. Companion, Backup and restore and S/MIME have no
         // iOS page (ISettingsCatalog.IsVisible, IPlatformCapabilities.Smime).
         Route<AppPreferencesPageViewController>(registry, WinoPage.AppPreferencesPage, host);
+        Route<OnDeviceAiPageViewController>(registry, WinoPage.OnDeviceAiPage, host);
         Route<PersonalizationPageViewController>(registry, WinoPage.PersonalizationPage, host);
         Route<ApplicationThemeGalleryPageViewController>(registry, WinoPage.ApplicationThemeGalleryPage, host);
         Route<ApplicationThemeEditorPageViewController>(registry, WinoPage.ApplicationThemeEditorPage, host);

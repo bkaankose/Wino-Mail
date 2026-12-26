@@ -14,7 +14,7 @@ using Wino.Core.Apple.Bindings.Sparkle;
 namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
-/// General: display language, open at login, close behaviour, AI Features and, in DMG builds,
+/// General: display language, open at login, close behaviour, On-Device AI and, in DMG builds,
 /// automatic updates (Windows AppPreferencesPage).
 /// </summary>
 public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
@@ -46,40 +46,12 @@ public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel
                 ? Card(Translator.SettingsAppPreferences_CloseBehavior_Title, Translator.MacOS_AppPreferences_CloseBehavior_Description, WinoIconGlyph.Desktop, closeBehavior)
                 : null);
 
-        if (vm.IsLocalAiSettingAvailable)
-            AddLocalAiGroup(vm);
+        if (vm.IsOnDeviceAiAvailable)
+            AddGroup(null, CommandCard(Translator.OnDeviceAi_Title, Translator.OnDeviceAi_Description, WinoIconGlyph.Sparkle, vm.OpenOnDeviceAiCommand));
 #if !WINO_APPSTORE
         AddUpdateCards();
 #endif
         // Mac App Store builds have no update cards: the App Store updates the app.
-    }
-
-    /// <summary>
-    /// AI Features (Windows AppPreferencesAiFeaturesSettingsCard): the one switch, a bar when the device cannot run the
-    /// models, and one that points to the plans when the plan has no Wino Pro. The model reads every supported language, so there is no language choice.
-    /// </summary>
-    private void AddLocalAiGroup(AppPreferencesPageViewModel vm)
-    {
-        var preferences = vm.PreferencesService;
-        var aiSwitch = Bind.Switch(preferences, nameof(preferences.IsLocalAiEnabled), source => source.IsLocalAiEnabled,
-            (source, value) => source.IsLocalAiEnabled = value, Translator.SettingsAppPreferences_AiFeatures_Title);
-        Bind.Enabled(aiSwitch, vm, nameof(vm.CanChangeLocalAi), source => source.CanChangeLocalAi);
-
-        var unsupported = InfoBar(WinoInfoBarSeverity.Warning, null, Translator.SettingsAppPreferences_AiFeatures_Unsupported);
-        Bind.Visible(unsupported, vm, nameof(vm.IsLocalAiUnsupported), source => source.IsLocalAiUnsupported);
-        var failed = InfoBar(WinoInfoBarSeverity.Error, null, Translator.SettingsAppPreferences_AiFeatures_Failed);
-        Bind.Visible(failed, vm, nameof(vm.IsLocalAiFailed), source => source.IsLocalAiFailed);
-
-        var notEntitled = InfoBar(WinoInfoBarSeverity.Informational, null, Translator.WinoPlan_LocalAiRequiresPro);
-        notEntitled.AccessibilityIdentifier = "AppPreferencesAiFeaturesProInfoBar";
-        notEntitled.ActionTitle = Translator.WinoPlan_SeePlans;
-        notEntitled.ActionInvoked += (_, _) => { if (vm.OpenPlansCommand.CanExecute(null)) vm.OpenPlansCommand.Execute(null); };
-        Bind.Visible(notEntitled, vm, nameof(vm.IsLocalAiNotEntitled), source => source.IsLocalAiNotEntitled);
-
-        Add(unsupported);
-        Add(failed);
-        Add(notEntitled);
-        AddGroup(null, Card(Translator.SettingsAppPreferences_AiFeatures_Title, Translator.SettingsAppPreferences_AiFeatures_Description, WinoIconGlyph.Sparkle, aiSwitch));
     }
 
     // The shared titles say "tray"; a Mac shows the icon in the menu bar. Order follows AppCloseBehavior.

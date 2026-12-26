@@ -34,6 +34,7 @@ internal sealed partial class LinuxPageRegistry
         WinoPage.MailClassificationPage,
         WinoPage.AppPreferencesPage,
         WinoPage.CommandPaletteSettingsPage,
+        WinoPage.OnDeviceAiPage,
         WinoPage.NotificationSettingsPage,
         WinoPage.CustomNotificationSoundsPage,
         WinoPage.PersonalizationPage,

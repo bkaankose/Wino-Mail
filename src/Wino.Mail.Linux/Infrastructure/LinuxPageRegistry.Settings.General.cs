@@ -8,6 +8,7 @@ internal sealed partial class LinuxPageRegistry
     partial void RegisterSettingsGeneralPages()
     {
         Register<AppPreferencesPage>(WinoPage.AppPreferencesPage, LinuxPageHost.Settings);
+        Register<OnDeviceAiPage>(WinoPage.OnDeviceAiPage, LinuxPageHost.Settings);
         Register<MailPreferencesPage>(WinoPage.MailPreferencesPage, LinuxPageHost.Settings);
         Register<MessageListPage>(WinoPage.MessageListPage, LinuxPageHost.Settings);
         Register<CommandPaletteSettingsPage>(WinoPage.CommandPaletteSettingsPage, LinuxPageHost.Settings);

@@ -853,6 +853,9 @@ internal sealed class ShellToolbar : NSToolbarDelegate
         SetItemHidden(_whatsNewItem, !visible);
     }
 
+    /// <summary>The Wino Account button while it is on screen; null when it is hidden or in the overflow menu.</summary>
+    public NSView? AccountAnchor => !_accountHidden && _accountItem?.View is { Window: not null } view ? view : null;
+
     public void SetAccountHidden(bool hidden)
     {
         _accountHidden = hidden;

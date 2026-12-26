@@ -120,6 +120,7 @@ public static class IOSPlatformRegistration
             provider.GetRequiredService<IWinoAccountApiClient>(), provider.GetRequiredService<IWinoAccountProfileService>(),
             provider.GetRequiredService<IAppleNativeSignInProvider>(), provider.GetRequiredService<IGoogleNativeSignInProvider>(), provider.GetRequiredService<IWinoAccountBrowserAuthBroker>()));
         services.AddSingleton<IExternalLauncher, IOSExternalLauncher>();
+        services.AddSingleton<IDeviceTextModel>(provider => new AppleDeviceTextModel(provider.GetRequiredService<IExternalLauncher>(), systemSettings: null));
         services.AddSingleton<IClipboardService, IOSClipboardService>();
         services.AddSingleton<IReadAloudService, IOSReadAloudService>();
         services.AddSingleton<IShortcutPlatformService, IOSShortcutPlatformService>();
@@ -156,8 +157,9 @@ public static class IOSPlatformRegistration
             // Safari suspends the app while the user signs in, so a 127.0.0.1 listener never sees the redirect, and the
             // web authentication sheet completes only the custom scheme.
             OAuthLoopbackRedirect: false, MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            // ONNX Runtime runs Magika here; the Pro entitlement decides, and iOS has no AI Features card.
+            // ONNX Runtime runs Magika here; the Pro entitlement decides.
             LocalAi: true,
+            DeviceTextModel: true,
             // Accounts are set up for Wino Intelligence (the setup sheet) and their mail goes through the mail flow.
             IntelligenceAccountSetup: true));
         return services;

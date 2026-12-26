@@ -95,6 +95,14 @@ internal static class Composition
             provider.GetRequiredService<IApplicationConfiguration>(), provider.GetRequiredService<IAuthenticatorConfig>(),
             identity, () => owner() != null, provider.GetRequiredService<IWinoAccountBrowserAuthBroker>()));
         services.AddSingleton<IExternalLauncher, MacExternalLauncher>();
+        // Apple Intelligence & Siri in System Settings.
+        services.AddSingleton(provider => new AppleDeviceTextModel(provider.GetRequiredService<IExternalLauncher>(),
+            new Uri("x-apple.systempreferences:com.apple.Siri-Settings.extension")));
+#if DEBUG
+        services.AddSingleton<IDeviceTextModel>(provider => new Views.Settings.DeviceAiDebug(provider.GetRequiredService<AppleDeviceTextModel>()));
+#else
+        services.AddSingleton<IDeviceTextModel>(provider => provider.GetRequiredService<AppleDeviceTextModel>());
+#endif
         services.AddSingleton<IClipboardService, MacClipboardService>();
         services.AddSingleton<IReadAloudService, MacReadAloudService>();
         services.AddSingleton<IShortcutPlatformService, MacShortcutPlatformService>();
@@ -169,6 +177,8 @@ internal static class Composition
             // Wino's local models run on Apple silicon only.
             LocalAi: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
             LocalAiMailInsights: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
+            // Apple Intelligence needs Apple silicon too.
+            DeviceTextModel: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
             // Accessibility mode (#1306): the AppKit views act on every option; see WinoAppShellViewController.Accessibility.
             AccessibilityMode: true,
             // Accounts are set up for Wino Intelligence (the setup sheet) and their mail goes through the mail flow.

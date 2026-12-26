@@ -46,6 +46,7 @@ public static partial class MacViewModelRegistration
         services.AddTransient<AccessibilityPageViewController>();
         services.AddTransient<KeyboardShortcutsPageViewController>();
         services.AddTransient<CommandPaletteSettingsPageViewController>();
+        services.AddTransient<OnDeviceAiPageViewController>();
         services.AddTransient<CalendarPreferenceSettingsPageViewController>();
         services.AddTransient<CalendarRenderingSettingsPageViewController>();
         services.AddTransient<AliasManagementPageViewController>();
